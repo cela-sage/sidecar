@@ -4,7 +4,7 @@ import type { BoardCategory, BoardSummary, BoardTask } from "~~/shared/types/boa
 import { readTextSafe } from "../mode/fsutil.ts"
 import { configRoot } from "../mode/paths.ts"
 
-const SUBJECT_PATTERN = /^#\d+\s*\[(AI|USER|WAIT)\]\s*/
+const SUBJECT_PREFIX = /^(?:#\d+\s*)?(?:\[(AI|USER|WAIT)\]\s*)?/i
 
 function tasksHome(key: string): string {
   return join(configRoot(), "tasks", `session-${key}`)
@@ -14,10 +14,11 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((one): one is string => typeof one === "string") : []
 }
 
-function subjectOf(subject: string): { category: BoardCategory; text: string } {
-  const match = subject.match(SUBJECT_PATTERN)
-  if (!match) return { category: "AI", text: subject.trim() }
-  return { category: match[1] as BoardCategory, text: subject.slice(match[0].length).trim() }
+export function subjectOf(subject: string): { category: BoardCategory; text: string } {
+  const match = subject.match(SUBJECT_PREFIX)
+  const category = (match?.[1]?.toUpperCase() as BoardCategory) || "AI"
+  const text = match ? subject.slice(match[0].length).trim() : subject.trim()
+  return { category, text: text || subject.trim() }
 }
 
 function taskOf(raw: unknown): BoardTask | undefined {
@@ -52,6 +53,33 @@ function readTask(path: string): BoardTask | undefined {
   }
 }
 
+export function isTaskBlocked(task: BoardTask, all: BoardTask[] = []): boolean {
+  if (task.done || task.status === "completed") return false
+  if (task.category === "WAIT") return true
+  if (!task.blockedBy || task.blockedBy.length === 0) return false
+  return task.blockedBy.some((id) => {
+    const blocker = all.find((t) => t.id === id)
+    return !blocker || (!blocker.done && blocker.status !== "completed")
+  })
+}
+
+export function taskPriority(task: BoardTask, all: BoardTask[] = []): 1 | 2 | 3 | 4 {
+  if (task.done || task.status === "completed") return 4
+  if (task.status === "in_progress") return 1
+  if (isTaskBlocked(task, all)) return 3
+  return 2
+}
+
+export function compareBoardTasks(a: BoardTask, b: BoardTask, all: BoardTask[] = []): number {
+  const prioA = taskPriority(a, all)
+  const prioB = taskPriority(b, all)
+  if (prioA !== prioB) return prioA - prioB
+  const numA = Number(a.id)
+  const numB = Number(b.id)
+  if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB
+  return a.id.localeCompare(b.id)
+}
+
 export function boardOf(key: string): BoardSummary {
   const dir = tasksHome(key)
   let files: string[]
@@ -60,11 +88,11 @@ export function boardOf(key: string): BoardSummary {
   } catch {
     return { tasks: [], count: 0, waitingOnUser: 0 }
   }
-  const tasks = files
+  const unranked = files
     .filter((file) => file.endsWith(".json"))
     .map((file) => readTask(join(dir, file)))
     .filter((task): task is BoardTask => !!task)
-    .sort((a, b) => Number(a.id) - Number(b.id))
+  const tasks = [...unranked].sort((a, b) => compareBoardTasks(a, b, unranked))
   return {
     tasks,
     count: tasks.filter((task) => !task.done).length,
