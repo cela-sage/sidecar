@@ -1,10 +1,14 @@
-import { readdirSync } from "node:fs"
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import type { BoardCategory, BoardSummary, BoardTask } from "~~/shared/types/board"
+import type { BoardAction, BoardCategory, BoardSummary, BoardTask } from "~~/shared/types/board"
 import { readTextSafe } from "../mode/fsutil.ts"
 import { configRoot } from "../mode/paths.ts"
 
 const SUBJECT_PREFIX = /^(?:#\d+\s*)?(?:\[(AI|USER|WAIT)\]\s*)?/i
+const TASK_ID = /^\d+$/
+const ID_COLUMN = 3
+const ID_ATTEMPTS = 25
+const NEWS_CAP = 50
 
 function tasksHome(key: string): string {
   return join(configRoot(), "tasks", `session-${key}`)
@@ -86,7 +90,7 @@ export function boardOf(key: string): BoardSummary {
   try {
     files = readdirSync(dir)
   } catch {
-    return { tasks: [], count: 0, waitingOnUser: 0 }
+    return { tasks: [], count: 0, waitingOnUser: 0, order: [] }
   }
   const unranked = files
     .filter((file) => file.endsWith(".json"))
@@ -97,5 +101,146 @@ export function boardOf(key: string): BoardSummary {
     tasks,
     count: tasks.filter((task) => !task.done).length,
     waitingOnUser: tasks.filter((task) => task.category === "USER" && !task.done).length,
+    order: sideOf(key).order.filter((id) => tasks.some((task) => task.id === id)),
   }
+}
+
+interface BoardNews {
+  seq: number
+  kind: "added" | "completed" | "reopened" | "owner"
+  id: string
+  text?: string
+  owner?: string
+}
+
+interface BoardSide {
+  order: string[]
+  nextSeq: number
+  news: BoardNews[]
+}
+
+function sideHome(): string {
+  return join(configRoot(), "board")
+}
+
+function sideOf(key: string): BoardSide {
+  const empty: BoardSide = { order: [], nextSeq: 1, news: [] }
+  const raw = readTextSafe(join(sideHome(), `session-${key}.json`))
+  if (!raw) return empty
+  try {
+    const parsed = JSON.parse(raw) as Partial<BoardSide>
+    const news = Array.isArray(parsed.news) ? parsed.news.filter((one): one is BoardNews => !!one) : []
+    return { order: strings(parsed.order), nextSeq: Number(parsed.nextSeq) || 1, news }
+  } catch {
+    return empty
+  }
+}
+
+function writeSide(key: string, side: BoardSide): void {
+  mkdirSync(sideHome(), { recursive: true })
+  const path = join(sideHome(), `session-${key}.json`)
+  const staging = `${path}.staging`
+  writeFileSync(staging, JSON.stringify(side))
+  renameSync(staging, path)
+}
+
+function seenOf(key: string): number {
+  return Number(readTextSafe(join(sideHome(), `session-${key}.seen`))?.trim()) || 0
+}
+
+function record(key: string, entry: Omit<BoardNews, "seq">): void {
+  const side = sideOf(key)
+  const seen = seenOf(key)
+  const kept = side.news.filter((one) => one.seq > seen).slice(-NEWS_CAP)
+  writeSide(key, { ...side, nextSeq: side.nextSeq + 1, news: [...kept, { ...entry, seq: side.nextSeq }] })
+}
+
+function nextTaskId(dir: string): number {
+  let files: string[]
+  try {
+    files = readdirSync(dir)
+  } catch {
+    return 1
+  }
+  const ids = files
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => Number(file.slice(0, -".json".length)))
+    .filter((id) => Number.isInteger(id))
+  return Math.max(0, ...ids) + 1
+}
+
+export function stampSubject(id: string, category: BoardCategory, text: string): string {
+  return `${`#${id}`.padEnd(ID_COLUMN)} [${category}] ${text}`
+}
+
+function taskFile(key: string, id: string): string {
+  return join(tasksHome(key), `${id}.json`)
+}
+
+function addTask(key: string, text: string): string {
+  const dir = tasksHome(key)
+  mkdirSync(dir, { recursive: true })
+  let id = nextTaskId(dir)
+  // wx mirrors the harness's own ifAbsent precondition, so whichever writer loses the race takes the next id.
+  for (let tries = 0; tries < ID_ATTEMPTS; tries += 1, id += 1) {
+    const task = {
+      id: String(id),
+      subject: stampSubject(String(id), "AI", text),
+      description: text,
+      status: "pending",
+      blocks: [],
+      blockedBy: [],
+    }
+    try {
+      writeFileSync(taskFile(key, String(id)), JSON.stringify(task, undefined, 2), { flag: "wx" })
+      return String(id)
+    } catch {
+      continue
+    }
+  }
+  throw new Error("could not claim a free task id")
+}
+
+function patchTask(key: string, id: string, patch: Record<string, unknown>): BoardTask | undefined {
+  const raw = readTextSafe(taskFile(key, id))
+  if (!raw) return undefined
+  try {
+    const next = { ...(JSON.parse(raw) as Record<string, unknown>), ...patch }
+    writeFileSync(taskFile(key, id), JSON.stringify(next, undefined, 2))
+    return taskOf(next)
+  } catch {
+    return undefined
+  }
+}
+
+export function applyBoardAction(key: string, action: BoardAction): BoardSummary {
+  if (action.kind === "order") {
+    writeSide(key, { ...sideOf(key), order: action.ids.filter((id) => TASK_ID.test(id)) })
+    return boardOf(key)
+  }
+
+  if (action.kind === "add") {
+    const text = subjectOf(action.text.replace(/\s+/g, " ").trim()).text
+    if (!text) throw new Error("a task needs a subject")
+    record(key, { kind: "added", id: addTask(key, text), text })
+    return boardOf(key)
+  }
+
+  if (!TASK_ID.test(action.id)) throw new Error("unknown task")
+  const before = boardOf(key).tasks.find((task) => task.id === action.id)
+  if (!before) throw new Error("unknown task")
+
+  if (action.kind === "done") {
+    if (before.done !== action.done) {
+      patchTask(key, action.id, { status: action.done ? "completed" : "pending" })
+      record(key, { kind: action.done ? "completed" : "reopened", id: action.id })
+    }
+    return boardOf(key)
+  }
+
+  if (before.owner !== action.owner) {
+    patchTask(key, action.id, { owner: action.owner })
+    record(key, { kind: "owner", id: action.id, owner: action.owner })
+  }
+  return boardOf(key)
 }
