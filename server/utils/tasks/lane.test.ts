@@ -95,7 +95,7 @@ test("sidecar task new writes an unassigned task through the lane and prints onl
   assert.equal(await TaskCommand.run(["new"], "http://localhost:0"), 2);
 });
 
-test("waiting needs a reason, a task on no project cannot run, and only a Task Lead's turn joins its history", () => {
+test("waiting needs a reason, a task on no project cannot run, and a Task Lead's turn or a message sent from the task joins its history", () => {
   task("invoice", "running");
   assert.throws(() => TaskLane.state({ given: "invoice", caller: lead, state: "waiting" }), /--reason/);
   TaskLane.state({ given: "invoice", caller: lead, state: "waiting", reason: "they confirm receipt", on: "Globex" });
@@ -109,8 +109,14 @@ test("waiting needs a reason, a task on no project cannot run, and only a Task L
     ["invoice"],
   );
   assert.deepEqual(TaskLane.heard({ caller: { who: "YOU", from: "[solo] invoice" }, kind: "turn", text: "x" }), []);
+  const toAssistant = { caller: { who: "YOU" as const, from: "[meta] EA daily triage" }, kind: "message" as const };
+  assert.deepEqual(TaskLane.heard({ ...toAssistant, text: "Where does it stand?" }), []);
   assert.deepEqual(
-    TaskHistory.read("invoice").map((entry) => entry.kind),
-    ["state", "state", "turn"],
+    TaskLane.heard({ ...toAssistant, text: "Where does it stand?", slug: "invoice" }).map((one) => one.slug),
+    ["invoice"],
+  );
+  assert.deepEqual(
+    TaskHistory.read("invoice").map((entry) => (entry.kind === "message" ? `message to ${entry.to}` : entry.kind)),
+    ["state", "state", "turn", "message to [meta] EA daily triage"],
   );
 });
