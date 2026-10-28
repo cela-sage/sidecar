@@ -16,10 +16,16 @@ const DEFAULTS: Project[] = [
     name: "Cela",
     token: "Cela",
     folder: "~/Notes/projects/Cela",
-    image: "~/Notes/projects/Cela/cela/public/favicon.ico",
+    image: "~/Notes/projects/Cela/cela/public/brand/cela-static.svg",
   },
   { key: "home", name: "Home", token: "Home", folder: "~/Notes/projects/Homeco", icon: "💞" },
-  { key: "solo", name: "solo", token: "solo", folder: "~/Notes/projects/Solo", icon: "🏠" },
+  {
+    key: "solo",
+    name: "solo",
+    token: "solo",
+    folder: "~/Notes/projects/Solo",
+    image: "~/Notes/projects/Solo/portfolio/public/favicon.svg",
+  },
   { key: "meta", name: "meta", token: "meta", folder: "~/Notes", icon: "⚙️" },
 ];
 
