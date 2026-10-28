@@ -13,4 +13,24 @@ test("a role title belongs to the task its slug or its ticket names, and an own 
   assert.equal(owns("[Cela] TL sidecar-task-board follower", "follower"), false);
   assert.equal(owns("[AC] PR-506 Database migration", "pr-506"), false);
   assert.equal(Titles.parse("no brackets here"), undefined);
+  assert.equal(Titles.parse("[Cela] TL sidecar-task-board PL handoff")?.role, "TL");
+});
+
+test("a conversation dropped on a task becomes its Task Lead, keeping the deadline and, in the same project, the ticket", () => {
+  const lead = (was: string, token = "Cela"): string => Titles.asLead({ was, token, slug: "sidecar-tasks-face" });
+  assert.equal(lead("[Cela] sidecar macOS zoom"), "[Cela] TL sidecar-tasks-face sidecar macOS zoom");
+  assert.equal(
+    lead("[AC] Oct 5 PR-222 rebase and ac-ui bump", "AC"),
+    "[AC] Oct 5 PR-222 TL sidecar-tasks-face rebase and ac-ui bump",
+  );
+  assert.equal(lead("[AC] PR-222 rebase and ac-ui bump"), "[Cela] TL sidecar-tasks-face rebase and ac-ui bump");
+  assert.equal(
+    lead("Sep 30 — Sample deadline", "solo"),
+    "[solo] Sep 30 TL sidecar-tasks-face Sample deadline",
+  );
+  assert.equal(lead("[Ops] PL rollout-plan review"), "[Cela] TL sidecar-tasks-face review");
+  assert.equal(lead("Notes"), "[Cela] TL sidecar-tasks-face Notes");
+  const title = Titles.parse(lead("[Cela] sidecar PL review"));
+  assert.equal(title?.role, "TL");
+  assert.equal(!!title && Titles.belongsTo(title, "sidecar-tasks-face"), true);
 });
