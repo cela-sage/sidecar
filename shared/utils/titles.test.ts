@@ -34,3 +34,11 @@ test("a conversation dropped on a task becomes its Task Lead, keeping the deadli
   assert.equal(title?.role, "TL");
   assert.equal(!!title && Titles.belongsTo(title, "sidecar-tasks-face"), true);
 });
+
+test("a conversation dropped on a project takes its token, losing a role it had and a ticket from elsewhere", () => {
+  const into = (was: string, token = "AC"): string => Titles.inProject({ was, token });
+  assert.equal(into("[Cela] dark mode island visibility"), "[AC] dark mode island visibility");
+  assert.equal(into("[AC] Oct 5 PR-222 rebase and ac-ui bump"), "[AC] Oct 5 PR-222 rebase and ac-ui bump");
+  assert.equal(into("Sep 30 — Sample deadline", "solo"), "[solo] Sep 30 Sample deadline");
+  assert.equal(into("[Ops] TL rollout-plan review"), "[AC] review");
+});
