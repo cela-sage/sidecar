@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.4
+
+### Fixed
+
+- **Every repeat Claude Code drops reads as dropped, not only the first.** Claude Code throttles its drop notice, so
+  0.77.3 caught the first repeat and later ones read as delivered. The delivery now checks the recipient's transcript:
+  Claude Code writes an enqueue record for every message it keeps and none for one it drops, so a message that landed
+  with no record within a second comes back `dropped-as-repeat`. This works with the mod of any conversation, however
+  old.
+
+### Changed
+
+- **A kept message reads as delivered as soon as its enqueue record is written,** without 0.77.3's 300ms grace.
+- **`POST /api/sessions/<key>/dropped` and the `message.dropped` event are gone,** since nothing reads the notice now.
+  A conversation started on 0.77.3 still posts to the route, and the 404 changes nothing.
+
 ## 0.77.3
 
 ### Fixed
