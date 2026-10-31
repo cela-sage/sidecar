@@ -214,17 +214,19 @@ export const register: Register = (on, options) => {
     }
     if (await receiveReview({ text: body, sessionId: () => $.session.id() })) return { consumed: 'sidecar review action' }
     await update($, relayed, list => [...list, body])
-    void $.session
-      .id()
-      .then(id =>
-        $.http.fetch(`${api}/api/sessions/${id.slice(0, 8)}/landed`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: body }),
-        }),
-      )
-      .catch(() => undefined)
+    void tell($, api, 'landed', { text: body }).catch(() => undefined)
     return next({ ...e, text: body })
+  })
+
+  // Claude Code drops a repeat of the sender's last message right after taking it, and says so only in this notice.
+  on('session.append', { door: 'notice' }, async ($, e, next) => {
+    const [block] = e.message.content
+    const body = block?.type === 'text' && Relay.isRepeatDropped(block.text) ? (await read($, relayed)).at(-1) : undefined
+    if (body) {
+      await update($, relayed, list => list.slice(0, -1))
+      void tell($, api, 'dropped', { text: body }).catch(() => undefined)
+    }
+    return next(e)
   })
 
   // Claude Code frames the delivery as another session's only when it stores the row, after session.receive.

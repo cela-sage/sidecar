@@ -315,6 +315,30 @@ test('a delivery the session takes is told to the sidecar as it lands, and a con
   expect(posted).toEqual([{ url: 'http://localhost:4747/api/sessions/abcdef01/landed', body: { text: said } }])
 })
 
+test('a delivery Claude Code drops as a repeat is told to the sidecar as dropped, and one it keeps as landed', async ($, on) => {
+  const posted: string[] = []
+  on('session.id', () => ({ value: 'abcdef0123456789' }))
+  on('session.receive', (_, e) => ({ text: e.text }))
+  on('http.fetch', (_, e) => {
+    posted.push(`${new URL(e.url).pathname} ${String(e.init?.body)}`)
+    return { value: { status: 200, ok: true, headers: {}, text: '' } }
+  })
+  const notice = (text: string, uuid: string) =>
+    $.session.append({ door: 'notice', origin: { kind: 'peer' }, uuid, message: { type: 'system', content: [{ type: 'text', text }] } })
+
+  await $.session.receive({ origin: { kind: 'peer' }, text: '[[sidecar]]\nyes' })
+  await $.session.receive({ origin: { kind: 'peer' }, text: '[[sidecar]]\nyes' })
+  await notice('Dropped a peer message from unknown: identical to the previous message from this sender.', 'dropped')
+  await notice('Conversation compacted', 'other')
+  await new Promise(done => setTimeout(done, 10))
+
+  expect(posted).toEqual([
+    '/api/sessions/abcdef01/landed {"text":"yes"}',
+    '/api/sessions/abcdef01/landed {"text":"yes"}',
+    '/api/sessions/abcdef01/dropped {"text":"yes"}',
+  ])
+})
+
 test('the row Claude Code stores for a sidecar delivery loses its peer frame, and a real peer keeps it', async ($, on) => {
   on('session.receive', ($, e) => ({ text: e.text }))
   const session = mock.session(on)
