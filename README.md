@@ -678,7 +678,8 @@ reaches no one. A mention resolves through one function, case-insensitively, `@A
 name first, then a name only one conversation outside the channel holds, and the eight-hex key always works, while a
 name more than one outside conversation holds is refused with a request for the key, and an @ that matches no one is
 refused with the channel's members. A mention inside backticks or a code fence is only the word, so a post can write
-`` `@boss` `` about the feature without raising anything.
+`` `@boss` `` about the feature without raising anything, and a name with a slash after it, such as the scoped package
+`@cela/design`, is no mention either.
 A channel's DMs are the relays between two of its members, which `sendToInbox` records as `relay.sent` whenever its
 caller passes the sending conversation as `from`, and a channel's own deliveries are its posts, not DMs. The channel
 folds them into its own file as it catches up, reading `events.jsonl` only from the offset it stopped at last time,

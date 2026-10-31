@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.2
+
+### Fixed
+
+- **A scoped package name is no mention.** `@cela/design` read as `@cela`, so the channel refused a post that named
+  one, and a `/spawn` whose prompt named one stopped before it started. A name with a slash after it stays the word it
+  is, in a post, in the composer's highlight and in the handover post.
+- **The spawn test no longer fails under load.** It waited a fixed 900 ms for the join line, and its fake `claude`
+  rewrote the session's name whenever the jobs list refreshed. It now waits for the join line with a deadline, and the
+  fake registers a session only when it launches one.
+
 ## 0.77.1
 
 ### Fixed
