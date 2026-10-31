@@ -197,11 +197,13 @@ The tree is built from the conversations agent view lists, which the server read
 the role EA, DL, SL or IC and a workstream slug after the role for SL and IC only. The backlog of workstreams on no
 project heads it, then each project with its Domain Lead and Solution Lead conversations and its workstreams, each
 workstream with its Individual Contributors and, under each one, the specialists it hired. The assistant's conversations, titled with EA, live
-in the door rather than the tree. No conversation is ever done: an Individual Contributor is alive or killed, and a
-killed one stays under its workstream after the live ones with its name and icon gray, each group sorted by name. An
+in the door rather than the tree. No conversation is ever done: an Individual Contributor is online or offline, and an
+offline one stays under its workstream after the online ones, each group sorted by name. An
 archived workstream lists in an N archived fold at the end of its project with its Individual Contributors out of
 sight, whatever its age, until Restore brings it back. A conversation whose agent has a name shows its icon and that
-name in place of its subject, with `Name · subject` in the tip. A project starts folded
+name in place of its subject, with `Name · subject · online` or `offline` in the tip. Wherever the icon draws, a dot at
+its corner says its presence, filled with the `success` green while its process runs and a gray ring with no fill once
+it is offline, and gray itself belongs to a removed conversation alone, so an offline icon keeps its colour. A project starts folded
 unless something in it waits on you, a workstream is raised to you, or it holds the open workstream or the conversation in front, and a fold you
 open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Your own
 conversations, whose titles have no role token, list under the project their `[token]` names, after its workstreams,
@@ -209,14 +211,15 @@ and only a title with no known project lists under No project at the bottom. Eac
 or icon, and each row carries its mark: a
 spinner while it works, red when a workstream or
 its Individual Contributor waits on you, amber when a conversation outside a workstream does, a clock while it waits on someone
-else, a small dot once its turn ended until you open it, then a check that reads Idle, and a stop square once its process is gone,
-which reads Killed and wins over every other mark until it resumes, and a red @ with a red name on a workstream whose
+else, a small dot once its turn ended until you open it, then a check that reads Idle, and a gray ring once its process is gone,
+which reads Offline and wins over every other mark until it resumes, left out on a row whose icon already carries the
+ring, and a red @ with a red name on a workstream whose
 channel holds an `@boss` waiting on you, which wins over every mark, counts for its project's row too and goes back to
 the workstream's own mark once you answer. A conversation works only while the turn bus says it has a turn open, through
 `conversation.changed`, so a session `claude agents` still calls busy shows a check once its turn ended, and a
 workstream in progress spins only while one of its Individual Contributors works. Each specialist under an Individual
-Contributor is a chip with the same marks, a spinner while its turn is open, the check once it ends and the stop
-square once it was stopped or its lead's process is gone, and its tip names it and what it works on. A conversation
+Contributor is a chip with the same marks, a spinner while its turn is open, the check once it ends and the gray
+ring once it was stopped or its lead is offline, and its tip names it and what it works on. A conversation
 with a specialist working reads working even with its own turn closed, and its tip says which, `Working: its own turn
 and 2 of 7 specialists`, while a question or a wait on you still wins. The mod tells the server each specialist's turn
 start and end, published as `agent.changed`, and a conversation on an older mod, or one the server has not heard since
@@ -236,7 +239,7 @@ its bar, and esc closes it back to the conversation. The document renders like a
 Assigned, Assessed, In progress and Archived, where clicking a step moves the workstream there through the same lane once
 it is on a project, and an escalation that settles puts a blocked workstream back in progress. A finished workstream shows a red
 Finished step before Archived, and clicking Archived there is your mark, filed in the history as your decision, which
-the strip holds off with "Kill its agents first" while any of its Individual Contributors is alive, as the row's menu does. The conversations on
+the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online, as the row's menu does. The conversations on
 the workstream sit in a rail on the right that the toggle hides, remembered as `sc:task-rail`.
 Agents move the same states through the lane's verbs. Dropping a backlog row on a project, or pressing its Route to, Haiku's suggestion through
 `Agent.haiku`, a `claude -p` in safe mode at low effort with no tools on your Claude Code login, given the
@@ -253,13 +256,13 @@ writes an unassigned `.md` with the four parts as headings through `POST /api/ta
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp
 title and the heading and keeps the file name, so every link by slug holds. Under a project, closing a workstream takes two
-steps. Kill its N agents, in red and there only while some are alive, runs `POST /api/tasks/:slug/kill`, which stops
+steps. Take its N agents offline, in red and there only while some are online, runs `POST /api/tasks/:slug/kill`, which stops
 the workstream's Individual Contributors alone and names them in its tip, and the toast's Undo, or ⌘Z, runs
-`POST /api/tasks/:slug/resume` with exactly the keys it killed, while a conversation that would not stop or start is
-named in a toast with its reason. Archive is off, with "Kill its agents first", while any is alive, and archives the
+`POST /api/tasks/:slug/resume` with exactly the keys it took offline, while a conversation that would not stop or start is
+named in a toast with its reason. Archive is off, with "Take its agents offline first", while any is online, and archives the
 workstream through the lane, and the toast's Undo moves it back to the state it left. On an archived row Restore, in
 its menu and as a button on the row, moves it back to the state its history says it left, finished when the history
-never recorded it, with an Undo that archives it again, and its agents stay killed. A workstream's menu has no Mark done and
+never recorded it, with an Undo that archives it again, and its agents stay offline. A workstream's menu has no Mark done and
 no Remove. A backlog row's trash goes through
 `DELETE /api/tasks/:slug`: it stops every live conversation titled as one of the workstream's Individual Contributors,
 the way a conversation's own delete does, writes one history entry naming them, and moves the `.md` and its
@@ -276,19 +279,22 @@ in it, and Enter writes it through `PATCH /api/sessions/<key>`, and Remove stops
 through `claude stop` and then `claude rm` on the job's own id, because the daemon resumes one that only got a signal,
 and the row goes once `claude agents` no longer lists it. Any other process still gets SIGTERM.
 
-Every session carries `life`, `alive` or `killed`, read from the registry's process in
-`server/utils/sessions/life.ts`, with a job's pid covering the moment before its registry file is written. Kill, on
-the row's menu and on the menu behind the ellipsis beside the conversation's faces, runs `POST /api/sessions/<key>/kill`,
-which is Remove's first half: `claude stop`, with the transcript, the job and the title staying. Resume, in the same
-two menus and beside the Killed note at the right of the faces, runs `POST /api/sessions/<key>/resume`, the wake below
-without a message, answering once the inbox is up. Both answer `{ key, life }`, or 409 with a reason when the state
-already holds. A kill or a wake announces itself as `conversation.changed` with the new `life`, so every open page
-agrees at once, and a process that dies on its own shows within the poll. While a conversation is killed its context
+Every session carries `presence`, `online` or `offline`, read from the registry's process in
+`server/utils/sessions/presence.ts`, with a job's pid covering the moment before its registry file is written. Take
+offline, on the row's menu and on the menu behind the ellipsis beside the conversation's faces, runs
+`POST /api/sessions/<key>/kill`, which is Remove's first half: `claude stop`, with the transcript, the job and the
+title staying. Resume, in the same two menus and beside the Offline note at the right of the faces, runs
+`POST /api/sessions/<key>/resume`, the wake below without a message, answering once the inbox is up. Both answer
+`{ key, presence }`, or 409 with a reason when the state already holds. The routes and the CLI keep the verbs kill and
+resume while every word you read says offline and online. A kill or a wake announces itself as `conversation.changed`
+with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
+A conversation removed with Remove has no session left, so it leaves the tree, and wherever it still shows, in a
+channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl` and draws gray. While a conversation is offline its context
 meter, model picker and permission mode picker open on a one-line reason and a Resume instead of asking a process
 that is gone, and Stop does not show, since no turn runs. The prompt, the door and the notes stay usable, because a
 message resumes it.
 
-Clear context, in the same menu for a conversation that is alive, gives an agent a fresh context and keeps it the same
+Clear context, in the same menu for a conversation that is online, gives an agent a fresh context and keeps it the same
 agent. `POST /api/sessions/<key>/clear` stops a running turn the way an @name interrupts it, runs `/clear` in that
 session and answers `{ from, to }` once the process has moved to its new session id. A clear moves a conversation to a
 new id, and the sidecar keys everything on the first eight hex of the current one, so the move carries the agent's name
@@ -632,14 +638,16 @@ it is `osascript display notification`, whose click can only open Script Editor,
 Each workstream has a channel its conversations share, kept in `~/.claude/sidecar/channels/<slug>.jsonl`
 beside the history, one line per post or system line. Nobody types its members in: they are the conversations whose
 title puts them under the slug, the Solution Lead and the Individual Contributors, plus the project's Domain Lead, and
-whoever joined stays a member once killed or retitled, sorted after the ones alive. The channel catches up each time
-it is read or posted to, so a member it has not seen before gets a join line, a member whose process ended gets a kill
-line, one that comes back gets a line saying so, and the workstream moving to archived or back out of it gets an
+whoever joined stays a member once offline or retitled, sorted after the ones online, until its conversation is
+removed. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and
+the name and icon `agents.jsonl` kept, so its posts still say who wrote them. The channel catches up each time
+it is read or posted to, so a member it has not seen before gets a join line, a member whose process ended gets an
+offline line, one that comes back gets an online line, and the workstream moving to archived or back out of it gets an
 archive or a restore line naming who moved it. A join line names who spawned the agent, read
 from `session.spawned`, which the sidecar records when it starts a conversation for you and anything else records by
 importing `Spawns` from `server/utils/sessions/spawns.ts` and calling `Spawns.record({ key, by })`.
 
-The first time a conversation shows up alive with a title, or its first join line, draws its name and its icon, at
+The first time a conversation shows up online with a title, or its first join line, draws its name and its icon, at
 random and once: a short given name no other
 agent of its project holds, and an icon from the 64 of the pack. Both are kept in `~/.claude/sidecar/agents.jsonl`
 keyed by the conversation's key, so they hold across reloads and restarts, and the server puts them on every
@@ -655,14 +663,15 @@ sidecar task <slug> channel --upto 9f8e7d6c        # outside the channel: the on
 ```
 
 A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and wakes
-one alive whose process is down, `@all` does the same for every member alive but the one posting, and `@boss` raises
+one online whose process is down, `@all` does the same for every member online but the one posting, and `@boss` raises
 it to you: the post counts as waiting
 on you, the workstream with it, until you answer in its thread, and your answer is delivered to the agent that asked,
-waking it if it was killed, the way a decision reaches the conversation that escalated. A raise notifies you the way
+waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way
 an escalation does, through `channel.raised`. An agent can @ only the channel's members and is refused otherwise,
 while you and the Assistant can @ any conversation, and one outside the channel gets the message with the command for
-its one read, the channel up to that message, and may answer in that thread alone. A mention never wakes a killed
-member, so the post's reach lists it as missed. What a member receives says who said it in which channel and gives
+its one read, the channel up to that message, and may answer in that thread alone. A mention never wakes an offline
+member, so the post's reach lists it as missed, and an @ to a removed conversation, by its name or its key, is refused
+with the reason, since nothing can reach it anymore. What a member receives says who said it in which channel and gives
 the exact command to answer in its thread, with the asking agent's `@<name>` already in it, since a reply with no @
 reaches no one. A mention resolves through one function, case-insensitively, `@ALL` and `@Boss` included: a member's
 name first, then a name only one conversation outside the channel holds, and the eight-hex key always works, while a
@@ -675,11 +684,12 @@ folds them into its own file as it catches up, reading `events.jsonl` only from 
 kept in `channels/<slug>.offset`, so a read costs what is new and the DMs outlive the log. An archived channel refuses
 posts.
 
-`GET /api/tasks/:slug/channel` answers the members with their role, title, life, status and agent, the lines, the threads,
+`GET /api/tasks/:slug/channel` answers the members with their role, title, presence, status and agent, the removed
+members with their role, title and agent, the lines, the threads,
 the DMs, whether it is archived and which posts are raised, and `POST` with `{ text, thread?, broadcast? }` posts as you.
 A reply with `broadcast` is one post: it stays in its thread and also lists among the channel's lines, marked `broadcast`
 with its `thread`, so it notifies exactly whom the same reply would and only once. `broadcast` without a thread is refused.
-`POST /api/tasks/:slug/kill` kills the workstream's Individual Contributors that are alive, never its Domain Lead,
+`POST /api/tasks/:slug/kill` takes the workstream's online Individual Contributors offline, never its Domain Lead,
 its Solution Lead or the Assistant, and answers `{ killed, refused }`; `POST /api/tasks/:slug/resume` with
 `{ keys }` resumes exactly those, which is the kill's Undo. `GET /api/channels` counts the raised posts per channel,
 and `channel.changed` carries the new count with every change.
@@ -689,11 +699,13 @@ and `channel.changed` carries the new count with every change.
 A workstream's row opens its channel over the main panel, with three tabs: Messages, DMs and Document, the last being
 the workstream's document and history as they were. A workstream lands on Messages and a backlog one, which no project
 has taken yet, on Document. The header names the channel, says whether it is temporary or archived, and stacks its
-members' icons, the live ones first by name, with who was killed in the tip.
+members' icons, the online ones first by name, with who is offline in the tip.
 
 Messages reads like Slack. Each post has the agent's icon, its name, its role and the time, and hovering the name says
 what it works on. Clicking an icon opens that agent's conversation, which its hover card also offers as a button. Join,
-kill, resume, archive and restore lines sit centred in small muted type. A mention takes the agent's colour when it
+offline, online, archive and restore lines sit centred in small muted type, as "Tess went offline · taken offline by
+you" and "Tess is back online". A removed agent's posts stay with its name and icon, grayed out with a short gray bar
+under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it
 reaches a member, gray when it reaches an agent outside the channel and red for `@boss`, and a post that notified
 someone says who under it. A post waiting on you is tinted red with Reply in thread, an answered one says when you
 answered, and an outside mention shows the one read the agent got and whether it spent it. A red New line marks what
@@ -701,7 +713,7 @@ came in since you last looked at that channel, kept per channel in `sc:channel-s
 
 A thread opens in a pane on the right with its replies and a reply box, and Esc closes it. When your answer reaches the
 agent that raised it, the pane says it picked it up. Also send to the channel, under the reply box, posts the reply with
-`broadcast`, and the stream shows it as "replied to a thread" with the start of the post it answers, which opens the thread. The composer's @ opens a picker on the channel's live members with
+`broadcast`, and the stream shows it as "replied to a thread" with the start of the post it answers, which opens the thread. The composer's @ opens a picker on the channel's online members with
 what each is doing, `@all` with how many it notifies, and up to six agents outside the channel, one read each. An outside
 name that another conversation shares goes in as its key, since a member's name wins on the server, and under the box
 the composer says who the message will notify. An archived channel is read only, with Restore where the composer was.
@@ -808,7 +820,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `terminal.changed` | `following`, `held`     | the server, when `sidecar terminal` connects, leaves or attaches a conversation | The rail's Attach and a chip's terminal mark |
 | `dock.changed`     | `tabs`                  | the server, when a dock tab opens, ends or its running program changes          | The dock's tabs and the shells still running, and each run's status and failing lines |
 | `runs.changed`     | `project`               | `sidecar run <project> add` and `remove`                                        | The run widget's menu reads the project again |
-| `conversation.changed` | `key`, `doing`, `asking`, `life` | the turn bus, when a conversation's turn opens or ends, a question opens or closes, or a kill or a wake changes its `life` | The tree's marks, working, waiting on you or killed |
+| `conversation.changed` | `key`, `doing`, `asking`, `presence` | the turn bus, when a conversation's turn opens or ends, a question opens or closes, or a kill or a wake changes its `presence` | The tree's marks, working, waiting on you or offline |
 | `conversation.unseen` | `key`, `endedAt` | the turn bus, when a turn ends, and again without `endedAt` once the turn is looked at | The tree's dot, while `endedAt` is there |
 | `agent.changed`    | `key`, `id`, `state`    | the server, when the mod tells it a specialist's turn started or ended          | The specialist's chip and its lead's mark   |
 | `question.changed` | `key`, `ref`, `questions` | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles | The door and the chat draw the question and its options |
@@ -906,7 +918,7 @@ holds up a keystroke, and the page ignores that point, as the follow section bel
 is how the sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
 answer, and a prompt you type, go to `sidecar task --heard turn` and `--heard message` on stdin, which keeps them
 only for an Individual Contributor's conversation, in its workstream's history. A subagent's or a teammate's turn
-start and end go to `POST /api/sessions/<key>/agents` as `{ id, state }`, `working`, then `idle`, or `killed` when the
+start and end go to `POST /api/sessions/<key>/agents` as `{ id, state }`, `working`, then `idle`, or `offline` when the
 turn was aborted, since `$.agent.list()` has already dropped a finished subagent by its `turn.complete`. The review
 module's `turn.start` and `turn.complete` hooks hand them over, because a plugin hooks each event once.
 

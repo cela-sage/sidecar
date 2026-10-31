@@ -7,6 +7,42 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.0
+
+### Added
+
+- **The agent icon carries a presence dot at its corner,** filled with the `success` green while the agent is online
+  and a gray ring with no fill once it is offline, on every row, chip, hover card, post, thread and DM. It replaces the
+  stop square, and an offline icon keeps its colour, since gray now means removed.
+- **A removed conversation keeps its name and icon from `agents.jsonl` wherever it still shows.** It leaves the
+  channel's member list, the channel answers it apart as `removed`, and its posts stay grayed out with a short gray bar
+  under its picture. An @ to it, by name or key, is refused with the reason, and so is `/offline`, `/online` or a
+  Claude Code command aimed at it from the channel.
+
+### Changed
+
+- **Killed and alive read offline and online everywhere you read them:** the tree's rows and tips, the hover card's
+  Status, the marks, the channel's lines and member list, the specialist chips, the strip and its note, the menus and
+  the CLI. Kill reads Take offline, "Kill its N agents" reads "Take its N agents offline", "Kill its agents first"
+  reads "Take its agents offline first", and Resume stays. The CLI verbs and the routes keep `kill` and `resume`.
+- **`life: "alive" | "killed"` is `presence: "online" | "offline"`** on every session, `conversation.changed`, the
+  kill and resume answers and the channel's members, and a specialist's `killed` state is `offline`. A running
+  session on the old mod posts `killed` for an aborted specialist, which the server refuses until it restarts, so that
+  specialist reads from its transcript meanwhile. `events.jsonl` keeps its old `life` lines, which the reader skips.
+
+### Migration
+
+Run once from the sidecar's checkout with the server stopped, after pulling this release:
+
+```sh
+node tools/migrations/killed-to-offline.ts --dry   # prints what it would change
+node tools/migrations/killed-to-offline.ts
+```
+
+It rewrites the channel lines `"kind":"kill"` to `offline` and `"kind":"resume"` to `online`, and a join line's
+`"killed":true` to `"offline":true`, in `~/.claude/sidecar/channels/*.jsonl`, leaving every other line byte for byte.
+A second run changes nothing. Until it runs, those lines fail to parse and the channel drops them.
+
 ## 0.76.0
 
 ### Added
