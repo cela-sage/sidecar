@@ -4,7 +4,7 @@ import { join } from "node:path";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import type { AgentFace } from "../../../shared/types/session.ts";
+import type { AgentFace, Moved } from "../../../shared/types/session.ts";
 
 export interface DrawInput {
   key: string;
@@ -69,6 +69,11 @@ const nameFor = (taken: Set<string>): string => {
   return `${fallback} ${n}`;
 };
 
+const write = (one: Drawn): void => {
+  mkdirSync(Sidecar.home(), { recursive: true });
+  appendFileSync(file(), `${JSON.stringify({ ...one, at: new Date().toISOString() })}\n`);
+};
+
 const draw = ({ key, project }: DrawInput): AgentFace => {
   const all = drawn();
   const had = all.get(key);
@@ -76,11 +81,16 @@ const draw = ({ key, project }: DrawInput): AgentFace => {
   const bucket = project.toLowerCase();
   const taken = new Set([...all.values()].filter((one) => one.project === bucket).map((one) => one.name.toLowerCase()));
   const face = { name: nameFor(taken), icon: randomInt(ICONS) };
-  mkdirSync(Sidecar.home(), { recursive: true });
-  appendFileSync(file(), `${JSON.stringify({ key, project: bucket, ...face, at: new Date().toISOString() })}\n`);
+  write({ key, project: bucket, ...face });
   return face;
+};
+
+const carry = ({ from, to }: Moved): void => {
+  const all = drawn();
+  const had = all.get(from);
+  if (had && !all.has(to)) write({ ...had, key: to });
 };
 
 const all = (): Map<string, AgentFace> => new Map([...drawn()].map(([key, { name, icon }]) => [key, { name, icon }]));
 
-export const Faces = { all, draw };
+export const Faces = { all, carry, draw };

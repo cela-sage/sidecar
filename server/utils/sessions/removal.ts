@@ -79,18 +79,18 @@ const claude = (verb: "stop" | "rm", key: string): Promise<string | undefined> =
     (error: Error & { stderr?: string }) => (error.stderr || error.message).trim(),
   );
 
-async function unlisted(key: string): Promise<boolean> {
+async function unlisted(job: string): Promise<boolean> {
   const until = Date.now() + UNLISTED_DEADLINE_MS;
   while (Date.now() < until) {
-    if (!(await refreshJobs()).some((one) => one.key === key)) return true;
+    if (!(await refreshJobs()).some((one) => one.job === job)) return true;
     await wait(UNLISTED_POLL_MS);
   }
   return false;
 }
 
-function targets(key: string): string[] {
+function targets(key: string, job: string): string[] {
   return [
-    join(jobsHome(), key),
+    join(jobsHome(), job),
     join(artifactListsHome(), `session-${key}`),
     join(canvasHome(), `session-${key}`),
     join(configRoot(), "tasks", `session-${key}`),
@@ -120,14 +120,15 @@ export interface Stopped {
 export async function stopSession(key: string): Promise<Stopped> {
   if (!isKey(key)) return { refused: "not a session key" };
 
-  const state = jobStateOf(key);
-  const id = typeof state?.sessionId === "string" ? state.sessionId : undefined;
-  // The key is a truncation of the uuid, so a mismatch means this directory is somebody else's.
-  if (state && (!id || keyOf(id) !== key)) return { refused: "the job's state file does not key to this session" };
   const job = (await refreshJobs()).find((one) => one.key === key);
+  const dir = job?.job ?? key;
+  const state = jobStateOf(dir);
+  const id = typeof state?.sessionId === "string" ? state.sessionId : undefined;
+  // The directory is named after the job's first session id, so a mismatch means it is somebody else's.
+  if (state && (!id || keyOf(id) !== dir)) return { refused: "the job's state file does not key to this session" };
   const isolation = state?.bgIsolation;
   // The daemon resumes a background session it owns after a signal, so only its own stop and rm end one.
-  if (job?.background) return { job, killed: !(await claude("stop", key)) };
+  if (job?.background) return { job, killed: !(await claude("stop", job.job)) };
   if (isolation && isolation !== "none") {
     return { job, refused: `the job runs in ${String(isolation)} isolation; remove it with \`claude agents\`` };
   }
@@ -141,19 +142,20 @@ export async function removeSession(key: string): Promise<Removal> {
   const { job, ...stopped } = await stopSession(key);
   if (stopped.refused) return { key, removed: [], ...stopped };
   const { killed } = stopped;
-  const dir = join(jobsHome(), key);
+  const own = job?.job ?? key;
+  const dir = join(jobsHome(), own);
   const held = existsSync(dir) ? holder(dir) : undefined;
   if (held) return { key, removed: [], killed, refused: `pid ${held} is running inside the job directory` };
 
   if (job?.background) {
-    const failed = await claude("rm", key);
-    if (failed) return { key, removed: [], killed, refused: `claude rm ${key} failed: ${failed}` };
-    if (!(await unlisted(key))) return { key, removed: [], killed, refused: "claude agents still lists it" };
+    const failed = await claude("rm", own);
+    if (failed) return { key, removed: [], killed, refused: `claude rm ${own} failed: ${failed}` };
+    if (!(await unlisted(own))) return { key, removed: [], killed, refused: "claude agents still lists it" };
   }
 
   const root = configRoot();
   const removed: string[] = [];
-  for (const target of targets(key)) {
+  for (const target of targets(key, own)) {
     if (!target.startsWith(`${root}/`) || !existsSync(target)) continue;
     try {
       rmSync(target, { recursive: true, force: true });

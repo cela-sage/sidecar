@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import { TurnBus } from "./busy.ts";
 import { liveSessions } from "./index.ts";
 import { claudeBinary, sessionEnv } from "./jobs.ts";
+import { Moves } from "./moves.ts";
 import { entryOf, keyFileOf } from "./registry.ts";
 
 const START_MS = 30_000;
@@ -19,6 +20,7 @@ const isReady = (key: string): boolean => {
 };
 
 const resume = async (key: string): Promise<boolean> => {
+  if (isReady(key)) return true;
   const session = liveSessions({ scope: "live", key }).find((one) => one.key === key);
   if (!session) return false;
   await run(claudeBinary(), ["--bg", "--resume", session.id], {
@@ -32,8 +34,9 @@ const resume = async (key: string): Promise<boolean> => {
   return isUp;
 };
 
-// Resuming a session that already runs starts a copy under a new id, so concurrent wakes of a key share one resume.
-export const wake = (key: string): Promise<boolean> => {
+// Resuming a running session forks it, so wakes share one resume and a moved key wakes where it went.
+export const wake = (given: string): Promise<boolean> => {
+  const key = Moves.latest(given);
   const running = waking.get(key) ?? resume(key).finally(() => waking.delete(key));
   waking.set(key, running);
   return running;

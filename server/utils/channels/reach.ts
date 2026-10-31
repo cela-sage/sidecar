@@ -4,6 +4,7 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Role, Who } from "../../../shared/types/task.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
+import { Moves } from "../sessions/moves.ts";
 import { isKey } from "../sessions/paths.ts";
 import type { PostMentions } from "./store.ts";
 
@@ -62,7 +63,7 @@ export interface NoteInput {
 // The one place a mention becomes conversations: a key, else a member's name, else a name outside the channel.
 const resolve = (word: string, { members, everyone }: Roster): string[] => {
   const lower = word.toLowerCase();
-  if (isKey(lower)) return [lower];
+  if (isKey(lower)) return [Moves.latest(lower)];
   const named = (list: Named[]): string[] =>
     list.filter((one) => one.name?.toLowerCase() === lower).map((one) => one.key);
   const inside = named(members);

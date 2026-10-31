@@ -36,6 +36,8 @@ const Entry = z.discriminatedUnion("kind", [
   }),
   z.object({ ...Said, ...By, kind: z.literal("kill"), keys: Keys }),
   z.object({ ...Said, ...By, kind: z.literal("resume"), keys: Keys }),
+  z.object({ ...Said, ...By, kind: z.literal("clear"), from: z.string(), to: z.string() }),
+  z.object({ ...Said, ...By, kind: z.literal("unclear"), from: z.string(), to: z.string() }),
   z.object({ ...Said, ...By, kind: z.literal("archive") }),
   z.object({ ...Said, ...By, kind: z.literal("restore") }),
   z.object({ ...Said, kind: z.literal("read"), key: z.string(), upto: z.string(), post: z.string().optional() }),

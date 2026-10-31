@@ -1,7 +1,7 @@
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Channel, ChannelLine, ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
-import type { LiveSession } from "../../../shared/types/session.ts";
+import type { LiveSession, Moved } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { deliver } from "../sessions/inbox.ts";
@@ -19,6 +19,10 @@ export interface PostInput {
   text: string;
   thread?: string;
   broadcast?: boolean;
+}
+
+export interface MoveInput extends Moved {
+  kind: "clear" | "unclear";
 }
 
 export interface TakeInput {
@@ -172,6 +176,16 @@ const take = (input: TakeInput): Taken => {
   return { slug: file.slug, title: file.title, archived: folded.archived, members, lines };
 };
 
+const memberOf = (key: string): string[] =>
+  ChannelStore.slugs().filter((slug) => ChannelSync.refold(slug).joined.has(key));
+
+const moved = ({ from, to, kind }: MoveInput): void => {
+  for (const slug of memberOf(from)) {
+    ChannelStore.append(slug, { kind, from, to, by: "YOU" });
+    ChannelSync.changed(slug);
+  }
+};
+
 const summary = (): Record<string, { raised: number }> => {
   const archived = new Set(
     TaskFiles.all()
@@ -186,4 +200,4 @@ const summary = (): Record<string, { raised: number }> => {
   );
 };
 
-export const Channels = { kill: Crew.kill, post, read, resume: Crew.resume, summary, take };
+export const Channels = { kill: Crew.kill, memberOf, moved, post, read, resume: Crew.resume, summary, take };

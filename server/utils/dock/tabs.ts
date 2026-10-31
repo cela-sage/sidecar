@@ -7,7 +7,7 @@ import * as Events from "../../../lib/sidecar/events.ts";
 import type { DockKind, DockSize, DockTab } from "../../../shared/types/dock.ts";
 import type { RunCommand } from "../../../shared/types/runs.ts";
 import { RunOutput } from "../runs/failing.ts";
-import { claudeBinary } from "../sessions/jobs.ts";
+import { claudeBinary, jobOf } from "../sessions/jobs.ts";
 import { Pty } from "./pty.ts";
 
 export interface DockViewer {
@@ -111,7 +111,7 @@ const holding = (key: string): Live | undefined => [...live.values()].find((one)
 const session = ({ project, key, cols, rows }: SessionOpening): DockTab => {
   const held = holding(key);
   if (held) return held.tab;
-  const pty = Pty.spawn({ file: claudeBinary(), args: ["attach", key], cwd: homedir(), cols, rows });
+  const pty = Pty.spawn({ file: claudeBinary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   return keep({ id: randomUUID(), project, kind: "session", title: key, key }, pty);
 };
 

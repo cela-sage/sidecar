@@ -46,6 +46,7 @@ export type SystemLine =
   | (Said & { kind: "join"; key: string })
   | (Said & { kind: "kill"; keys: string[] })
   | (Said & { kind: "resume"; keys: string[] })
+  | (Said & { kind: "clear"; key: string })
   | (Said & { kind: "archive" })
   | (Said & { kind: "restore" });
 

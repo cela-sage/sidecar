@@ -1,5 +1,6 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { Moved } from "../../shared/types/session.ts";
 import { readTextSafe } from "../files.ts";
 import { lines, strip } from "../text.ts";
 import { configRoot } from "./paths.ts";
@@ -26,4 +27,11 @@ const record = (entry: string, sid?: string): void => {
   if (!entries(sid).includes(entry)) appendFileSync(file, `${entry}\n`);
 };
 
-export const ArtifactLists = { entries, home, keyOf, record };
+const carry = ({ from, to }: Moved): void => {
+  const had = readTextSafe(fileOf(from));
+  if (!had) return;
+  writeFileSync(fileOf(to), `${had}${readTextSafe(fileOf(to)) ?? ""}`);
+  rmSync(fileOf(from));
+};
+
+export const ArtifactLists = { carry, entries, home, keyOf, record };

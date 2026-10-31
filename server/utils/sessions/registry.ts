@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionStatus } from "../../../shared/types/session.ts";
 import { readTextSafe } from "../../../lib/files.ts";
+import { Moves } from "./moves.ts";
 import { isSessionId, keyOf, registryHome } from "./paths.ts";
 
 export interface RegistryEntry {
@@ -75,11 +76,13 @@ export function liveEntries(): RegistryEntry[] {
   } catch {
     return [];
   }
+  const held = Moves.holds();
   const byId = new Map<string, RegistryEntry>();
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
-    const entry = parse(join(registryHome(), name));
-    if (!entry || !isAlive(entry.pid)) continue;
+    const found = parse(join(registryHome(), name));
+    if (!found || !isAlive(found.pid)) continue;
+    const entry = { ...found, id: held.get(found.pid) ?? found.id };
     const seen = byId.get(entry.id);
     byId.set(entry.id, seen ? newest(seen, entry) : entry);
   }
@@ -87,11 +90,22 @@ export function liveEntries(): RegistryEntry[] {
 }
 
 // The newest live process under the key wins: a resumed session leaves its old pid's entry behind.
-export function entryOf(key: string): RegistryEntry | undefined {
-  const [entry] = liveEntries()
+const newestOf = (key: string): RegistryEntry | undefined =>
+  liveEntries()
     .filter((one) => keyOf(one.id) === key)
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  return entry;
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+
+// A key a clear moved away answers from where it went, so a saved key or a handover never loses the agent.
+export function entryOf(key: string): RegistryEntry | undefined {
+  const own = newestOf(key);
+  if (own) return own;
+  const moved = Moves.latest(key);
+  return moved === key ? undefined : newestOf(moved);
+}
+
+// Read past any hold, since this is how a move learns that the process has switched.
+export function sessionIdOf(pid: number): string | undefined {
+  return parse(join(registryHome(), `${pid}.json`))?.id;
 }
 
 export function keyFileOf(pid: number): string | undefined {

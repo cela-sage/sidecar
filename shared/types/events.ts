@@ -1,6 +1,6 @@
 import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
-import type { Life, SessionAgentChange } from "./session.ts";
+import type { Life, Moved, SessionAgentChange } from "./session.ts";
 import type { AskKind, TaskState, Who } from "./task.ts";
 
 export interface Topics {
@@ -22,6 +22,7 @@ export interface Topics {
   "channel.changed": { slug: string; raised: number };
   "channel.raised": ChannelRaised;
   "session.spawned": { key: string; by: string };
+  "session.moved": Moved;
 }
 
 export interface ChannelRaised {

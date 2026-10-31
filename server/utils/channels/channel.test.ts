@@ -10,6 +10,7 @@ import * as Events from "../../../lib/sidecar/events.ts";
 import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { refreshJobs } from "../sessions/jobs.ts";
+import { Moves } from "../sessions/moves.ts";
 import { Spawns } from "../sessions/spawns.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { Channels } from "./index.ts";
@@ -275,6 +276,41 @@ test("a relay between two members folds in once as a DM, a relay with an outside
   assert.deepEqual(dms(), [[[DL, SL], ["row menu is yours after Reveal"]]]);
   writeFileSync(Events.logFile(), "");
   assert.deepEqual(dms(), [[[DL, SL], ["row menu is yours after Reveal"]]]);
+});
+
+test("a cleared member keeps its place, posts and name under its new key with one line, its old key still reaches it, and Undo leaves no trace", async () => {
+  const CLEARED = "dd0000aa";
+  const juno = nameOf(LANE);
+  const said = await Channels.post({ given: "board", author: asIc, text: "lane rows are in" });
+  const before = Channels.read("board").lines.length;
+  const registry = join(home, "sessions", "2.json");
+  const move = (from: string, to: string, kind: "clear" | "unclear"): void => {
+    writeFileSync(registry, JSON.stringify({ ...JSON.parse(readFileSync(registry, "utf8")), sessionId: idOf(to) }));
+    Faces.carry({ from, to });
+    Channels.moved({ from, to, kind });
+    Moves.record({ from, to });
+  };
+  const seen = (): unknown => {
+    const channel = Channels.read("board");
+    return {
+      members: channel.members.map(({ key, agent }) => [key, agent?.name]).filter(([key]) => [LANE, CLEARED].includes(key ?? "")),
+      by: channel.lines.find((one) => one.id === said.id && one.kind === "post")?.by,
+      added: channel.lines.slice(before).map((one) => (one.kind === "post" ? one.reach.notified : one)),
+    };
+  };
+
+  move(LANE, CLEARED, "clear");
+  const clear = Channels.read("board").lines.at(-1);
+  assert.deepEqual(seen(), {
+    members: [[CLEARED, juno]],
+    by: CLEARED,
+    added: [{ kind: "clear", id: clear?.id, at: clear?.at, key: CLEARED, by: "YOU" }],
+  });
+  await Channels.post({ given: "board", author: asYou, text: `@${LANE} are you back?` });
+  assert.match((await got(LANE))[0] ?? "", /are you back\?/);
+
+  move(CLEARED, LANE, "unclear");
+  assert.deepEqual(seen(), { members: [[LANE, juno]], by: LANE, added: [[LANE]] });
 });
 
 test("an archived channel is read only, and it says who archived it", async () => {

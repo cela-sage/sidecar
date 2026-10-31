@@ -6,11 +6,14 @@ import { promisify } from "node:util";
 import type { SessionLane, SessionStatus } from "../../../shared/types/session.ts";
 import { readTextSafe } from "../../../lib/files.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
+import { Moves } from "./moves.ts";
 import { isAlive, statusOf } from "./registry.ts";
 import { isKey, isSessionId, jobsHome, keyOf, registryHome } from "./paths.ts";
 
+// A clear moves the key to the new session id, while `claude stop`, `rm` and `attach` take only the job's own id.
 export interface JobEntry {
   key: string;
+  job: string;
   id: string;
   cwd?: string;
   name?: string;
@@ -96,15 +99,16 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
     if (typeof row !== "object" || !row) continue;
     const record = row as Record<string, unknown>;
     const id = text(record.sessionId);
-    const key = text(record.id);
-    if (!id || !isSessionId(id) || !key || !isKey(key)) continue;
+    const job = text(record.id);
+    if (!id || !isSessionId(id) || !job || !isKey(job)) continue;
     out.push({
-      key,
+      key: keyOf(id),
+      job,
       id,
       cwd: text(record.cwd),
       name: text(record.name),
       // The CLI's JSON leaves out the job list's one-line status, so it comes off the state file.
-      detail: detailOf(jobStateOf(key)),
+      detail: detailOf(jobStateOf(job)),
       lane: { name: lane(record.state) },
       pid: num(record.pid),
       status: statusOf(record.status),
@@ -161,6 +165,7 @@ function fromDisk(): JobEntry[] {
     const pid = num(held?.pid);
     out.push({
       key: name,
+      job: name,
       id,
       cwd: text(record.cwd),
       name: text(record.name),
@@ -174,7 +179,16 @@ function fromDisk(): JobEntry[] {
   return out;
 }
 
-export function refreshJobs(): Promise<JobEntry[]> {
+const heldBack = (list: JobEntry[]): JobEntry[] => {
+  const held = Moves.holds();
+  if (!held.size) return list;
+  return list.map((one) => {
+    const id = one.pid ? held.get(one.pid) : undefined;
+    return id ? { ...one, id, key: keyOf(id) } : one;
+  });
+};
+
+export async function refreshJobs(): Promise<JobEntry[]> {
   const root = configRoot();
   reading ??= fromCli()
     .then((found) => {
@@ -183,7 +197,7 @@ export function refreshJobs(): Promise<JobEntry[]> {
       return list;
     })
     .finally(() => (reading = undefined));
-  return reading;
+  return heldBack(await reading);
 }
 
 export function agentView(): Set<string> | undefined {
@@ -195,5 +209,7 @@ export function jobs(): JobEntry[] {
   const root = configRoot();
   if (cache?.root !== root) cache = { at: 0, root, jobs: fromDisk() };
   if (Date.now() - cache.at >= CACHE_MS) void refreshJobs();
-  return cache.jobs;
+  return heldBack(cache.jobs);
 }
+
+export const jobOf = (key: string): string => jobs().find((one) => one.key === key)?.job ?? key;

@@ -6,7 +6,7 @@ import type {
   ChannelPost,
   DirectMessage,
 } from "../../../shared/types/channel.ts";
-import type { Life } from "../../../shared/types/session.ts";
+import type { Life, Moved } from "../../../shared/types/session.ts";
 import type { ChannelEntry } from "./store.ts";
 
 type Kind = ChannelEntry["kind"];
@@ -35,6 +35,39 @@ const turned = (folded: Folded, keys: string[], from: Life, to: Life): string[] 
   const moved = keys.filter((key) => folded.joined.has(key) && folded.life.get(key) === from);
   for (const key of moved) folded.life.set(key, to);
   return moved;
+};
+
+const rekeyed = (line: ChannelLine, swap: (key: string) => string): ChannelLine => {
+  if (line.kind === "post") return line;
+  const said = line.by ? { by: swap(line.by) } : {};
+  if ("key" in line) return { ...line, ...said, key: swap(line.key) };
+  if ("keys" in line) return { ...line, ...said, keys: line.keys.map(swap) };
+  return { ...line, ...said };
+};
+
+const rekey = (folded: Folded, { from, to }: Moved): void => {
+  const swap = (key: string): string => (key === from ? to : key);
+  const move = <T>(map: Map<string, T>, value = map.get(from)): void => {
+    map.delete(from);
+    if (value) map.set(to, value);
+  };
+  const joined = folded.joined.get(from);
+  move(folded.joined, joined && { ...joined, key: to });
+  move(folded.life);
+  move(folded.reads);
+  for (const post of folded.posts.values()) {
+    post.by = swap(post.by);
+    post.reach.notified = post.reach.notified.map(swap);
+    post.reach.missed = post.reach.missed.map(swap);
+    post.reach.outside = post.reach.outside.map((one) => ({ ...one, key: swap(one.key) }));
+  }
+  folded.dms = new Map(
+    [...folded.dms.values()].map((one): [string, DirectMessage] => {
+      const dm = { ...one, from: swap(one.from), to: swap(one.to) };
+      return [`${dm.at}|${dm.from}|${dm.to}`, dm];
+    }),
+  );
+  folded.lines = folded.lines.map((line) => rekeyed(line, swap));
 };
 
 const answer = (folded: Folded, thread: string, at: string): void => {
@@ -86,6 +119,17 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   resume: (folded, entry) => {
     const keys = turned(folded, entry.keys, "killed", "alive");
     if (keys.length) folded.lines.push({ kind: "resume", id: entry.id, at: entry.at, keys, ...by(entry.by) });
+  },
+  clear: (folded, { from, to, ...entry }) => {
+    if (!folded.joined.has(from)) return;
+    rekey(folded, { from, to });
+    folded.lines.push({ kind: "clear", id: entry.id, at: entry.at, key: to, ...by(entry.by) });
+  },
+  unclear: (folded, { from, to }) => {
+    if (!folded.joined.has(from)) return;
+    const undone = folded.lines.findLastIndex((one) => one.kind === "clear" && one.key === from);
+    if (undone >= 0) folded.lines.splice(undone, 1);
+    rekey(folded, { from, to });
   },
   archive: (folded, entry) => {
     if (folded.archived) return;

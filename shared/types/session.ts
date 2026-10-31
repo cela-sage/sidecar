@@ -27,6 +27,11 @@ export interface LifeChange {
   life: Life;
 }
 
+export interface Moved {
+  from: string;
+  to: string;
+}
+
 // What the sidecar shows of a conversation: the registry's status, or gone once no process holds it.
 export type SessionState = SessionStatus | "gone";
 

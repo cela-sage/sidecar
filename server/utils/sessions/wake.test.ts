@@ -9,6 +9,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { read } from "../../../lib/sidecar/events.ts";
 import { deliver } from "./inbox.ts";
 import { Lifecycle } from "./lifecycle.ts";
+import { Moves } from "./moves.ts";
+import { entryOf } from "./registry.ts";
 
 const FAKE = join(dirname(fileURLToPath(import.meta.url)), "__fixtures__", "resuming-claude.ts");
 const ASLEEP = "cafe0000-1111-2222-3333-444444444444";
@@ -85,4 +87,17 @@ test("a resume wakes a killed conversation without a message, announces alive, a
   assert.deepEqual(resumes().at(-1)?.args, ["--bg", "--resume", OTHER]);
   assert.deepEqual(read().events.at(-1)?.data, { key: "cafe1111", doing: false, asking: false, life: "alive" });
   await assert.rejects(Lifecycle.resume("cafe1111"), /already running/);
+});
+
+test("a key a clear moved away is delivered where it went and never wakes, and a held process reads as before", async () => {
+  const GONE = "cafe2222-1111-2222-3333-444444444444";
+  writeFileSync(join(home, "projects", "-wake", `${GONE}.jsonl`), `${JSON.stringify({ type: "user", cwd: work })}\n`);
+  Moves.record({ from: "cafe2222", to: "cafe1111" });
+  assert.deepEqual(await deliver({ key: "cafe2222", text: "forwarded" }), { delivered: true, session: "cafe1111" });
+  assert.equal(resumes().length, 2);
+
+  Moves.hold({ pid: process.pid, id: GONE });
+  assert.equal(entryOf("cafe2222")?.id, GONE);
+  Moves.release(process.pid);
+  assert.equal(entryOf("cafe2222")?.id, OTHER);
 });
