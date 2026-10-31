@@ -7,6 +7,8 @@ import { after, before, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Channels } from "../channels/index.ts";
+import { ChannelSync } from "../channels/sync.ts";
+import { refreshJobs } from "./jobs.ts";
 import { Spawn } from "./spawn.ts";
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), "spawn-")));
@@ -23,13 +25,15 @@ const stamp = (state: string): void =>
     `<!-- artifact\nslug:    board\ntitle:   Board\nproject: cela\nstate:   ${state}\n-->\n# Board\n`,
   );
 
-const started = (): { args: string[]; cwd: string }[] =>
+const launches = (): { args: string[]; cwd: string }[] =>
   readFileSync(log, "utf8")
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
 
-const launches = (): { args: string[]; cwd: string }[] => started().filter((one) => one.args[0] === "--bg");
+const until = async (what: string, done: () => boolean, ms = 5000): Promise<void> => {
+  for (const end = Date.now() + ms; !done(); await sleep(25)) assert.ok(Date.now() < end, `${what} did not come in ${ms}ms`);
+};
 
 const noted = (): string[] =>
   heard.splice(0).map((raw) => JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "");
@@ -85,7 +89,8 @@ test("a /spawn in a workstream posts the ask as the handover, starts an Individu
   assert.ok(prompt.endsWith("posted there as your handover:\n\nrework the row menu order\nand add a test"));
   assert.equal(run?.cwd, home);
 
-  await sleep(900);
+  await refreshJobs();
+  await until("the join line", () => ChannelSync.refold("board").joined.has("aabbccdd"));
   const channel = Channels.read("board");
   assert.deepEqual(
     channel.lines.flatMap((line) => (line.kind === "post" ? [[line.by, line.text]] : [])),
