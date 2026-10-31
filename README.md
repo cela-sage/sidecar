@@ -273,7 +273,7 @@ the prompt adds it to the chat's prompt as the door's `@<title> (<key>)`, Reveal
 scrolls to its row and lights it, Copy id copies the key, Rename turns the menu into a field with the full title
 in it, and Enter writes it through `PATCH /api/sessions/<key>`, and Remove stops it through
 `DELETE /api/sessions/<key>` with the transcript staying on disk. A background session the daemon owns ends
-through `claude stop <key>` and then `claude rm <key>`, because the daemon resumes one that only got a signal,
+through `claude stop` and then `claude rm` on the job's own id, because the daemon resumes one that only got a signal,
 and the row goes once `claude agents` no longer lists it. Any other process still gets SIGTERM.
 
 Every session carries `life`, `alive` or `killed`, read from the registry's process in
@@ -287,6 +287,22 @@ agrees at once, and a process that dies on its own shows within the poll. While 
 meter, model picker and permission mode picker open on a one-line reason and a Resume instead of asking a process
 that is gone, and Stop does not show, since no turn runs. The prompt, the door and the notes stay usable, because a
 message resumes it.
+
+Clear context, in the same menu for a conversation that is alive, gives an agent a fresh context and keeps it the same
+agent. `POST /api/sessions/<key>/clear` stops a running turn the way an @name interrupts it, runs `/clear` in that
+session and answers `{ from, to }` once the process has moved to its new session id. A clear moves a conversation to a
+new id, and the sidecar keys everything on the first eight hex of the current one, so the move carries the agent's name
+and icon in `agents.jsonl`, its artifact list and its tree row to the new key, and each channel it belongs to gets a
+clear entry that moves its membership, posts and DMs and reads "You cleared Eva's context". The title travels in the
+transcript by itself. Until the move lands, `~/.claude/sidecar/moving.json` holds the process under its old id for the
+server, the agents' CLI and `relay` alike, so nothing ever sees it unnamed. The move is recorded in `moves.jsonl` and
+published as `session.moved`, which turns an open view to the new key. A delivery, a relay, a wake or an `@<key>` to a
+key that moved goes where it went, and the old transcript never wakes as a copy. The mod reports every clear from its
+session end hook to `POST /api/sessions/<key>/clearing`, so a `/clear` typed in a terminal or sent from the prompt
+moves the identity too, and once the move lands the agent gets a note it reads with the user's next message: who it is,
+its title and where to read its workstream and channel. Undo, or ⌘Z, runs `POST /api/sessions/<to>/unclear` with
+`{ back: from }`, which sends `/resume <old id>` to the same process, moves everything back and drops the channel line.
+A job keeps Claude Code's own id beside its key, since `claude stop`, `rm` and `attach` take only that one.
 
 A conversation named by its key alone in backticks, as the sidecar's rule asks, or as `@<key>` or the door's
 `@<title> (<key>)`, in the chat, an answer in the door, a comment thread or a side question, draws as its tree

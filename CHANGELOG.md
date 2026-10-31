@@ -7,6 +7,34 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.74.0
+
+### Added
+
+- **Clear context in a conversation's menu,** for one that is alive. It stops a running turn, runs `/clear` in that
+  session and keeps the agent: its name, icon, title, tree row and channels move to the new session id, the channel
+  reads "You cleared Eva's context", and the agent gets a note on who it is and where its workstream stands. An Undo
+  toast, or ⌘Z, resumes the old conversation in the same process. `POST /api/sessions/<key>/clear` and `/unclear`
+  answer `{ from, to }`.
+- **A conversation's identity follows a `/clear` from anywhere.** The mod reports it from its session end hook to
+  `POST /api/sessions/<key>/clearing`, the process is held under its old id in `~/.claude/sidecar/moving.json` until
+  its name, artifacts, row and channel membership have moved, and the move lands in `moves.jsonl` and on the bus as
+  `session.moved`.
+- **A key that moved still reaches its agent.** A delivery, a relay, a wake or an `@<key>` to a key a clear moved away
+  goes to where it went, and the old transcript is never woken as a copy.
+
+### Changed
+
+- **A job is keyed by its current session id,** and `claude stop`, `rm`, `attach` and a rename take the job's own id,
+  which a clear never changes.
+- **`/resume <id>` runs from the sidecar,** and only a bare `/resume` still asks for the terminal.
+
+### Upgrade
+
+A conversation started before 0.74.0 runs the old mod until it restarts. Clear context still moves its identity, but it
+gets no note, a `/clear` typed in its terminal is not followed, and its Undo is refused because the old mod sends
+`/resume` to the terminal.
+
 ## 0.73.0
 
 ### Added
