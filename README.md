@@ -958,7 +958,8 @@ the chat falls back to the transcript. Claude Code drops a message that repeats 
 session, and its notice of the drop is throttled, so most drops leave one trace only: Claude Code writes a
 `queue-operation` enqueue record to the transcript for every message it keeps, and none for one it drops. The delivery
 waits for the landed answer, up to `SIDECAR_VERDICT_MS` (three seconds by default), and then for the enqueue record,
-up to a second. A message that landed with no record after it comes back as
+up to five seconds, since under load the record can come seconds late. A kept message returns as soon as its record
+is written, so only a real drop waits the full five. A message that landed with no record after it comes back as
 `{ delivered: false, reason: "dropped-as-repeat" }`: the prompt, the door and a workstream's message box
 keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
 Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.

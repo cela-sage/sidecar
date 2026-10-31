@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.5
+
+### Fixed
+
+- **A kept message no longer reads as dropped when the machine is slow.** Under load Claude Code can write a kept
+  message's enqueue record more than a second after it lands, so 0.77.4 called it a repeat and its sender sent it
+  again, which the agent then read twice. The delivery now waits up to five seconds for the record. A kept message
+  still returns as soon as its record is written, and only a real drop takes the full five.
+
 ## 0.77.4
 
 ### Fixed
