@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 export function isFile(path?: string): boolean {
@@ -34,6 +34,23 @@ export function readTextSafe(path?: string): string | undefined {
     return readFileSync(path, "utf8");
   } catch {
     return undefined;
+  }
+}
+
+export function readFrom(path: string, from: number): string {
+  try {
+    const size = statSync(path).size;
+    if (size <= from) return "";
+    const buffer = Buffer.alloc(size - from);
+    const fd = openSync(path, "r");
+    try {
+      readSync(fd, buffer, 0, buffer.length, from);
+    } finally {
+      closeSync(fd);
+    }
+    return buffer.toString("utf8");
+  } catch {
+    return "";
   }
 }
 

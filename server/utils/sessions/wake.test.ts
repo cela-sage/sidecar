@@ -126,21 +126,22 @@ test("a key a clear moved away is delivered where it went and never wakes, and a
   assert.equal(entryOf("cafe2222")?.id, OTHER);
 });
 
-test("a message Claude Code drops as a repeat comes back dropped, while one it keeps and a control come back delivered", async () => {
-  const verdict =
-    (...topics: ("message.landed" | "message.dropped")[]) =>
+test("a message Claude Code keeps comes back delivered, a repeat it drops with no notice comes back dropped, and a control never waits", async () => {
+  const transcript = join(home, "projects", "-wake", `${OTHER}.jsonl`);
+  const landing =
+    ({ isKept }: { isKept: boolean }) =>
     (raw: string): void => {
       const content: string = JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "";
       const data = { key: "cafe1111", text: content.replace(/^\[\[sidecar[^\]]*\]\]\n/, "") };
-      for (const topic of topics)
-        appendFileSync(logFile(), `${JSON.stringify({ topic, key: "cafe1111", at: new Date().toISOString(), data })}\n`);
+      const landed = { topic: "message.landed", key: "cafe1111", at: new Date().toISOString(), data };
+      appendFileSync(logFile(), `${JSON.stringify(landed)}\n`);
+      if (isKept) appendFileSync(transcript, `${JSON.stringify({ type: "queue-operation", operation: "enqueue" })}\n`);
     };
 
-  answer = verdict("message.landed", "message.dropped");
+  answer = landing({ isKept: true });
+  assert.deepEqual(await deliver({ key: "cafe1111", text: "yes" }), { delivered: true, session: "cafe1111" });
+  answer = landing({ isKept: false });
   assert.deepEqual(await deliver({ key: "cafe1111", text: "yes" }), { delivered: false, reason: "dropped-as-repeat" });
-  answer = verdict("message.landed");
-  assert.deepEqual(await deliver({ key: "cafe1111", text: "yes, go on" }), { delivered: true, session: "cafe1111" });
-  answer = verdict("message.landed", "message.dropped");
   const stop = JSON.stringify({ do: "stop" });
   assert.deepEqual(await deliver({ key: "cafe1111", text: stop, canWake: false }), { delivered: true, session: "cafe1111" });
   answer = undefined;
