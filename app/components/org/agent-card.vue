@@ -22,7 +22,7 @@ const status = computed(() => (card.mark === "working" && card.step ? card.step 
 <template>
   <div class="card" role="dialog" :aria-label="card.name">
     <div class="who">
-      <OrgAgentIcon :icon="icon" :is-killed="card.mark === 'killed'" :size="44" />
+      <OrgAgentIcon :icon="icon" :is-killed="card.mark === 'offline'" :size="44" />
       <div class="names">
         <span class="title">
           <span class="name">{{ card.name }}</span>

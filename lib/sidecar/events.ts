@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/runs.ts";
 import type { SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
-import { Life, SessionAgentState } from "../../shared/types/session.ts";
+import { Presence, SessionAgentState } from "../../shared/types/session.ts";
 import { AskKind, Role, TaskState, type Who } from "../../shared/types/task.ts";
 import { Questions } from "../../shared/utils/question.ts";
 import { Sidecar } from "./paths.ts";
@@ -87,9 +87,9 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "conversation.changed": (data) => {
     const key = text(data.key);
     const { doing, asking } = data;
-    const life = oneOf(Life, data.life);
-    return key && life && typeof doing === "boolean" && typeof asking === "boolean"
-      ? { key, doing, asking, life }
+    const presence = oneOf(Presence, data.presence);
+    return key && presence && typeof doing === "boolean" && typeof asking === "boolean"
+      ? { key, doing, asking, presence }
       : undefined;
   },
   "conversation.unseen": (data) => {

@@ -6,12 +6,12 @@ const sc = useSidecar();
 const chrome = useChrome();
 const desk = $desk();
 const prompt = $prompt();
-const life = $life();
+const presence = $presence();
 const conversationMenu = $conversationMenu();
 const menu = useTemplateRef<{ openAt: (x: number, y: number) => void; close: () => void }>("menu");
 const target = ref<ConversationTarget>();
 const isRenaming = ref(false);
-const isKilledTarget = computed(() => !!target.value && isKilled(sc.sessions.value, target.value.key));
+const isOfflineTarget = computed(() => !!target.value && isOffline(sc.sessions.value, target.value.key));
 
 const nameOf = (one: ConversationTarget): string => one.title || one.key;
 const calledOf = (one: ConversationTarget): string =>
@@ -82,15 +82,15 @@ watch(
         <span class="rule" aria-hidden="true" />
         <UiMenuItem :icon="Pencil" @click="isRenaming = true">Rename</UiMenuItem>
         <UiMenuItem
-          v-if="!isKilledTarget"
+          v-if="!isOfflineTarget"
           :icon="Eraser"
           @click="act(close, (one) => desk.clearConversation({ key: one.key, name: calledOf(one) }))"
           >Clear context</UiMenuItem
         >
-        <UiMenuItem v-if="isKilledTarget" :icon="Play" @click="act(close, (one) => life.resume(one.key))"
+        <UiMenuItem v-if="isOfflineTarget" :icon="Play" @click="act(close, (one) => presence.resume(one.key))"
           >Resume</UiMenuItem
         >
-        <UiMenuItem v-else :icon="Power" @click="act(close, (one) => life.kill(one.key))">Kill</UiMenuItem>
+        <UiMenuItem v-else :icon="Power" @click="act(close, (one) => presence.kill(one.key))">Kill</UiMenuItem>
         <UiMenuItem
           :icon="Trash2"
           tone="destructive"

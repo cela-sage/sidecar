@@ -23,7 +23,7 @@ const rank = (role: Role): number => ORDER.indexOf(role);
 
 const derive = ({ sessions, slug, token }: DeriveInput): Candidate[] =>
   sessions.flatMap((session) => {
-    if (session.archived && session.life !== "alive") return [];
+    if (session.archived && session.presence !== "online") return [];
     const title = session.name ? Titles.parse(session.name) : undefined;
     if (!title?.role) return [];
     const isCrew = (title.role === "IC" || title.role === "SL") && Titles.belongsTo(title, slug);
@@ -42,7 +42,7 @@ const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
         key,
         role: now ?? role,
         title: session?.name ?? title,
-        life: session?.life ?? "killed",
+        presence: session?.presence ?? "offline",
         ...(session?.status ? { status: session.status } : {}),
         ...(session?.agent ? { agent: session.agent } : {}),
         joined: at,
@@ -50,7 +50,7 @@ const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
     })
     .sort(
       (a, b) =>
-        Number(a.life === "killed") - Number(b.life === "killed") ||
+        Number(a.presence === "offline") - Number(b.presence === "offline") ||
         rank(a.role) - rank(b.role) ||
         a.joined.localeCompare(b.joined),
     );

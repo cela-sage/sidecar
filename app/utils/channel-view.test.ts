@@ -10,11 +10,11 @@ import { ChannelView, type ChannelItem, type PostItem } from "./channel-view.ts"
 
 const at = (minute: number): string => `2026-10-31T10:${String(minute).padStart(2, "0")}:00.000Z`;
 
-const member = (key: string, name: string, role: Role, life: "alive" | "killed" = "alive"): ChannelMember => ({
+const member = (key: string, name: string, role: Role, presence: "online" | "offline" = "online"): ChannelMember => ({
   key,
   role,
   title: `[Cela] ${role} board-labels ${name.toLowerCase()} rows`,
-  life,
+  presence,
   agent: { name, icon: 3 },
   joined: at(0),
 });
@@ -38,7 +38,7 @@ const channelOf = (more: Partial<Channel> = {}): Channel => ({
     member("aaaaaaa1", "Ivo", "SL"),
     member("aaaaaaa2", "Juno", "IC"),
     member("aaaaaaa3", "Pip", "IC"),
-    member("aaaaaaa4", "Tess", "IC", "killed"),
+    member("aaaaaaa4", "Tess", "IC", "offline"),
   ],
   lines: [],
   threads: {},
@@ -51,7 +51,7 @@ const outsider = (key: string, name: string, token: string): LiveSession => ({
   key,
   name: `[${token}] IC rebase-ui ${name.toLowerCase()} work`,
   cwd: "/tmp",
-  life: "alive",
+  presence: "online",
   artifacts: [],
   agent: { name, icon: 9 },
 });
@@ -161,7 +161,7 @@ test("a command aims at the first agent it @names, member or outside, and keeps 
   assert.equal(ChannelCast.aimOf("", cast), undefined);
 });
 
-test("the picker offers alive members by name with what they do, then @all, then outside agents, keying a shared name", () => {
+test("the picker offers online members by name with what they do, then @all, then outside agents, keying a shared name", () => {
   const channel = channelOf({
     lines: [
       post("p1", "aaaaaaa2", "@boss which one?", { reach: { boss: true, notified: [], missed: [], outside: [] } }),

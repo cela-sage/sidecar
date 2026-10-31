@@ -225,12 +225,12 @@ test("a remove in any state trashes the task with one history entry, and only it
     TaskHistory.read("loop").map((entry) => HistoryLines.of(entry).text),
     ["Removed it."],
   );
-  const session = (key: string, name: string, life: "alive" | "killed" = "alive") => ({
+  const session = (key: string, name: string, presence: "online" | "offline" = "online") => ({
     key,
     id: key,
     name,
     cwd: "/tmp",
-    life,
+    presence,
     artifacts: [],
   });
   assert.deepEqual(
@@ -239,7 +239,7 @@ test("a remove in any state trashes the task with one history entry, and only it
         session("aaaa0001", "[Cela] IC loop build"),
         session("aaaa0002", "[Cela] DL loop plan"),
         session("aaaa0003", "[Cela] IC loop-two build"),
-        { ...session("aaaa0004", "[Cela] IC loop old", "killed"), archived: true },
+        { ...session("aaaa0004", "[Cela] IC loop old", "offline"), archived: true },
       ],
       "loop",
     ).map((one) => one.key),

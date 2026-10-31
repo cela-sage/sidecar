@@ -1,4 +1,4 @@
-export const SessionAgentState = ["working", "idle", "killed"] as const;
+export const SessionAgentState = ["working", "idle", "offline"] as const;
 export type SessionAgentState = (typeof SessionAgentState)[number];
 
 export interface SessionAgentChange {
@@ -19,12 +19,12 @@ export interface AgentFace {
 
 export type SessionStatus = "busy" | "idle" | "waiting";
 
-export const Life = ["alive", "killed"] as const;
-export type Life = (typeof Life)[number];
+export const Presence = ["online", "offline"] as const;
+export type Presence = (typeof Presence)[number];
 
-export interface LifeChange {
+export interface PresenceChange {
   key: string;
-  life: Life;
+  presence: Presence;
 }
 
 export interface Moved {
@@ -46,7 +46,7 @@ export interface LiveSession {
   key: string;
   name?: string;
   cwd: string;
-  life: Life;
+  presence: Presence;
   color?: string;
   artifacts: string[];
   agents?: SessionAgent[];

@@ -1,11 +1,11 @@
-import type { AgentFace, Life, SessionStatus } from "./session.ts";
+import type { AgentFace, Presence, SessionStatus } from "./session.ts";
 import type { Role } from "./task.ts";
 
 export interface ChannelMember {
   key: string;
   role: Role;
   title: string;
-  life: Life;
+  presence: Presence;
   status?: SessionStatus;
   agent?: AgentFace;
   joined: string;
@@ -44,8 +44,8 @@ interface Said {
 
 export type SystemLine =
   | (Said & { kind: "join"; key: string })
-  | (Said & { kind: "kill"; keys: string[] })
-  | (Said & { kind: "resume"; keys: string[] })
+  | (Said & { kind: "offline"; keys: string[] })
+  | (Said & { kind: "online"; keys: string[] })
   | (Said & { kind: "clear"; key: string })
   | (Said & { kind: "archive" })
   | (Said & { kind: "restore" });

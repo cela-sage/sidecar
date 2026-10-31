@@ -1,13 +1,13 @@
 import * as Events from "../../../lib/sidecar/events.ts";
 import { BusyRules, type Busy, type BusyTurn } from "../../../shared/utils/busy.ts";
-import { Lives } from "./life.ts";
+import { Presences } from "./presence.ts";
 import { Seen } from "./seen.ts";
 
 const states = new Map<string, Busy>();
 const quiet = new Map<string, ReturnType<typeof setTimeout>>();
 
 const publish = (key: string, now: Busy): void =>
-  Events.publish({ topic: "conversation.changed", key, data: { key, ...now, life: Lives.ofKey(key) } });
+  Events.publish({ topic: "conversation.changed", key, data: { key, ...now, presence: Presences.ofKey(key) } });
 
 const set = (key: string, now: Busy): void => {
   const was = states.get(key) ?? BusyRules.IDLE;
@@ -20,8 +20,8 @@ const set = (key: string, now: Busy): void => {
 };
 
 // A kill or a wake changes no turn, so it republishes the turn the bus holds, closed when the process is gone.
-const lived = (key: string): void => {
-  if (Lives.ofKey(key) === "killed") {
+const republish = (key: string): void => {
+  if (Presences.ofKey(key) === "offline") {
     clearTimeout(quiet.get(key));
     states.delete(key);
   }
@@ -48,4 +48,4 @@ const ask = (key: string, isAsking: boolean): void => {
 
 const snapshot = (): Record<string, Busy> => Object.fromEntries(states);
 
-export const TurnBus = { ask, heard, lived, snapshot };
+export const TurnBus = { ask, heard, republish, snapshot };

@@ -21,7 +21,7 @@ const card = computed((): AgentCardInfo | undefined => {
   return {
     name: speaker.name,
     work: speaker.work,
-    mark: speaker.isKilled ? "killed" : (row?.mark ?? "idle"),
+    mark: speaker.isOffline ? "offline" : (row?.mark ?? "idle"),
     ...(speaker.role ? { role: speaker.role } : {}),
     ...(project ? { project } : {}),
   };
@@ -41,7 +41,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     <OrgAgentIcon
       :card="card"
       :icon="speaker.face.icon"
-      :is-killed="speaker.isKilled"
+      :is-killed="speaker.isOffline"
       :is-stacked="isStacked"
       :size="size"
       @open="open"
@@ -50,7 +50,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   <OrgAgentIcon
     v-else-if="speaker.face"
     :icon="speaker.face.icon"
-    :is-killed="speaker.isKilled"
+    :is-killed="speaker.isOffline"
     :is-stacked="isStacked"
     :size="size"
   />
@@ -60,7 +60,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     role="img"
     :aria-label="speaker.name"
     :data-kind="speaker.kind"
-    :data-killed="speaker.isKilled"
+    :data-killed="speaker.isOffline"
     :data-stacked="isStacked"
     :style="{ '--size': `${size}px` }"
   >

@@ -157,12 +157,12 @@ const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said
     text: `${speaker(cast, key).name} joined`,
     meta: by ? `· spawned by ${who(cast, by)}` : "",
   }),
-  kill: ({ keys, by }, cast) => ({
+  offline: ({ keys, by }, cast) => ({
     keys,
     text: `${namesOf(cast, keys)} ${keys.length === 1 ? "was" : "were"} killed`,
     meta: by ? `· by ${who(cast, by)}` : "",
   }),
-  resume: ({ keys, by }, cast) => ({
+  online: ({ keys, by }, cast) => ({
     keys,
     text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} back`,
     meta: by ? `· resumed by ${who(cast, by)}` : "",
@@ -249,10 +249,10 @@ const latestOf = (channel: Channel): string | undefined =>
 
 const crewOf = (channel: Channel, cast: Cast): Crew => {
   const speakers = channel.members.map((one) => speaker(cast, one.key)).sort(ChannelCast.byName);
-  const alive = speakers.filter((one) => !one.isKilled).map((one) => one.name);
-  const killed = speakers.filter((one) => one.isKilled).map((one) => one.name);
+  const online = speakers.filter((one) => !one.isOffline).map((one) => one.name);
+  const killed = speakers.filter((one) => one.isOffline).map((one) => one.name);
   const gone = killed.length ? `${andList(killed)} ${killed.length === 1 ? "was" : "were"} killed` : "";
-  const tip = [andList(alive), gone, "An agent joins when it is spawned for the work"].filter(Boolean).join(". ");
+  const tip = [andList(online), gone, "An agent joins when it is spawned for the work"].filter(Boolean).join(". ");
   return { speakers, tip };
 };
 

@@ -267,7 +267,7 @@ test('a compaction in flight is flagged, and the size it ended at gets back what
   expect(Usage.describe(usage, { compactedTo: 20_000 }).compaction).toBeUndefined()
 })
 
-test("a specialist's turn tells the sidecar it works, then idles or was killed, and the main loop's tells nothing", async ($, on) => {
+test("a specialist's turn tells the sidecar it works, then idles or went offline, and the main loop's tells nothing", async ($, on) => {
   const posted: unknown[] = []
   const clock = mock.clock(on)
   mock.env(on, { HOME: '/home' })
@@ -293,7 +293,7 @@ test("a specialist's turn tells the sidecar it works, then idles or was killed, 
   expect(posted).toEqual([
     { id: 'awindow-hier-1', state: 'working' },
     { id: 'awindow-hier-1', state: 'idle' },
-    { id: 'atree-cast-2', state: 'killed' },
+    { id: 'atree-cast-2', state: 'offline' },
   ])
 })
 

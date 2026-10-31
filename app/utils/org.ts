@@ -7,7 +7,7 @@ import { Tasks, type AgentState, type TaskMeta } from "./tasks.ts";
 
 // Amber is a conversation outside a task waiting on you, red a task or its Individual Contributor waiting on you.
 export type Mark =
-  "raised" | "working" | "needs" | "waits" | "third" | "queued" | "unseen" | "idle" | "killed" | "archived";
+  "raised" | "working" | "needs" | "waits" | "third" | "queued" | "unseen" | "idle" | "offline" | "archived";
 
 export interface OrgConversation {
   key: string;
@@ -88,7 +88,7 @@ const RANK: Record<Mark, number> = {
   third: 3,
   queued: 2,
   idle: 1,
-  killed: 0,
+  offline: 0,
   archived: 0,
 };
 const TASK_MARK: Record<TaskState, Mark> = {
@@ -139,19 +139,19 @@ const doingOf = (session: LiveSession, { busy }: Heard): string | undefined => {
     ...(busy[session.key]?.doing ? ["its own turn"] : []),
     ...(working ? [`${working} of ${agents.length} specialists`] : []),
   ];
-  return agents.length && parts.length && session.life === "alive" ? `Working: ${parts.join(" and ")}` : undefined;
+  return agents.length && parts.length && session.presence === "online" ? `Working: ${parts.join(" and ")}` : undefined;
 };
 
 // A specialist runs inside its lead's process, so a lead that is gone took every one of them with it.
-const agentsOf = ({ agents = [], life }: LiveSession): SessionAgent[] =>
-  life === "killed" ? agents.map((one) => ({ ...one, state: "killed" })) : agents;
+const agentsOf = ({ agents = [], presence }: LiveSession): SessionAgent[] =>
+  presence === "offline" ? agents.map((one) => ({ ...one, state: "offline" })) : agents;
 
 const finishedOf = (session: LiveSession, { unseen }: Heard): Mark =>
   unseen.has(session.key) ? "unseen" : "idle";
 
 // A process that is gone has no turn to be working or waiting, whatever the bus last heard.
 const markOf = (session: LiveSession, heard: Heard, marks: Record<AgentState, Mark>): Mark =>
-  session.life === "killed" ? "killed" : marks[stateOf(session, heard)];
+  session.presence === "offline" ? "offline" : marks[stateOf(session, heard)];
 
 const looseOf = (session: LiveSession, heard: Heard, name?: string): OrgConversation => {
   const title = session.name || session.cwd.split("/").filter(Boolean).at(-1) || session.key;
@@ -202,12 +202,12 @@ const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Pla
 const byLead = (a: Placed, b: Placed): number =>
   LEAD_ORDER.indexOf(a.title.role) - LEAD_ORDER.indexOf(b.title.role) || Tasks.agentOrder(a.session, b.session);
 
-const isKilled = ({ mark }: OrgConversation): boolean => mark === "killed";
+const isOffline = ({ mark }: OrgConversation): boolean => mark === "offline";
 
-const aliveOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((row) => !isKilled(row));
+const onlineOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((row) => !isOffline(row));
 
 const byName = (a: OrgConversation, b: OrgConversation): number =>
-  Number(isKilled(a)) - Number(isKilled(b)) || (a.agent?.name ?? a.name).localeCompare(b.agent?.name ?? b.name);
+  Number(isOffline(a)) - Number(isOffline(b)) || (a.agent?.name ?? a.name).localeCompare(b.agent?.name ?? b.name);
 
 const taskOf = (meta: TaskMeta, placed: Placed[], heard: Heard): OrgTask => {
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
@@ -215,11 +215,11 @@ const taskOf = (meta: TaskMeta, placed: Placed[], heard: Heard): OrgTask => {
     .filter((one) => one.title.role === "IC" && Titles.belongsTo(one.title, meta.slug))
     .map((one) => conversationOf(one, placing))
     .sort(byName);
-  const alive = aliveOf(leads);
+  const online = onlineOf(leads);
   // A lead with a turn open shows the task In progress whatever its state, and the state returns when the turn ends.
-  const status = alive.some((one) => one.mark === "working") ? "running" : meta.task.state;
+  const status = online.some((one) => one.mark === "working") ? "running" : meta.task.state;
   const raised: Mark[] = heard.raised.has(meta.slug) ? ["raised"] : [];
-  const mark = worst([TASK_MARK[status], ...alive.map((one) => one.mark), ...raised]) ?? "queued";
+  const mark = worst([TASK_MARK[status], ...online.map((one) => one.mark), ...raised]) ?? "queued";
   return { meta, status, mark, leads };
 };
 
@@ -233,7 +233,7 @@ const treeOf = ({ sessions, tasks, projects, asking = [], busy = {}, unseen = []
   const heard: Heard = { asking: new Set(asking), busy, unseen: new Set(unseen), raised: new Set(raised) };
   const inView = sessions.some((session) => typeof session.inView === "boolean");
   const listed = sessions.filter((session) =>
-    inView ? session.inView : !session.archived || session.life === "alive",
+    inView ? session.inView : !session.archived || session.presence === "online",
   );
   const placed = placedOf(listed);
   const owned = ownedOf(listed);
@@ -314,14 +314,14 @@ const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
 
 const everyone = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
-  ...tree.projects.flatMap((group) => [...group.leads, ...group.tasks.flatMap((one) => aliveOf(one.leads))]),
+  ...tree.projects.flatMap((group) => [...group.leads, ...group.tasks.flatMap((one) => onlineOf(one.leads))]),
   ...tree.unplaced,
 ];
 
 const mentionable = (tree: OrgTree, key: string): OrgConversation[] => {
   const group = placeOf(tree, key)?.group;
   const rows = group
-    ? [...group.leads, ...group.tasks.flatMap((one) => aliveOf(one.leads)), ...group.conversations]
+    ? [...group.leads, ...group.tasks.flatMap((one) => onlineOf(one.leads)), ...group.conversations]
     : everyone(tree);
   return rows.filter((row) => row.key !== key);
 };
@@ -350,4 +350,4 @@ const titles = (tree: OrgTree): Map<string, string> => {
   return new Map([...keys].flatMap(([title, key]) => (title && key ? [[title, key] as const] : [])));
 };
 
-export const Org = { aliveOf, everyone, mentionable, placeOf, statusOf, taskIn, titles, treeOf };
+export const Org = { onlineOf, everyone, mentionable, placeOf, statusOf, taskIn, titles, treeOf };

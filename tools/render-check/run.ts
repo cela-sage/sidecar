@@ -166,7 +166,7 @@ interface ApiSession {
   id?: string;
   key?: string;
   name?: string;
-  life?: string;
+  presence?: string;
 }
 
 async function readSessions(url: string): Promise<ApiSession[]> {
@@ -273,7 +273,7 @@ async function main(): Promise<void> {
     if (session.id) knownIds.push(session.id);
     if (session.key) knownIds.push(session.key);
   }
-  const expectedNames = sessions.filter((s) => s.life === "alive" && s.name).map((s) => s.name ?? "");
+  const expectedNames = sessions.filter((s) => s.presence === "online" && s.name).map((s) => s.name ?? "");
 
   const probeInput: ProbeInput = {
     regions: REGIONS.map((spec) => ({ id: spec.id, selectors: spec.selectors, frame: spec.frame })),
@@ -326,7 +326,7 @@ async function main(): Promise<void> {
       states.push({ state, reached: false, settled: false, skipped: why });
     };
 
-    // The root listens for Terminal's conversation and jumps away, so the desk is checked where it lives.
+    // The root listens for Terminal's conversation and jumps away, so the desk is checked where it presences.
     const deskUrl = isFile ? options.url : new URL("/desk", options.url).href;
     await cdp.send("Page.navigate", { url: deskUrl }, sessionId, 60_000);
     let seen = await look();
@@ -342,9 +342,9 @@ async function main(): Promise<void> {
     // Artifacts first: the read face has nothing to render without one, and a run that
     // opened the wrong conversation would report that as a broken artifact frame.
     const key = (
-      sessions.find((s) => s.life === "alive" && s.key && s.artifacts?.length) ??
+      sessions.find((s) => s.presence === "online" && s.key && s.artifacts?.length) ??
       sessions.find((s) => s.key && s.artifacts?.length) ??
-      sessions.find((s) => s.life === "alive" && s.key) ??
+      sessions.find((s) => s.presence === "online" && s.key) ??
       sessions.find((s) => s.key)
     )?.key;
     if (!seen.screen.face && !isFile && key) {
@@ -429,7 +429,7 @@ async function main(): Promise<void> {
       id: s.id ?? "",
       key: s.key ?? "",
       name: s.name,
-      live: s.life === "alive",
+      live: s.presence === "online",
     })),
     states,
     events,

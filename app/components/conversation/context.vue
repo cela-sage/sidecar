@@ -2,7 +2,7 @@
 const { isBusy } = defineProps<{ isBusy: boolean }>();
 
 const usage = $usage();
-const life = $life();
+const presence = $presence();
 
 const CIRCUMFERENCE = 2 * Math.PI * 6;
 
@@ -39,7 +39,7 @@ const tip = computed(() =>
       </button>
     </template>
     <template #default="{ close }">
-      <ConversationKilled v-if="life.isKilled" reason="Killed, so its context can't be read" />
+      <ConversationOffline v-if="presence.isOffline" reason="Killed, so its context can't be read" />
       <ConversationContextPanel v-else :is-busy="isBusy" @done="close" />
     </template>
   </UiPopover>

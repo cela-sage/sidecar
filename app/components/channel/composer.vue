@@ -16,7 +16,7 @@ const isBroadcast = ref(false);
 const isRunning = ref(false);
 const input = useTemplateRef<{ edit: (change: (from: Typed) => Typed) => void; focus: () => void }>("input");
 
-const reader = computed(() => channel.room?.members.find((one) => one.life === "alive")?.key);
+const reader = computed(() => channel.room?.members.find((one) => one.presence === "online")?.key);
 const commands = computed(() => prompt.commandsOf(reader.value));
 
 const command = computed<CommandCall | undefined>(() => {

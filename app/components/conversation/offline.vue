@@ -2,19 +2,19 @@
 const { reason } = defineProps<{ reason: string }>();
 
 const sc = useSidecar();
-const life = $life();
+const presence = $presence();
 </script>
 
 <template>
-  <div class="killed" role="status">
+  <div class="offline" role="status">
     <span class="reason">{{ reason }}</span>
     <UiButton
-      :disabled="life.isResuming"
+      :disabled="presence.isResuming"
       size="xs"
       variant="primary"
-      @click="sc.sessionKey.value && life.resume(sc.sessionKey.value)"
+      @click="sc.sessionKey.value && presence.resume(sc.sessionKey.value)"
     >
-      {{ life.isResuming ? "Resuming" : "Resume" }}
+      {{ presence.isResuming ? "Resuming" : "Resume" }}
     </UiButton>
   </div>
 </template>

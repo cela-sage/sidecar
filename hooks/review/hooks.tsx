@@ -76,7 +76,7 @@ export const registerReview = (on: Parameters<Register>[0], { answered, turned }
   on('turn.complete', async ($, e, next) => {
     const { agentId } = e
     const sessionId = $.session.id()
-    const state = e.reason === 'aborted' ? 'killed' : 'idle'
+    const state = e.reason === 'aborted' ? 'offline' : 'idle'
     if (!agentId) await update($, runningTurn, () => ({}))
     else void quietly(sessionId.then(id => turned(id, { id: agentId, state })))
     const at = await ready(sessionId)

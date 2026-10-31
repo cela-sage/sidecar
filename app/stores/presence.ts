@@ -1,15 +1,15 @@
-import type { LifeChange } from "~~/shared/types/session";
+import type { PresenceChange } from "~~/shared/types/session";
 
-export const $life = defineStore(() => {
+export const $presence = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
   const resuming = ref<string[]>([]);
 
-  const front = computed(() => isKilled(sc.sessions.value, sc.sessionKey.value ?? ""));
+  const front = computed(() => isOffline(sc.sessions.value, sc.sessionKey.value ?? ""));
   const isResuming = computed(() => resuming.value.includes(sc.sessionKey.value ?? ""));
 
-  const heard = ({ key, life }: LifeChange): void => {
-    sc.sessions.value = sc.sessions.value.map((one) => (one.key === key && one.life !== life ? { ...one, life } : one));
+  const heard = ({ key, presence }: PresenceChange): void => {
+    sc.sessions.value = sc.sessions.value.map((one) => (one.key === key && one.presence !== presence ? { ...one, presence } : one));
   };
 
   const called = (key: string): string => {
@@ -19,7 +19,7 @@ export const $life = defineStore(() => {
 
   const change = async (key: string, verb: "kill" | "resume"): Promise<void> => {
     const url = `/api/sessions/${encodeURIComponent(key)}/${verb}`;
-    const done = await $fetch<LifeChange>(url, { method: "POST" }).catch((error: unknown) => {
+    const done = await $fetch<PresenceChange>(url, { method: "POST" }).catch((error: unknown) => {
       chrome.toast(
         `Could not ${verb} ${called(key)}. ${failReason(error) ?? "The sidecar refused it."}`,
         "destructive",
@@ -44,5 +44,5 @@ export const $life = defineStore(() => {
     resuming.value = resuming.value.filter((one) => one !== key);
   };
 
-  return { heard, isKilled: front, isResuming, kill, resume };
+  return { heard, isOffline: front, isResuming, kill, resume };
 });

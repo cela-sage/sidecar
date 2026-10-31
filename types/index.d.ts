@@ -29,7 +29,7 @@ export type ReviewAction =
 
 export type RunningTurn = { turnId?: string }
 
-export type AgentTurn = { id: string; state: 'working' | 'idle' | 'killed' }
+export type AgentTurn = { id: string; state: 'working' | 'idle' | 'offline' }
 
 declare module 'claude-code' {
   interface PluginState {

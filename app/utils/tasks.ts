@@ -135,7 +135,7 @@ const railOf = (sessions: LiveSession[], slug: string): LiveSession[] =>
   sessions
     .filter((session) => {
       const title =
-        (!session.archived || session.life === "alive") && session.name ? Titles.parse(session.name) : undefined;
+        (!session.archived || session.presence === "online") && session.name ? Titles.parse(session.name) : undefined;
       return !!title && Titles.belongsTo(title, slug);
     })
     .sort(agentOrder);

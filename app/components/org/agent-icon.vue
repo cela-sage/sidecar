@@ -9,7 +9,7 @@ const GAP = 8;
 const {
   card,
   icon,
-  isKilled = false,
+  isOffline = false,
   isSelected = false,
   isStacked = false,
   side = "below",
@@ -17,7 +17,7 @@ const {
 } = defineProps<{
   card?: AgentCardInfo;
   icon: number;
-  isKilled?: boolean;
+  isOffline?: boolean;
   isSelected?: boolean;
   isStacked?: boolean;
   side?: Side;
@@ -53,7 +53,7 @@ const open = (): void => {
     role="img"
     :aria-label="label"
     :data-ink="AgentIcons.inkOf(icon)"
-    :data-killed="isKilled"
+    :data-killed="isOffline"
     :data-selected="isSelected"
     :data-stacked="isStacked"
     :style="{ '--size': `${size}px` }"

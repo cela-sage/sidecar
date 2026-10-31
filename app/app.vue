@@ -4,7 +4,7 @@ const follow = $follow();
 const task = $task();
 const terminal = $terminal();
 const busy = $busy();
-const life = $life();
+const presence = $presence();
 const questions = $questions();
 const seen = $seen();
 const raised = $raised();
@@ -111,7 +111,7 @@ const events = useEvents();
 events.on("terminal.changed", ({ data }) => terminal.heard(data));
 events.on("conversation.changed", ({ data }) => {
   busy.heard(data);
-  life.heard(data);
+  presence.heard(data);
 });
 events.on("conversation.unseen", ({ data }) => seen.heard(data));
 events.on("dock.changed", ({ data }) => dock.heard(data));

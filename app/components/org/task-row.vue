@@ -22,7 +22,7 @@ const rows = computed(() => (Workstreams.isArchived(one.status) ? [] : one.leads
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
 const hireTip = ({ name, description, state }: SessionAgent): string =>
-  [name, description, state === "killed" ? "killed" : undefined].filter(Boolean).join(" · ");
+  [name, description, state === "offline" ? "offline" : undefined].filter(Boolean).join(" · ");
 </script>
 
 <template>
@@ -139,11 +139,11 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
   @apply size-1.75 flex-none rounded-xs bg-tint;
 }
 
-.hire[data-state="killed"] {
+.hire[data-state="offline"] {
   @apply text-subtle;
 }
 
-.hire[data-state="killed"] .square {
+.hire[data-state="offline"] .square {
   @apply bg-subtle;
 }
 </style>

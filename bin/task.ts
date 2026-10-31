@@ -33,7 +33,7 @@ export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slu
   post "<text>" [--thread <id> [--broadcast]]
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,
-                             @<name> or @<key> interrupts that member, @all every member alive, @boss raises it to
+                             @<name> or @<key> interrupts that member, @all every member online, @boss raises it to
                              the user
   channel [--new] [--upto <id>] [--json]
                              read the channel, only what is new since your last read with --new; outside the

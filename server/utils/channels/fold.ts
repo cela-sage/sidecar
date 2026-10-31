@@ -6,7 +6,7 @@ import type {
   ChannelPost,
   DirectMessage,
 } from "../../../shared/types/channel.ts";
-import type { Life, Moved } from "../../../shared/types/session.ts";
+import type { Presence, Moved } from "../../../shared/types/session.ts";
 import type { ChannelEntry } from "./store.ts";
 
 type Kind = ChannelEntry["kind"];
@@ -14,7 +14,7 @@ type EntryOf<K extends Kind> = Extract<ChannelEntry, { kind: K }>;
 
 export interface Folded {
   joined: Map<string, EntryOf<"join">>;
-  life: Map<string, Life>;
+  presence: Map<string, Presence>;
   archived: boolean;
   lines: ChannelLine[];
   posts: Map<string, ChannelPost>;
@@ -31,9 +31,9 @@ export interface ViewInput {
 
 const by = (said?: string): { by?: string } => (said ? { by: said } : {});
 
-const turned = (folded: Folded, keys: string[], from: Life, to: Life): string[] => {
-  const moved = keys.filter((key) => folded.joined.has(key) && folded.life.get(key) === from);
-  for (const key of moved) folded.life.set(key, to);
+const turned = (folded: Folded, keys: string[], from: Presence, to: Presence): string[] => {
+  const moved = keys.filter((key) => folded.joined.has(key) && folded.presence.get(key) === from);
+  for (const key of moved) folded.presence.set(key, to);
   return moved;
 };
 
@@ -53,7 +53,7 @@ const rekey = (folded: Folded, { from, to }: Moved): void => {
   };
   const joined = folded.joined.get(from);
   move(folded.joined, joined && { ...joined, key: to });
-  move(folded.life);
+  move(folded.presence);
   move(folded.reads);
   for (const post of folded.posts.values()) {
     post.by = swap(post.by);
@@ -109,16 +109,16 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   join: (folded, entry) => {
     if (folded.joined.has(entry.key)) return;
     folded.joined.set(entry.key, entry);
-    folded.life.set(entry.key, entry.killed ? "killed" : "alive");
+    folded.presence.set(entry.key, entry.offline ? "offline" : "online");
     folded.lines.push({ kind: "join", id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
   },
-  kill: (folded, entry) => {
-    const keys = turned(folded, entry.keys, "alive", "killed");
-    if (keys.length) folded.lines.push({ kind: "kill", id: entry.id, at: entry.at, keys, ...by(entry.by) });
+  offline: (folded, entry) => {
+    const keys = turned(folded, entry.keys, "online", "offline");
+    if (keys.length) folded.lines.push({ kind: "offline", id: entry.id, at: entry.at, keys, ...by(entry.by) });
   },
-  resume: (folded, entry) => {
-    const keys = turned(folded, entry.keys, "killed", "alive");
-    if (keys.length) folded.lines.push({ kind: "resume", id: entry.id, at: entry.at, keys, ...by(entry.by) });
+  online: (folded, entry) => {
+    const keys = turned(folded, entry.keys, "offline", "online");
+    if (keys.length) folded.lines.push({ kind: "online", id: entry.id, at: entry.at, keys, ...by(entry.by) });
   },
   clear: (folded, { from, to, ...entry }) => {
     if (!folded.joined.has(from)) return;
@@ -157,7 +157,7 @@ const apply = <K extends Kind>(folded: Folded, kind: K, entry: EntryOf<K>): void
 const fold = (entries: ChannelEntry[]): Folded => {
   const folded: Folded = {
     joined: new Map(),
-    life: new Map(),
+    presence: new Map(),
     archived: false,
     lines: [],
     posts: new Map(),

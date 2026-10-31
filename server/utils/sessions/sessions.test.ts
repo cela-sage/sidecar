@@ -62,7 +62,7 @@ test("a session no job owns is archived, and a job directory with no state file 
 test("a live process supplies the id, the name and the cwd, and outranks the transcript", () => {
   const alpha = find(liveSessions(), "aaaaaaaa");
   assert.equal(alpha.id, ALPHA_ID);
-  assert.equal(alpha.life, "alive");
+  assert.equal(alpha.presence, "online");
   assert.equal(alpha.name, "Alpha, as the process knows it");
   assert.equal(alpha.cwd, "/tmp/alpha-moved");
   assert.equal(alpha.status, "busy");
@@ -70,7 +70,7 @@ test("a live process supplies the id, the name and the cwd, and outranks the tra
 
 test("a dead pid's registry file is not a live session, and its name falls to the transcript", () => {
   const beta = find(liveSessions(), "bbbbbbbb");
-  assert.equal(beta.life, "killed");
+  assert.equal(beta.presence, "offline");
   assert.equal(beta.id, BETA_ID);
   assert.notEqual(beta.name, "Beta, from a process that died");
 });
@@ -112,9 +112,9 @@ test("a specialist's turn left open with no write for ten minutes is a loop that
 });
 
 test("what the mod heard outranks the transcript", () => {
-  Agents.hear("aaaaaaaa", { id: "aOne-1111", state: "killed" });
+  Agents.hear("aaaaaaaa", { id: "aOne-1111", state: "offline" });
   rmSync(join(FIXTURES_DIR, "config/sidecar/events.jsonl"), { force: true });
-  assert.equal(find(liveSessions(), "aaaaaaaa").agents?.[0]?.state, "killed");
+  assert.equal(find(liveSessions(), "aaaaaaaa").agents?.[0]?.state, "offline");
 });
 
 test("a session with no subagents folder falls back to the team roster", () => {
@@ -123,10 +123,10 @@ test("a session with no subagents folder falls back to the team roster", () => {
   ]);
 });
 
-test("alive sessions sort ahead of the rest", () => {
+test("online sessions sort ahead of the rest", () => {
   const all = liveSessions();
-  assert.equal(all[0]?.life, "alive");
-  assert.equal(all[1]?.life, "killed");
+  assert.equal(all[0]?.presence, "online");
+  assert.equal(all[1]?.presence, "offline");
 });
 
 test("a transcript with no cwd record of its own reads the folder name back into a path", () => {

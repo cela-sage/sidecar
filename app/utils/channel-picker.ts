@@ -52,11 +52,11 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
   const needle = query.toLowerCase();
   const fits = (one: Speaker): boolean => one.name.toLowerCase().includes(needle);
   const raisers = raisersOf(channel);
-  const alive = channel.members
+  const online = channel.members
     .map((one) => ChannelCast.speaker(cast, one.key))
-    .filter((one) => !one.isKilled)
+    .filter((one) => !one.isOffline)
     .sort(ChannelCast.byName);
-  const inside = alive.filter(fits).map(
+  const inside = online.filter(fits).map(
     (one): ChannelPick => ({
       key: one.key,
       handle: handleOf(one, cast),
@@ -74,12 +74,12 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
     section: "in",
     name: "@all",
     work: "everyone in the channel",
-    note: `notifies ${alive.length}`,
+    note: `notifies ${online.length}`,
     isUrgent: false,
   };
   const home = homeOf(channel);
   const outside = [...cast.values()]
-    .filter((one) => !one.isMember && one.kind === "agent" && !!one.face && !one.isKilled && fits(one))
+    .filter((one) => !one.isMember && one.kind === "agent" && !!one.face && !one.isOffline && fits(one))
     .sort(ChannelCast.byName)
     .slice(0, OUTSIDE_MAX)
     .map(
@@ -94,7 +94,7 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
         isUrgent: false,
       }),
     );
-  return [...inside, ...(alive.length && "all".startsWith(needle) ? [everyone] : []), ...outside];
+  return [...inside, ...(online.length && "all".startsWith(needle) ? [everyone] : []), ...outside];
 };
 
 const reachOf = (text: string, cast: Cast): string => {

@@ -161,18 +161,18 @@ test("a background job claude rm refuses keeps everything the sidecar holds for 
   assert.equal(existsSync(join(root, "artifacts", `session-${KEY}`)), true);
 });
 
-test("a kill ends the job through claude stop, keeps the job and the transcript, and announces killed", async () => {
+test("a kill ends the job through claude stop, keeps the job and the transcript, and announces offline", async () => {
   const sleeper = spawn("sleep", ["30"]);
   listed({ pid: sleeper.pid });
   put(join(root, "after-stop.json"), JSON.stringify([{ id: KEY, sessionId: ID, kind: "background", state: "done" }]));
   try {
     await refreshJobs();
-    assert.deepEqual(await Lifecycle.kill(KEY), { key: KEY, life: "killed" });
+    assert.deepEqual(await Lifecycle.kill(KEY), { key: KEY, presence: "offline" });
     assert.equal(calls(), `stop ${KEY}\n`);
     assert.equal(existsSync(join(root, "jobs", KEY, "state.json")), true);
     assert.equal(existsSync(join(root, "projects", "-tmp", `${ID}.jsonl`)), true);
-    assert.deepEqual(read().events.at(-1)?.data, { key: KEY, doing: false, asking: false, life: "killed" });
-    await assert.rejects(Lifecycle.kill(KEY), /already killed/);
+    assert.deepEqual(read().events.at(-1)?.data, { key: KEY, doing: false, asking: false, presence: "offline" });
+    await assert.rejects(Lifecycle.kill(KEY), /already offline/);
     await assert.rejects(Lifecycle.kill("../../etc"), /not a session key/);
   } finally {
     sleeper.kill();

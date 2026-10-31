@@ -30,7 +30,7 @@ const resume = async (key: string): Promise<boolean> => {
   });
   for (const until = Date.now() + READY_MS; !isReady(key) && Date.now() < until; ) await sleep(POLL_MS);
   const isUp = isReady(key);
-  if (isUp) TurnBus.lived(key);
+  if (isUp) TurnBus.republish(key);
   return isUp;
 };
 

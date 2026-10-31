@@ -7,7 +7,7 @@ import { artifactsOf, keysWithArtifacts } from "./artifact-lists.ts";
 import { sessionColor } from "./identity.ts";
 import { Faces } from "./faces.ts";
 import { agentView, jobs, type JobEntry } from "./jobs.ts";
-import { Lives } from "./life.ts";
+import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
 import { liveEntries, type RegistryEntry } from "./registry.ts";
 import { cwdFromSlug } from "./slug.ts";
@@ -49,7 +49,7 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     key,
     name: [job?.name, entry?.name, ...identity.names].map((one) => realName(one, key, id)).find(Boolean),
     cwd,
-    life: Lives.of({ entry, job }),
+    presence: Presences.of({ entry, job }),
     color: sessionColor(key),
     artifacts: artifactsOf(key),
     agents: ref ? Agents.of(ref) : undefined,
@@ -66,7 +66,7 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
 }
 
 const withFace = (session: LiveSession): LiveSession => {
-  const title = session.life === "alive" && session.name ? Titles.parse(session.name) : undefined;
+  const title = session.presence === "online" && session.name ? Titles.parse(session.name) : undefined;
   if (session.agent || !title || title.role === "EA") return session;
   return { ...session, agent: Faces.draw({ key: session.key, project: title.token }) };
 };

@@ -14,7 +14,7 @@ const session = (patch: Partial<LiveSession>): LiveSession => ({
   cwd: "/tmp",
   id: "id",
   key: "aaaaaaaa",
-  life: "alive",
+  presence: "online",
   ...patch,
 });
 
@@ -172,7 +172,7 @@ test("a running task whose Individual Contributors are idle does not spin, and o
   assert.equal(markOf(Org.treeOf({ ...input, busy: { lead: { doing: true, asking: true } } })), "needs");
 });
 
-test("a lead reads working while any specialist works, its tip says which, and a gone lead's specialists read killed", () => {
+test("a lead reads working while any specialist works, its tip says which, and an offline lead's specialists read offline", () => {
   const agent = (name: string, state: SessionAgentState): SessionAgent => ({
     id: `a${name}`,
     name,
@@ -186,7 +186,7 @@ test("a lead reads working while any specialist works, its tip says which, and a
       session({ key: "fans", name: "[Cela] IC board fans", agents: fanned }),
       session({ key: "own", name: "[Cela] IC board own", agents: [agent("cast", "idle")] }),
       session({ key: "asks", name: "[Cela] IC board asks", status: "waiting", agents: fanned }),
-      session({ key: "gone", name: "[Cela] IC board gone", life: "killed", agents: fanned }),
+      session({ key: "gone", name: "[Cela] IC board gone", presence: "offline", agents: fanned }),
     ],
     busy: { own: { doing: true, asking: false } },
     tasks: [
@@ -207,12 +207,12 @@ test("a lead reads working while any specialist works, its tip says which, and a
       "asks needs Working: 1 of 3 specialists",
       "fans working Working: 1 of 3 specialists",
       "own working Working: its own turn",
-      "gone killed -",
+      "gone offline -",
     ],
   );
   assert.deepEqual(
     leads.at(-1)?.agents?.map((one) => one.state),
-    ["killed", "killed", "killed"],
+    ["offline", "offline", "offline"],
   );
 });
 
@@ -315,7 +315,7 @@ test("a restored workstream returns to the state it was archived from, and to fi
   );
 });
 
-test("the org tree puts each role where it works, sorts killed agents after the alive by name, archives what is done and files your own conversations by their prefix", () => {
+test("the org tree puts each role where it works, sorts offline agents after the online by name, archives what is done and files your own conversations by their prefix", () => {
   const meta = (slug: string, state: TaskMeta["task"]["state"], project?: string, lead?: string): TaskMeta => ({
     slug,
     title: slug,
@@ -339,8 +339,8 @@ test("the org tree puts each role where it works, sorts killed agents after the 
       agents: [{ id: "adesigner-1", name: "designer", color: "blue", state: "idle" }],
     }),
     session({ key: "lane", name: "[Cela] IC sidecar-task-board lane", agent: { name: "Aya", icon: 5 } }),
-    session({ key: "loop", name: "[Cela] IC sidecar-task-board loop", life: "killed" }),
-    session({ key: "gone", name: "[Cela] IC sidecar-task-board titles", life: "killed", archived: true }),
+    session({ key: "loop", name: "[Cela] IC sidecar-task-board loop", presence: "offline" }),
+    session({ key: "gone", name: "[Cela] IC sidecar-task-board titles", presence: "offline", archived: true }),
     session({ key: "own", name: "contracts guide", status: "busy" }),
     session({ key: "zoom", name: "[Cela] sidecar macOS zoom", status: "waiting" }),
     session({ key: "ops", name: "[Ops] rollout review" }),
@@ -366,7 +366,7 @@ test("the org tree puts each role where it works, sorts killed agents after the 
   assert.deepEqual(cela?.leads.map(row), ["DL sidecar plan waits", "SL sidecar-task-board design idle"]);
   const [board] = cela?.tasks ?? [];
   assert.equal(board?.mark, "needs");
-  assert.deepEqual(board?.leads.map(row), ["IC lane needs", "IC follower working", "IC loop killed"]);
+  assert.deepEqual(board?.leads.map(row), ["IC lane needs", "IC follower working", "IC loop offline"]);
   assert.deepEqual(
     board?.leads.map((one) => one.agent),
     [{ name: "Aya", icon: 5 }, undefined, undefined],

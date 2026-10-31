@@ -16,7 +16,7 @@ export interface Speaker {
   face?: AgentFace;
   token?: string;
   isMember: boolean;
-  isKilled: boolean;
+  isOffline: boolean;
 }
 
 export type Cast = Map<string, Speaker>;
@@ -44,11 +44,11 @@ interface Face {
   title: string;
   role?: Role;
   agent?: AgentFace;
-  isKilled: boolean;
+  isOffline: boolean;
   isMember: boolean;
 }
 
-const YOU: Speaker = { key: "YOU", kind: "you", name: "You", work: "", isMember: false, isKilled: false };
+const YOU: Speaker = { key: "YOU", kind: "you", name: "You", work: "", isMember: false, isOffline: false };
 const KEY = /^[0-9a-f]{8}$/;
 
 // The slug after an SL or IC role names the workstream, so what the agent works on starts after it.
@@ -62,7 +62,7 @@ const workOf = (title: string, slug: string): string => {
   return (isSlug ? after.slice(1) : after).join(" ") || rest;
 };
 
-const speakerOf = ({ key, title, role, agent, isKilled, isMember }: Face, slug: string): Speaker => {
+const speakerOf = ({ key, title, role, agent, isOffline, isMember }: Face, slug: string): Speaker => {
   const work = workOf(title, slug);
   const kind = role === "EA" ? "assistant" : "agent";
   const token = Titles.parse(title)?.token;
@@ -70,7 +70,7 @@ const speakerOf = ({ key, title, role, agent, isKilled, isMember }: Face, slug: 
     key,
     kind,
     work,
-    isKilled,
+    isOffline,
     isMember,
     name: agent?.name ?? (kind === "assistant" ? "Assistant" : work || key),
     ...(role ? { role } : {}),
@@ -81,26 +81,26 @@ const speakerOf = ({ key, title, role, agent, isKilled, isMember }: Face, slug: 
 
 const castOf = (channel: Pick<Channel, "slug" | "members">, sessions: LiveSession[]): Cast => {
   const cast: Cast = new Map([[YOU.key, YOU]]);
-  for (const { key, name = "", agent, life } of sessions) {
+  for (const { key, name = "", agent, presence } of sessions) {
     const role = Titles.parse(name)?.role;
-    const face = { key, title: name, isKilled: life === "killed", isMember: false };
+    const face = { key, title: name, isOffline: presence === "offline", isMember: false };
     cast.set(key, speakerOf({ ...face, ...(role ? { role } : {}), ...(agent ? { agent } : {}) }, channel.slug));
   }
-  for (const { key, title, role, agent, life } of channel.members) {
-    const face = { key, title, role, isKilled: life === "killed", isMember: true };
+  for (const { key, title, role, agent, presence } of channel.members) {
+    const face = { key, title, role, isOffline: presence === "offline", isMember: true };
     cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }, channel.slug));
   }
   return cast;
 };
 
 const speaker = (cast: Cast, key: string): Speaker =>
-  cast.get(key) ?? { key, kind: "agent", name: key, work: "", isMember: false, isKilled: false };
+  cast.get(key) ?? { key, kind: "agent", name: key, work: "", isMember: false, isOffline: false };
 
 const byName = (a: Speaker, b: Speaker): number =>
-  Number(a.isKilled) - Number(b.isKilled) || a.name.localeCompare(b.name);
+  Number(a.isOffline) - Number(b.isOffline) || a.name.localeCompare(b.name);
 
-const tipOf = ({ name, work, isKilled }: Speaker): string =>
-  [name, work, isKilled ? "killed" : ""].filter(Boolean).join(" · ");
+const tipOf = ({ name, work, isOffline }: Speaker): string =>
+  [name, work, isOffline ? "offline" : ""].filter(Boolean).join(" · ");
 
 const namesOf = (cast: Cast, keys: string[]): string => andList(keys.map((key) => speaker(cast, key).name));
 

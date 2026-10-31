@@ -59,8 +59,8 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
     return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}`;
   },
   join: ({ key, by }, who) => `·  ${who(key)} joined${by ? `, spawned by ${who(by)}` : ""}`,
-  kill: ({ keys: killed, by }, who) => `·  ${killed.map(who).join(", ")} killed${by ? ` by ${who(by)}` : ""}`,
-  resume: ({ keys: back, by }, who) => `·  ${back.map(who).join(", ")} back${by ? `, resumed by ${who(by)}` : ""}`,
+  offline: ({ keys: killed, by }, who) => `·  ${killed.map(who).join(", ")} killed${by ? ` by ${who(by)}` : ""}`,
+  online: ({ keys: back, by }, who) => `·  ${back.map(who).join(", ")} back${by ? `, resumed by ${who(by)}` : ""}`,
   clear: ({ key, by }, who) =>
     `·  ${who(key)}'s context cleared${by ? ` by ${who(by)}` : ""}, so it remembers nothing from before`,
   archive: ({ by }, who) => `·  archived${by ? ` by ${who(by)}` : ""}, so the channel is read only`,
@@ -92,7 +92,7 @@ const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
   }
   const who = whoOf(taken.members, Faces.all());
   const crew = taken.members.map(
-    ({ key, role, life, agent }) => `${agent?.name ?? key} ${role} ${key}${life === "killed" ? " (killed)" : ""}`,
+    ({ key, role, presence, agent }) => `${agent?.name ?? key} ${role} ${key}${presence === "offline" ? " (killed)" : ""}`,
   );
   console.log(
     [

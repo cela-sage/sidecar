@@ -1,6 +1,6 @@
 import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
-import type { Life, Moved, SessionAgentChange } from "./session.ts";
+import type { Presence, Moved, SessionAgentChange } from "./session.ts";
 import type { AskKind, TaskState, Who } from "./task.ts";
 
 export interface Topics {
@@ -11,7 +11,7 @@ export interface Topics {
   "terminal.changed": TerminalState;
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
-  "conversation.changed": { key: string; doing: boolean; asking: boolean; life: Life };
+  "conversation.changed": { key: string; doing: boolean; asking: boolean; presence: Presence };
   "conversation.unseen": ConversationUnseen;
   "agent.changed": SessionAgentChange & { key: string };
   "question.changed": QuestionChanged;

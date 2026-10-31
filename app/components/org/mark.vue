@@ -10,7 +10,7 @@ export const MARK_LABEL: Record<Mark, string> = {
   queued: "Not started",
   unseen: "Finished, not opened yet",
   idle: "Idle",
-  killed: "Killed",
+  offline: "Offline",
   archived: "Archived",
 };
 </script>
@@ -47,7 +47,7 @@ const { mark } = defineProps<{ mark: Mark }>();
     <svg v-else-if="mark === 'unseen'" class="dot" viewBox="0 0 12 12" aria-hidden="true">
       <circle cx="6" cy="6" r="2.5" />
     </svg>
-    <svg v-else-if="mark === 'killed'" class="halt" viewBox="0 0 12 12" aria-hidden="true">
+    <svg v-else-if="mark === 'offline'" class="halt" viewBox="0 0 12 12" aria-hidden="true">
       <rect x="3.25" y="3.25" width="5.5" height="5.5" rx="1.25" />
     </svg>
     <svg v-else-if="mark === 'archived'" class="archive" viewBox="0 0 24 24" aria-hidden="true">

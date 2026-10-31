@@ -1,7 +1,7 @@
 import * as Events from "../../../lib/sidecar/events.ts";
 import type { Refused } from "../../../shared/types/channel.ts";
 import type { SidecarEvent } from "../../../shared/types/events.ts";
-import type { Life, LiveSession } from "../../../shared/types/session.ts";
+import type { Presence, LiveSession } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
@@ -65,7 +65,7 @@ const joinsOf = ({ file, folded, sessions }: Synced): NewEntry[] => {
         title: session.name ?? session.key,
         role,
         ...(by ? { by } : {}),
-        ...(session.life === "killed" ? { killed: true as const } : {}),
+        ...(session.presence === "offline" ? { offline: true as const } : {}),
         ...(session.startedAt && session.startedAt > since ? { at: new Date(session.startedAt).toISOString() } : {}),
       };
     });
@@ -73,18 +73,18 @@ const joinsOf = ({ file, folded, sessions }: Synced): NewEntry[] => {
 
 const missing = (synced: Synced): NewEntry[] => {
   const { file, folded, sessions } = synced;
-  const now = new Map(sessions.map((one) => [one.key, one.life]));
-  const moved = (from: Life): string[] =>
+  const now = new Map(sessions.map((one) => [one.key, one.presence]));
+  const moved = (from: Presence): string[] =>
     [...folded.joined.keys()].filter(
-      (key) => !settling.has(key) && folded.life.get(key) === from && (now.get(key) ?? "killed") !== from,
+      (key) => !settling.has(key) && folded.presence.get(key) === from && (now.get(key) ?? "offline") !== from,
     );
-  const [killed, resumed] = [moved("alive"), moved("killed")];
+  const [offline, online] = [moved("online"), moved("offline")];
   const archived = Workstreams.isArchived(file.task.state);
   const mover = archived === folded.archived ? undefined : moverOf(file.slug);
   return [
     ...joinsOf(synced),
-    ...(killed.length ? [{ kind: "kill" as const, keys: killed }] : []),
-    ...(resumed.length ? [{ kind: "resume" as const, keys: resumed }] : []),
+    ...(offline.length ? [{ kind: "offline" as const, keys: offline }] : []),
+    ...(online.length ? [{ kind: "online" as const, keys: online }] : []),
     ...(archived === folded.archived
       ? []
       : [{ kind: archived ? ("archive" as const) : ("restore" as const), ...(mover ? { by: mover } : {}) }]),

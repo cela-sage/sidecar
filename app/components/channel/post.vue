@@ -17,7 +17,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
     <ChannelFace class="avatar" is-openable :size="isPane ? 32 : 36" :speaker="item.speaker" />
     <div class="body">
       <div class="head">
-        <span class="name" :data-killed="item.speaker.isKilled" :data-tip="ChannelCast.tipOf(item.speaker)">{{
+        <span class="name" :data-killed="item.speaker.isOffline" :data-tip="ChannelCast.tipOf(item.speaker)">{{
           item.speaker.name
         }}</span>
         <span v-if="item.speaker.role" class="role">{{ item.speaker.role }}</span>

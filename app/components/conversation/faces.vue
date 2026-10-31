@@ -16,7 +16,7 @@ const sc = useSidecar();
 const chrome = useChrome();
 const review = useReview();
 const layout = $layout();
-const life = $life();
+const presence = $presence();
 const conversationMenu = $conversationMenu();
 
 const openMenu = (event: MouseEvent): void =>
@@ -51,11 +51,11 @@ const counts = computed<Partial<Record<Face, number>>>(() => {
         <span v-if="layout.hasCounts && counts[face]" class="count">{{ counts[face] }}</span>
       </button>
     </div>
-    <div class="life">
-      <template v-if="session.life === 'killed'">
+    <div class="presence">
+      <template v-if="session.presence === 'offline'">
         <span class="state mono-meta">Killed</span>
-        <UiButton :disabled="life.isResuming" size="xs" variant="outline" @click="life.resume(session.key)">
-          {{ life.isResuming ? "Resuming" : "Resume" }}
+        <UiButton :disabled="presence.isResuming" size="xs" variant="outline" @click="presence.resume(session.key)">
+          {{ presence.isResuming ? "Resuming" : "Resume" }}
         </UiButton>
       </template>
       <UiIconButton
@@ -96,7 +96,7 @@ const counts = computed<Partial<Record<Face, number>>>(() => {
   @apply typo-mono-micro font-medium text-muted;
 }
 
-.life {
+.presence {
   @apply ml-auto flex items-center gap-2;
 }
 

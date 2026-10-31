@@ -57,7 +57,7 @@ const menuFor = (event: MouseEvent): void => {
       <OrgAgentIcon
         v-if="place.row.agent"
         :icon="place.row.agent.icon"
-        :is-killed="place.row.mark === 'killed'"
+        :is-killed="place.row.mark === 'offline'"
         :size="14"
       />
       <span class="name">{{ place.row.agent?.name ?? place.row.name }}</span>

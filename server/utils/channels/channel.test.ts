@@ -103,16 +103,16 @@ after(() => {
   process.env = was;
 });
 
-test("the crew joins on its own, the killed one last, and a post with no @ notifies no one", async () => {
+test("the crew joins on its own, the offline one last, and a post with no @ notifies no one", async () => {
   const channel = Channels.read("board");
   assert.deepEqual(
-    channel.members.map(({ key, role, life }) => [key, role, life]),
+    channel.members.map(({ key, role, presence }) => [key, role, presence]),
     [
-      [DL, "DL", "alive"],
-      [SL, "SL", "alive"],
-      [REVIEW, "IC", "alive"],
-      [LANE, "IC", "alive"],
-      [DESK, "IC", "killed"],
+      [DL, "DL", "online"],
+      [SL, "SL", "online"],
+      [REVIEW, "IC", "online"],
+      [LANE, "IC", "online"],
+      [DESK, "IC", "offline"],
     ],
   );
   assert.deepEqual(
@@ -127,7 +127,7 @@ test("the crew joins on its own, the killed one last, and a post with no @ notif
   assert.equal(new Set(channel.members.map(({ agent }) => agent?.name)).size, 5);
   assert.equal(faces.has(EA), false);
   ChannelStore.append("board", { kind: "join", key: DL, title: "[Cela] DL plan", role: "DL" });
-  ChannelStore.append("board", { kind: "kill", keys: [DESK] });
+  ChannelStore.append("board", { kind: "offline", keys: [DESK] });
   assert.equal(Channels.read("board").lines.length, channel.lines.length);
 
   const posted = await Channels.post({ given: "board", author: asIc, text: "Desk rows are done." });
@@ -135,7 +135,7 @@ test("the crew joins on its own, the killed one last, and a post with no @ notif
   assert.deepEqual(await Promise.all([DL, SL, NELL].map(got)), [[], [], []]);
 });
 
-test("@name interrupts that member alone, @all wakes every member alive but the author, and only a killed one is missed", async () => {
+test("@name interrupts that member alone, @all wakes every member online but the author, and only an offline one is missed", async () => {
   const [ivo, juno] = [nameOf(SL), nameOf(LANE)];
   const one = await Channels.post({ given: "board", author: asIc, text: `@${ivo.toLowerCase()} take the row menu` });
   const [note] = await got(SL);

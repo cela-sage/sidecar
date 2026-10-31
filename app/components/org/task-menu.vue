@@ -8,10 +8,10 @@ const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
 const target = ref<TaskMeta>();
 
 const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.slug) : undefined));
-const alive = computed(() => (one.value ? Org.aliveOf(one.value.leads) : []));
+const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
 const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.value.status));
 const killTip = computed(() => {
-  const names = new Intl.ListFormat("en").format(alive.value.map((row) => row.agent?.name ?? row.name));
+  const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
   return `Kills ${names}. The Domain Lead, the Solution Lead and your Assistant stay. Undo · ⌘Z`;
 });
 
@@ -44,21 +44,21 @@ defineExpose({ openFor });
         >
         <template v-else>
           <UiMenuItem
-            v-if="alive.length"
+            v-if="online.length"
             :data-tip="killTip"
             :icon="Square"
             tone="destructive"
             @click="act(close, (meta) => desk.kill(meta))"
-            >Kill its {{ plural(alive.length, "agent") }}</UiMenuItem
+            >Kill its {{ plural(online.length, "agent") }}</UiMenuItem
           >
           <span
             class="archive"
-            :data-off="!!alive.length"
+            :data-off="!!online.length"
             :data-tip="
-              alive.length ? 'Kill its agents first' : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
+              online.length ? 'Kill its agents first' : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
             "
           >
-            <UiMenuItem :disabled="!!alive.length" :icon="Archive" @click="act(close, (meta) => desk.archive(meta))"
+            <UiMenuItem :disabled="!!online.length" :icon="Archive" @click="act(close, (meta) => desk.archive(meta))"
               >Archive</UiMenuItem
             >
           </span>

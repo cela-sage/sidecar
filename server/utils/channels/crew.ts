@@ -18,11 +18,11 @@ export interface ResumeInput extends KillInput {
 const kill = async ({ given, by }: KillInput): Promise<Killed> => {
   const { file, sessions } = ChannelSync.sync(given);
   const keys = TaskLane.leadsOf(sessions, file.slug)
-    .filter((one) => one.life === "alive")
+    .filter((one) => one.presence === "online")
     .map((one) => one.key);
-  if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is alive`, 2);
+  if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is online`, 2);
   const { done, refused } = await ChannelSync.settled(keys, Lifecycle.kill, (killed) =>
-    ChannelStore.append(file.slug, { kind: "kill", keys: killed, by }),
+    ChannelStore.append(file.slug, { kind: "offline", keys: killed, by }),
   );
   ChannelSync.changed(file.slug);
   return { killed: done, refused };
@@ -33,15 +33,15 @@ const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
   const crew = new Map(TaskLane.leadsOf(sessions, file.slug).map((one) => [one.key, one]));
   const asked = [...new Set(keys)];
   if (!asked.length) throw new Refusal("resume needs the keys the kill took", 2);
-  const able = asked.filter((key) => crew.get(key)?.life === "killed");
+  const able = asked.filter((key) => crew.get(key)?.presence === "offline");
   const unable = asked
     .filter((key) => !able.includes(key))
     .map((key) => ({
       key,
-      reason: crew.has(key) ? "already running" : `not an Individual Contributor of ${file.slug}`,
+      reason: crew.has(key) ? "already online" : `not an Individual Contributor of ${file.slug}`,
     }));
   const { done, refused } = await ChannelSync.settled(able, Lifecycle.resume, (resumed) =>
-    ChannelStore.append(file.slug, { kind: "resume", keys: resumed, by }),
+    ChannelStore.append(file.slug, { kind: "online", keys: resumed, by }),
   );
   ChannelSync.changed(file.slug);
   return { resumed: done, refused: [...unable, ...refused] };

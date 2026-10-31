@@ -14,9 +14,9 @@ const tree = useOrgTree();
 const moving = ref<TaskState>();
 
 const steps = computed(() => Tasks.stepsOf(status, story));
-const alive = computed(() => Org.aliveOf(Org.taskIn(tree.value, meta.slug)?.leads ?? []).length);
+const online = computed(() => Org.onlineOf(Org.taskIn(tree.value, meta.slug)?.leads ?? []).length);
 const isLive = (kind: string): kind is TaskLook => LIVE.has(kind);
-const isHeld = (step: TaskStep): boolean => !!step.state && Workstreams.isArchived(step.state) && !!alive.value;
+const isHeld = (step: TaskStep): boolean => !!step.state && Workstreams.isArchived(step.state) && !!online.value;
 const canMove = (step: TaskStep): step is TaskStep & { state: TaskState } =>
   !!step.state &&
   step.state !== meta.task.state &&

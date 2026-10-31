@@ -67,7 +67,7 @@ const speakerOf = (by: string, members: ChannelMember[], sessions: LiveSession[]
   return { by, ...(role ? { role } : {}), ...(name ? { name } : {}) };
 };
 
-// A mention wakes an alive agent whose process is down but never a killed one; the user's @boss answer wakes either.
+// A mention wakes an online agent whose process is down but never a killed one; the user's @boss answer wakes either.
 const post = async ({ given, author, text, thread, broadcast = false }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (broadcast && !thread) throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
@@ -103,7 +103,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
   const speaker = Reach.speakerOf(asker);
   const handle = author.who === "YOU" || author.who === "EA" ? undefined : (asker.name ?? author.by);
   const from = author.by === "YOU" ? undefined : author.by;
-  const lives = new Map(sessions.map((one) => [one.key, one.life]));
+  const presences = new Map(sessions.map((one) => [one.key, one.presence]));
   const results = await Promise.all(
     [...notes].map(async ([key, kind]) => {
       const note = Reach.note({
@@ -121,7 +121,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
         slug: file.slug,
         from,
         isRelay: false,
-        canWake: kind === "answer" || lives.get(key) === "alive",
+        canWake: kind === "answer" || presences.get(key) === "online",
       });
       return { key, delivered: sent.delivered };
     }),

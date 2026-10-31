@@ -1,4 +1,4 @@
-import type { LifeChange } from "~~/shared/types/session";
+import type { PresenceChange } from "~~/shared/types/session";
 import type { Spawned, SpawnWhere } from "~~/shared/types/spawn";
 import type { LeadRole } from "~~/shared/types/task";
 import type { SidecarCall, SidecarName } from "~~/shared/utils/slash-command";
@@ -46,7 +46,7 @@ export const useSidecarCommand = (): SidecarCommand => {
         chrome.toast(`Name the agent: /${name} @name`, "warning");
         return false;
       }
-      const changed = await $fetch<LifeChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
+      const changed = await $fetch<PresenceChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
         method: "POST",
       }).catch(fail(`${aim.name} did not go ${state}`));
       if (changed) chrome.toast(`${aim.name} is ${state}`, "success");

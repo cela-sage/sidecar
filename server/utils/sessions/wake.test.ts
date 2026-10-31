@@ -82,11 +82,11 @@ test("a passive ask never starts a process, and neither does a key with no trans
   assert.equal(resumes().length, 1);
 });
 
-test("a resume wakes a killed conversation without a message, announces alive, and refuses a running one", async () => {
-  assert.deepEqual(await Lifecycle.resume("cafe1111"), { key: "cafe1111", life: "alive" });
+test("a resume wakes an offline conversation without a message, announces online, and refuses an online one", async () => {
+  assert.deepEqual(await Lifecycle.resume("cafe1111"), { key: "cafe1111", presence: "online" });
   assert.deepEqual(resumes().at(-1)?.args, ["--bg", "--resume", OTHER]);
-  assert.deepEqual(read().events.at(-1)?.data, { key: "cafe1111", doing: false, asking: false, life: "alive" });
-  await assert.rejects(Lifecycle.resume("cafe1111"), /already running/);
+  assert.deepEqual(read().events.at(-1)?.data, { key: "cafe1111", doing: false, asking: false, presence: "online" });
+  await assert.rejects(Lifecycle.resume("cafe1111"), /already online/);
 });
 
 test("a key a clear moved away is delivered where it went and never wakes, and a held process reads as before", async () => {

@@ -7,7 +7,7 @@ const { current } = defineProps<{ current?: string }>();
 const sc = useSidecar();
 const prompt = $prompt();
 const terminal = $terminal();
-const life = $life();
+const presence = $presence();
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const asking = ref<string>();
 
@@ -49,7 +49,7 @@ const attach = (): void => {
         {{ name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
       </button>
     </template>
-    <ConversationKilled v-if="life.isKilled" reason="Killed, so it can't change mode" />
+    <ConversationOffline v-if="presence.isOffline" reason="Killed, so it can't change mode" />
     <div
       v-else-if="asking"
       class="confirm"
