@@ -23,6 +23,7 @@ export interface PostReach {
   boss?: true;
   notified: string[];
   missed: string[];
+  repeated: string[];
   outside: OutsideRead[];
 }
 

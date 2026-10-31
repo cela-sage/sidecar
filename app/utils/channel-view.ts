@@ -102,13 +102,14 @@ const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
 };
 
 const reachOf = (post: ChannelPost, cast: Cast, picked: string[]): string | undefined => {
-  const { all, boss, notified, missed, outside } = post.reach;
+  const { all, boss, notified, missed, repeated, outside } = post.reach;
   if (boss) return undefined;
   const away = new Set([...picked, ...outside.map((one) => one.key)]);
   const named = (keys: string[]): string => namesOf(cast, keys.filter((key) => !away.has(key)));
   const reached = all ? "Notified everyone" : named(notified) && `Notified ${named(notified)}`;
   const lost = named(missed) && `missed ${named(missed)}`;
-  return [reached, lost].filter(Boolean).join(" · ") || undefined;
+  const dropped = named(repeated) && `dropped for ${named(repeated)} as a repeat`;
+  return [reached, lost, dropped].filter(Boolean).join(" · ") || undefined;
 };
 
 const summaryOf = (replies: ChannelPost[], { cast, raised }: Context): ThreadSummary => ({

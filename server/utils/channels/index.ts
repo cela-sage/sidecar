@@ -7,7 +7,7 @@ import type {
   ChannelPost,
   RemovedMember,
 } from "../../../shared/types/channel.ts";
-import type { LiveSession, Moved } from "../../../shared/types/session.ts";
+import type { Delivery, LiveSession, Moved } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Faces } from "../sessions/faces.ts";
@@ -144,15 +144,19 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
         isRelay: false,
         canWake: kind === "answer" || presences.get(key) === "online",
       });
-      return { key, delivered: sent.delivered };
+      return { key, sent };
     }),
   );
+  const keysWhere = (is: (sent: Delivery) => boolean): string[] =>
+    results.filter((one) => is(one.sent)).map((one) => one.key);
+  const isRepeat = (sent: Delivery): boolean => !sent.delivered && sent.reason === "dropped-as-repeat";
   if (results.length)
     ChannelStore.append(file.slug, {
       kind: "reach",
       post: saved.id,
-      notified: results.filter((one) => one.delivered).map((one) => one.key),
-      missed: results.filter((one) => !one.delivered).map((one) => one.key),
+      notified: keysWhere((sent) => sent.delivered),
+      missed: keysWhere((sent) => !sent.delivered && !isRepeat(sent)),
+      repeated: keysWhere(isRepeat),
     });
   const after = ChannelSync.refold(file.slug);
   ChannelSync.changed(file.slug, after);

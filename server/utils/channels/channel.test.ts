@@ -79,6 +79,7 @@ before(async () => {
   Object.assign(process.env, {
     CLAUDE_CONFIG_DIR: home,
     CLAUDE_BIN: FAKE,
+    SIDECAR_VERDICT_MS: "0",
     WAKE_HOME: home,
     WAKE_LOG: join(home, "resumes.log"),
     WAKE_PID: String(process.pid),
@@ -131,7 +132,7 @@ test("the crew joins on its own, the offline one last, and a post with no @ noti
   assert.equal(Channels.read("board").lines.length, channel.lines.length);
 
   const posted = await Channels.post({ given: "board", author: asIc, text: "Desk rows are done." });
-  assert.deepEqual(posted.reach, { notified: [], missed: [], outside: [] });
+  assert.deepEqual(posted.reach, { notified: [], missed: [], repeated: [], outside: [] });
   assert.deepEqual(await Promise.all([DL, SL, NELL].map(got)), [[], [], []]);
 });
 
@@ -246,7 +247,7 @@ test("a mention in backticks or before a slash is only the word, @ALL reaches in
   assert.deepEqual([quoted.reach.boss, quoted.reach.all, quoted.reach.notified], [undefined, undefined, []]);
   assert.deepEqual(Channels.read("board").raised, []);
   const scoped = await Channels.post({ given: "board", author: asIc, text: "bump @cela/design and @cela/mode to 1.2" });
-  assert.deepEqual(scoped.reach, { notified: [], missed: [], outside: [] });
+  assert.deepEqual(scoped.reach, { notified: [], missed: [], repeated: [], outside: [] });
   const loud = await Channels.post({ given: "board", author: asIc, text: "@ALL standup at ten" });
   assert.equal(loud.reach.all, true);
   await assert.rejects(

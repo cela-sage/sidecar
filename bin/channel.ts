@@ -27,6 +27,11 @@ const reached = ({ id, reach }: ChannelPost, slug: string): string => {
   const said = [
     ...(reach.notified.length ? [`notified ${names(reach.notified)}`] : []),
     ...(reach.missed.length ? [`could not reach ${names(reach.missed)}, which is offline`] : []),
+    ...(reach.repeated.length
+      ? [
+          `Claude Code dropped it for ${names(reach.repeated)} as a repeat of the last message you sent there, so change the words and post it again`,
+        ]
+      : []),
     ...(reach.outside.length
       ? [`${names(reach.outside.map((one) => one.key))} outside the channel gets one read`]
       : []),

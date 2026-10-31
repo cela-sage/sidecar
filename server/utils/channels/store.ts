@@ -24,7 +24,14 @@ const Entry = z.discriminatedUnion("kind", [
       boss: z.literal(true).optional(),
     }),
   }),
-  z.object({ ...Said, kind: z.literal("reach"), post: z.string(), notified: Keys, missed: Keys }),
+  z.object({
+    ...Said,
+    kind: z.literal("reach"),
+    post: z.string(),
+    notified: Keys,
+    missed: Keys,
+    repeated: Keys.default([]),
+  }),
   z.object({
     ...Said,
     ...By,
