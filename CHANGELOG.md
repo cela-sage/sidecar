@@ -7,6 +7,26 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.76.0
+
+### Added
+
+- **One slash menu, Claude Code's commands plus the sidecar's.** The prompt, the door, an Individual Contributor's field
+  and the channel's composer list both. The sidecar's rows read `sidecar`, exist only in the sidecar and are never
+  registered with Claude Code, and a name Claude Code lists or answers to stays Claude Code's.
+- **`/spawn [opus|sl] <prompt>` starts an agent** in the workstream you are in: an Individual Contributor on Sonnet at
+  xhigh, Opus with `opus`, the Solution Lead with `sl`. Its title carries the slug, it joins the channel with a line
+  saying you spawned it, and your prompt is posted there as its handover. Outside a workstream it starts a plain
+  conversation in the project. The project's Domain Lead gets a note that asks nothing of it. `POST /api/spawn`
+  answers `{ key?, role? }`.
+- **`/offline @name` and `/online @name`** take an agent offline or back, over the kill and resume routes.
+- **In the channel a Claude Code command takes an `@name`** and runs in that agent: `/compact @Eva`, `/clear @Eva`.
+
+### Fixed
+
+- **A door message that opens with a dash starts the Assistant** instead of failing as an unknown option, because
+  `Roles.launch` ends its options with `--`.
+
 ## 0.75.0
 
 ### Changed

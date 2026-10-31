@@ -438,6 +438,27 @@ printed under it, and a name the session does not have prints the reason under i
 for the turn to end, and a conversation started before 0.48.0 has to be restarted before it runs one, since its
 mod hands the command to Claude as words.
 
+That menu is the union of Claude Code's commands and the sidecar's own, in the prompt, the door, an Individual
+Contributor's field and the channel's composer. The sidecar's exist only here and are never registered with Claude Code,
+so a terminal does not list them, and their rows read `sidecar`. A name Claude Code lists or answers to stays Claude
+Code's: its row wins and the sidecar's is dropped, and `shared/utils/__fixtures__/claude-builtins.json`, the builtin
+names of the real command lists, is what a test checks the sidecar's names against. `SlashCommand.menu` builds the list
+and `SlashCommand.sidecarOf` tells a typed command apart, both in `shared/utils/slash-command.ts`.
+
+`/spawn [opus|sl] <prompt>` starts an agent through `POST /api/spawn`, `{ text, slug?, project? }`, in the workstream you
+are in, the channel's or the one the conversation in front belongs to. It is an Individual Contributor on Sonnet at
+xhigh, `opus` makes it Opus and `sl` makes it the Solution Lead on Opus. Its title carries the slug, so it lands under
+the workstream and joins the channel with a line saying you spawned it. Your prompt is posted in the channel as your
+post, which is its handover, and the agent starts with that prompt wrapped in the workstream's slug, its document and
+its channel. Outside a workstream, from the door or a loose conversation, it starts a plain conversation in that
+conversation's project, or the Assistant's, and `sl` is refused there. The project's live Domain Lead gets a note that
+asks nothing of it.
+
+`/offline @name` and `/online @name` take an agent offline or back online through `POST /api/sessions/<key>/kill` and
+`/resume`. In the channel's composer every Claude Code command takes an `@name` and runs in that agent, as a prompt
+would, so `/compact @Eva focus on the tests` compacts Eva and `/clear @Eva` clears her context. Without an `@name` it
+says to name one, and a command that is not in the menu posts as the message it is.
+
 The prompt carries a context meter at its bottom right beside Send, a ring and the share of the window used. Its popover breaks the
 window down as `/context` does, Messages, Memory files, Tools and System in one bar of ink shades with Free beside
 them, and holds Compact, which runs `/compact` with the field's text as its arguments, so what the summary keeps is
