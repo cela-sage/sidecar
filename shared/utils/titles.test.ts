@@ -36,6 +36,19 @@ test("a conversation dropped on a task becomes its Individual Contributor, keepi
   assert.equal(!!title && Titles.belongsTo(title, "sidecar-tasks-face"), true);
 });
 
+test("a title's subject is the first five words of a text that carry a letter or a number", () => {
+  assert.equal(Titles.subjectOf("- fix a\n- fix b and the rest"), "fix a fix b and");
+  assert.equal(Titles.subjectOf("  "), "");
+});
+
+test("a Solution Lead takes the same title, with its own role", () => {
+  const made = Titles.asLead({ was: "design the board", token: "Cela", slug: "board", role: "SL" });
+  assert.equal(made, "[Cela] SL board design the board");
+  const title = Titles.parse(made);
+  assert.equal(title?.role, "SL");
+  assert.equal(!!title && Titles.belongsTo(title, "board"), true);
+});
+
 test("a conversation dropped on a project takes its token, losing a role it had and a ticket from elsewhere", () => {
   const into = (was: string, token = "AC"): string => Titles.inProject({ was, token });
   assert.equal(into("[Cela] dark mode island visibility"), "[AC] dark mode island visibility");

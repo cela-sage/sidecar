@@ -1,4 +1,4 @@
-import { Role } from "../types/task.ts";
+import { Role, type LeadRole } from "../types/task.ts";
 
 export interface RoleTitle {
   token: string;
@@ -14,6 +14,7 @@ export interface ProjectTitle {
 
 export interface LeadTitle extends ProjectTitle {
   slug: string;
+  role?: LeadRole;
 }
 
 interface Parts {
@@ -60,9 +61,18 @@ const inProject = (to: ProjectTitle): string => {
   return `[${to.token}] ${[...head, ...subject].join(" ")}`;
 };
 
-const asLead = ({ slug, ...to }: LeadTitle): string => {
+const asLead = ({ slug, role = "IC", ...to }: LeadTitle): string => {
   const { head, subject } = partsOf(to);
-  return `[${to.token}] ${[...head, "IC", slug, ...subject].join(" ")}`;
+  return `[${to.token}] ${[...head, role, slug, ...subject].join(" ")}`;
 };
 
-export const Titles = { asLead, belongsTo, inProject, parse };
+const SUBJECT_WORDS = 5;
+
+const subjectOf = (text: string): string =>
+  text
+    .split(/\s+/)
+    .filter((word) => WORDY.test(word))
+    .slice(0, SUBJECT_WORDS)
+    .join(" ");
+
+export const Titles = { asLead, belongsTo, inProject, parse, subjectOf };
