@@ -486,6 +486,9 @@ async function installDesktop(): Promise<number> {
     console.error(`the packaged app is not at ${built}`);
     return 1;
   }
+  spawnSync(process.execPath, [join(ROOT, "tools", "migrations", "claude-code-sidecar-to-sidecar.ts")], {
+    stdio: "inherit",
+  });
   mkdirSync(dirname(DESKTOP_APP), { recursive: true });
   if (!swapInApp(built)) return 1;
   if (!(await isSidecar()) && (await start()) !== 0) return 1;
