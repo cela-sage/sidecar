@@ -172,6 +172,7 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
       post("p1", "aaaaaaa9", "Kickoff, @Juno"),
       { kind: "offline", id: "k1", at: at(2), keys: ["aaaaaaa4"], by: "YOU" },
       { kind: "online", id: "k2", at: at(3), keys: ["aaaaaaa4"] },
+      { kind: "removed", id: "k3", at: at(4), keys: ["aaaaaaa9"] },
     ],
   });
   const cast = ChannelCast.castOf(channel, []);
@@ -183,7 +184,11 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
   );
   assert.deepEqual(
     stream.flatMap((one) => (one.kind === "system" ? [`${one.text} ${one.meta}`.trim()] : [])),
-    ["Tess went offline · taken offline by you", "Tess is back online"],
+    [
+      "Tess went offline · taken offline by you",
+      "Tess is back online",
+      "Lou was removed · the posts stay, and an @ no longer reaches them",
+    ],
   );
   assert.equal(
     ChannelView.crewOf(channel, cast).speakers.some((one) => one.key === lou.key),

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -313,19 +313,29 @@ test("a cleared member keeps its place, posts and name under its new key with on
   assert.deepEqual(seen(), { members: [[LANE, juno]], by: LANE, added: [[LANE]] });
 });
 
-test("a removed member leaves the list but keeps its face, and an @ to it by name or key is refused", async () => {
+test("a removed member leaves the list with one removed line, keeps its face, and an @ to it is refused", async () => {
   const desk = nameOf(DESK);
-  const kept = JSON.parse(process.env.WAKE_AGENTS ?? "[]").filter((one: { id: string }) => one.id !== DESK);
+  const before = Channels.read("board").lines.length;
+  const kept = JSON.parse(process.env.WAKE_AGENTS ?? "[]").filter(
+    (one: { id: string }) => one.id !== DESK && one.id !== REVIEW,
+  );
   process.env.WAKE_AGENTS = JSON.stringify(kept);
+  rmSync(join(home, "sessions", `${process.pid}.json`));
   await refreshJobs();
   const channel = Channels.read("board");
   assert.equal(
-    channel.members.some(({ key }) => key === DESK),
+    channel.members.some(({ key }) => key === DESK || key === REVIEW),
     false,
   );
-  assert.deepEqual(channel.removed, [
+  assert.deepEqual(
+    channel.lines.slice(before).map((one) => (one.kind === "removed" ? [one.kind, one.keys.sort()] : [one.kind])),
+    [["removed", [DESK, REVIEW]]],
+  );
+  assert.equal(Channels.read("board").lines.length, before + 1);
+  assert.deepEqual(
+    channel.removed.find(({ key }) => key === DESK),
     { key: DESK, role: "IC", title: "[Cela] IC board desk", agent: Faces.all().get(DESK) },
-  ]);
+  );
   await assert.rejects(
     Channels.post({ given: "board", author: asYou, text: `@${desk} still there?` }),
     new RegExp(`@${desk} was removed, so an @ cannot reach it`),

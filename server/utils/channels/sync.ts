@@ -74,17 +74,18 @@ const joinsOf = ({ file, folded, sessions }: Synced): NewEntry[] => {
 const missing = (synced: Synced): NewEntry[] => {
   const { file, folded, sessions } = synced;
   const now = new Map(sessions.map((one) => [one.key, one.presence]));
+  const keys = [...folded.joined.keys()].filter((key) => !settling.has(key));
   const moved = (from: Presence): string[] =>
-    [...folded.joined.keys()].filter(
-      (key) => !settling.has(key) && folded.presence.get(key) === from && (now.get(key) ?? "offline") !== from,
-    );
+    keys.filter((key) => folded.presence.get(key) === from && now.has(key) && now.get(key) !== from);
   const [offline, online] = [moved("online"), moved("offline")];
+  const removed = keys.filter((key) => !now.has(key) && folded.presence.get(key) !== "removed");
   const archived = Workstreams.isArchived(file.task.state);
   const mover = archived === folded.archived ? undefined : moverOf(file.slug);
   return [
     ...joinsOf(synced),
     ...(offline.length ? [{ kind: "offline" as const, keys: offline }] : []),
     ...(online.length ? [{ kind: "online" as const, keys: online }] : []),
+    ...(removed.length ? [{ kind: "removed" as const, keys: removed }] : []),
     ...(archived === folded.archived
       ? []
       : [{ kind: archived ? ("archive" as const) : ("restore" as const), ...(mover ? { by: mover } : {}) }]),

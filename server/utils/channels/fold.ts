@@ -7,7 +7,7 @@ import type {
   DirectMessage,
   RemovedMember,
 } from "../../../shared/types/channel.ts";
-import type { Presence, Moved } from "../../../shared/types/session.ts";
+import type { AgentPresence, Moved, Presence } from "../../../shared/types/session.ts";
 import type { ChannelEntry } from "./store.ts";
 
 type Kind = ChannelEntry["kind"];
@@ -15,7 +15,7 @@ type EntryOf<K extends Kind> = Extract<ChannelEntry, { kind: K }>;
 
 export interface Folded {
   joined: Map<string, EntryOf<"join">>;
-  presence: Map<string, Presence>;
+  presence: Map<string, AgentPresence>;
   archived: boolean;
   lines: ChannelLine[];
   posts: Map<string, ChannelPost>;
@@ -79,7 +79,7 @@ const answer = (folded: Folded, thread: string, at: string): void => {
   }
 };
 
-// Two writers can race a system line in, so a join, offline or online line that changes nothing is dropped here.
+// Two writers can race a system line in, so one that changes nothing is dropped here.
 const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   post: (folded, { id, at, by: author, text, thread, broadcast, mentions }) => {
     const post: ChannelPost = {
@@ -121,6 +121,11 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   online: (folded, entry) => {
     const keys = turned(folded, entry.keys, "offline", "online");
     if (keys.length) folded.lines.push({ kind: "online", id: entry.id, at: entry.at, keys, ...by(entry.by) });
+  },
+  removed: (folded, { id, at, keys: asked }) => {
+    const keys = asked.filter((key) => folded.joined.has(key) && folded.presence.get(key) !== "removed");
+    for (const key of keys) folded.presence.set(key, "removed");
+    if (keys.length) folded.lines.push({ kind: "removed", id, at, keys });
   },
   clear: (folded, { from, to, ...entry }) => {
     if (!folded.joined.has(from)) return;

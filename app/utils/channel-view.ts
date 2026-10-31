@@ -167,6 +167,11 @@ const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said
     text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} back online`,
     meta: by ? `· resumed by ${who(cast, by)}` : "",
   }),
+  removed: ({ keys }, cast) => ({
+    keys,
+    text: `${namesOf(cast, keys)} ${keys.length === 1 ? "was" : "were"} removed`,
+    meta: "· the posts stay, and an @ no longer reaches them",
+  }),
   clear: ({ key, by }, cast) => ({
     keys: [key],
     text: `${capital(by ? who(cast, by) : "someone")} cleared ${speaker(cast, key).name}'s context`,
