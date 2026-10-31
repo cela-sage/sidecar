@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { Started } from "../../../shared/types/assistant.ts";
+import type { Project } from "../../../shared/types/task.ts";
 import { Projects } from "../projects.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { Roles } from "./roles.ts";
@@ -21,15 +22,17 @@ const settings = (): z.infer<typeof Settings> => {
   return parsed.success ? parsed.data : Settings.parse({});
 };
 
+const home = (): Project | undefined => Projects.find(settings().project);
+
 const start = async ({ text, slug }: StartInput): Promise<Started> => {
   const { agent = Roles.agentOf("EA"), project } = settings();
-  const home = Projects.find(project);
+  const where = home();
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
-  const ran = await Roles.launch({ agent, cwd: home?.folder ?? homedir(), prompt, by: "YOU" });
+  const ran = await Roles.launch({ agent, cwd: where?.folder ?? homedir(), prompt, by: "YOU" });
   if ("failed" in ran) return { started: false, reason: ran.failed };
   if (slug)
-    TaskLane.heard({ caller: { who: "YOU", from: `[${home?.token ?? project}] EA` }, kind: "message", text, slug });
+    TaskLane.heard({ caller: { who: "YOU", from: `[${where?.token ?? project}] EA` }, kind: "message", text, slug });
   return { started: true, ...(ran.key ? { key: ran.key } : {}) };
 };
 
-export const Assistant = { start };
+export const Assistant = { home, start };

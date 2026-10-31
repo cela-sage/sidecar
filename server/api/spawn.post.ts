@@ -1,0 +1,15 @@
+import z from "zod";
+import { Spawn } from "~~/server/utils/sessions/spawn";
+import { TaskRoute } from "~~/server/utils/tasks/route";
+import type { Spawned, SpawnRequest } from "~~/shared/types/spawn";
+
+const Body = z.object({
+  text: z.string(),
+  slug: z.string().min(1).optional(),
+  project: z.string().min(1).optional(),
+}) satisfies z.ZodType<SpawnRequest>;
+
+export default defineEventHandler(async (event): Promise<Spawned> => {
+  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
+  return Spawn.start(body).catch(TaskRoute.refused);
+});

@@ -15,7 +15,7 @@ const started = (): string[][] =>
   readFileSync(log, "utf8")
     .trim()
     .split("\n")
-    .map((line) => JSON.parse(line));
+    .map((line) => JSON.parse(line).args);
 
 before(() => {
   Object.assign(process.env, { CLAUDE_CONFIG_DIR: home, CLAUDE_BIN: FAKE, START_LOG: log });
