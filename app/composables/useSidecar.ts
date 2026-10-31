@@ -120,6 +120,16 @@ export function loadSidecar(): void {
       s.key === data.key ? { ...s, agents: s.agents?.map(settled) } : s,
     );
   });
+  const route = useRoute();
+  events.on("session.moved", ({ data: { from, to } }) => {
+    const sessions = sc.sessions.value;
+    sc.sessions.value = sessions.some((s) => s.key === to)
+      ? sessions.filter((s) => s.key !== from)
+      : sessions.map((s) => (s.key === from ? { ...s, key: to } : s));
+    if (route.path.startsWith(`/c/${from}`))
+      void navigateTo(route.fullPath.replace(`/c/${from}`, `/c/${to}`), { replace: true });
+    void poll();
+  });
   // A restart can be over before the next poll, so a dropped stream checks at once.
   events.onLost(() => void poll());
 

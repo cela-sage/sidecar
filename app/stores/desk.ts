@@ -1,7 +1,7 @@
 import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
 import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned, TaskRemoved } from "~~/shared/types/desk";
 import type { HistoryEntry } from "~~/shared/types/history";
-import type { Retitled } from "~~/shared/types/session";
+import type { Moved, Retitled } from "~~/shared/types/session";
 import type { Project, TaskState } from "~~/shared/types/task";
 import { Titles } from "~~/shared/utils/titles";
 import type { OrgConversation } from "~/utils/org";
@@ -143,6 +143,19 @@ export const $desk = defineStore(() => {
       chrome.toast(failReason(error) ?? what, "destructive");
     };
 
+  const clearConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
+    const at = (one: string, verb: "clear" | "unclear"): string => `/api/sessions/${encodeURIComponent(one)}/${verb}`;
+    const moved = await $fetch<Moved>(at(key, "clear"), { method: "POST" }).catch(
+      failing(`Could not clear ${name}'s context`),
+    );
+    if (!moved) return;
+    offer(`Cleared ${name}'s context. It keeps its name, its row and its channels.`, () =>
+      $fetch<Moved>(at(moved.to, "unclear"), { method: "POST", body: { back: moved.from } }).catch(
+        failing(`Could not bring ${name}'s context back`),
+      ),
+    );
+  };
+
   const attempt = async (run: Promise<unknown>, what: string): Promise<boolean> =>
     (await run.then(() => true, failing(what))) ?? false;
 
@@ -250,6 +263,7 @@ export const $desk = defineStore(() => {
     archive,
     bring,
     carrying,
+    clearConversation,
     create,
     dragging,
     isNaming,

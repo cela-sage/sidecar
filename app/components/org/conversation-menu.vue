@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUpRight, AtSign, Copy, ListTree, Pencil, Play, Power, Trash2 } from "@lucide/vue";
+import { ArrowUpRight, AtSign, Copy, Eraser, ListTree, Pencil, Play, Power, Trash2 } from "@lucide/vue";
 import type { ConversationTarget } from "~/stores/conversation-menu";
 
 const sc = useSidecar();
@@ -14,6 +14,8 @@ const isRenaming = ref(false);
 const isKilledTarget = computed(() => !!target.value && isKilled(sc.sessions.value, target.value.key));
 
 const nameOf = (one: ConversationTarget): string => one.title || one.key;
+const calledOf = (one: ConversationTarget): string =>
+  sc.sessions.value.find((session) => session.key === one.key)?.agent?.name ?? nameOf(one);
 
 const open = (one: ConversationTarget): void => {
   if (one.open) return one.open();
@@ -79,6 +81,12 @@ watch(
         <UiMenuItem :icon="Copy" @click="act(close, copyId)">Copy id</UiMenuItem>
         <span class="rule" aria-hidden="true" />
         <UiMenuItem :icon="Pencil" @click="isRenaming = true">Rename</UiMenuItem>
+        <UiMenuItem
+          v-if="!isKilledTarget"
+          :icon="Eraser"
+          @click="act(close, (one) => desk.clearConversation({ key: one.key, name: calledOf(one) }))"
+          >Clear context</UiMenuItem
+        >
         <UiMenuItem v-if="isKilledTarget" :icon="Play" @click="act(close, (one) => life.resume(one.key))"
           >Resume</UiMenuItem
         >
