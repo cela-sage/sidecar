@@ -1,5 +1,5 @@
 {
-  "name": "claude-code-sidecar",
+  "name": "sidecar-app",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.24.0",

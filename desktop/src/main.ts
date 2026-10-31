@@ -7,7 +7,7 @@ import { Zoom } from "../../shared/utils/zoom.ts";
 import { importChromeCookies } from "./cookies.ts";
 
 const SIDECAR_URL = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
-const NAME = "Claude Code Sidecar";
+const NAME = "Sidecar";
 const PARTITION = "persist:sidecar";
 const WEBVIEW_PRELOAD = join(__dirname, "preload-webview.cjs");
 const UI_PRELOAD = join(__dirname, "preload-ui.cjs");
@@ -51,7 +51,7 @@ async function startServer(): Promise<void> {
 }
 
 function chromeUserAgent(): string {
-  return session.defaultSession.getUserAgent().replace(/ (Electron|claude-code-sidecar-desktop)\/\S+/g, "");
+  return session.defaultSession.getUserAgent().replace(new RegExp(` (Electron|${NAME}|sidecar-desktop)/\\S+`, "g"), "");
 }
 
 function webviewSession(): void {

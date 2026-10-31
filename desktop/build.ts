@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
 const agentEntry = join(root, "..", "lib", "web", "page", "agent.ts");
-const NAME = "Claude Code Sidecar";
+const NAME = "Sidecar";
 const BUNDLE_ID = "local.sidecar.desktop";
 const VERSION = "0.1.0";
 
@@ -87,7 +87,7 @@ function packageApp(): void {
   cpSync(dist, join(payload, "dist"), { recursive: true });
   writeFileSync(
     join(payload, "package.json"),
-    `${JSON.stringify({ main: "dist/main.cjs", name: "claude-code-sidecar-desktop", productName: NAME, version: VERSION }, null, 2)}\n`,
+    `${JSON.stringify({ main: "dist/main.cjs", name: "sidecar-desktop", productName: NAME, version: VERSION }, null, 2)}\n`,
   );
 
   bundleServer(app);

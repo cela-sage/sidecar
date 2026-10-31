@@ -45,7 +45,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: "Claude Code Sidecar",
+      title: "Sidecar",
       script: [
         {
           // Stamped before Vue mounts so a dark-OS viewer never sees a light flash first.

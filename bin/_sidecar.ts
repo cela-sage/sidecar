@@ -41,7 +41,7 @@ const SERVER = join(ROOT, ".output", "server", "index.mjs");
 const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: ROOT };
 const LOG = join(Sidecar.home(), "server.log");
 // The manifest's name is what tells the sidecar apart from anything else that took the port.
-const NAME = "Claude Code Sidecar";
+const NAME = "Sidecar";
 // Absolute, because a bin/open earlier on PATH shadows the system one inside a Notes-style tree.
 const OPEN = "/usr/bin/open";
 const DESKTOP = join(ROOT, "desktop");

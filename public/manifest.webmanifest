@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "Claude Code Sidecar",
+  "name": "Sidecar",
   "short_name": "Sidecar",
   "description": "Files, review and history for the Claude Code conversation you are in.",
   "start_url": "/",
