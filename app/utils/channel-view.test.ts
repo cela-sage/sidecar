@@ -40,6 +40,7 @@ const channelOf = (more: Partial<Channel> = {}): Channel => ({
     member("aaaaaaa3", "Pip", "IC"),
     member("aaaaaaa4", "Tess", "IC", "offline"),
   ],
+  removed: [],
   lines: [],
   threads: {},
   dms: [],

@@ -313,6 +313,26 @@ test("a cleared member keeps its place, posts and name under its new key with on
   assert.deepEqual(seen(), { members: [[LANE, juno]], by: LANE, added: [[LANE]] });
 });
 
+test("a removed member leaves the list but keeps its face, and an @ to it by name or key is refused", async () => {
+  const desk = nameOf(DESK);
+  const kept = JSON.parse(process.env.WAKE_AGENTS ?? "[]").filter((one: { id: string }) => one.id !== DESK);
+  process.env.WAKE_AGENTS = JSON.stringify(kept);
+  await refreshJobs();
+  const channel = Channels.read("board");
+  assert.equal(
+    channel.members.some(({ key }) => key === DESK),
+    false,
+  );
+  assert.deepEqual(channel.removed, [
+    { key: DESK, role: "IC", title: "[Cela] IC board desk", agent: Faces.all().get(DESK) },
+  ]);
+  await assert.rejects(
+    Channels.post({ given: "board", author: asYou, text: `@${desk} still there?` }),
+    new RegExp(`@${desk} was removed, so an @ cannot reach it`),
+  );
+  await assert.rejects(Channels.post({ given: "board", author: asIc, text: `@${DESK} still there?` }), /was removed/);
+});
+
 test("an archived channel is read only, and it says who archived it", async () => {
   TaskLane.state({ given: "board", caller: { who: "YOU" }, state: "archived" });
   await assert.rejects(Channels.post({ given: "board", author: asYou, text: "one more thing" }), /archived/);

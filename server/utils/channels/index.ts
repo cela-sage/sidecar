@@ -1,15 +1,22 @@
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { Channel, ChannelLine, ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
+import type {
+  Channel,
+  ChannelLine,
+  ChannelMember,
+  ChannelPost,
+  RemovedMember,
+} from "../../../shared/types/channel.ts";
 import type { LiveSession, Moved } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Crew } from "./crew.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
 import { Members } from "./members.ts";
-import { Reach, type Author, type NoteKind, type Speaker } from "./reach.ts";
+import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
 
@@ -37,12 +44,25 @@ export interface Taken {
   title: string;
   archived: boolean;
   members: ChannelMember[];
+  removed: RemovedMember[];
   lines: ChannelLine[];
 }
 
 const read = (given: string): Channel => {
   const { file, folded, sessions } = ChannelSync.sync(given);
-  return ChannelFold.view({ slug: file.slug, title: file.title, folded, members: Members.of(folded, sessions) });
+  return ChannelFold.view({
+    slug: file.slug,
+    title: file.title,
+    folded,
+    members: Members.of(folded, sessions),
+    removed: Members.removedOf(folded, sessions),
+  });
+};
+
+// A face outlives its conversation, so a drawn key with no session left is one that was removed.
+const removedOf = (sessions: LiveSession[]): Named[] => {
+  const known = new Set(sessions.map((one) => one.key));
+  return [...Faces.all()].flatMap(([key, { name }]) => (known.has(key) ? [] : [{ key, name }]));
 };
 
 const rootOf = (folded: Folded, thread: string): ChannelPost => {
@@ -80,6 +100,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
     text,
     members,
     everyone: sessions.flatMap(({ key, agent }) => (agent ? [{ key, name: agent.name }] : [])),
+    removed: removedOf(sessions),
     root,
     archived: folded.archived,
     isConversation: (key) => known.has(key),
@@ -173,7 +194,8 @@ const take = (input: TakeInput): Taken => {
   const { who, by } = input.reader;
   const isInside = who === "YOU" || who === "EA" || members.some((one) => one.key === by);
   const lines = isInside ? memberRead(synced, input) : outsideRead(synced, input);
-  return { slug: file.slug, title: file.title, archived: folded.archived, members, lines };
+  const removed = Members.removedOf(folded, sessions);
+  return { slug: file.slug, title: file.title, archived: folded.archived, members, removed, lines };
 };
 
 const memberOf = (key: string): string[] =>

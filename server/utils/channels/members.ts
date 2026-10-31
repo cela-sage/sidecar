@@ -1,7 +1,8 @@
-import type { ChannelMember } from "../../../shared/types/channel.ts";
+import type { ChannelMember, RemovedMember } from "../../../shared/types/channel.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Role } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
+import { Faces } from "../sessions/faces.ts";
 import type { Folded } from "./fold.ts";
 
 export interface Candidate {
@@ -31,22 +32,25 @@ const derive = ({ sessions, slug, token }: DeriveInput): Candidate[] =>
     return isCrew || isLead ? [{ session, role: title.role }] : [];
   });
 
-// Whoever joined stays a member, killed or retitled, so the live session only refreshes what it says now.
+// Whoever joined stays a member, offline or retitled, until its conversation is removed and no session is left.
 const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
   const byKey = new Map(sessions.map((one) => [one.key, one]));
   return [...folded.joined.values()]
-    .map(({ key, title, role, at }): ChannelMember => {
+    .flatMap(({ key, title, role, at }): ChannelMember[] => {
       const session = byKey.get(key);
-      const now = session?.name ? Titles.parse(session.name)?.role : undefined;
-      return {
-        key,
-        role: now ?? role,
-        title: session?.name ?? title,
-        presence: session?.presence ?? "offline",
-        ...(session?.status ? { status: session.status } : {}),
-        ...(session?.agent ? { agent: session.agent } : {}),
-        joined: at,
-      };
+      if (!session) return [];
+      const now = session.name ? Titles.parse(session.name)?.role : undefined;
+      return [
+        {
+          key,
+          role: now ?? role,
+          title: session.name ?? title,
+          presence: session.presence,
+          ...(session.status ? { status: session.status } : {}),
+          ...(session.agent ? { agent: session.agent } : {}),
+          joined: at,
+        },
+      ];
     })
     .sort(
       (a, b) =>
@@ -56,4 +60,15 @@ const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
     );
 };
 
-export const Members = { derive, of, rank };
+const removedOf = (folded: Folded, sessions: LiveSession[]): RemovedMember[] => {
+  const known = new Set(sessions.map((one) => one.key));
+  const faces = Faces.all();
+  return [...folded.joined.values()]
+    .filter(({ key }) => !known.has(key))
+    .map(({ key, title, role }) => {
+      const agent = faces.get(key);
+      return { key, role, title, ...(agent ? { agent } : {}) };
+    });
+};
+
+export const Members = { derive, of, rank, removedOf };

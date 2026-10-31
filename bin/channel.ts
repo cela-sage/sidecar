@@ -1,6 +1,6 @@
-import type { ChannelLine, ChannelMember, ChannelPost } from "../shared/types/channel.ts";
+import type { ChannelLine, ChannelPost } from "../shared/types/channel.ts";
 import type { AgentFace } from "../shared/types/session.ts";
-import { Channels } from "../server/utils/channels/index.ts";
+import { Channels, type Taken } from "../server/utils/channels/index.ts";
 import type { Author } from "../server/utils/channels/reach.ts";
 import { Faces } from "../server/utils/sessions/faces.ts";
 import { TaskCaller } from "../server/utils/tasks/caller.ts";
@@ -26,7 +26,7 @@ const reached = ({ id, reach }: ChannelPost, slug: string): string => {
   const names = (list: string[]): string => list.map((key) => faces.get(key)?.name ?? `\`${key}\``).join(", ");
   const said = [
     ...(reach.notified.length ? [`notified ${names(reach.notified)}`] : []),
-    ...(reach.missed.length ? [`could not reach ${names(reach.missed)}, which is killed`] : []),
+    ...(reach.missed.length ? [`could not reach ${names(reach.missed)}, which is offline`] : []),
     ...(reach.outside.length
       ? [`${names(reach.outside.map((one) => one.key))} outside the channel gets one read`]
       : []),
@@ -59,8 +59,9 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
     return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}`;
   },
   join: ({ key, by }, who) => `·  ${who(key)} joined${by ? `, spawned by ${who(by)}` : ""}`,
-  offline: ({ keys: killed, by }, who) => `·  ${killed.map(who).join(", ")} killed${by ? ` by ${who(by)}` : ""}`,
-  online: ({ keys: back, by }, who) => `·  ${back.map(who).join(", ")} back${by ? `, resumed by ${who(by)}` : ""}`,
+  offline: ({ keys, by }, who) =>
+    `·  ${keys.map(who).join(", ")} ${by ? `taken offline by ${who(by)}` : "went offline"}`,
+  online: ({ keys, by }, who) => `·  ${keys.map(who).join(", ")} back online${by ? `, resumed by ${who(by)}` : ""}`,
   clear: ({ key, by }, who) =>
     `·  ${who(key)}'s context cleared${by ? ` by ${who(by)}` : ""}, so it remembers nothing from before`,
   archive: ({ by }, who) => `·  archived${by ? ` by ${who(by)}` : ""}, so the channel is read only`,
@@ -71,12 +72,13 @@ const lineOf = <K extends ChannelLine["kind"]>(kind: K, line: Line<K>, who: (key
   `  ${clock(line.at).padEnd(13)} ${LINES[kind](line, who)}`;
 
 const whoOf =
-  (members: ChannelMember[], faces: Map<string, AgentFace>) =>
+  ({ members, removed }: Taken, faces: Map<string, AgentFace>) =>
   (key: string): string => {
     if (key === "YOU") return "the user";
-    const role = members.find((one) => one.key === key)?.role;
+    const gone = removed.find((one) => one.key === key);
+    const role = (members.find((one) => one.key === key) ?? gone)?.role;
     if (role === "EA") return "the Assistant";
-    return [faces.get(key)?.name ?? key, role].filter(Boolean).join(" ");
+    return [faces.get(key)?.name ?? key, role, gone ? "(removed)" : ""].filter(Boolean).join(" ");
   };
 
 const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
@@ -90,9 +92,9 @@ const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
     console.log(JSON.stringify(taken, null, 2));
     return 0;
   }
-  const who = whoOf(taken.members, Faces.all());
+  const who = whoOf(taken, Faces.all());
   const crew = taken.members.map(
-    ({ key, role, presence, agent }) => `${agent?.name ?? key} ${role} ${key}${presence === "offline" ? " (killed)" : ""}`,
+    ({ key, role, presence, agent }) => `${agent?.name ?? key} ${role} ${key}${presence === "offline" ? " (offline)" : ""}`,
   );
   console.log(
     [

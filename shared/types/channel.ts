@@ -11,6 +11,8 @@ export interface ChannelMember {
   joined: string;
 }
 
+export type RemovedMember = Pick<ChannelMember, "key" | "role" | "title" | "agent">;
+
 export interface OutsideRead {
   key: string;
   read?: string;
@@ -70,6 +72,7 @@ export interface Channel {
   archived: boolean;
   raised: string[];
   members: ChannelMember[];
+  removed: RemovedMember[];
   lines: ChannelLine[];
   threads: Record<string, ChannelPost[]>;
   dms: ChannelDm[];

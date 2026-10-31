@@ -5,6 +5,7 @@ import type {
   ChannelMember,
   ChannelPost,
   DirectMessage,
+  RemovedMember,
 } from "../../../shared/types/channel.ts";
 import type { Presence, Moved } from "../../../shared/types/session.ts";
 import type { ChannelEntry } from "./store.ts";
@@ -27,6 +28,7 @@ export interface ViewInput {
   title: string;
   folded: Folded;
   members: ChannelMember[];
+  removed: RemovedMember[];
 }
 
 const by = (said?: string): { by?: string } => (said ? { by: said } : {});
@@ -182,7 +184,7 @@ const dmsOf = ({ dms }: Folded): ChannelDm[] => {
   return [...pairs.values()].sort((x, y) => (y.messages.at(-1)?.at ?? "").localeCompare(x.messages.at(-1)?.at ?? ""));
 };
 
-const view = ({ slug, title, folded, members }: ViewInput): Channel => {
+const view = ({ slug, title, folded, members, removed }: ViewInput): Channel => {
   const threads: Record<string, ChannelPost[]> = {};
   for (const one of folded.lines) {
     if (one.kind === "post" && one.thread) (threads[one.thread] ??= []).push(one);
@@ -193,6 +195,7 @@ const view = ({ slug, title, folded, members }: ViewInput): Channel => {
     archived: folded.archived,
     raised: raisedOf(folded),
     members,
+    removed,
     lines: folded.lines.filter((one) => one.kind !== "post" || !one.thread || one.broadcast),
     threads,
     dms: dmsOf(folded),

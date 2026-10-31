@@ -21,6 +21,7 @@ export interface Named {
 export interface Roster {
   members: Named[];
   everyone: Named[];
+  removed: Named[];
 }
 
 export interface AimInput {
@@ -29,6 +30,7 @@ export interface AimInput {
   text: string;
   members: ChannelMember[];
   everyone: Named[];
+  removed: Named[];
   root?: ChannelPost;
   archived: boolean;
   isConversation: (key: string) => boolean;
@@ -60,14 +62,14 @@ export interface NoteInput {
   thread: string;
 }
 
-// The one place a mention becomes conversations: a key, else a member's name, else a name outside the channel.
-const resolve = (word: string, { members, everyone }: Roster): string[] => {
+// The one place a mention becomes conversations: a key, a member's name, a name outside, then a removed one's name.
+const resolve = (word: string, { members, everyone, removed }: Roster): string[] => {
   const lower = word.toLowerCase();
   if (isKey(lower)) return [Moves.latest(lower)];
-  const named = (list: Named[]): string[] =>
-    list.filter((one) => one.name?.toLowerCase() === lower).map((one) => one.key);
-  const inside = named(members);
-  return inside.length ? inside : [...new Set(named(everyone))];
+  const named = (list: Named[]): string[] => [
+    ...new Set(list.filter((one) => one.name?.toLowerCase() === lower).map((one) => one.key)),
+  ];
+  return [members, everyone, removed].map(named).find((keys) => keys.length) ?? [];
 };
 
 const mentioned = (text: string, roster: Roster): Mentioned => {
@@ -92,15 +94,20 @@ const listed = (keys: string[]): string => keys.map((key) => `\`${key}\``).join(
 const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA";
 
 const aim = (input: AimInput): PostMentions => {
-  const { slug, author, text, members, everyone, root, archived, isConversation } = input;
+  const { slug, author, text, members, everyone, removed, root, archived, isConversation } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
   if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
   const inside = new Set(members.map((one) => one.key));
   const isAsked = !!root?.reach.outside.some((one) => one.key === author.by);
   if (!isPrivileged(author) && !inside.has(author.by) && !isAsked)
     throw new Refusal(`you are not in #${slug}, so you cannot post there`, 2);
-  const roster = { members: members.map(({ key, agent }) => ({ key, name: agent?.name })), everyone };
+  const roster = { members: members.map(({ key, agent }) => ({ key, name: agent?.name })), everyone, removed };
   const { keys, all, boss, ambiguous, unknown } = mentioned(text, roster);
+  const gone = removed.filter((one) => keys.includes(one.key));
+  if (gone.length) {
+    const names = gone.map((one) => `@${one.name ?? one.key}`).join(", ");
+    throw new Refusal(`${names} ${gone.length === 1 ? "was" : "were"} removed, so an @ cannot reach it anymore`, 2);
+  }
   if (unknown.length) {
     const crew = members.map(({ key, agent }) => agent?.name ?? key).join(", ");
     throw new Refusal(
