@@ -4,7 +4,8 @@ export interface Handle {
   word: string;
 }
 
-const HANDLE = /(?<![\p{L}\p{N}_@./-])@([\p{L}\p{N}_-]+)/gu;
+// A name followed by a slash is a scoped package or a path, and the lookahead stops it backing off to a shorter name.
+const HANDLE = /(?<![\p{L}\p{N}_@./-])@([\p{L}\p{N}_-]+)(?![\p{L}\p{N}_/-])/gu;
 const CODE = /```[\s\S]*?```|`[^`\n]*`/g;
 
 // Backticks keep a mention as the word itself, the way Slack leaves code alone, and blanking keeps every offset.

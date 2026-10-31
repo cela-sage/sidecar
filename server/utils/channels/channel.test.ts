@@ -241,10 +241,12 @@ test("an agent can @ only members, and the user's @ of an outsider gives it one 
   assert.deepEqual(assistant.reach.outside, [{ key: NELL }]);
 });
 
-test("a mention in backticks is only the word, @ALL reaches in any case, and an @ that matches no one is refused", async () => {
+test("a mention in backticks or before a slash is only the word, @ALL reaches in any case, and an @ that matches no one is refused", async () => {
   const quoted = await Channels.post({ given: "board", author: asIc, text: "write `@boss` or\n```\n@all\n```\nto raise it" });
   assert.deepEqual([quoted.reach.boss, quoted.reach.all, quoted.reach.notified], [undefined, undefined, []]);
   assert.deepEqual(Channels.read("board").raised, []);
+  const scoped = await Channels.post({ given: "board", author: asIc, text: "bump @cela/design and @cela/mode to 1.2" });
+  assert.deepEqual(scoped.reach, { notified: [], missed: [], outside: [] });
   const loud = await Channels.post({ given: "board", author: asIc, text: "@ALL standup at ten" });
   assert.equal(loud.reach.all, true);
   await assert.rejects(

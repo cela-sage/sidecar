@@ -130,7 +130,7 @@ test("a saved image leaves a post's text for a picture, and a reply to a picture
 test("a mention reads as who it reaches: a member by name, an outside agent by key, @all and @boss by tone, code as text", () => {
   const channel = channelOf();
   const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb1", "Nell", "AC")]);
-  const segments = ChannelCast.segmentsOf("@juno and @bbbbbbb1 see @all, @boss and @nobody, not `@Ivo`", cast);
+  const segments = ChannelCast.segmentsOf("@juno and @bbbbbbb1 see @all, @boss and @nobody, not `@Ivo` or @juno/x", cast);
   assert.deepEqual(
     segments.map((one) => [one.text, one.tone ?? ""]),
     [
@@ -141,7 +141,7 @@ test("a mention reads as who it reaches: a member by name, an outside agent by k
       ["@all", "all"],
       [", ", ""],
       ["@boss", "boss"],
-      [" and @nobody, not `@Ivo`", ""],
+      [" and @nobody, not `@Ivo` or @juno/x", ""],
     ],
   );
 });
