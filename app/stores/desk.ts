@@ -175,7 +175,7 @@ export const $desk = defineStore(() => {
     const { entries } = await $fetch<{ entries: HistoryEntry[] }>(at).catch(() => ({ entries: [] }));
     const back = Tasks.stateBeforeArchive(entries);
     if (!(await shelve(meta, back, `Could not restore ${titleOf(meta)}`))) return;
-    offer(`${titleOf(meta)} is back, with its channel. Its agents stay killed.`, () =>
+    offer(`${titleOf(meta)} is back, with its channel. Its agents stay offline.`, () =>
       shelve(meta, "archived", `Could not archive ${titleOf(meta)} again`),
     );
   };
@@ -194,13 +194,13 @@ export const $desk = defineStore(() => {
       }),
     );
 
-  const kill = async (meta: TaskMeta): Promise<void> => {
-    const done = await killWorkstream(meta.slug).catch(failing(`Could not kill ${titleOf(meta)}'s agents`));
+  const takeOffline = async (meta: TaskMeta): Promise<void> => {
+    const done = await killWorkstream(meta.slug).catch(failing(`Could not take ${titleOf(meta)}'s agents offline`));
     if (!done) return;
     if (done.refused.length) chrome.toast(`Could not stop ${refusedLine(done.refused)}`, "destructive");
     if (!done.killed.length) return;
     offer(
-      `${plural(done.killed.length, "agent")} on ${titleOf(meta)} killed. The Domain Lead, the Solution Lead and your Assistant stay.`,
+      `${plural(done.killed.length, "agent")} on ${titleOf(meta)} offline. The Domain Lead, the Solution Lead and your Assistant stay.`,
       async () => {
         const back = await unkillWorkstream(meta.slug, done.killed).catch(
           failing(`Could not bring ${titleOf(meta)}'s agents back`),
@@ -267,7 +267,6 @@ export const $desk = defineStore(() => {
     create,
     dragging,
     isNaming,
-    kill,
     lead,
     load,
     move,
@@ -279,6 +278,7 @@ export const $desk = defineStore(() => {
     renaming,
     restore,
     routes,
+    takeOffline,
     undoLast,
   };
 });

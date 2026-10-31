@@ -1,4 +1,4 @@
-import type { AgentFace, LiveSession, SessionAgent } from "~~/shared/types/session";
+import type { AgentFace, LiveSession, Presence, SessionAgent } from "~~/shared/types/session";
 import type { Project, Role, TaskState } from "~~/shared/types/task";
 import type { Busy } from "../../shared/utils/busy.ts";
 import { Titles, type RoleTitle } from "../../shared/utils/titles.ts";
@@ -202,6 +202,8 @@ const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Pla
 const byLead = (a: Placed, b: Placed): number =>
   LEAD_ORDER.indexOf(a.title.role) - LEAD_ORDER.indexOf(b.title.role) || Tasks.agentOrder(a.session, b.session);
 
+const presenceOf = (mark: Mark): Presence => (mark === "offline" ? "offline" : "online");
+
 const isOffline = ({ mark }: OrgConversation): boolean => mark === "offline";
 
 const onlineOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((row) => !isOffline(row));
@@ -350,4 +352,4 @@ const titles = (tree: OrgTree): Map<string, string> => {
   return new Map([...keys].flatMap(([title, key]) => (title && key ? [[title, key] as const] : [])));
 };
 
-export const Org = { onlineOf, everyone, mentionable, placeOf, statusOf, taskIn, titles, treeOf };
+export const Org = { everyone, mentionable, onlineOf, placeOf, presenceOf, statusOf, taskIn, titles, treeOf };

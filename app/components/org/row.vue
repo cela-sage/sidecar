@@ -35,7 +35,7 @@ const emit = defineEmits<{ open: [] }>();
 const conversationMenu = $conversationMenu();
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
 const hint = computed(() => {
-  const who = agent ? `${agent.name} · ${name}${mark === "offline" ? " · killed" : ""}` : (tip ?? name);
+  const who = agent ? `${agent.name} · ${name} · ${Org.presenceOf(mark)}` : (tip ?? name);
   return doing ? `${who} · ${doing}` : who;
 });
 </script>
@@ -48,6 +48,7 @@ const hint = computed(() => {
     :data-conversation="conversation"
     :data-depth="depth"
     :data-front="isFront"
+    :data-icon="!!agent"
     :data-mark="mark"
     :data-lit="isLit"
     :data-selected="isSelected"
@@ -58,7 +59,7 @@ const hint = computed(() => {
     <button class="open plain-button focusable" type="button" :data-tip="hint" @click="emit('open')">
       <OrgMark :mark="mark" />
       <span v-if="role" class="role">{{ role }}</span>
-      <OrgAgentIcon v-if="agent" :icon="agent.icon" :is-killed="mark === 'offline'" :size="16" />
+      <OrgAgentIcon v-if="agent" :icon="agent.icon" :presence="Org.presenceOf(mark)" :size="16" />
       <span class="name">{{ agent?.name ?? name }}</span>
       <slot />
       <span v-if="id" class="id">{{ id }}</span>
@@ -162,9 +163,12 @@ const hint = computed(() => {
   @apply font-bold;
 }
 
-.row[data-mark="offline"] .name,
 .row[data-mark="archived"] .name {
   @apply text-muted;
+}
+
+.row[data-icon="true"][data-mark="offline"] .mark {
+  @apply invisible;
 }
 
 .row[data-mark="raised"] .name {

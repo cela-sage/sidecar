@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Archive, ArchiveRestore, Pencil, Square } from "@lucide/vue";
+import { Archive, ArchiveRestore, Pencil, Power } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
 
 const desk = $desk();
@@ -10,9 +10,9 @@ const target = ref<TaskMeta>();
 const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.slug) : undefined));
 const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
 const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.value.status));
-const killTip = computed(() => {
+const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
-  return `Kills ${names}. The Domain Lead, the Solution Lead and your Assistant stay. Undo · ⌘Z`;
+  return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Assistant stay. Undo · ⌘Z`;
 });
 
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {
@@ -37,7 +37,7 @@ defineExpose({ openFor });
         <span class="rule" aria-hidden="true" />
         <UiMenuItem
           v-if="isArchived"
-          data-tip="Brings it back with its channel. Its agents stay killed · Undo ⌘Z"
+          data-tip="Brings it back with its channel. Its agents stay offline · Undo ⌘Z"
           :icon="ArchiveRestore"
           @click="act(close, (meta) => desk.restore(meta))"
           >Restore</UiMenuItem
@@ -45,17 +45,19 @@ defineExpose({ openFor });
         <template v-else>
           <UiMenuItem
             v-if="online.length"
-            :data-tip="killTip"
-            :icon="Square"
+            :data-tip="offlineTip"
+            :icon="Power"
             tone="destructive"
-            @click="act(close, (meta) => desk.kill(meta))"
-            >Kill its {{ plural(online.length, "agent") }}</UiMenuItem
+            @click="act(close, (meta) => desk.takeOffline(meta))"
+            >Take its {{ plural(online.length, "agent") }} offline</UiMenuItem
           >
           <span
             class="archive"
             :data-off="!!online.length"
             :data-tip="
-              online.length ? 'Kill its agents first' : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
+              online.length
+                ? 'Take its agents offline first'
+                : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
             "
           >
             <UiMenuItem :disabled="!!online.length" :icon="Archive" @click="act(close, (meta) => desk.archive(meta))"

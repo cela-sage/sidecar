@@ -35,7 +35,7 @@ const note = computed<Note | undefined>(() => {
     return {
       look: "needs",
       title: `Finished at ${day(finished.at)}`,
-      text: "The Individual Contributor finished its work, and only you archive it. Check it, kill its agents, then archive it from the strip or the row's menu.",
+      text: "The Individual Contributor finished its work, and only you archive it. Check it, take its agents offline, then archive it from the strip or the row's menu.",
     };
   if (archived)
     return {

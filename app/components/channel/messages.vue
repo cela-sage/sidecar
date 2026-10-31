@@ -42,7 +42,7 @@ const open = (id: string): void => {
         <span class="closed-text">{{ closed }}</span>
         <UiButton
           v-if="meta"
-          data-tip="Brings the workstream and its channel back. Its agents stay killed"
+          data-tip="Brings the workstream and its channel back. Its agents stay offline"
           size="xs"
           variant="outline"
           @click="desk.restore(meta)"

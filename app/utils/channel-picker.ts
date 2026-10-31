@@ -1,7 +1,7 @@
 import type { Channel } from "~~/shared/types/channel";
 import { Handles } from "../../shared/utils/handles.ts";
 import { Titles } from "../../shared/utils/titles.ts";
-import { ChannelCast, type Cast, type Speaker } from "./channel-cast.ts";
+import { ChannelCast, type Cast, type Speaker, type Tone } from "./channel-cast.ts";
 import { andList } from "./label.ts";
 
 export interface ChannelPick {
@@ -54,7 +54,7 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
   const raisers = raisersOf(channel);
   const online = channel.members
     .map((one) => ChannelCast.speaker(cast, one.key))
-    .filter((one) => !one.isOffline)
+    .filter((one) => one.presence === "online")
     .sort(ChannelCast.byName);
   const inside = online.filter(fits).map(
     (one): ChannelPick => ({
@@ -79,7 +79,7 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
   };
   const home = homeOf(channel);
   const outside = [...cast.values()]
-    .filter((one) => !one.isMember && one.kind === "agent" && !!one.face && !one.isOffline && fits(one))
+    .filter((one) => !one.isMember && one.kind === "agent" && !!one.face && one.presence === "online" && fits(one))
     .sort(ChannelCast.byName)
     .slice(0, OUTSIDE_MAX)
     .map(
@@ -99,18 +99,18 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
 
 const reachOf = (text: string, cast: Cast): string => {
   const marks = Handles.of(text).flatMap(({ word }) => ChannelCast.markOf(word, cast) ?? []);
-  const names = (inside: boolean): string[] => [
-    ...new Set(marks.flatMap(({ speaker }) => (speaker && speaker.isMember === inside ? [speaker.name] : []))),
+  const names = (tone: Tone): string[] => [
+    ...new Set(marks.flatMap(({ speaker, tone: was }) => (speaker && was === tone ? [speaker.name] : []))),
   ];
-  const members = names(true);
-  const outside = names(false);
+  const [members, outside, removed] = [names("agent"), names("out"), names("removed")];
   const notified = marks.some((one) => one.tone === "all")
     ? "notifies everyone"
     : members.length
       ? `notifies ${andList(members)}`
       : "";
   const read = outside.length ? `${andList(outside)} ${outside.length === 1 ? "gets" : "get"} one read` : "";
-  return [notified, read].filter(Boolean).join(" · ") || QUIET;
+  const gone = removed.length ? `${andList(removed)} ${removed.length === 1 ? "was" : "were"} removed` : "";
+  return [notified, read, gone].filter(Boolean).join(" · ") || QUIET;
 };
 
 export const ChannelPicker = { offer, quiet: QUIET, reachOf };

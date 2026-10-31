@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { AgentCardInfo } from "~/utils/agent-icons";
+import type { AgentCardInfo, AgentPresence } from "~/utils/agent-icons";
 
 type Side = "below" | "left" | "right";
 
@@ -9,24 +9,25 @@ const GAP = 8;
 const {
   card,
   icon,
-  isOffline = false,
   isSelected = false,
   isStacked = false,
+  presence,
   side = "below",
   size = 20,
 } = defineProps<{
   card?: AgentCardInfo;
   icon: number;
-  isOffline?: boolean;
   isSelected?: boolean;
   isStacked?: boolean;
+  presence?: AgentPresence;
   side?: Side;
   size?: number;
 }>();
 const emit = defineEmits<{ open: [] }>();
 
 const cells = computed(() => AgentIcons.cellsOf(icon));
-const label = computed(() => card?.name ?? "Agent");
+const label = computed(() => [card?.name ?? "Agent", presence].filter(Boolean).join(", "));
+const hasDot = computed(() => presence === "online" || presence === "offline");
 
 const PLACE: Record<Side, (box: DOMRect) => { left: number; top: number }> = {
   below: (box) => ({ left: box.left, top: box.bottom + GAP }),
@@ -53,7 +54,7 @@ const open = (): void => {
     role="img"
     :aria-label="label"
     :data-ink="AgentIcons.inkOf(icon)"
-    :data-killed="isOffline"
+    :data-presence="presence"
     :data-selected="isSelected"
     :data-stacked="isStacked"
     :style="{ '--size': `${size}px` }"
@@ -63,6 +64,7 @@ const open = (): void => {
     <svg viewBox="0 0 5 5" aria-hidden="true">
       <rect v-for="{ row, col } in cells" :key="`${row}:${col}`" :x="col" :y="row" width="1.04" height="1.04" />
     </svg>
+    <span v-if="hasDot" class="dot" aria-hidden="true" />
     <Teleport v-if="card" to="body">
       <Transition name="peek">
         <div
@@ -82,6 +84,7 @@ const open = (): void => {
 <style scoped>
 .agent-icon {
   @apply relative inline-flex size-(--size) flex-none items-center justify-center align-middle;
+  --dot: max(--spacing(1.5), calc(var(--size) * 0.28));
   background-color: color-mix(in oklch, var(--agent-ink) 15%, var(--raised));
   border-radius: max(--spacing(1), 26%);
 }
@@ -91,7 +94,19 @@ const open = (): void => {
   shape-rendering: crispEdges;
 }
 
-.agent-icon[data-killed="true"] {
+.dot {
+  @apply absolute -right-0.5 -bottom-0.5 size-(--dot) rounded-full ring-2 ring-raised;
+}
+
+.agent-icon[data-presence="online"] .dot {
+  @apply bg-success;
+}
+
+.agent-icon[data-presence="offline"] .dot {
+  @apply border-2 border-subtle bg-raised;
+}
+
+.agent-icon[data-presence="removed"] {
   @apply opacity-50 grayscale;
 }
 

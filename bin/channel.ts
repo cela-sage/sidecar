@@ -94,7 +94,8 @@ const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
   }
   const who = whoOf(taken, Faces.all());
   const crew = taken.members.map(
-    ({ key, role, presence, agent }) => `${agent?.name ?? key} ${role} ${key}${presence === "offline" ? " (offline)" : ""}`,
+    ({ key, role, presence, agent }) =>
+      `${agent?.name ?? key} ${role} ${key}${presence === "offline" ? " (offline)" : ""}`,
   );
   console.log(
     [

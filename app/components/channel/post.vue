@@ -13,13 +13,20 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 </script>
 
 <template>
-  <article class="post" :data-focused="isFocused" :data-pane="isPane" :data-raise="item.raise">
-    <ChannelFace class="avatar" is-openable :size="isPane ? 32 : 36" :speaker="item.speaker" />
+  <article
+    class="post"
+    :data-focused="isFocused"
+    :data-pane="isPane"
+    :data-presence="item.speaker.presence"
+    :data-raise="item.raise"
+  >
+    <span class="avatar">
+      <ChannelFace is-openable :size="isPane ? 32 : 36" :speaker="item.speaker" />
+      <span v-if="item.speaker.presence === 'removed'" class="gone" aria-hidden="true" />
+    </span>
     <div class="body">
       <div class="head">
-        <span class="name" :data-killed="item.speaker.isOffline" :data-tip="ChannelCast.tipOf(item.speaker)">{{
-          item.speaker.name
-        }}</span>
+        <span class="name" :data-tip="ChannelCast.tipOf(item.speaker)">{{ item.speaker.name }}</span>
         <span v-if="item.speaker.role" class="role">{{ item.speaker.role }}</span>
         <time class="at" :datetime="item.at">{{ clockOf(item.at) }}</time>
       </div>
@@ -116,7 +123,11 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .avatar {
-  @apply justify-self-end pt-0.5;
+  @apply flex flex-col items-center gap-1.5 justify-self-end pt-0.5;
+}
+
+.gone {
+  @apply h-0.75 w-4 rounded-full bg-border-strong;
 }
 
 .body {
@@ -131,8 +142,16 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
   @apply typo-body font-extrabold tracking-tight text-fg;
 }
 
-.name[data-killed="true"] {
+.post[data-presence="removed"] .name {
+  @apply text-subtle;
+}
+
+.post[data-presence="removed"] .text {
   @apply text-muted;
+}
+
+.mention[data-tone="removed"] {
+  @apply bg-sunken text-subtle;
 }
 
 .role {

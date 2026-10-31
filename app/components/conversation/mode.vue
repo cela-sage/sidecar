@@ -49,7 +49,7 @@ const attach = (): void => {
         {{ name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
       </button>
     </template>
-    <ConversationOffline v-if="presence.isOffline" reason="Killed, so it can't change mode" />
+    <ConversationOffline v-if="presence.isOffline" reason="Offline, so it can't change mode" />
     <div
       v-else-if="asking"
       class="confirm"

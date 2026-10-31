@@ -15,13 +15,13 @@ const task = $task();
 const tree = useOrgTree();
 
 const card = computed((): AgentCardInfo | undefined => {
-  if (!isOpenable || !speaker.face) return undefined;
+  if (!isOpenable || !speaker.face || speaker.presence === "removed") return undefined;
   const row = Org.placeOf(tree.value, speaker.key)?.row;
   const project = task.projects.find((one) => one.token === speaker.token)?.name ?? speaker.token;
   return {
     name: speaker.name,
     work: speaker.work,
-    mark: speaker.isOffline ? "offline" : (row?.mark ?? "idle"),
+    mark: speaker.presence === "offline" ? "offline" : (row?.mark ?? "idle"),
     ...(speaker.role ? { role: speaker.role } : {}),
     ...(project ? { project } : {}),
   };
@@ -41,8 +41,8 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     <OrgAgentIcon
       :card="card"
       :icon="speaker.face.icon"
-      :is-killed="speaker.isOffline"
       :is-stacked="isStacked"
+      :presence="speaker.presence"
       :size="size"
       @open="open"
     />
@@ -50,8 +50,8 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   <OrgAgentIcon
     v-else-if="speaker.face"
     :icon="speaker.face.icon"
-    :is-killed="speaker.isOffline"
     :is-stacked="isStacked"
+    :presence="speaker.presence"
     :size="size"
   />
   <span
@@ -60,7 +60,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     role="img"
     :aria-label="speaker.name"
     :data-kind="speaker.kind"
-    :data-killed="speaker.isOffline"
+    :data-presence="speaker.presence"
     :data-stacked="isStacked"
     :style="{ '--size': `${size}px` }"
   >
@@ -87,7 +87,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   @apply ring-2 ring-raised;
 }
 
-.tile[data-killed="true"] {
+.tile[data-presence="removed"] {
   @apply opacity-50 grayscale;
 }
 </style>

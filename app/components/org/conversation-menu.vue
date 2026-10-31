@@ -90,7 +90,9 @@ watch(
         <UiMenuItem v-if="isOfflineTarget" :icon="Play" @click="act(close, (one) => presence.resume(one.key))"
           >Resume</UiMenuItem
         >
-        <UiMenuItem v-else :icon="Power" @click="act(close, (one) => presence.kill(one.key))">Kill</UiMenuItem>
+        <UiMenuItem v-else :icon="Power" @click="act(close, (one) => presence.takeOffline(one.key))"
+          >Take offline</UiMenuItem
+        >
         <UiMenuItem
           :icon="Trash2"
           tone="destructive"

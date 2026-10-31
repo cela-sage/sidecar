@@ -159,12 +159,12 @@ const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said
   }),
   offline: ({ keys, by }, cast) => ({
     keys,
-    text: `${namesOf(cast, keys)} ${keys.length === 1 ? "was" : "were"} killed`,
-    meta: by ? `· by ${who(cast, by)}` : "",
+    text: `${namesOf(cast, keys)} went offline`,
+    meta: by ? `· taken offline by ${who(cast, by)}` : "",
   }),
   online: ({ keys, by }, cast) => ({
     keys,
-    text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} back`,
+    text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} back online`,
     meta: by ? `· resumed by ${who(cast, by)}` : "",
   }),
   clear: ({ key, by }, cast) => ({
@@ -180,7 +180,7 @@ const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said
   restore: ({ by }, cast, title) => ({
     keys: agents(by),
     text: by ? `${capital(who(cast, by))} restored ${title}` : `${title} was restored`,
-    meta: "· its agents stay killed",
+    meta: "· its agents stay offline",
   }),
 };
 
@@ -249,10 +249,10 @@ const latestOf = (channel: Channel): string | undefined =>
 
 const crewOf = (channel: Channel, cast: Cast): Crew => {
   const speakers = channel.members.map((one) => speaker(cast, one.key)).sort(ChannelCast.byName);
-  const online = speakers.filter((one) => !one.isOffline).map((one) => one.name);
-  const killed = speakers.filter((one) => one.isOffline).map((one) => one.name);
-  const gone = killed.length ? `${andList(killed)} ${killed.length === 1 ? "was" : "were"} killed` : "";
-  const tip = [andList(online), gone, "An agent joins when it is spawned for the work"].filter(Boolean).join(". ");
+  const online = speakers.filter((one) => one.presence === "online").map((one) => one.name);
+  const offline = speakers.filter((one) => one.presence === "offline").map((one) => one.name);
+  const away = offline.length ? `${andList(offline)} ${offline.length === 1 ? "is" : "are"} offline` : "";
+  const tip = [andList(online), away, "An agent joins when it is spawned for the work"].filter(Boolean).join(". ");
   return { speakers, tip };
 };
 

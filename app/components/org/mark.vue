@@ -47,8 +47,8 @@ const { mark } = defineProps<{ mark: Mark }>();
     <svg v-else-if="mark === 'unseen'" class="dot" viewBox="0 0 12 12" aria-hidden="true">
       <circle cx="6" cy="6" r="2.5" />
     </svg>
-    <svg v-else-if="mark === 'offline'" class="halt" viewBox="0 0 12 12" aria-hidden="true">
-      <rect x="3.25" y="3.25" width="5.5" height="5.5" rx="1.25" />
+    <svg v-else-if="mark === 'offline'" class="offline" viewBox="0 0 12 12" aria-hidden="true">
+      <circle cx="6" cy="6" r="3" />
     </svg>
     <svg v-else-if="mark === 'archived'" class="archive" viewBox="0 0 24 24" aria-hidden="true">
       <rect width="20" height="5" x="2" y="3" rx="1" />
@@ -130,8 +130,9 @@ svg {
   @apply fill-primary;
 }
 
-.halt rect {
-  @apply fill-subtle;
+.offline {
+  @apply stroke-subtle;
+  stroke-width: 2;
 }
 
 .archive {

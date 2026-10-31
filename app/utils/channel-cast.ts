@@ -3,9 +3,10 @@ import type { AgentFace, LiveSession } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import { Handles } from "../../shared/utils/handles.ts";
 import { Titles } from "../../shared/utils/titles.ts";
+import type { AgentPresence } from "./agent-icons.ts";
 import { andList } from "./label.ts";
 
-export type Tone = "agent" | "all" | "boss" | "out";
+export type Tone = "agent" | "all" | "boss" | "out" | "removed";
 
 export interface Speaker {
   key: string;
@@ -16,7 +17,7 @@ export interface Speaker {
   face?: AgentFace;
   token?: string;
   isMember: boolean;
-  isOffline: boolean;
+  presence: AgentPresence;
 }
 
 export type Cast = Map<string, Speaker>;
@@ -44,11 +45,12 @@ interface Face {
   title: string;
   role?: Role;
   agent?: AgentFace;
-  isOffline: boolean;
+  presence: AgentPresence;
   isMember: boolean;
 }
 
-const YOU: Speaker = { key: "YOU", kind: "you", name: "You", work: "", isMember: false, isOffline: false };
+const YOU: Speaker = { key: "YOU", kind: "you", name: "You", work: "", isMember: false, presence: "online" };
+const RANK: Record<AgentPresence, number> = { online: 0, offline: 1, removed: 2 };
 const KEY = /^[0-9a-f]{8}$/;
 
 // The slug after an SL or IC role names the workstream, so what the agent works on starts after it.
@@ -62,7 +64,7 @@ const workOf = (title: string, slug: string): string => {
   return (isSlug ? after.slice(1) : after).join(" ") || rest;
 };
 
-const speakerOf = ({ key, title, role, agent, isOffline, isMember }: Face, slug: string): Speaker => {
+const speakerOf = ({ key, title, role, agent, presence, isMember }: Face, slug: string): Speaker => {
   const work = workOf(title, slug);
   const kind = role === "EA" ? "assistant" : "agent";
   const token = Titles.parse(title)?.token;
@@ -70,7 +72,7 @@ const speakerOf = ({ key, title, role, agent, isOffline, isMember }: Face, slug:
     key,
     kind,
     work,
-    isOffline,
+    presence,
     isMember,
     name: agent?.name ?? (kind === "assistant" ? "Assistant" : work || key),
     ...(role ? { role } : {}),
@@ -79,40 +81,47 @@ const speakerOf = ({ key, title, role, agent, isOffline, isMember }: Face, slug:
   };
 };
 
-const castOf = (channel: Pick<Channel, "slug" | "members">, sessions: LiveSession[]): Cast => {
+const castOf = (channel: Pick<Channel, "slug" | "members" | "removed">, sessions: LiveSession[]): Cast => {
   const cast: Cast = new Map([[YOU.key, YOU]]);
   for (const { key, name = "", agent, presence } of sessions) {
     const role = Titles.parse(name)?.role;
-    const face = { key, title: name, isOffline: presence === "offline", isMember: false };
+    const face = { key, title: name, presence, isMember: false };
     cast.set(key, speakerOf({ ...face, ...(role ? { role } : {}), ...(agent ? { agent } : {}) }, channel.slug));
   }
+  for (const { key, title, role, agent } of channel.removed) {
+    const face = { key, title, role, presence: "removed" as const, isMember: false };
+    cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }, channel.slug));
+  }
   for (const { key, title, role, agent, presence } of channel.members) {
-    const face = { key, title, role, isOffline: presence === "offline", isMember: true };
+    const face = { key, title, role, presence, isMember: true };
     cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }, channel.slug));
   }
   return cast;
 };
 
 const speaker = (cast: Cast, key: string): Speaker =>
-  cast.get(key) ?? { key, kind: "agent", name: key, work: "", isMember: false, isOffline: false };
+  cast.get(key) ?? { key, kind: "agent", name: key, work: "", isMember: false, presence: "offline" };
 
-const byName = (a: Speaker, b: Speaker): number =>
-  Number(a.isOffline) - Number(b.isOffline) || a.name.localeCompare(b.name);
+const byName = (a: Speaker, b: Speaker): number => RANK[a.presence] - RANK[b.presence] || a.name.localeCompare(b.name);
 
-const tipOf = ({ name, work, isOffline }: Speaker): string =>
-  [name, work, isOffline ? "offline" : ""].filter(Boolean).join(" · ");
+const tipOf = ({ name, work, presence }: Speaker): string =>
+  [name, work, presence === "online" ? "" : presence].filter(Boolean).join(" · ");
 
 const namesOf = (cast: Cast, keys: string[]): string => andList(keys.map((key) => speaker(cast, key).name));
 
-// The server resolves a handle in this order too: a key, else a member's name, else one name outside the channel.
+// The server resolves a handle in this order too: a key, a member's name, one name outside, then a removed one's.
 const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const lower = word.toLowerCase();
   if (lower === "all") return { tone: "all", tip: "Everyone in the channel" };
   if (lower === "boss") return { tone: "boss", tip: "Raises it to you" };
   const named = [...cast.values()].filter((one) => one !== YOU && one.name.toLowerCase() === lower);
+  const live = named.filter((one) => one.presence !== "removed");
+  const outside = live.length ? live : named;
   const inside = named.find((one) => one.isMember);
-  const hit = KEY.test(lower) ? cast.get(lower) : (inside ?? (named.length === 1 ? named[0] : undefined));
-  return hit && { tone: hit.isMember ? "agent" : "out", tip: tipOf(hit), speaker: hit };
+  const hit = KEY.test(lower) ? cast.get(lower) : (inside ?? (outside.length === 1 ? outside[0] : undefined));
+  if (!hit) return undefined;
+  const tone: Tone = hit.presence === "removed" ? "removed" : hit.isMember ? "agent" : "out";
+  return { tone, tip: tipOf(hit), speaker: hit };
 };
 
 const segmentsOf = (text: string, cast: Cast): Segment[] => {
@@ -140,6 +149,7 @@ export interface Aim {
   key: string;
   name: string;
   rest: string;
+  presence: AgentPresence;
 }
 
 const aimOf = (text: string, cast: Cast): Aim | undefined => {
@@ -147,7 +157,7 @@ const aimOf = (text: string, cast: Cast): Aim | undefined => {
     const speaker = markOf(word, cast)?.speaker;
     if (!speaker) continue;
     const rest = [text.slice(0, start).trimEnd(), text.slice(end).trimStart()].filter(Boolean).join(" ");
-    return { key: speaker.key, name: speaker.name, rest };
+    return { key: speaker.key, name: speaker.name, rest, presence: speaker.presence };
   }
   return undefined;
 };

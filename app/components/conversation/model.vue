@@ -53,7 +53,7 @@ const confirm = async (): Promise<void> => {
         {{ name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
       </button>
     </template>
-    <ConversationOffline v-if="presence.isOffline" reason="Killed, so it can't switch model" />
+    <ConversationOffline v-if="presence.isOffline" reason="Offline, so it can't switch model" />
     <div
       v-else-if="asking"
       class="confirm"

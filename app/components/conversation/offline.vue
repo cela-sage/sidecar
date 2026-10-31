@@ -20,7 +20,7 @@ const presence = $presence();
 </template>
 
 <style scoped>
-.killed {
+.offline {
   @apply flex items-center justify-between gap-3 p-3.5;
 }
 

@@ -123,7 +123,9 @@ const aim = (input: AimInput): PostMentions => {
     throw new Refusal(`${listed(outside)} not in #${slug}, and an agent can @ only the channel's members`, 2);
   const strangers = outside.filter((key) => !isConversation(key));
   if (strangers.length) throw new Refusal(`no conversation ${listed(strangers)}`, 2);
-  const online = all ? members.filter((one) => one.presence === "online" && one.key !== author.by).map((one) => one.key) : [];
+  const online = all
+    ? members.filter((one) => one.presence === "online" && one.key !== author.by).map((one) => one.key)
+    : [];
   return {
     keys: [...new Set([...others.filter((key) => inside.has(key)), ...online])],
     outside,

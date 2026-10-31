@@ -56,7 +56,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     <template v-if="Workstreams.isArchived(one.status)" #after>
       <UiButton
         class="restore"
-        data-tip="Brings it back with its channel. Its agents stay killed"
+        data-tip="Brings it back with its channel. Its agents stay offline"
         size="xs"
         variant="outline"
         @click.stop="desk.restore(one.meta)"
@@ -137,13 +137,5 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 
 .square {
   @apply size-1.75 flex-none rounded-xs bg-tint;
-}
-
-.hire[data-state="offline"] {
-  @apply text-subtle;
-}
-
-.hire[data-state="offline"] .square {
-  @apply bg-subtle;
 }
 </style>

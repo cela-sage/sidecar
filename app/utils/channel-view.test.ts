@@ -152,14 +152,45 @@ test("a command aims at the first agent it @names, member or outside, and keeps 
     key: "aaaaaaa2",
     name: "Juno",
     rest: "focus on the tests",
+    presence: "online",
   });
   assert.deepEqual(ChannelCast.aimOf("keep the diff @bbbbbbb1 small", cast), {
     key: "bbbbbbb1",
     name: "Nell",
     rest: "keep the diff small",
+    presence: "online",
   });
   assert.deepEqual(ChannelCast.aimOf("@all @nobody `@Ivo`", cast), undefined);
   assert.equal(ChannelCast.aimOf("", cast), undefined);
+});
+
+test("a removed agent keeps its name and face on its posts, leaves the crew and the picker, and lines say offline", () => {
+  const lou = { key: "aaaaaaa9", role: "DL" as const, title: "[Cela] DL plan", agent: { name: "Lou", icon: 22 } };
+  const channel = channelOf({
+    removed: [lou],
+    lines: [
+      post("p1", "aaaaaaa9", "Kickoff, @Juno"),
+      { kind: "offline", id: "k1", at: at(2), keys: ["aaaaaaa4"], by: "YOU" },
+      { kind: "online", id: "k2", at: at(3), keys: ["aaaaaaa4"] },
+    ],
+  });
+  const cast = ChannelCast.castOf(channel, []);
+  const stream = ChannelView.streamOf(channel, cast);
+  const [kickoff] = posts(stream);
+  assert.deepEqual(
+    [kickoff?.speaker.name, kickoff?.speaker.face, kickoff?.speaker.presence],
+    ["Lou", lou.agent, "removed"],
+  );
+  assert.deepEqual(
+    stream.flatMap((one) => (one.kind === "system" ? [`${one.text} ${one.meta}`.trim()] : [])),
+    ["Tess went offline · taken offline by you", "Tess is back online"],
+  );
+  assert.equal(
+    ChannelView.crewOf(channel, cast).speakers.some((one) => one.key === lou.key),
+    false,
+  );
+  assert.equal(ChannelPicker.offer({ channel, cast, query: "lo", busy: new Set() }).length, 0);
+  assert.equal(ChannelPicker.reachOf("@Lou are you there?", cast), "Lou was removed");
 });
 
 test("the picker offers online members by name with what they do, then @all, then outside agents, keying a shared name", () => {

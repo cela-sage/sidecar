@@ -53,7 +53,7 @@ const counts = computed<Partial<Record<Face, number>>>(() => {
     </div>
     <div class="presence">
       <template v-if="session.presence === 'offline'">
-        <span class="state mono-meta">Killed</span>
+        <span class="state mono-meta">Offline</span>
         <UiButton :disabled="presence.isResuming" size="xs" variant="outline" @click="presence.resume(session.key)">
           {{ presence.isResuming ? "Resuming" : "Resume" }}
         </UiButton>

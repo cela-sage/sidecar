@@ -54,4 +54,6 @@ for (const path of files) {
   console.log(`channel  ${path}  ${count}`);
   if (!values.dry) writeFileSync(path, lines.join("\n"));
 }
-console.log(`${values.dry ? "dry run: would rewrite" : "rewrote"} ${total} lines in ${files.length} channels (home ${home})`);
+console.log(
+  `${values.dry ? "dry run: would rewrite" : "rewrote"} ${total} lines in ${files.length} channels (home ${home})`,
+);

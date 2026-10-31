@@ -28,7 +28,7 @@ export const useSidecarCommand = (): SidecarCommand => {
   const castOf = (slug?: string): Cast =>
     slug && channel.room?.slug === slug
       ? channel.cast
-      : ChannelCast.castOf({ slug: "", members: [] }, sc.sessions.value);
+      : ChannelCast.castOf({ slug: "", members: [], removed: [] }, sc.sessions.value);
 
   const spawn: Runner = async ({ args }, where) => {
     const made = await $fetch<Spawned>("/api/spawn", { method: "POST", body: { text: args, ...where } }).catch(
@@ -44,6 +44,10 @@ export const useSidecarCommand = (): SidecarCommand => {
       const aim = ChannelCast.aimOf(args, castOf(where.slug));
       if (!aim) {
         chrome.toast(`Name the agent: /${name} @name`, "warning");
+        return false;
+      }
+      if (aim.presence === "removed") {
+        chrome.toast(`${aim.name} was removed, so it can't go ${state}`, "warning");
         return false;
       }
       const changed = await $fetch<PresenceChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {

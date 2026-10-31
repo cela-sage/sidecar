@@ -44,6 +44,10 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
     chrome.toast(`Name the agent: /${typed.name} @name`, "warning");
     return false;
   }
+  if (aim.presence === "removed") {
+    chrome.toast(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
+    return false;
+  }
   const ran = await prompt.run(aim.key, { name: typed.name, args: aim.rest });
   if (ran === "terminal") chrome.toast(`Run /${typed.name} in your terminal`, "warning");
   if (ran === "sent") chrome.toast(`Ran /${typed.name} in ${aim.name}`, "success");

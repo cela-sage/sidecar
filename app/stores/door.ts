@@ -77,7 +77,9 @@ export const $door = defineStore(() => {
     sc.sessions.value
       .filter(isAssistant)
       .sort(
-        (a, b) => Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),
+        (a, b) =>
+          Number(b.presence === "online") - Number(a.presence === "online") ||
+          (b.lastActive ?? 0) - (a.lastActive ?? 0),
       ),
   );
 
