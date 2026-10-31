@@ -13,7 +13,7 @@ import { wake } from "./wake.ts";
 
 const HANG_BUDGET_MS = 2000;
 const VERDICT_POLL_MS = 25;
-const ENQUEUE_GRACE_MS = 1000;
+const ENQUEUE_GRACE_MS = 5000;
 
 interface Mark {
   path: string;

@@ -126,23 +126,34 @@ test("a key a clear moved away is delivered where it went and never wakes, and a
   assert.equal(entryOf("cafe2222")?.id, OTHER);
 });
 
-test("a message Claude Code keeps comes back delivered, a repeat it drops with no notice comes back dropped, and a control never waits", async () => {
-  const transcript = join(home, "projects", "-wake", `${OTHER}.jsonl`);
-  const landing =
-    ({ isKept }: { isKept: boolean }) =>
-    (raw: string): void => {
-      const content: string = JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "";
-      const data = { key: "cafe1111", text: content.replace(/^\[\[sidecar[^\]]*\]\]\n/, "") };
-      const landed = { topic: "message.landed", key: "cafe1111", at: new Date().toISOString(), data };
-      appendFileSync(logFile(), `${JSON.stringify(landed)}\n`);
-      if (isKept) appendFileSync(transcript, `${JSON.stringify({ type: "queue-operation", operation: "enqueue" })}\n`);
-    };
+const landing =
+  (enqueue: "now" | "late" | "never") =>
+  (raw: string): void => {
+    const content: string = JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "";
+    const data = { key: "cafe1111", text: content.replace(/^\[\[sidecar[^\]]*\]\]\n/, "") };
+    const landed = { topic: "message.landed", key: "cafe1111", at: new Date().toISOString(), data };
+    appendFileSync(logFile(), `${JSON.stringify(landed)}\n`);
+    const record = (): void =>
+      appendFileSync(
+        join(home, "projects", "-wake", `${OTHER}.jsonl`),
+        `${JSON.stringify({ type: "queue-operation", operation: "enqueue" })}\n`,
+      );
+    if (enqueue === "now") record();
+    if (enqueue === "late") setTimeout(record, 2500);
+  };
 
-  answer = landing({ isKept: true });
+test("a message Claude Code keeps comes back delivered, a repeat it drops with no notice comes back dropped, and a control never waits", async () => {
+  answer = landing("now");
   assert.deepEqual(await deliver({ key: "cafe1111", text: "yes" }), { delivered: true, session: "cafe1111" });
-  answer = landing({ isKept: false });
+  answer = landing("never");
   assert.deepEqual(await deliver({ key: "cafe1111", text: "yes" }), { delivered: false, reason: "dropped-as-repeat" });
   const stop = JSON.stringify({ do: "stop" });
   assert.deepEqual(await deliver({ key: "cafe1111", text: stop, canWake: false }), { delivered: true, session: "cafe1111" });
+  answer = undefined;
+});
+
+test("a kept message whose enqueue record comes seconds after it landed, as under load, still comes back delivered", async () => {
+  answer = landing("late");
+  assert.deepEqual(await deliver({ key: "cafe1111", text: "go on" }), { delivered: true, session: "cafe1111" });
   answer = undefined;
 });
