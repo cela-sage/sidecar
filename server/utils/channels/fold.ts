@@ -79,7 +79,7 @@ const answer = (folded: Folded, thread: string, at: string): void => {
   }
 };
 
-// Two writers can race a system line in, so a join, kill or resume that changes nothing is dropped here.
+// Two writers can race a system line in, so a join, offline or online line that changes nothing is dropped here.
 const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   post: (folded, { id, at, by: author, text, thread, broadcast, mentions }) => {
     const post: ChannelPost = {

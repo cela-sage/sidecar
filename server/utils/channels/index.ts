@@ -87,7 +87,7 @@ const speakerOf = (by: string, members: ChannelMember[], sessions: LiveSession[]
   return { by, ...(role ? { role } : {}), ...(name ? { name } : {}) };
 };
 
-// A mention wakes an online agent whose process is down but never a killed one; the user's @boss answer wakes either.
+// A mention wakes an online agent whose process is down but never an offline one; the user's @boss answer wakes either.
 const post = async ({ given, author, text, thread, broadcast = false }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (broadcast && !thread) throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
