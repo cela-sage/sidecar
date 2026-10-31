@@ -12,11 +12,13 @@ import { liveEntries } from "./registry.ts";
 import { Spawns } from "./spawns.ts";
 
 export interface Launch {
-  agent: string;
+  agent?: string;
   cwd: string;
   prompt: string;
   by: string;
   name?: string;
+  model?: string;
+  effort?: string;
 }
 
 export type Launched = { key?: string } | { failed: string };
@@ -48,8 +50,17 @@ const leadOf = (project: Project): { key: string; name: string } | undefined => 
   return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
 };
 
-const launch = async ({ agent, cwd, prompt, by, name }: Launch): Promise<Launched> => {
-  const args = ["--bg", "--agent", agent, ...(name ? ["--name", name] : []), prompt];
+// The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
+const launch = async ({ agent, cwd, prompt, by, name, model, effort }: Launch): Promise<Launched> => {
+  const args = [
+    "--bg",
+    ...(agent ? ["--agent", agent] : []),
+    ...(name ? ["--name", name] : []),
+    ...(model ? ["--model", model] : []),
+    ...(effort ? ["--effort", effort] : []),
+    "--",
+    prompt,
+  ];
   const ran = await run(claudeBinary(), args, { cwd, env: sessionEnv(), timeout: START_MS }).catch(
     (error: Error & { stderr?: string }) => ({ failed: (error.stderr || error.message).trim() }),
   );
