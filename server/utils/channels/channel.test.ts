@@ -38,6 +38,8 @@ const [DL, SL, LANE, DESK, NELL, EA, REVIEW] = [
   "dd000006",
   "dd000007",
 ];
+// A drawn name is unique in its project only, so the member the test removes takes one no draw gives NELL in AC.
+const DESK_FACE = { key: DESK, project: "cela", name: "Desk", icon: 1 };
 const FAKE = join(dirname(fileURLToPath(import.meta.url)), "..", "sessions", "__fixtures__", "resuming-claude.ts");
 
 const stamp = (state: string): void =>
@@ -88,6 +90,7 @@ before(async () => {
   });
   mkdirSync(join(home, "sessions"), { recursive: true });
   mkdirSync(join(home, "sidecar", "artifacts"), { recursive: true });
+  writeFileSync(join(home, "sidecar", "agents.jsonl"), `${JSON.stringify(DESK_FACE)}\n`);
   writeFileSync(join(home, "resumes.log"), "");
   stamp("running");
   writeFileSync(join(home, "sessions", `${process.pid}.token.key`), "t");
