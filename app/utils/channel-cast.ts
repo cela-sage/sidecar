@@ -79,7 +79,7 @@ const speakerOf = ({ key, title, role, agent, isKilled, isMember }: Face, slug: 
   };
 };
 
-const castOf = (channel: Channel, sessions: LiveSession[]): Cast => {
+const castOf = (channel: Pick<Channel, "slug" | "members">, sessions: LiveSession[]): Cast => {
   const cast: Cast = new Map([[YOU.key, YOU]]);
   for (const { key, name = "", agent, life } of sessions) {
     const role = Titles.parse(name)?.role;
@@ -136,4 +136,20 @@ const tonesOf = (text: string, cast: Cast): ToneRange[] =>
     return mark ? [{ start, end, tone: mark.tone }] : [];
   });
 
-export const ChannelCast = { byName, castOf, markOf, namesOf, segmentsOf, speaker, tipOf, tonesOf, you: YOU };
+export interface Aim {
+  key: string;
+  name: string;
+  rest: string;
+}
+
+const aimOf = (text: string, cast: Cast): Aim | undefined => {
+  for (const { start, end, word } of Handles.of(text)) {
+    const speaker = markOf(word, cast)?.speaker;
+    if (!speaker) continue;
+    const rest = [text.slice(0, start).trimEnd(), text.slice(end).trimStart()].filter(Boolean).join(" ");
+    return { key: speaker.key, name: speaker.name, rest };
+  }
+  return undefined;
+};
+
+export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, segmentsOf, speaker, tipOf, tonesOf, you: YOU };

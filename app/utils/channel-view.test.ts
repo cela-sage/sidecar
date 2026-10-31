@@ -145,6 +145,22 @@ test("a mention reads as who it reaches: a member by name, an outside agent by k
   );
 });
 
+test("a command aims at the first agent it @names, member or outside, and keeps the rest of its words", () => {
+  const cast = ChannelCast.castOf(channelOf(), [outsider("bbbbbbb1", "Nell", "AC")]);
+  assert.deepEqual(ChannelCast.aimOf("@Juno focus on the tests", cast), {
+    key: "aaaaaaa2",
+    name: "Juno",
+    rest: "focus on the tests",
+  });
+  assert.deepEqual(ChannelCast.aimOf("keep the diff @bbbbbbb1 small", cast), {
+    key: "bbbbbbb1",
+    name: "Nell",
+    rest: "keep the diff small",
+  });
+  assert.deepEqual(ChannelCast.aimOf("@all @nobody `@Ivo`", cast), undefined);
+  assert.equal(ChannelCast.aimOf("", cast), undefined);
+});
+
 test("the picker offers alive members by name with what they do, then @all, then outside agents, keying a shared name", () => {
   const channel = channelOf({
     lines: [
