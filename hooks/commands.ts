@@ -13,10 +13,10 @@ export interface SessionCommand {
 const ALWAYS = new Set([
   'artifacts', 'bug', 'context', 'copy', 'diff', 'feedback', 'help', 'hooks', 'ide', 'install-github-app',
   'keybindings', 'login', 'memory', 'permissions', 'powerup', 'privacy-settings', 'rate-limit-options',
-  'release-notes', 'remote-env', 'resume', 'rewind', 'scroll-speed', 'setup-bedrock', 'setup-vertex', 'skills',
+  'release-notes', 'remote-env', 'rewind', 'scroll-speed', 'setup-bedrock', 'setup-vertex', 'skills',
   'status', 'tasks', 'teleport', 'theme', 'usage', 'workflows',
 ])
-const BARE = new Set(['add-dir', 'btw', 'cd', 'config', 'export', 'mcp', 'model', 'plugin'])
+const BARE = new Set(['add-dir', 'btw', 'cd', 'config', 'export', 'mcp', 'model', 'plugin', 'resume'])
 
 // The engine lists a command under one name only, though it runs by any of these.
 const ALIASES: Record<string, string[]> = {

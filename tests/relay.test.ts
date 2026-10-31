@@ -59,10 +59,36 @@ test('a command control runs in the session as typed, and one that draws a scree
   await send({ do: 'command', name: 'config', args: '' })
   await send({ do: 'command', name: 'config', args: 'theme=dark' })
   await send({ do: 'command', name: 'stats', args: '' })
+  await send({ do: 'command', name: 'resume', args: '' })
+  await send({ do: 'command', name: 'resume', args: 'a850328c-74f1-45e5-a693-e7b795567ded' })
 
   expect(result).toEqual({ consumed: 'sidecar command' })
-  expect(ran).toEqual(['/compact keep the plan', '/config theme=dark'])
-  expect(toasts).toEqual(['Run /config in your terminal', 'Run /stats in your terminal'])
+  expect(ran).toEqual(['/compact keep the plan', '/config theme=dark', '/resume a850328c-74f1-45e5-a693-e7b795567ded'])
+  expect(toasts).toEqual([
+    'Run /config in your terminal',
+    'Run /stats in your terminal',
+    'Run /resume in your terminal',
+  ])
+})
+
+test('a /clear tells the sidecar before the session switches, and a tell lands as a row Claude reads', async ($, on) => {
+  const posted: string[] = []
+  on('session.receive', ($, e) => ({ text: e.text }))
+  on('session.end', ($, e) => ({ sessionId: e.sessionId }))
+  on('http.fetch', (_, e) => {
+    posted.push(`${e.init?.method} ${new URL(e.url).pathname}`)
+    return { value: { status: 200, ok: true, headers: {}, text: '{"held":true}' } }
+  })
+  const session = mock.session(on)
+  const id = 'abcdef01-1111-2222-3333-444444444444'
+
+  await $.session.end({ reason: 'clear', sessionId: id, resume: { id } })
+  await $.session.end({ reason: 'resume', sessionId: id, resume: { id } })
+  const told = await $.session.receive({ origin: { kind: 'peer' }, text: '[[sidecar]]\n{"do":"tell","text":"You are still Eva."}' })
+
+  expect(posted).toEqual(['POST /api/sessions/abcdef01/clearing'])
+  expect(told).toEqual({ consumed: 'sidecar tell' })
+  expect(session.appended().map(stored => stored.message.content)).toEqual([[{ type: 'text', text: 'You are still Eva.' }]])
 })
 
 test('a command the session refuses is written as the terminal would have, with the engine\'s reason', () => {

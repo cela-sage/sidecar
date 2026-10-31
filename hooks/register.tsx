@@ -164,6 +164,15 @@ export const register: Register = (on, options) => {
     }
   })
 
+  // A /clear moves this process to a new session id, so the sidecar holds it before the switch and moves its identity after.
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'clear')
+      await $.http
+        .fetch(`${api}/api/sessions/${e.sessionId.slice(0, 8)}/clearing`, { method: 'POST' })
+        .catch(() => undefined)
+    return next(e)
+  })
+
   // A delivery from the sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
   on('session.receive', async ($, e, next) => {
     const body = Relay.unwrap(e.text)
@@ -190,6 +199,10 @@ export const register: Register = (on, options) => {
           })
           .catch(() => $.ui.toast(`The sidecar could not run /${name}`))
       return { consumed: 'sidecar command' }
+    }
+    if (control?.do === 'tell') {
+      await $.session.append({ message: { type: 'user', content: [{ type: 'text', text: control.text }] } })
+      return { consumed: 'sidecar tell' }
     }
     if (control?.do === 'commands') {
       await tellCommands($, api)

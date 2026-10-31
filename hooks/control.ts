@@ -4,6 +4,7 @@ export type ControlAction =
   | { do: 'breakdown' }
   | { do: 'model'; model: string }
   | { do: 'command'; name: string; args: string }
+  | { do: 'tell'; text: string }
 
 const MODEL = /^[a-z0-9][a-z0-9.\-[\]]{1,63}$/
 const COMMAND = /^[A-Za-z0-9][\w:.-]{0,63}$/
@@ -12,6 +13,7 @@ const isAction = (value: unknown): value is ControlAction => {
   if (typeof value !== 'object' || !value || !('do' in value)) return false
   if (value.do === 'stop' || value.do === 'commands' || value.do === 'breakdown') return Object.keys(value).length === 1
   if (value.do === 'model') return 'model' in value && typeof value.model === 'string' && MODEL.test(value.model)
+  if (value.do === 'tell') return 'text' in value && typeof value.text === 'string' && !!value.text.trim()
   return (
     value.do === 'command' &&
     'name' in value &&
