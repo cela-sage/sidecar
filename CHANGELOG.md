@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.3
+
+### Fixed
+
+- **A message Claude Code drops as a repeat no longer reads as delivered.** Claude Code throws away a message that
+  repeats the last one its sender sent that session, and says so only in a notice. The mod now reports that notice as
+  `POST /api/sessions/<key>/dropped`, a delivery waits up to 300ms past the landed answer for it and comes back
+  `dropped-as-repeat`, the prompt, the door and a workstream's message box keep your words and tell you to change them,
+  a channel post lists the member under `repeated` and tells its author, and `relay` prints `dropped`.
+
+### Changed
+
+- **`Delivery` is one type in `shared/types/session.ts`,** used by the session routes and the app in place of three copies.
+- **A message to an agent takes about 300ms longer to read as delivered,** the grace for Claude Code's notice. A
+  conversation started before 0.77.3 runs the old mod, so its repeats keep reading as delivered until it restarts.
+
 ## 0.77.2
 
 ### Fixed

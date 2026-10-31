@@ -827,6 +827,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `agent.changed`    | `key`, `id`, `state`    | the server, when the mod tells it a specialist's turn started or ended          | The specialist's chip and its lead's mark   |
 | `question.changed` | `key`, `ref`, `questions` | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles | The door and the chat draw the question and its options |
 | `message.landed`   | `key`, `text`           | the server, when the mod tells it that a session took a sidecar message         | The chat shows the message as landed        |
+| `message.dropped`  | `key`, `text`           | the server, when the mod tells it Claude Code dropped a sidecar message as a repeat | The delivery that sent it answers `dropped-as-repeat` |
 | `usage.changed`    | `key`                   | the server, when the usage the mod posts differs from the last it held          | The plan block and the context meter read again |
 | `relay.sent`       | `from`, `to`, `text`, `slug` | `sendToInbox`, for every message whose caller names the conversation sending it | A channel lists the ones between two of its members as DMs |
 | `channel.changed`  | `slug`, `raised`        | the channel, for every post, reach and system line                               | The channel reads itself again, and the tree counts its raised posts |
@@ -954,7 +955,13 @@ settles the call and the turn goes on, however long the ask has waited.
 
 A message the sidecar delivers is unwrapped by the `session.receive` hook, which then tells the sidecar with
 `POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up, and with the sidecar down
-the chat falls back to the transcript.
+the chat falls back to the transcript. Claude Code drops a message that repeats the last one its sender sent that
+session, and says so only in a notice it writes right after taking it, so the mod's notice hook posts
+`POST /api/sessions/<key>/dropped` for the newest message still waiting for its row. The delivery waits for the landed
+answer, up to `SIDECAR_VERDICT_MS` (three seconds by default) and then 300ms more for a dropped one, and a dropped one
+comes back as `{ delivered: false, reason: "dropped-as-repeat" }`: the prompt, the door and a workstream's message box
+keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
+Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
 
 It also keeps the review the sidecar's Review face shows. Before Claude's first edit to a file, through
 Edit, Write, NotebookEdit or a shell command, it stores what the file held, and each turn it records which
