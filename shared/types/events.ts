@@ -16,6 +16,7 @@ export interface Topics {
   "agent.changed": SessionAgentChange & { key: string };
   "question.changed": QuestionChanged;
   "message.landed": { key: string; text: string };
+  "message.dropped": { key: string; text: string };
   "commands.changed": { key: string };
   "usage.changed": { key: string };
   "relay.sent": RelaySent;

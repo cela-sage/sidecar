@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
-import { read } from "../../../lib/sidecar/events.ts";
+import { logFile, read } from "../../../lib/sidecar/events.ts";
 import { deliver } from "./inbox.ts";
 import { Lifecycle } from "./lifecycle.ts";
 import { Moves } from "./moves.ts";
@@ -15,12 +24,21 @@ import { entryOf } from "./registry.ts";
 const FAKE = join(dirname(fileURLToPath(import.meta.url)), "__fixtures__", "resuming-claude.ts");
 const ASLEEP = "cafe0000-1111-2222-3333-444444444444";
 const OTHER = "cafe1111-1111-2222-3333-444444444444";
-const NAMES = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "WAKE_HOME", "WAKE_LOG", "WAKE_PID", "WAKE_SOCKET"] as const;
+const NAMES = [
+  "CLAUDE_CONFIG_DIR",
+  "CLAUDE_BIN",
+  "WAKE_HOME",
+  "WAKE_LOG",
+  "WAKE_PID",
+  "WAKE_SOCKET",
+  "SIDECAR_VERDICT_MS",
+] as const;
 
 let home = "";
 let work = "";
 let server: Server;
 const heard: string[] = [];
+let answer: ((raw: string) => void) | undefined;
 const was = Object.fromEntries(NAMES.map((name) => [name, process.env[name]]));
 
 const resumes = (): { args: string[]; cwd: string; claudeVars: string[] }[] =>
@@ -37,7 +55,12 @@ before(async () => {
     writeFileSync(join(home, "projects", "-wake", `${id}.jsonl`), `${JSON.stringify({ type: "user", cwd: work })}\n`);
   }
   chmodSync(FAKE, 0o755);
-  server = createServer((socket) => socket.on("data", (chunk) => heard.push(String(chunk))));
+  server = createServer((socket) =>
+    socket.on("data", (chunk) => {
+      heard.push(String(chunk));
+      answer?.(String(chunk));
+    }),
+  );
   await new Promise<void>((ready) => server.listen(join(home, "inbox.sock"), ready));
   Object.assign(process.env, {
     CLAUDE_CONFIG_DIR: home,
@@ -46,6 +69,7 @@ before(async () => {
     WAKE_LOG: join(home, "resumes.log"),
     WAKE_PID: String(process.pid),
     WAKE_SOCKET: join(home, "inbox.sock"),
+    SIDECAR_VERDICT_MS: "300",
   });
 });
 
@@ -100,4 +124,24 @@ test("a key a clear moved away is delivered where it went and never wakes, and a
   assert.equal(entryOf("cafe2222")?.id, GONE);
   Moves.release(process.pid);
   assert.equal(entryOf("cafe2222")?.id, OTHER);
+});
+
+test("a message Claude Code drops as a repeat comes back dropped, while one it keeps and a control come back delivered", async () => {
+  const verdict =
+    (...topics: ("message.landed" | "message.dropped")[]) =>
+    (raw: string): void => {
+      const content: string = JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "";
+      const data = { key: "cafe1111", text: content.replace(/^\[\[sidecar[^\]]*\]\]\n/, "") };
+      for (const topic of topics)
+        appendFileSync(logFile(), `${JSON.stringify({ topic, key: "cafe1111", at: new Date().toISOString(), data })}\n`);
+    };
+
+  answer = verdict("message.landed", "message.dropped");
+  assert.deepEqual(await deliver({ key: "cafe1111", text: "yes" }), { delivered: false, reason: "dropped-as-repeat" });
+  answer = verdict("message.landed");
+  assert.deepEqual(await deliver({ key: "cafe1111", text: "yes, go on" }), { delivered: true, session: "cafe1111" });
+  answer = verdict("message.landed", "message.dropped");
+  const stop = JSON.stringify({ do: "stop" });
+  assert.deepEqual(await deliver({ key: "cafe1111", text: stop, canWake: false }), { delivered: true, session: "cafe1111" });
+  answer = undefined;
 });

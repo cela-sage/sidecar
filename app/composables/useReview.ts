@@ -25,6 +25,7 @@ const FAILED: Record<Exclude<ReviewActionReply, { delivered: true }>["reason"], 
   "bad-action": "That action was malformed, so nothing was sent.",
   "no-live-session": "This conversation isn't running and didn't wake, so the review wasn't applied.",
   "refused-by-inbox": "The conversation refused the message. Try again in a moment.",
+  "dropped-as-repeat": "Claude Code dropped it as a repeat of the last action, so the review wasn't applied.",
 };
 
 export const useReviewPick = (): Ref<string | undefined> => useState<string | undefined>("rv:selected");

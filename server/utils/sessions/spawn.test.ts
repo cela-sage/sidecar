@@ -45,6 +45,7 @@ before(async () => {
     START_LOG: log,
     START_HOME: home,
     START_PID: String(process.pid),
+    SIDECAR_VERDICT_MS: "0",
   });
   mkdirSync(join(home, "sessions"), { recursive: true });
   mkdirSync(join(home, "sidecar", "artifacts"), { recursive: true });

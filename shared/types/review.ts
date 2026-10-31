@@ -1,3 +1,5 @@
+import type { DeliveryRefusal } from "./session.ts";
+
 export interface ReviewFile {
   path: string;
   turns: number[];
@@ -36,8 +38,7 @@ export type ReviewAction =
   | { do: "accept-lines" | "reject-lines"; path: string; old: number[]; new: number[] }
   | { do: "undo" | "redo" };
 
-export type ReviewActionReply =
-  { delivered: true } | { delivered: false; reason: "bad-action" | "no-live-session" | "refused-by-inbox" };
+export type ReviewActionReply = { delivered: true } | { delivered: false; reason: "bad-action" | DeliveryRefusal };
 
 // `claude` is an explicit `/sidecar`, `prompt` someone typing in that session's prompt, `terminal` Terminal's front tab switching.
 export type FollowSource = "claude" | "prompt" | "terminal" | "none";

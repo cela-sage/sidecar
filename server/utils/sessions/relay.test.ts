@@ -61,7 +61,7 @@ test("a send from a conversation is recorded as a relay to the one it reached, a
   const home = realpathSync(mkdtempSync(join(tmpdir(), "relay-")));
   const socketPath = join(home, "inbox.sock");
   const was = { ...process.env };
-  process.env.CLAUDE_CONFIG_DIR = home;
+  Object.assign(process.env, { CLAUDE_CONFIG_DIR: home, SIDECAR_VERDICT_MS: "0" });
   mkdirSync(join(home, "sessions"));
   const id = "cafe2222-1111-2222-3333-444444444444";
   writeFileSync(

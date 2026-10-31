@@ -3,6 +3,7 @@ import { artifactsOf, keysWithArtifacts } from "~~/server/utils/sessions/artifac
 import { sendToInbox } from "~~/server/utils/sessions/inbox";
 import { keyOf } from "~~/server/utils/sessions/paths";
 import { keyFileOf, liveEntries } from "~~/server/utils/sessions/registry";
+import type { DeliveryRefusal } from "~~/shared/types/session";
 
 type Kind = "approval" | "comment";
 
@@ -13,8 +14,7 @@ type MessageBody = {
 };
 
 type MessageResponse =
-  | { delivered: true; session: string }
-  | { delivered: false; reason: "unknown-slug" | "no-live-session" | "refused-by-inbox" };
+  { delivered: true; session: string } | { delivered: false; reason: "unknown-slug" | DeliveryRefusal };
 
 function isKind(value: unknown): value is Kind {
   return value === "approval" || value === "comment";
@@ -46,6 +46,6 @@ export default defineEventHandler(async (event): Promise<MessageResponse> => {
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
 
   const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, text: body.text, slug: body.slug });
-  if (!result.ok) return { delivered: false, reason: "refused-by-inbox" };
+  if (!result.ok) return { delivered: false, reason: result.reason };
   return { delivered: true, session: keyOf(entry.id) };
 });
