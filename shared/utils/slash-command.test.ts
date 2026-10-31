@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import type { SessionCommand } from "../types/command.ts";
 import { SlashCommand } from "./slash-command.ts";
 
 test("a slash and a name open a command, and the rest of the text is its arguments", () => {
@@ -50,6 +52,48 @@ test("a row says where its command comes from, and a builtin says nothing", () =
   assert.equal(SlashCommand.tagOf({ source: "mcp" }), "mcp");
   assert.equal(SlashCommand.tagOf({ source: "plugin", plugin: "mode" }), "mode");
   assert.equal(SlashCommand.tagOf({ source: "plugin" }), "plugin");
+});
+
+const row = (name: string, aliases?: string[]): SessionCommand => ({
+  name,
+  description: "",
+  source: "builtin",
+  ...(aliases ? { aliases } : {}),
+});
+
+test("the menu is Claude Code's commands then the sidecar's, which the tag tells apart", () => {
+  const menu = SlashCommand.menu([row("compact")]);
+  assert.deepEqual(
+    menu.map((one) => one.name),
+    ["compact", "spawn", "offline", "online"],
+  );
+  assert.deepEqual(
+    menu.map((one) => SlashCommand.tagOf(one)),
+    [undefined, "sidecar", "sidecar", "sidecar"],
+  );
+});
+
+test("a name Claude Code lists or answers to stays Claude Code's", () => {
+  const claude = [row("spawn"), row("usage", ["online"])];
+  assert.deepEqual(
+    SlashCommand.menu(claude).map((one) => one.name),
+    ["spawn", "usage", "offline"],
+  );
+  assert.deepEqual(
+    ["spawn", "online", "offline", "compact"].map((name) => SlashCommand.sidecarOf(claude, { name, args: "@Eva" })),
+    [undefined, undefined, { name: "offline", args: "@Eva" }, undefined],
+  );
+});
+
+test("no sidecar command takes a name from the builtins of the real command lists", () => {
+  const file = new URL("./__fixtures__/claude-builtins.json", import.meta.url);
+  const builtins: string[] = JSON.parse(readFileSync(file, "utf8"));
+  assert.ok(builtins.includes("resume") && builtins.includes("clear"));
+  const menu = SlashCommand.menu(builtins.map((name) => row(name)));
+  assert.deepEqual(
+    menu.filter((one) => one.source === "sidecar").map((one) => one.name),
+    ["spawn", "offline", "online"],
+  );
 });
 
 test("a command that draws a screen is refused as typed, and bare only when it has no arguments", () => {

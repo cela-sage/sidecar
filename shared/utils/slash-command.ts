@@ -42,4 +42,33 @@ const matching = (list: SessionCommand[], query: string): SessionCommand[] => {
   return [...starts, ...names.filter((one) => !starts.includes(one))].slice(0, MATCHES_MAX);
 };
 
-export const SlashCommand = { isName, line, matching, needsTerminal, parse, tagOf, typing };
+const SIDECAR = {
+  spawn: "Start an agent here: /spawn [opus|sl] <prompt>",
+  offline: "Take an agent offline: /offline @name",
+  online: "Bring an agent back online: /online @name",
+} as const;
+
+export type SidecarName = keyof typeof SIDECAR;
+
+export interface SidecarCall {
+  name: SidecarName;
+  args: string;
+}
+
+const isClaudes = (claude: SessionCommand[], name: string): boolean =>
+  claude.some((one) => one.name === name || one.aliases?.includes(name));
+
+const isOurs = (name: string): name is SidecarName => Object.hasOwn(SIDECAR, name);
+
+// A name Claude Code lists stays Claude Code's, so a sidecar command never shadows one.
+const sidecarOf = (claude: SessionCommand[], { name, args }: CommandCall): SidecarCall | undefined =>
+  isOurs(name) && !isClaudes(claude, name) ? { name, args } : undefined;
+
+const menu = (claude: SessionCommand[]): SessionCommand[] => [
+  ...claude,
+  ...Object.entries(SIDECAR).flatMap(([name, description]) =>
+    isClaudes(claude, name) ? [] : [{ name, description, source: "sidecar" as const }],
+  ),
+];
+
+export const SlashCommand = { isName, line, matching, menu, needsTerminal, parse, sidecarOf, tagOf, typing };
