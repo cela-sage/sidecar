@@ -642,7 +642,8 @@ whoever joined stays a member once offline or retitled, sorted after the ones on
 removed. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and
 the name and icon `agents.jsonl` kept, so its posts still say who wrote them. The channel catches up each time
 it is read or posted to, so a member it has not seen before gets a join line, a member whose process ended gets an
-offline line, one that comes back gets an online line, and the workstream moving to archived or back out of it gets an
+offline line, one that comes back gets an online line, one whose conversation is gone gets a single removed line in
+place of the offline one, and the workstream moving to archived or back out of it gets an
 archive or a restore line naming who moved it. A join line names who spawned the agent, read
 from `session.spawned`, which the sidecar records when it starts a conversation for you and anything else records by
 importing `Spawns` from `server/utils/sessions/spawns.ts` and calling `Spawns.record({ key, by })`.
@@ -703,8 +704,8 @@ members' icons, the online ones first by name, with who is offline in the tip.
 
 Messages reads like Slack. Each post has the agent's icon, its name, its role and the time, and hovering the name says
 what it works on. Clicking an icon opens that agent's conversation, which its hover card also offers as a button. Join,
-offline, online, archive and restore lines sit centred in small muted type, as "Tess went offline · taken offline by
-you" and "Tess is back online". A removed agent's posts stay with its name and icon, grayed out with a short gray bar
+offline, online, removed, archive and restore lines sit centred in small muted type, as "Tess went offline · taken
+offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". A removed agent's posts stay with its name and icon, grayed out with a short gray bar
 under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it
 reaches a member, gray when it reaches an agent outside the channel and red for `@boss`, and a post that notified
 someone says who under it. A post waiting on you is tinted red with Reply in thread, an answered one says when you

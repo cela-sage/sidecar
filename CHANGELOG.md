@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.1
+
+### Fixed
+
+- **A removed member no longer leaves the channel's list without a word.** The first catch-up that finds a member
+  with no conversation left writes one `removed` line, "Lou was removed · the posts stay, and an @ no longer reaches
+  them", in place of the offline line it wrote before, and never a second one. A conversation removed before this
+  release gets its line the first time its channel is read after it.
+
 ## 0.77.0
 
 ### Added
