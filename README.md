@@ -743,7 +743,7 @@ A Web artifact has two setups, and which one you get is the surface you pick in 
 light option is the proxy above: a Web artifact is a framed page, and most sites, a sign-in asked once
 inside the sidecar and a reCAPTCHA work, while a few sites refuse to be framed and passkeys do not.
 Choosing desktop builds a small Electron shell around the same sidecar, packages it to
-`~/Applications/Claude Code Sidecar.app` and opens it. Inside the shell a Web artifact is a real top-level
+`~/Applications/Sidecar.app` and opens it. Inside the shell a Web artifact is a real top-level
 page on Chromium rather than a framed one, so Gmail, Reddit and anything that refused framing all work,
 and the comment layer, the pins and Ask Claude draw over it as before. Since Electron has no find bar of its
 own, ⌘F there turns the title island into one for any artifact, searching the page and its frames, with ↵ or
@@ -756,7 +756,9 @@ fullscreen, since its islands sit over them. The window keeps at least 760 by 56
 of the tree's top row, on the room the page reserves for them and reports to the shell, which moves them with the
 zoom, and that room goes while the window is fullscreen, where macOS hides the lights. On first launch the shell copies
 your Chrome cookies into its own session, decrypting them with a key it reads from the login Keychain once
-(the one macOS prompt you will see), so you arrive signed in to the same accounts as in Chrome.
+(the one macOS prompt you will see), so you arrive signed in to the same accounts as in Chrome. The app was
+called Claude Code Sidecar until 0.75.0, and the install retires it: `tools/migrations/claude-code-sidecar-to-sidecar.ts`
+quits the old app, moves its data folder to the new name and removes its bundle, and `--dry` shows the plan.
 `sidecar import` re-reads them later, with the app closed. The cookies are a copy rather than shared live,
 so a session that expires is refreshed by importing again. A site's own sign-in popup, Continue with Google
 and the like, opens as a sheet centred over the page with the rest dimmed rather than a separate window,

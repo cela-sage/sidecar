@@ -7,6 +7,31 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.75.0
+
+### Changed
+
+- **The app is called Sidecar.** The desktop bundle is `~/Applications/Sidecar.app`, and its window, menu, Dock name
+  and the page title say Sidecar, as does the manifest the CLI and the shell use to tell a sidecar from anything else
+  on the port. The Electron packages are `sidecar-desktop` and `sidecar-app`. The bundle identifier
+  `local.sidecar.desktop` is unchanged, so macOS keeps what it granted the app.
+- **The shell strips the app's name from the user agent** it shows pages, which Electron builds from the product name,
+  so the token to strip is now `Sidecar/<version>`.
+
+### Migration
+
+- **What moved.** Electron names its userData folder after the app, so `~/Library/Application Support/Claude Code Sidecar`
+  becomes `~/Library/Application Support/Sidecar`, carrying the imported Chrome cookies, the import marker, so no
+  Keychain prompt comes back, and the saved zoom. `~/Applications/Claude Code Sidecar.app` is removed.
+- **The install does it.** `sidecar setup desktop` and `sidecar update` run
+  `tools/migrations/claude-code-sidecar-to-sidecar.ts` before they place the new bundle. It quits the old app if it
+  runs, moves the folder when `Sidecar` has none yet, and removes the old bundle. `--dry` prints the plan, and a
+  later release drops the call.
+- **Stop the sidecar before pulling this release.** A server on an older build answers as `Claude Code Sidecar`, so
+  `sidecar stop` from this build refuses it as not the sidecar, and a `sidecar update` that pulls this release still
+  runs the old code for its install. Run `sidecar stop`, `git pull`, then `sidecar update`.
+- A Dock icon pinned to the old app points at nothing now, so pin Sidecar again.
+
 ## 0.74.0
 
 ### Added
