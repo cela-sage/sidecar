@@ -4,8 +4,11 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
-import type { Role } from "../../../shared/types/task.ts";
+import type { Project, Role } from "../../../shared/types/task.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { claudeBinary, sessionEnv } from "./jobs.ts";
+import { keyOf } from "./paths.ts";
+import { liveEntries } from "./registry.ts";
 import { Spawns } from "./spawns.ts";
 
 export interface Launch {
@@ -35,6 +38,16 @@ const fileOf = (role: Role): string | undefined => {
   return existsSync(path) ? path : undefined;
 };
 
+const leadOf = (project: Project): { key: string; name: string } | undefined => {
+  const [entry] = liveEntries()
+    .filter((one) => {
+      const title = one.name ? Titles.parse(one.name) : undefined;
+      return title?.role === "DL" && title.token === project.token;
+    })
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
+};
+
 const launch = async ({ agent, cwd, prompt, by, name }: Launch): Promise<Launched> => {
   const args = ["--bg", "--agent", agent, ...(name ? ["--name", name] : []), prompt];
   const ran = await run(claudeBinary(), args, { cwd, env: sessionEnv(), timeout: START_MS }).catch(
@@ -47,4 +60,4 @@ const launch = async ({ agent, cwd, prompt, by, name }: Launch): Promise<Launche
   return { key };
 };
 
-export const Roles = { agentOf, fileOf, launch };
+export const Roles = { agentOf, fileOf, launch, leadOf };

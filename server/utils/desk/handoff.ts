@@ -1,8 +1,5 @@
 import type { Project } from "../../../shared/types/task.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { deliver } from "../sessions/inbox.ts";
-import { keyOf } from "../sessions/paths.ts";
-import { liveEntries } from "../sessions/registry.ts";
 import { Roles } from "../sessions/roles.ts";
 import type { TaskFile } from "../tasks/file.ts";
 import { TaskLane } from "../tasks/lane.ts";
@@ -24,16 +21,6 @@ export interface Handed {
 
 const UNDO_MS = 8000;
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
-
-const leadOf = (project: Project): { key: string; name: string } | undefined => {
-  const [entry] = liveEntries()
-    .filter((one) => {
-      const title = one.name ? Titles.parse(one.name) : undefined;
-      return title?.role === "DL" && title.token === project.token;
-    })
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
-};
 
 const later = (id: string, run: () => Promise<unknown>): void => {
   clearTimeout(pending.get(id));
@@ -69,7 +56,7 @@ const send = async ({
 const schedule = ({ file, project }: HandoffInput): Handed => {
   cancel(file.slug);
   if (!project.folder) return {};
-  const lead = leadOf(project);
+  const lead = Roles.leadOf(project);
   const text = `You're the Domain Lead of ${project.name}. I put ${file.title} on it from the Desk, it's ${file.path}. Assess it, then spawn an Individual Contributor or fold it into one already running. sidecar task ${file.slug} has its history.`;
   if (lead) {
     later(file.slug, () => send({ ...lead, text, slug: file.slug }));
