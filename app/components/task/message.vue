@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { CommandCall } from "~~/shared/utils/slash-command";
-import type { Delivery } from "~/stores/notes";
+import type { Delivery } from "~~/shared/types/session";
 
 const { conversation, name, slug } = defineProps<{ conversation: string; name: string; slug: string }>();
 

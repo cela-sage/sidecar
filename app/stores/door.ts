@@ -5,7 +5,7 @@ import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { TaskState } from "~~/shared/types/task";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import { Titles } from "~~/shared/utils/titles";
-import type { Delivery } from "~/stores/notes";
+import type { Delivery } from "~~/shared/types/session";
 import type { Attachment } from "~/utils/attachments";
 import type { DoorFollower, DoorStep } from "~/utils/door-turns";
 

@@ -1,5 +1,6 @@
 import { createConnection } from "node:net";
 import { readTextSafe } from "../../../lib/files.ts";
+import type { Delivery } from "../../../shared/types/session.ts";
 import { keyOf } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { marked, recorded } from "./relay.ts";
@@ -20,10 +21,6 @@ export type SendResult = { ok: true } | { ok: false };
 
 export type DeliverOptions = Omit<SendOptions, "socketPath" | "token"> & { key: string; canWake?: boolean };
 
-// no-live-session means no process ran under the key and none could be woken.
-export type DeliverResult =
-  { delivered: true; session: string } | { delivered: false; reason: "no-live-session" | "refused-by-inbox" };
-
 const woken = async (key: string): Promise<RegistryEntry | undefined> => {
   const isUp = await wake(key).catch((error: unknown) => {
     console.error(`[wake] could not resume ${key}`, error);
@@ -33,7 +30,7 @@ const woken = async (key: string): Promise<RegistryEntry | undefined> => {
 };
 
 // A passive ask, such as the command list or a stop, passes canWake: false so it never starts a process.
-export async function deliver({ key, canWake = true, ...sent }: DeliverOptions): Promise<DeliverResult> {
+export async function deliver({ key, canWake = true, ...sent }: DeliverOptions): Promise<Delivery> {
   const entry = entryOf(key) ?? (canWake ? await woken(key) : undefined);
   if (!entry) return { delivered: false, reason: "no-live-session" };
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();

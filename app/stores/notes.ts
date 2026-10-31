@@ -1,4 +1,4 @@
-export type Delivery = { delivered: true } | { delivered: false; reason: "no-live-session" | "refused-by-inbox" };
+import type { Delivery } from "~~/shared/types/session";
 
 export interface DeliverOptions {
   text: string;

@@ -33,6 +33,11 @@ export interface Moved {
   to: string;
 }
 
+// no-live-session means no process ran under the key and none could be woken.
+export type DeliveryRefusal = "no-live-session" | "refused-by-inbox";
+
+export type Delivery = { delivered: true; session: string } | { delivered: false; reason: DeliveryRefusal };
+
 // What the sidecar shows of a conversation: the registry's status, or gone once no process holds it.
 export type SessionState = SessionStatus | "gone";
 

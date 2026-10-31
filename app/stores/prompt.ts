@@ -1,7 +1,7 @@
 import type { SessionCommand } from "~~/shared/types/command";
 import type { Topics } from "~~/shared/types/events";
 import type { SpawnWhere } from "~~/shared/types/spawn";
-import type { Delivery } from "~/stores/notes";
+import type { Delivery } from "~~/shared/types/session";
 import type { Attachment } from "~/utils/attachments";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 

@@ -1,7 +1,6 @@
 import type { AskClaudeReply, AskClaudeRequest } from "~~/shared/types/ask-claude";
+import type { Delivery } from "~~/shared/types/session";
 import type { AskClaudeTurn, SideAnchor, SideSurface, SideThread } from "~/utils/ask-claude";
-
-export type SideDelivery = { delivered: true } | { delivered: false; reason: "no-live-session" | "refused-by-inbox" };
 
 export interface SideAsk {
   anchor: SideAnchor;
@@ -106,12 +105,12 @@ export const $sideQuestion = defineStore(() => {
   }
 
   // Undefined is a refusal, which says nothing, while a network failure says it never left.
-  async function send(id: string): Promise<SideDelivery | "unreachable" | undefined> {
+  async function send(id: string): Promise<Delivery | "unreachable" | undefined> {
     const thread = find(id);
     if (!thread || thread.status !== "open" || inFlight.has(id) || sending.has(id)) return undefined;
     sending.add(id);
     try {
-      const reply = await $fetch<SideDelivery>(`/api/sessions/${encodeURIComponent(thread.key)}/message`, {
+      const reply = await $fetch<Delivery>(`/api/sessions/${encodeURIComponent(thread.key)}/message`, {
         body: { text: SideQuestion.handoverOf(thread) },
         method: "POST",
       });

@@ -1,11 +1,12 @@
 import z from "zod";
-import { deliver, type DeliverResult } from "~~/server/utils/sessions/inbox";
+import { deliver } from "~~/server/utils/sessions/inbox";
+import type { Delivery } from "~~/shared/types/session";
 import { TaskCaller } from "~~/server/utils/tasks/caller";
 import { TaskLane } from "~~/server/utils/tasks/lane";
 
 const Body = z.object({ text: z.string().min(1), slug: z.string().min(1).optional() });
 
-export default defineEventHandler(async (event): Promise<DeliverResult> => {
+export default defineEventHandler(async (event): Promise<Delivery> => {
   const key = getRouterParam(event, "key") || "";
   const body = Body.safeParse(await readBody(event));
   if (!key || !body.success) return { delivered: false, reason: "refused-by-inbox" };
