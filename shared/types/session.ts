@@ -21,6 +21,7 @@ export type SessionStatus = "busy" | "idle" | "waiting";
 
 export const Presence = ["online", "offline"] as const;
 export type Presence = (typeof Presence)[number];
+export type AgentPresence = Presence | "removed";
 
 export interface PresenceChange {
   key: string;

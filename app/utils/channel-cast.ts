@@ -1,9 +1,8 @@
 import type { Channel } from "~~/shared/types/channel";
-import type { AgentFace, LiveSession } from "~~/shared/types/session";
+import type { AgentFace, AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import { Handles } from "../../shared/utils/handles.ts";
 import { Titles } from "../../shared/utils/titles.ts";
-import type { AgentPresence } from "./agent-icons.ts";
 import { andList } from "./label.ts";
 
 export type Tone = "agent" | "all" | "boss" | "out" | "removed";

@@ -1,8 +1,5 @@
-import type { Presence } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { Mark } from "./org.ts";
-
-export type AgentPresence = Presence | "removed";
 
 const PACK = [
   7034, 19418, 10170, 29850, 11631, 19325, 13300, 9673, 28026, 5822, 23529, 9639, 16228, 27959, 15677, 19428, 4732,

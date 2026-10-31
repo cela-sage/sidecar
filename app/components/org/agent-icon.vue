@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import type { AgentCardInfo, AgentPresence } from "~/utils/agent-icons";
+import type { AgentPresence } from "~~/shared/types/session";
+import type { AgentCardInfo } from "~/utils/agent-icons";
 
 type Side = "below" | "left" | "right";
 
