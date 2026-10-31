@@ -1,16 +1,33 @@
 <script lang="ts" setup>
 import { ArrowUp, AtSign, Bell, BellOff } from "@lucide/vue";
+import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Typed } from "~/utils/mentions";
 
 const { placeholder, thread } = defineProps<{ placeholder: string; thread?: string }>();
 
 const channel = $channel();
+const task = $task();
+const prompt = $prompt();
+const chrome = useChrome();
+const sidecar = useSidecarCommand();
 const { attach, clear, files, isPending, pieces, remove } = useAttached();
 const text = ref("");
 const isBroadcast = ref(false);
+const isRunning = ref(false);
 const input = useTemplateRef<{ edit: (change: (from: Typed) => Typed) => void; focus: () => void }>("input");
 
-const hint = computed(() => ChannelPicker.reachOf(text.value, channel.cast));
+const reader = computed(() => channel.room?.members.find((one) => one.life === "alive")?.key);
+const commands = computed(() => prompt.commandsOf(reader.value));
+
+const command = computed<CommandCall | undefined>(() => {
+  const typed = files.value.length ? undefined : SlashCommand.parse(text.value);
+  const listed =
+    typed &&
+    SlashCommand.menu(commands.value).some((one) => one.name === typed.name || one.aliases?.includes(typed.name));
+  return listed ? typed : undefined;
+});
+
+const hint = computed(() => (command.value ? "runs as a command" : ChannelPicker.reachOf(text.value, channel.cast)));
 const isEmpty = computed(() => !text.value.trim() && !files.value.length);
 
 const mention = (): void =>
@@ -19,8 +36,29 @@ const mention = (): void =>
     return { text: `${was.slice(0, caret)}${lead}${was.slice(caret)}`, caret: caret + lead.length };
   });
 
+const runCommand = async (typed: CommandCall): Promise<boolean> => {
+  const ours = SlashCommand.sidecarOf(commands.value, typed);
+  if (ours) return (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+  const aim = ChannelCast.aimOf(typed.args, channel.cast);
+  if (!aim) {
+    chrome.toast(`Name the agent: /${typed.name} @name`, "warning");
+    return false;
+  }
+  const ran = await prompt.run(aim.key, { name: typed.name, args: aim.rest });
+  if (ran === "terminal") chrome.toast(`Run /${typed.name} in your terminal`, "warning");
+  if (ran === "sent") chrome.toast(`Ran /${typed.name} in ${aim.name}`, "success");
+  return ran === "sent";
+};
+
 const send = async (): Promise<void> => {
-  if (isEmpty.value || isPending.value || channel.isSending) return;
+  if (isEmpty.value || isPending.value || channel.isSending || isRunning.value) return;
+  if (command.value) {
+    isRunning.value = true;
+    const isRun = await runCommand(command.value);
+    isRunning.value = false;
+    if (isRun) text.value = "";
+    return;
+  }
   const said = AttachedFiles.append(
     text.value,
     files.value.map((one) => one.path),
@@ -32,6 +70,14 @@ const send = async (): Promise<void> => {
   clear();
 };
 
+watch(
+  reader,
+  (key) => {
+    if (key) void prompt.load(key);
+  },
+  { immediate: true },
+);
+
 defineExpose({ focus: () => input.value?.focus() });
 </script>
 
@@ -40,6 +86,7 @@ defineExpose({ focus: () => input.value?.focus() });
     <ComposerInput
       ref="input"
       v-model="text"
+      :commands="commands"
       :label="placeholder"
       :pieces="pieces"
       :placeholder="placeholder"
@@ -71,13 +118,13 @@ defineExpose({ focus: () => input.value?.focus() });
         v-if="!thread"
         class="hint"
         data-tip="No @ notifies no one. @name notifies that agent and interrupts its turn; @all does it to everyone"
-        ><UiIcon :icon="hint === ChannelPicker.quiet ? BellOff : Bell" size="xs" />{{ hint }}</span
+        ><UiIcon :icon="hint === ChannelPicker.quiet || command ? BellOff : Bell" size="xs" />{{ hint }}</span
       >
       <button
         class="send plain-button focusable"
         :aria-label="thread ? 'Reply' : 'Send'"
         :data-tip="thread ? 'Reply · {enter}' : 'Send · {enter}'"
-        :disabled="isEmpty || isPending || channel.isSending"
+        :disabled="isEmpty || isPending || channel.isSending || isRunning"
         type="button"
         @click="send"
       >

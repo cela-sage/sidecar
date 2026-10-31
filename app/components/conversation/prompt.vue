@@ -35,6 +35,11 @@ const uploadAll = (files: File[]): void => {
   for (const file of files) void prompt.upload(file);
 };
 
+const send = (): void => {
+  const key = sc.sessionKey.value;
+  void prompt.send(key ? SpawnPlace.of(tree.value, key) : {});
+};
+
 const onEscape = (): void => {
   if (isBusy) void prompt.stop();
 };
@@ -60,7 +65,7 @@ watch(
         @escape="onEscape"
         @files="uploadAll"
         @remove="prompt.unattach"
-        @send="prompt.send()"
+        @send="send"
       />
       <div class="bar">
         <ComposerAttach @files="uploadAll" />
@@ -85,7 +90,7 @@ watch(
           :data-tip="isBusy ? 'Send, after the turn in flight · {enter}' : 'Send · {enter}'"
           :disabled="prompt.isEmpty || prompt.isSending"
           type="button"
-          @click="prompt.send()"
+          @click="send"
         >
           <UiIcon :icon="ArrowUp" size="sm" />
         </button>

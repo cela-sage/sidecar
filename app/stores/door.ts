@@ -1,6 +1,7 @@
 import type { Started } from "~~/shared/types/assistant";
 import type { AttachedFile } from "~~/shared/types/files";
 import type { LiveSession } from "~~/shared/types/session";
+import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { TaskState } from "~~/shared/types/task";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import { Titles } from "~~/shared/utils/titles";
@@ -39,6 +40,7 @@ export interface DoorSend {
   text: string;
   context?: DoorContext;
   files?: AttachedFile[];
+  where?: SpawnWhere;
 }
 
 interface Following {
@@ -200,15 +202,16 @@ export const $door = defineStore(() => {
     update(made.id, { step: "failed", failure: `${name} ${FAILED[reply.reason]}.` });
   };
 
-  const runCommand = async (command: CommandCall, to: string): Promise<void> => {
+  const runCommand = async (command: CommandCall, to: string | undefined, where: SpawnWhere = {}): Promise<void> => {
     const made = exchange(SlashCommand.line(command), to);
-    update(made.id, { isWaking: isKilled(sc.sessions.value, to) });
-    const ran = await prompt.run(to, command);
+    update(made.id, { isWaking: !!to && isKilled(sc.sessions.value, to) });
+    const ran = await prompt.run(to, command, where);
     update(made.id, { isWaking: false });
     if (ran === "sent") return update(made.id, { step: "answered" });
     const name = assistant.value?.name ?? "the assistant";
+    const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : `reach ${name}`;
     const failure =
-      ran === "terminal" ? `Run /${command.name} in your terminal.` : `/${command.name} did not reach ${name}.`;
+      ran === "terminal" ? `Run /${command.name} in your terminal.` : `/${command.name} did not ${reached}.`;
     update(made.id, { step: "failed", failure });
   };
 
@@ -240,8 +243,8 @@ export const $door = defineStore(() => {
     attached.value = [];
     Attachments.release(files);
     const to = mode.value === "assistant" ? key.value : undefined;
-    const command = to ? SlashCommand.parse(text) : undefined;
-    if (to && command) return runCommand(command, to);
+    const command = SlashCommand.parse(text);
+    if (command && (to || SlashCommand.sidecarOf([], command))) return runCommand(command, to, sent.where);
     if (to) return ask({ ...sent, text, files }, to);
     return start({ ...sent, text, files });
   };

@@ -87,7 +87,7 @@ const {
   rows: commandRows,
 } = useSlashMenu({
   text: () => text.value,
-  commands: () => commands,
+  commands: () => SlashCommand.menu(commands),
   complete,
 });
 

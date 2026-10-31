@@ -5,6 +5,7 @@ import type { LiveSession, SessionAgent, SessionAgentState } from "../../shared/
 import { TaskState } from "../../shared/types/task.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 import { Org, type OrgConversation } from "./org.ts";
+import { SpawnPlace } from "./spawn-where.ts";
 import { Tasks, type TaskMeta } from "./tasks.ts";
 import { Timeline } from "./timeline.ts";
 
@@ -408,6 +409,18 @@ test("the org tree puts each role where it works, sorts killed agents after the 
   );
   assert.equal(Org.titles(tree).get("[Cela] IC sidecar-task-board follower"), "fol");
   assert.equal(Org.titles(tree).get("[meta] EA daily triage"), "ea");
+
+  assert.deepEqual(
+    ["fol", "sl", "dl", "zoom", "ea", "nope"].map((key) => SpawnPlace.of(tree, key)),
+    [
+      { slug: "sidecar-task-board", project: "cela" },
+      { slug: "sidecar-task-board", project: "cela" },
+      { project: "cela" },
+      { project: "cela" },
+      {},
+      {},
+    ],
+  );
 });
 
 test("a title two conversations share names neither of them", () => {

@@ -31,7 +31,8 @@ const started = (): { args: string[]; cwd: string }[] =>
 
 const launches = (): { args: string[]; cwd: string }[] => started().filter((one) => one.args[0] === "--bg");
 
-const noted = (): string[] => heard.splice(0).map((raw) => JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "");
+const noted = (): string[] =>
+  heard.splice(0).map((raw) => JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "");
 
 before(async () => {
   Object.assign(process.env, {
@@ -75,7 +76,10 @@ test("a /spawn in a workstream posts the ask as the handover, starts an Individu
     ...["--bg", "--agent", "individual-contributor", "--name", "[Cela] IC board rework the row menu order"],
     ...["--model", "sonnet", "--effort", "xhigh", "--"],
   ]);
-  assert.match(prompt, /^I spawned you from the sidecar with \/spawn, as an Individual Contributor on the workstream board of Cela\./);
+  assert.match(
+    prompt,
+    /^I spawned you from the sidecar with \/spawn, as an Individual Contributor on the workstream board of Cela\./,
+  );
   assert.match(prompt, /sidecar task board channel.*--task board/s);
   assert.match(prompt, /board\.md/);
   assert.ok(prompt.endsWith("posted there as your handover:\n\nrework the row menu order\nand add a test"));
@@ -93,7 +97,10 @@ test("a /spawn in a workstream posts the ask as the handover, starts an Individu
   );
 
   const [note] = noted();
-  assert.match(note ?? "", /I just spawned an Individual Contributor on sonnet xhigh in the workstream board \(aabbccdd\)/);
+  assert.match(
+    note ?? "",
+    /I just spawned an Individual Contributor on sonnet xhigh in the workstream board \(aabbccdd\)/,
+  );
   assert.match(note ?? "", /there is nothing for you to do/);
 });
 

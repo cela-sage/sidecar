@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ArrowRight, ArrowUp, ChevronDown, Paperclip, Plus, Trash2, X } from "@lucide/vue";
 import { useResizeObserver } from "@vueuse/core";
+import type { SpawnWhere } from "~~/shared/types/spawn";
 import { Titles } from "~~/shared/utils/titles";
 import type { MascotState } from "~/components/claude/mascot.vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
@@ -51,6 +52,11 @@ const context = computed<DoorContext | undefined>(() => {
 });
 const contextKey = computed(() => (context.value?.kind === "task" ? context.value.slug : context.value?.key));
 const sending = computed(() => (keepsContext.value ? context.value : undefined));
+
+const where = computed<SpawnWhere>(() => {
+  if (openTask.value) return { slug: openTask.value.slug };
+  return front.value ? SpawnPlace.of(tree.value, front.value.key) : {};
+});
 
 const inbox = computed(() => tasks.value.filter((one) => one.task.state === "unassigned"));
 const tree = computed(() => Org.treeOf({ sessions: sc.sessions.value, tasks: tasks.value, projects: task.projects }));
@@ -196,7 +202,7 @@ const fill = (chip = chips.value[0]): void => {
 };
 
 const send = (): void => {
-  void door.send({ text: door.draft, ...(sending.value ? { context: sending.value } : {}) });
+  void door.send({ text: door.draft, where: where.value, ...(sending.value ? { context: sending.value } : {}) });
 };
 
 const onKey = (event: KeyboardEvent): void => {

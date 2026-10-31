@@ -1,5 +1,6 @@
 import type { SessionCommand } from "~~/shared/types/command";
 import type { Topics } from "~~/shared/types/events";
+import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { Delivery } from "~/stores/notes";
 import type { Attachment } from "~/utils/attachments";
 import type { CommandCall } from "~~/shared/utils/slash-command";
@@ -74,6 +75,7 @@ const compose = ({ text, files, blocks }: Draft): string =>
 export const $prompt = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
+  const sidecar = useSidecarCommand();
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const sent = ref<PromptSent[]>([]);
   const chosen = ref<Partial<Record<string, PromptPick>>>({});
@@ -171,16 +173,17 @@ export const $prompt = defineStore(() => {
     void loadCommands(key);
   };
 
-  const run = async (key: string, command: CommandCall): Promise<PromptRun> => {
-    const known = (await loadCommands(key)).find(
-      (one) => one.name === command.name || one.aliases?.includes(command.name),
-    );
+  const run = async (key: string | undefined, command: CommandCall, where: SpawnWhere = {}): Promise<PromptRun> => {
+    const claude = key ? await loadCommands(key) : [];
+    const ours = SlashCommand.sidecarOf(claude, command);
+    if (ours) return sidecar.run(ours, where);
+    const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     if (known && SlashCommand.needsTerminal(known, command.args)) return "terminal";
-    return (await deliver(key, "command", { ...command })) ? "sent" : "failed";
+    return key && (await deliver(key, "command", { ...command })) ? "sent" : "failed";
   };
 
-  const runHere = async (key: string, command: CommandCall): Promise<boolean> => {
-    const ran = await run(key, command);
+  const runHere = async (key: string, command: CommandCall, where: SpawnWhere = {}): Promise<boolean> => {
+    const ran = await run(key, command, where);
     if (ran === "terminal") refused.value = { ...refused.value, [key]: { name: command.name } };
     return ran === "sent";
   };
@@ -194,14 +197,14 @@ export const $prompt = defineStore(() => {
     moved.value = { ...moved.value, [key]: { mode: id, at } };
   };
 
-  const send = async (): Promise<void> => {
+  const send = async (where: SpawnWhere = {}): Promise<void> => {
     const key = sc.sessionKey.value;
     const draft = front();
     if (!key || !draft || isEmpty.value || isSending.value) return;
     const said = compose(draft);
     const command = SlashCommand.parse(said);
     isSending.value = true;
-    const isDelivered = await (command ? runHere(key, command) : deliver(key, "message", { text: said }));
+    const isDelivered = await (command ? runHere(key, command, where) : deliver(key, "message", { text: said }));
     isSending.value = false;
     if (!isDelivered) return;
     sent.value = [...sent.value, { key, text: command ? SlashCommand.line(command) : said, at: Date.now() }];

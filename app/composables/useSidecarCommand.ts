@@ -1,0 +1,63 @@
+import type { LifeChange } from "~~/shared/types/session";
+import type { Spawned, SpawnWhere } from "~~/shared/types/spawn";
+import type { LeadRole } from "~~/shared/types/task";
+import type { SidecarCall, SidecarName } from "~~/shared/utils/slash-command";
+import type { PromptRun } from "~/stores/prompt";
+
+type Runner = (call: SidecarCall, where: SpawnWhere) => Promise<boolean>;
+
+export interface SidecarCommand {
+  run: (call: SidecarCall, where: SpawnWhere) => Promise<PromptRun>;
+}
+
+const SEATS: Record<LeadRole, string> = { IC: "an Individual Contributor", SL: "the Solution Lead" };
+
+export const useSidecarCommand = (): SidecarCommand => {
+  const sc = useSidecar();
+  const chrome = useChrome();
+  const channel = $channel();
+
+  const fail =
+    (fallback: string) =>
+    (error: unknown): undefined => {
+      chrome.toast(failReason(error) ?? fallback, "destructive");
+      return undefined;
+    };
+
+  // The channel's own cast puts its members first, and anywhere else a name must belong to one agent alone.
+  const castOf = (slug?: string): Cast =>
+    slug && channel.room?.slug === slug
+      ? channel.cast
+      : ChannelCast.castOf({ slug: "", members: [] }, sc.sessions.value);
+
+  const spawn: Runner = async ({ args }, where) => {
+    const made = await $fetch<Spawned>("/api/spawn", { method: "POST", body: { text: args, ...where } }).catch(
+      fail("The agent did not start"),
+    );
+    if (made) chrome.toast(`Started ${made.role ? SEATS[made.role] : "a conversation"}`, "success");
+    return !!made;
+  };
+
+  const move =
+    (route: "kill" | "resume", state: "offline" | "online"): Runner =>
+    async ({ name, args }, where) => {
+      const aim = ChannelCast.aimOf(args, castOf(where.slug));
+      if (!aim) {
+        chrome.toast(`Name the agent: /${name} @name`, "warning");
+        return false;
+      }
+      const changed = await $fetch<LifeChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
+        method: "POST",
+      }).catch(fail(`${aim.name} did not go ${state}`));
+      if (changed) chrome.toast(`${aim.name} is ${state}`, "success");
+      return !!changed;
+    };
+
+  const RUN: Record<SidecarName, Runner> = {
+    spawn,
+    offline: move("kill", "offline"),
+    online: move("resume", "online"),
+  };
+
+  return { run: async (call, where) => ((await RUN[call.name](call, where)) ? "sent" : "failed") };
+};

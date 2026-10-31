@@ -1,9 +1,12 @@
 import type { LeadRole } from "./task.ts";
 
-export interface SpawnRequest {
-  text: string;
+export interface SpawnWhere {
   slug?: string;
   project?: string;
+}
+
+export interface SpawnRequest extends SpawnWhere {
+  text: string;
 }
 
 export interface Spawned {
