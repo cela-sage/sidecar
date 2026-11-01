@@ -240,7 +240,8 @@ ended, and a workstream in progress spins only while one of its Individual Contr
 the workstream's own marks, so a blocked, finished or raised workstream spins while its Individual Contributor works and
 its red mark comes back when the turn ends, and a conversation with an escalation open spins while its turn runs. A
 question or a permission prompt holds the turn, so that conversation still reads as waiting on you, and so does its
-workstream, as it does when another of its Individual Contributors waits on you with no turn open. Each specialist under an Individual
+workstream, as it does when another of its Individual Contributors waits on you with no turn open. A question reaches
+the turn bus, and a permission prompt never does, so the prompt is read from the session registry's `waiting` status. Each specialist under an Individual
 Contributor is a chip with the same marks, a spinner while its turn is open, the check once it ends and the gray
 ring once it was stopped or its lead is offline, and its tip names it and what it works on. A conversation
 with a specialist working reads working even with its own turn closed, and its tip says which, `Working: its own turn

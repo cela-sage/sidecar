@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.81.4
+
+### Fixed
+
+- **A permission prompt reads needs input, not working.** A prompt sets no flag on the turn bus, so a conversation on
+  one kept its turn open and showed the working mark until someone opened it. The session registry's `waiting` status
+  now wins over a turn open, as a question already did, which Claude Code writes with `waitingFor: "permission
+  prompt"` while the prompt shows.
+
 ## 0.81.3
 
 ### Fixed
