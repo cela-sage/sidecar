@@ -129,12 +129,12 @@ const ownedOf = (sessions: LiveSession[]): Owned[] =>
 
 const isWorking = ({ state }: SessionAgent): boolean => state === "working";
 
-// Only the turn bus knows a turn is open, so a polled "working" says nothing and reads as idle.
+// Only the turn bus knows a turn is open, and only a question or a prompt holding that turn outranks it.
 const stateOf = (session: LiveSession, { asking, busy }: Heard): AgentState => {
   const bus = busy[session.key];
-  if (bus?.asking || asking.has(session.name ?? "")) return "needs input";
+  if (bus?.asking) return "needs input";
   if (bus?.doing) return "working";
-  if (Tasks.agentStateOf(session) === "needs input") return "needs input";
+  if (asking.has(session.name ?? "") || Tasks.agentStateOf(session) === "needs input") return "needs input";
   return session.agents?.some(isWorking) ? "working" : "idle";
 };
 
@@ -218,6 +218,7 @@ const onlineOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((ro
 const byName = (a: OrgConversation, b: OrgConversation): number =>
   Number(isOffline(a)) - Number(isOffline(b)) || (a.agent?.name ?? a.name).localeCompare(b.agent?.name ?? b.name);
 
+// A running lead outranks its workstream's state and raise, because the exclamation comes back when the turn ends.
 const taskOf = (meta: TaskMeta, placed: Placed[], heard: Heard): OrgTask => {
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
   const leads = placed
@@ -225,10 +226,11 @@ const taskOf = (meta: TaskMeta, placed: Placed[], heard: Heard): OrgTask => {
     .map((one) => conversationOf(one, placing))
     .sort(byName);
   const online = onlineOf(leads);
-  // A lead with a turn open shows the task In progress whatever its state, and the state returns when the turn ends.
-  const status = online.some((one) => one.mark === "working") ? "running" : meta.task.state;
+  const isRunning = online.some((one) => one.mark === "working");
+  const status = isRunning ? "running" : meta.task.state;
   const raised: Mark[] = heard.raised.has(meta.slug) ? ["raised"] : [];
-  const mark = worst([TASK_MARK[status], ...online.map((one) => one.mark), ...raised]) ?? "queued";
+  const own = isRunning ? [] : [TASK_MARK[status], ...raised];
+  const mark = worst([...own, ...online.map((one) => one.mark)]) ?? "queued";
   return { meta, status, mark, leads };
 };
 

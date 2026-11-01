@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { HistoryEntry } from "../../shared/types/history.ts";
 import type { LiveSession, SessionAgent, SessionAgentState } from "../../shared/types/session.ts";
+import type { Busy } from "../../shared/utils/busy.ts";
 import { TaskState } from "../../shared/types/task.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 import { Org, type OrgConversation } from "./org.ts";
@@ -195,6 +196,31 @@ test("a running task whose Individual Contributors are idle does not spin, and o
   assert.equal(markOf(Org.treeOf(input)), "idle");
   assert.equal(markOf(Org.treeOf({ ...input, busy: { lead: { doing: true, asking: false } } })), "working");
   assert.equal(markOf(Org.treeOf({ ...input, busy: { lead: { doing: true, asking: true } } })), "needs");
+});
+
+test("a lead with its turn open shows working over an escalation and a raise, and a question it holds still reads needs", () => {
+  const blocked: TaskMeta = {
+    slug: "palette",
+    title: "Palette",
+    kind: "page",
+    format: "md",
+    path: "/tmp/palette.md",
+    task: { state: "blocked", project: "cela" },
+  };
+  const input = {
+    projects: [{ key: "cela", name: "Cela", token: "Cela", folder: "/tmp/cela" }],
+    sessions: [session({ key: "sol", name: "[Cela] IC palette tokens" })],
+    tasks: [blocked],
+    asking: ["[Cela] IC palette tokens"],
+    raised: ["palette"],
+  };
+  const marks = (sol?: Busy): string => {
+    const one = Org.treeOf({ ...input, busy: sol ? { sol } : {} }).projects[0]?.tasks[0];
+    return `${one?.mark} ${one?.leads[0]?.mark}`;
+  };
+  assert.equal(marks({ doing: true, asking: false }), "working working");
+  assert.equal(marks(), "raised needs");
+  assert.equal(marks({ doing: true, asking: true }), "raised needs");
 });
 
 test("a lead reads working while any specialist works, its tip says which, and an offline lead's specialists read offline", () => {
