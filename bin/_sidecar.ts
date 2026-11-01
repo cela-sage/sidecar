@@ -108,7 +108,7 @@ function installedApp(): string | undefined {
 }
 
 async function listenersAfterPointing({ key, slug }: Point): Promise<number> {
-  const reply = await fetch(`${ADDRESS}/api/follow`, {
+  const reply = await fetch(`${Server.loopback}/api/follow`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ key, slug, source: "claude" }),
@@ -412,9 +412,9 @@ const COMMANDS = {
     return open({ key, slug: values.artifact && Commands.artifact(values.artifact, key) });
   },
   comments: async () => Commands.comments(process.argv.slice(3)),
-  task: () => TaskCommand.run(process.argv.slice(3), ADDRESS),
+  task: () => TaskCommand.run(process.argv.slice(3), Server.loopback),
   run: async () => RunCommand.run(process.argv.slice(3)),
-  terminal: () => TerminalCommand.run(ADDRESS),
+  terminal: () => TerminalCommand.run(Server.loopback),
   publish: async () => publish(),
   status: Server.status,
   start: Server.start,

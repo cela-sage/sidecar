@@ -8,9 +8,17 @@ import { Sidecar } from "../lib/sidecar/paths.ts";
 
 type Proc = { pid: number; ppid: number; args: string };
 
+// A name under .localhost resolves only through the system resolver, which a shell that outlived its login cannot reach, and it always means this machine.
+const loopbackOf = (address: string): string => {
+  const url = new URL(address);
+  if (url.hostname.endsWith(".localhost")) url.hostname = "localhost";
+  return url.origin;
+};
+
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ADDRESS = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
 const PORT = new URL(ADDRESS).port || "80";
+const LOOPBACK = loopbackOf(ADDRESS);
 const NUXT = join(ROOT, "node_modules", "nuxt", "bin", "nuxt.mjs");
 const SERVER = join(ROOT, ".output", "server", "index.mjs");
 const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: ROOT };
@@ -37,7 +45,7 @@ const release = (): void => rmSync(HELD, { force: true });
 const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isReachable();
 
 async function isUp(): Promise<boolean> {
-  const reply = await fetch(`${ADDRESS}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
+  const reply = await fetch(`${LOOPBACK}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
     () => undefined,
   );
   if (!reply?.ok) return false;
@@ -193,4 +201,4 @@ const restart = async (): Promise<number> => {
   return (await stop()) === 0 ? start() : 1;
 };
 
-export const Server = { address: ADDRESS, isUp, log: LOG, restart, start, status, stop };
+export const Server = { address: ADDRESS, isUp, log: LOG, loopback: LOOPBACK, restart, start, status, stop };
