@@ -23,6 +23,7 @@ export interface ShellOpening extends DockSize {
 export interface SessionOpening extends DockSize {
   project: string;
   key: string;
+  typed?: string;
 }
 
 export interface RunOpening extends DockSize {
@@ -42,6 +43,8 @@ interface Live {
 
 const BACKLOG = 256 * 1024;
 const RETITLE_MS = 400;
+const TYPED_QUIET_MS = 300;
+const TYPED_LATEST_MS = 5000;
 const RESET = "\x1bc";
 const live = new Map<string, Live>();
 const starting = new Map<string, Promise<DockTab>>();
@@ -108,10 +111,35 @@ const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
 
 const holding = (key: string): Live | undefined => [...live.values()].find((one) => one.tab.key === key);
 
-const session = ({ project, key, cols, rows }: SessionOpening): DockTab => {
+// `claude attach` keeps what is typed while a stopped session starts, so the line goes in once the attach has drawn.
+const typeIn = (pty: IPty, line: string): void => {
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  const stop = (): void => {
+    clearTimeout(quiet);
+    clearTimeout(latest);
+    heard.dispose();
+    ended.dispose();
+  };
+  const type = (): void => {
+    stop();
+    pty.write(`${line}\r`);
+  };
+  const latest = setTimeout(type, TYPED_LATEST_MS);
+  const heard = pty.onData(() => {
+    clearTimeout(quiet);
+    quiet = setTimeout(type, TYPED_QUIET_MS);
+  });
+  const ended = pty.onExit(stop);
+};
+
+const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab => {
   const held = holding(key);
-  if (held) return held.tab;
+  if (held) {
+    if (typed && !held.ended) held.pty.write(`${typed}\r`);
+    return held.tab;
+  }
   const pty = Pty.spawn({ file: claudeBinary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
+  if (typed) typeIn(pty, typed);
   return keep({ id: randomUUID(), project, kind: "session", title: key, key }, pty);
 };
 

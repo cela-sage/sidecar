@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -66,6 +66,22 @@ describe("DockTabs", () => {
     await until(() => DockTabs.list().find((one) => one.id === id)?.status === "passed");
     assert.equal(title, "echo first");
     assert.ok(seen.indexOf("first") < seen.indexOf(root), "each line ran in order, in the folder");
+    assert.ok(await DockTabs.close(id));
+  });
+
+  it("types a command into a conversation's attach, and into the one it already holds", async () => {
+    const fake = join(root, "claude");
+    const reads = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
+    writeFileSync(fake, `#!/bin/sh\n${reads}\n`, { mode: 0o755 });
+    process.env.CLAUDE_BIN = fake;
+    const { id } = DockTabs.session({ project: "acme", key: "abcdef01", typed: "/login", ...size });
+    let seen = "";
+    DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
+    await until(() => seen.includes("typed:/login"));
+    assert.equal(DockTabs.session({ project: "acme", key: "abcdef01", typed: "/logout", ...size }).id, id);
+    await until(() => seen.includes("typed:/logout"));
+    assert.ok(seen.indexOf("Attaching") < seen.indexOf("typed:/login"), "the line went in after the attach drew");
+    delete process.env.CLAUDE_BIN;
     assert.ok(await DockTabs.close(id));
   });
 

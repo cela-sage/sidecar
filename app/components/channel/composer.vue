@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ArrowUp, AtSign, Bell, BellOff } from "@lucide/vue";
 import type { CommandCall } from "~~/shared/utils/slash-command";
+import type { Aim } from "~/utils/channel-cast";
 import type { Typed } from "~/utils/mentions";
 
 const { placeholder, thread } = defineProps<{ placeholder: string; thread?: string }>();
@@ -36,10 +37,17 @@ const mention = (): void =>
     return { text: `${was.slice(0, caret)}${lead}${was.slice(caret)}`, caret: caret + lead.length };
   });
 
+const readerAim = (typed: CommandCall): Aim | undefined => {
+  const speaker = reader.value ? channel.cast.get(reader.value) : undefined;
+  return speaker && SlashCommand.isAccountWide(typed.name)
+    ? { key: speaker.key, name: speaker.name, presence: speaker.presence, rest: typed.args }
+    : undefined;
+};
+
 const runCommand = async (typed: CommandCall): Promise<boolean> => {
   const ours = SlashCommand.sidecarOf(commands.value, typed);
   if (ours) return (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
-  const aim = ChannelCast.aimOf(typed.args, channel.cast);
+  const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);
   if (!aim) {
     chrome.toast(`Name the agent: /${typed.name} @name`, "warning");
     return false;
@@ -49,9 +57,9 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
     return false;
   }
   const ran = await prompt.run(aim.key, { name: typed.name, args: aim.rest });
-  if (ran === "terminal") chrome.toast(`Run /${typed.name} in your terminal`, "warning");
+  if (ran === "docked") chrome.toast(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
   if (ran === "sent") chrome.toast(`Ran /${typed.name} in ${aim.name}`, "success");
-  return ran === "sent";
+  return ran !== "failed";
 };
 
 const send = async (): Promise<void> => {

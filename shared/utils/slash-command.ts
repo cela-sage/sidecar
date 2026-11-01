@@ -88,6 +88,11 @@ const described = (list: SessionCommand[]): SessionCommand[] =>
 const needsTerminal = ({ screen }: Pick<SessionCommand, "screen">, args: string): boolean =>
   screen === "always" || (screen === "bare" && !args);
 
+// A login is the machine's, not one conversation's, so any conversation can run it.
+const ACCOUNT = new Set(["login", "logout", "design-login"]);
+
+const isAccountWide = (name: string): boolean => ACCOUNT.has(name);
+
 const tagOf = ({ source, plugin }: Pick<SessionCommand, "source" | "plugin">): string | undefined => {
   if (source === "builtin") return undefined;
   return source === "plugin" ? (plugin ?? source) : source;
@@ -140,6 +145,7 @@ const menu = (claude: SessionCommand[]): SessionCommand[] => [
 
 export const SlashCommand = {
   described,
+  isAccountWide,
   isName,
   line,
   matching,

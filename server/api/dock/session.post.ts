@@ -4,12 +4,17 @@ import { DockTabs } from "~~/server/utils/dock/tabs";
 import { isKey } from "~~/server/utils/sessions/paths";
 import { Terminal } from "~~/server/utils/terminal";
 import type { DockTab } from "~~/shared/types/dock";
+import { SlashCommand } from "~~/shared/utils/slash-command";
 
 const Body = z.object({
   project: z.string().min(1),
   key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key"),
   cols: z.number().int().min(2).max(500),
   rows: z.number().int().min(2).max(300),
+  typed: z
+    .string()
+    .refine((line) => !!SlashCommand.parse(line) && !line.includes("\n"), "one slash command")
+    .optional(),
 });
 
 export default defineEventHandler(async (event): Promise<DockTab> => {

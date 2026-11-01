@@ -17,7 +17,6 @@ const chatDetail = useChatDetail();
 const prompt = $prompt();
 const usage = $usage();
 const questions = $questions();
-const terminal = $terminal();
 const busy = $busy();
 const presence = $presence();
 const tree = useOrgTree();
@@ -94,7 +93,6 @@ const landedOf = (one: PromptSent): boolean =>
       (turn.role === "user" || turn.kind === "command") && turn.at >= one.at - 5000 && turn.text.trim() === one.text,
   );
 const pending = computed(() => prompt.sent.filter((one) => one.key === key.value && !landedOf(one)));
-const refusal = computed(() => prompt.refused[key.value]);
 
 watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   for (const one of prompt.sent) if (one.key === key.value && landedOf(one)) prompt.landed(one);
@@ -155,10 +153,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <span class="typed mono-meta">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
         </template>
-        <p v-if="refusal" class="refused" role="status">
-          <span>Run /{{ refusal.name }} in your terminal</span>
-          <UiButton size="xs" variant="outline" @click="terminal.attach(key)">Attach</UiButton>
-        </p>
         <p v-if="prompt.isWaking || presence.isResuming" class="busy" role="status">
           <ClaudeMascot :size="20" state="thinking" />
           <span class="busy-line shimmer">Waking {{ name }}</span>
@@ -244,10 +238,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .queued {
   @apply ml-4 text-muted normal-case;
-}
-
-.refused {
-  @apply m-0 flex items-center gap-2.5 typo-caption text-muted;
 }
 
 .said {

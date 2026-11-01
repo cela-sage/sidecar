@@ -22,9 +22,9 @@ const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> =
 
 const run = async (command: CommandCall): Promise<void> => {
   const ran = await prompt.run(conversation, command, { slug });
-  if (ran === "terminal") return chrome.toast(`Run /${command.name} in your terminal`, "warning");
   if (ran === "failed") return;
   words.value = "";
+  if (ran === "docked") return chrome.toast(`/${command.name} is open in ${name}'s terminal below`, "success");
   if (!SlashCommand.sidecarOf(commands.value, command)) chrome.toast(`Ran /${command.name} in ${name}`, "success");
 };
 

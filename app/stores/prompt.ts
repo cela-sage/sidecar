@@ -37,11 +37,7 @@ export interface PromptMove {
   at: number;
 }
 
-export interface PromptRefusal {
-  name: string;
-}
-
-export type PromptRun = "sent" | "terminal" | "failed";
+export type PromptRun = "sent" | "docked" | "failed";
 
 interface Listed {
   at: number;
@@ -77,12 +73,12 @@ export const $prompt = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
   const sidecar = useSidecarCommand();
+  const dock = $dock();
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const sent = ref<PromptSent[]>([]);
   const chosen = ref<Partial<Record<string, PromptPick>>>({});
   const moved = ref<Partial<Record<string, PromptMove>>>({});
   const listed = ref<Partial<Record<string, Listed>>>({});
-  const refused = ref<Partial<Record<string, PromptRefusal>>>({});
   const focusAsked = ref(0);
   const isSending = ref(false);
   const wakingKey = ref<string>();
@@ -99,9 +95,7 @@ export const $prompt = defineStore(() => {
     get: () => held.value?.text ?? "",
     set: (value: string) => {
       const draft = front();
-      if (!draft) return;
-      draft.text = value;
-      if (sc.sessionKey.value) refused.value = { ...refused.value, [sc.sessionKey.value]: undefined };
+      if (draft) draft.text = value;
     },
   });
   const files = computed(() => held.value?.files ?? []);
@@ -174,25 +168,29 @@ export const $prompt = defineStore(() => {
     void loadCommands(key);
   };
 
+  const dockIn = (key: string, command: CommandCall): Promise<PromptRun> =>
+    dock.attach(key, SlashCommand.line(command)).then(
+      (): PromptRun => "docked",
+      (error: unknown): PromptRun => {
+        chrome.toast(failReason(error) ?? `/${command.name} did not open in the terminal`, "destructive");
+        return "failed";
+      },
+    );
+
   const run = async (key: string | undefined, command: CommandCall, where: SpawnWhere = {}): Promise<PromptRun> => {
     const claude = key ? await loadCommands(key) : [];
     const ours = SlashCommand.sidecarOf(claude, command);
     if (ours) return sidecar.run(ours, where);
+    if (!key) return "failed";
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
-    if (known && SlashCommand.needsTerminal(known, command.args)) return "terminal";
-    return key && (await deliver(key, "command", { ...command })) ? "sent" : "failed";
-  };
-
-  const runHere = async (key: string, command: CommandCall, where: SpawnWhere = {}): Promise<boolean> => {
-    const ran = await run(key, command, where);
-    if (ran === "terminal") refused.value = { ...refused.value, [key]: { name: command.name } };
-    return ran === "sent";
+    if (known && SlashCommand.needsTerminal(known, command.args)) return dockIn(key, command);
+    return (await deliver(key, "command", { ...command })) ? "sent" : "failed";
   };
 
   const switchMode = async ({ id, command }: { id: string; command: string }): Promise<void> => {
     const key = sc.sessionKey.value;
     const call = { name: command, args: "" };
-    if (!key || !(await runHere(key, call))) return;
+    if (!key || (await run(key, call)) !== "sent") return;
     const at = Date.now();
     sent.value = [...sent.value, { key, text: SlashCommand.line(call), at }];
     moved.value = { ...moved.value, [key]: { mode: id, at } };
@@ -205,10 +203,15 @@ export const $prompt = defineStore(() => {
     const said = compose(draft);
     const command = SlashCommand.parse(said);
     isSending.value = true;
-    const isDelivered = await (command ? runHere(key, command, where) : deliver(key, "message", { text: said }));
+    const ran = command
+      ? await run(key, command, where)
+      : (await deliver(key, "message", { text: said }))
+        ? "sent"
+        : "failed";
     isSending.value = false;
-    if (!isDelivered) return;
-    sent.value = [...sent.value, { key, text: command ? SlashCommand.line(command) : said, at: Date.now() }];
+    if (ran === "failed") return;
+    if (ran === "sent")
+      sent.value = [...sent.value, { key, text: command ? SlashCommand.line(command) : said, at: Date.now() }];
     Attachments.release(draft.files);
     drafts.value = { ...drafts.value, [key]: { text: "", files: [], blocks: [] } };
   };
@@ -262,7 +265,6 @@ export const $prompt = defineStore(() => {
     mention,
     moved,
     pick,
-    refused,
     run,
     send,
     sent,

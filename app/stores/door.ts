@@ -212,11 +212,11 @@ export const $door = defineStore(() => {
     const ran = await prompt.run(to, command, where);
     update(made.id, { isWaking: false });
     if (ran === "sent") return update(made.id, { step: "answered" });
+    if (ran === "docked")
+      return update(made.id, { step: "answered", answer: `/${command.name} is open in the terminal below.` });
     const name = assistant.value?.name ?? "the assistant";
     const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : `reach ${name}`;
-    const failure =
-      ran === "terminal" ? `Run /${command.name} in your terminal.` : `/${command.name} did not ${reached}.`;
-    update(made.id, { step: "failed", failure });
+    update(made.id, { step: "failed", failure: `/${command.name} did not ${reached}.` });
   };
 
   const start = async (sent: DoorSend): Promise<void> => {

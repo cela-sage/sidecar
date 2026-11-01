@@ -129,11 +129,10 @@ export const $dock = defineStore(() => {
   };
 
   // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
-  const attach = async (key: string): Promise<void> => {
+  const attach = async (key: string, typed?: string): Promise<void> => {
     const where = projectOf(key);
-    added(
-      await $fetch<DockTab>("/api/dock/session", { method: "POST", body: { project: where.key, key, ...size.value } }),
-    );
+    const body = { project: where.key, key, ...size.value, ...(typed ? { typed } : {}) };
+    added(await $fetch<DockTab>("/api/dock/session", { method: "POST", body }));
     const front = String(router.currentRoute.value.params.key ?? "");
     if (where.key !== projectOf(front).key) await navigateTo(`/c/${key}`);
   };
