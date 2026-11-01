@@ -30,9 +30,20 @@ const notebookOf = (cells: Record<string, unknown>[]): string =>
 const hasJupyter =
   spawnSync(process.env.SIDECAR_PYTHON || "python3", ["-c", "import jupyter_server, ipykernel"]).status === 0;
 
+// ps, not pgrep, since pgrep cannot list processes at all while macOS's sysmond is down.
+const childrenOf = (pid: number): string[] => {
+  const listed = spawnSync("ps", ["-A", "-o", "ppid=,pid="], { encoding: "utf8" });
+  assert.equal(listed.status, 0, "ps could not list processes");
+  return listed.stdout
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([parent, child]) => parent === `${pid}` && child !== `${listed.pid}`)
+    .map(([, child]) => child ?? "");
+};
+
 after(async () => {
   await NotebookRuns.stopAll();
-  assert.equal(spawnSync("pgrep", ["-P", `${process.pid}`]).status, 1, "a process the test started is still running");
+  assert.deepEqual(childrenOf(process.pid), [], "a process the test started is still running");
 });
 
 test("a notebook draws its prose, its code and Jupyter's outputs, with run buttons only where a run is heard", async () => {
