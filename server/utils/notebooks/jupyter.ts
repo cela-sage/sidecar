@@ -12,7 +12,7 @@ export interface JupyterMessage {
 }
 
 export interface JupyterKernel {
-  close: () => void;
+  close: () => Promise<void>;
   execute: (code: string) => string;
   id: string;
   interrupt: () => Promise<void>;
@@ -29,6 +29,7 @@ export interface JupyterKernelOptions {
 interface Server {
   base: string;
   child: ChildProcess;
+  exited: Promise<void>;
   token: string;
 }
 
@@ -98,6 +99,7 @@ async function boot(): Promise<Server> {
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
+  const exited = new Promise<void>((done) => child.once("exit", () => done()));
   let said = "";
   child.stderr?.on("data", (chunk: Buffer) => (said = `${said}${chunk}`.slice(-4000)));
   const base = `http://127.0.0.1:${port}`;
@@ -108,7 +110,7 @@ async function boot(): Promise<Server> {
   await Promise.race([ready({ base, token }), ended]);
   child.once("exit", () => (server = undefined));
   console.info(`[notebooks] Jupyter is up on ${base}`);
-  return { base, child, token };
+  return { base, child, exited, token };
 }
 
 function up(): Promise<Server> {
@@ -194,9 +196,9 @@ async function open({ kernel, onClose, onMessage, path }: JupyterKernelOptions):
   };
 
   return {
-    close: () => {
+    close: async () => {
       socket.close();
-      void call(`/api/sessions/${session.id}`, { method: "DELETE" }).catch(() => undefined);
+      await call(`/api/sessions/${session.id}`, { method: "DELETE" }).catch(() => undefined);
     },
     execute,
     id,
@@ -205,10 +207,16 @@ async function open({ kernel, onClose, onMessage, path }: JupyterKernelOptions):
   };
 }
 
-async function stop(): Promise<void> {
+// A server that ignores SIGTERM keeps the sidecar's process alive for good, so it gets a grace and then SIGKILL.
+async function stop(graceMs = 5_000): Promise<void> {
   const held = await server?.catch(() => undefined);
   server = undefined;
-  held?.child.kill();
+  if (!held) return;
+  held.child.kill();
+  const force = setTimeout(() => held.child.kill("SIGKILL"), graceMs);
+  await held.exited;
+  clearTimeout(force);
+  held.child.stderr?.destroy();
 }
 
 export const Jupyter = { open, stop };

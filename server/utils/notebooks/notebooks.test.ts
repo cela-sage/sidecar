@@ -3,9 +3,10 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import type { NotebookEvent } from "../../../shared/types/notebook.ts";
 import { NotebookFormat } from "./format.ts";
+import { Jupyter } from "./jupyter.ts";
 import { NotebookPage } from "./page.ts";
 import { NotebookRuns } from "./runs.ts";
 
@@ -28,6 +29,11 @@ const notebookOf = (cells: Record<string, unknown>[]): string =>
 
 const hasJupyter =
   spawnSync(process.env.SIDECAR_PYTHON || "python3", ["-c", "import jupyter_server, ipykernel"]).status === 0;
+
+after(async () => {
+  await NotebookRuns.stopAll();
+  assert.equal(spawnSync("pgrep", ["-P", `${process.pid}`]).status, 1, "a process the test started is still running");
+});
 
 test("a notebook draws its prose, its code and Jupyter's outputs, with run buttons only where a run is heard", async () => {
   const notebook = NotebookFormat.parse(
@@ -63,6 +69,36 @@ test("a notebook draws its prose, its code and Jupyter's outputs, with run butto
 
   const preview = await NotebookPage.page({ notebook, runnable: false, title: "Sales" });
   assert.doesNotMatch(preview, /data-run-cell/);
+});
+
+test("stopping Jupyter ends a server that ignores SIGTERM", async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "fake-jupyter-")));
+  const pidFile = join(dir, "pid");
+  const python = join(dir, "python");
+  writeFileSync(
+    python,
+    `#!/usr/bin/env node
+require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+process.on("SIGTERM", () => {});
+const port = Number(process.argv.find((arg) => arg.startsWith("--ServerApp.port=")).split("=")[1]);
+require("node:http").createServer((_, reply) => reply.end("{}")).listen(port, "127.0.0.1");
+setTimeout(() => process.exit(), 10000);
+`,
+    { mode: 0o755 },
+  );
+  const before = process.env.SIDECAR_PYTHON;
+  process.env.SIDECAR_PYTHON = python;
+  try {
+    const options = { kernel: "python3", onClose: () => undefined, onMessage: () => undefined, path: "/fake.ipynb" };
+    await Jupyter.open(options).catch(() => undefined);
+    const pid = Number(readFileSync(pidFile, "utf8"));
+    await Jupyter.stop(300);
+    assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+  } finally {
+    if (before) process.env.SIDECAR_PYTHON = before;
+    else delete process.env.SIDECAR_PYTHON;
+    rmSync(dir, { force: true, recursive: true });
+  }
 });
 
 test(
@@ -119,7 +155,6 @@ test(
       assert.deepEqual(cells.get("after")?.outputs, []);
       assert.ok(readFileSync(path, "utf8").startsWith('{\n "cells": [\n'), "saved with Jupyter's own indent");
     } finally {
-      await NotebookRuns.stopAll();
       rmSync(dir, { force: true, recursive: true });
     }
   },

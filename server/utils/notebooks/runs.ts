@@ -341,7 +341,7 @@ function on(path: string, handler: (event: NotebookEvent) => void): () => void {
 }
 
 async function stopAll(): Promise<void> {
-  for (const book of books.values()) (await book.connection?.catch(() => undefined))?.close();
+  await Promise.all([...books.values()].map(async (book) => (await book.connection?.catch(() => undefined))?.close()));
   books.clear();
   await Jupyter.stop();
 }
