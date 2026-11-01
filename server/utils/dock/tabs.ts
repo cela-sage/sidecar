@@ -18,6 +18,7 @@ export interface DockViewer {
 export interface ShellOpening extends DockSize {
   project: string;
   folder?: string;
+  typed?: string;
 }
 
 export interface SessionOpening extends DockSize {
@@ -102,15 +103,6 @@ const keep = (tab: DockTab, pty: IPty, viewers = new Set<DockViewer>()): DockTab
   return tab;
 };
 
-const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
-  const file = process.env.SHELL || "/bin/zsh";
-  const cwd = folder && existsSync(folder) ? folder : homedir();
-  const pty = Pty.spawn({ file, args: ["-l"], cwd, cols, rows });
-  return keep({ id: randomUUID(), project, kind: "shell", title: basename(file) }, pty);
-};
-
-const holding = (key: string): Live | undefined => [...live.values()].find((one) => one.tab.key === key);
-
 // `claude attach` keeps what is typed while a stopped session starts, so the line goes in once the attach has drawn.
 const typeIn = (pty: IPty, line: string): void => {
   let quiet: ReturnType<typeof setTimeout> | undefined;
@@ -131,6 +123,16 @@ const typeIn = (pty: IPty, line: string): void => {
   });
   const ended = pty.onExit(stop);
 };
+
+const shell = ({ project, folder, cols, rows, typed }: ShellOpening): DockTab => {
+  const file = process.env.SHELL || "/bin/zsh";
+  const cwd = folder && existsSync(folder) ? folder : homedir();
+  const pty = Pty.spawn({ file, args: ["-l"], cwd, cols, rows });
+  if (typed) typeIn(pty, typed);
+  return keep({ id: randomUUID(), project, kind: "shell", title: basename(file) }, pty);
+};
+
+const holding = (key: string): Live | undefined => [...live.values()].find((one) => one.tab.key === key);
 
 const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab => {
   const held = holding(key);

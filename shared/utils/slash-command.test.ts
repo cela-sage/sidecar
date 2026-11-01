@@ -118,6 +118,12 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
   );
 });
 
+test("only /logout runs as Claude Code's own CLI, since a background session ignores it", () => {
+  assert.deepEqual(SlashCommand.cliOf({ name: "logout" }), ["auth", "logout"]);
+  assert.equal(SlashCommand.cliOf({ name: "login" }), undefined);
+  assert.equal(SlashCommand.cliOf({ name: "toString" }), undefined);
+});
+
 test("a command that draws a screen is refused as typed, and bare only when it has no arguments", () => {
   assert.equal(SlashCommand.needsTerminal({ screen: "always" }, "all"), true);
   assert.equal(SlashCommand.needsTerminal({ screen: "bare" }, ""), true);
