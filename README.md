@@ -443,9 +443,18 @@ per conversation in `~/.claude/sidecar/commands/<key>.json`, the mod posts it at
 prompt, which a `--bg` conversation has and a `-p` run does not, so one is there before anyone types and a `-p` run's
 narrower list never stands in for a conversation, and a conversation that never answered, one older than 0.48.0 or asleep, gets the newest list from a
 conversation in the same folder, else the newest from any. A change in a list reaches open pages as `commands.changed`.
-A command that draws a screen only the terminal can show, such as `/config`, `/status`, `/usage` and `/stats`, is not
-sent: the chat says to run it in your terminal and offers Attach, and the door says so under the command. `/config`, `/model`, `/mcp` and a few more draw their
-screen only without arguments. The chat draws a command as Claude Code does, `❯ /compact` with what the command
+A command that draws a screen only a terminal can show, such as `/login`, `/logout`, `/design-login`, `/status` and
+`/usage`, runs in the sidecar's own terminal: the dock opens that conversation with `claude attach` and types the
+command there, so it draws its own screen, and Ctrl+Z hands the conversation back. `/logout` is the one exception,
+because Claude Code ignores it inside a background session ("/logout here has no effect"), so it opens a shell in the
+dock that runs `claude auth logout`. The page names the slash command and the server types the CLI line, so no shell
+text comes from the page. It works the same from the prompt, the door, an Individual Contributor's field and the
+channel, where `/login`, `/logout` and `/design-login` need no `@name`, since a login belongs to the machine and not
+to one agent, and run in the channel's first online member. The line is typed into whatever the conversation shows,
+so a dialog left open in it, such as a login you detached from, takes the keys, and Esc there clears it.
+`/config`, `/model`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none of these,
+so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a session
+on an older mod reads too. The chat draws a command as Claude Code does, `❯ /compact` with what the command
 printed under it, and a name the session does not have prints the reason under it. A command sent mid-turn waits
 for the turn to end, and a conversation started before 0.48.0 has to be restarted before it runs one, since its
 mod hands the command to Claude as words.
@@ -544,8 +553,8 @@ described under Run configurations.
 
 ```
 GET  /api/dock                                                               ->  DockTab[]
-POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>}  ->  DockTab
-POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>}         ->  DockTab
+POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>,"typed"?:"/logout"}  ->  DockTab
+POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login"}  ->  DockTab
 POST /api/dock/<id>/close                                                    ->  {"closed":true}
 WS   /api/dock/<id>     up: {"kind":"input","data":"…"} | {"kind":"resize","cols":<n>,"rows":<n>}, down: the pty's output
 ```
@@ -985,6 +994,14 @@ and ⌘⇧Z redoes it, up to 50 back, unless Claude edited that file since. A de
 labelled by how many and the folder they share, as in `approving 8 files in .claude/hooks/`, so the undo
 tooltip stays one line.
 
+A message that fails with "Not logged in · Please run /login" runs again by itself once a login lands, in
+`hooks/login.ts`. Claude Code reads a new login on the next message, a spare process from before the login
+included, but it never runs the failed one again. So when a main-loop turn ends in an error while
+`$.session.authorize()` holds no login, the mod keeps that message and asks every 3 seconds, and the first answer
+with a login submits it again as your words. A later message that gets an answer drops it, so nothing runs twice.
+Only the text runs again, not an attached image. A login from your terminal, the dock or another conversation all
+count, because the mod asks the session and not the file.
+
 The sidecar URL is the `url` option in `/config`, `http://sidecar.localhost:4747` by default: its own name
 and port, so it never shares an origin or a port with another app on `localhost:3000`. The name needs no
 setup, because Chrome, curl and Node resolve any `*.localhost` to this machine and the dev server accepts
@@ -1019,8 +1036,8 @@ that only quotes one is left alone. Stop aborts the main loop's running turn, wh
 `turn.start`, and a model runs `/model` with it once the session is idle. A command runs `$.command.run` with
 its name and arguments, so the session writes the rows the terminal would, and one the session refuses is written
 as a command row with the engine's reason under it. `commands` has the mod post the session's `$.command.list()`
-to `POST /api/sessions/:key/commands`, with the plugin each command comes from, the screen it draws and its aliases,
-which the engine lists under one name, and the mod posts it unasked when a session with a person at its prompt starts. That turn id and the delivered bodies waiting for their rows live in the session state,
+to `POST /api/sessions/:key/commands`, with the plugin each command comes from, and the server adds the screen each
+builtin draws and the aliases the engine lists under one name, and the mod posts it unasked when a session with a person at its prompt starts. That turn id and the delivered bodies waiting for their rows live in the session state,
 so a reload of the mod keeps them:
 
 ```

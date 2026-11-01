@@ -7,6 +7,32 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.79.0
+
+### Added
+
+- **A command that draws its own screen runs in the sidecar's terminal.** `/login`, `/status`, `/usage`, a bare
+  `/model` and every other command that used to say "Run it in your terminal" now opens its conversation in the dock
+  with `claude attach` and types the command there, from the prompt, the door, an Individual Contributor's field and
+  the channel. In the channel `/login`, `/logout` and `/design-login` need no `@name`, since a login is the machine's.
+  `/logout` opens a shell that runs `claude auth logout` instead, since Claude Code ignores it in a background session.
+  `POST /api/dock/session` and `POST /api/dock/shell` take an optional `typed` slash command line.
+- **`/logout` and `/design-login` are on the terminal list,** since Claude Code draws both and refused them from the sidecar.
+- **A message that failed with "Not logged in" runs again once a login lands,** with nothing to send. The mod keeps it
+  and submits it again as your words when the session holds a login, from your terminal, the dock or any other
+  conversation. A spare process from before the login needs nothing, since Claude Code reads the login on the next message.
+
+### Changed
+
+- **The server, not the mod, decides which builtins draw a screen,** from one list in `shared/utils/slash-command.ts`,
+  so a conversation started on an older mod gets the new list without a restart. The mod's own "Run it in your
+  terminal" toast is gone, since the app never sends it such a command.
+
+### Fixed
+
+- **The notebooks test checks for leftover processes with `ps`,** since `pgrep` fails outright while macOS's sysmond
+  cannot be reached.
+
 ## 0.78.0
 
 ### Added
