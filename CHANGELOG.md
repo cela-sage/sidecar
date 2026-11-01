@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.9
+
+### Fixed
+
+- **A running conversation shows under its workstream from its first turn.** Agent view keeps the name a process started
+  with, often its first prompt, until its turn ends, so the tree could not read a role from it and the row stayed out
+  of the workstream while the channel still found it. An online conversation now takes the latest custom title in its
+  transcript, read past the tail window because a long first turn pushes the record out of it, so a title or a drop's
+  rename shows at the next poll. The tree, the channel's members and its posts read that one name, where a post from
+  such an Individual Contributor had landed as the user's. A running process's own name no longer outranks its transcript.
+
 ## 0.77.8
 
 ### Fixed

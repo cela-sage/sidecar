@@ -195,7 +195,9 @@ there. A window at 100% says when Claude picks up again.
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, parsed by their titles, `[<project>] <role> <subject>` with
-the role EA, DL, SL or IC and a workstream slug after the role for SL and IC only. The backlog of workstreams on no
+the role EA, DL, SL or IC and a workstream slug after the role for SL and IC only. A running conversation takes the
+latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
+turn ends. The backlog of workstreams on no
 project heads it, then each project with its Domain Lead and Solution Lead conversations and its workstreams, each
 workstream with its Individual Contributors and, under each one, the specialists it hired. The assistant's conversations, titled with EA, live
 in the door rather than the tree. No conversation is ever done: an Individual Contributor is online or offline, and an
