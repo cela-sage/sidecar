@@ -1,3 +1,4 @@
+import { Resolve } from "../lib/sidecar/resolve.ts";
 import type { ChannelLine, ChannelPost } from "../shared/types/channel.ts";
 import type { AgentFace } from "../shared/types/session.ts";
 import { Channels, type Taken } from "../server/utils/channels/index.ts";
@@ -40,9 +41,12 @@ const reached = ({ id, reach }: ChannelPost, slug: string): string => {
   return `posted ${id} in #${slug}, ${said.length ? said.join("; ") : "and it notified no one, since it has no @"}`;
 };
 
-const post = async ({ slug, words, values, address }: ChannelRun): Promise<number> => {
+const nameOf = (given: string): string => Resolve.slug(Resolve.path(given));
+
+const post = async ({ slug: given, words, values, address }: ChannelRun): Promise<number> => {
+  const slug = nameOf(given);
   const posted = await Channels.post({
-    given: slug,
+    given,
     author: authorOf(),
     text: words.join(" "),
     ...(values.thread ? { thread: values.thread } : {}),
@@ -92,10 +96,11 @@ const whoOf =
 
 const guest =
   (verb: "invite" | "uninvite") =>
-  async ({ slug, words }: ChannelRun): Promise<number> => {
+  async ({ slug: given, words }: ChannelRun): Promise<number> => {
     const [named = ""] = words;
-    const key = Channels.keyOf({ given: slug, named });
-    const done = await Channels[verb]({ given: slug, key, author: authorOf() });
+    const slug = nameOf(given);
+    const key = Channels.keyOf({ given, named });
+    const done = await Channels[verb]({ given, key, author: authorOf() });
     console.log(
       verb === "invite"
         ? `${done.name} is a guest of #${slug}: an @ reaches it, and it keeps its own workstream`
