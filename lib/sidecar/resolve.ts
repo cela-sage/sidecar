@@ -45,12 +45,12 @@ const path = (given: string, sid?: string): string => {
   if (!files.length) throw new Refusal(`no artifacts in ${Sidecar.artifacts()}`);
   const recorded = new Set(ArtifactLists.entries(sid));
   const pools = recorded.size ? [files.filter((file) => recorded.has(stem(file))), files] : [files];
-  for (const pool of pools) {
-    for (const [stage, pick] of [
-      ["exact", (file: string) => stem(file) === token],
-      ["prefix", (file: string) => stem(file).startsWith(token)],
-      ["substring", (file: string) => stem(file).includes(token)],
-    ] as const) {
+  for (const [stage, pick] of [
+    ["exact", (file: string) => stem(file) === token],
+    ["prefix", (file: string) => stem(file).startsWith(token)],
+    ["substring", (file: string) => stem(file).includes(token)],
+  ] as const) {
+    for (const pool of pools) {
       const hits = pool.filter(pick);
       if (hits.length === 1) return hits[0] ?? "";
       if (hits.length > 1 && stage !== "exact")
