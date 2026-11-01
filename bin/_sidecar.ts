@@ -1,5 +1,5 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -11,6 +11,7 @@ import { Sidecar } from "../lib/sidecar/paths.ts";
 import * as Events from "../lib/sidecar/events.ts";
 import type { Topics } from "../shared/types/events.ts";
 import { RunCommand } from "./run.ts";
+import { Server } from "./server.ts";
 import { TaskCommand } from "./task.ts";
 import { TerminalCommand } from "./terminal.ts";
 
@@ -30,17 +31,10 @@ type Command =
   | "uninstall"
   | "import"
   | "help";
-type Proc = { pid: number; ppid: number; args: string };
 type Point = { key?: string; slug?: string };
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const ADDRESS = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
-const PORT = new URL(ADDRESS).port || "80";
-const NUXT = join(ROOT, "node_modules", "nuxt", "bin", "nuxt.mjs");
-const SERVER = join(ROOT, ".output", "server", "index.mjs");
-const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: ROOT };
-const LOG = join(Sidecar.home(), "server.log");
-// The manifest's name is what tells the sidecar apart from anything else that took the port.
+const ADDRESS = Server.address;
 const NAME = "Sidecar";
 // Absolute, because a bin/open earlier on PATH shadows the system one inside a Notes-style tree.
 const OPEN = "/usr/bin/open";
@@ -95,158 +89,7 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
   import      re-read Chrome's cookies into the desktop app (close the app first)
   uninstall   remove the desktop app and all its data, back to a clean slate
 
-It serves ${ADDRESS} (SIDECAR_URL overrides it) and logs to ${LOG}.`;
-
-async function isSidecar(): Promise<boolean> {
-  const reply = await fetch(`${ADDRESS}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
-    () => undefined,
-  );
-  if (!reply?.ok) return false;
-  const manifest = (await reply.json().catch(() => ({}))) as { name?: string };
-  return manifest.name === NAME;
-}
-
-async function waitUntilUp(hasDied: () => boolean = () => false): Promise<boolean> {
-  for (const end = Date.now() + 90_000; Date.now() < end && !hasDied(); await sleep(1000)) {
-    if (await isSidecar()) return true;
-  }
-  return false;
-}
-
-function listeners(): number[] {
-  const { stdout } = spawnSync("lsof", ["-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" });
-  return stdout.split("\n").filter(Boolean).map(Number);
-}
-
-function processes(): Proc[] {
-  return execFileSync("ps", ["-A", "-o", "pid=,ppid=,args="], { encoding: "utf8" })
-    .split("\n")
-    .flatMap((line) => {
-      const m = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
-      return m ? [{ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] ?? "" }] : [];
-    });
-}
-
-const isServerProcess = ({ args }: Proc): boolean =>
-  args
-    .split(/\s+/)
-    .slice(0, 3)
-    .some((word) => /(^|\/)(pnpm|nuxt|nuxi)(\.[cm]?js)?$/.test(word));
-
-// Climbs from the listener while the parent is still pnpm or nuxt, so a terminal's `pnpm dev` stops whole and its shell stays.
-function serverTree(listener: number): number[] {
-  const table = processes();
-  const byPid = new Map(table.map((p) => [p.pid, p]));
-  const callers = new Set<number>();
-  for (let p = byPid.get(process.pid); p && p.pid > 1; p = byPid.get(p.ppid)) callers.add(p.pid);
-  let top = listener;
-  for (
-    let parent = byPid.get(byPid.get(top)?.ppid ?? 0);
-    parent && parent.pid > 1 && !callers.has(parent.pid) && isServerProcess(parent);
-    parent = byPid.get(parent.ppid)
-  ) {
-    top = parent.pid;
-  }
-  const tree = [top];
-  for (let i = 0; i < tree.length; i++) tree.push(...table.filter((p) => p.ppid === tree[i]).map((p) => p.pid));
-  return tree.filter((pid) => !callers.has(pid));
-}
-
-function signal(pids: number[], name: NodeJS.Signals): void {
-  for (const pid of pids) {
-    try {
-      process.kill(pid, name);
-    } catch {
-      // Already gone between the read and the signal.
-    }
-  }
-}
-
-function holderOf(pid: number): string {
-  return spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
-}
-
-async function status(): Promise<number> {
-  const [pid] = listeners();
-  if (pid && (await isSidecar())) {
-    console.log(`up at ${ADDRESS}, pid ${pid}`);
-    return 0;
-  }
-  if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
-  else console.log(`down. sidecar start brings it up at ${ADDRESS}`);
-  return 1;
-}
-
-function build(): boolean {
-  mkdirSync(Sidecar.home(), { recursive: true });
-  const log = openSync(LOG, "w");
-  console.log("building the sidecar");
-  return spawnSync(process.execPath, [NUXT, "build"], { cwd: ROOT, stdio: ["ignore", log, log] }).status === 0;
-}
-
-// A server restarted from inside a conversation would otherwise publish every event as that conversation's.
-const serverEnv = (): NodeJS.ProcessEnv =>
-  Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "CLAUDE_CODE_SESSION_ID"));
-
-function spawnServer(): () => boolean {
-  const log = openSync(LOG, "a");
-  // Detached into its own session, so it outlives this command and the terminal that ran it.
-  const child = spawn(process.execPath, [SERVER], {
-    cwd: ROOT,
-    detached: true,
-    env: { ...serverEnv(), ...SERVER_ENV },
-    stdio: ["ignore", log, log],
-  });
-  child.unref();
-  let died = false;
-  child.on("exit", () => (died = true));
-  return () => died;
-}
-
-async function start(): Promise<number> {
-  if (await isSidecar()) {
-    console.log(`already up at ${ADDRESS}`);
-    return 0;
-  }
-  const [pid] = listeners();
-  if (pid) {
-    console.error(`port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
-    return 1;
-  }
-  if (!existsSync(NUXT)) {
-    console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
-    return 1;
-  }
-  if (!build()) {
-    console.error(`the build failed; the log is ${LOG}`);
-    return 1;
-  }
-  const hasDied = spawnServer();
-  if (await waitUntilUp(hasDied)) {
-    console.log(`up at ${ADDRESS}`);
-    return 0;
-  }
-  console.error(`it did not come up; the log is ${LOG}`);
-  return 1;
-}
-
-async function stop(): Promise<number> {
-  const [pid] = listeners();
-  if (!pid) {
-    console.log("already down");
-    return 0;
-  }
-  if (!(await isSidecar())) {
-    console.error(`port ${PORT} is held by pid ${pid}, which is not the sidecar, so it stays: ${holderOf(pid)}`);
-    return 1;
-  }
-  const tree = serverTree(pid);
-  signal(tree, "SIGTERM");
-  for (const end = Date.now() + 10_000; listeners().length && Date.now() < end;) await sleep(200);
-  signal(tree, "SIGKILL");
-  console.log("stopped");
-  return 0;
-}
+It serves ${ADDRESS} (SIDECAR_URL overrides it) and logs to ${Server.log}.`;
 
 function installedApp(): string | undefined {
   const dir = join(homedir(), "Applications", "Chrome Apps.localized");
@@ -370,7 +213,7 @@ async function open({ key = process.env.CLAUDE_CODE_SESSION_ID?.slice(0, 8), slu
     console.error(`no conversation to open ${slug} in: run it inside Claude Code, or give the key`);
     return 2;
   }
-  if (!(await isSidecar()) && (await start()) !== 0) return 1;
+  if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
   let surface = readSurface();
   // First run with a terminal attached picks the surface now; inside Claude Code there is no TTY, so it falls back.
   if (!surface && process.stdin.isTTY) {
@@ -491,7 +334,7 @@ async function installDesktop(): Promise<number> {
   });
   mkdirSync(dirname(DESKTOP_APP), { recursive: true });
   if (!swapInApp(built)) return 1;
-  if (!(await isSidecar()) && (await start()) !== 0) return 1;
+  if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
   console.log(`installed the desktop app at ${DESKTOP_APP}`);
   return 0;
 }
@@ -501,8 +344,8 @@ async function update(): Promise<number> {
     console.error(`update: git pull failed; sort out the checkout at ${ROOT} and retry`);
     return 1;
   }
-  await stop();
-  return readSurface() === "desktop" ? installDesktop() : start();
+  await Server.stop();
+  return readSurface() === "desktop" ? installDesktop() : Server.start();
 }
 
 async function setup(): Promise<number> {
@@ -528,7 +371,7 @@ async function setup(): Promise<number> {
     console.log("opened the desktop app");
     return 0;
   }
-  if (!(await isSidecar()) && (await start()) !== 0) return 1;
+  if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
   console.log("set up to run as a webapp in Chrome; sidecar open opens it");
   return 0;
 }
@@ -573,10 +416,10 @@ const COMMANDS = {
   run: async () => RunCommand.run(process.argv.slice(3)),
   terminal: () => TerminalCommand.run(ADDRESS),
   publish: async () => publish(),
-  status,
-  start,
-  stop,
-  restart: async () => ((await stop()) === 0 ? start() : 1),
+  status: Server.status,
+  start: Server.start,
+  stop: Server.stop,
+  restart: Server.restart,
   update,
   setup,
   uninstall: async () => uninstall(),
