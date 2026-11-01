@@ -55,10 +55,11 @@ export const $dock = defineStore(() => {
   const slotOf = (project: string, of: DockTool): string => `${of}:${project}`;
 
   const tabsOf = (project: string, of: DockTool): DockTab[] =>
-    DockOrder.arranged(
-      tabs.value.filter((one) => one.project === project && toolOf(one) === of),
-      order.value[project],
-    );
+    Order.arranged({
+      items: tabs.value.filter((one) => one.project === project && toolOf(one) === of),
+      saved: order.value[project],
+      idOf: (one) => one.id,
+    });
 
   const shownOf = (project: string, of: DockTool): DockTab | undefined => {
     const theirs = tabsOf(project, of);
@@ -103,7 +104,8 @@ export const $dock = defineStore(() => {
   const heard = (next: { tabs: DockTab[] }): void => hold(next.tabs);
 
   const move = (tab: DockTab, to: number): void => {
-    const ids = DockOrder.placed({ tabs: tabsOf(tab.project, toolOf(tab)), ids: order.value[tab.project], tab, to });
+    const shown = tabsOf(tab.project, toolOf(tab)).map((one) => one.id);
+    const ids = Order.placed({ shown, saved: order.value[tab.project], id: tab.id, to });
     order.value = { ...order.value, [tab.project]: ids };
   };
 
