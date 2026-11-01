@@ -1,8 +1,9 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 
 type Proc = { pid: number; ppid: number; args: string };
@@ -14,8 +15,26 @@ const NUXT = join(ROOT, "node_modules", "nuxt", "bin", "nuxt.mjs");
 const SERVER = join(ROOT, ".output", "server", "index.mjs");
 const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: ROOT };
 const LOG = join(Sidecar.home(), "server.log");
+const HELD = join(Sidecar.home(), "server.held");
 // The manifest's name is what tells the sidecar apart from anything else that took the port.
 const NAME = "Sidecar";
+const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run ${ROOT}/bin/sidecar start there once`;
+
+// An allowlist, because the plist sits on disk and the rest of a shell's environment, its session and its secrets, belongs to that shell.
+const job = (): LaunchJob => {
+  const passed = ["PATH", "SHELL", "LANG", "CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
+  const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
+  return { program: [process.execPath, SERVER], root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
+};
+
+const hold = (): void => {
+  mkdirSync(Sidecar.home(), { recursive: true });
+  writeFileSync(HELD, "");
+};
+
+const release = (): void => rmSync(HELD, { force: true });
+
+const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isReachable();
 
 async function isUp(): Promise<boolean> {
   const reply = await fetch(`${ADDRESS}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
@@ -26,8 +45,8 @@ async function isUp(): Promise<boolean> {
   return manifest.name === NAME;
 }
 
-async function waitUntilUp(hasDied: () => boolean = () => false): Promise<boolean> {
-  for (const end = Date.now() + 90_000; Date.now() < end && !hasDied(); await sleep(1000)) {
+async function waitUntilUp(): Promise<boolean> {
+  for (const end = Date.now() + 90_000; Date.now() < end; await sleep(1000)) {
     if (await isUp()) return true;
   }
   return false;
@@ -86,10 +105,19 @@ function holderOf(pid: number): string {
   return spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
 }
 
+// launchd names its job in the environment it starts the job with, which no other parent sets.
+const isLaunchdJob = (pid: number): boolean =>
+  spawnSync("ps", ["-wwE", "-o", "command=", "-p", String(pid)], { encoding: "utf8" })
+    .stdout.split(/\s+/)
+    .includes(`XPC_SERVICE_NAME=${LaunchAgent.label}`);
+
 async function status(): Promise<number> {
   const [pid] = listeners();
   if (pid && (await isUp())) {
-    console.log(`up at ${ADDRESS}, pid ${pid}`);
+    const where = isLaunchdJob(pid)
+      ? "run by launchd in your login session"
+      : "started outside launchd, so its shells may not reach your login session; sidecar restart hands it to launchd";
+    console.log(`up at ${ADDRESS}, pid ${pid}, ${where}`);
     return 0;
   }
   if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
@@ -104,25 +132,7 @@ function build(): boolean {
   return spawnSync(process.execPath, [NUXT, "build"], { cwd: ROOT, stdio: ["ignore", log, log] }).status === 0;
 }
 
-// A server restarted from inside a conversation would otherwise publish every event as that conversation's.
-const serverEnv = (): NodeJS.ProcessEnv =>
-  Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "CLAUDE_CODE_SESSION_ID"));
-
-// Detached into its own session, so it outlives this command and the terminal that ran it.
-function spawnServer(): () => boolean {
-  const log = openSync(LOG, "a");
-  const child = spawn(process.execPath, [SERVER], {
-    cwd: ROOT,
-    detached: true,
-    env: { ...serverEnv(), ...SERVER_ENV },
-    stdio: ["ignore", log, log],
-  });
-  child.unref();
-  let died = false;
-  child.on("exit", () => (died = true));
-  return () => died;
-}
-
+// launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
 async function start(): Promise<number> {
   if (await isUp()) {
     console.log(`already up at ${ADDRESS}`);
@@ -137,20 +147,27 @@ async function start(): Promise<number> {
     console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
     return 1;
   }
+  if (!canHandOff()) {
+    console.error(OUTSIDE);
+    return 1;
+  }
   if (!build()) {
     console.error(`the build failed; the log is ${LOG}`);
     return 1;
   }
-  const hasDied = spawnServer();
-  if (await waitUntilUp(hasDied)) {
-    console.log(`up at ${ADDRESS}`);
+  release();
+  const handed = LaunchAgent.install(job());
+  if (await waitUntilUp()) {
+    console.log(`up at ${ADDRESS}, run by launchd in your login session`);
     return 0;
   }
-  console.error(`it did not come up; the log is ${LOG}`);
+  console.error(`it did not come up; the log is ${LOG}${handed ? "" : `\n${OUTSIDE}`}`);
   return 1;
 }
 
+// The held file goes first, so launchd does not start the server again the moment it exits.
 async function stop(): Promise<number> {
+  hold();
   const [pid] = listeners();
   if (!pid) {
     console.log("already down");
@@ -168,6 +185,12 @@ async function stop(): Promise<number> {
   return 0;
 }
 
-const restart = async (): Promise<number> => ((await stop()) === 0 ? start() : 1);
+const restart = async (): Promise<number> => {
+  if (!canHandOff()) {
+    console.error(OUTSIDE);
+    return 1;
+  }
+  return (await stop()) === 0 ? start() : 1;
+};
 
 export const Server = { address: ADDRESS, isUp, log: LOG, restart, start, status, stop };
