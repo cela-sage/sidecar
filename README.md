@@ -102,8 +102,9 @@ Run all, Interrupt and Restart, and each code cell has its own run button. The f
 `ipykernel` (`pip install jupyter_server ipykernel`), and then one kernel per notebook in the notebook's own
 folder. Outputs stream into the page as they arrive, and each finished cell's outputs and count are written back
 into the `.ipynb` the way Jupyter saves, so they survive a reload and Claude can read what ran. A failing cell
-cancels the cells queued after it. The Jupyter server stops with the sidecar, and stops itself after an hour
-idle if the sidecar died first. In Files a notebook previews without its run buttons.
+cancels the cells queued after it. The Jupyter server stops with the sidecar, which ends the kernels' sessions,
+signals the server and waits for it to exit, killing it after five seconds if it ignores the signal. It stops itself
+after an hour idle if the sidecar died first. In Files a notebook previews without its run buttons.
 
 `sidecar open --artifact localhost:3000/guide`, or any http or https address, opens a live site the same
 way: the sidecar serves it through a local proxy that adds the comment layer, keeps the Web artifact in

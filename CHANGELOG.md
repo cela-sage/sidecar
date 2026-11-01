@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.8
+
+### Fixed
+
+- **Stopping Jupyter waits for the server to end.** The sidecar sent one SIGTERM and moved on, so a server that did not
+  handle it stayed alive and kept the process open, which hung a full test run after the notebooks test. It now ends
+  each kernel's session first, signals the server, waits for the exit and kills it after five seconds, in the sidecar's
+  own shutdown too. The notebooks test checks that it leaves no process behind, with a fake server that ignores SIGTERM.
+
 ## 0.77.7
 
 ### Fixed
