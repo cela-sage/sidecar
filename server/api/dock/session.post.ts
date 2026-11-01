@@ -21,6 +21,11 @@ export default defineEventHandler(async (event): Promise<DockTab> => {
   if (!isOwnOrigin(getRequestHost(event), getRequestHeader(event, "origin")))
     throw createError({ statusCode: 403, statusMessage: "only the sidecar's own page can attach" });
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
+  if (body.typed && DockTabs.isWaiting(body.key))
+    throw createError({
+      statusCode: 409,
+      statusMessage: `It waits on a question or a permission, so ${body.typed} was not typed. Answer it, then run ${body.typed} again`,
+    });
   Terminal.release(body.key);
   return DockTabs.session(body);
 });

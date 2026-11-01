@@ -8,6 +8,7 @@ import type { DockKind, DockSize, DockTab } from "../../../shared/types/dock.ts"
 import type { RunCommand } from "../../../shared/types/runs.ts";
 import { RunOutput } from "../runs/failing.ts";
 import { claudeBinary, jobOf } from "../sessions/jobs.ts";
+import { entryOf } from "../sessions/registry.ts";
 import { Pty } from "./pty.ts";
 
 export interface DockViewer {
@@ -103,8 +104,11 @@ const keep = (tab: DockTab, pty: IPty, viewers = new Set<DockViewer>()): DockTab
   return tab;
 };
 
+// An Enter typed into a permission prompt or a question picks its first option, so nothing is typed while one is open.
+const isWaiting = (key: string): boolean => entryOf(key)?.status === "waiting";
+
 // `claude attach` keeps what is typed while a stopped session starts, so the line goes in once the attach has drawn.
-const typeIn = (pty: IPty, line: string): void => {
+const typeIn = (pty: IPty, line: string, isSafe: () => boolean = () => true): void => {
   let quiet: ReturnType<typeof setTimeout> | undefined;
   const stop = (): void => {
     clearTimeout(quiet);
@@ -114,7 +118,7 @@ const typeIn = (pty: IPty, line: string): void => {
   };
   const type = (): void => {
     stop();
-    pty.write(`${line}\r`);
+    if (isSafe()) pty.write(`${line}\r`);
   };
   const latest = setTimeout(type, TYPED_LATEST_MS);
   const heard = pty.onData(() => {
@@ -137,11 +141,11 @@ const holding = (key: string): Live | undefined => [...live.values()].find((one)
 const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab => {
   const held = holding(key);
   if (held) {
-    if (typed && !held.ended) held.pty.write(`${typed}\r`);
+    if (typed && !held.ended && !isWaiting(key)) held.pty.write(`${typed}\r`);
     return held.tab;
   }
   const pty = Pty.spawn({ file: claudeBinary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
-  if (typed) typeIn(pty, typed);
+  if (typed) typeIn(pty, typed, () => !isWaiting(key));
   return keep({ id: randomUUID(), project, kind: "session", title: key, key }, pty);
 };
 
@@ -231,4 +235,4 @@ const resize = (id: string, { cols, rows }: DockSize): void => {
   if (one && !one.ended) one.pty.resize(cols, rows);
 };
 
-export const DockTabs = { close, join, leave, list, release, resize, run, session, shell, stop, write };
+export const DockTabs = { close, isWaiting, join, leave, list, release, resize, run, session, shell, stop, write };

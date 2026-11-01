@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -81,6 +81,33 @@ describe("DockTabs", () => {
     assert.equal(DockTabs.session({ project: "acme", key: "abcdef01", typed: "/logout", ...size }).id, id);
     await until(() => seen.includes("typed:/logout"));
     assert.ok(seen.indexOf("Attaching") < seen.indexOf("typed:/login"), "the line went in after the attach drew");
+    delete process.env.CLAUDE_BIN;
+    assert.ok(await DockTabs.close(id));
+  });
+
+  it("types nothing while the conversation waits on a question or a permission", async () => {
+    const fake = join(root, "claude");
+    const reads = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
+    writeFileSync(fake, `#!/bin/sh\n${reads}\n`, { mode: 0o755 });
+    process.env.CLAUDE_BIN = fake;
+    const sessions = join(root, "config", "sessions");
+    const entry = (status: string): void =>
+      writeFileSync(
+        join(sessions, `${process.pid}.json`),
+        JSON.stringify({ pid: process.pid, sessionId: "abcdef02-0000-4000-8000-000000000000", status, updatedAt: 1 }),
+      );
+    mkdirSync(sessions, { recursive: true });
+    entry("waiting");
+    const { id } = DockTabs.session({ project: "acme", key: "abcdef02", typed: "/login", ...size });
+    let seen = "";
+    DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
+    await until(() => seen.includes("Attaching"));
+    await sleep(800);
+    assert.ok(!seen.includes("typed:"), "an Enter would have answered the dialog");
+    entry("idle");
+    DockTabs.session({ project: "acme", key: "abcdef02", typed: "/status", ...size });
+    await until(() => seen.includes("typed:/status"));
+    assert.ok(!seen.includes("typed:/login"));
     delete process.env.CLAUDE_BIN;
     assert.ok(await DockTabs.close(id));
   });
