@@ -66,7 +66,8 @@ that outlives its login loses the user database, the Keychain and file watching,
 server as their own child: they build it and let launchd start it. `stop` writes
 `~/.claude/sidecar/server.held`, which launchd reads as keep it down, and `start` removes it, so a
 conversation or a shell that outlived your login can still restart the sidecar even though launchd
-answers nothing there. Only a process launchd answers can install or change the LaunchAgent, so the
+answers nothing there. The CLI reaches the server on `localhost` rather than `sidecar.localhost`, since
+such a shell cannot resolve a `.localhost` name. Only a process launchd answers can install or change the LaunchAgent, so the
 first `sidecar start` runs once in your own terminal, and the CLI prints that command when it is
 missing. The desktop app asks launchd for the server when the LaunchAgent is installed, and runs its own
 copy only when it is not.

@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.81.2
+
+### Fixed
+
+- **A conversation that outlived your login can restart the sidecar again.** Such a shell cannot resolve
+  `sidecar.localhost`, so the CLI saw no sidecar and `stop` refused to touch the port. The CLI's own requests,
+  `status`, `stop`, `restart`, `open`, `task` and `terminal`, now reach the server on `localhost`, while the page it
+  opens keeps `sidecar.localhost`.
+
 ## 0.81.1
 
 ### Fixed
