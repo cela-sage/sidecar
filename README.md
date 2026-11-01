@@ -39,9 +39,9 @@ sidecar run <project> [add|remove]  # a project's run configurations, and the on
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 sidecar setup [desktop|web]  # choose how it runs and set it up; prompts on first run
 sidecar publish <topic> <json>  # append an event every open sidecar hears
-sidecar status      # whether it is up and where
-sidecar start       # build it, then start it in the background, waiting until it answers
-sidecar stop        # wherever it was started from, a terminal's pnpm dev included
+sidecar status      # whether it is up, where, and whether launchd runs it in your login session
+sidecar start       # build it, then hand it to launchd in your login session, waiting until it answers
+sidecar stop        # wherever it was started from, a terminal's pnpm dev included, and keep it down
 sidecar restart     # stop, build and start, which is how a change to the sidecar goes live
 sidecar update      # pull the latest sidecar on the branch and rebuild your surface, leaving a running app open
 sidecar import      # re-read Chrome's cookies into the desktop app, with the app closed
@@ -56,8 +56,20 @@ The conversation `open` points at is the key given, else the Claude Code session
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
 `http://sidecar.localhost:4747` unless `SIDECAR_URL` says otherwise and logs to
 `~/.claude/sidecar/server.log`. Stop only signals a server that answers as the sidecar, so another app
-on the port is left alone. The sidecar starts when you run `sidecar`, `/sidecar` or `open`, which
-brings it up when it is down, so nothing runs it at login.
+on the port is left alone.
+
+The server runs as the LaunchAgent `local.sidecar.server` in `~/Library/LaunchAgents`, so launchd starts
+it in your login session at every login and stops it at logout. That matters because the server's
+terminals, its Run tabs and the Claude Code daemon it starts all inherit its session, and a process
+that outlives its login loses the user database, the Keychain and file watching, so `git fetch` says
+"No user exists for uid 501" and the sidecar stops updating live. `start` and `restart` never run the
+server as their own child: they build it and let launchd start it. `stop` writes
+`~/.claude/sidecar/server.held`, which launchd reads as keep it down, and `start` removes it, so a
+conversation or a shell that outlived your login can still restart the sidecar even though launchd
+answers nothing there. Only a process launchd answers can install or change the LaunchAgent, so the
+first `sidecar start` runs once in your own terminal, and the CLI prints that command when it is
+missing. The desktop app asks launchd for the server when the LaunchAgent is installed, and runs its own
+copy only when it is not.
 
 | It resolves            | In this order                                                           |
 | ---------------------- | ----------------------------------------------------------------------- |

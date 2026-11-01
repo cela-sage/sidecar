@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.81.0
+
+### Changed
+
+- **The sidecar server runs as a LaunchAgent in your login session,** `local.sidecar.server`, so it starts at
+  login and stops at logout. `sidecar start` and `restart` build it and hand it to launchd instead of running it as
+  their own child, because a server started from a shell that outlived its login kept that dead session, and its
+  terminals then failed `git fetch` with "No user exists for uid 501" and its file watches failed with EMFILE.
+  `stop` holds it down through `~/.claude/sidecar/server.held`, which is how a conversation launchd no longer
+  answers still restarts it. The first `sidecar start` has to run in your own terminal, and the CLI prints the
+  command when the LaunchAgent is missing. The server now gets only `PATH`, `SHELL`, `LANG` and the variables it
+  reads from the shell that installs it, not that shell's whole environment.
+- **`sidecar status` says whether launchd runs the server in your login session.**
+- **The desktop app asks launchd for the server** when the LaunchAgent is installed, so it no longer starts a
+  second copy that races it for the port.
+
 ## 0.80.0
 
 ### Added
