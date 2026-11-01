@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.6
+
+### Fixed
+
+- **The removed-member test in `channel.test.ts` no longer fails about one run in 190.** Its member drew a random
+  name, which is unique in its project only, so when NELL in AC drew the same one, `@<name>` rightly reached NELL as
+  an outside read instead of being refused. The member now has a fixed name that no draw gives. The app is unchanged.
+
 ## 0.77.5
 
 ### Fixed
