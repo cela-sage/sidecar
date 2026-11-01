@@ -2,10 +2,19 @@ import assert from "node:assert/strict";
 import { rmSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { ALPHA_ID, BETA_ID, FIXTURES_DIR, useFixtures } from "./__fixtures__/env.ts";
+import {
+  ALPHA_ID,
+  BETA_ID,
+  FIRST_TURN_KEY,
+  FIRST_TURN_TITLE,
+  FIXTURES_DIR,
+  useFirstTurn,
+  useFixtures,
+} from "./__fixtures__/env.ts";
 import { Agents } from "./agents.ts";
 import { liveSessions } from "./index.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 
 let restore: () => void;
 
@@ -59,11 +68,11 @@ test("a session no job owns is archived, and a job directory with no state file 
   );
 });
 
-test("a live process supplies the id, the name and the cwd, and outranks the transcript", () => {
+test("a live process supplies the id and the cwd, and the title in its transcript outranks the name it started with", () => {
   const alpha = find(liveSessions(), "aaaaaaaa");
   assert.equal(alpha.id, ALPHA_ID);
   assert.equal(alpha.presence, "online");
-  assert.equal(alpha.name, "Alpha, as the process knows it");
+  assert.equal(alpha.name, "Alpha, named by hand");
   assert.equal(alpha.cwd, "/tmp/alpha-moved");
   assert.equal(alpha.status, "busy");
 });
@@ -77,6 +86,17 @@ test("a dead pid's registry file is not a live session, and its name falls to th
 
 test("a title that is only the session key is not a name, so the next candidate wins", () => {
   assert.equal(find(liveSessions(), "bbbbbbbb").name, "Beta, auto but real");
+});
+
+test("a first turn that Claude Code lists by its first prompt is named by the title in its transcript", () => {
+  const done = useFirstTurn();
+  try {
+    const { name } = find(liveSessions(), FIRST_TURN_KEY);
+    assert.equal(name, FIRST_TURN_TITLE);
+    assert.equal(Titles.parse(name ?? "")?.role, "IC");
+  } finally {
+    done();
+  }
 });
 
 test("each session has a colour of its own", () => {

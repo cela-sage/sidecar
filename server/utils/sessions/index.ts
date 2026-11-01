@@ -11,7 +11,13 @@ import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
 import { liveEntries, type RegistryEntry } from "./registry.ts";
 import { cwdFromSlug } from "./slug.ts";
-import { identityOf, transcriptIndex, type TranscriptIdentity, type TranscriptRef } from "./transcripts.ts";
+import {
+  customTitleOf,
+  identityOf,
+  transcriptIndex,
+  type TranscriptIdentity,
+  type TranscriptRef,
+} from "./transcripts.ts";
 
 // The rejected build rendered a bare hex id as a title; a name that IS the id is not a name.
 function realName(candidate: string | undefined, key: string, id: string): string | undefined {
@@ -44,12 +50,15 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   const identity: TranscriptIdentity = ref ? identityOf(ref) : { names: [] };
   const cwd = job?.cwd || entry?.cwd || identity.cwd || (ref ? cwdFromSlug(ref.slug) : undefined);
   if (!cwd) return undefined;
+  const presence = Presences.of({ entry, job });
+  // A running process lists the name it started with until its turn ends, so its transcript holds the title in force.
+  const title = presence === "online" && ref ? customTitleOf(ref) : undefined;
   return {
     id,
     key,
-    name: [job?.name, entry?.name, ...identity.names].map((one) => realName(one, key, id)).find(Boolean),
+    name: [title, job?.name, entry?.name, ...identity.names].map((one) => realName(one, key, id)).find(Boolean),
     cwd,
-    presence: Presences.of({ entry, job }),
+    presence,
     color: sessionColor(key),
     artifacts: artifactsOf(key),
     agents: ref ? Agents.of(ref) : undefined,

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { ALPHA_ID, useFixtures } from "./__fixtures__/env.ts";
-import { forkable, identityOf, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
+import { customTitleOf, forkable, identityOf, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
 
 let restore: () => void;
 
@@ -40,6 +43,28 @@ test("name candidates arrive best first: hand-typed, then agent name, then the g
 test("a transcript unchanged since the last read is answered from the cache", () => {
   const first = identityOf(ref("aaaaaaaa"));
   assert.equal(identityOf(ref("aaaaaaaa")), first);
+});
+
+test("the title in force is found behind the tail window, and a rename appended later replaces it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sidecar-title-"));
+  const path = join(dir, `${ALPHA_ID}.jsonl`);
+  const row = (entry: object): string => `${JSON.stringify(entry)}\n`;
+  const at = (): TranscriptRef => ({
+    key: "aaaaaaaa",
+    id: ALPHA_ID,
+    slug: "-tmp-alpha",
+    path,
+    mtimeMs: 0,
+    size: statSync(path).size,
+  });
+  try {
+    writeFileSync(path, row({ type: "custom-title", customTitle: "First" }) + row({ note: "x".repeat(300_000) }));
+    assert.equal(customTitleOf(at()), "First");
+    appendFileSync(path, row({ type: "custom-title", customTitle: "Second" }));
+    assert.equal(customTitleOf(at()), "Second");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test("a fork's copy points resume at the newest main-chain entry, so the turn still running is in it", () => {

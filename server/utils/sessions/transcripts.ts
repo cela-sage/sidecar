@@ -123,6 +123,22 @@ function latestNames(path: string): string[] {
   return [custom, agent, ai].filter((name): name is string => !!name);
 }
 
+const titled = new Map<string, { scanned: number; title?: string }>();
+
+// A first turn can write megabytes after its title, which leaves the record behind the tail window.
+export function customTitleOf({ path, size }: TranscriptRef): string | undefined {
+  const known = titled.get(path);
+  const seen = known && known.scanned <= size ? known : { scanned: 0, title: undefined };
+  const read = readRange(path, seen.scanned, size);
+  if (!read) return seen.title;
+  let { title } = seen;
+  for (const line of splitLines(read.text)) {
+    if (line.includes('"customTitle"')) title = text(record(line)?.customTitle) || title;
+  }
+  titled.set(path, { scanned: read.end, title });
+  return title;
+}
+
 export interface Forkable {
   text: string;
   model?: string;

@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -37,3 +39,32 @@ export const RECEIPTS_DIR = join(HERE, "receipts")
 export const ALPHA_ID = "aaaaaaaa-1111-2222-3333-444444444444"
 export const BETA_ID = "bbbbbbbb-2222-3333-4444-555555555555"
 export const DELTA_KEY = "dddddddd"
+export const FIRST_TURN_ID = "ffffffff-5555-6666-7777-888888888888";
+export const FIRST_TURN_KEY = "ffffffff";
+export const FIRST_TURN_PROMPT = "This is the workstream delta, so title yourself with that slug.";
+export const FIRST_TURN_TITLE = "[Cela] IC delta first turn";
+
+// A first turn lists the first prompt as its name, with its title further back than the tail window reads.
+export function useFirstTurn(): () => void {
+  const root = mkdtempSync(join(tmpdir(), "sidecar-first-turn-"));
+  const put = (path: string, rows: object[]): void => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
+  };
+  put(`sessions/${process.pid}.json`, [
+    { pid: process.pid, sessionId: FIRST_TURN_ID, cwd: "/tmp/delta", name: FIRST_TURN_PROMPT },
+  ]);
+  put(`jobs/${FIRST_TURN_KEY}/state.json`, [
+    { sessionId: FIRST_TURN_ID, name: FIRST_TURN_PROMPT, cwd: "/tmp/delta", state: "working" },
+  ]);
+  put(`projects/-tmp-delta/${FIRST_TURN_ID}.jsonl`, [
+    { type: "user", cwd: "/tmp/delta", sessionId: FIRST_TURN_ID },
+    { type: "custom-title", customTitle: FIRST_TURN_TITLE, sessionId: FIRST_TURN_ID },
+    { type: "assistant", note: "x".repeat(300_000) },
+  ]);
+  const restore = useReceiptFixtures(root);
+  return () => {
+    restore();
+    rmSync(root, { recursive: true, force: true });
+  };
+}
