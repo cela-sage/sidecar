@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { Commands } from './commands'
 import { Control } from './control'
 import { Door } from './door'
+import { registerLogin } from './login'
 import { OWN_FLOW, Permission } from './permission'
 import { Question } from './question'
 import { Relay } from './relay'
@@ -72,6 +73,7 @@ export const register: Register = (on, options) => {
     answered: async (id, answer) => sidecar?.hear('turn', answer, id),
     turned: async (id, turn) => sidecar?.turned(turn, id),
   })
+  registerLogin(on)
 
   on('session.start', async ($, e, next) => {
     const id = await $.session.id()
