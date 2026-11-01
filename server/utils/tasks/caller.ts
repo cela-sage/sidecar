@@ -1,7 +1,8 @@
 import type { Who } from "../../../shared/types/task.ts";
+import type { LiveSession } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
+import { liveSessions } from "../sessions/index.ts";
 import { keyOf } from "../sessions/paths.ts";
-import { liveEntries, type RegistryEntry } from "../sessions/registry.ts";
 
 export interface Caller {
   who: Who;
@@ -9,32 +10,19 @@ export interface Caller {
   key?: string;
 }
 
-const newest = (a: RegistryEntry, b: RegistryEntry): number => (b.updatedAt || 0) - (a.updatedAt || 0);
+const online = (key?: string): LiveSession[] =>
+  liveSessions({ scope: "live", key }).filter((one) => one.presence === "online");
 
-const titleOf = (id: string): string | undefined => {
-  const [entry] = liveEntries()
-    .filter((one) => one.id === id)
-    .sort(newest);
-  return entry?.name;
-};
+const titleByKey = (key: string): string | undefined => online(key).find((one) => one.key === key)?.name;
 
-const titleByKey = (key: string): string | undefined =>
-  liveEntries()
-    .filter((one) => keyOf(one.id) === key)
-    .sort(newest)[0]?.name;
-
-const keyByTitle = (title: string): string | undefined => {
-  const [entry] = liveEntries()
-    .filter((one) => one.name === title)
-    .sort(newest);
-  return entry && keyOf(entry.id);
-};
+const keyByTitle = (title: string): string | undefined => online().find((one) => one.name === title)?.key;
 
 // A conversation whose title carries no role token is the user's own, so what it does lands as his.
 const of = (id?: string): Caller => {
-  const from = id ? titleOf(id) : undefined;
+  const key = id ? keyOf(id) : undefined;
+  const from = key ? titleByKey(key) : undefined;
   const role = from ? Titles.parse(from)?.role : undefined;
-  return { who: role ?? "YOU", ...(from ? { from } : {}), ...(id ? { key: keyOf(id) } : {}) };
+  return { who: role ?? "YOU", ...(from ? { from } : {}), ...(key ? { key } : {}) };
 };
 
 export const TaskCaller = { keyByTitle, of, titleByKey };
