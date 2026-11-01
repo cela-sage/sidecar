@@ -124,6 +124,8 @@ const SIDECAR = {
   spawn: "Start an agent here: /spawn [opus|sl] <prompt>",
   offline: "Take an agent offline: /offline @name",
   online: "Bring an agent back online: /online @name",
+  invite: "Make an agent a guest of this channel, keeping its own workstream: /invite @name",
+  uninvite: "Take a guest out of this channel: /uninvite @name",
 } as const;
 
 export type SidecarName = keyof typeof SIDECAR;

@@ -1,3 +1,4 @@
+import type { Guested } from "~~/shared/types/channel";
 import type { PresenceChange } from "~~/shared/types/session";
 import type { Spawned, SpawnWhere } from "~~/shared/types/spawn";
 import type { LeadRole } from "~~/shared/types/task";
@@ -57,10 +58,36 @@ export const useSidecarCommand = (): SidecarCommand => {
       return !!changed;
     };
 
+  const guest =
+    (verb: "invite" | "uninvite"): Runner =>
+    async ({ name, args }, { slug }) => {
+      if (!slug) {
+        chrome.toast(`/${name} works in a workstream's channel`, "warning");
+        return false;
+      }
+      const aim = ChannelCast.aimOf(args, castOf(slug));
+      if (!aim) {
+        chrome.toast(`Name the agent: /${name} @name`, "warning");
+        return false;
+      }
+      const done = await $fetch<Guested>(`/api/tasks/${encodeURIComponent(slug)}/${verb}`, {
+        method: "POST",
+        body: { key: aim.key },
+      }).catch(fail(`/${name} did not reach ${aim.name}`));
+      if (done)
+        chrome.toast(
+          verb === "invite" ? `${done.name} is a guest of #${slug}` : `${done.name} left #${slug}`,
+          "success",
+        );
+      return !!done;
+    };
+
   const RUN: Record<SidecarName, Runner> = {
     spawn,
     offline: move("kill", "offline"),
     online: move("resume", "online"),
+    invite: guest("invite"),
+    uninvite: guest("uninvite"),
   };
 
   return { run: async (call, where) => ((await RUN[call.name](call, where)) ? "sent" : "failed") };

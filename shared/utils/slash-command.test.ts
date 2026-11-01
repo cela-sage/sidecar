@@ -65,11 +65,11 @@ test("the menu is Claude Code's commands then the sidecar's, which the tag tells
   const menu = SlashCommand.menu([row("compact")]);
   assert.deepEqual(
     menu.map((one) => one.name),
-    ["compact", "spawn", "offline", "online"],
+    ["compact", "spawn", "offline", "online", "invite", "uninvite"],
   );
   assert.deepEqual(
     menu.map((one) => SlashCommand.tagOf(one)),
-    [undefined, "sidecar", "sidecar", "sidecar"],
+    [undefined, "sidecar", "sidecar", "sidecar", "sidecar", "sidecar"],
   );
 });
 
@@ -77,7 +77,7 @@ test("a name Claude Code lists or answers to stays Claude Code's", () => {
   const claude = [row("spawn"), row("usage", ["online"])];
   assert.deepEqual(
     SlashCommand.menu(claude).map((one) => one.name),
-    ["spawn", "usage", "offline"],
+    ["spawn", "usage", "offline", "invite", "uninvite"],
   );
   assert.deepEqual(
     ["spawn", "online", "offline", "compact"].map((name) => SlashCommand.sidecarOf(claude, { name, args: "@Eva" })),
@@ -92,7 +92,7 @@ test("no sidecar command takes a name from the builtins of the real command list
   const menu = SlashCommand.menu(builtins.map((name) => row(name)));
   assert.deepEqual(
     menu.filter((one) => one.source === "sidecar").map((one) => one.name),
-    ["spawn", "offline", "online"],
+    ["spawn", "offline", "online", "invite", "uninvite"],
   );
 });
 
