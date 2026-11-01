@@ -3,13 +3,20 @@ import type { SessionAgent } from "~~/shared/types/session";
 import type { OrgConversation, OrgTask } from "~/utils/org";
 import { tintOf as agentTint } from "~/utils/tint";
 
-const { depth, isHot = false, one } = defineProps<{ depth: number; isHot?: boolean; one: OrgTask }>();
+const {
+  depth,
+  isHot = false,
+  isMovable = false,
+  one,
+} = defineProps<{ depth: number; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
 const emit = defineEmits<{
   open: [row: OrgConversation];
   over: [event: DragEvent];
   drop: [event: DragEvent];
   leave: [];
   menu: [event: MouseEvent];
+  lift: [event: DragEvent];
+  release: [];
 }>();
 
 const sc = useSidecar();
@@ -41,14 +48,18 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     v-else
     class="landing"
     :data-hot="isHot"
+    :data-movable="isMovable"
     :depth="depth"
+    :draggable="isMovable"
     is-task
     :is-front="one.meta.slug === task.slug"
     :mark="one.mark"
     :name="one.meta.title || deslug(one.meta.slug)"
     @contextmenu.prevent="emit('menu', $event)"
+    @dragend="emit('release')"
     @dragleave="emit('leave')"
     @dragover="emit('over', $event)"
+    @dragstart="emit('lift', $event)"
     @drop="emit('drop', $event)"
     @open="task.show({ slug: one.meta.slug })"
   >
@@ -107,6 +118,10 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 </template>
 
 <style scoped>
+.landing[data-movable="true"] {
+  @apply cursor-grab;
+}
+
 .landing[data-hot="true"] {
   @apply bg-primary-soft outline-2 outline-offset-1 outline-primary outline-dashed;
 }

@@ -122,6 +122,31 @@ test("the tree keeps every archived workstream, and lists only what agent view l
   assert.equal(tree.conversations, 1);
 });
 
+test("a dragged order puts projects and workstreams where you left them, a new one follows, and each keeps its tint", () => {
+  const stream = (slug: string, state: TaskState): TaskMeta => ({
+    slug,
+    title: slug,
+    kind: "page",
+    format: "md",
+    path: `/tmp/${slug}.md`,
+    task: { state, project: "cela" },
+  });
+  const input = {
+    projects: [
+      { key: "cela", name: "Cela", token: "Cela", folder: "/tmp/cela" },
+      { key: "ac", name: "Acme", token: "AC", folder: "/tmp/ac" },
+      { key: "sage", name: "Sage", token: "Sage", folder: "/tmp/sage" },
+    ],
+    sessions: [],
+    tasks: [stream("a", "running"), stream("b", "finished"), stream("c", "running")],
+  };
+  const shape = (tree: ReturnType<typeof Org.treeOf>): string[] =>
+    tree.projects.map(({ project, tint, tasks }) => [project.key, tint, ...tasks.map((one) => one.meta.slug)].join(" "));
+  assert.deepEqual(shape(Org.treeOf(input)), ["cela blue b a c", "ac violet", "sage cyan"]);
+  const order = { projects: ["ac", "cela"], streams: { cela: ["c", "a"] } };
+  assert.deepEqual(shape(Org.treeOf({ ...input, order })), ["ac violet", "cela blue c a b", "sage cyan"]);
+});
+
 test("a conversation points at its own project's conversations alone, and one outside every project at everyone", () => {
   const board: TaskMeta = {
     slug: "board",

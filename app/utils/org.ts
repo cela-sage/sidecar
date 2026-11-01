@@ -3,6 +3,7 @@ import type { Project, Role, TaskState } from "~~/shared/types/task";
 import type { Busy } from "../../shared/utils/busy.ts";
 import { Titles, type RoleTitle } from "../../shared/utils/titles.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
+import { Order } from "./order.ts";
 import { Tasks, type AgentState, type TaskMeta } from "./tasks.ts";
 
 // Amber is a conversation outside a task waiting on you, red a task or its Individual Contributor waiting on you.
@@ -47,6 +48,11 @@ export interface OrgTree {
   conversations: number;
 }
 
+export interface OrgOrder {
+  projects: string[];
+  streams: Partial<Record<string, string[]>>;
+}
+
 export interface OrgInput {
   sessions: LiveSession[];
   tasks: TaskMeta[];
@@ -55,6 +61,7 @@ export interface OrgInput {
   busy?: Record<string, Busy>;
   unseen?: string[];
   raised?: string[];
+  order?: OrgOrder;
 }
 
 interface Placed {
@@ -231,7 +238,16 @@ const projectsOf = (tasks: TaskMeta[], projects: Project[]): Project[] => {
   return [...projects, ...[...strays].map((key) => ({ key, name: key, token: key, folder: "" }))];
 };
 
-const treeOf = ({ sessions, tasks, projects, asking = [], busy = {}, unseen = [], raised = [] }: OrgInput): OrgTree => {
+const treeOf = ({
+  sessions,
+  tasks,
+  projects,
+  asking = [],
+  busy = {},
+  unseen = [],
+  raised = [],
+  order = { projects: [], streams: {} },
+}: OrgInput): OrgTree => {
   const heard: Heard = { asking: new Set(asking), busy, unseen: new Set(unseen), raised: new Set(raised) };
   const inView = sessions.some((session) => typeof session.inView === "boolean");
   const listed = sessions.filter((session) =>
@@ -261,7 +277,7 @@ const treeOf = ({ sessions, tasks, projects, asking = [], busy = {}, unseen = []
       tint: Tasks.tintOf(project.key, keys),
       mark: worst([...leads, ...open, ...conversations].map((one) => one.mark)),
       leads,
-      tasks: open,
+      tasks: Order.arranged({ items: open, saved: order.streams[project.key], idOf: (one) => one.meta.slug }),
       archived: built.filter((one) => Workstreams.isArchived(one.status)),
       conversations,
     };
@@ -287,7 +303,7 @@ const treeOf = ({ sessions, tasks, projects, asking = [], busy = {}, unseen = []
   return {
     assistants,
     inbox: ordered.filter((one) => one.task.state === "unassigned"),
-    projects: groups,
+    projects: Order.arranged({ items: groups, saved: order.projects, idOf: (one) => one.project.key }),
     unplaced,
     open: tasks.filter((one) => !Workstreams.isArchived(one.task.state)).length,
     conversations: seen.size + unplaced.length,
