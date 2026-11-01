@@ -28,8 +28,10 @@ const ALIVE = {
   dd000003: "[Cela] IC board lane",
   dd000005: "[AC] IC rebase ac-ui",
   dd000006: "[meta] EA triage",
+  dd000008: "[meta] IC tidy rules",
+  dd000009: "[Homeco] IC trip plan",
 };
-const [DL, SL, LANE, DESK, NELL, EA, REVIEW] = [
+const [DL, SL, LANE, DESK, NELL, EA, REVIEW, RULES, TRIP] = [
   "dd000001",
   "dd000002",
   "dd000003",
@@ -37,9 +39,16 @@ const [DL, SL, LANE, DESK, NELL, EA, REVIEW] = [
   "dd000005",
   "dd000006",
   "dd000007",
+  "dd000008",
+  "dd000009",
 ];
-// A drawn name is unique in its project only, so the member the test removes takes one no draw gives NELL in AC.
-const DESK_FACE = { key: DESK, project: "cela", name: "Desk", icon: 1 };
+// Names are unique in a project only, so these clash across projects the way drawn ones can.
+const FACES = [
+  { key: DESK, project: "cela", name: "Desk", icon: 1 },
+  { key: NELL, project: "ac", name: "Desk", icon: 2 },
+  { key: RULES, project: "meta", name: "Twin", icon: 3 },
+  { key: TRIP, project: "homeco", name: "Twin", icon: 4 },
+];
 const FAKE = join(dirname(fileURLToPath(import.meta.url)), "..", "sessions", "__fixtures__", "resuming-claude.ts");
 
 const stamp = (state: string): void =>
@@ -90,7 +99,7 @@ before(async () => {
   });
   mkdirSync(join(home, "sessions"), { recursive: true });
   mkdirSync(join(home, "sidecar", "artifacts"), { recursive: true });
-  writeFileSync(join(home, "sidecar", "agents.jsonl"), `${JSON.stringify(DESK_FACE)}\n`);
+  writeFileSync(join(home, "sidecar", "agents.jsonl"), FACES.map((one) => `${JSON.stringify(one)}\n`).join(""));
   writeFileSync(join(home, "resumes.log"), "");
   stamp("running");
   writeFileSync(join(home, "sessions", `${process.pid}.token.key`), "t");
@@ -260,6 +269,16 @@ test("a mention in backticks or before a slash is only the word, @ALL reaches in
   await Promise.all([DL, SL, REVIEW].map(got));
 });
 
+test("a name two agents outside the channel share is refused, naming both with their keys", async () => {
+  await assert.rejects(
+    Channels.post({ given: "board", author: asYou, text: "@twin which plan is yours?" }),
+    new RegExp(`@twin names Twin \`${RULES}\` in meta and Twin \`${TRIP}\` in Homeco, outside #board, so @ the key`),
+  );
+  const keyed = await Channels.post({ given: "board", author: asYou, text: `@${TRIP} which plan is yours?` });
+  assert.deepEqual(keyed.reach.notified, [TRIP]);
+  await got(TRIP);
+});
+
 test("two agents in one project never share a name, and a drawn pair reads back the same after a reload", () => {
   const keys = Array.from({ length: 220 }, (_, i) => `ee${String(i).padStart(6, "0")}`);
   const drawn = keys.map((key) => Faces.draw({ key, project: "Cela" }));
@@ -319,7 +338,7 @@ test("a cleared member keeps its place, posts and name under its new key with on
   assert.deepEqual(seen(), { members: [[LANE, juno]], by: LANE, added: [[LANE]] });
 });
 
-test("a removed member leaves the list with one removed line, keeps its face, and an @ to it is refused", async () => {
+test("a removed member leaves the list with one removed line, keeps its face, and its name is refused over a namesake elsewhere", async () => {
   const desk = nameOf(DESK);
   const before = Channels.read("board").lines.length;
   const kept = JSON.parse(process.env.WAKE_AGENTS ?? "[]").filter(

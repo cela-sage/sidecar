@@ -108,15 +108,14 @@ const tipOf = ({ name, work, presence }: Speaker): string =>
 
 const namesOf = (cast: Cast, keys: string[]): string => andList(keys.map((key) => speaker(cast, key).name));
 
-// The server resolves a handle in this order too: a key, a member's name, one name outside, then a removed one's.
+// The server resolves a handle in this order too: a key, a member, the channel's removed one, then one name outside.
 const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const lower = word.toLowerCase();
   if (lower === "all") return { tone: "all", tip: "Everyone in the channel" };
   if (lower === "boss") return { tone: "boss", tip: "Raises it to you" };
   const named = [...cast.values()].filter((one) => one !== YOU && one.name.toLowerCase() === lower);
-  const live = named.filter((one) => one.presence !== "removed");
-  const outside = live.length ? live : named;
-  const inside = named.find((one) => one.isMember);
+  const inside = named.find((one) => one.isMember) ?? named.find((one) => one.presence === "removed");
+  const outside = named.filter((one) => !one.isMember && one.presence !== "removed");
   const hit = KEY.test(lower) ? cast.get(lower) : (inside ?? (outside.length === 1 ? outside[0] : undefined));
   if (!hit) return undefined;
   const tone: Tone = hit.presence === "removed" ? "removed" : hit.isMember ? "agent" : "out";

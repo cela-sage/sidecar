@@ -1,12 +1,6 @@
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type {
-  Channel,
-  ChannelLine,
-  ChannelMember,
-  ChannelPost,
-  RemovedMember,
-} from "../../../shared/types/channel.ts";
+import type { Channel, ChannelLine, ChannelMember, ChannelPost, RemovedMember } from "../../../shared/types/channel.ts";
 import type { Delivery, LiveSession, Moved } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
@@ -90,7 +84,8 @@ const speakerOf = (by: string, members: ChannelMember[], sessions: LiveSession[]
 // A mention wakes an online agent whose process is down but never an offline one; the user's @boss answer wakes either.
 const post = async ({ given, author, text, thread, broadcast = false }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
-  if (broadcast && !thread) throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
+  if (broadcast && !thread)
+    throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
   const root = thread ? rootOf(folded, thread) : undefined;
   const members = Members.of(folded, sessions);
   const known = new Set(sessions.map((one) => one.key));
@@ -99,7 +94,11 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
     author,
     text,
     members,
-    everyone: sessions.flatMap(({ key, agent }) => (agent ? [{ key, name: agent.name }] : [])),
+    left: Members.removedOf(folded, sessions).map(({ key, agent }) => ({ key, name: agent?.name })),
+    everyone: sessions.flatMap(({ key, name, agent }) => {
+      const project = name ? Titles.parse(name)?.token : undefined;
+      return agent ? [{ key, name: agent.name, ...(project ? { project } : {}) }] : [];
+    }),
     removed: removedOf(sessions),
     root,
     archived: folded.archived,

@@ -16,10 +16,12 @@ export interface Author {
 export interface Named {
   key: string;
   name?: string;
+  project?: string;
 }
 
 export interface Roster {
   members: Named[];
+  left: Named[];
   everyone: Named[];
   removed: Named[];
 }
@@ -29,6 +31,7 @@ export interface AimInput {
   author: Author;
   text: string;
   members: ChannelMember[];
+  left: Named[];
   everyone: Named[];
   removed: Named[];
   root?: ChannelPost;
@@ -42,11 +45,16 @@ export interface Speaker {
   name?: string;
 }
 
+export interface Ambiguous {
+  word: string;
+  named: Named[];
+}
+
 export interface Mentioned {
   keys: string[];
   all: boolean;
   boss: boolean;
-  ambiguous: string[];
+  ambiguous: Ambiguous[];
   unknown: string[];
 }
 
@@ -62,46 +70,50 @@ export interface NoteInput {
   thread: string;
 }
 
-// The one place a mention becomes conversations: a key, a member's name, a name outside, then a removed one's name.
-const resolve = (word: string, { members, everyone, removed }: Roster): string[] => {
+// Names are unique in a project only, so the channel's own, gone or not, outrank a namesake elsewhere.
+const resolve = (word: string, { members, left, everyone, removed }: Roster): Named[] => {
   const lower = word.toLowerCase();
-  if (isKey(lower)) return [Moves.latest(lower)];
-  const named = (list: Named[]): string[] => [
-    ...new Set(list.filter((one) => one.name?.toLowerCase() === lower).map((one) => one.key)),
+  if (isKey(lower)) return [{ key: Moves.latest(lower) }];
+  const named = (list: Named[]): Named[] => [
+    ...new Map(list.filter((one) => one.name?.toLowerCase() === lower).map((one) => [one.key, one])).values(),
   ];
-  return [members, everyone, removed].map(named).find((keys) => keys.length) ?? [];
+  return [members, left, everyone, removed].map(named).find((found) => found.length) ?? [];
 };
 
 const mentioned = (text: string, roster: Roster): Mentioned => {
   const words = Handles.of(text).map((one) => one.word.toLowerCase());
-  const named = words
+  const resolved = words
     .filter((word) => word !== "all" && word !== "boss")
-    .map((word) => ({
-      word,
-      keys: resolve(word, roster),
-    }));
+    .map((word) => ({ word, named: resolve(word, roster) }));
   return {
-    keys: [...new Set(named.flatMap(({ keys }) => (keys.length === 1 ? keys : [])))],
+    keys: [...new Set(resolved.flatMap(({ named }) => (named.length === 1 ? named.map((one) => one.key) : [])))],
     all: words.includes("all"),
     boss: words.includes("boss"),
-    ambiguous: named.filter(({ keys }) => keys.length > 1).map(({ word }) => word),
-    unknown: [...new Set(named.filter(({ keys }) => !keys.length).map(({ word }) => word))],
+    ambiguous: resolved.filter(({ named }) => named.length > 1),
+    unknown: [...new Set(resolved.filter(({ named }) => !named.length).map(({ word }) => word))],
   };
 };
 
 const listed = (keys: string[]): string => keys.map((key) => `\`${key}\``).join(", ");
 
+const either = ({ word, named }: Ambiguous): string => {
+  const who = named
+    .toSorted((a, b) => (a.project ?? "").localeCompare(b.project ?? "") || a.key.localeCompare(b.key))
+    .map(({ key, name, project }) => `${name ?? word} \`${key}\`${project ? ` in ${project}` : ""}`);
+  return `@${word} names ${new Intl.ListFormat("en").format(who)}`;
+};
+
 const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA";
 
 const aim = (input: AimInput): PostMentions => {
-  const { slug, author, text, members, everyone, removed, root, archived, isConversation } = input;
+  const { slug, author, text, members, left, everyone, removed, root, archived, isConversation } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
   if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
   const inside = new Set(members.map((one) => one.key));
   const isAsked = !!root?.reach.outside.some((one) => one.key === author.by);
   if (!isPrivileged(author) && !inside.has(author.by) && !isAsked)
     throw new Refusal(`you are not in #${slug}, so you cannot post there`, 2);
-  const roster = { members: members.map(({ key, agent }) => ({ key, name: agent?.name })), everyone, removed };
+  const roster = { members: members.map(({ key, agent }) => ({ key, name: agent?.name })), left, everyone, removed };
   const { keys, all, boss, ambiguous, unknown } = mentioned(text, roster);
   const gone = removed.filter((one) => keys.includes(one.key));
   if (gone.length) {
@@ -116,7 +128,7 @@ const aim = (input: AimInput): PostMentions => {
     );
   }
   if (ambiguous.length)
-    throw new Refusal(`@${ambiguous.join(", @")} names more than one conversation outside #${slug}, so @ its key`, 2);
+    throw new Refusal(`${ambiguous.map(either).join("; ")}, outside #${slug}, so @ the key of the one you mean`, 2);
   const others = keys.filter((key) => key !== author.by);
   const outside = others.filter((key) => !inside.has(key));
   if (outside.length && !isPrivileged(author))

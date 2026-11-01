@@ -177,7 +177,7 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
       { kind: "removed", id: "k3", at: at(4), keys: ["aaaaaaa9"] },
     ],
   });
-  const cast = ChannelCast.castOf(channel, []);
+  const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb3", "Lou", "AC")]);
   const stream = ChannelView.streamOf(channel, cast);
   const [kickoff] = posts(stream);
   assert.deepEqual(
@@ -196,7 +196,11 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
     ChannelView.crewOf(channel, cast).speakers.some((one) => one.key === lou.key),
     false,
   );
-  assert.equal(ChannelPicker.offer({ channel, cast, query: "lo", busy: new Set() }).length, 0);
+  assert.deepEqual(
+    ChannelPicker.offer({ channel, cast, query: "lo", busy: new Set() }).map((one) => [one.section, one.handle]),
+    [["out", "@bbbbbbb3"]],
+  );
+  assert.equal(ChannelCast.markOf("Lou", cast)?.speaker?.key, lou.key);
   assert.equal(ChannelPicker.reachOf("@Lou are you there?", cast), "Lou was removed");
 });
 
