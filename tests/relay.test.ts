@@ -42,33 +42,20 @@ test('only a bare action runs as the sidecar\'s own, never one quoted in a messa
   expect(Control.parse('{"do":"command","name":"compact"}')).toBeUndefined()
 })
 
-test('a command control runs in the session as typed, and one that draws a screen is left to the terminal', async ($, on) => {
+test('a command control runs in the session as typed', async ($, on) => {
   const ran: string[] = []
-  const toasts: string[] = []
   on('command.run', (_, e) => {
     ran.push(`/${e.command} ${e.args}`.trim())
     return { text: '' }
   })
-  on('ui.toast', (_, e) => {
-    toasts.push(e.text)
-    return { value: undefined }
-  })
   const send = (action: object) => $.session.receive({ origin: { kind: 'peer' }, text: `[[sidecar]]\n${JSON.stringify(action)}` })
 
   const result = await send({ do: 'command', name: 'compact', args: 'keep the plan' })
-  await send({ do: 'command', name: 'config', args: '' })
   await send({ do: 'command', name: 'config', args: 'theme=dark' })
-  await send({ do: 'command', name: 'stats', args: '' })
-  await send({ do: 'command', name: 'resume', args: '' })
-  await send({ do: 'command', name: 'resume', args: 'a850328c-74f1-45e5-a693-e7b795567ded' })
+  await new Promise(done => setTimeout(done, 10))
 
   expect(result).toEqual({ consumed: 'sidecar command' })
-  expect(ran).toEqual(['/compact keep the plan', '/config theme=dark', '/resume a850328c-74f1-45e5-a693-e7b795567ded'])
-  expect(toasts).toEqual([
-    'Run /config in your terminal',
-    'Run /stats in your terminal',
-    'Run /resume in your terminal',
-  ])
+  expect(ran).toEqual(['/compact keep the plan', '/config theme=dark'])
 })
 
 test('a /clear tells the sidecar before the session switches, and a tell lands as a row Claude reads', async ($, on) => {
@@ -100,7 +87,7 @@ test('a command the session refuses is written as the terminal would have, with 
   expect(Commands.notRun('foo', '', 'down')[1]).toBe('<local-command-stdout>/foo did not run</local-command-stdout>')
 })
 
-test('a commands control tells the sidecar what the session can run, and which of them need the terminal', async ($, on) => {
+test('a commands control tells the sidecar what the session can run', async ($, on) => {
   const posted: { url: string; body: unknown }[] = []
   on('session.id', () => ({ value: 'abcdef0123456789' }))
   on('command.list', () => ({
@@ -124,9 +111,9 @@ test('a commands control tells the sidecar what the session can run, and which o
       url: 'http://localhost:4747/api/sessions/abcdef01/commands',
       body: [
         { name: 'compact', description: 'Free up context', source: 'builtin' },
-        { name: 'status', description: 'Open the Settings interface', source: 'builtin', screen: 'always' },
-        { name: 'model', description: 'Switch the AI model', source: 'builtin', screen: 'bare' },
-        { name: 'usage', description: 'Show session cost', source: 'builtin', screen: 'always', aliases: ['cost', 'stats'] },
+        { name: 'status', description: 'Open the Settings interface', source: 'builtin' },
+        { name: 'model', description: 'Switch the AI model', source: 'builtin' },
+        { name: 'usage', description: 'Show session cost', source: 'builtin' },
         { name: 'mode:ic', description: 'The all-rounder, alone', source: 'plugin', plugin: 'mode' },
       ],
     },

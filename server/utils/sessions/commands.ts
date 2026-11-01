@@ -6,6 +6,7 @@ import { readTextSafe } from "../../../lib/files.ts";
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { SessionCommand } from "../../../shared/types/command.ts";
+import { SlashCommand } from "../../../shared/utils/slash-command.ts";
 import { liveSessions } from "./index.ts";
 import { deliver } from "./inbox.ts";
 import { entryOf } from "./registry.ts";
@@ -49,13 +50,15 @@ const cwdOf = (key: string): string | undefined =>
   entryOf(key)?.cwd || liveSessions({ scope: "live", key }).find((one) => one.key === key)?.cwd;
 
 // A session that never answered, one older than the mod's answer or asleep, gets what its neighbours know.
-const held = (key: string): SessionCommand[] => {
+const kept = (key: string): SessionCommand[] => {
   const own = read(fileOf(key));
   if (own) return own.list;
   const all = everyHeld();
   const cwd = cwdOf(key);
   return (newest(all.filter((one) => cwd && one.cwd === cwd)) ?? newest(all))?.list ?? [];
 };
+
+const held = (key: string): SessionCommand[] => SlashCommand.described(kept(key));
 
 // A mod from before 0.48.0 hands the ask to Claude as words, so only a session that has given a list is asked.
 const refresh = (key: string): void => {

@@ -18,6 +18,71 @@ const line = ({ name, args }: CommandCall): string => `/${name}${args ? ` ${args
 
 const isName = (name: string): boolean => NAME.test(name);
 
+// The engine flags none of these, so they are listed by hand from the commands reference.
+const ALWAYS = new Set([
+  "artifacts",
+  "bug",
+  "context",
+  "copy",
+  "diff",
+  "feedback",
+  "help",
+  "hooks",
+  "ide",
+  "install-github-app",
+  "keybindings",
+  "login",
+  "memory",
+  "permissions",
+  "powerup",
+  "privacy-settings",
+  "rate-limit-options",
+  "release-notes",
+  "remote-env",
+  "rewind",
+  "scroll-speed",
+  "setup-bedrock",
+  "setup-vertex",
+  "skills",
+  "status",
+  "tasks",
+  "teleport",
+  "theme",
+  "usage",
+  "workflows",
+]);
+const BARE = new Set(["add-dir", "btw", "cd", "config", "export", "mcp", "model", "plugin", "resume"]);
+
+// The engine lists a command under one name only, though it runs by any of these.
+const ALIASES: Partial<Record<string, string[]>> = {
+  config: ["settings"],
+  permissions: ["allowed-tools"],
+  resume: ["continue"],
+  rewind: ["checkpoint", "undo"],
+  tasks: ["bashes"],
+  usage: ["cost", "stats"],
+};
+
+const screenOf = (name: string): SessionCommand["screen"] => {
+  if (ALWAYS.has(name)) return "always";
+  return BARE.has(name) ? "bare" : undefined;
+};
+
+// Stamped here rather than by the mod, so a session started on an older mod reads the same list as a new one.
+const described = (list: SessionCommand[]): SessionCommand[] =>
+  list.map(({ name, description, source, plugin }) => {
+    const screen = source === "builtin" ? screenOf(name) : undefined;
+    const aliases = source === "builtin" ? ALIASES[name] : undefined;
+    return {
+      name,
+      description,
+      source,
+      ...(plugin ? { plugin } : {}),
+      ...(screen ? { screen } : {}),
+      ...(aliases ? { aliases } : {}),
+    };
+  });
+
 const needsTerminal = ({ screen }: Pick<SessionCommand, "screen">, args: string): boolean =>
   screen === "always" || (screen === "bare" && !args);
 
@@ -71,4 +136,15 @@ const menu = (claude: SessionCommand[]): SessionCommand[] => [
   ),
 ];
 
-export const SlashCommand = { isName, line, matching, menu, needsTerminal, parse, sidecarOf, tagOf, typing };
+export const SlashCommand = {
+  described,
+  isName,
+  line,
+  matching,
+  menu,
+  needsTerminal,
+  parse,
+  sidecarOf,
+  tagOf,
+  typing,
+};

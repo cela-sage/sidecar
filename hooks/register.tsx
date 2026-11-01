@@ -188,16 +188,14 @@ export const register: Register = (on, options) => {
     }
     if (control?.do === 'command') {
       const { name, args } = control
-      if (Commands.needsTerminal(name, args)) $.ui.toast(`Run /${name} in your terminal`)
-      else
-        void $.command
-          .run({ command: name, args })
-          .catch(async error => {
-            for (const text of Commands.notRun(name, args, error)) {
-              await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
-            }
-          })
-          .catch(() => $.ui.toast(`The sidecar could not run /${name}`))
+      void $.command
+        .run({ command: name, args })
+        .catch(async error => {
+          for (const text of Commands.notRun(name, args, error)) {
+            await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
+          }
+        })
+        .catch(() => $.ui.toast(`The sidecar could not run /${name}`))
       return { consumed: 'sidecar command' }
     }
     if (control?.do === 'tell') {
