@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.81.1
+
+### Fixed
+
+- **A slug that names an artifact exactly always opens it,** whatever the conversation has read. A conversation that had
+  read `x-specimen.html` could not run `sidecar task x channel` on `x.md`, because the prefix hit in its own pages won
+  before the exact match among all of them was tried. Every pool now gets its exact match before any prefix or
+  substring, and a conversation's own pages still come first inside each stage.
+- **`post`, `invite` and `uninvite` name the channel by its slug when given a path,** where they printed the path.
+
 ## 0.81.0
 
 ### Changed
