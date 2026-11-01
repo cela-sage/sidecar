@@ -129,10 +129,10 @@ const ownedOf = (sessions: LiveSession[]): Owned[] =>
 
 const isWorking = ({ state }: SessionAgent): boolean => state === "working";
 
-// Only the turn bus knows a turn is open, and only a question or a prompt holding that turn outranks it.
+// Only the turn bus knows a turn is open, and a permission prompt never reaches the bus, so the registry's waiting does.
 const stateOf = (session: LiveSession, { asking, busy }: Heard): AgentState => {
   const bus = busy[session.key];
-  if (bus?.asking) return "needs input";
+  if (bus?.asking || session.status === "waiting") return "needs input";
   if (bus?.doing) return "working";
   if (asking.has(session.name ?? "") || Tasks.agentStateOf(session) === "needs input") return "needs input";
   return session.agents?.some(isWorking) ? "working" : "idle";
