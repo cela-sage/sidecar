@@ -208,7 +208,10 @@ name in place of its subject, with `Name · subject · online` or `offline` in t
 its corner says its presence, filled with the `success` green while its process runs and a gray ring with no fill once
 it is offline, and gray itself belongs to a removed conversation alone, so an offline icon keeps its colour. A project starts folded
 unless something in it waits on you, a workstream is raised to you, or it holds the open workstream or the conversation in front, and a fold you
-open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Your own
+open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Drag a project
+by its row to put it above or below another, or an open workstream to move it within its project, and a line shows
+where it lands. The order is kept in the browser as `sc:org-order`, a project or workstream it does not name yet
+follows the ones you placed, and a project keeps its colour wherever it goes. Your own
 conversations, whose titles have no role token, list under the project their `[token]` names, after its workstreams,
 and only a title with no known project lists under No project at the bottom. Each project row shows its image
 or icon, and each row carries its mark: a

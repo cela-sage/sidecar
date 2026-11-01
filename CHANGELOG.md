@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.78.0
+
+### Added
+
+- **Drag a project or a workstream to reorder the sidebar.** A project moves by its row among the projects, and an open
+  workstream moves among its own project's workstreams, with a line where it lands. The order is kept in the browser as
+  `sc:org-order`, so it lasts across reloads, and a new project or workstream follows the ones you placed. A project
+  keeps its colour when it moves.
+
 ## 0.77.9
 
 ### Fixed
