@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, ipcMain, Menu, session, shell, type WebContents } from "electron";
+import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
 import { Zoom } from "../../shared/utils/zoom.ts";
 import { importChromeCookies } from "./cookies.ts";
@@ -32,11 +33,9 @@ async function answers(): Promise<boolean> {
   return body?.name === NAME;
 }
 
-// The app owns the sidecar server: it runs the production build itself unless one is already answering, and stops that child on quit.
-async function startServer(): Promise<void> {
-  if (await answers()) return;
+function spawnServer(): ChildProcess {
   if (!existsSync(SERVER_ENTRY)) throw new Error(`no sidecar server build at ${SERVER_ENTRY}`);
-  server = spawn(process.execPath, [SERVER_ENTRY], {
+  return spawn(process.execPath, [SERVER_ENTRY], {
     env: {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
@@ -46,6 +45,12 @@ async function startServer(): Promise<void> {
     },
     stdio: "ignore",
   });
+}
+
+// A server installed as a LaunchAgent is launchd's to run, so the app asks launchd for it rather than racing it for the port.
+async function startServer(): Promise<void> {
+  if (await answers()) return;
+  if (!(LaunchAgent.isInstalled() && LaunchAgent.start())) server = spawnServer();
   for (const end = Date.now() + 90_000; Date.now() < end; await delay(500)) if (await answers()) return;
   throw new Error("the sidecar server did not come up");
 }
