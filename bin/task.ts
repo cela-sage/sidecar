@@ -38,7 +38,10 @@ export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slu
   channel [--new] [--upto <id>] [--json]
                              read the channel, only what is new since your last read with --new; outside the
                              channel, --upto the message that mentioned you is your one read
-Every verb but post and channel lands in the task's history, which Individual Contributor turns join on their own.`;
+  invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
+                             the Assistant or the channel's Domain Lead only
+  uninvite <@name|key>       take a guest out of the channel again
+Every verb but post, channel, invite and uninvite lands in the task's history, which Individual Contributor turns join on their own.`;
 
 interface Run {
   slug: string;
@@ -226,6 +229,8 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
   },
   post: ChannelVerbs.post,
   channel: ChannelVerbs.channel,
+  invite: ChannelVerbs.invite,
+  uninvite: ChannelVerbs.uninvite,
 };
 
 // The mod pipes an Individual Contributor's turn, or what the user typed to it, on stdin, so no text ever passes through argv.

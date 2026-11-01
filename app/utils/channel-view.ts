@@ -158,6 +158,16 @@ const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said
     text: `${speaker(cast, key).name} joined`,
     meta: by ? `· spawned by ${who(cast, by)}` : "",
   }),
+  invite: ({ key, by }, cast) => ({
+    keys: [key],
+    text: `${speaker(cast, key).name} joined as a guest`,
+    meta: `· invited by ${by ? who(cast, by) : "someone"}, and it keeps its own workstream`,
+  }),
+  uninvite: ({ key, by }, cast) => ({
+    keys: [key],
+    text: `${speaker(cast, key).name} left`,
+    meta: `· uninvited by ${by ? who(cast, by) : "someone"}, so an @ no longer reaches it`,
+  }),
   offline: ({ keys, by }, cast) => ({
     keys,
     text: `${namesOf(cast, keys)} went offline`,

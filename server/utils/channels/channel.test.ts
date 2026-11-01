@@ -254,6 +254,33 @@ test("an agent can @ only members, and the user's @ of an outsider gives it one 
   assert.deepEqual(assistant.reach.outside, [{ key: NELL }]);
 });
 
+test("a guest gets what a member gets and keeps its own workstream, and only an uninvite takes it out", async () => {
+  const nell = { by: NELL, who: "IC" as const };
+  const asDl = { by: DL, who: "DL" as const };
+  await assert.rejects(Channels.invite({ given: "board", key: NELL, author: asIc }), /only the user, the Assistant or/);
+  assert.deepEqual(await Channels.invite({ given: "board", key: NELL, author: asDl }), { key: NELL, name: "Desk" });
+  await assert.rejects(Channels.invite({ given: "board", key: NELL, author: asYou }), /Desk is already in #board/);
+  const guest = Channels.read("board").members.find((one) => one.key === NELL);
+  assert.deepEqual([guest?.guest, guest?.title], [true, "[AC] IC rebase ac-ui"]);
+
+  const asked = await Channels.post({ given: "board", author: asIc, text: `@${NELL} same menu order?` });
+  assert.deepEqual(asked.reach.notified, [NELL]);
+  await Channels.post({ given: "board", author: nell, text: "yes, the same" });
+  await Promise.all([NELL, DL, SL, REVIEW].map(got));
+
+  await assert.rejects(Channels.uninvite({ given: "board", key: LANE, author: asYou }), /a member by its title/);
+  await Channels.uninvite({ given: "board", key: NELL, author: asYou });
+  const lines = Channels.read("board").lines.filter((one) => one.kind === "invite" || one.kind === "uninvite");
+  assert.deepEqual(
+    lines.map((one) => [one.kind, one.by]),
+    [
+      ["invite", DL],
+      ["uninvite", "YOU"],
+    ],
+  );
+  await assert.rejects(Channels.post({ given: "board", author: asIc, text: `@${NELL} again?` }), /not in #board/);
+});
+
 test("a mention in backticks or before a slash is only the word, @ALL reaches in any case, and an @ that matches no one is refused", async () => {
   const quoted = await Channels.post({ given: "board", author: asIc, text: "write `@boss` or\n```\n@all\n```\nto raise it" });
   assert.deepEqual([quoted.reach.boss, quoted.reach.all, quoted.reach.notified], [undefined, undefined, []]);

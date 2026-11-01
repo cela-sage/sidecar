@@ -15,6 +15,7 @@ type EntryOf<K extends Kind> = Extract<ChannelEntry, { kind: K }>;
 
 export interface Folded {
   joined: Map<string, EntryOf<"join">>;
+  guests: Set<string>;
   presence: Map<string, AgentPresence>;
   archived: boolean;
   lines: ChannelLine[];
@@ -55,6 +56,7 @@ const rekey = (folded: Folded, { from, to }: Moved): void => {
   };
   const joined = folded.joined.get(from);
   move(folded.joined, joined && { ...joined, key: to });
+  if (folded.guests.delete(from)) folded.guests.add(to);
   move(folded.presence);
   move(folded.reads);
   for (const post of folded.posts.values()) {
@@ -117,6 +119,19 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     folded.presence.set(entry.key, entry.offline ? "offline" : "online");
     folded.lines.push({ kind: "join", id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
   },
+  invite: (folded, { kind, offline, ...entry }) => {
+    if (folded.joined.has(entry.key)) return;
+    folded.joined.set(entry.key, { ...entry, kind: "join" });
+    folded.guests.add(entry.key);
+    folded.presence.set(entry.key, offline ? "offline" : "online");
+    folded.lines.push({ kind, id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
+  },
+  uninvite: (folded, entry) => {
+    if (!folded.guests.delete(entry.key)) return;
+    folded.joined.delete(entry.key);
+    folded.presence.delete(entry.key);
+    folded.lines.push({ kind: "uninvite", id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
+  },
   offline: (folded, entry) => {
     const keys = turned(folded, entry.keys, "online", "offline");
     if (keys.length) folded.lines.push({ kind: "offline", id: entry.id, at: entry.at, keys, ...by(entry.by) });
@@ -167,6 +182,7 @@ const apply = <K extends Kind>(folded: Folded, kind: K, entry: EntryOf<K>): void
 const fold = (entries: ChannelEntry[]): Folded => {
   const folded: Folded = {
     joined: new Map(),
+    guests: new Set(),
     presence: new Map(),
     archived: false,
     lines: [],

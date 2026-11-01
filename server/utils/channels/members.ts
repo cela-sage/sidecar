@@ -49,6 +49,7 @@ const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
           ...(session.status ? { status: session.status } : {}),
           ...(session.agent ? { agent: session.agent } : {}),
           joined: at,
+          ...(folded.guests.has(key) ? { guest: true as const } : {}),
         },
       ];
     })

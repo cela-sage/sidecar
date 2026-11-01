@@ -9,6 +9,7 @@ import { deliver } from "../sessions/inbox.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Crew } from "./crew.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
+import { Guests } from "./guests.ts";
 import { Members } from "./members.ts";
 import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
@@ -225,4 +226,16 @@ const summary = (): Record<string, { raised: number }> => {
   );
 };
 
-export const Channels = { kill: Crew.kill, memberOf, moved, post, read, resume: Crew.resume, summary, take };
+export const Channels = {
+  invite: Guests.invite,
+  keyOf: Guests.keyOf,
+  kill: Crew.kill,
+  memberOf,
+  moved,
+  post,
+  read,
+  resume: Crew.resume,
+  summary,
+  take,
+  uninvite: Guests.uninvite,
+};

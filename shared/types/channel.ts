@@ -9,6 +9,7 @@ export interface ChannelMember {
   status?: SessionStatus;
   agent?: AgentFace;
   joined: string;
+  guest?: true;
 }
 
 export type RemovedMember = Pick<ChannelMember, "key" | "role" | "title" | "agent">;
@@ -47,6 +48,8 @@ interface Said {
 
 export type SystemLine =
   | (Said & { kind: "join"; key: string })
+  | (Said & { kind: "invite"; key: string })
+  | (Said & { kind: "uninvite"; key: string })
   | (Said & { kind: "offline"; keys: string[] })
   | (Said & { kind: "online"; keys: string[] })
   | (Said & { kind: "removed"; keys: string[] })
@@ -93,4 +96,9 @@ export interface Killed {
 export interface Resumed {
   resumed: string[];
   refused: Refused[];
+}
+
+export interface Guested {
+  key: string;
+  name: string;
 }

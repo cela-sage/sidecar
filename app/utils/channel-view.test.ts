@@ -175,6 +175,8 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
       { kind: "offline", id: "k1", at: at(2), keys: ["aaaaaaa4"], by: "YOU" },
       { kind: "online", id: "k2", at: at(3), keys: ["aaaaaaa4"] },
       { kind: "removed", id: "k3", at: at(4), keys: ["aaaaaaa9"] },
+      { kind: "invite", id: "k4", at: at(5), key: "aaaaaaa4", by: "YOU" },
+      { kind: "uninvite", id: "k5", at: at(6), key: "aaaaaaa4", by: "YOU" },
     ],
   });
   const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb3", "Lou", "AC")]);
@@ -190,6 +192,8 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
       "Tess went offline · taken offline by you",
       "Tess is back online",
       "Lou was removed · the posts stay, and an @ no longer reaches them",
+      "Tess joined as a guest · invited by you, and it keeps its own workstream",
+      "Tess left · uninvited by you, so an @ no longer reaches it",
     ],
   );
   assert.equal(

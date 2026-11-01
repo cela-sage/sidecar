@@ -1,0 +1,13 @@
+import z from "zod";
+import { Channels } from "~~/server/utils/channels";
+import { isKey } from "~~/server/utils/sessions/paths";
+import { TaskRoute } from "~~/server/utils/tasks/route";
+import type { Guested } from "~~/shared/types/channel";
+
+const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });
+
+export default defineEventHandler(async (event): Promise<Guested> => {
+  const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
+  const { key } = await readValidatedBody(event, (raw) => Body.parse(raw));
+  return await Channels.invite({ given: file.slug, key, author: { by: "YOU", who: "YOU" } }).catch(TaskRoute.refused);
+});

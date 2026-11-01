@@ -64,6 +64,9 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
     return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}`;
   },
   join: ({ key, by }, who) => `·  ${who(key)} joined${by ? `, spawned by ${who(by)}` : ""}`,
+  invite: ({ key, by }, who) => `·  ${who(key)} joined as a guest${by ? `, invited by ${who(by)}` : ""}`,
+  uninvite: ({ key, by }, who) =>
+    `·  ${who(key)} left${by ? `, uninvited by ${who(by)}` : ""}, so an @ no longer reaches it`,
   offline: ({ keys, by }, who) =>
     `·  ${keys.map(who).join(", ")} ${by ? `taken offline by ${who(by)}` : "went offline"}`,
   online: ({ keys, by }, who) => `·  ${keys.map(who).join(", ")} back online${by ? `, resumed by ${who(by)}` : ""}`,
@@ -85,6 +88,20 @@ const whoOf =
     const role = (members.find((one) => one.key === key) ?? gone)?.role;
     if (role === "EA") return "the Assistant";
     return [faces.get(key)?.name ?? key, role, gone ? "(removed)" : ""].filter(Boolean).join(" ");
+  };
+
+const guest =
+  (verb: "invite" | "uninvite") =>
+  async ({ slug, words }: ChannelRun): Promise<number> => {
+    const [named = ""] = words;
+    const key = Channels.keyOf({ given: slug, named });
+    const done = await Channels[verb]({ given: slug, key, author: authorOf() });
+    console.log(
+      verb === "invite"
+        ? `${done.name} is a guest of #${slug}: an @ reaches it, and it keeps its own workstream`
+        : `${done.name} left #${slug}, so an @ no longer reaches it`,
+    );
+    return 0;
   };
 
 const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
@@ -118,4 +135,4 @@ const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
   return 0;
 };
 
-export const ChannelVerbs = { channel, post };
+export const ChannelVerbs = { channel, invite: guest("invite"), post, uninvite: guest("uninvite") };
