@@ -98,7 +98,8 @@ test("no sidecar command takes a name from the builtins of the real command list
 
 test("the sidecar marks which builtins draw a screen, whatever an older mod said, and leaves a plugin's alone", () => {
   const listed: SessionCommand[] = [
-    { name: "login", description: "", source: "builtin" },
+    { name: "logout", description: "", source: "builtin" },
+    { name: "design-login", description: "", source: "builtin" },
     { name: "model", description: "", source: "builtin" },
     { name: "compact", description: "", source: "builtin", screen: "always" },
     { name: "usage", description: "", source: "builtin" },
@@ -107,7 +108,8 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
   assert.deepEqual(
     SlashCommand.described(listed).map(({ name, screen, aliases }) => ({ name, screen, aliases })),
     [
-      { name: "login", screen: "always", aliases: undefined },
+      { name: "logout", screen: "always", aliases: undefined },
+      { name: "design-login", screen: "always", aliases: undefined },
       { name: "model", screen: "bare", aliases: undefined },
       { name: "compact", screen: undefined, aliases: undefined },
       { name: "usage", screen: "always", aliases: ["cost", "stats"] },

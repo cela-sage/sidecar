@@ -18,12 +18,13 @@ const line = ({ name, args }: CommandCall): string => `/${name}${args ? ` ${args
 
 const isName = (name: string): boolean => NAME.test(name);
 
-// The engine flags none of these, so they are listed by hand from the commands reference.
+// The engine flags none of these, so they are listed by hand from the commands reference and the engine's `local-jsx` kind.
 const ALWAYS = new Set([
   "artifacts",
   "bug",
   "context",
   "copy",
+  "design-login",
   "diff",
   "feedback",
   "help",
@@ -32,6 +33,7 @@ const ALWAYS = new Set([
   "install-github-app",
   "keybindings",
   "login",
+  "logout",
   "memory",
   "permissions",
   "powerup",
