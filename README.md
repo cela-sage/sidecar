@@ -675,9 +675,11 @@ member, so the post's reach lists it as missed, and an @ to a removed conversati
 with the reason, since nothing can reach it anymore. What a member receives says who said it in which channel and gives
 the exact command to answer in its thread, with the asking agent's `@<name>` already in it, since a reply with no @
 reaches no one. A mention resolves through one function, case-insensitively, `@ALL` and `@Boss` included: a member's
-name first, then a name only one conversation outside the channel holds, and the eight-hex key always works, while a
-name more than one outside conversation holds is refused with a request for the key, and an @ that matches no one is
-refused with the channel's members. A mention inside backticks or a code fence is only the word, so a post can write
+name first, then the name of a member that was removed, which is refused, then a name only one conversation outside the
+channel holds, and the eight-hex key always works. Names are unique in a project only, so the channel's own outrank a
+namesake in another project, and a name more than one outside conversation holds is refused with each of them, its key
+and its project, so you can @ the key of the one you mean. An @ that matches no one is refused with the channel's
+members. A mention inside backticks or a code fence is only the word, so a post can write
 `` `@boss` `` about the feature without raising anything, and a name with a slash after it, such as the scoped package
 `@cela/design`, is no mention either.
 A channel's DMs are the relays between two of its members, which `sendToInbox` records as `relay.sent` whenever its

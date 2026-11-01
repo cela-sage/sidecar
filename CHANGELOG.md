@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.77.7
+
+### Fixed
+
+- **A name mentions the channel's own before a namesake in another project.** Names are unique in a project only, so
+  `@Luca` for a removed member of the channel reached a live Luca elsewhere. It now resolves to the removed member and
+  is refused with the reason, in the post route, the composer's marks and part 10's commands alike.
+- **A name two agents outside the channel share is refused with both,** each with its key and project, as "@twin names
+  Twin `dd000008` in meta and Twin `dd000009` in Homeco, outside #board, so @ the key of the one you mean".
+
 ## 0.77.6
 
 ### Fixed
