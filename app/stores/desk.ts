@@ -129,6 +129,16 @@ export const $desk = defineStore(() => {
     });
   };
 
+  const carry = (event: DragEvent, row: OrgConversation): void => {
+    event.dataTransfer?.setData("text/plain", row.title);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    requestAnimationFrame(() => (carrying.value = row.key));
+  };
+
+  const letGo = (): void => {
+    carrying.value = undefined;
+  };
+
   const bring = (row: OrgConversation, project: Project): Promise<void> =>
     retitle({
       row,
@@ -262,12 +272,14 @@ export const $desk = defineStore(() => {
     asks,
     archive,
     bring,
+    carry,
     carrying,
     clearConversation,
     create,
     dragging,
     isNaming,
     lead,
+    letGo,
     load,
     move,
     place,
