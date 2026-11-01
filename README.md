@@ -450,8 +450,10 @@ because Claude Code ignores it inside a background session ("/logout here has no
 dock that runs `claude auth logout`. The page names the slash command and the server types the CLI line, so no shell
 text comes from the page. It works the same from the prompt, the door, an Individual Contributor's field and the
 channel, where `/login`, `/logout` and `/design-login` need no `@name`, since a login belongs to the machine and not
-to one agent, and run in the channel's first online member. The line is typed into whatever the conversation shows,
-so a dialog left open in it, such as a login you detached from, takes the keys, and Esc there clears it.
+to one agent, and run in the channel's first online member. Nothing is typed while the conversation waits on a
+question or a permission, since an Enter there picks the first option and could approve a tool use you never saw:
+the route answers 409 with that reason, and the dock checks again right before it types. A dialog of the
+command's own left open, such as a login you detached from, still takes the keys, and Esc in the dock clears it.
 `/config`, `/model`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none of these,
 so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a session
 on an older mod reads too. The chat draws a command as Claude Code does, `❯ /compact` with what the command

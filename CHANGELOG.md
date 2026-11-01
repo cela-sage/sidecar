@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.79.1
+
+### Fixed
+
+- **The dock never types a command into a conversation that waits on a question or a permission.** An Enter there
+  picks the first option, so `/login` typed into an open permission prompt could approve a tool use nobody saw.
+  `POST /api/dock/session` now answers 409 with the reason, which the sidecar shows, and the dock checks again right
+  before it types, for a prompt that opens while the attach draws.
+
 ## 0.79.0
 
 ### Added
