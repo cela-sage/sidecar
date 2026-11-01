@@ -482,6 +482,10 @@ asks nothing of it.
 would, so `/compact @Eva focus on the tests` compacts Eva and `/clear @Eva` clears her context. Without an `@name` it
 says to name one, and a command that is not in the menu posts as the message it is.
 
+`/invite @name` in a channel's composer or a workstream's message box makes an agent of another workstream a guest of
+this channel, through `POST /api/tasks/<slug>/invite` with `{ key }`, and `/uninvite @name` takes it out through
+`/uninvite`. Dragging a conversation onto a workstream moves it there, while an invite leaves it where it is.
+
 The prompt carries a context meter at its bottom right beside Send, a ring and the share of the window used. Its popover breaks the
 window down as `/context` does, Messages, Memory files, Tools and System in one bar of ink shades with Free beside
 them, and holds Compact, which runs `/compact` with the field's text as its arguments, so what the summary keeps is
@@ -665,6 +669,12 @@ archive or a restore line naming who moved it. A join line names who spawned the
 from `session.spawned`, which the sidecar records when it starts a conversation for you and anything else records by
 importing `Spawns` from `server/utils/sessions/spawns.ts` and calling `Spawns.record({ key, by })`.
 
+A guest is the one member a title does not put there. An `invite` line names who invited it, and from then on it
+gets what a member gets, an @ and `@all` reach it, it posts and mentions members and its presence lines show, while
+it keeps its own title, its row in the tree and its own workstream. Only an `uninvite` line takes it out, since a
+member that joined by its title stays until its conversation is removed, and `uninvite` refuses such a member. the user
+and the Assistant invite from the sidecar, and the channel's Domain Lead from the CLI, which refuses anyone else.
+
 The first time a conversation shows up online with a title, or its first join line, draws its name and its icon, at
 random and once: a short given name no other
 agent of its project holds, and an icon from the 64 of the pack. Both are kept in `~/.claude/sidecar/agents.jsonl`
@@ -678,6 +688,8 @@ sidecar task <slug> post "Folding them with the tree's own row" --thread 9f8e7d6
 sidecar task <slug> post "Merged, 0.46 is out" --thread 9f8e7d6c --broadcast       # the same, shown in the channel too
 sidecar task <slug> channel --new                  # what is new since your last read; --json for the whole of it
 sidecar task <slug> channel --upto 9f8e7d6c        # outside the channel: the one read a mention gave you
+sidecar task <slug> invite @Yuki                   # a guest: an @ reaches it, and it keeps its own workstream
+sidecar task <slug> uninvite @Yuki                 # takes the guest out again
 ```
 
 A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and wakes

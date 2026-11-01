@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.80.0
+
+### Added
+
+- **`/invite @name` makes an agent a guest of a channel without moving it.** It keeps its own title, its row and its
+  workstream, and gets what a member gets: an @ and `@all` reach it, and it posts and mentions members. The channel
+  writes "Yuki joined as a guest · invited by you", and `/uninvite @name` takes it out with a line of its own.
+  `POST /api/tasks/<slug>/invite` and `/uninvite` take `{ key }`, and a Domain Lead uses
+  `sidecar task <slug> invite <@name|key>` and `uninvite`, which refuse anyone but the user, the Assistant and the
+  channel's own Domain Lead. A guest is stored as an `invite` line in the channel, since membership otherwise comes
+  from titles, and a channel member answers `guest: true`.
+
 ## 0.79.1
 
 ### Fixed
