@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.81.3
+
+### Fixed
+
+- **A running agent shows the working mark over every exclamation.** A blocked or raised workstream kept its red mark
+  while its Individual Contributor worked, and an agent with an escalation open read needs input mid-turn. A turn open
+  now wins over the workstream's own state and raise, and over an open escalation, and the exclamation comes back when
+  the turn ends. A question or a permission prompt holds the turn, so it still reads needs input, and so does another
+  Individual Contributor of the workstream that waits on you with no turn open.
+
 ## 0.81.2
 
 ### Fixed

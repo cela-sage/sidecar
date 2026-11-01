@@ -233,10 +233,14 @@ its Individual Contributor waits on you, amber when a conversation outside a wor
 else, a small dot once its turn ended until you open it, then a check that reads Idle, and a gray ring once its process is gone,
 which reads Offline and wins over every other mark until it resumes, left out on a row whose icon already carries the
 ring, and a red @ with a red name on a workstream whose
-channel holds an `@boss` waiting on you, which wins over every mark, counts for its project's row too and goes back to
-the workstream's own mark once you answer. A conversation works only while the turn bus says it has a turn open, through
-`conversation.changed`, so a session `claude agents` still calls busy shows a check once its turn ended, and a
-workstream in progress spins only while one of its Individual Contributors works. Each specialist under an Individual
+channel holds an `@boss` waiting on you, which wins over every mark but a turn open, counts for its project's row too
+and goes back to the workstream's own mark once you answer. A conversation works only while the turn bus says it has a
+turn open, through `conversation.changed`, so a session `claude agents` still calls busy shows a check once its turn
+ended, and a workstream in progress spins only while one of its Individual Contributors works. A turn open wins over
+the workstream's own marks, so a blocked, finished or raised workstream spins while its Individual Contributor works and
+its red mark comes back when the turn ends, and a conversation with an escalation open spins while its turn runs. A
+question or a permission prompt holds the turn, so that conversation still reads as waiting on you, and so does its
+workstream, as it does when another of its Individual Contributors waits on you with no turn open. Each specialist under an Individual
 Contributor is a chip with the same marks, a spinner while its turn is open, the check once it ends and the gray
 ring once it was stopped or its lead is offline, and its tip names it and what it works on. A conversation
 with a specialist working reads working even with its own turn closed, and its tip says which, `Working: its own turn
