@@ -64,6 +64,14 @@ test("the topic is the workstream's description, and its title alone without one
   assert.equal(ChannelView.topicOf({ title: "AI Platform" }), "AI Platform");
 });
 
+test("the chip says temporary on a temporary workstream alone, and a permanent one has none", () => {
+  const on = { project: "cela", state: "running" } as const;
+  assert.equal(ChannelView.chipOf({ task: on, isArchived: false }), "Temporary");
+  assert.equal(ChannelView.chipOf({ task: { ...on, kind: "permanent" }, isArchived: false }), undefined);
+  assert.equal(ChannelView.chipOf({ task: { state: "unassigned" }, isArchived: false }), "Backlog");
+  assert.equal(ChannelView.chipOf({ task: on, isArchived: true }), "Archived");
+});
+
 test("a raise waits on you until you answer in its thread, and an archived channel waits on nobody", () => {
   const raise = post("p2", "aaaaaaa2", "@boss fold done tasks or show them?", {
     reach: { boss: true, notified: [], missed: [], repeated: [], asleep: [], outside: [] },

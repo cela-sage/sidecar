@@ -1,6 +1,8 @@
 import type { Channel, ChannelPost, SystemLine } from "~~/shared/types/channel";
+import type { ArtifactTask } from "../../shared/types/task.ts";
 import { AttachedFiles } from "../../shared/utils/attached-files.ts";
 import { UploadedFiles } from "../../shared/utils/uploaded-files.ts";
+import { Workstreams } from "../../shared/utils/workstream.ts";
 import { ChannelCast, type Cast, type Segment, type Speaker } from "./channel-cast.ts";
 import { andList, shorten } from "./label.ts";
 import type { TaskMeta } from "./tasks.ts";
@@ -297,4 +299,22 @@ const tabFor = (meta?: TaskMeta): ChannelTab => (meta && !meta.task.project ? "d
 
 const topicOf = ({ title, description }: { title: string; description?: string }): string => description || title;
 
-export const ChannelView = { closedOf, crewOf, dmsOf, firstNewOf, latestOf, paneOf, rootOf, streamOf, tabFor, topicOf };
+const chipOf = ({ task, isArchived }: { task?: ArtifactTask; isArchived: boolean }): string | undefined => {
+  if (isArchived) return "Archived";
+  if (!task?.project) return "Backlog";
+  return Workstreams.isPermanent(task) ? undefined : "Temporary";
+};
+
+export const ChannelView = {
+  chipOf,
+  closedOf,
+  crewOf,
+  dmsOf,
+  firstNewOf,
+  latestOf,
+  paneOf,
+  rootOf,
+  streamOf,
+  tabFor,
+  topicOf,
+};

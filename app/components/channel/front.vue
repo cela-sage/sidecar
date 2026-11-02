@@ -12,16 +12,11 @@ const meta = computed(() => Tasks.of(sc.catalogue.value).find((one) => one.slug 
 const title = computed(() => channel.room?.title || meta.value?.title || deslug(task.slug ?? ""));
 const crew = computed(() => (channel.room ? ChannelView.crewOf(channel.room, channel.cast) : undefined));
 const isArchived = computed(() => !!channel.room?.archived);
-const isWorkstream = computed(() => !!meta.value?.task.project);
-
-const chip = computed(() => {
-  if (isArchived.value) return "Archived";
-  return isWorkstream.value ? "Temporary" : "Backlog";
-});
+const chip = computed(() => ChannelView.chipOf({ task: meta.value?.task, isArchived: isArchived.value }));
 
 const topic = computed(() => ChannelView.topicOf({ title: title.value, description: meta.value?.description }));
 const topicTip = computed(() =>
-  [meta.value?.description, "A temporary channel for the workstream. Agents spawned for it join on their own"]
+  [meta.value?.description, "The workstream's channel. Agents spawned for it join on their own"]
     .filter(Boolean)
     .join(" · "),
 );
@@ -38,7 +33,9 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
     <header class="head">
       <UiIcon class="hash" :icon="Hash" size="md" />
       <span class="name">{{ task.slug }}</span>
-      <span class="chip" :data-tip="isArchived ? 'Archived, so its channel is read only' : undefined">{{ chip }}</span>
+      <span v-if="chip" class="chip" :data-tip="isArchived ? 'Archived, so its channel is read only' : undefined">{{
+        chip
+      }}</span>
       <span class="topic" :data-tip="topicTip">{{ topic }}</span>
       <span v-if="crew?.speakers.length" class="crew" :data-tip="crew.tip">
         <span class="stack">

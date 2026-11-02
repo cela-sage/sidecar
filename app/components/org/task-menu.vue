@@ -11,6 +11,7 @@ const target = ref<TaskMeta>();
 const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.slug) : undefined));
 const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
 const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.value.status));
+const isPermanent = computed(() => !!one.value && Workstreams.isPermanent(one.value.meta.task));
 const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
   return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Assistant stay. Undo · ⌘Z`;
@@ -56,6 +57,7 @@ defineExpose({ openFor });
             >Take its {{ plural(online.length, "agent") }} offline</UiMenuItem
           >
           <span
+            v-if="!isPermanent"
             class="archive"
             :data-off="!!online.length"
             :data-tip="

@@ -13,16 +13,14 @@ const chrome = useChrome();
 const tree = useOrgTree();
 const moving = ref<TaskState>();
 
-const steps = computed(() => Tasks.stepsOf(status, story));
+const isShown = ({ state }: TaskStep): boolean =>
+  !state || !Workstreams.closes(state) || !Workstreams.isPermanent(meta.task);
+const steps = computed(() => Tasks.stepsOf(status, story).filter(isShown));
 const online = computed(() => Org.onlineOf(Org.taskIn(tree.value, meta.slug)?.leads ?? []).length);
 const isLive = (kind: string): kind is TaskLook => LIVE.has(kind);
 const isHeld = (step: TaskStep): boolean => !!step.state && Workstreams.isArchived(step.state) && !!online.value;
 const canMove = (step: TaskStep): step is TaskStep & { state: TaskState } =>
-  !!step.state &&
-  step.state !== meta.task.state &&
-  step.state !== "unassigned" &&
-  !!meta.task.project &&
-  !isHeld(step);
+  !!step.state && step.state !== meta.task.state && step.state !== "unassigned" && !!meta.task.project && !isHeld(step);
 
 const tipOf = (step: TaskStep): string => {
   if (isHeld(step) && step.state !== meta.task.state) return "Take its agents offline first";
