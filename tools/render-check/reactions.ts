@@ -35,6 +35,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SLUG = "conv";
 const [JAGO, MARA] = ["c0ffee01", "c0ffee02"];
 const [ROOM, RAISE, TAKE, FILL] = ["a1a1a1a1", "b2b2b2b2", "d3d3d3d3", "e4e4e4e4"];
+const [ONE, FLAP, SWAP, OOPS, EYES] = ["c1c1c1c1", "c2c2c2c2", "c3c3c3c3", "c4c4c4c4", "c5c5c5c5"];
 const SCALE = 2;
 const at = (second: number): string => new Date(Date.UTC(2026, 10, 2, 14, 0, second)).toISOString();
 const sessionOf = (key: string): string => `${key}-0000-4000-8000-000000000000`;
@@ -71,6 +72,8 @@ line({ kind: "post", id: ROOM, at: at(1), by: JAGO, text: "The row menu is ready
 line({ kind: "post", id: RAISE, at: at(2), by: JAGO, text: "@boss Ship the row menu today?", mentions: { keys: [], outside: [], boss: true } });
 line({ kind: "post", id: TAKE, at: at(3), by: MARA, text: "Who takes the empty state?" });
 line({ kind: "post", id: FILL, at: at(5), by: JAGO, text: "A long thread about the empty states." });
+for (const [index, id] of [ONE, FLAP, SWAP, OOPS, EYES].entries())
+  line({ kind: "post", id, at: at(6 + index), by: MARA, text: `@boss Ship step ${index + 1} today?`, mentions: { keys: [], outside: [], boss: true } });
 for (let n = 0; n < 24; n++)
   line({ kind: "post", id: `f${String(n).padStart(7, "0")}`, at: at(10 + n), by: n % 2 ? MARA : JAGO, thread: FILL, text: `Reply ${n + 1}. The empty state shows a short line and one button, and the copy stays under two lines.` });
 for (const [index, [post, by, emoji]] of [[ROOM, MARA, "👀"], [ROOM, "YOU", "👀"], [ROOM, MARA, "✅"], [ROOM, MARA, "❓"]].entries())
@@ -325,41 +328,51 @@ try {
   check("a raise waits with its tint alone: no Raised to you row, no buttons", waiting.raise === "waiting" && !/Raised to you|Answered by you/.test(waiting.text), waiting.raise);
   await shootBoth("raise-waiting");
   await addVia("tada");
-  check("🎉 leaves the raise open", (await raised()).includes(RAISE) && (await page.run<string>(`${post}.dataset.raise`)) === "waiting");
-  await hover(await boxOf(post));
-  await click(await boxOf(`${bar}.querySelectorAll('button')[0]`));
-  const yes = await page.run<{ raise: string; text: string }>(`({ raise: ${post}.dataset.raise, text: ${pane}.innerText })`);
-  check("✅ answers the raise: it clears, shows the user's ✅ pill and no 'You answered' line", !(await raised()).includes(RAISE) && yes.raise === "answered" && (await pillOf("✅"))?.own === true && !/Answered by you/.test(yes.text));
+  const cleared = await page.run<{ raise: string; text: string }>(`({ raise: ${post}.dataset.raise, text: ${pane}.innerText })`);
+  check("any emoji clears a waiting raise at once, a 🎉 too, and it shows the user's pill with no 'You answered' line", !(await raised()).includes(RAISE) && cleared.raise === "answered" && (await pillOf("🎉"))?.own === true && !/Answered by you/.test(cleared.text));
   await shootBoth("raise-answered");
-  await hover(await boxOf(post));
-  await click(await boxOf(`${bar}.querySelectorAll('button')[0]`));
-  check("taking the ✅ back opens the raise again", (await raised()).includes(RAISE) && (await page.run<string>(`${post}.dataset.raise`)) === "waiting");
-  await addVia("x");
-  check("❌ from the picker answers it too", !(await raised()).includes(RAISE) && (await pillOf("❌"))?.own === true);
-  await click((await pillOf("❌"))?.box);
-  check("taking the ❌ back opens the raise again", (await raised()).includes(RAISE));
-  await hover(await boxOf(post));
-  await click(await boxOf(`${bar}.querySelectorAll('button')[2]`));
-  check("👍 from the bar answers a raise yes", !(await raised()).includes(RAISE) && (await pillOf("👍"))?.own === true);
+  await sleep(4000);
+  await click((await pillOf("🎉"))?.box);
+  check("a take-back after the note never opens the raise", !(await raised()).includes(RAISE) && (await page.run<string>(`${post}.dataset.raise`)) !== "waiting");
 
-  const user = (post: string, emoji: string): Promise<Response> =>
-    fetch(`${server.loopback}/api/tasks/${SLUG}/react`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ post, emoji }) });
+  const user = (post: string, emoji: string, remove = false): Promise<Response> =>
+    fetch(`${server.loopback}/api/tasks/${SLUG}/react`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ post, emoji, ...(remove ? { remove } : {}) }) });
+  const notesOn = (post: string): string[] => received().filter((one) => one.includes(`on your post ${post}`));
   const arrived = received().length;
-  await user(TAKE, "👍");
-  await user(TAKE, "👀");
-  const now = received().slice(arrived);
-  check(
-    "a 👍 and a 👀 on a post that is no raise each reach an online author once",
-    now.length === 2 && /the user reacted in #conv: 👍 on your post d3d3d3d3/.test(now[0] ?? "") && /the user reacted in #conv: 👀 on your post d3d3d3d3/.test(now[1] ?? ""),
-    now.map((one) => one.split("\n")[0]).join(" | "),
-  );
-  await user(TAKE, "👀");
-  check("the same reaction again reaches no one", received().length === arrived + 2);
+  const began = Date.now();
+  await Promise.all([user(ONE, "👍"), user(FLAP, "👍"), user(SWAP, "✅"), user(OOPS, "👍"), user(EYES, "👀"), user(TAKE, "👍")]);
+  await sleep(600);
+  await Promise.all([user(SWAP, "❌"), user(SWAP, "✅", true), user(OOPS, "👍", true)]);
+  const open = await raised();
+  check("a reaction clears a waiting raise at once, a 👀 too, and a take-back inside the 3 seconds puts it back", [ONE, FLAP, SWAP, EYES].every((one) => !open.includes(one)) && open.includes(OOPS), open.join(" "));
+  check("no note has gone before the 3 seconds", received().length === arrived, String(received().length - arrived));
+  await sleep(Math.max(0, 5500 - (Date.now() - began)));
+  await user(ONE, "👍", true);
+  const swapped = notesOn(SWAP);
+  check("a 👍 sends one note after 3 seconds", notesOn(ONE).length === 1 && /👍 yes, on your post c1c1c1c1/.test(notesOn(ONE)[0] ?? ""), notesOn(ONE).length + " notes");
+  check("a ✅ swapped to a ❌ inside 3 seconds sends one note, and it says no", swapped.length === 1 && /❌ no, on your post/.test(swapped[0] ?? "") && !/✅/.test(swapped[0] ?? ""), `${swapped.length} notes`);
+  check("a 👀 sends its one note, with no yes or no", notesOn(EYES).length === 1 && /👀 on your post c5c5c5c5/.test(notesOn(EYES)[0] ?? ""), `${notesOn(EYES).length} notes`);
+  check("a take-back inside the 3 seconds sends none", notesOn(OOPS).length === 0);
+  check("a take-back after the note sends none and the raise stays clear", notesOn(ONE).length === 1 && !(await raised()).includes(ONE));
+  await sleep(500);
+  await user(FLAP, "👍", true);
+  await sleep(1500);
+  await user(FLAP, "👍");
+  await sleep(2000);
+  await user(FLAP, "👍", true);
+  await sleep(1500);
+  await user(FLAP, "👍");
+  await sleep(3500);
+  check("a 👍 off and on across 10 seconds sends one note, and the raise stays clear", notesOn(FLAP).length === 1 && !(await raised()).includes(FLAP), `${notesOn(FLAP).length} notes`);
+  check("a 👍 on a post that mentions no one sends none", notesOn(TAKE).length === 0);
+  const catchUp = cli(MARA, "channel", "--new");
+  check("and it shows at the author's next read, once, apart from the notes that reached it", /👍 :\+1: on d3d3d3d3/.test(catchUp) && !/on c\dc\dc\dc\d/.test(catchUp) && !/on d3d3d3d3/.test(cli(MARA, "channel", "--new")), catchUp.split("\n").filter((one) => one.includes("d3d3d3d3")).join(" | "));
 
   server.stop(JAGO);
   await sleep(500);
   await user(FILL, "👀");
-  check("a 👀 leaves an offline author offline", !existsSync(join(sessions, `${JAGO}.json`)));
+  await sleep(3500);
+  check("a reaction on a post that mentions no one leaves an offline author offline", !existsSync(join(sessions, `${JAGO}.json`)));
   server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });
   await sleep(500);
   const offline = cli(JAGO, "channel", "--new");
@@ -373,9 +386,6 @@ try {
   check("a post is taken with 🙋 and the CLI says so", /^reacted 🙋 :raising_hand: to d3d3d3d3 in #conv$/.test(taking), taking);
   check("a second agent's 🙋 is told who took the post first", first.includes(`${nameOf(JAGO)} \`${JAGO}\` took it first`), first);
   check("a repeat changes nothing, and --remove takes yours back", /nothing changed/.test(again) && /took back/.test(removed), `${again} | ${removed}`);
-  const read = cli(MARA, "channel", "--new");
-  console.log(read);
-  check("an agent reads the reactions that did not reach it, none that did", !/on d3d3d3d3/.test(read));
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } finally {
   cdp.close();
