@@ -28,6 +28,15 @@ export interface PresenceChange {
   presence: Presence;
 }
 
+export interface StopAllReach {
+  keys: string[];
+}
+
+export interface StoppedAll {
+  stopped: string[];
+  still: string[];
+}
+
 export interface Moved {
   from: string;
   to: string;
