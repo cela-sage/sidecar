@@ -37,10 +37,9 @@ export const $bossNotice = defineStore(() => {
   };
 
   // The bus replays what it missed after a reconnect, so a raise is shown only while the channel still holds it.
-  const hear = async ({ data: raise, at }: SidecarEvent<"channel.raised">): Promise<void> => {
-    if (isInView(raise.slug)) return;
+  const show = async (raise: ChannelRaised, at: string): Promise<boolean> => {
     const room = await stillRaised(raise);
-    if (!room || (notice.value && notice.value.phase !== "shown")) return;
+    if (!room || (notice.value && notice.value.phase !== "shown")) return false;
     const cast = ChannelCast.castOf(room, sc.sessions.value);
     const meta = Tasks.of(sc.catalogue.value).find((one) => one.slug === raise.slug);
     const project = task.projects.find((one) => one.key === meta?.task.project)?.name;
@@ -53,6 +52,11 @@ export const $bossNotice = defineStore(() => {
       ...(project ? { project } : {}),
     };
     draft.value = "";
+    return true;
+  };
+
+  const hear = async ({ data: raise, at }: SidecarEvent<"channel.raised">): Promise<void> => {
+    if (!isInView(raise.slug)) await show(raise, at);
   };
 
   const settle = async ({ slug, raised }: Topics["channel.changed"]): Promise<void> => {
@@ -70,6 +74,10 @@ export const $bossNotice = defineStore(() => {
     if (!raise) return;
     if (isShowing(raise)) dismiss();
     channel.land({ slug: raise.slug, thread: raise.post });
+  };
+
+  const reach = async (raise: ChannelRaised, at: string): Promise<void> => {
+    if (!isShowing(raise) && !(await show(raise, at))) open(raise);
   };
 
   const send = async (): Promise<void> => {
@@ -97,5 +105,5 @@ export const $bossNotice = defineStore(() => {
     });
   };
 
-  return { dismiss, draft, hear, notice, open, reply, send, settle };
+  return { dismiss, draft, hear, notice, open, reach, reply, send, settle };
 });

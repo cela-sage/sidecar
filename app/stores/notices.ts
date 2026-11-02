@@ -1,0 +1,45 @@
+import type { Topics } from "~~/shared/types/events";
+import type { NoticeDoneItem, NoticeFeed, NoticeRow, NoticeTarget } from "~~/shared/types/notices";
+
+const EMPTY: NoticeFeed = { raises: [], asks: [], finished: [], done: [], earlier: [] };
+
+export const $notices = defineStore(() => {
+  const sc = useSidecar();
+  const busy = $busy();
+  const boss = $bossNotice();
+  const channel = $channel();
+  const nav = $nav();
+  const chrome = useChrome();
+  const feed = ref<NoticeFeed>(EMPTY);
+
+  const open = computed(() => Notices.open({ feed: feed.value, sessions: sc.sessions.value, busy: busy.keys }));
+  const raises = computed(() => open.value.filter((row) => row.kind === "raise"));
+  const earlier = computed(() => Notices.earlier({ feed: feed.value, sessions: sc.sessions.value }));
+
+  const load = async (): Promise<void> => {
+    const next = await $fetch<NoticeFeed>("/api/notices").catch(() => undefined);
+    if (next) feed.value = next;
+  };
+
+  const heard = ({ slug, raised }: Topics["channel.changed"]): void => {
+    if (feed.value.raises.filter((one) => one.slug === slug).length !== raised) void load();
+  };
+
+  const done = async (rows: NoticeRow[]): Promise<void> => {
+    if (!rows.length) return;
+    feed.value = { ...feed.value, done: [...feed.value.done, ...rows.map((row) => row.id)] };
+    const items = rows.map(({ id, slug, who, where, what }): NoticeDoneItem => ({ id, who, where, what, ...(slug ? { slug } : {}) }));
+    await $fetch("/api/notices/done", { method: "POST", body: { items } }).catch((error: unknown) => {
+      chrome.toast(failReason(error) ?? "Could not mark it done", "destructive");
+      void load();
+    });
+  };
+
+  const go = (target: NoticeTarget): void => {
+    if (target.kind === "conversation") nav.go({ kind: "conversation", key: target.key });
+    else if (target.kind === "document") channel.land({ slug: target.slug, tab: "document" });
+    else void boss.reach(target.raise, target.raise.at);
+  };
+
+  return { done, earlier, go, heard, load, open, raises };
+});
