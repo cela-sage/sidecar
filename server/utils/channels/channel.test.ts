@@ -92,6 +92,7 @@ before(async () => {
     CLAUDE_CONFIG_DIR: home,
     CLAUDE_BIN: FAKE,
     SIDECAR_VERDICT_MS: "0",
+    SIDECAR_MOD_MS: "0",
     WAKE_HOME: home,
     WAKE_LOG: join(home, "resumes.log"),
     WAKE_PID: String(process.pid),

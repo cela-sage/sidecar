@@ -467,6 +467,8 @@ try {
     check("the first key holds it again", live === one.first, live);
   });
 
+  const framed = transcripts().filter(({ text }) => text.includes('"Another Claude session sent a message:\\n[[sidecar'));
+  check("no message reached Claude before the mod could read it", !framed.length, framed.map(({ name }) => name.slice(0, 8)).join(", "));
   const lost = log().split("\n").filter((line) => line.includes("kept its old key"));
   check("no report found its process gone", !lost.length, lost.join("; "));
 } finally {

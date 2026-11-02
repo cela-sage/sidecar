@@ -32,6 +32,7 @@ const NAMES = [
   "WAKE_PID",
   "WAKE_SOCKET",
   "SIDECAR_VERDICT_MS",
+  "SIDECAR_MOD_MS",
 ] as const;
 
 let home = "";
@@ -71,6 +72,7 @@ before(async () => {
     WAKE_PID: String(process.pid),
     WAKE_SOCKET: join(home, "inbox.sock"),
     SIDECAR_VERDICT_MS: "300",
+    SIDECAR_MOD_MS: "0",
   });
 });
 

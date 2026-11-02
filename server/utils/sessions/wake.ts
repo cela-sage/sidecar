@@ -1,7 +1,9 @@
 import { execFile } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
+import z from "zod";
 import { TurnBus } from "./busy.ts";
+import { SessionCommands } from "./commands.ts";
 import { liveSessions } from "./index.ts";
 import { claudeBinary, jobs, sessionEnv } from "./jobs.ts";
 import { Moves } from "./moves.ts";
@@ -29,12 +31,21 @@ export const canWake = (key: string): boolean => {
   return !!ref && hasTurn(ref);
 };
 
+// The inbox opens before the mod's hooks load, and a message in that gap reaches Claude framed as another session's.
+const modHeard = async (key: string, since: number): Promise<void> => {
+  const within = z.coerce.number().nonnegative().catch(5000).parse(process.env.SIDECAR_MOD_MS);
+  for (const until = Date.now() + within; SessionCommands.answeredAt(key) < since && Date.now() < until; )
+    await sleep(POLL_MS);
+};
+
 // A job holds its first session id for good, so `--resume` on a job's own conversation forks a new key, and only `respawn` keeps it.
 const resume = async (key: string): Promise<boolean> => {
   if (isReady(key)) return true;
   const session = liveSessions({ scope: "live", key }).find((one) => one.key === key);
   if (!session) return false;
-  if (session.presence === "offline") {
+  const isAsleep = session.presence === "offline";
+  const since = Date.now();
+  if (isAsleep) {
     if (!canWake(key)) return false;
     const job = jobHolding(key);
     await run(claudeBinary(), job ? ["respawn", job] : ["--bg", "--resume", session.id], {
@@ -45,6 +56,7 @@ const resume = async (key: string): Promise<boolean> => {
   }
   for (const until = Date.now() + READY_MS; !isReady(key) && Date.now() < until; ) await sleep(POLL_MS);
   const isUp = isReady(key);
+  if (isUp && isAsleep) await modHeard(key, since);
   if (isUp) TurnBus.republish(key);
   return isUp;
 };
