@@ -26,6 +26,7 @@ export interface SessionOpening extends DockSize {
   project: string;
   key: string;
   typed?: string;
+  automatic?: boolean;
 }
 
 export interface RunOpening extends DockSize {
@@ -41,6 +42,7 @@ interface Live {
   retitle?: ReturnType<typeof setTimeout>;
   ended?: true;
   stopping?: true;
+  leaving?: true;
 }
 
 const BACKLOG = 256 * 1024;
@@ -51,7 +53,10 @@ const RESET = "\x1bc";
 const live = new Map<string, Live>();
 const starting = new Map<string, Promise<DockTab>>();
 
-const list = (): DockTab[] => [...live.values()].map((one) => one.tab);
+// A session tab that is detaching is already gone to the page, so moving straight back attaches anew instead of showing a dying tab.
+const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving);
+
+const list = (): DockTab[] => staying().map((one) => one.tab);
 
 const changed = (): void => Events.publish({ topic: "dock.changed", key: "", data: { tabs: list() } });
 
@@ -136,17 +141,24 @@ const shell = ({ project, folder, cols, rows, typed }: ShellOpening): DockTab =>
   return keep({ id: randomUUID(), project, kind: "shell", title: basename(file) }, pty);
 };
 
-const holding = (key: string): Live | undefined => [...live.values()].find((one) => one.tab.key === key);
+const holding = (key: string): Live | undefined => staying().find((one) => one.tab.key === key);
 
-const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab => {
+// A command or the user asking for a tab the dock attached by itself makes it theirs, so it no longer lets go on a move.
+const claim = (one: Live): void => {
+  one.tab = { ...one.tab, automatic: undefined };
+  changed();
+};
+
+const session = ({ project, key, cols, rows, typed, automatic }: SessionOpening): DockTab => {
   const held = holding(key);
   if (held) {
+    if (held.tab.automatic && !automatic) claim(held);
     if (typed && !held.ended && !isWaiting(key)) held.pty.write(`${typed}\r`);
     return held.tab;
   }
   const pty = Pty.spawn({ file: claudeBinary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   if (typed) typeIn(pty, typed, () => !isWaiting(key));
-  return keep({ id: randomUUID(), project, kind: "session", title: key, key }, pty);
+  return keep({ id: randomUUID(), project, kind: "session", title: key, key, ...(automatic ? { automatic } : {}) }, pty);
 };
 
 const runOf = (project: string, config: string): Live | undefined =>
@@ -194,7 +206,11 @@ const stop = async (id: string): Promise<boolean> => {
 // A session is detached, never killed, so its conversation keeps running.
 const CLOSE: Record<DockKind, (one: Live) => Promise<void>> = {
   shell: async (one) => one.pty.kill(),
-  session: (one) => Pty.detach(one.pty),
+  session: (one) => {
+    one.leaving = true;
+    changed();
+    return Pty.detach(one.pty);
+  },
   run: async (one) => {
     await stopping(one);
     forget(one);
@@ -204,7 +220,7 @@ const CLOSE: Record<DockKind, (one: Live) => Promise<void>> = {
 const close = async (id: string): Promise<boolean> => {
   const one = live.get(id);
   if (!one) return false;
-  await CLOSE[one.tab.kind](one);
+  if (!one.leaving) await CLOSE[one.tab.kind](one);
   return true;
 };
 

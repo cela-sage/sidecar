@@ -2,6 +2,7 @@ import z from "zod";
 import { isOwnOrigin } from "~~/server/utils/dock/origin";
 import { DockTabs } from "~~/server/utils/dock/tabs";
 import { isKey } from "~~/server/utils/sessions/paths";
+import { Presences } from "~~/server/utils/sessions/presence";
 import { Terminal } from "~~/server/utils/terminal";
 import type { DockTab } from "~~/shared/types/dock";
 import { SlashCommand } from "~~/shared/utils/slash-command";
@@ -15,6 +16,7 @@ const Body = z.object({
     .string()
     .refine((line) => !!SlashCommand.parse(line) && !line.includes("\n"), "one slash command")
     .optional(),
+  automatic: z.boolean().optional(),
 });
 
 export default defineEventHandler(async (event): Promise<DockTab> => {
@@ -26,6 +28,8 @@ export default defineEventHandler(async (event): Promise<DockTab> => {
       statusCode: 409,
       statusMessage: `It waits on a question or a permission, so ${body.typed} was not typed. Answer it, then run ${body.typed} again`,
     });
+  if (body.automatic && Presences.ofKey(body.key) === "offline")
+    throw createError({ statusCode: 409, statusMessage: "It is offline, so looking at it did not wake it" });
   Terminal.release(body.key);
   return DockTabs.session(body);
 });

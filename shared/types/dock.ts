@@ -9,6 +9,7 @@ export interface DockTab {
   kind: DockKind;
   title: string;
   key?: string;
+  automatic?: boolean;
   config?: string;
   status?: RunStatus;
   failing?: string[];

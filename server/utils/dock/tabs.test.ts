@@ -112,6 +112,43 @@ describe("DockTabs", () => {
     assert.ok(await DockTabs.close(id));
   });
 
+  it("attaches an automatic tab without typing, and a command's ask makes it stay", async () => {
+    const fake = join(root, "claude");
+    const reads = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
+    writeFileSync(fake, `#!/bin/sh\n${reads}\n`, { mode: 0o755 });
+    process.env.CLAUDE_BIN = fake;
+    const tab = DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size });
+    assert.equal(tab.automatic, true);
+    let seen = "";
+    DockTabs.join(tab.id, { send: (data) => (seen += data), close: () => {} });
+    await until(() => seen.includes("Attaching"));
+    await sleep(400);
+    assert.ok(!seen.includes("typed:"), "an Enter would have answered a waiting dialog");
+    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size }).automatic, true);
+    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", ...size }).automatic, undefined);
+    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size }).automatic, undefined);
+    delete process.env.CLAUDE_BIN;
+    assert.ok(await DockTabs.close(tab.id));
+  });
+
+  it("drops a detaching tab from the list at once, so the same conversation attaches anew", async () => {
+    const fake = join(root, "claude");
+    writeFileSync(fake, `#!/bin/sh\ntrap '' TSTP\nprintf 'Attaching\\n'\nsleep 30\n`, { mode: 0o755 });
+    process.env.CLAUDE_BIN = fake;
+    const first = DockTabs.session({ project: "acme", key: "abcdef04", automatic: true, ...size });
+    let seen = "";
+    DockTabs.join(first.id, { send: (data) => (seen += data), close: () => {} });
+    await until(() => seen.includes("Attaching"));
+    const closing = DockTabs.close(first.id);
+    assert.ok(!holds(first.id));
+    const again = DockTabs.session({ project: "acme", key: "abcdef04", automatic: true, ...size });
+    assert.notEqual(again.id, first.id);
+    assert.ok(await DockTabs.close(first.id), "a second close of a leaving tab is not an error");
+    await closing;
+    delete process.env.CLAUDE_BIN;
+    await DockTabs.close(again.id);
+  });
+
   it("lets a finished run just leave, and refuses a tab it does not hold", async () => {
     const { id } = await DockTabs.run({ project: "acme", config: config("true"), ...size });
     await until(() => DockTabs.list().find((one) => one.id === id)?.status === "passed");
