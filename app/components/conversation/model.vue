@@ -3,9 +3,7 @@ import { Check, ChevronDown, ChevronRight } from "@lucide/vue";
 
 const { current, hasHistory = false } = defineProps<{ current?: string; hasHistory?: boolean }>();
 
-const sc = useSidecar();
 const prompt = $prompt();
-const terminal = $terminal();
 const presence = $presence();
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const isOlder = ref(false);
@@ -19,7 +17,6 @@ const close = (): void => {
   asking.value = undefined;
 };
 
-// With history to re-read, Claude Code confirms the switch in a dialog only its terminal shows, so the pick warns first.
 const pick = (id: string): void => {
   if (id === current) return close();
   if (!hasHistory) {
@@ -31,11 +28,10 @@ const pick = (id: string): void => {
   asking.value = id;
 };
 
-const confirm = async (): Promise<void> => {
+const confirm = (): void => {
   const id = asking.value;
-  const key = sc.sessionKey.value;
   close();
-  if (id && key && (await prompt.pick(id))) void terminal.attach(key);
+  if (id) void prompt.pick(id);
 };
 </script>
 
@@ -46,7 +42,7 @@ const confirm = async (): Promise<void> => {
         class="pick plain-button focusable"
         aria-haspopup="menu"
         :aria-expanded="open"
-        data-tip="Model for this session · /model"
+        data-tip="Model · /model"
         type="button"
         @click="asking = undefined"
       >
@@ -61,25 +57,16 @@ const confirm = async (): Promise<void> => {
       :aria-label="`Switch to ${SessionModels.nameOf(asking)}?`"
     >
       <span class="title">Switch to {{ SessionModels.nameOf(asking) }}?</span>
-      <span class="about">
-        The next reply re-reads the whole history, so it is slower and uses more tokens, and Claude Code asks you to
-        confirm it in your terminal.
-      </span>
+      <span class="about">The next reply re-reads the whole history, so it is slower and uses more tokens.</span>
       <span class="actions">
         <UiButton size="xs" variant="ghost" @click="asking = undefined">Back</UiButton>
-        <UiButton
-          data-tip="Sends the switch and opens this session in your terminal, where Claude Code asks"
-          size="xs"
-          variant="primary"
-          @click="confirm"
-          >Confirm in your terminal</UiButton
-        >
+        <UiButton size="xs" variant="primary" @click="confirm">Switch</UiButton>
       </span>
     </div>
     <div v-else class="menu" role="menu" aria-label="Model">
       <div class="head">
         <span class="title">Model</span>
-        <span class="mono-meta">this session</span>
+        <span class="mono-meta">also your default for new sessions</span>
       </div>
       <button
         v-for="one in SessionModels.current"

@@ -58,6 +58,38 @@ test('a command control runs in the session as typed', async ($, on) => {
   expect(ran).toEqual(['/compact keep the plan', '/config theme=dark'])
 })
 
+test('a model asked for in the sidecar skips the switch confirm, and a /model typed in the terminal still gets it', async ($, on) => {
+  const SWITCH = { from_model: 'claude-opus-5-5', to_model: 'claude-sonnet-5-5', source: 'command' }
+  const answers: unknown[] = []
+  let beneath = {}
+  on('classic.PreModelSwitch', () => beneath)
+  on('command.run', async (_, e) => {
+    answers.push(await $.classic.PreModelSwitch(SWITCH))
+    return { text: e.command }
+  })
+  const send = async (action: object) => {
+    await $.session.receive({ origin: { kind: 'peer' }, text: `[[sidecar]]\n${JSON.stringify(action)}` })
+    await new Promise(done => setTimeout(done, 10))
+  }
+
+  await send({ do: 'model', model: 'claude-sonnet-5-5' })
+  await send({ do: 'command', name: 'model', args: 'sonnet' })
+  await send({ do: 'command', name: 'model', args: '' })
+  await send({ do: 'command', name: 'compact', args: '' })
+  beneath = { permissionDecision: 'ask', permissionDecisionReason: 'over budget' }
+  await send({ do: 'model', model: 'claude-sonnet-5-5' })
+  beneath = {}
+
+  expect(answers).toEqual([
+    { permissionDecision: 'allow' },
+    { permissionDecision: 'allow' },
+    {},
+    {},
+    { permissionDecision: 'ask', permissionDecisionReason: 'over budget' },
+  ])
+  expect(await $.classic.PreModelSwitch(SWITCH)).toEqual({})
+})
+
 test('a /clear tells the sidecar before the session switches, and a tell lands as a row Claude reads', async ($, on) => {
   const posted: string[] = []
   on('session.receive', ($, e) => ({ text: e.text }))

@@ -175,6 +175,21 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  // The sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
+  let isPicking = false
+  on('classic.PreModelSwitch', async ($, e, next) => {
+    const answer = await next(e)
+    return isPicking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: 'allow' } : answer
+  })
+  const whilePicking = async <T,>(run: () => Promise<T>): Promise<T> => {
+    isPicking = true
+    try {
+      return await run()
+    } finally {
+      isPicking = false
+    }
+  }
+
   // A delivery from the sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
   on('session.receive', async ($, e, next) => {
     const body = Relay.unwrap(e.text)
@@ -185,13 +200,15 @@ export const register: Register = (on, options) => {
       return { consumed: 'sidecar stop' }
     }
     if (control?.do === 'model') {
-      void $.command.run({ command: 'model', args: control.model }).catch(() => $.ui.toast(`The sidecar could not switch to ${control.model}`))
+      void whilePicking(() => $.command.run({ command: 'model', args: control.model })).catch(() =>
+        $.ui.toast(`The sidecar could not switch to ${control.model}`),
+      )
       return { consumed: 'sidecar model' }
     }
     if (control?.do === 'command') {
       const { name, args } = control
-      void $.command
-        .run({ command: name, args })
+      const run = () => $.command.run({ command: name, args })
+      void (name === 'model' && args ? whilePicking(run) : run())
         .catch(async error => {
           for (const text of Commands.notRun(name, args, error)) {
             await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
