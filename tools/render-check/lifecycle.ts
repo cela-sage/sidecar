@@ -1,0 +1,423 @@
+import { execFile } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { promisify } from "node:util";
+import { Cdp } from "./cdp.ts";
+import { launchChrome } from "./chrome.ts";
+import { IsolatedServer } from "./isolated-server.ts";
+import { openPage, Report, until } from "./live-page.ts";
+import { StubModel } from "./stub-model.ts";
+
+const { check } = Report;
+
+interface Conversation {
+  first: string;
+  title: string;
+  face?: string;
+}
+
+interface Moved {
+  from: string;
+  to: string;
+}
+
+interface Session {
+  key: string;
+  name?: string;
+  status?: string;
+}
+
+interface Member {
+  key: string;
+  title: string;
+  presence: string;
+  agent?: { name: string };
+}
+
+interface Line {
+  id: string;
+  kind: string;
+  key?: string;
+  keys?: string[];
+}
+
+interface Channel {
+  members: Member[];
+  removed: { key: string; title: string }[];
+  lines: Line[];
+}
+
+interface Reach {
+  notified: string[];
+  missed: string[];
+  asleep: string[];
+}
+
+interface Running {
+  pid: number;
+  key: string;
+}
+
+interface Answer<T> {
+  ok: boolean;
+  status: number;
+  body: T;
+}
+
+interface Expected {
+  conversation: Conversation;
+  since?: string;
+  lines: string[];
+}
+
+const SLUG = "lifecycle-check";
+const QUIET_MS = 3000;
+const only = process.argv[2];
+
+const model = await StubModel.start();
+const server = await IsolatedServer.start({ modelUrl: model.url });
+const chrome = await launchChrome(1280, 900, 20_000);
+const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
+const page = await openPage(cdp);
+const run = promisify(execFile);
+const sidecar = join(server.config, "sidecar");
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE")));
+
+const api = async <T>(path: string, init?: RequestInit): Promise<Answer<T>> => {
+  const answer = await fetch(`${server.loopback}${path}`, { ...init, headers: { "content-type": "application/json" } });
+  const body = (await answer.json().catch(() => undefined)) as T;
+  return { ok: answer.ok, status: answer.status, body };
+};
+
+const sessions = async (): Promise<Session[]> => (await api<Session[]>("/api/sessions")).body;
+const channel = async (): Promise<Channel> => (await api<Channel>(`/api/tasks/${SLUG}/channel`)).body;
+const clear = (key: string): Promise<Answer<Moved>> => api<Moved>(`/api/sessions/${key}/clear`, { method: "POST" });
+const stop = (key: string): Promise<unknown> => api(`/api/sessions/${key}/kill`, { method: "POST" });
+const command = (key: string, name: string): Promise<unknown> =>
+  api(`/api/sessions/${key}/command`, { method: "POST", body: JSON.stringify({ name, args: "" }) });
+const typed = (key: string, line: string): Promise<Answer<unknown>> =>
+  api("/api/dock/session", { method: "POST", body: JSON.stringify({ project: "cela", key, cols: 120, rows: 30, typed: line }) });
+
+const say = async (text: string): Promise<Reach | undefined> =>
+  (await api<{ reach?: Reach }>(`/api/tasks/${SLUG}/channel`, { method: "POST", body: JSON.stringify({ text }) })).body.reach;
+
+const moves = (): Moved[] => {
+  try {
+    return readFileSync(join(sidecar, "moves.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((one) => JSON.parse(one) as Moved);
+  } catch {
+    return [];
+  }
+};
+
+const latest = (key: string): string => moves().reduce((now, { from, to }) => (from === now ? to : now), key);
+
+const hopsFrom = (key: string): string[] => {
+  const hops = [key];
+  for (const { from, to } of moves()) if (from === hops.at(-1)) hops.push(to);
+  return hops;
+};
+
+const isLive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const running = (): Running[] =>
+  readdirSync(join(server.config, "sessions"))
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(readFileSync(join(server.config, "sessions", name), "utf8")) as { pid: number; sessionId: string })
+    .filter(({ pid }) => isLive(pid))
+    .map(({ pid, sessionId }) => ({ pid, key: sessionId.slice(0, 8) }));
+
+const transcripts = (): { name: string; text: string }[] => {
+  const projects = join(server.config, "projects");
+  return readdirSync(projects).flatMap((project) =>
+    readdirSync(join(projects, project))
+      .filter((name) => name.endsWith(".jsonl"))
+      .map((name) => ({ name, text: readFileSync(join(projects, project, name), "utf8") })),
+  );
+};
+
+const transcriptOf = (key: string): string => transcripts().find(({ name }) => name.startsWith(key))?.text ?? "";
+
+const clearsRun = (title: string): number =>
+  transcripts()
+    .filter(({ text }) => text.includes(title))
+    .reduce((count, { text }) => count + text.split("<command-name>/clear</command-name>").length - 1, 0);
+
+const queued = (key: string): number => transcriptOf(key).split('"operation":"enqueue"').length - 1;
+
+const landedOn = (word: string): string[] =>
+  readFileSync(join(sidecar, "events.jsonl"), "utf8")
+    .split("\n")
+    .filter((line) => line.includes('"message.landed"') && line.includes(word))
+    .map((line) => (JSON.parse(line) as { data: { key: string } }).data.key);
+
+const start = async (subject: string): Promise<Conversation> => {
+  const title = `[Cela] IC ${SLUG} ${subject}`;
+  const started = await run(server.claude, ["--bg", "--name", title, "--", "Reply with the single word ok."], {
+    cwd: server.cwd,
+    env,
+    timeout: 60_000,
+  });
+  const [first] = started.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
+  if (!first) throw new Error(`claude --bg printed no key: ${started.stdout}`);
+  const isIdle = async (): Promise<boolean> => (await sessions()).find((one) => one.key === first)?.status === "idle";
+  if (!(await until(async () => transcriptOf(first).includes('"type":"assistant"') && (await isIdle()), 60_000)))
+    throw new Error(`${first} never answered`);
+  if (!(await until(async () => (await channel()).members.some((one) => one.key === first), 30_000)))
+    throw new Error(`${first} never joined #${SLUG}`);
+  const face = (await channel()).members.find((one) => one.key === first)?.agent?.name;
+  return { first, title, ...(face ? { face } : {}) };
+};
+
+const linesAfter = (lines: Line[], last?: string): string[] =>
+  lines
+    .slice(last ? lines.findIndex((one) => one.id === last) + 1 : 0)
+    .filter((one) => one.kind !== "post")
+    .map((one) => `${one.kind}:${one.key ?? one.keys?.join(",") ?? ""}`);
+
+const lastLine = async (): Promise<string | undefined> => (await channel()).lines.at(-1)?.id;
+
+const expectOne = async (name: string, { conversation, since, lines }: Expected): Promise<string> => {
+  const { first, title, face } = conversation;
+  const live = latest(first);
+  const processes = running();
+  const now = await channel();
+  const rows = (await sessions()).filter((one) => one.name === title);
+  const members = now.members.filter((one) => one.title === title);
+  const said = linesAfter(now.lines, since);
+  check(
+    `${name}: one process, on the key every old key resolves to`,
+    processes.length === 1 && processes[0]?.key === live,
+    `${processes.map((one) => `${one.pid} on ${one.key}`).join(", ")}, resolves to ${live}`,
+  );
+  check(`${name}: one key`, rows.length === 1 && rows[0]?.key === live, `rows ${rows.map((one) => one.key).join(", ")}`);
+  check(`${name}: one member`, members.length === 1 && members[0]?.key === live, members.map((one) => one.key).join(", "));
+  check(`${name}: one name`, !!face && members.every((one) => one.agent?.name === face), `${face} and ${members.map((one) => one.agent?.name).join(", ")}`);
+  check(`${name}: no one left`, !now.removed.some((one) => one.title === title), now.removed.map((one) => one.key).join(", "));
+  check(`${name}: the channel says only ${lines.join(" ") || "nothing"}`, said.join(" ") === lines.join(" "), said.join(" ") || "nothing");
+  return live;
+};
+
+const stoppedClean = async (name: string, key: string): Promise<void> => {
+  const since = await lastLine();
+  await stop(key);
+  check(`${name}: it stops`, await until(async () => !running().length, 20_000), JSON.stringify(running()));
+  await sleep(QUIET_MS);
+  const said = linesAfter((await channel()).lines, since);
+  check(`${name}: a stop says only offline:${key}`, said.join(" ") === `offline:${key}`, said.join(" ") || "nothing");
+};
+
+const stopAll = async (): Promise<void> => {
+  const { stdout } = await run(server.claude, ["agents", "--json", "--all"], { cwd: server.cwd, env });
+  for (const { id, pid } of JSON.parse(stdout) as { id: string; pid?: number }[])
+    if (pid) await run(server.claude, ["stop", id], { cwd: server.cwd, env }).catch(() => undefined);
+  await until(async () => !running().length, 20_000);
+  await until(async () => !(await channel()).members.some((one) => one.presence === "online"), 30_000);
+};
+
+const readFromCli = async (): Promise<void> => {
+  await run(join(server.root, "bin", "sidecar"), ["task", SLUG, "channel"], {
+    cwd: server.cwd,
+    env: {
+      ...env,
+      HOME: server.home,
+      CLAUDE_BIN: server.claude,
+      CLAUDE_CONFIG_DIR: server.config,
+      NOTES_ARTIFACTS: join(server.home, "artifacts"),
+      SIDECAR_URL: server.loopback,
+    },
+  });
+};
+
+const scenario = async (name: string, subject: string, steps: (one: Conversation) => Promise<void>): Promise<void> => {
+  if (only && !name.includes(only)) return;
+  console.log(`\n${name}`);
+  await start(subject)
+    .then(steps)
+    .catch((error: unknown) => check(`${name}: ran to the end`, false, String(error)));
+  await stopAll();
+};
+
+mkdirSync(join(server.home, "artifacts"), { recursive: true });
+writeFileSync(
+  join(server.home, "artifacts", `${SLUG}.md`),
+  `<!-- artifact\nslug:    ${SLUG}\ntitle:   Lifecycle check\nkind:    permanent\nupdated: 2026-11-02\nproject: cela\nstate:   running\n-->\n# Lifecycle check\n`,
+);
+
+try {
+  await scenario("two clears while a /compact holds the queue", "compact", async (one) => {
+    const since = await lastLine();
+    const row = `document.querySelector('[data-conversation="${one.first}"]')`;
+    const inMenu = (word: string): string =>
+      `[...document.querySelectorAll('[data-region="org-conversation-menu"] button')].find((one) => one.textContent.trim() === ${JSON.stringify(word)})`;
+    const openMenu = (): Promise<unknown> =>
+      page.run(`${row}.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }))`);
+    const toasts = (): Promise<string> => page.run(`document.querySelector('[data-region="toaster"]')?.textContent ?? ''`);
+    await page.send("Page.navigate", { url: `${server.url}/c/${one.first}` });
+    check("the page shows its row", await until(() => page.run(`!!${row}`), 30_000));
+
+    const release = model.hold();
+    await command(one.first, "compact");
+    check("the compact is in flight", await until(async () => model.held() > 0, 20_000));
+    await openMenu();
+    check("the menu offers Clear context", await until(() => page.run(`!!${inMenu("Clear context")}`)));
+    await page.run(`${inMenu("Clear context")}.click()`);
+    check("a toast shows the clear pending", await until(async () => (await toasts()).includes("Clearing")), await toasts());
+    await sleep(3000);
+    check("and stays past a toast's dwell", (await toasts()).includes("Clearing"), await toasts());
+    await openMenu();
+    check("the menu shows it pending and takes no click", await until(() => page.run(`${inMenu("Clearing context")}?.disabled === true`)));
+    await page.run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    const second = clear(one.first);
+    await sleep(1000);
+    check("nothing moved under the compact", !moves().length, JSON.stringify(moves()));
+    release();
+    const answered = await second;
+    await sleep(QUIET_MS);
+    check("the second clear returns the first move", !!answered.body.to && answered.body.to === latest(one.first), `${answered.body.to}, resolves to ${latest(one.first)}`);
+    check("the pending toast goes when the move lands", !(await toasts()).includes("Clearing") && (await toasts()).includes("Cleared"), await toasts());
+    check("one command", clearsRun(one.title) === 1, `${clearsRun(one.title)} /clear ran`);
+    const live = await expectOne("two clears", { conversation: one, since, lines: [`clear:${latest(one.first)}`] });
+    await stoppedClean("two clears", live);
+  });
+
+  await scenario("two clears while a turn runs", "turn", async (one) => {
+    const since = await lastLine();
+    const release = model.hold();
+    await say(`@${one.first} Reply with the single word ok.`);
+    check("the turn is in flight", await until(async () => model.held() > 0, 20_000));
+    const [first, second] = await Promise.all([clear(one.first), sleep(150).then(() => clear(one.first))]);
+    release();
+    check("the second clear returns the first move", !!first.body.to && first.body.to === second.body.to, `${first.body.to} and ${second.body.to}`);
+    await sleep(QUIET_MS);
+    check("one command", clearsRun(one.title) === 1, `${clearsRun(one.title)} /clear ran`);
+    await expectOne("under a turn", { conversation: one, since, lines: [`clear:${latest(one.first)}`] });
+  });
+
+  await scenario("a clear typed on top of a sidecar clear", "typed", async (one) => {
+    const since = await lastLine();
+    const release = model.hold();
+    await say(`@${one.first} Reply with the single word ok.`);
+    check("the turn is in flight", await until(async () => model.held() > 0, 20_000));
+    const before = queued(one.first);
+    const dock = await typed(one.first, "/clear");
+    check("the dock types it", dock.ok, String(dock.status));
+    check("the typed clear waits in the queue", await until(async () => queued(one.first) > before, 20_000), String(queued(one.first)));
+    const moved = await clear(one.first);
+    release();
+    await sleep(QUIET_MS);
+    const hops = hopsFrom(one.first);
+    const live = latest(one.first);
+    check("both ran, and each hop is recorded", clearsRun(one.title) === 2 && hops.length === 3, `${clearsRun(one.title)} /clear ran, hops ${hops.join(" > ")}`);
+    check("the move lands on the last key", moved.body.to === live, `${moved.body.to}, resolves to ${live}`);
+    await expectOne("typed on top", { conversation: one, since, lines: [`clear:${live}`] });
+    const word = "plum";
+    const reach = await say(`@${hops[1] ?? one.first} ${word} Reply with the single word ok.`);
+    check("an @ to the middle key reaches the live process", reach?.notified.includes(live) === true && !reach.missed.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(live), 15_000), landedOn(word).join(", "));
+    check("no second process", running().length === 1, JSON.stringify(running()));
+  });
+
+  await scenario("a clear typed right after a sidecar clear landed", "after", async (one) => {
+    const since = await lastLine();
+    const moved = await clear(one.first);
+    await command(moved.body.to, "clear");
+    await sleep(QUIET_MS * 2);
+    check("two clears, two hops", hopsFrom(one.first).length === 3, hopsFrom(one.first).join(" > "));
+    const live = latest(one.first);
+    await expectOne("typed after", { conversation: one, since, lines: [`clear:${live}`, `clear:${live}`] });
+  });
+
+  await scenario("a clear, then an @ to the old key", "old-key", async (one) => {
+    const since = await lastLine();
+    const moved = await clear(one.first);
+    check("the clear moved", !!moved.body.to && moved.body.to !== one.first, JSON.stringify(moved.body));
+    await sleep(QUIET_MS);
+    await readFromCli();
+    await expectOne("after the clear and a read from an agent's CLI", { conversation: one, since, lines: [`clear:${moved.body.to}`] });
+    const again = await clear(one.first);
+    await sleep(QUIET_MS);
+    check("a clear on the old key answers the move and sends nothing", again.body.to === moved.body.to && clearsRun(one.title) === 1, `${again.body.to}, ${clearsRun(one.title)} /clear ran`);
+    const word = "quince";
+    const reach = await say(`@${one.first} ${word} Reply with the single word ok.`);
+    check("the @ reaches the live process", reach?.notified.includes(moved.body.to) === true && !reach.asleep.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(moved.body.to), 15_000), landedOn(word).join(", "));
+    check("nothing woke", running().length === 1, JSON.stringify(running()));
+    await stoppedClean("after the clear", moved.body.to);
+  });
+
+  await scenario("a stop, then an @", "stopped", async (one) => {
+    await stop(one.first);
+    check("it is offline", await until(async () => !running().length, 20_000), JSON.stringify(running()));
+    const since = await lastLine();
+    const word = "medlar";
+    const reach = await say(`@${one.first} ${word} Reply with the single word ok.`);
+    check("the @ wakes it", reach?.notified.includes(one.first) === true && !reach.missed.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(one.first), 30_000), landedOn(word).join(", "));
+    await expectOne("woken", { conversation: one, since, lines: [`online:${one.first}`] });
+  });
+
+  await scenario("a clear, then a stop, then an @ that wakes the old conversation's new key", "cleared-stopped", async (one) => {
+    const moved = await clear(one.first);
+    await sleep(QUIET_MS);
+    const word = "loquat";
+    await say(`@${moved.body.to} ${word} Reply with the single word ok.`);
+    await until(async () => transcriptOf(moved.body.to).includes('"type":"assistant"'), 20_000);
+    await stoppedClean("cleared with a turn", moved.body.to);
+    const since = await lastLine();
+    const reach = await say(`@${one.first} Reply with the single word ok.`);
+    check("the @ to the old key wakes where it went", reach?.notified.includes(moved.body.to) === true && !reach.missed.length, JSON.stringify(reach));
+    await expectOne("woken after a clear", { conversation: one, since, lines: [`online:${moved.body.to}`] });
+  });
+
+  await scenario("a clear, a stop, then an @ to a key with no turn in it", "empty", async (one) => {
+    const moved = await clear(one.first);
+    await sleep(QUIET_MS);
+    await stop(moved.body.to);
+    check("it is offline", await until(async () => !running().length, 20_000), JSON.stringify(running()));
+    await sleep(QUIET_MS);
+    const since = await lastLine();
+    const reach = await say(`@${moved.body.to} Reply with the single word ok.`);
+    check("the post reports the miss", reach?.missed.includes(moved.body.to) === true && !reach.notified.length, JSON.stringify(reach));
+    const old = await say(`@${one.first} Reply with the single word ok.`);
+    check("an @ to the old key reports it too", old?.missed.includes(moved.body.to) === true && !old.notified.length, JSON.stringify(old));
+    const resume = await api<{ statusMessage?: string }>(`/api/sessions/${moved.body.to}/resume`, { method: "POST" });
+    check("a resume refuses it", !resume.ok, `${resume.status} ${resume.body?.statusMessage ?? ""}`);
+    await sleep(QUIET_MS);
+    check("nothing woke", !running().length, JSON.stringify(running()));
+    const said = linesAfter((await channel()).lines, since);
+    check("no line about it", !said.length, said.join(" "));
+  });
+
+  await scenario("a clear, then undo", "undo", async (one) => {
+    const since = await lastLine();
+    const moved = await clear(one.first);
+    await sleep(QUIET_MS);
+    const back = await api<Moved>(`/api/sessions/${moved.body.to}/unclear`, { method: "POST", body: JSON.stringify({ back: one.first }) });
+    check("the undo moves back", back.body.to === one.first, JSON.stringify(back.body));
+    await sleep(QUIET_MS);
+    const live = await expectOne("undone", { conversation: one, since, lines: [] });
+    check("the first key holds it again", live === one.first, live);
+  });
+
+  const log = readFileSync(join(server.home, "server.log"), "utf8");
+  const lost = log.split("\n").filter((line) => line.includes("kept its old key"));
+  check("no report found its process gone", !lost.length, lost.join("; "));
+} finally {
+  cdp.close();
+  chrome.stop();
+  await server.close();
+  model.close();
+}
+Report.finish();

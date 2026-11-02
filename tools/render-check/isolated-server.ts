@@ -1,14 +1,19 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, openSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { RealClaude } from "./real-claude.ts";
 
 export interface IsolatedConversation {
   key: string;
   name: string;
+}
+
+export interface IsolatedOptions {
+  modelUrl?: string;
 }
 
 export interface IsolatedServer {
@@ -17,6 +22,8 @@ export interface IsolatedServer {
   home: string;
   config: string;
   cwd: string;
+  claude: string;
+  root: string;
   add: (conversation: IsolatedConversation) => void;
   stop: (key: string) => void;
   remove: (key: string) => void;
@@ -42,10 +49,11 @@ const freePort = (): Promise<number> =>
     });
   });
 
-const start = async (): Promise<IsolatedServer> => {
+const start = async ({ modelUrl }: IsolatedOptions = {}): Promise<IsolatedServer> => {
   if (!existsSync(SERVER)) throw new Error(`No build at ${SERVER}. Run pnpm build in this checkout first.`);
-  const home = mkdtempSync(join(tmpdir(), "sidecar-isolated-"));
-  const config = join(home, "config");
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "sidecar-isolated-")));
+  const config = join(home, ".claude");
+  const cwd = modelUrl ? join(home, "work") : CWD;
   const bin = join(home, "bin");
   const frontFile = join(home, "front");
   const port = await freePort();
@@ -53,7 +61,7 @@ const start = async (): Promise<IsolatedServer> => {
   const registry = (key: string): string => join(config, "sessions", `${key}.json`);
   const jobFolder = (key: string): string => join(config, "jobs", key);
   const transcript = (key: string): string => join(config, "projects", SLUG, `${sessionOf(key)}.jsonl`);
-  for (const folder of [bin, join(config, "sessions"), join(config, "projects", SLUG)]) mkdirSync(folder, { recursive: true });
+  for (const folder of [bin, cwd, join(config, "sessions"), join(config, "projects", SLUG)]) mkdirSync(folder, { recursive: true });
   writeFileSync(frontFile, "");
 
   // macOS can hold the first exec of a new script for 3 seconds, so that wait happens once, before anything is timed.
@@ -63,7 +71,9 @@ const start = async (): Promise<IsolatedServer> => {
     execFileSync(path, ["warm"], { input: "" });
   };
   const attach = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
-  script("claude", `[ "$1" = attach ] || exit 0\n${attach}`);
+  const stage = modelUrl && { home, config, cwd, url: `http://localhost:${port}`, model: modelUrl, root: ROOT };
+  if (stage) RealClaude.stage(stage);
+  script("claude", stage ? RealClaude.launcher(stage) : `[ "$1" = attach ] || exit 0\n${attach}`);
   script("osascript", `cat "${frontFile}"`);
 
   const env = Object.fromEntries(
@@ -89,6 +99,7 @@ const start = async (): Promise<IsolatedServer> => {
         NOTES_ARTIFACTS: join(home, "artifacts"),
         PATH: `${bin}:${process.env.PATH}`,
         SIDECAR_ROOT: ROOT,
+        ...(modelUrl ? { HOME: home } : {}),
       },
     });
     child = started;
@@ -123,7 +134,9 @@ const start = async (): Promise<IsolatedServer> => {
     loopback: `http://localhost:${port}`,
     home,
     config,
-    cwd: CWD,
+    cwd,
+    claude: join(bin, "claude"),
+    root: ROOT,
     add: ({ key, name }) => {
       const sessionId = sessionOf(key);
       writeFileSync(registry(key), JSON.stringify({ pid: process.pid, sessionId, name, cwd: CWD, status: "idle", updatedAt: Date.now() }));
@@ -141,6 +154,7 @@ const start = async (): Promise<IsolatedServer> => {
     down,
     close: async () => {
       await down();
+      if (modelUrl) spawnSync(join(bin, "claude"), ["daemon", "stop", "--any"], { stdio: "ignore", timeout: 15_000 });
       rmSync(home, { recursive: true, force: true });
     },
   };
