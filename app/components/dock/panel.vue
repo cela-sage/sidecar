@@ -66,21 +66,7 @@ const drop = (event: DragEvent, tab: DockTab): void => {
   dock.move(moved, others.findIndex((one) => one.id === tab.id) + (side === "after" ? 1 : 0));
 };
 
-const isOpening = ref(false);
-
-const openShell = async (): Promise<void> => {
-  if (isOpening.value) return;
-  isOpening.value = true;
-  await dock.openShell(front.value).finally(() => (isOpening.value = false));
-};
-
-watch(
-  () => [dock.isReady, dock.isOpen, dock.tool, front.value.key] as const,
-  ([isReady, isOpen, tool]) => {
-    if (isReady && isOpen && tool === "terminal" && !theirs.value.length) void openShell();
-  },
-  { immediate: true },
-);
+const { canWake, isAttaching, isOpening, openShell, wake } = useDockFollow(front);
 
 useShortcuts({
   "Alt+F12": () => dock.toggle(),
@@ -184,6 +170,16 @@ const pick = (value: DockTool): void => {
             @click="openShell"
           />
         </div>
+        <UiButton
+          v-if="isTerminal && canWake"
+          data-tip="Wakes this conversation and attaches it here"
+          size="xs"
+          variant="ghost"
+          :disabled="isAttaching"
+          @click="wake"
+        >
+          Attach
+        </UiButton>
         <span class="spacer" />
         <span
           v-for="one in kept"
@@ -203,6 +199,7 @@ const pick = (value: DockTool): void => {
           <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
           <UiStateMessage v-if="!shown" class="empty" align="center">
             <template v-if="!isTerminal">Nothing has run in {{ front.name }}</template>
+            <template v-else-if="isAttaching">Attaching…</template>
             <template v-else>{{ isOpening ? `Opening a shell in ${front.name}…` : `No shells in ${front.name}` }}</template>
           </UiStateMessage>
         </div>

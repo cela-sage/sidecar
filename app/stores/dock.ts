@@ -32,6 +32,8 @@ export const $dock = defineStore(() => {
   const tabs = ref<DockTab[]>([]);
   const picked = ref<Record<string, string>>({});
   const size = ref<DockSize>({ cols: 100, rows: 16 });
+  // A move between conversations leaves the keyboard where it is, so typing meant for the composer never lands in an agent's terminal.
+  const isQuiet = ref(false);
 
   const projectOf = (key: string): DockProject => {
     const group = Org.placeOf(tree.value, key)?.group;
@@ -66,8 +68,13 @@ export const $dock = defineStore(() => {
     return theirs.find((one) => one.id === picked.value[slotOf(project, of)]) ?? theirs[0];
   };
 
-  const pick = (tab: DockTab): void => {
+  const show = (tab: DockTab): void => {
     picked.value = { ...picked.value, [slotOf(tab.project, toolOf(tab))]: tab.id };
+  };
+
+  const pick = (tab: DockTab): void => {
+    isQuiet.value = false;
+    show(tab);
   };
 
   const open = (of: DockTool, tab?: DockTab): void => {
@@ -76,8 +83,13 @@ export const $dock = defineStore(() => {
     isOpen.value = true;
   };
 
-  const added = (tab: DockTab): void => {
+  const place = (tab: DockTab): void => {
     tabs.value = [...tabs.value.filter((one) => one.id !== tab.id), tab];
+    show(tab);
+  };
+
+  const added = (tab: DockTab): void => {
+    place(tab);
     open(toolOf(tab), tab);
   };
 
@@ -123,14 +135,30 @@ export const $dock = defineStore(() => {
     if (isClosed && wasShown && next) pick(next);
   };
 
-  const openShell = async (where: DockProject, typed?: string): Promise<void> => {
+  const shellIn = (where: DockProject, typed?: string): Promise<DockTab> => {
     const body = {
       project: where.key,
       ...(where.folder ? { folder: where.folder } : {}),
       ...size.value,
       ...(typed ? { typed } : {}),
     };
-    added(await $fetch<DockTab>("/api/dock/shell", { method: "POST", body }));
+    return $fetch<DockTab>("/api/dock/shell", { method: "POST", body });
+  };
+
+  const openShell = async (where: DockProject, typed?: string): Promise<void> => {
+    added(await shellIn(where, typed));
+  };
+
+  const follow = (key: string): Promise<DockTab> => {
+    const body = { project: projectOf(key).key, key, automatic: true, ...size.value };
+    return $fetch<DockTab>("/api/dock/session", { method: "POST", body });
+  };
+
+  const letGo = async (tab: DockTab): Promise<void> => {
+    hold(tabs.value.filter((one) => one.id !== tab.id));
+    await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" }).catch((error: unknown) =>
+      console.error(`[dock] could not let go of ${tab.key}`, error),
+    );
   };
 
   // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
@@ -152,20 +180,26 @@ export const $dock = defineStore(() => {
     added,
     attach,
     close,
+    follow,
     groupOf,
     heard,
     height,
     holds,
     isOpen,
+    isQuiet,
     isReady,
     labelOf,
+    letGo,
     load,
     move,
     open,
     openShell,
     pick,
+    place,
     projectOf,
     sessionOf,
+    shellIn,
+    show,
     shownOf,
     size,
     tabs,

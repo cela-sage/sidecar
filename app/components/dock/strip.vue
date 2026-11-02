@@ -24,7 +24,7 @@ const failing = computed(() => (run.value?.status === "failed" ? run.value.faili
     <button
       class="tool plain-button focusable"
       type="button"
-      :data-tip="`Open ${front.name}'s shells`"
+      :data-tip="`Open ${front.name}'s terminal`"
       @click="dock.open('terminal')"
     >
       <UiIcon :icon="Terminal" size="xs" />

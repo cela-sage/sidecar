@@ -94,7 +94,7 @@ onMounted(() => {
   term.onData((data) => send({ kind: "input", data }));
   term.onBinary((data) => send({ kind: "input", data }));
   term.onResize(({ cols, rows }) => send({ kind: "resize", cols, rows }));
-  if (isShown) term.focus();
+  if (isShown && !dock.isQuiet) term.focus();
 });
 
 watch(
@@ -103,7 +103,7 @@ watch(
     if (!now) return;
     await nextTick();
     settle();
-    term?.focus();
+    if (!dock.isQuiet) term?.focus();
   },
 );
 
