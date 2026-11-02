@@ -1,3 +1,4 @@
+import { useIntervalFn } from "@vueuse/core";
 import type { ComputedRef, Ref, WritableComputedRef } from "vue";
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { LiveSession, SessionAgent } from "~~/shared/types/session";
@@ -23,6 +24,7 @@ export interface Sidecar {
 }
 
 const REFRESH_MS = 5000;
+const DOWN_MS = 1000;
 
 export function useSidecar(): Sidecar {
   return {
@@ -135,12 +137,12 @@ export function loadSidecar(): void {
   // A restart can be over before the next poll, so a dropped stream checks at once.
   events.onLost(() => void poll());
 
-  onMounted(() => {
-    void pullOnce();
-    // A sidecar to running conversations is wrong the moment it stops looking.
-    const timer = window.setInterval(() => void poll(), REFRESH_MS);
-    onScopeDispose(() => window.clearInterval(timer));
-  });
+  onMounted(() => void pullOnce());
+  // A sidecar to running conversations is wrong the moment it stops looking, and down it asks often, so the cover lifts at once.
+  useIntervalFn(
+    () => void poll(),
+    () => (sc.failure.value ? DOWN_MS : REFRESH_MS),
+  );
 
   // Any page in the catalogue may be held, since Files opens one this conversation never stamped.
   watch(
