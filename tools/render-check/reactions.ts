@@ -153,6 +153,12 @@ try {
     await page.run(`document.documentElement.setAttribute('data-theme', 'light')`);
     await sleep(300);
   };
+  // A full-page capture drops the pointer's hover, so anything that shows on hover is read from a clip taken straight after it.
+  const lens = async (clip: { x: number; y: number; width: number; height: number }): Promise<(x: number, y: number) => number[]> => {
+    const { data } = await page.send<{ data: string }>("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 1 } });
+    const decoded = Png.decode(Buffer.from(data, "base64"));
+    return (x, y) => rgb(decoded.at(Math.round((x - clip.x) * SCALE), Math.round((y - clip.y) * SCALE)));
+  };
   const pixels = async (): Promise<(x: number, y: number) => number[]> => {
     const { data } = await page.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
     const decoded = Png.decode(Buffer.from(data, "base64"));
@@ -234,19 +240,24 @@ try {
     check(`${theme}: the bar is drawn over the post's top edge`, (await page.run<number>(`Number(getComputedStyle(${bar}).opacity)`)) > 0.95);
     await shot(`bar-${theme}`, postBox, 420);
 
-    await hover(mine.box);
-    await until(() => page.run<boolean>(`Number(getComputedStyle(${post}.querySelector('.pill-wrap:first-child .tip')).opacity) > 0.99`), 4000);
+    const tipShown = async (): Promise<void> => {
+      await hover(mine.box);
+      await until(() => page.run<boolean>(`Number(getComputedStyle(${post}.querySelector('.pill-wrap:first-child .tip')).opacity) > 0.99`), 4000);
+    };
+    await tipShown();
     const tip = await page.run<{ text: string; box: Box } | undefined>(
       `(() => { const el = ${post}.querySelector('.pill-wrap:first-child .tip'); if (!el || getComputedStyle(el).visibility !== 'visible') return undefined; const r = el.getBoundingClientRect(); return { text: el.textContent.replace(/\\s+/g, ' ').trim(), box: { x: r.x, y: r.y, w: r.width, h: r.height } }; })()`,
     );
     check(`${theme}: the tooltip names who reacted and the shortcode`, tip?.text === `👀${nameOf(MARA)} and you (click to remove) reacted with :eyes:`, tip?.text);
     if (tip) {
-      const lit = await pixels();
+      await tipShown();
+      const lit = await lens({ x: tip.box.x - 4, y: tip.box.y - 4, width: tip.box.w + 40, height: tip.box.h + 8 });
       const middle = tip.box.y + tip.box.h / 2;
       const [left, right] = [lit(tip.box.x + 14, middle), lit(tip.box.x + tip.box.w - 14, middle)];
       const behind = lit(tip.box.x + tip.box.w + 24, middle);
       check(`${theme}: the tooltip is a solid bubble against the page, whole from its left edge to its right`, left.join() === right.join() && Math.abs(luminance(left) - luminance(behind)) > 90, `${left} and ${right} against ${behind}`);
       check(`${theme}: the tooltip stays inside the window`, tip.box.x >= 0 && tip.box.x + tip.box.w <= 1280 && tip.box.y >= 0, JSON.stringify(tip.box));
+      await tipShown();
       await shot(`tooltip-${theme}`, postBox, 420);
     }
 
