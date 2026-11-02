@@ -25,6 +25,10 @@ The running app knows which it is through `window.sidecarShell`, injected by the
 
 The shared server on 4747 is where the user works and what every agent's page and CLI talk to, so a test never restarts it and never posts to its `/api/follow`, which moves his window. A release restarts it once. `tools/render-check/isolated-server.ts` runs a checkout's build on a free port with its own config folder, a fake `claude` and a fake Terminal. In your own worktree, `pnpm build && pnpm check:restart` and `pnpm check:windows` drive it in headless Chrome, and `pnpm check:restart:cli` runs the real `sidecar restart` against a fake `launchctl`.
 
+## Releases · fires: when a release adds or changes a dependency
+
+A release that adds a dependency runs `git merge --ff-only <branch> && pnpm install --frozen-lockfile` as one command in the shared checkout, because every agent's `sidecar` CLI runs from it and fails with a missing module from the fast-forward until the install lands.
+
 ## The mod · fires: when touching `hooks/`, `types/` or `rules/sidecar.md`
 
 `hooks/` is the Claude Code mod, one hooks module in `hooks/register.tsx`, and the repo root is the plugin, so `$.plugin.root` is the checkout and `bin/sidecar` is found from it. A change there is live in the next session, and `pnpm test:mod` validates and tests it.
