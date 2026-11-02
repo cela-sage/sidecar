@@ -8,6 +8,8 @@ import { parseArgs } from "node:util";
 import { Commands } from "../lib/sidecar/commands.ts";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
 import { Desktop } from "../lib/sidecar/desktop.ts";
+import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
+import { Launcher } from "../lib/sidecar/launcher.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import * as Events from "../lib/sidecar/events.ts";
 import type { Topics } from "../shared/types/events.ts";
@@ -394,11 +396,13 @@ function importCookies(): number {
     : 1;
 }
 
-// The app bundle, the Electron userData that holds the imported cookies, and the surface choice, so a fresh setup starts clean.
-function uninstall(): number {
+// Everything setup and start install, so a fresh setup starts clean.
+async function uninstall(): Promise<number> {
   const had = isDesktopInstalled();
-  for (const path of [DESKTOP_APP, APP_DATA, SidecarConfig.file()]) rmSync(path, { force: true, recursive: true });
-  console.log(had ? "removed the desktop app and all its data" : "removed the sidecar's data");
+  await LaunchAgent.remove();
+  for (const path of [DESKTOP_APP, APP_DATA, SidecarConfig.file(), Launcher.bundle()])
+    rmSync(path, { force: true, recursive: true });
+  console.log(had ? "removed the desktop app, the LaunchAgent and their data" : "removed the LaunchAgent and the sidecar's data");
   return 0;
 }
 
@@ -423,7 +427,7 @@ const COMMANDS = {
   restart: Server.restart,
   update,
   setup,
-  uninstall: async () => uninstall(),
+  uninstall,
   import: async () => importCookies(),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<Command, () => Promise<number>>;
