@@ -11,9 +11,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A server restart no longer leaves the dock empty.** Each time the event stream opens, the page takes the dock's
-  snapshot, and with no tab left in the project in front it attaches the conversation or opens a shell, without
-  moving your keyboard. A tab you closed or detached stays gone, since only a stream that opens does this.
+- **Moving between conversations lets the old automatic tab go.** The page's event parser dropped the tab's automatic
+  mark, so in 0.88.0 a tab from each conversation you visited stayed in the dock and kept holding that conversation.
 
 ## 0.88.0
 
