@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
+import * as Events from "../../../lib/sidecar/events.ts";
+import type { DockTab } from "../../../shared/types/dock.ts";
 import type { RunConfig } from "../../../shared/types/runs.ts";
 import { RunConfigs } from "../runs/configs.ts";
 import { DockTabs } from "./tabs.ts";
@@ -119,6 +121,8 @@ describe("DockTabs", () => {
     process.env.CLAUDE_BIN = fake;
     const tab = DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size });
     assert.equal(tab.automatic, true);
+    const heard = Events.read(0).events.filter((one) => one.topic === "dock.changed").at(-1)?.data as { tabs: DockTab[] };
+    assert.equal(heard.tabs.find((one) => one.id === tab.id)?.automatic, true, "the page learns it from this event");
     let seen = "";
     DockTabs.join(tab.id, { send: (data) => (seen += data), close: () => {} });
     await until(() => seen.includes("Attaching"));

@@ -72,6 +72,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
           kind,
           title: title ?? "",
           ...(key ? { key } : {}),
+          ...(one.automatic === true ? { automatic: true } : {}),
           ...(config ? { config } : {}),
           ...(status ? { status } : {}),
           ...(failing ? { failing } : {}),
