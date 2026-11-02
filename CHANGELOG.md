@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.90.0
+
+### Added
+
+- **`sidecar check <slug|path>`** runs a page of the artifact folder in headless Chrome, from the route the pane and the
+  chat's frame use, and prints each script error, console error and failed request, with exit 1 when there is one. The
+  rule now has an agent run it and fix what it prints before it sends a page's path, because a broken page in the chat
+  costs more than text. It says that a page runs, not how it looks.
+
+### Changed
+
+- **`pnpm check:render` runs WebGL in software** instead of disabling the GPU, so a 3D page no longer reports a false
+  failure.
+
 ## 0.89.0
 
 ### Added
