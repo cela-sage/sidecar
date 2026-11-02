@@ -11,6 +11,7 @@ const { check } = Report;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const BROKEN = join(ROOT, "app", "pages", "zz-broken-on-purpose.vue");
+const CRASHING = join(ROOT, "server", "plugins", "zz-crashes-on-purpose.ts");
 
 if (statSync(join(ROOT, ".git")).isDirectory()) {
   console.error("This swaps the build folder of its own checkout, so run it from a worktree, never the shared checkout.");
@@ -30,8 +31,10 @@ case "$1" in
   bootout) rm -f "${loaded}" ;;
   bootstrap|kickstart)
     touch "${loaded}"
+    [ "$2" = -k ] && kill "$(cat "${home}/pid")" 2>/dev/null
     cd "${ROOT}"
     NITRO_HOST=localhost NITRO_PORT=${port} SIDECAR_ROOT="${ROOT}" nohup "${process.execPath}" .output/server/index.mjs >> "${home}/server.log" 2>&1 &
+    echo $! > "${home}/pid"
     ;;
 esac
 `;
@@ -118,12 +121,24 @@ try {
   check("a failed build never stops the server", !failing.wentDown, `down for ${failing.longestDown} ms`);
   check("the same server still runs", pid() === running && (await answers()), pid());
 
+  const builtAt = (): number => statSync(join(ROOT, ".output", "nitro.json")).mtimeMs;
+  const lastBuild = builtAt();
+  writeFileSync(CRASHING, "export default (): void => {\n  if (process.env.NITRO_PORT) process.exit(1);\n};\n");
+  const crashing = await watched(sidecar("restart"));
+  rmSync(CRASHING, { force: true });
+  check("a build that crashes at boot reports it", crashing.code === 1 && crashing.out.includes("did not come up"), `exit ${crashing.code}`);
+  check("the build it replaced runs again", builtAt() === lastBuild && pid() !== running && (await answers()), pid());
+  check("and says so", crashing.out.includes("runs again"), crashing.out.trim().split("\n").at(-1));
+  check("the wait is bounded", crashing.longestDown < 40_000, `${crashing.longestDown} ms`);
+  check("no old build is left beside it", !existsSync(join(ROOT, ".output-old")));
+
   const [one, two] = await Promise.all([sidecar("restart"), sidecar("restart")]);
   check("two restarts at once both succeed", one?.code === 0 && two?.code === 0, `${one?.code} ${two?.code}`);
   check("one of them says that it waited", [one, two].filter((ran) => ran?.out.includes("waited")).length === 1);
   check("the server is up after them", await answers());
 } finally {
   rmSync(BROKEN, { force: true });
+  rmSync(CRASHING, { force: true });
   await sidecar("stop");
   rmSync(home, { recursive: true, force: true });
 }
