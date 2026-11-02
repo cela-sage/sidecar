@@ -1,10 +1,11 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Desktop } from "../lib/sidecar/desktop.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
+import { Lock } from "../lib/sidecar/lock.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 
 type Proc = { pid: number; ppid: number; args: string };
@@ -139,12 +140,16 @@ async function status(): Promise<number> {
   return 1;
 }
 
-function build(): boolean {
-  mkdirSync(Sidecar.home(), { recursive: true });
-  const log = openSync(LOG, "w");
-  console.log("building the sidecar");
-  return spawnSync(process.execPath, [NUXT, "build"], { cwd: ROOT, stdio: ["ignore", log, log] }).status === 0;
-}
+// Never blocking, because the lock's holder has to keep showing it is alive while the build runs.
+const build = (): Promise<boolean> =>
+  new Promise((done) => {
+    mkdirSync(Sidecar.home(), { recursive: true });
+    const log = openSync(LOG, "w");
+    console.log("building the sidecar");
+    spawn(process.execPath, [NUXT, "build"], { cwd: ROOT, stdio: ["ignore", log, log] })
+      .on("error", () => done(false))
+      .on("close", (code) => done(code === 0));
+  });
 
 // launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
 async function start(): Promise<number> {
@@ -165,7 +170,7 @@ async function start(): Promise<number> {
     console.error(OUTSIDE);
     return 1;
   }
-  if (!build()) {
+  if (!(await build())) {
     console.error(`the build failed; the log is ${LOG}`);
     return 1;
   }
@@ -210,4 +215,25 @@ const restart = async (): Promise<number> => {
   return (await stop()) === 0 ? start() : 1;
 };
 
-export const Server = { address: ADDRESS, isUp, log: LOG, loopback: LOOPBACK, restart, start, status, stop };
+// One checkout has one build folder, and a second build over a running one fails with no error.
+const oneAtATime = (run: () => Promise<number>) => (): Promise<number> =>
+  Lock.around({
+    file: join(Sidecar.home(), "server"),
+    run,
+    waited: (seconds) => console.log(`waited ${seconds} s for another sidecar restart`),
+  }).catch((error: unknown) => {
+    if (!Lock.isHeld(error)) throw error;
+    console.error("another sidecar restart still runs after 5 minutes, so this one gave up");
+    return 1;
+  });
+
+export const Server = {
+  address: ADDRESS,
+  isUp,
+  log: LOG,
+  loopback: LOOPBACK,
+  restart: oneAtATime(restart),
+  start: oneAtATime(start),
+  status,
+  stop: oneAtATime(stop),
+};

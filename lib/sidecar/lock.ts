@@ -1,0 +1,28 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+
+export interface Holding<T> {
+  file: string;
+  run: () => Promise<T>;
+  waited: (seconds: number) => void;
+  patienceSeconds?: number;
+}
+
+const isHeld = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "ELOCKED";
+
+// Imported here because every `sidecar` command loads this file, and a checkout not yet installed must still answer them.
+const around = async <T>({ file, run, waited, patienceSeconds = 300 }: Holding<T>): Promise<T> => {
+  const { default: Lockfile } = await import("proper-lockfile");
+  mkdirSync(dirname(file), { recursive: true });
+  const started = Date.now();
+  const release = await Lockfile.lock(file, {
+    realpath: false,
+    retries: { retries: patienceSeconds, factor: 1, minTimeout: 1000, maxTimeout: 1000 },
+    onCompromised: (error) => console.error(`the lock on ${file} was lost`, error),
+  });
+  const seconds = Math.round((Date.now() - started) / 1000);
+  if (seconds) waited(seconds);
+  return run().finally(() => release().catch(() => undefined));
+};
+
+export const Lock = { around, isHeld };
