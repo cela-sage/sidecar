@@ -66,6 +66,13 @@ const sessions = [
 const open = (over: Partial<NoticeFeed> = {}, busy = {}): ReturnType<typeof Notices.open> =>
   Notices.open({ feed: { ...feed, ...over }, sessions, busy });
 
+test("a raise reads in the bell as plain words, without its @boss or its markers", () => {
+  const text = "@boss **Close** the tab on `exit`?\n\n- yes\n- no";
+  const raise = { slug: "terminal", title: "Terminal", post: "p1", from: "aaaa0001", text, at: "2026-11-02T10:00:00.000Z" };
+  const [row] = open({ raises: [raise] }).filter((one) => one.kind === "raise");
+  assert.equal(row?.what, "Close the tab on exit? yes no");
+});
+
 test("it lists raises, asks, hires, finished workstreams and waiting prompts, newest first, each as who, where and what", () => {
   assert.deepEqual(
     open().map(({ kind, who, where, what }) => [kind, who, where, what]),

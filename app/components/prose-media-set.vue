@@ -5,7 +5,7 @@ import type { ChatMedia } from "~/components/conversation/media.vue";
 const { conversation: own, paths } = defineProps<{ conversation?: string; paths: string }>();
 
 const sc = useSidecar();
-const provided = inject(proseConversation, undefined);
+const provided = inject(ProseKeys.conversation, undefined);
 const conversation = computed(() => own ?? provided);
 const cwd = computed(() => sc.sessions.value.find((one) => one.key === conversation.value)?.cwd);
 const sizes = ref(new Map<string, number>());

@@ -106,7 +106,7 @@ test("a raise waits on you until you answer in its thread, and an archived chann
 });
 
 test("the stream marks what is new since you last looked, never your own posts, sums a thread up and shows a reply sent to it", () => {
-  const first = post("p1", "aaaaaaa3", "row menu order is in");
+  const first = post("p1", "aaaaaaa3", "**row menu** order is [in](https://x.y) `now`");
   const loud = post("p7", "aaaaaaa1", "merging it now", { thread: "p1", broadcast: true });
   const channel = channelOf({
     lines: [first, post("p4", "YOU", "thanks"), post("p6", "aaaaaaa2", "lane reuses the rows"), loud],
@@ -119,7 +119,7 @@ test("the stream marks what is new since you last looked, never your own posts, 
   );
   const thread = posts(stream)[0]?.thread;
   assert.deepEqual([thread?.count, thread?.last, thread?.who.map((one) => one.name)], [4, at(7), ["You", "Ivo"]]);
-  assert.deepEqual(posts(stream).at(-1)?.replyTo, { id: "p1", text: "row menu order is in" });
+  assert.deepEqual(posts(stream).at(-1)?.replyTo, { id: "p1", text: "row menu order is in now" });
   assert.deepEqual([ChannelView.rootOf(channel, "p3"), ChannelView.rootOf(channel, "p7")], ["p1", "p1"]);
   assert.equal(ChannelView.rootOf(channel, "p9"), undefined);
   assert.equal(ChannelView.latestOf(channel), at(7));
@@ -134,31 +134,33 @@ test("a saved image leaves a post's text for a picture, and a reply to a picture
   const channel = channelOf({ lines: [alone, said, loud], threads: { p1: [loud] } });
   const [first, second, third] = posts(ChannelView.streamOf(channel, ChannelCast.castOf(channel, [])));
   assert.deepEqual(first?.pictures, ["/Users/me/.claude/sidecar/uploads/door/shot.png"]);
-  assert.deepEqual(first?.segments, []);
-  assert.deepEqual(
-    [second?.segments.map((one) => one.text), second?.pictures.length],
-    [["@juno", ` see this\n\n${chart}`], 1],
-  );
+  assert.equal(first?.text, "");
+  assert.deepEqual([second?.text, second?.pictures.length], [`@juno see this\n\n${chart}`, 1]);
   assert.deepEqual(third?.replyTo, { id: "p1", text: "shot.png" });
 });
 
-test("a mention reads as who it reaches: a member by name, an outside agent by key, @all and @boss by tone, code as text", () => {
-  const channel = channelOf();
-  const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb1", "Nell", "AC")]);
-  const segments = ChannelCast.segmentsOf("@juno and @bbbbbbb1 see @all, @boss and @nobody, not `@Ivo` or @juno/x", cast);
+test("a mention reads as who it reaches: a member by name, an outside agent by key, @all and @boss by tone, no one by nothing", () => {
+  const cast = ChannelCast.castOf(channelOf(), [outsider("bbbbbbb1", "Nell", "AC")]);
   assert.deepEqual(
-    segments.map((one) => [one.text, one.tone ?? ""]),
+    ["juno", "bbbbbbb1", "all", "boss", "nobody"].map((word) => {
+      const mark = ChannelCast.markOf(word, cast);
+      return [word, mark?.tone ?? "", mark?.label ?? ""];
+    }),
     [
-      ["@juno", "agent"],
-      [" and ", ""],
-      ["@Nell", "out"],
-      [" see ", ""],
-      ["@all", "all"],
-      [", ", ""],
-      ["@boss", "boss"],
-      [" and @nobody, not `@Ivo` or @juno/x", ""],
+      ["juno", "agent", ""],
+      ["bbbbbbb1", "out", "@Nell"],
+      ["all", "all", ""],
+      ["boss", "boss", ""],
+      ["nobody", "", ""],
     ],
   );
+});
+
+test("a DM's preview in the list reads as plain words", () => {
+  const channel = channelOf({
+    dms: [{ pair: ["aaaaaaa1", "aaaaaaa2"], messages: [{ at: at(1), from: "aaaaaaa1", to: "aaaaaaa2", text: "**ship** `it`" }] }],
+  });
+  assert.equal(ChannelView.dmsOf(channel, ChannelCast.castOf(channel, []))[0]?.last, "ship it");
 });
 
 test("a command aims at the first agent it @names, member or outside, and keeps the rest of its words", () => {

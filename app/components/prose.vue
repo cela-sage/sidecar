@@ -1,6 +1,5 @@
 <script lang="ts">
 import type { MarkdownDocument as Tree } from "comark";
-import { proseConversation } from "~/utils/prose-keys";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
 import ProseConversation from "./prose-conversation.vue";
@@ -9,6 +8,7 @@ import ProseLine from "./prose-line.vue";
 import ProseLink from "./prose-link.vue";
 import ProseMediaRef from "./prose-media-ref.vue";
 import ProseMediaSet from "./prose-media-set.vue";
+import ProseMention from "./prose-mention.vue";
 import ProsePage from "./prose-page.vue";
 
 const COMPONENTS = {
@@ -19,13 +19,22 @@ const COMPONENTS = {
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,
   "media-set": ProseMediaSet,
+  "mention-ref": ProseMention,
   "page-frame": ProsePage,
   pre: ProseCode,
 };
 </script>
 
 <script lang="ts" setup>
-const { conversation, lineRefsOf, value } = defineProps<{ conversation?: string; lineRefsOf?: string; value: string }>();
+import type { Cast } from "~/utils/channel-cast";
+
+const {
+  cast,
+  conversation,
+  isFramed = false,
+  lineRefsOf,
+  value,
+} = defineProps<{ cast?: Cast; conversation?: string; isFramed?: boolean; lineRefsOf?: string; value: string }>();
 
 const tree = shallowRef<Tree>();
 const sc = useSidecar();
@@ -33,20 +42,22 @@ const org = useOrgTree();
 const titles = computed(() => (conversation ? Org.titles(org.value) : undefined));
 // The tree changes with every status dot, and only a change to this list is worth parsing a reply again.
 const known = computed(() => JSON.stringify([...(titles.value ?? [])]));
-const pages = computed(() => (conversation ? ProseTree.pagesOf(sc.catalogue.value) : []));
+const framed = isFramed || !!conversation;
+const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : []));
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 
-if (conversation) provide(proseConversation, conversation);
+if (conversation) provide(ProseKeys.conversation, conversation);
+if (cast) provide(ProseKeys.cast, computed<Cast>(() => cast ?? new Map()));
+provide(ProseKeys.framed, framed);
 
 watch(
   [() => value, known, pageSlugs],
   async ([next]) => {
     const parsed = await ProseTree.parse(next);
     if (next !== value) return;
-    const refs = ConversationRefs.withRefs(parsed.nodes, titles.value);
-    const nodes = conversation
-      ? SuggestedCommand.withRefs(FileRefs.withRefs(MediaRefs.withMedia(ProseTree.withPages(refs, pages.value))))
-      : refs;
+    const marked = cast ? MentionRefs.withMentions(parsed.nodes) : parsed.nodes;
+    const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
+    const nodes = conversation ? SuggestedCommand.withRefs(FileRefs.withRefs(MediaRefs.withMedia(paged))) : paged;
     tree.value = { ...parsed, nodes: lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes };
   },
   { immediate: true },

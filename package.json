@@ -38,6 +38,7 @@
     "comark": "^0.6.2",
     "h3": "1.15.11",
     "httpxy": "0.5.5",
+    "markdown-exit": "1.1.0-beta.2",
     "mime": "^4.1.0",
     "monaco-editor": "^0.57.0",
     "node-pty": "1.1.0",

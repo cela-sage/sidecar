@@ -56,7 +56,7 @@ const open = computed(() => dms.value.find((one) => one.id === channel.pair) ?? 
                   <span v-if="one.from.role" class="role">{{ one.from.role }}</span>
                   <time class="at" :datetime="one.at">{{ clockOf(one.at) }}</time>
                 </div>
-                <p class="said-text">{{ one.text }}</p>
+                <Prose class="said-text" is-framed :value="one.text" />
               </div>
             </div>
           </div>
@@ -186,6 +186,19 @@ const open = computed(() => dms.value.find((one) => one.id === channel.pair) ?? 
 }
 
 .said-text {
-  @apply m-0 typo-body leading-relaxed text-pretty whitespace-pre-wrap;
+  @apply typo-body leading-relaxed text-pretty;
+}
+
+.said .said-text :deep(p),
+.said .said-text :deep(ul),
+.said .said-text :deep(ol),
+.said .said-text :deep(pre),
+.said .said-text :deep(blockquote),
+.said .said-text :deep(table) {
+  @apply mb-2;
+}
+
+.said .said-text :deep(.comark-content > :last-child) {
+  @apply mb-0;
 }
 </style>

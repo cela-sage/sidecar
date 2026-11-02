@@ -1,4 +1,9 @@
-import type { InjectionKey } from "vue";
+import type { InjectionKey, Ref } from "vue";
+import type { Cast } from "./channel-cast.ts";
 
-// Its own module, since prose.vue provides it and the parts prose.vue imports read it.
-export const proseConversation: InjectionKey<string> = Symbol("prose-conversation");
+const cast: InjectionKey<Ref<Cast>> = Symbol("prose-cast");
+const conversation: InjectionKey<string> = Symbol("prose-conversation");
+const framed: InjectionKey<boolean> = Symbol("prose-framed");
+
+// Its own module, since prose.vue provides these and the parts prose.vue imports read them.
+export const ProseKeys = { cast, conversation, framed };

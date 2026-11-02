@@ -9,6 +9,7 @@ const { isFocused = false, isPane = false, item } = defineProps<{
 }>();
 const emit = defineEmits<{ thread: [id: string] }>();
 
+const channel = $channel();
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
 </script>
 
@@ -40,12 +41,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
         <UiIcon :icon="CornerDownRight" size="xs" /><span class="reply-to-lead">replied to a thread:</span
         ><span class="reply-to-text">{{ item.replyTo.text }}</span>
       </button>
-      <p v-if="item.segments.length" class="text">
-        <template v-for="(one, at) in item.segments" :key="at"
-          ><span v-if="one.tone" class="mention" :data-tip="one.tip" :data-tone="one.tone">{{ one.text }}</span
-          ><template v-else>{{ one.text }}</template></template
-        >
-      </p>
+      <Prose v-if="item.text" class="text" is-framed :cast="channel.cast" :value="item.text" />
       <ProseMediaSet v-if="item.pictures.length" class="pictures" :paths="item.pictures.join('\n')" />
       <p v-if="item.reach" class="reach"><UiIcon :icon="Bell" size="xs" />{{ item.reach }}</p>
       <p v-if="item.isBroadcast && isPane" class="reach"><UiIcon :icon="CornerDownRight" size="xs" />Also sent to the channel</p>
@@ -150,10 +146,6 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
   @apply text-muted;
 }
 
-.mention[data-tone="removed"] {
-  @apply bg-sunken text-subtle;
-}
-
 .role {
   @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
 }
@@ -163,7 +155,20 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .text {
-  @apply m-0 typo-body leading-relaxed text-pretty whitespace-pre-wrap text-fg;
+  @apply typo-body leading-relaxed text-pretty text-fg;
+}
+
+.post .text :deep(p),
+.post .text :deep(ul),
+.post .text :deep(ol),
+.post .text :deep(pre),
+.post .text :deep(blockquote),
+.post .text :deep(table) {
+  @apply mb-2;
+}
+
+.post .text :deep(.comark-content > :last-child) {
+  @apply mb-0;
 }
 
 .pictures {
@@ -186,18 +191,6 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
   .reply-to:hover .reply-to-text {
     @apply underline underline-offset-2;
   }
-}
-
-.mention {
-  @apply rounded-sm bg-primary-soft px-0.75 font-semibold text-primary-deep;
-}
-
-.mention[data-tone="boss"] {
-  @apply bg-error-soft text-error;
-}
-
-.mention[data-tone="out"] {
-  @apply bg-sunken text-fg;
 }
 
 .reach {

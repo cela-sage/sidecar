@@ -49,7 +49,7 @@ export const useTaskNotices = (): void => {
       slug: data.slug,
       subtitle: "@boss",
       title: data.title,
-      text: data.text,
+      text: Plain.of(data.text),
       tag: data.post,
       open: () => void boss.reach(data, at),
     });

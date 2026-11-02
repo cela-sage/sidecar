@@ -14,7 +14,7 @@ const CARD_W = 320;
 const EXCERPT_LINES = 10;
 const ICONS: Partial<Record<string, Component>> = { audio: FileAudio, image: FileImage, video: FileVideo };
 
-const conversation = inject(proseConversation, undefined);
+const conversation = inject(ProseKeys.conversation, undefined);
 const sc = useSidecar();
 const links = useLinks();
 const fileMenu = $fileMenu();

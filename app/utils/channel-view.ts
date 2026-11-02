@@ -1,9 +1,10 @@
 import type { Channel, ChannelPost, SystemLine } from "~~/shared/types/channel";
 import type { ArtifactTask } from "../../shared/types/task.ts";
 import { AttachedFiles } from "../../shared/utils/attached-files.ts";
+import { Plain } from "../../shared/utils/plain.ts";
 import { UploadedFiles } from "../../shared/utils/uploaded-files.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
-import { ChannelCast, type Cast, type Segment, type Speaker } from "./channel-cast.ts";
+import { ChannelCast, type Cast, type Speaker } from "./channel-cast.ts";
 import { andList, shorten } from "./label.ts";
 import type { TaskMeta } from "./tasks.ts";
 
@@ -29,7 +30,7 @@ export interface PostItem {
   id: string;
   at: string;
   speaker: Speaker;
-  segments: Segment[];
+  text: string;
   pictures: string[];
   raise: Raise;
   answered?: string;
@@ -81,7 +82,7 @@ type Kind = SystemLine["kind"];
 type SystemOf<K extends Kind> = Extract<SystemLine, { kind: K }>;
 type Said = Pick<SystemItem, "text" | "meta"> & { keys: string[] };
 
-const { namesOf, segmentsOf, speaker, you } = ChannelCast;
+const { namesOf, speaker, you } = ChannelCast;
 
 const everyLine = (channel: Channel): { at: string }[] => [...channel.lines, ...Object.values(channel.threads).flat()];
 
@@ -133,7 +134,7 @@ const postOf = (post: ChannelPost, context: Context, picked: string[] = []): Pos
     id: post.id,
     at: post.at,
     speaker: speaker(cast, post.by),
-    segments: segmentsOf(text, cast),
+    text,
     pictures: paths,
     raise: raiseOf(post, raised),
     outside: post.reach.outside.map((one) => ({
@@ -146,7 +147,7 @@ const postOf = (post: ChannelPost, context: Context, picked: string[] = []): Pos
     ...(post.answered ? { answered: post.answered } : {}),
     ...(reach ? { reach } : {}),
     ...(replies.length ? { thread: summaryOf(replies, context) } : {}),
-    ...(head ? { replyTo: { id: head.id, text: shorten(aboutOf(head), REPLY_TO_MAX) } } : {}),
+    ...(head ? { replyTo: { id: head.id, text: shorten(Plain.of(aboutOf(head)), REPLY_TO_MAX) } } : {}),
   };
 };
 
@@ -282,7 +283,7 @@ const dmsOf = (channel: Channel, cast: Cast): DmItem[] =>
       id: `${a}:${b}`,
       pair,
       names: `${pair[0].name} and ${pair[1].name}`,
-      last: last?.text ?? "",
+      last: Plain.of(last?.text ?? ""),
       at: last?.at ?? "",
       messages: messages.map(({ at, from, text }) => ({ at, from: speaker(cast, from), text })),
     };

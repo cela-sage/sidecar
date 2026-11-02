@@ -1,6 +1,6 @@
 import type { Channel } from "~~/shared/types/channel";
 import type { ChannelRaised, SidecarEvent, Topics } from "~~/shared/types/events";
-import type { Segment, Speaker } from "~/utils/channel-cast";
+import type { Cast, Speaker } from "~/utils/channel-cast";
 
 export type NoticePhase = "shown" | "replying" | "sending";
 
@@ -8,7 +8,8 @@ export interface BossNotice {
   raise: ChannelRaised;
   at: string;
   from: Speaker;
-  segments: Segment[];
+  text: string;
+  cast: Cast;
   project?: string;
   phase: NoticePhase;
 }
@@ -47,7 +48,8 @@ export const $bossNotice = defineStore(() => {
       raise,
       at,
       from: ChannelCast.speaker(cast, raise.from),
-      segments: ChannelCast.segmentsOf(raise.text, cast),
+      text: raise.text,
+      cast,
       phase: "shown",
       ...(project ? { project } : {}),
     };

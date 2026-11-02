@@ -5,6 +5,7 @@ import type {
 } from "../types/notices.ts";
 import type { LiveSession } from "../types/session.ts";
 import type { Busy } from "./busy.ts";
+import { Plain } from "./plain.ts";
 import { Titles } from "./titles.ts";
 
 export interface NoticeInput {
@@ -53,7 +54,7 @@ const isWaiting =
   ({ key, presence, status }: LiveSession): boolean =>
     presence === "online" && (status === "waiting" || !!busy[key]?.asking);
 
-const raisedText = (text: string): string => text.replace(/^@boss[\s,:]*/i, "");
+const raisedText = (text: string): string => Plain.of(text.replace(/^@boss[\s,:]*/i, ""));
 
 const timeOf = (at: string): number => Date.parse(at) || 0;
 

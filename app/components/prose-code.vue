@@ -14,7 +14,7 @@ const {
   meta,
 } = defineProps<{ filename?: string; isOpen?: boolean; language?: string; meta?: string }>();
 const slots = useSlots();
-const conversation = inject(proseConversation, undefined);
+const isFramed = inject(ProseKeys.framed, false);
 const chrome = useChrome();
 const links = useLinks();
 
@@ -79,7 +79,7 @@ watch(
 </script>
 
 <template>
-  <figure v-if="conversation || diagram" class="code">
+  <figure v-if="isFramed || diagram" class="code">
     <figcaption class="bar">
       <button v-if="caption" class="file plain-button focusable" data-tip="Open in Files" type="button" @click="open">
         <UiIcon class="file-icon" :icon="FileText" size="xs" />

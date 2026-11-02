@@ -1,6 +1,7 @@
 import { Resolve } from "../lib/sidecar/resolve.ts";
 import type { ChannelLine, ChannelPost } from "../shared/types/channel.ts";
 import type { AgentFace } from "../shared/types/session.ts";
+import { Plain } from "../shared/utils/plain.ts";
 import { Channels, type Taken } from "../server/utils/channels/index.ts";
 import type { Author } from "../server/utils/channels/reach.ts";
 import { Faces } from "../server/utils/sessions/faces.ts";
@@ -64,7 +65,7 @@ const post = async ({ slug: given, words, values, address }: ChannelRun): Promis
   if (posted.reach.boss)
     await TaskNotice.raise({
       address,
-      notice: { title: `#${slug}`, subtitle: "@boss: it needs you", text: posted.text },
+      notice: { title: `#${slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) },
     });
   console.log(reached(posted, slug));
   return 0;

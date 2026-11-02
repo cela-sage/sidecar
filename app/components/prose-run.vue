@@ -3,7 +3,7 @@ import { Play } from "@lucide/vue";
 
 const { command } = defineProps<{ command: string }>();
 
-const conversation = inject(proseConversation, undefined);
+const conversation = inject(ProseKeys.conversation, undefined);
 const runs = $runs();
 const isStarting = ref(false);
 

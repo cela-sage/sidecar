@@ -27,12 +27,7 @@ watch(
             <span class="where">{{ where }}</span>
             <time class="at" :datetime="boss.notice.at">{{ clockOf(boss.notice.at) }}</time>
           </div>
-          <p class="text">
-            <template v-for="(one, at) in boss.notice.segments" :key="at"
-              ><span v-if="one.tone" class="mention" :data-tone="one.tone">{{ one.text }}</span
-              ><template v-else>{{ one.text }}</template></template
-            >
-          </p>
+          <Prose class="text" is-framed :cast="boss.notice.cast" :value="boss.notice.text" />
         </div>
         <UiIconButton class="close" :icon="X" aria-label="Dismiss" data-tip="Dismiss" size="xs" @click="boss.dismiss()" />
       </div>
@@ -110,15 +105,20 @@ watch(
 }
 
 .text {
-  @apply m-0 typo-caption-medium text-pretty text-fg;
+  @apply typo-caption-medium text-pretty text-fg;
 }
 
-.mention {
-  @apply rounded-sm bg-primary-soft px-0.75 font-semibold text-primary-deep;
+.notice .text :deep(p),
+.notice .text :deep(ul),
+.notice .text :deep(ol),
+.notice .text :deep(pre),
+.notice .text :deep(blockquote),
+.notice .text :deep(table) {
+  @apply mb-1.5;
 }
 
-.mention[data-tone="boss"] {
-  @apply bg-error-soft text-error;
+.notice .text :deep(.comark-content > :last-child) {
+  @apply mb-0;
 }
 
 .acts {

@@ -24,13 +24,8 @@ export type Cast = Map<string, Speaker>;
 export interface HandleMark {
   tone: Tone;
   tip: string;
+  label?: string;
   speaker?: Speaker;
-}
-
-export interface Segment {
-  text: string;
-  tone?: Tone;
-  tip?: string;
 }
 
 export interface ToneRange {
@@ -119,22 +114,7 @@ const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const hit = KEY.test(lower) ? cast.get(lower) : (inside ?? (outside.length === 1 ? outside[0] : undefined));
   if (!hit) return undefined;
   const tone: Tone = hit.presence === "removed" ? "removed" : hit.isMember ? "agent" : "out";
-  return { tone, tip: tipOf(hit), speaker: hit };
-};
-
-const segmentsOf = (text: string, cast: Cast): Segment[] => {
-  const out: Segment[] = [];
-  let at = 0;
-  for (const { start, end, word } of Handles.of(text)) {
-    const mark = markOf(word, cast);
-    if (!mark) continue;
-    if (start > at) out.push({ text: text.slice(at, start) });
-    const label = mark.speaker && KEY.test(word) ? `@${mark.speaker.name}` : text.slice(start, end);
-    out.push({ text: label, tone: mark.tone, tip: mark.tip });
-    at = end;
-  }
-  if (at < text.length) out.push({ text: text.slice(at) });
-  return out;
+  return { tone, tip: tipOf(hit), speaker: hit, ...(KEY.test(lower) ? { label: `@${hit.name}` } : {}) };
 };
 
 const tonesOf = (text: string, cast: Cast): ToneRange[] =>
@@ -160,4 +140,4 @@ const aimOf = (text: string, cast: Cast): Aim | undefined => {
   return undefined;
 };
 
-export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, segmentsOf, speaker, tipOf, tonesOf, you: YOU };
+export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, tipOf, tonesOf, you: YOU };
