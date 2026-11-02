@@ -9,6 +9,8 @@ export default defineNuxtConfig({
   ssr: false,
   // Its own port, so a dev server on the usual 3000 never takes it; read it at sidecar.localhost:4747.
   devServer: { port: 4747 },
+  // Framed by another site, a page of ours would still run in our origin, with the API.
+  routeRules: { "/**": { headers: { "content-security-policy": "frame-ancestors 'self'" } } },
   // The app outranks the package: without it, adding a name the package also has
   // silently reskins every call site using that tag.
   components: [

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
+import { OwnHost } from "../../shared/utils/own-host.ts";
 import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
 import { Zoom } from "../../shared/utils/zoom.ts";
 import { importChromeCookies } from "./cookies.ts";
@@ -65,10 +66,11 @@ function chromeUserAgent(): string {
 function webviewSession(): void {
   const ses = session.fromPartition(PARTITION);
   ses.setUserAgent(chromeUserAgent());
-  // Stripped for the webview session alone, so an inline script may run in the real page's own world; the UI keeps its headers.
+  // Stripped for webviews alone, so an inline script runs in the real page's world, but a sidecar page keeps its own, or a site could frame it.
   ses.webRequest.onHeadersReceived((details, done) => {
     const headers = details.responseHeaders ?? {};
-    for (const name of Object.keys(headers)) if (/^content-security-policy/i.test(name)) delete headers[name];
+    const isOwn = OwnHost.isOrigin({ host: new URL(SIDECAR_URL).host, origin: new URL(details.url).origin });
+    if (!isOwn) for (const name of Object.keys(headers)) if (/^content-security-policy/i.test(name)) delete headers[name];
     done({ responseHeaders: headers });
   });
   ses.setCertificateVerifyProc(({ errorCode, hostname }, done) => {
