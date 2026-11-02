@@ -1,4 +1,4 @@
-import type { AskKind, TaskState, Who } from "./task.ts";
+import type { AskKind, TaskState, Who, WorkstreamKind } from "./task.ts";
 
 export interface Said {
   at: string;
@@ -22,6 +22,7 @@ export type HistoryEntry =
   | (Said & { kind: "decide"; thread: string; ask: AskKind; text: string; option?: number; move?: Move })
   | (Said & { kind: "rename"; was: string; now: string })
   | (Said & { kind: "describe"; was?: string; now?: string })
+  | (Said & { kind: "kind"; now: WorkstreamKind })
   | (Said & { kind: "remove"; stopped: string[] })
   | (Said & { kind: "read" });
 

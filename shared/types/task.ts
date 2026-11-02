@@ -41,10 +41,14 @@ export interface TaskAsk {
   decision?: AskDecision;
 }
 
+export const WorkstreamKind = ["permanent", "temporary"] as const;
+export type WorkstreamKind = (typeof WorkstreamKind)[number];
+
 export interface ArtifactTask {
   project?: string;
   state: TaskState;
   lead?: string;
+  kind?: "permanent";
 }
 
 export interface Project {

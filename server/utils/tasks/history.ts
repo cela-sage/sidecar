@@ -4,7 +4,7 @@ import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
-import { AskKind, TaskState } from "../../../shared/types/task.ts";
+import { AskKind, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
 
 const Said = { at: z.string(), who: WHO, from: z.string().optional() };
@@ -46,6 +46,7 @@ const Entry = z.discriminatedUnion("kind", [
   }),
   z.object({ ...Said, kind: z.literal("rename"), was: z.string(), now: z.string() }),
   z.object({ ...Said, kind: z.literal("describe"), was: z.string().optional(), now: z.string().optional() }),
+  z.object({ ...Said, kind: z.literal("kind"), now: z.enum(WorkstreamKind) }),
   z.object({ ...Said, kind: z.literal("remove"), stopped: z.array(z.string()) }),
   z.object({ ...Said, kind: z.literal("read") }),
 ]) satisfies z.ZodType<HistoryEntry>;

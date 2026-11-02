@@ -81,6 +81,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: now ?? "Cleared its description.",
     chips: ["described"],
   }),
+  kind: ({ now }) => ({ lead: "", text: `Made it ${now}.`, chips: [now] }),
   remove: ({ stopped }) => ({
     lead: "",
     text: stopped.length ? `Removed it, and stopped ${listed(stopped)}.` : "Removed it.",

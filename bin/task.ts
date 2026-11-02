@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { Refusal } from "../lib/sidecar/refusal.ts";
-import { TaskState } from "../shared/types/task.ts";
+import { TaskState, WorkstreamKind } from "../shared/types/task.ts";
 import type { HistoryEntry } from "../shared/types/history.ts";
 import { HistoryLines } from "../shared/utils/history.ts";
 import { Workstreams } from "../shared/utils/workstream.ts";
@@ -12,7 +12,7 @@ import { ChannelVerbs } from "./channel.ts";
 import { clock } from "./clock.ts";
 
 export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
-  new "<title>" [--description "<line>"]
+  new "<title>" [--description "<line>"] [--permanent]
                              write an unassigned task with the four parts as headings, and print its slug
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"]
@@ -22,6 +22,8 @@ export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slu
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
                              the tree row's tip show
+  kind permanent|temporary   a permanent workstream abstracts a part of the project and never closes; a temporary one,
+                             the default, is a spinoff that closes when it ships
   escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
                              ask the user: a red thread on the task, blocked, and a notification on his Mac;
                              each --options is one option whatever its commas, and a,b splits only one-word options
@@ -32,8 +34,9 @@ export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slu
                              conversation that asked hears it; judge --settle alone settles the standing verdict
   decide <n|"words"> [--thread <n>]
                              settle it, and the conversation that asked hears the decision
-  done                       an Individual Contributor's work is finished and waits on the user's mark; only the user's own
-                             terminal, the status strip or the tree row's menu archives it
+  done                       an Individual Contributor's work on a temporary workstream is finished and waits on the user's
+                             mark; only the user's own terminal, the status strip or the tree row's menu archives it; it
+                             refuses on a permanent workstream, which never closes
   post "<text>" [--thread <id> [--broadcast]]
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,
@@ -54,13 +57,16 @@ interface Run {
   address: string;
 }
 
-type Values = Partial<Record<"reason" | "on" | "quote" | "pick" | "thread" | "heard" | "upto" | "description", string>> & {
+type Values = Partial<
+  Record<"reason" | "on" | "quote" | "pick" | "thread" | "heard" | "upto" | "description", string>
+> & {
   options?: string[];
   json?: boolean;
   settle?: boolean;
   new?: boolean;
   broadcast?: boolean;
   clear?: boolean;
+  permanent?: boolean;
 };
 
 const OPTIONS = {
@@ -78,6 +84,7 @@ const OPTIONS = {
   new: { type: "boolean" },
   broadcast: { type: "boolean" },
   clear: { type: "boolean" },
+  permanent: { type: "boolean" },
 } as const;
 
 const caller = (): Caller => TaskCaller.of(process.env.CLAUDE_CODE_SESSION_ID);
@@ -119,7 +126,12 @@ const show = ({ slug, values }: Run): number => {
   const open = asks.filter((one) => one.status !== "resolved");
   const decisions = entries.filter((one) => HistoryLines.of(one).isDecision);
   const shown = entries.filter((one) => one.kind !== "read");
-  const where = `${file.task.project ?? "inbox"} · ${file.task.state}${file.task.lead ? ` · lead ${file.task.lead}` : ""}`;
+  const where = [
+    file.task.project ?? "inbox",
+    file.task.state,
+    ...(file.task.kind ? [file.task.kind] : []),
+    ...(file.task.lead ? [`lead ${file.task.lead}`] : []),
+  ].join(" · ");
   console.log(
     [
       `${file.title}  ${where}`,
@@ -203,6 +215,13 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     console.log(file.description ? `${file.slug} reads: ${file.description}` : `${file.slug} has no description`);
     return 0;
   },
+  kind: async ({ slug, words }) => {
+    const kind = WorkstreamKind.find((one) => one === words[0]);
+    if (!kind) throw new Refusal(`kind is ${WorkstreamKind.join(" or ")}`, 2);
+    const file = TaskLane.setKind({ given: slug, caller: caller(), kind });
+    console.log(`${file.slug} is ${file.task.kind ?? "temporary"}`);
+    return 0;
+  },
   escalate: (run) => escalated(run, "escalation"),
   hire: (run) => escalated(run, "hire"),
   judge: async ({ slug, words, values }) => {
@@ -257,9 +276,10 @@ const heard = (kind: string): number => {
   return 0;
 };
 
-const created = (title: string, description?: string): number => {
+const created = (title: string, { description, permanent }: Values): number => {
   if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
-  console.log(TaskLane.create(title.trim(), description).slug);
+  const kind = permanent ? "permanent" : "temporary";
+  console.log(TaskLane.create({ title: title.trim(), description, kind, caller: caller() }).slug);
   return 0;
 };
 
@@ -271,7 +291,7 @@ const run = async (argv: string[], address: string): Promise<number> => {
     console.error(TASK_USAGE);
     return 2;
   }
-  if (slug === "new") return created(positionals.slice(1).join(" "), values.description);
+  if (slug === "new") return created(positionals.slice(1).join(" "), values);
   const one = { slug, words, values, address };
   if (!verb) return show(one);
   const act = VERBS[verb];

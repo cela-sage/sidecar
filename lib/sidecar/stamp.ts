@@ -6,6 +6,7 @@ export const StampField = [
   "slug",
   "title",
   "description",
+  "kind",
   "url",
   "target",
   "ds",
@@ -46,10 +47,15 @@ const write = (text: string, patch: StampFields): string => {
 };
 
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.
-const task = ({ lead, project, state }: StampFields): ArtifactTask | undefined => {
+const task = ({ kind, lead, project, state }: StampFields): ArtifactTask | undefined => {
   const parsed = STATE.safeParse(state);
   if (!parsed.success) return undefined;
-  return { state: project ? parsed.data : "unassigned", ...(project ? { project } : {}), ...(lead ? { lead } : {}) };
+  return {
+    state: project ? parsed.data : "unassigned",
+    ...(project ? { project } : {}),
+    ...(lead ? { lead } : {}),
+    ...(kind === "permanent" ? { kind } : {}),
+  };
 };
 
 export const Stamp = { fields, task, write };

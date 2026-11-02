@@ -13,7 +13,7 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Resolve } from "../../../lib/sidecar/resolve.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Stamp } from "../../../lib/sidecar/stamp.ts";
-import type { ArtifactTask } from "../../../shared/types/task.ts";
+import type { ArtifactTask, WorkstreamKind } from "../../../shared/types/task.ts";
 
 export interface TaskFile {
   path: string;
@@ -21,6 +21,12 @@ export interface TaskFile {
   title: string;
   description?: string;
   task: ArtifactTask;
+}
+
+export interface NewTask {
+  title: string;
+  description?: string;
+  kind?: WorkstreamKind;
 }
 
 const HEAD_BYTES = 4000;
@@ -94,6 +100,14 @@ const redescribe = (file: TaskFile, description: string): TaskFile => {
   return { ...file, description: description || undefined };
 };
 
+const permanentOf = (kind?: WorkstreamKind): "permanent" | undefined => (kind === "permanent" ? kind : undefined);
+
+const rekind = (file: TaskFile, kind: WorkstreamKind): TaskFile => {
+  const patch = { kind: permanentOf(kind) ?? "", updated: localDate(new Date()) };
+  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), patch));
+  return { ...file, task: { ...file.task, kind: permanentOf(kind) } };
+};
+
 const slugOf = (title: string): string =>
   title
     .normalize("NFKD")
@@ -107,16 +121,18 @@ const slugOf = (title: string): string =>
 const isTaken = (slug: string): boolean =>
   ["html", "ipynb", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
 
-const create = (title: string, description = ""): TaskFile => {
+const create = ({ title, description = "", kind }: NewTask): TaskFile => {
   const base = slugOf(title);
   let slug = base;
   for (let n = 2; isTaken(slug); n += 1) slug = `${base}-${n}`;
   const path = join(Sidecar.artifacts(), `${slug}.md`);
   const body = `# ${title}\n\n${PARTS.map((part) => `## ${part}\n`).join("\n")}`;
   mkdirSync(Sidecar.artifacts(), { recursive: true });
-  const fields = { slug, title, description, updated: localDate(new Date()), state: "unassigned" };
+  const permanent = permanentOf(kind);
+  const fields = { slug, title, description, kind: permanent, updated: localDate(new Date()), state: "unassigned" };
   writeFileSync(path, Stamp.write(body, fields), { flag: "wx" });
-  return { path, slug, title, description: description || undefined, task: { state: "unassigned" } };
+  const task: ArtifactTask = { state: "unassigned", ...(permanent ? { kind: permanent } : {}) };
+  return { path, slug, title, description: description || undefined, task };
 };
 
-export const TaskFiles = { all, create, open, redescribe, restamp, retitle };
+export const TaskFiles = { all, create, open, redescribe, rekind, restamp, retitle };

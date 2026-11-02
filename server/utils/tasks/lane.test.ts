@@ -150,9 +150,10 @@ test("a lead asking for archived files the workstream finished, only the user ar
 });
 
 test("a new task is an unassigned .md with the four parts, and Undo after a drop puts it back in the inbox", () => {
-  const made = TaskLane.create("Hook that blocks committing settings.local.json");
+  const made = TaskLane.create({ title: "Hook that blocks committing settings.local.json", caller: lead });
   assert.equal(made.slug, "hook-that-blocks-committing-settings");
-  assert.equal(TaskLane.create("Hook that blocks committing settings.local.json").slug, `${made.slug}-2`);
+  const again = TaskLane.create({ title: "Hook that blocks committing settings.local.json", caller: lead });
+  assert.equal(again.slug, `${made.slug}-2`);
   const text = readFileSync(made.path, "utf8");
   assert.deepEqual(Stamp.task(Stamp.fields(text)), { state: "unassigned" });
   assert.match(text, /^## Problem\n\n## Pain point\n\n## Solution\n\n## Impact\n$/m);
@@ -254,6 +255,7 @@ test("task new takes a description, and the writer leaves a block in Mode's layo
   assert.equal(await TaskCommand.run(made, "http://localhost:0"), 0);
   const slug = String(said.mock.calls[0]?.arguments[0]);
   assert.equal(TaskLane.read({ given: slug, caller: lead }).file.description, "One line from the start");
+  assert.equal(TaskHistory.read(slug).filter((one) => one.kind === "describe").length, 1);
 
   const fromMode = [
     "<!-- artifact",
@@ -269,6 +271,48 @@ test("task new takes a description, and the writer leaves a block in Mode's layo
   ].join("\n");
   assert.equal(Stamp.write(fromMode, {}), fromMode);
   assert.equal(Stamp.write(fromMode, { state: "waiting" }), fromMode.replace("state:   running", "state:   waiting"));
+});
+
+test("done refuses on a permanent workstream and says why, files a temporary one, and each kind change is one history line", async (context) => {
+  const path = task("org", "running");
+  const said = context.mock.method(console, "log", () => undefined);
+  const told = context.mock.method(console, "error", () => undefined);
+  const cli = (...args: string[]): Promise<number> => TaskCommand.run(["org", ...args], "http://localhost:0");
+
+  assert.equal(await cli("kind", "permanent"), 0);
+  assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, "permanent");
+  assert.equal(TaskLane.read({ given: "org", caller: lead }).file.task.kind, "permanent");
+
+  assert.equal(await cli("done"), 2);
+  assert.match(String(told.mock.calls[0]?.arguments[0]), /org is permanent, so it never closes/);
+  assert.equal(stateOf(path), "running");
+  for (const state of ["finished", "archived"] as const)
+    assert.throws(() => TaskLane.state({ given: "org", caller: { who: "YOU" }, state }), /never closes/);
+  assert.equal(stateOf(path), "running");
+
+  TaskLane.state({ given: "org", caller: lead, state: "waiting", reason: "a third party" });
+  assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, "permanent");
+  TaskLane.state({ given: "org", caller: lead, state: "running" });
+
+  assert.equal(await cli("kind", "permanent"), 0);
+  assert.equal(await cli("kind", "temporary"), 0);
+  assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, undefined);
+  assert.deepEqual(
+    TaskHistory.read("org")
+      .filter((one) => one.kind === "kind")
+      .map((one) => HistoryLines.of(one).text),
+    ["Made it permanent.", "Made it temporary."],
+  );
+
+  assert.equal(await cli("done"), 0);
+  assert.equal(stateOf(path), "archived");
+  assert.equal(await cli("kind", "forever"), 2);
+
+  said.mock.resetCalls();
+  assert.equal(await TaskCommand.run(["new", "Standing lane", "--permanent"], "http://localhost:0"), 0);
+  const slug = String(said.mock.calls[0]?.arguments[0]);
+  assert.equal(TaskLane.read({ given: slug, caller: lead }).file.task.kind, "permanent");
+  assert.deepEqual(TaskHistory.read(slug).filter((one) => one.kind === "kind").length, 1);
 });
 
 test("a remove in any state trashes the task with one history entry, and only its live Individual Contributors are stopped", async () => {

@@ -3,7 +3,7 @@ import * as Events from "../../../lib/sidecar/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Threads, type Thread } from "../../../lib/sidecar/threads.ts";
 import type { HistoryEntry, Move, Said } from "../../../shared/types/history.ts";
-import type { AskKind, TaskAsk, TaskState } from "../../../shared/types/task.ts";
+import type { AskKind, TaskAsk, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
@@ -11,7 +11,7 @@ import { Projects } from "../projects.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { Ask } from "./ask.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
-import { TaskFiles, type TaskFile } from "./file.ts";
+import { TaskFiles, type NewTask, type TaskFile } from "./file.ts";
 import { TaskHistory } from "./history.ts";
 import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../sessions/index.ts";
@@ -30,6 +30,16 @@ export interface DescribeInput {
   given: string;
   caller: Caller;
   description: string;
+}
+
+export interface KindInput {
+  given: string;
+  caller: Caller;
+  kind: WorkstreamKind;
+}
+
+export interface CreateInput extends NewTask {
+  caller: Caller;
 }
 
 export interface AskInput {
@@ -116,6 +126,11 @@ const reached = (was: TaskState, asked: TaskState, caller: Caller): TaskState =>
 
 const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFile => {
   const file = TaskFiles.open(given);
+  if (Workstreams.isPermanent(file.task) && Workstreams.closes(asked))
+    throw new Refusal(
+      `${file.slug} is permanent, so it never closes. Say what you finished in its channel, or make it temporary first: sidecar task ${file.slug} kind temporary`,
+      2,
+    );
   if (asked === "waiting" && !reason) throw new Refusal("waiting needs --reason, what the task waits for", 2);
   if (!file.task.project && asked !== "unassigned")
     throw new Refusal(
@@ -147,8 +162,11 @@ const descriptionOf = (text: string): string => {
   return line;
 };
 
-const create = (title: string, description = ""): TaskFile => {
-  const file = TaskFiles.create(title, descriptionOf(description));
+const create = ({ title, description = "", kind, caller }: CreateInput): TaskFile => {
+  const line = descriptionOf(description);
+  const file = TaskFiles.create({ title, description: line, kind });
+  if (line) record(file, { ...saidBy(caller), kind: "describe", now: line });
+  if (Workstreams.isPermanent(file.task)) record(file, { ...saidBy(caller), kind: "kind", now: "permanent" });
   changed(file);
   return file;
 };
@@ -194,6 +212,14 @@ const describe = ({ given, caller, description }: DescribeInput): TaskFile => {
   if (now === was) return file;
   const next = TaskFiles.redescribe(file, now);
   record(next, { ...saidBy(caller), kind: "describe", ...(was ? { was } : {}), ...(now ? { now } : {}) });
+  return next;
+};
+
+const setKind = ({ given, caller, kind }: KindInput): TaskFile => {
+  const file = TaskFiles.open(given);
+  if (Workstreams.isPermanent(file.task) === (kind === "permanent")) return file;
+  const next = TaskFiles.rekind(file, kind);
+  record(next, { ...saidBy(caller), kind: "kind", now: kind });
   return next;
 };
 
@@ -443,6 +469,7 @@ export const TaskLane = {
   remove,
   describe,
   rename,
+  setKind,
   state,
   tell,
 };
