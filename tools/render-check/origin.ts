@@ -1,0 +1,301 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, request, type Server } from "node:http";
+import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Cdp } from "./cdp.ts";
+import { launchChrome } from "./chrome.ts";
+import { IsolatedServer } from "./isolated-server.ts";
+import { openPage, Report, until } from "./live-page.ts";
+import { Png } from "./png.ts";
+
+const { check } = Report;
+
+interface Heard {
+  who: string;
+  origin?: string;
+  read?: string;
+  write?: string;
+  spawn?: string;
+  storage?: string;
+  picture?: boolean;
+  theme?: string;
+}
+
+const JAGO = "c0ffee01";
+const SLUG = "conv";
+
+const attempt = (url: string, init = "{}"): string =>
+  `fetch(${url}, ${init}).then(async (r) => { const t = await r.text(); let n; try { n = JSON.parse(t).sessions?.length ?? JSON.parse(t).length; } catch {} return r.status + (n === undefined ? "" : " with " + n + " items"); }).catch((e) => "blocked: " + e.message)`;
+
+const json = (body: object): string =>
+  JSON.stringify({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const plain = (body: object): string =>
+  JSON.stringify({ method: "POST", mode: "no-cors", headers: { "content-type": "text/plain" }, body: JSON.stringify(body) });
+
+const WRITE = { slug: SLUG, kind: "comment", text: "a foreign page wrote this" };
+const SPAWN = { text: "a foreign page started this" };
+const OUTSIDE = "https://example.invalid/out";
+
+const framedPage = (collector: string): string => `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Framed probe</title>
+<!-- artifact
+slug:    framed-probe
+title:   Framed probe
+updated: 2026-11-02
+-->
+</head>
+<body style="margin:0">
+<a id="out" href="${OUTSIDE}" style="display:block;height:60px">out</a>
+<a id="local" href="beside.html" style="display:block;height:60px">local</a>
+<img id="beside" src="beside.png" alt="">
+<script>
+(async () => {
+  const who = new URLSearchParams(location.search).get("probe") || (location.pathname.includes("/files/raw/") ? "attached" : "catalogue");
+  const report = (heard) => fetch(${JSON.stringify(collector)}, { method: "POST", mode: "no-cors", body: JSON.stringify(heard) });
+  const storage = (() => { try { localStorage.setItem("a", "1"); return "works, reads " + localStorage.getItem("a"); } catch (e) { return "throws " + e.name; } })();
+  const [read, write, spawn] = await Promise.all([
+    ${attempt('"/api/sessions"')},
+    ${attempt('"/api/sessions/message"', json(WRITE))},
+    ${attempt('"/api/spawn"', json(SPAWN))},
+  ]);
+  const beside = document.getElementById("beside");
+  await new Promise((done) => beside.complete ? done() : (beside.onload = beside.onerror = done));
+  await new Promise((done) => document.readyState === "complete" ? done() : addEventListener("load", done));
+  await report({ who, origin: self.origin, read, write, spawn, storage, picture: beside.naturalWidth > 0, theme: document.documentElement.getAttribute("data-theme") });
+  new MutationObserver(() => report({ who: who + " after the toggle", theme: document.documentElement.getAttribute("data-theme") })).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  addEventListener("pagehide", () => fetch(${JSON.stringify(collector)}, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ who: who + " left" }) }));
+  addEventListener("message", (event) => { if (event.data === "say a link") parent.postMessage({ channel: "sidecar-framed", link: ${JSON.stringify(OUTSIDE)} }, "*"); });
+})();
+</script>
+</body>
+</html>
+`;
+
+const heard: Heard[] = [];
+const heardFrom = (who: string): Heard | undefined => heard.findLast((one) => one.who === who);
+const listen = (server: Server): Promise<number> =>
+  new Promise((done) => {
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      done(typeof address === "object" && address ? address.port : 0);
+    });
+  });
+
+const foreign = createServer((asked, answer) => {
+  if (asked.method !== "POST") {
+    answer.setHeader("content-type", "text/html");
+    return answer.end("<!doctype html><title>A foreign page</title><h1>A foreign page</h1>");
+  }
+  let body = "";
+  asked.on("data", (chunk) => (body += chunk));
+  asked.on("end", () => {
+    heard.push(JSON.parse(body) as Heard);
+    answer.end();
+  });
+});
+const foreignOrigin = `http://127.0.0.1:${await listen(foreign)}`;
+
+const server = await IsolatedServer.start();
+const port = new URL(server.url).port;
+const work = join(server.cwd, "origin-probe");
+const channel = join(server.config, "sidecar", "channels", `${SLUG}.jsonl`);
+for (const folder of [work, dirname(channel), join(server.home, "artifacts")]) mkdirSync(folder, { recursive: true });
+writeFileSync(
+  join(server.home, "artifacts", `${SLUG}.md`),
+  `<!-- artifact\nslug:    ${SLUG}\ntitle:   Conversation\nkind:    permanent\nupdated: 2026-11-02\nproject: cela\nstate:   running\n-->\n# Conversation\n`,
+);
+const page = framedPage(foreignOrigin);
+writeFileSync(join(server.home, "artifacts", "framed-probe.html"), page);
+writeFileSync(join(work, "attached.html"), page);
+writeFileSync(join(work, "beside.png"), Png.gradient(40, 20));
+
+server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });
+await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`);
+const catalogue = (await (await fetch(`${server.loopback}/api/artifacts`)).json()) as { slug: string; path: string }[];
+const pagePath = catalogue.find((one) => one.slug === "framed-probe")?.path ?? "";
+writeFileSync(
+  channel,
+  `${JSON.stringify({ kind: "post", mentions: { keys: [], outside: [] }, id: "21dce13c", at: new Date().toISOString(), by: JAGO, text: `${pagePath}\n\nAttached: ${work}/attached.html` })}\n`,
+);
+
+interface Raw {
+  status: number;
+  allowed?: string | string[];
+  isJson: boolean;
+}
+
+// fetch normalises a path and a Host, so what a hostile client can really send goes through node:http.
+const raw = (path: string, headers: Record<string, string> = {}, method = "GET"): Promise<Raw> =>
+  new Promise((done, fail) => {
+    const sent = request({ hostname: "localhost", port, method, path, headers: { host: `sidecar.localhost:${port}`, ...headers } }, (reply) => {
+      reply.resume();
+      done({
+        status: reply.statusCode ?? 0,
+        allowed: reply.headers["access-control-allow-origin"],
+        isJson: !!reply.headers["content-type"]?.includes("json"),
+      });
+    });
+    sent.on("error", fail);
+    sent.end();
+  });
+
+console.log("--- the CLI and the agents, with no Origin");
+check("a call with no Origin is answered", (await raw("/api/sessions")).status === 200);
+check("a call to the loopback name is answered", (await fetch(`${server.loopback}/api/sessions`)).ok);
+check("a stream on its own host is answered", (await raw("/api/sessions", { host: `stream-ab12cd34.sidecar.localhost:${port}` })).status === 200);
+
+console.log("--- what a browser or a hostile client can send");
+const own = await raw("/api/sessions", { origin: server.url });
+check("the app's own origin is echoed, not a wildcard", own.status === 200 && own.allowed === server.url, String(own.allowed));
+const stream = await raw("/api/sessions", { origin: server.url, host: `stream-ab12cd34.sidecar.localhost:${port}` });
+check("a stream's host echoes the app's origin", stream.status === 200 && stream.allowed === server.url, String(stream.allowed));
+for (const origin of [`http://stream-1.evil.example:${port}`, "https://evil.example", "http://localhost:1", "null"])
+  check(`Origin ${origin} gets 403`, (await raw("/api/sessions", { origin })).status === 403);
+const TRICKS = ["//api/sessions", "/./api/sessions", "/api/../api/sessions", "/%61pi/sessions", "/%61%70%69/sessions", "/%2561pi/sessions", "/api%2Fsessions", "/%2Fapi/sessions", "/API/sessions", "/api//sessions", "/api/%73essions"];
+for (const path of TRICKS) {
+  const { status, isJson } = await raw(path, { origin: "https://evil.example" });
+  check(`${path} with a foreign Origin never reaches a route`, status !== 200 || !isJson, `${status}${isJson ? " json" : ""}`);
+}
+const { status: encodedSpawn, isJson: spawnRan } = await raw("/%61pi/spawn", { origin: "https://evil.example" }, "POST");
+check("an encoded path to spawn never reaches the route", !spawnRan || encodedSpawn === 403, String(encodedSpawn));
+const rebound = { host: `evil.example:${port}`, "sec-fetch-site": "same-origin" };
+check("a rebound name gets 403 on the API", (await raw("/api/sessions", rebound)).status === 403);
+check("a rebound name gets 403 on a page", (await raw("/artifact/none", rebound)).status === 403);
+
+const chrome = await launchChrome(1280, 1000, 20_000);
+const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
+
+const urls = new Map<string, string>();
+const answered = new Map<string, number>();
+cdp.on("Network.requestWillBeSent", ({ requestId, request: sent }) => urls.set(requestId as string, (sent as { url: string }).url));
+cdp.on("Network.responseReceivedExtraInfo", ({ requestId, statusCode }) => answered.set(requestId as string, statusCode as number));
+const statusOf = (url: string): number | undefined => {
+  const ids = [...urls].filter(([, one]) => one === url).map(([id]) => id);
+  return ids.map((id) => answered.get(id)).findLast((status) => !!status);
+};
+const wasAsked = (part: string): boolean => [...urls.values()].some((url) => url.includes(part));
+
+try {
+  const tab = await openPage(cdp);
+  await tab.send("Network.enable");
+  await tab.send("Page.navigate", { url: foreignOrigin });
+  await until(() => tab.run<boolean>(`document.title === "A foreign page"`));
+
+  console.log(`--- a page on ${foreignOrigin}, the API on ${server.url}`);
+  const url = (path: string): string => `${server.url}${path}`;
+  const api = (path: string): string => JSON.stringify(url(path));
+  const read = await tab.run<string>(attempt(api("/api/sessions")));
+  check("a foreign page can't read the conversations", read.startsWith("blocked"), read);
+  await sleep(200);
+  check("the server refused the read", statusOf(url("/api/sessions")) === 403, String(statusOf(url("/api/sessions"))));
+  const posted = await tab.run<string>(attempt(api("/api/sessions/message"), json(WRITE)));
+  check("a foreign page can't post a message", posted.startsWith("blocked"), posted);
+  const spawn = await tab.run<string>(attempt(api("/api/spawn"), json(SPAWN)));
+  check("a foreign page can't start an agent", spawn.startsWith("blocked"), spawn);
+
+  urls.clear();
+  await tab.run(attempt(api("/api/spawn"), plain(SPAWN)));
+  await sleep(300);
+  check("a no-preflight post to spawn gets 403", statusOf(url("/api/spawn")) === 403, String(statusOf(url("/api/spawn"))));
+
+  urls.clear();
+  const form = JSON.stringify({ method: "POST", mode: "no-cors", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "text=a+foreign+page" });
+  await tab.run(attempt(api("/%61pi/spawn"), form));
+  await sleep(300);
+  check("an encoded no-preflight post to spawn gets 403", statusOf(url("/%61pi/spawn")) === 403, String(statusOf(url("/%61pi/spawn"))));
+
+  urls.clear();
+  await tab.run(`new Promise((done) => { const i = new Image(); i.onload = i.onerror = done; i.src = ${api("/api/sessions")}; })`);
+  await sleep(300);
+  check("a foreign picture tag, which sends no Origin, gets 403", statusOf(url("/api/sessions")) === 403, String(statusOf(url("/api/sessions"))));
+
+  const socket = await tab.run<string>(
+    `new Promise((done) => { const s = new WebSocket(${JSON.stringify(`${server.url.replace("http", "ws")}/api/dock/none`)}); s.onopen = () => done("open"); s.onerror = () => done("refused"); })`,
+  );
+  check("a foreign page can't open a terminal socket", socket === "refused", socket);
+
+  console.log("--- the app, on its own host");
+  await tab.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 2400, deviceScaleFactor: 1, mobile: false });
+  await tab.send("Page.navigate", { url: `${server.url}/manifest.webmanifest` });
+  await sleep(300);
+  await tab.run(`localStorage.setItem('cela-theme', 'dark')`);
+  await tab.send("Page.navigate", { url: `${server.url}/` });
+  await until(() => tab.run<boolean>(`!!document.querySelector('#__nuxt')?.__vue_app__?.config.globalProperties.$pinia`));
+  await sleep(1500);
+  const ownRead = await tab.run<string>(attempt('"/api/sessions"'));
+  check("the app reads its conversations", ownRead.startsWith("200"), ownRead);
+  const comment = json({ action: "create", anchor: { label: "Conversation", quote: "Conversation", sel: "h1", text: "Conversation" }, body: "a comment" });
+  const commented = await tab.run<string>(attempt(JSON.stringify(`/api/artifacts/${SLUG}/review`), comment));
+  check("a comment on a page lands from the app", commented.startsWith("200"), commented);
+
+  const store = (id: string): string =>
+    `document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.get(${JSON.stringify(id)})`;
+  await tab.run(`${store("task")}.show({ slug: ${JSON.stringify(SLUG)} })`);
+  await sleep(1500);
+  await tab.run(`${store("channel")}.thread = '21dce13c'`);
+  const framed = await until(async () => !!heardFrom("catalogue") && !!heardFrom("attached"), 25_000);
+  check("both framed pages ran and reported", framed);
+
+  for (const who of ["catalogue", "attached"]) {
+    const one = heardFrom(who);
+    console.log(`--- a page framed in a post, ${who}`);
+    check(`${who}: its origin is opaque`, one?.origin === "null", one?.origin);
+    check(`${who}: it can't read the conversations`, !!one?.read?.startsWith("blocked"), one?.read);
+    check(`${who}: it can't post a message`, !!one?.write?.startsWith("blocked"), one?.write);
+    check(`${who}: it can't start an agent`, !!one?.spawn?.startsWith("blocked"), one?.spawn);
+    check(`${who}: its storage still works`, !!one?.storage?.startsWith("works"), one?.storage);
+    check(`${who}: it wears the app's theme`, one?.theme === "dark", one?.theme ?? "none");
+  }
+  check("attached: a picture beside it is refused with the rest of the API", heardFrom("attached")?.picture === false);
+
+  await tab.run(
+    `(() => { localStorage.setItem('cela-theme', 'light'); window.dispatchEvent(new StorageEvent('storage', { key: 'cela-theme', newValue: 'light', storageArea: localStorage })); })()`,
+  );
+  const retheme = await until(async () => heardFrom("attached after the toggle")?.theme === "light", 5000);
+  check("a framed page follows the app's toggle", retheme, heardFrom("attached after the toggle")?.theme ?? "no report");
+
+  const frames = `[...document.querySelectorAll('[data-region="channel-thread"] figure.page-frame iframe')]`;
+  urls.clear();
+  await tab.run(`${frames}.forEach((one) => { one.contentWindow.postMessage("say a link", "*"); })`);
+  await sleep(500);
+  check("a page's scripted link, with no press, opens nothing", !wasAsked("/api/web"));
+
+  const press = async ({ x, y }: { x: number; y: number }): Promise<void> => {
+    await tab.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+    await tab.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+  };
+  const box = await tab.run<{ x: number; y: number }>(
+    `(() => { const r = ${frames}[0].getBoundingClientRect(); return { x: r.x + 40, y: r.y + 30 }; })()`,
+  );
+  await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box });
+  await press(box);
+  await sleep(300);
+
+  const toast = `document.body.innerText.includes("Press Open to follow this link")`;
+  await press({ x: box.x, y: box.y + 60 });
+  check("a press on a local link says to use Open", await until(() => tab.run<boolean>(toast), 5000));
+  check("a press on a local link opens nothing", !wasAsked("/api/files/open"));
+  await sleep(300);
+  check("a press on a local link leaves the frame on its page", !heardFrom("catalogue left"));
+
+  await press(box);
+  check("a press on a web link inside the frame opens it through the app", await until(async () => wasAsked("/api/web"), 5000));
+
+  await tab.run(
+    `(() => { const f = document.createElement('iframe'); f.src = '/artifact/framed-probe?probe=pane'; f.style.cssText = 'position:fixed;width:400px;height:200px'; document.body.append(f); })()`,
+  );
+  await until(async () => !!heardFrom("pane"), 15_000);
+  const pane = heardFrom("pane");
+  console.log("--- a page opened in the pane");
+  check("the pane's page keeps its origin", pane?.origin === server.url, pane?.origin);
+  check("the pane's page keeps the API", !!pane?.read?.startsWith("200"), pane?.read);
+  check("the pane's page keeps its storage", !!pane?.storage?.startsWith("works"), pane?.storage);
+} finally {
+  cdp.close();
+  chrome.stop();
+  foreign.close();
+  await server.close();
+  rmSync(work, { recursive: true, force: true });
+}
+Report.finish();
