@@ -269,6 +269,18 @@ test("an agent can @ only members, and the user's @ of an outsider gives it one 
 
   const assistant = await Channels.post({ given: "board", author: { by: EA, who: "EA" }, text: `@${NELL} thanks` });
   assert.deepEqual(assistant.reach.outside, [{ key: NELL }]);
+
+  const root = await Channels.post({ given: "board", author: asIc, text: "menu order is in" });
+  const inReply = await Channels.post({ given: "board", author: asYou, text: `@${NELL} look at this`, thread: root.id });
+  assert.deepEqual(inReply.reach.outside, [{ key: NELL }]);
+  const answer = await Channels.post({ given: "board", author: nell, text: "looks right", thread: root.id });
+  assert.equal(answer.thread, root.id);
+  await assert.rejects(Channels.post({ given: "board", author: nell, text: "one more" }), /not in #board/);
+  const other = await Channels.post({ given: "board", author: asIc, text: "another post" });
+  await assert.rejects(
+    Channels.post({ given: "board", author: nell, text: "here too", thread: other.id }),
+    /not in #board/,
+  );
 });
 
 test("a guest gets what a member gets and keeps its own workstream, and only an uninvite takes it out", async () => {

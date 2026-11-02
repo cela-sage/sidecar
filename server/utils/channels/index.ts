@@ -66,10 +66,13 @@ const rootOf = (folded: Folded, thread: string): ChannelPost => {
   return hit.thread ? (folded.posts.get(hit.thread) ?? hit) : hit;
 };
 
+const inThread = (folded: Folded, thread: string): ChannelPost[] =>
+  [...folded.posts.values()].filter((one) => one.id === thread || one.thread === thread);
+
 const raisedIn = (folded: Folded, thread: string): string[] => [
   ...new Set(
-    [...folded.posts.values()]
-      .filter((one) => (one.id === thread || one.thread === thread) && one.reach.boss && !one.answered)
+    inThread(folded, thread)
+      .filter((one) => one.reach.boss && !one.answered)
       .map((one) => one.by),
   ),
 ];
@@ -100,7 +103,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
       return agent ? [{ key, name: agent.name, ...(project ? { project } : {}) }] : [];
     }),
     removed: removedOf(sessions),
-    root,
+    thread: root ? inThread(folded, root.id) : [],
     archived: folded.archived,
     isConversation: (key) => known.has(key),
   });

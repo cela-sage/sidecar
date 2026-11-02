@@ -34,7 +34,7 @@ export interface AimInput {
   left: Named[];
   everyone: Named[];
   removed: Named[];
-  root?: ChannelPost;
+  thread: ChannelPost[];
   archived: boolean;
   isConversation: (key: string) => boolean;
 }
@@ -107,11 +107,11 @@ const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA"
 
 // An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel.
 const aim = (input: AimInput): PostMentions => {
-  const { slug, author, text, members, left, everyone, removed, root, archived, isConversation } = input;
+  const { slug, author, text, members, left, everyone, removed, thread, archived, isConversation } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
   if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
   const inside = new Set(members.map((one) => one.key));
-  const isAsked = !!root?.reach.outside.some((one) => one.key === author.by);
+  const isAsked = thread.some((one) => one.reach.outside.some((read) => read.key === author.by));
   if (!isPrivileged(author) && !inside.has(author.by) && !isAsked)
     throw new Refusal(`you are not in #${slug}, so you cannot post there`, 2);
   const roster = { members: members.map(({ key, agent }) => ({ key, name: agent?.name })), left, everyone, removed };
