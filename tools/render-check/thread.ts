@@ -167,7 +167,8 @@ try {
     for (const [name, frame] of [["catalogue", catalogue], ["attached", attached]] as const)
       if (frame) check(`${theme}: the ${name} frame paints text pixels`, paintOf(frame.box).colors > 8, JSON.stringify(paintOf(frame.box)));
     if (process.env.THREAD_SHOTS) {
-      const clip = { x: facts.pane.x - 20, y: 0, width: 440, height: 2900, scale: 1 };
+      const top = Math.max(0, facts.root.y - 70);
+      const clip = { x: facts.pane.x - 20, y: top, width: 440, height: 2900 - top, scale: 1 };
       const shot = await page.send<{ data: string }>("Page.captureScreenshot", { format: "png", clip });
       writeFileSync(join(process.env.THREAD_SHOTS, `thread-${theme}.png`), Buffer.from(shot.data, "base64"));
     }
