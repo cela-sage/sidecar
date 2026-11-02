@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.98.1
+
+### Fixed
+
+- **A hovered post takes the tint a focused one has,** with its pills on the raised colour and its text where it was, as
+  the canvas draws it. The bar sits 16px above the post, and the stream and a thread leave 18px above their first post,
+  so the scroller no longer cuts the top of the bar on a first post. `pnpm check:reactions` reads the tint, the pills and
+  the bar's place in both themes.
+
 ## 0.98.0
 
 ### Added

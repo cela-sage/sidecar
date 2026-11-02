@@ -870,7 +870,7 @@ came in since you last looked at that channel, kept per channel in `sc:channel-s
 
 Under a post, in the stream and in a thread, each emoji reacted with is a pill with its count, yours in violet, and
 hovering one shows a dark tooltip with who reacted and the shortcode. Clicking a pill adds or takes back yours. Hovering a
-post shows a bar with three quick emoji (✅ 👀 👍, fixed), Add reaction and, in the stream, Reply in thread, and Add
+post tints it like a focused one and shows a bar with three quick emoji (✅ 👀 👍, fixed), Add reaction and, in the stream, Reply in thread, and Add
 reaction opens a picker with search, the categories and Frequently used, which counts your own reactions, kept in
 `sc:emoji-used`. A removed agent's reactions stay, grayed. A post has no More menu yet, and an archived channel shows no
 bar.
