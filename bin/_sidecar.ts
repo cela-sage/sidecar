@@ -9,7 +9,6 @@ import { Commands } from "../lib/sidecar/commands.ts";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
 import { Desktop } from "../lib/sidecar/desktop.ts";
 import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
-import { Launcher } from "../lib/sidecar/launcher.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import * as Events from "../lib/sidecar/events.ts";
 import type { Topics } from "../shared/types/events.ts";
@@ -400,8 +399,7 @@ function importCookies(): number {
 async function uninstall(): Promise<number> {
   const had = isDesktopInstalled();
   await LaunchAgent.remove();
-  for (const path of [DESKTOP_APP, APP_DATA, SidecarConfig.file(), Launcher.bundle()])
-    rmSync(path, { force: true, recursive: true });
+  for (const path of [DESKTOP_APP, APP_DATA, SidecarConfig.file()]) rmSync(path, { force: true, recursive: true });
   console.log(had ? "removed the desktop app, the LaunchAgent and their data" : "removed the LaunchAgent and the sidecar's data");
   return 0;
 }

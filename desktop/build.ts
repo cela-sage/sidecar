@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,36 @@ const agentEntry = join(root, "..", "lib", "web", "page", "agent.ts");
 const NAME = Desktop.name;
 const BUNDLE_ID = Desktop.bundleId;
 const VERSION = "0.1.0";
+
+// An Apple Development signature keeps one designated requirement across builds, so a privacy grant survives an update, where ad hoc ties it to one build.
+function signingIdentity(): string {
+  const { stdout } = spawnSync("security", ["find-identity", "-v", "-p", "codesigning"], { encoding: "utf8" });
+  return /\b([0-9A-F]{40}) "Apple Development: /.exec(stdout)?.[1] ?? "-";
+}
+
+// macOS takes code inside an app for that app, so everything the server starts asks for privacy access as Sidecar.
+function bundleLauncher(app: string): void {
+  const launcher = Desktop.launcher.in(app);
+  mkdirSync(join(launcher, "Contents", "MacOS"), { recursive: true });
+  mkdirSync(join(launcher, "Contents", "Resources"), { recursive: true });
+  execFileSync("clang", ["-O2", "-o", Desktop.launcher.program(app), join(root, "launcher", "main.c")]);
+  cpSync(join(root, "icon.icns"), join(launcher, "Contents", "Resources", "icon.icns"));
+  writeFileSync(
+    join(launcher, "Contents", "Info.plist"),
+    execFileSync("plutil", ["-convert", "xml1", "-o", "-", "-"], {
+      encoding: "utf8",
+      input: JSON.stringify({
+        CFBundleDisplayName: NAME,
+        CFBundleExecutable: Desktop.launcher.name,
+        CFBundleIconFile: "icon",
+        CFBundleIdentifier: Desktop.launcher.id,
+        CFBundleName: NAME,
+        CFBundlePackageType: "APPL",
+        LSBackgroundOnly: true,
+      }),
+    }),
+  );
+}
 
 // The comment agent, bundled to one script with no imports so the webview preload can inject it inline into the page.
 async function bundleAgent(): Promise<string> {
@@ -92,9 +122,12 @@ function packageApp(): void {
   );
 
   bundleServer(app);
+  bundleLauncher(app);
 
   // Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
-  execFileSync("codesign", ["--force", "--deep", "--sign", "-", app], { stdio: "inherit" });
+  execFileSync("codesign", ["--force", "--deep", "--timestamp=none", "--sign", signingIdentity(), app], {
+    stdio: "inherit",
+  });
   console.log(`packaged ${app}`);
 }
 
