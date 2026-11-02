@@ -79,7 +79,7 @@ test("a raise waits on you until you answer in its thread, and an archived chann
   const join = { kind: "join" as const, id: "j1", at: at(1), key: "aaaaaaa1", by: "YOU" };
   const waiting = channelOf({ lines: [join, raise], raised: ["p2"] });
   const cast = ChannelCast.castOf(waiting, []);
-  const stream = ChannelView.streamOf(waiting, cast);
+  const stream = ChannelView.streamOf(waiting, cast, { now: new Date(at(9)) });
   assert.deepEqual(
     stream.map((one) => (one.kind === "system" ? `${one.text} ${one.meta}` : one.kind)),
     ["Ivo joined · spawned by you", "post"],
@@ -112,7 +112,7 @@ test("the stream marks what is new since you last looked, never your own posts, 
     lines: [first, post("p4", "YOU", "thanks"), post("p6", "aaaaaaa2", "lane reuses the rows"), loud],
     threads: { p1: [post("p2", "YOU", "ok"), post("p3", "aaaaaaa1", "checked"), post("p5", "YOU", "merge it"), loud] },
   });
-  const stream = ChannelView.streamOf(channel, ChannelCast.castOf(channel, []), at(3));
+  const stream = ChannelView.streamOf(channel, ChannelCast.castOf(channel, []), { since: at(3) });
   assert.deepEqual(
     stream.map((one) => one.kind),
     ["post", "post", "divider", "post", "post"],
@@ -123,6 +123,27 @@ test("the stream marks what is new since you last looked, never your own posts, 
   assert.deepEqual([ChannelView.rootOf(channel, "p3"), ChannelView.rootOf(channel, "p7")], ["p1", "p1"]);
   assert.equal(ChannelView.rootOf(channel, "p9"), undefined);
   assert.equal(ChannelView.latestOf(channel), at(7));
+});
+
+test("a system line shows on its own day alone, a post stays, and New moves to the next line shown", () => {
+  const yesterday = (minute: number): string => `2026-10-30T10:0${minute}:00.000Z`;
+  const channel = channelOf({
+    lines: [
+      { kind: "offline", id: "k1", at: yesterday(0), keys: ["aaaaaaa4"] },
+      post("p1", "aaaaaaa2", "old", { at: yesterday(1) }),
+      { kind: "online", id: "k2", at: yesterday(3), keys: ["aaaaaaa4"] },
+      post("p2", "aaaaaaa2", "new"),
+      { kind: "offline", id: "k3", at: at(3), keys: ["aaaaaaa4"] },
+    ],
+  });
+  const stream = ChannelView.streamOf(channel, ChannelCast.castOf(channel, []), {
+    since: yesterday(2),
+    now: new Date(at(9)),
+  });
+  assert.deepEqual(
+    stream.map((one) => one.id),
+    ["p1", "new:p2", "p2", "k3"],
+  );
 });
 
 test("a saved image leaves a post's text for a picture, and a reply to a picture alone names its file", () => {
@@ -203,7 +224,7 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
     ],
   });
   const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb3", "Lou", "AC")]);
-  const stream = ChannelView.streamOf(channel, cast);
+  const stream = ChannelView.streamOf(channel, cast, { now: new Date(at(9)) });
   const [kickoff] = posts(stream);
   assert.deepEqual(
     [kickoff?.speaker.name, kickoff?.speaker.face, kickoff?.speaker.presence],

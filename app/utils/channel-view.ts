@@ -1,11 +1,11 @@
-import type { Channel, ChannelPost, SystemLine } from "~~/shared/types/channel";
+import type { Channel, ChannelLine, ChannelPost, SystemLine } from "~~/shared/types/channel";
 import type { ArtifactTask } from "../../shared/types/task.ts";
 import { AttachedFiles } from "../../shared/utils/attached-files.ts";
 import { Plain } from "../../shared/utils/plain.ts";
 import { UploadedFiles } from "../../shared/utils/uploaded-files.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 import { ChannelCast, type Cast, type Speaker } from "./channel-cast.ts";
-import { andList, shorten } from "./label.ts";
+import { andList, isToday, shorten } from "./label.ts";
 import type { TaskMeta } from "./tasks.ts";
 
 export type ChannelTab = "messages" | "dms" | "document";
@@ -71,6 +71,11 @@ export interface DmItem {
 export interface Crew {
   speakers: Speaker[];
   tip: string;
+}
+
+export interface StreamOptions {
+  since?: string;
+  now?: Date;
 }
 
 interface Context {
@@ -215,15 +220,15 @@ const systemOf = (line: SystemLine, { channel, cast }: Context): SystemItem => {
 
 const contextOf = (channel: Channel, cast: Cast): Context => ({ channel, cast, raised: new Set(channel.raised) });
 
-const firstNewOf = (channel: Channel, since?: string): string | undefined =>
-  since
-    ? channel.lines.find((line) => line.at > since && !(line.kind === "post" && line.by === you.key))?.id
-    : undefined;
+const firstNewOf = (lines: ChannelLine[], since?: string): string | undefined =>
+  since ? lines.find((line) => line.at > since && !(line.kind === "post" && line.by === you.key))?.id : undefined;
 
-const streamOf = (channel: Channel, cast: Cast, since?: string): ChannelItem[] => {
+// Who went offline only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
+const streamOf = (channel: Channel, cast: Cast, { since, now = new Date() }: StreamOptions = {}): ChannelItem[] => {
   const context = contextOf(channel, cast);
-  const first = firstNewOf(channel, since);
-  return channel.lines.flatMap((line): ChannelItem[] => [
+  const shown = channel.lines.filter((line) => line.kind === "post" || isToday(line.at, now));
+  const first = firstNewOf(shown, since);
+  return shown.flatMap((line): ChannelItem[] => [
     ...(line.id === first ? [{ kind: "divider" as const, id: `new:${line.id}`, text: "New" }] : []),
     line.kind === "post" ? postOf(line, context) : systemOf(line, context),
   ]);

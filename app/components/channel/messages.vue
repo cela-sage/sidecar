@@ -1,14 +1,20 @@
 <script lang="ts" setup>
 import { Archive } from "@lucide/vue";
+import { useNow } from "@vueuse/core";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta?: TaskMeta }>();
 
 const channel = $channel();
 const desk = $desk();
+const now = useNow({ interval: 60_000 });
 
+// A string, so the stream rebuilds when the day turns and not every minute, which would redraw every post.
+const day = computed(() => now.value.toDateString());
 const items = computed(() =>
-  channel.room ? ChannelView.streamOf(channel.room, channel.cast, channel.since) : [],
+  channel.room
+    ? ChannelView.streamOf(channel.room, channel.cast, { since: channel.since, now: new Date(day.value) })
+    : [],
 );
 const closed = computed(() => (channel.room ? ChannelView.closedOf(channel.room, channel.cast) : ""));
 

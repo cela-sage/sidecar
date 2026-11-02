@@ -72,7 +72,7 @@ export const $channel = defineStore(() => {
     if (task.slug !== at || !got) return;
     room.value = got;
     if (thread.value) thread.value = ChannelView.rootOf(got, thread.value);
-    if (isFirstRead && !ChannelView.firstNewOf(got, since.value)) since.value = ChannelView.latestOf(got);
+    if (isFirstRead && !ChannelView.firstNewOf(got.lines, since.value)) since.value = ChannelView.latestOf(got);
     isFirstRead = false;
     markSeen();
   };
