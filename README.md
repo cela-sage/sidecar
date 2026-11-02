@@ -22,7 +22,7 @@ bin/sidecar setup
 
 ## What Claude is told
 
-While the plugin is installed, the mod adds one section to every system prompt, from `rules/sidecar.md`: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, the chat reply says only what Claude did while any explanation goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
+While the plugin is installed, the mod adds one section to every system prompt, from `rules/sidecar.md`: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
 
 ## The CLI
 
@@ -380,6 +380,18 @@ Moving to another conversation keeps the page, so the tree, its folds and every 
 while they follow the new key.
 
 ### The conversation as a chat
+
+An answer can draw two things beside its text. A closed ` ```mermaid ` fence draws as the SVG a `.md` page draws, from
+`POST /api/diagram`, which runs the page's one renderer and answers 422 for a fence that does not draw. The SVG sits in
+a shadow root so its bare `svg` and `text` rules stay inside it, and the theme's tokens inherit through, so both themes
+come from one draw. The bar has a toggle to the source and the copy button. A fence with no closing line stays code, and
+so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-line or written with a glued `A-->B`,
+because the renderer draws those wrong instead of failing. The path or slug of a page, a markdown document or a notebook
+in the artifact folder, alone on its own line of a paragraph, draws a frame under that line with its title, a fixed
+height and Open. It is the pane's `PreviewStage`, it mounts when it first scrolls into view, it follows the sidecar's
+theme, and it takes the pointer only after a press, so a wheel over it scrolls the chat. A path in a sentence or a bullet
+stays a link, so the agent chooses by where it writes the path. Today a text block reaches the chat whole, so an open
+fence is an answer that was cut off.
 
 Conversation is the session as a chat, read from `/api/sessions/:key/conversation` and its live stream, with
 two inputs: the prompt at its foot and your terminal. A message typed in the prompt goes through

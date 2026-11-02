@@ -7,6 +7,30 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.89.0
+
+### Added
+
+- **A mermaid fence draws in the chat.** A closed ` ```mermaid ` fence in a conversation, a comment or a side question
+  draws as the same SVG a `.md` page draws, through the one renderer and `POST /api/diagram`, on the theme's tokens, so
+  a theme flip needs no second draw. The bar keeps the copy button and adds a toggle to the source. A fence with no
+  closing line stays code, and the code stays up until the SVG is in hand.
+- **A page frames in the chat.** The path or slug of a page, a markdown document or a notebook in the artifact folder,
+  alone on its own line of an answer, draws a frame under that line with its title, a fixed height and Open, which opens
+  it in the pane. The frame uses the pane's stage, follows the sidecar's theme and loads only when it scrolls into view.
+  A wheel over it keeps scrolling the chat until you press the frame. In a sentence or a bullet the path stays a link.
+- **Agents pick a format.** `rules/sidecar.md` and the prose rule say how: text under about 120 words by default, a
+  fence for a flow, an order, states or a relation, a table for a comparison, and a page with its path alone on a line
+  for interaction, real data or more than a screen.
+
+### Changed
+
+- **A broken flowchart keeps its source on a page too.** The renderer draws what it can read and drops the rest, so a
+  line cut off mid-way or a glued `A-->B` used to draw the wrong diagram. These now stay a code block in the chat and on
+  a `.md` page. The check covers flowcharts, and in the other diagram types a line the renderer cannot read still drops
+  in silence. All 58 fences in the artifact folder draw as before.
+- **`/artifact/<slug>?cells=static`** draws a notebook without its run buttons, for a frame where nothing listens for a run.
+
 ## 0.88.1
 
 ### Fixed
