@@ -174,6 +174,18 @@ try {
     }
   }
   check("a script inside an svg never runs", !(await page.run<boolean>("document.title === 'ran'")));
+
+  const dialog = `document.querySelector('[role="dialog"][aria-label="Diagram"]')`;
+  const column = await page.run<number>(`document.querySelectorAll('[data-region="channel-thread"] article.post')[1].querySelector('.body').getBoundingClientRect().width`);
+  await page.run(`(() => { const open = document.querySelectorAll('[data-region="channel-thread"] article.post')[1].querySelector('button.open'); open.focus(); open.click(); })()`);
+  await sleep(600);
+  const larger = await page.run<{ w: number; isInside: boolean } | undefined>(
+    `(() => { const svg = ${dialog}?.querySelector('.diagram-host')?.shadowRoot?.querySelector('svg'); if (!svg) return undefined; const r = svg.getBoundingClientRect(); return { w: r.width, isInside: r.right <= innerWidth }; })()`,
+  );
+  check("a click opens the diagram larger than the column, inside the window", !!larger && larger.w > column * 2 && larger.isInside, larger ? `${Math.round(larger.w)} against a column of ${Math.round(column)}` : "no dialog");
+  for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await sleep(600);
+  check("Esc closes the larger diagram and leaves the thread open", !(await page.run<boolean>(`!!${dialog}`)) && (await page.run<boolean>(`!!document.querySelector('[data-region="channel-thread"]')`)));
 } finally {
   cdp.close();
   chrome.stop();
