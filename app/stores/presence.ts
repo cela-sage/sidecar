@@ -1,4 +1,6 @@
-import type { PresenceChange } from "~~/shared/types/session";
+import type { PresenceChange, StopAllReach, StoppedAll } from "~~/shared/types/session";
+
+const STOP_ALL = "/api/sessions/stop-all";
 
 export const $presence = defineStore(() => {
   const sc = useSidecar();
@@ -49,5 +51,24 @@ export const $presence = defineStore(() => {
     resuming.value = resuming.value.filter((one) => one !== key);
   };
 
-  return { heard, isOffline: front, isResuming, resume, takeOffline };
+  const agentsOnline = async (): Promise<number> => {
+    const { keys } = await $fetch<StopAllReach>(STOP_ALL).catch((): StopAllReach => ({ keys: [] }));
+    return keys.length;
+  };
+
+  const stopAll = async (): Promise<void> => {
+    chrome.toast("Stopping every agent…");
+    const done = await $fetch<StoppedAll>(STOP_ALL, { method: "POST" }).catch((error: unknown) => {
+      chrome.toast(`Could not stop the agents. ${failReason(error) ?? "The sidecar refused it."}`, "destructive");
+      return undefined;
+    });
+    if (!done) return;
+    for (const key of done.stopped) heard({ key, presence: "offline" });
+    const stopped = `Stopped ${plural(done.stopped.length, "agent")}`;
+    if (done.still.length)
+      return chrome.toast(`${stopped}, and ${plural(done.still.length, "agent")} did not stop.`, "destructive");
+    chrome.toast(`${stopped}. An @ or Resume brings one back.`, "success");
+  };
+
+  return { agentsOnline, heard, isOffline: front, isResuming, resume, stopAll, takeOffline };
 });

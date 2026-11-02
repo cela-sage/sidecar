@@ -16,6 +16,7 @@ const desk = $desk();
     />
     <ChromeDetailToggle shape="inset" size="sm" />
     <ChromeThemeToggle shape="inset" size="sm" />
+    <ChromeMore />
   </div>
 </template>
 
