@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Commands } from "../lib/sidecar/commands.ts";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
+import { Desktop } from "../lib/sidecar/desktop.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import * as Events from "../lib/sidecar/events.ts";
 import type { Topics } from "../shared/types/events.ts";
@@ -35,11 +36,11 @@ type Point = { key?: string; slug?: string };
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ADDRESS = Server.address;
-const NAME = "Sidecar";
+const NAME = Desktop.name;
 // Absolute, because a bin/open earlier on PATH shadows the system one inside a Notes-style tree.
 const OPEN = "/usr/bin/open";
 const DESKTOP = join(ROOT, "desktop");
-const DESKTOP_APP = join(homedir(), "Applications", `${NAME}.app`);
+const DESKTOP_APP = Desktop.app();
 const isDesktopInstalled = (): boolean => existsSync(DESKTOP_APP);
 // The Electron userData, named after the app, holds the imported cookies and the import marker.
 const APP_DATA = join(homedir(), "Library", "Application Support", NAME);

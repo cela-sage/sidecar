@@ -3,13 +3,39 @@ import { chmodSync, cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSyn
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { Desktop } from "../lib/sidecar/desktop.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
 const agentEntry = join(root, "..", "lib", "web", "page", "agent.ts");
-const NAME = "Sidecar";
-const BUNDLE_ID = "local.sidecar.desktop";
+const NAME = Desktop.name;
+const BUNDLE_ID = Desktop.bundleId;
 const VERSION = "0.1.0";
+
+const plistOf = (keys: Record<string, string | boolean>): string =>
+  execFileSync("plutil", ["-convert", "xml1", "-o", "-", "-"], { encoding: "utf8", input: JSON.stringify(keys) });
+
+// Nothing in it changes between builds, so its ad-hoc signature stays the same and a privacy grant to it survives an update.
+function bundleLauncher(app: string): void {
+  const launcher = Desktop.launcher.in(app);
+  mkdirSync(join(launcher, "Contents", "MacOS"), { recursive: true });
+  mkdirSync(join(launcher, "Contents", "Resources"), { recursive: true });
+  execFileSync("clang", ["-O2", "-o", Desktop.launcher.program(app), join(root, "launcher", "main.c")]);
+  cpSync(join(root, "icon.icns"), join(launcher, "Contents", "Resources", "icon.icns"));
+  writeFileSync(
+    join(launcher, "Contents", "Info.plist"),
+    plistOf({
+      CFBundleDisplayName: NAME,
+      CFBundleExecutable: Desktop.launcher.name,
+      CFBundleIconFile: "icon",
+      CFBundleIdentifier: Desktop.launcher.id,
+      CFBundleName: NAME,
+      CFBundlePackageType: "APPL",
+      LSBackgroundOnly: true,
+    }),
+  );
+  execFileSync("codesign", ["--force", "--sign", "-", launcher], { stdio: "inherit" });
+}
 
 // The comment agent, bundled to one script with no imports so the webview preload can inject it inline into the page.
 async function bundleAgent(): Promise<string> {
@@ -91,6 +117,7 @@ function packageApp(): void {
   );
 
   bundleServer(app);
+  bundleLauncher(app);
 
   // Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
   execFileSync("codesign", ["--force", "--deep", "--sign", "-", app], { stdio: "inherit" });
