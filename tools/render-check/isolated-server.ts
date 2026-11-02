@@ -14,6 +14,9 @@ export interface IsolatedConversation {
 export interface IsolatedServer {
   url: string;
   loopback: string;
+  home: string;
+  config: string;
+  cwd: string;
   add: (conversation: IsolatedConversation) => void;
   stop: (key: string) => void;
   remove: (key: string) => void;
@@ -118,6 +121,9 @@ const start = async (): Promise<IsolatedServer> => {
   return {
     url: `http://sidecar.localhost:${port}`,
     loopback: `http://localhost:${port}`,
+    home,
+    config,
+    cwd: CWD,
     add: ({ key, name }) => {
       const sessionId = sessionOf(key);
       writeFileSync(registry(key), JSON.stringify({ pid: process.pid, sessionId, name, cwd: CWD, status: "idle", updatedAt: Date.now() }));
