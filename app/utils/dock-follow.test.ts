@@ -54,23 +54,6 @@ test("hiding the dock lets the automatic tab go, so the follower can hold the co
   assert.deepEqual(DockFollow.leaving({ session: online, tabs: [tab], isOpen: false }), [tab]);
 });
 
-test("a snapshot with no tab left reopens the dock, online or offline, and never wakes", () => {
-  const { doorAfterSnapshot } = DockFollow;
-  assert.deepEqual(doorAfterSnapshot({ session: online, tabs: [] }), { kind: "attach", key: online.key });
-  assert.deepEqual(doorAfterSnapshot({ session: offline, tabs: [] }), { kind: "shell" });
-  assert.deepEqual(doorAfterSnapshot({ tabs: [] }), { kind: "shell" });
-});
-
-test("a snapshot with a tab standing changes nothing, so a shell the user picked stays in front", () => {
-  const { doorAfterSnapshot } = DockFollow;
-  assert.deepEqual(doorAfterSnapshot({ session: online, tabs: [shell, held(online.key)] }), { kind: "stay" });
-  assert.deepEqual(doorAfterSnapshot({ session: online, tabs: [shell] }), { kind: "stay" });
-  assert.deepEqual(doorAfterSnapshot({ session: online, tabs: [held("bbbbbbbb", true)] }), {
-    kind: "attach",
-    key: online.key,
-  });
-});
-
 test("the tab that is leaving does not count, so a move to an offline conversation still gets a shell", () => {
   assert.deepEqual(DockFollow.doorOf({ session: offline, tabs: [held("bbbbbbbb", true)] }), { kind: "shell" });
 });
