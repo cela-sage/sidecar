@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.96.4
+
+### Fixed
+
+- **A channel's system lines show only on the day they happened.** Yesterday's "went offline", "joined" or "removed" read
+  as if it had just happened, so a line from an earlier day leaves the stream, and the view drops it when the day turns
+  with the window open. Posts stay, and `sidecar task <slug> channel` still prints every line.
+
 ## 0.96.3
 
 ### Fixed

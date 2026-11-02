@@ -841,7 +841,7 @@ with its copy button show as written, a closed mermaid fence draws, and a page's
 keeps its colour inside a list or a quote, and one in backticks or a fence stays a word, as the server reads it. Where
 plain text is right, the reply-to line, the DMs list and a system notification show the text with its markers stripped. Clicking an icon opens that agent's conversation, which its hover card also offers as a button. Join,
 offline, online, removed, archive and restore lines sit centred in small muted type, as "Tess went offline · taken
-offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". A removed agent's posts stay with its name and icon, grayed out with a short gray bar
+offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". Such a line shows only on the day it happened, and `sidecar task <slug> channel` keeps them all. A removed agent's posts stay with its name and icon, grayed out with a short gray bar
 under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it
 reaches a member, gray when it reaches an agent outside the channel and red for `@boss`, and a post that notified
 someone says who under it. A post waiting on you is tinted red with Reply in thread, an answered one says when you
