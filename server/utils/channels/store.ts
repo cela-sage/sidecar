@@ -8,6 +8,7 @@ import { Role } from "../../../shared/types/task.ts";
 const Said = { id: z.string(), at: z.string() };
 const By = { by: z.string().optional() };
 const Keys = z.array(z.string());
+const Reacted = { post: z.string(), by: z.string(), emoji: z.string() };
 
 const Entry = z.discriminatedUnion("kind", [
   z.object({
@@ -61,6 +62,8 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, ...By, kind: z.literal("restore") }),
   z.object({ ...Said, kind: z.literal("read"), key: z.string(), upto: z.string(), post: z.string().optional() }),
   z.object({ ...Said, kind: z.literal("dm"), from: z.string(), to: z.string(), text: z.string() }),
+  z.object({ ...Said, ...Reacted, kind: z.literal("react") }),
+  z.object({ ...Said, ...Reacted, kind: z.literal("unreact") }),
 ]);
 
 const Offset = z.coerce.number().int().nonnegative().catch(0);

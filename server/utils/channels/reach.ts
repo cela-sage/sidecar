@@ -58,7 +58,7 @@ export interface Mentioned {
   unknown: string[];
 }
 
-export type NoteKind = "member" | "outside" | "answer";
+export type NoteKind = "member" | "outside" | "answer" | "reopened";
 
 export interface NoteInput {
   kind: NoteKind;
@@ -160,6 +160,7 @@ const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
   member: ({ speaker, slug }) => `${speaker} in #${slug}:`,
   outside: ({ speaker, slug }) => `${speaker} mentioned you in #${slug}, a channel you are not in:`,
   answer: ({ slug }) => `the user answered your @boss in #${slug}:`,
+  reopened: ({ slug }) => `the user took back his answer to your @boss in #${slug}, so it waits on him again:`,
 };
 
 // A reply with no @ notifies no one, so the hint names the agent that asked.
@@ -174,4 +175,4 @@ const note = (input: NoteInput): string => {
   return `${OPENERS[kind](input)} ${text}\n\n${reply}\n${read}`;
 };
 
-export const Reach = { aim, mentioned, note, resolve, speakerOf };
+export const Reach = { aim, isPrivileged, mentioned, note, resolve, speakerOf };

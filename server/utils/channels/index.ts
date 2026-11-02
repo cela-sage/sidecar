@@ -1,7 +1,16 @@
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { Channel, ChannelLine, ChannelMember, ChannelPost, RemovedMember } from "../../../shared/types/channel.ts";
+import type {
+  Channel,
+  ChannelLine,
+  ChannelMember,
+  ChannelPost,
+  ReactionNote,
+  RemovedMember,
+} from "../../../shared/types/channel.ts";
 import type { Delivery, LiveSession, Moved } from "../../../shared/types/session.ts";
+import { Emoji } from "../../../shared/utils/emoji.ts";
+import { Plain } from "../../../shared/utils/plain.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Faces } from "../sessions/faces.ts";
@@ -34,6 +43,20 @@ export interface TakeInput {
   fresh?: boolean;
 }
 
+export interface ReactInput {
+  given: string;
+  author: Author;
+  post: string;
+  emoji: string;
+  remove?: boolean;
+}
+
+export interface Reacted {
+  post: ChannelPost;
+  changed: boolean;
+  first?: string;
+}
+
 export interface Taken {
   slug: string;
   title: string;
@@ -41,7 +64,21 @@ export interface Taken {
   members: ChannelMember[];
   removed: RemovedMember[];
   lines: ChannelLine[];
+  reactions: ReactionNote[];
 }
+
+interface Read {
+  lines: ChannelLine[];
+  reactions: ReactionNote[];
+}
+
+interface Turn {
+  before: ChannelPost;
+  after: ChannelPost;
+  emoji: string;
+}
+
+const QUOTE_MAX = 140;
 
 const read = (given: string): Channel => {
   const { file, folded, sessions } = ChannelSync.sync(given);
@@ -166,6 +203,74 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
   return posted;
 };
 
+const emojiOf = (asked: string): string => {
+  const emoji = Emoji.parse(asked);
+  if (emoji) return emoji;
+  const word = asked.trim();
+  const what = /^:.+:$/.test(word) ? `no emoji ${word}` : `${word} is not an emoji`;
+  throw new Refusal(`${what}, so give the character or a shortcode like :eyes:`, 2);
+};
+
+const quoted = (text: string): string => {
+  const plain = Plain.of(text);
+  return plain.length > QUOTE_MAX ? `${plain.slice(0, QUOTE_MAX - 1)}…` : plain;
+};
+
+const turnNote = ({ before, after, emoji }: Turn): { kind: NoteKind; text: string } | undefined => {
+  const about = `on your post ${after.id}: "${quoted(after.text)}"`;
+  if (!before.answered && after.answered) return { kind: "answer", text: `${emoji} ${Emoji.verdictOf(emoji) ?? "seen"}, ${about}` };
+  if (before.answered && !after.answered) return { kind: "reopened", text: `${emoji} ${about}` };
+  return undefined;
+};
+
+const firstTaker = (post: ChannelPost, key: string): string | undefined => {
+  const first = post.reactions?.find((one) => one.emoji === Emoji.TAKE)?.by[0];
+  return first === key ? undefined : first;
+};
+
+// A verdict on a raise reaches its author like a reply does, because it is waiting on it, while any other reaction waits for the next read.
+const react = async ({ given, author, post: id, emoji: asked, remove = false }: ReactInput): Promise<Reacted> => {
+  const emoji = emojiOf(asked);
+  const { file, folded, sessions } = ChannelSync.sync(given);
+  if (folded.archived) throw new Refusal(`#${file.slug} is archived, so its channel is read only`, 2);
+  if (!Reach.isPrivileged(author) && !Members.of(folded, sessions).some((one) => one.key === author.by))
+    throw new Refusal(`you are not in #${file.slug}, so you cannot react there`, 2);
+  const before = folded.posts.get(id);
+  if (!before) throw new Refusal(`no post ${id} in this channel`, 2);
+  const has = !!before.reactions?.find((one) => one.emoji === emoji)?.by.includes(author.by);
+  const first = emoji === Emoji.TAKE && !remove ? firstTaker(before, author.by) : undefined;
+  if (remove ? !has : has) return { post: before, changed: false, ...(first ? { first } : {}) };
+  ChannelStore.append(file.slug, { kind: remove ? "unreact" : "react", post: id, by: author.by, emoji });
+  const posted = ChannelSync.refold(file.slug).posts.get(id);
+  if (!posted) throw new Error(`post ${id} did not land in #${file.slug}`);
+  const note = author.who === "YOU" ? turnNote({ before, after: posted, emoji }) : undefined;
+  if (note) {
+    const sent = await deliver({
+      key: posted.by,
+      text: Reach.note({
+        ...note,
+        slug: file.slug,
+        speaker: Reach.speakerOf({ by: author.by }),
+        post: id,
+        thread: posted.thread ?? id,
+      }),
+      slug: file.slug,
+      isRelay: false,
+    });
+    ChannelStore.append(file.slug, {
+      kind: "reach",
+      post: id,
+      notified: sent.delivered ? [posted.by] : [],
+      missed: sent.delivered ? [] : [posted.by],
+      repeated: [],
+      asleep: [],
+    });
+  }
+  ChannelSync.changed(file.slug);
+  const settled = ChannelSync.refold(file.slug).posts.get(id) ?? posted;
+  return { post: settled, changed: true, ...(first ? { first } : {}) };
+};
+
 const outsideRead = ({ file, folded }: Synced, { reader, upto }: TakeInput): ChannelLine[] => {
   const token = upto ? folded.posts.get(upto)?.reach.outside.find((one) => one.key === reader.by) : undefined;
   if (!upto || !token)
@@ -176,15 +281,16 @@ const outsideRead = ({ file, folded }: Synced, { reader, upto }: TakeInput): Cha
   return folded.lines.slice(0, folded.lines.findIndex((one) => one.id === upto) + 1);
 };
 
-const memberRead = ({ file, folded }: Synced, { reader, upto, fresh }: TakeInput): ChannelLine[] => {
+const memberRead = ({ file, folded }: Synced, { reader, upto, fresh }: TakeInput): Read => {
   const end = upto ? folded.lines.findIndex((one) => one.id === upto) : folded.lines.length - 1;
   if (upto && end < 0) throw new Refusal(`no line ${upto} in #${file.slug}`, 2);
   const cursor = folded.reads.get(reader.by);
   const start = fresh ? folded.lines.findIndex((one) => one.id === cursor) + 1 : 0;
   const last = folded.lines.at(-1);
-  if (!upto && last && cursor !== last.id)
+  const reactions = upto ? [] : ChannelFold.reactionsFor(folded, reader.by);
+  if (!upto && last && (cursor !== last.id || reactions.length))
     ChannelStore.append(file.slug, { kind: "read", key: reader.by, upto: last.id });
-  return folded.lines.slice(start, end + 1);
+  return { lines: folded.lines.slice(start, end + 1), reactions };
 };
 
 const take = (input: TakeInput): Taken => {
@@ -193,9 +299,9 @@ const take = (input: TakeInput): Taken => {
   const members = Members.of(folded, sessions);
   const { who, by } = input.reader;
   const isInside = who === "YOU" || who === "EA" || members.some((one) => one.key === by);
-  const lines = isInside ? memberRead(synced, input) : outsideRead(synced, input);
+  const read = isInside ? memberRead(synced, input) : { lines: outsideRead(synced, input), reactions: [] };
   const removed = Members.removedOf(folded, sessions);
-  return { slug: file.slug, title: file.title, archived: folded.archived, members, removed, lines };
+  return { slug: file.slug, title: file.title, archived: folded.archived, members, removed, ...read };
 };
 
 const memberOf = (key: string): string[] =>
@@ -229,6 +335,7 @@ export const Channels = {
   memberOf,
   moved,
   post,
+  react,
   read,
   resume: Crew.resume,
   summary,

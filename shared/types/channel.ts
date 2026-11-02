@@ -29,6 +29,19 @@ export interface PostReach {
   outside: OutsideRead[];
 }
 
+export interface ChannelReaction {
+  emoji: string;
+  code?: string;
+  by: string[];
+}
+
+export interface ReactionNote {
+  post: string;
+  emoji: string;
+  code?: string;
+  text: string;
+}
+
 export interface ChannelPost {
   kind: "post";
   id: string;
@@ -39,6 +52,7 @@ export interface ChannelPost {
   broadcast?: true;
   reach: PostReach;
   answered?: string;
+  reactions?: ChannelReaction[];
 }
 
 interface Said {
