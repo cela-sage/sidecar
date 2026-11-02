@@ -1,4 +1,5 @@
 import type { MeasuredCompaction, RateLimit } from "~~/shared/types/usage";
+import { isToday } from "./label.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -28,8 +29,6 @@ const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-dig
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 
 const isKnown = (kind: string): kind is PlanRow["kind"] => Object.hasOwn(WINDOWS, kind);
-
-const isToday = (at: number, now: number): boolean => new Date(at).toDateString() === new Date(now).toDateString();
 
 const stamp = (at: number, now: number): string =>
   isToday(at, now) ? clock.format(at) : `${weekday.format(at)} ${clock.format(at)}`;

@@ -55,11 +55,14 @@ export function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
+export const isToday = (at: Date | string | number, now: Date | number = new Date()): boolean =>
+  new Date(at).toDateString() === new Date(now).toDateString();
+
 export const clockOf = (stamp: string | undefined, now: Date = new Date()): string => {
   const at = stamp ? new Date(stamp) : undefined;
   if (!at || Number.isNaN(at.getTime())) return "";
   const time = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  if (at.toDateString() === now.toDateString()) return time;
+  if (isToday(at, now)) return time;
   return `${at.toLocaleDateString([], { day: "numeric", month: "short" })} · ${time}`;
 };
 
