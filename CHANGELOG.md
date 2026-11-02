@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.91.0
+
+### Changed
+
+- **A restart leaves you on your conversation.** The page shows Reconnecting over it and comes back on it, with your
+  draft and the keyboard where they were, and the dock attaches again. It goes to Listening only when the conversation
+  stopped or was removed. This reverses 0.17.0, which sent the page to Listening on every restart.
+
+### Fixed
+
+- **`pnpm test` no longer fails or hangs on a slow first exec.** macOS can hold the first exec of a new script for
+  3 seconds, which was the whole budget of a DockTabs test, and a failed test left a process that kept the run open.
+  The fixtures run once before the tests, and the run now exits when its tests end.
+
 ## 0.90.0
 
 ### Added
