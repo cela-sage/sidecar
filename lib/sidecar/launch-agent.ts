@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { readTextSafe } from "../files.ts";
-import { Desktop } from "./desktop.ts";
 
 export interface LaunchJob {
   program: string[];
@@ -32,7 +32,6 @@ const plist = ({ program, root, env, log, held }: LaunchJob): string =>
       StandardOutPath: log,
       StandardErrorPath: log,
       KeepAlive: { PathState: { [held]: false } },
-      AssociatedBundleIdentifiers: [Desktop.bundleId],
     }),
   }).stdout;
 
@@ -45,14 +44,21 @@ const start = (): boolean => launchctl("kickstart", service()) === 0 || launchct
 // A process whose login session ended gets no answer from launchd, so it can neither load nor reload the job.
 const isReachable = (): boolean => launchctl("print", domain()) === 0;
 
-const install = (job: LaunchJob): boolean => {
+const isLoaded = (): boolean => launchctl("print", service()) === 0;
+
+// bootout returns while launchd still tears the old service down, and a start in that window revives it only for the teardown to kill it.
+const unload = async (): Promise<void> => {
+  launchctl("bootout", service());
+  for (const end = Date.now() + 15_000; isLoaded() && Date.now() < end; ) await sleep(100);
+};
+
+const install = async (job: LaunchJob): Promise<boolean> => {
   if (!isReachable()) return false;
-  if (!isCurrent(job)) {
-    mkdirSync(dirname(file()), { recursive: true });
-    writeFileSync(file(), plist(job));
-    launchctl("bootout", service());
-  }
-  return start();
+  if (isCurrent(job)) return start();
+  mkdirSync(dirname(file()), { recursive: true });
+  writeFileSync(file(), plist(job));
+  await unload();
+  return launchctl("bootstrap", domain(), file()) === 0;
 };
 
 export const LaunchAgent = { file, install, isCurrent, isInstalled, isReachable, label: LABEL, start };

@@ -170,7 +170,7 @@ async function start(): Promise<number> {
     return 1;
   }
   release();
-  const handed = LaunchAgent.install(job());
+  const handed = await LaunchAgent.install(job());
   if (!handed && !LaunchAgent.isCurrent(job()))
     console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run ${ROOT}/bin/sidecar restart in your own terminal`);
   if (await waitUntilUp()) {
