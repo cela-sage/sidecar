@@ -8,7 +8,7 @@ const VISIBLE = 3;
 
 const chrome = useChrome();
 
-const timers = new Map<number, ReturnType<typeof setTimeout>>();
+const timers = new Map<number, ReturnType<typeof setTimeout> | undefined>();
 
 const shown = computed(() => chrome.toasts.value.slice(-VISIBLE));
 const queued = computed(() => chrome.toasts.value.length - shown.value.length);
@@ -21,6 +21,7 @@ function drop(id: number): void {
 
 function arm(row: Toast): void {
   clearTimeout(timers.get(row.id));
+  if (row.stays) return void timers.set(row.id, undefined);
   timers.set(
     row.id,
     setTimeout(() => drop(row.id), row.open ? OPEN_DWELL_MS : DWELL_MS),

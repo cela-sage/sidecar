@@ -25,6 +25,7 @@ export const $desk = defineStore(() => {
   const carrying = ref<string>();
   const isNaming = ref(false);
   const renaming = ref<string>();
+  const clearing = ref<string[]>([]);
   let last: { undo: () => Promise<unknown>; until: number } | undefined;
 
   const load = async (): Promise<void> => {
@@ -154,10 +155,15 @@ export const $desk = defineStore(() => {
     };
 
   const clearConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
+    if (clearing.value.includes(key)) return;
     const at = (one: string, verb: "clear" | "unclear"): string => `/api/sessions/${encodeURIComponent(one)}/${verb}`;
+    clearing.value = [...clearing.value, key];
+    const pending = chrome.notify({ text: `Clearing ${name}'s context once it is free.`, stays: true });
     const moved = await $fetch<Moved>(at(key, "clear"), { method: "POST" }).catch(
       failing(`Could not clear ${name}'s context`),
     );
+    chrome.retract(pending);
+    clearing.value = clearing.value.filter((one) => one !== key);
     if (!moved) return;
     offer(`Cleared ${name}'s context. It keeps its name, its row and its channels.`, () =>
       $fetch<Moved>(at(moved.to, "unclear"), { method: "POST", body: { back: moved.from } }).catch(
@@ -275,6 +281,7 @@ export const $desk = defineStore(() => {
     carry,
     carrying,
     clearConversation,
+    clearing,
     create,
     dragging,
     isNaming,
