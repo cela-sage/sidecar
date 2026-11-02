@@ -65,7 +65,7 @@ async function isUp(): Promise<boolean> {
 }
 
 async function waitUntilUp(): Promise<boolean> {
-  for (const end = Date.now() + 90_000; Date.now() < end; await sleep(1000)) {
+  for (const end = Date.now() + 30_000; Date.now() < end; await sleep(500)) {
     if (await isUp()) return true;
   }
   return false;
@@ -179,13 +179,26 @@ async function launch(): Promise<number> {
   const handed = await LaunchAgent.install(plan);
   if (!handed && !LaunchAgent.isCurrent(plan))
     console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run ${ROOT}/bin/sidecar restart in your own terminal`);
-  const isUpNow = await waitUntilUp();
-  rmSync(OLD, { recursive: true, force: true });
-  if (isUpNow) {
+  if (await waitUntilUp()) {
+    rmSync(OLD, { recursive: true, force: true });
     console.log(`up at ${ADDRESS}, run by launchd in your login session`);
     return 0;
   }
   console.error(`it did not come up; the log is ${LOG}${handed ? "" : `\n${OUTSIDE}`}`);
+  return goBack();
+}
+
+// A build that passes can still crash at boot, so the build it replaced comes back and the release still reads as failed.
+async function goBack(): Promise<number> {
+  if (!existsSync(OLD)) return 1;
+  rmSync(OUTPUT, { recursive: true, force: true });
+  renameSync(OLD, OUTPUT);
+  LaunchAgent.restart();
+  console.error(
+    (await waitUntilUp())
+      ? `so the build it replaced runs again at ${ADDRESS}`
+      : "and the build it replaced did not come up either",
+  );
   return 1;
 }
 
