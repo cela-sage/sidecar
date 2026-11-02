@@ -66,6 +66,10 @@ follow.listen();
 
 <template>
   <NuxtLayout>
+    <template v-if="session" #title>
+      <ConversationTitle :session="session" />
+    </template>
+
     <template v-if="session" #bar>
       <RunWidget v-if="where.project" :cwd="session.cwd" :project="where" />
     </template>

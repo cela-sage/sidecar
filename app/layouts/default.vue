@@ -106,6 +106,10 @@ useResizeObserver(boardEl, ([entry]) => {
 
     <div class="column">
       <ChromeBar :inert="isDown">
+        <template #title>
+          <ChannelTitle v-if="task.slug" />
+          <slot v-else name="title" />
+        </template>
         <slot name="bar" />
       </ChromeBar>
 

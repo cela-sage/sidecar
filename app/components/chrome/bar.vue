@@ -1,6 +1,6 @@
 <template>
   <header class="bar" aria-label="This item" data-region="item-bar" role="toolbar">
-    <span class="spacer" />
+    <div class="title"><slot name="title" /></div>
     <slot />
   </header>
 </template>
@@ -15,11 +15,12 @@
   app-region: drag;
 }
 
-.shell[data-drags="true"] .bar > :not(.spacer) {
+.shell[data-drags="true"] .bar > :not(.title),
+.shell[data-drags="true"] .title :deep([data-tip]) {
   app-region: no-drag;
 }
 
-.spacer {
-  @apply min-w-4 flex-1;
+.title {
+  @apply flex min-w-4 flex-1 items-center;
 }
 </style>
