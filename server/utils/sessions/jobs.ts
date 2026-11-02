@@ -65,6 +65,10 @@ function detailOf(record: Record<string, unknown> | undefined): string | undefin
   return line === record?.state ? undefined : line;
 }
 
+// A job's `sessionId` stays its first for good, and a clear moves only `resumeSessionId`, so with no process to ask this is where it is now.
+const currentSession = (state: Record<string, unknown> | undefined, first: string): string =>
+  text(state?.resumeSessionId) ?? first;
+
 // The installer keeps this symlink current; a Nitro process may not inherit a login shell's PATH.
 export function claudeBinary(): string {
   const set = process.env.CLAUDE_BIN;
@@ -99,10 +103,13 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
   for (const row of parsed) {
     if (typeof row !== "object" || !row) continue;
     const record = row as Record<string, unknown>;
-    const id = text(record.sessionId);
+    const listed = text(record.sessionId);
     const job = text(record.id);
-    if (!id || !isSessionId(id) || !job || !isKey(job)) continue;
+    if (!listed || !job || !isKey(job)) continue;
     const state = jobStateOf(job);
+    const pid = num(record.pid);
+    const id = pid ? listed : currentSession(state, listed);
+    if (!isSessionId(id)) continue;
     out.push({
       key: keyOf(id),
       job,
@@ -112,7 +119,7 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
       // The CLI's JSON leaves out the job list's one-line status, so it comes off the state file.
       detail: detailOf(state),
       lane: { name: lane(record.state) },
-      pid: num(record.pid),
+      pid,
       status: statusOf(record.status),
       needs: text(state?.needs),
       startedAt: num(record.startedAt),
@@ -162,12 +169,14 @@ function fromDisk(): JobEntry[] {
     if (!isKey(name)) continue;
     const record = jobStateOf(name);
     if (!record) continue;
-    const id = text(record.sessionId);
-    if (!id || !isSessionId(id) || keyOf(id) !== name) continue;
+    const first = text(record.sessionId);
+    if (!first || !isSessionId(first) || keyOf(first) !== name) continue;
+    const id = currentSession(record, first);
+    if (!isSessionId(id)) continue;
     const held = live.get(id);
     const pid = num(held?.pid);
     out.push({
-      key: name,
+      key: keyOf(id),
       job: name,
       id,
       cwd: text(record.cwd),

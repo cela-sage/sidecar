@@ -7,10 +7,11 @@ import { deliver } from "./inbox.ts";
 import { refreshJobs } from "./jobs.ts";
 import { Presences } from "./presence.ts";
 import { Moves } from "./moves.ts";
-import { isKey } from "./paths.ts";
+import { isKey, keyOf } from "./paths.ts";
+import { entryOf } from "./registry.ts";
 import { stopSession } from "./removal.ts";
 import { transcriptIndex } from "./transcripts.ts";
-import { wake } from "./wake.ts";
+import { canWake, wake } from "./wake.ts";
 
 export interface Unclear {
   key: string;
@@ -50,6 +51,7 @@ const kill = async (key: string): Promise<PresenceChange> => {
 
 const resume = async (key: string): Promise<PresenceChange> => {
   checked(key, "offline");
+  if (!canWake(Moves.latest(key))) throw new Refusal("no job holds it and it has no conversation to resume");
   if (!(await wake(key))) throw new Refusal("the conversation did not resume");
   return { key, presence: "online" };
 };
@@ -57,15 +59,20 @@ const resume = async (key: string): Promise<PresenceChange> => {
 // A command waits for the turn in flight, so the turn stops first, the way an @name interrupts it.
 const switching = async ({ command, args = "", ...follow }: Switching): Promise<Moved> => {
   const { key } = follow;
-  await deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
+  const inFlight = Clears.going(key);
+  if (inFlight) return inFlight;
   const moving = Clears.follow(follow);
+  void moving.catch(() => undefined);
+  await deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
   const sent = await deliver({ key, text: JSON.stringify({ do: "command", name: command, args }), canWake: false });
   if (sent.delivered) return moving;
-  void moving.catch(() => undefined);
+  Clears.abandon(key);
   throw new Refusal("its inbox refused the command");
 };
 
 const clear = async (key: string): Promise<Moved> => {
+  const live = entryOf(key);
+  if (live && keyOf(live.id) !== key) return { from: key, to: keyOf(live.id) };
   checked(key, "online");
   return switching({ key, cause: "clear", command: "clear" });
 };

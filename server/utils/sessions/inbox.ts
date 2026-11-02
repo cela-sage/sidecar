@@ -41,11 +41,7 @@ export type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" 
 export type DeliverOptions = Omit<SendOptions, "socketPath" | "token"> & { key: string; canWake?: boolean };
 
 const woken = async (key: string): Promise<RegistryEntry | undefined> => {
-  const isUp = await wake(key).catch((error: unknown) => {
-    console.error(`[wake] could not resume ${key}`, error);
-    return false;
-  });
-  return isUp ? entryOf(key) : undefined;
+  return (await wake(key)) ? entryOf(key) : undefined;
 };
 
 // A passive ask, such as the command list or a stop, passes canWake: false so it never starts a process.

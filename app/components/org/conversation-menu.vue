@@ -12,6 +12,7 @@ const menu = useTemplateRef<{ openAt: (x: number, y: number) => void; close: () 
 const target = ref<ConversationTarget>();
 const isRenaming = ref(false);
 const isOfflineTarget = computed(() => !!target.value && isOffline(sc.sessions.value, target.value.key));
+const isClearing = computed(() => !!target.value && desk.clearing.includes(target.value.key));
 
 const nameOf = (one: ConversationTarget): string => one.title || one.key;
 const calledOf = (one: ConversationTarget): string =>
@@ -83,9 +84,10 @@ watch(
         <UiMenuItem :icon="Pencil" @click="isRenaming = true">Rename</UiMenuItem>
         <UiMenuItem
           v-if="!isOfflineTarget"
+          :disabled="isClearing"
           :icon="Eraser"
           @click="act(close, (one) => desk.clearConversation({ key: one.key, name: calledOf(one) }))"
-          >Clear context</UiMenuItem
+          >{{ isClearing ? "Clearing context" : "Clear context" }}</UiMenuItem
         >
         <UiMenuItem v-if="isOfflineTarget" :icon="Play" @click="act(close, (one) => presence.resume(one.key))"
           >Resume</UiMenuItem

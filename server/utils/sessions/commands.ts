@@ -75,4 +75,6 @@ const answer = (key: string, list: SessionCommand[]): void => {
   if (isChanged) Events.publish({ topic: "commands.changed", key, data: { key } });
 };
 
-export const SessionCommands = { answer, held, List, refresh };
+const answeredAt = (key: string): number => read(fileOf(key))?.at ?? 0;
+
+export const SessionCommands = { answer, answeredAt, held, List, refresh };

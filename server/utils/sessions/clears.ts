@@ -22,49 +22,85 @@ export interface FollowInput {
   within?: number;
 }
 
-interface Switch {
+interface Watch {
   pid: number;
-  from: string;
   within: number;
+  seen: string[];
+  stirred: number;
+  isAbandoned: boolean;
+}
+
+interface Going {
+  watch: Watch;
+  move: Promise<Moved>;
 }
 
 const POLL_MS = 50;
+const STILL_MS = 1000;
 
-const moving = new Map<number, Promise<Moved>>();
+const moving = new Map<number, Going>();
 const notes = new Map<number, string>();
 
-const switched = async ({ pid, from, within }: Switch): Promise<string> => {
-  for (const until = Date.now() + within; Date.now() < until; await sleep(POLL_MS)) {
-    if (!isAlive(pid)) throw new Refusal("its process ended before it switched");
-    const id = sessionIdOf(pid);
-    if (id && id !== from) return id;
-  }
-  throw new Refusal("its process never switched to a new conversation");
+const witness = ({ pid, seen }: Watch): boolean => {
+  const id = sessionIdOf(pid);
+  if (!id || id === seen.at(-1)) return false;
+  seen.push(id);
+  return true;
 };
 
-// The mod marks every conversation it sees, and a marker left on the old key would list it as a second row.
+const untilStill = async (watch: Watch): Promise<void> => {
+  const { pid, seen, within } = watch;
+  for (const until = Date.now() + within; ; await sleep(POLL_MS)) {
+    if (watch.isAbandoned) throw new Refusal("its inbox refused the command");
+    if (!isAlive(pid)) {
+      if (seen.length > 1) return;
+      throw new Refusal("its process ended before it switched");
+    }
+    if (witness(watch)) watch.stirred = Date.now();
+    if (seen.length > 1 && Date.now() - watch.stirred >= STILL_MS) return;
+    if (seen.length === 1 && Date.now() >= until) throw new Refusal("its process never switched to a new conversation");
+  }
+};
+
+const followed = async (watch: Watch): Promise<void> => {
+  await untilStill(watch);
+  await refreshJobs();
+  if (witness(watch)) {
+    watch.stirred = Date.now();
+    await followed(watch);
+  }
+};
+
+// The mod marks every conversation it sees, and a marker left on an old key would list it as a second row.
 const remark = ({ from, to }: Moved): void => {
   const was = join(conversationsHome(), from);
   if (existsSync(was)) renameSync(was, join(conversationsHome(), to));
 };
 
-const carry = (moved: Moved, cause: Cause): void => {
+const carry = (seen: string[], cause: Cause): Moved => {
+  const [from = "", ...later] = seen.map(keyOf);
+  const moved = { from, to: later.at(-1) ?? from };
   Faces.carry(moved);
-  ArtifactLists.carry(moved);
-  remark(moved);
+  let was = from;
+  for (const to of later) {
+    const hop = { from: was, to };
+    ArtifactLists.carry(hop);
+    remark(hop);
+    Moves.record(hop);
+    was = to;
+  }
   Channels.moved({ ...moved, kind: cause === "clear" ? "clear" : "unclear" });
-  Moves.record(moved);
+  return moved;
 };
 
-const run = async ({ pid, from, within, cause }: Switch & { cause: Cause }): Promise<Moved> => {
+const run = async (watch: Watch, cause: Cause): Promise<Moved> => {
+  const { pid, seen } = watch;
   try {
-    const to = await switched({ pid, from, within });
-    await refreshJobs();
-    const moved = { from: keyOf(from), to: keyOf(to) };
-    carry(moved, cause);
-    return moved;
+    await followed(watch);
+    return carry(seen, cause);
   } finally {
     Moves.release(pid);
+    moving.delete(pid);
   }
 };
 
@@ -74,23 +110,32 @@ const told = async (pid: number, { to }: Moved): Promise<void> => {
   if (text) await deliver({ key: to, text: JSON.stringify({ do: "tell", text }), canWake: false });
 };
 
+const goingOf = (key: string): Going | undefined =>
+  [...moving].find(([pid, { watch }]) => [...watch.seen, sessionIdOf(pid) ?? ""].some((id) => keyOf(id) === key))?.[1];
+
+const going = (key: string): Promise<Moved> | undefined => goingOf(key)?.move;
+
+const abandon = (key: string): void => {
+  const one = goingOf(key);
+  if (one) one.watch.isAbandoned = true;
+};
+
 // Held before the switch, so no reader ever sees the process under a key that has no name, row or channel yet.
-const follow = ({ key, cause, within = 60_000 }: FollowInput): Promise<Moved> => {
+const follow = ({ key, cause, within = 120_000 }: FollowInput): Promise<Moved> => {
+  const inFlight = going(key);
+  if (inFlight) return inFlight;
   const entry = entryOf(key);
   if (!entry) return Promise.reject(new Refusal("no process holds it"));
   const { pid, id } = entry;
-  const going = moving.get(pid);
-  if (going) return going;
   Moves.hold({ pid, id });
-  const started = run({ pid, from: id, within, cause })
-    .then(async (moved) => {
-      Events.publish({ topic: "session.moved", key: moved.to, data: moved });
-      await told(pid, moved);
-      return moved;
-    })
-    .finally(() => moving.delete(pid));
-  moving.set(pid, started);
-  return started;
+  const watch = { pid, within, seen: [id], stirred: Date.now(), isAbandoned: false };
+  const move = run(watch, cause).then(async (moved) => {
+    Events.publish({ topic: "session.moved", key: moved.to, data: moved });
+    await told(pid, moved);
+    return moved;
+  });
+  moving.set(pid, { watch, move });
+  return move;
 };
 
 const noteOf = (key: string): string | undefined => {
@@ -113,12 +158,17 @@ const noteOf = (key: string): string | undefined => {
   ].join(" ");
 };
 
-// Only a mod that reports its clears can take the note, so the report is what earns the agent one.
+// Only a mod that reports its clears earns the note, and a hop can be shorter than a poll, so the report witnesses it too.
 const report = (key: string): Promise<Moved> => {
+  const inFlight = goingOf(key);
+  if (inFlight) {
+    witness(inFlight.watch);
+    inFlight.watch.stirred = Date.now();
+  }
   const entry = entryOf(key);
   const note = noteOf(key);
   if (entry && note) notes.set(entry.pid, note);
   return follow({ key, cause: "clear" });
 };
 
-export const Clears = { follow, report };
+export const Clears = { abandon, follow, going, report };

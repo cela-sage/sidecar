@@ -8,6 +8,7 @@ import { isKey, isSessionId, keyOf, projectsHome } from "./paths.ts";
 // Identity sits in the first records written; the current name sits in the last.
 const HEAD_BYTES = 64 * 1024;
 const TAIL_BYTES = 256 * 1024;
+const TURN_BYTES = 1024 * 1024;
 
 export interface TranscriptRef {
   key: string;
@@ -89,15 +90,15 @@ function record(line: string): Record<string, unknown> | undefined {
   }
 }
 
+const recordsIn = (window: { text: string; whole: boolean }, from: Window): Record<string, unknown>[] =>
+  usableLines(window, from).flatMap((line) => {
+    const parsed = record(line);
+    return parsed ? [parsed] : [];
+  });
+
 export function readRecords(path: string, from: Window, bytes: number): Record<string, unknown>[] {
   const window = readWindow(path, from, bytes);
-  if (!window) return [];
-  const out: Record<string, unknown>[] = [];
-  for (const line of usableLines(window, from)) {
-    const parsed = record(line);
-    if (parsed) out.push(parsed);
-  }
-  return out;
+  return window ? recordsIn(window, from) : [];
 }
 
 // A sidechain record carries the subagent's own cwd, which is not the session's.
@@ -149,6 +150,25 @@ function modelOf(entry: Record<string, unknown>): string | undefined {
   const message = entry.message as Record<string, unknown> | undefined;
   const model = text(message?.model);
   return model === "<synthetic>" ? undefined : model;
+}
+
+function saidBy(entry: Record<string, unknown>): string {
+  const { content } = (entry.message ?? {}) as Record<string, unknown>;
+  if (typeof content === "string") return content;
+  return Array.isArray(content) ? String((content[0] as Record<string, unknown> | undefined)?.text ?? "") : "";
+}
+
+const isTurn = (entry: Record<string, unknown>): boolean => {
+  if (entry.isSidechain === true) return false;
+  if (entry.type === "assistant") return !!modelOf(entry);
+  return entry.type === "user" && entry.isMeta !== true && !!saidBy(entry).trim() && !/^<(command-name|local-command-)/.test(saidBy(entry));
+};
+
+// A /clear writes its command, a caveat and the sidecar's note, and none of those is a conversation to resume.
+export function hasTurn({ path }: TranscriptRef): boolean {
+  const window = readWindow(path, "head", TURN_BYTES);
+  if (!window) return false;
+  return !window.whole || recordsIn(window, "head").some(isTurn);
 }
 
 // Resume opens at the newest last-prompt record, which lags a running turn, so the copy repoints it at the newest entry.

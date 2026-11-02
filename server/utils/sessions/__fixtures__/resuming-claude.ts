@@ -11,7 +11,9 @@ if (args[0] === "agents") {
   const claudeVars = Object.keys(process.env).filter((name) => name.startsWith("CLAUDE"));
   appendFileSync(WAKE_LOG, `${JSON.stringify({ args, cwd: process.cwd(), claudeVars })}\n`);
   const sessions = join(WAKE_HOME, "sessions");
-  const entry = { pid: Number(WAKE_PID), sessionId: args[2], cwd: process.cwd(), messagingSocketPath: WAKE_SOCKET };
+  const jobs: { id: string; sessionId: string }[] = JSON.parse(WAKE_AGENTS);
+  const sessionId = args[0] === "respawn" ? jobs.find((one) => one.id === args[1])?.sessionId : args[2];
+  const entry = { pid: Number(WAKE_PID), sessionId, cwd: process.cwd(), messagingSocketPath: WAKE_SOCKET };
   writeFileSync(join(sessions, `${WAKE_PID}.json`), JSON.stringify({ ...entry, updatedAt: Date.now() }));
   writeFileSync(join(sessions, `${WAKE_PID}.0a1b2c.key`), "token");
 }

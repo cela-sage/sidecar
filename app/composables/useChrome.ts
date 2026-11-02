@@ -15,6 +15,7 @@ export interface Toast {
   icon?: Component;
   id: number;
   open?: () => void;
+  stays?: boolean;
   text: string;
   tip?: string;
   tone: ToastTone;
@@ -131,6 +132,7 @@ export interface Chrome {
   };
   islands: { shelved: Ref<boolean> };
   notify: (notice: Notice) => number;
+  retract: (id: number) => void;
   toast: (text: string, tone?: ToastTone) => void;
   toasts: Ref<Toast[]>;
   view: { current: ComputedRef<Face>; faces: Ref<Face[]>; set: (face: Face) => void };
@@ -260,6 +262,10 @@ export function useChrome(): Chrome {
     const id = ++toastSeq;
     toasts.value = [...toasts.value, { id, tone, ...notice }];
     return id;
+  }
+
+  function retract(id: number): void {
+    toasts.value = toasts.value.filter((row) => row.id !== id);
   }
 
   function toast(text: string, tone?: ToastTone): void {
@@ -456,6 +462,7 @@ export function useChrome(): Chrome {
     frame: { insets, set },
     islands: { shelved },
     notify,
+    retract,
     toast,
     toasts,
     view: {
