@@ -7,7 +7,8 @@ import { deliver } from "./inbox.ts";
 import { refreshJobs } from "./jobs.ts";
 import { Presences } from "./presence.ts";
 import { Moves } from "./moves.ts";
-import { isKey } from "./paths.ts";
+import { isKey, keyOf } from "./paths.ts";
+import { entryOf } from "./registry.ts";
 import { stopSession } from "./removal.ts";
 import { transcriptIndex } from "./transcripts.ts";
 import { wake } from "./wake.ts";
@@ -57,15 +58,22 @@ const resume = async (key: string): Promise<PresenceChange> => {
 // A command waits for the turn in flight, so the turn stops first, the way an @name interrupts it.
 const switching = async ({ command, args = "", ...follow }: Switching): Promise<Moved> => {
   const { key } = follow;
-  await deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
+  const inFlight = Clears.going(key);
+  if (inFlight) return inFlight;
   const moving = Clears.follow(follow);
+  await deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
   const sent = await deliver({ key, text: JSON.stringify({ do: "command", name: command, args }), canWake: false });
   if (sent.delivered) return moving;
+  Clears.abandon(key);
   void moving.catch(() => undefined);
   throw new Refusal("its inbox refused the command");
 };
 
 const clear = async (key: string): Promise<Moved> => {
+  const inFlight = Clears.going(key);
+  if (inFlight) return inFlight;
+  const live = entryOf(key);
+  if (live && keyOf(live.id) !== key) return { from: key, to: keyOf(live.id) };
   checked(key, "online");
   return switching({ key, cause: "clear", command: "clear" });
 };
