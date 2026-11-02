@@ -1,3 +1,4 @@
+import { useEventListener } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import type { DockProject } from "~/stores/dock";
 
@@ -74,14 +75,12 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
   );
 
   let wasInDock = false;
+  // A dying tab takes the focus with it before the page knows the server went down, so this keeps where focus last landed.
+  useEventListener(document, "focusin", () => (wasInDock = isFocusInDock()));
 
   // A restart ends every tab behind the cover while the panel stays mounted, and a tab still standing means the server never went away.
   watch(isDown, async (down) => {
-    if (down) {
-      wasInDock = isFocusInDock();
-      return;
-    }
-    if (session.value?.presence !== "online" || !dock.isOpen || dock.tool !== "terminal") return;
+    if (down || session.value?.presence !== "online" || !dock.isOpen || dock.tool !== "terminal") return;
     await dock.load();
     if (theirs.value.length) return;
     dock.isQuiet = !wasInDock;
