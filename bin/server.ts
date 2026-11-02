@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -22,9 +22,13 @@ const ADDRESS = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").rep
 const PORT = new URL(ADDRESS).port || "80";
 const LOOPBACK = loopbackOf(ADDRESS);
 const NUXT = join(ROOT, "node_modules", "nuxt", "bin", "nuxt.mjs");
-const SERVER = join(ROOT, ".output", "server", "index.mjs");
+const OUTPUT = join(ROOT, ".output");
+const NEXT = join(ROOT, ".output-next");
+const OLD = join(ROOT, ".output-old");
+const SERVER = join(OUTPUT, "server", "index.mjs");
 const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: ROOT };
 const LOG = join(Sidecar.home(), "server.log");
+const BUILD_LOG = join(Sidecar.home(), "build.log");
 const HELD = join(Sidecar.home(), "server.held");
 // The manifest's name is what tells the sidecar apart from anything else that took the port.
 const NAME = "Sidecar";
@@ -140,18 +144,51 @@ async function status(): Promise<number> {
   return 1;
 }
 
-// Never blocking, because the lock's holder has to keep showing it is alive while the build runs.
+// Beside the build the server reads as it runs. Never blocking, because the lock's holder has to keep showing it is alive.
 const build = (): Promise<boolean> =>
   new Promise((done) => {
     mkdirSync(Sidecar.home(), { recursive: true });
-    const log = openSync(LOG, "w");
+    const log = openSync(BUILD_LOG, "w");
     console.log("building the sidecar");
-    spawn(process.execPath, [NUXT, "build"], { cwd: ROOT, stdio: ["ignore", log, log] })
+    spawn(process.execPath, [NUXT, "build"], {
+      cwd: ROOT,
+      env: { ...process.env, SIDECAR_BUILD_DIR: NEXT },
+      stdio: ["ignore", log, log],
+    })
       .on("error", () => done(false))
       .on("close", (code) => done(code === 0));
   });
 
+const swap = (): void => {
+  rmSync(OLD, { recursive: true, force: true });
+  if (existsSync(OUTPUT)) renameSync(OUTPUT, OLD);
+  renameSync(NEXT, OUTPUT);
+};
+
+const canBuild = (): boolean => {
+  if (!existsSync(NUXT)) console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
+  else if (!canHandOff()) console.error(OUTSIDE);
+  else return true;
+  return false;
+};
+
 // launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
+async function launch(): Promise<number> {
+  const plan = job();
+  release();
+  const handed = await LaunchAgent.install(plan);
+  if (!handed && !LaunchAgent.isCurrent(plan))
+    console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run ${ROOT}/bin/sidecar restart in your own terminal`);
+  const isUpNow = await waitUntilUp();
+  rmSync(OLD, { recursive: true, force: true });
+  if (isUpNow) {
+    console.log(`up at ${ADDRESS}, run by launchd in your login session`);
+    return 0;
+  }
+  console.error(`it did not come up; the log is ${LOG}${handed ? "" : `\n${OUTSIDE}`}`);
+  return 1;
+}
+
 async function start(): Promise<number> {
   if (await isUp()) {
     console.log(`already up at ${ADDRESS}`);
@@ -162,29 +199,13 @@ async function start(): Promise<number> {
     console.error(`port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
     return 1;
   }
-  if (!existsSync(NUXT)) {
-    console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
-    return 1;
-  }
-  if (!canHandOff()) {
-    console.error(OUTSIDE);
-    return 1;
-  }
+  if (!canBuild()) return 1;
   if (!(await build())) {
-    console.error(`the build failed; the log is ${LOG}`);
+    console.error(`the build failed; the log is ${BUILD_LOG}`);
     return 1;
   }
-  const plan = job();
-  release();
-  const handed = await LaunchAgent.install(plan);
-  if (!handed && !LaunchAgent.isCurrent(plan))
-    console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run ${ROOT}/bin/sidecar restart in your own terminal`);
-  if (await waitUntilUp()) {
-    console.log(`up at ${ADDRESS}, run by launchd in your login session`);
-    return 0;
-  }
-  console.error(`it did not come up; the log is ${LOG}${handed ? "" : `\n${OUTSIDE}`}`);
-  return 1;
+  swap();
+  return launch();
 }
 
 // The held file goes first, so launchd does not start the server again the moment it exits.
@@ -207,16 +228,20 @@ async function stop(): Promise<number> {
   return 0;
 }
 
+// The server keeps running through the build, so the page is covered for a few seconds and a failed build changes nothing.
 const restart = async (): Promise<number> => {
-  if (!canHandOff()) {
-    console.error(OUTSIDE);
+  if (!canBuild()) return 1;
+  if (!(await build())) {
+    console.error(`the build failed, so the running sidecar stays as it was; the log is ${BUILD_LOG}`);
     return 1;
   }
-  return (await stop()) === 0 ? start() : 1;
+  if ((await stop()) !== 0) return 1;
+  swap();
+  return launch();
 };
 
 // One checkout has one build folder, and a second build over a running one fails with no error.
-const oneAtATime = (run: () => Promise<number>) => (): Promise<number> =>
+const oneAtATime = (run: () => Promise<number>): Promise<number> =>
   Lock.around({
     file: join(Sidecar.home(), "server"),
     run,
@@ -232,8 +257,9 @@ export const Server = {
   isUp,
   log: LOG,
   loopback: LOOPBACK,
-  restart: oneAtATime(restart),
-  start: oneAtATime(start),
+  oneAtATime,
+  restart: (): Promise<number> => oneAtATime(restart),
+  start: (): Promise<number> => oneAtATime(start),
   status,
-  stop: oneAtATime(stop),
+  stop: (): Promise<number> => oneAtATime(stop),
 };

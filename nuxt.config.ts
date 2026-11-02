@@ -25,6 +25,7 @@ export default defineNuxtConfig({
   // Nitro scans server/utils/** wholesale. Test-only modules are not server surface, and two
   // __fixtures__/env.ts both exporting useFixtures is a collision the scan cannot resolve.
   nitro: {
+    output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
     experimental: { websocket: true },
     // node-pty finds its native binary by a computed path, which the tracer cannot follow.
     externals: {

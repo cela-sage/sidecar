@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -92,7 +92,7 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
   status      whether it is up and where
   start       build it, then start it in the background and wait until it answers
   stop        stop it, wherever it was started from, a terminal's pnpm dev included
-  restart     stop it, then build and start it, which is how a change to the sidecar goes live
+  restart     build it beside the running one, then swap them, which is how a change to the sidecar goes live
   update      pull the latest sidecar on the current branch and rebuild your surface, leaving a running app open
   import      re-read Chrome's cookies into the desktop app (close the app first)
   uninstall   remove the desktop app and all its data, back to a clean slate
@@ -283,12 +283,15 @@ function publish(): number {
   return 0;
 }
 
-function buildDesktop(): boolean {
-  return (
-    spawnSync(process.execPath, [join(DESKTOP, "build.ts"), "--package"], { cwd: DESKTOP, stdio: "inherit" }).status ===
-    0
+const buildDesktop = (): Promise<number> =>
+  Server.oneAtATime(
+    () =>
+      new Promise((done) => {
+        spawn(process.execPath, [join(DESKTOP, "build.ts"), "--package"], { cwd: DESKTOP, stdio: "inherit" })
+          .on("error", () => done(1))
+          .on("close", (code) => done(code ?? 1));
+      }),
   );
-}
 
 const desktopRunning = (): boolean => spawnSync("pgrep", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]).status === 0;
 
@@ -328,7 +331,7 @@ async function installDesktop(): Promise<number> {
     );
     return 1;
   }
-  if (!buildDesktop()) {
+  if ((await buildDesktop()) !== 0) {
     console.error("the desktop build failed");
     return 1;
   }
@@ -352,8 +355,9 @@ async function update(): Promise<number> {
     console.error(`update: git pull failed; sort out the checkout at ${ROOT} and retry`);
     return 1;
   }
+  if (readSurface() !== "desktop") return Server.restart();
   await Server.stop();
-  return readSurface() === "desktop" ? installDesktop() : Server.start();
+  return installDesktop();
 }
 
 async function setup(): Promise<number> {
