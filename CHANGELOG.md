@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.95.0
+
+### Changed
+
+- **One top bar.** A channel's name, chip, topic and members move up into the top bar beside the run widget, so the
+  channel no longer has a second bar above its tabs. An agent's conversation now names the agent in that bar, with its
+  icon, role and subject, and a conversation with no agent shows its title there. The tabs stay a row of their own.
+
 ## 0.94.2
 
 ### Fixed

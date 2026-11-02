@@ -209,8 +209,7 @@ conversation in front, belongs to what you picked in the tree. The bar has no te
 the terminal dock is hidden, a 32px strip at the foot of the main panel names each tool and what it holds, Terminal
 with the project's shells and Run with its status, and a failed run shows its mark and the line that names the
 failure. Each tool is a button that opens the dock on it, the chevron or ⌥F12 opens it where you left it, and the door
-rides above the strip. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. There is no conversation header, since the tree's row
-already names it: the faces sit as tabs atop the main panel, Conversation first, then Artifacts, Review, Files and
+rides above the strip. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
 History, switched in place so Back never leaves the conversation, with a count beside Artifacts and, once Review
 has read it, Review. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
 right as a tool window, resized from its edge as `sc:pane`. `?face=review` picks a face and `?task=<slug>` opens a
@@ -825,7 +824,7 @@ and `channel.changed` carries the new count with every change.
 
 A workstream's row opens its channel over the main panel, with three tabs: Messages, DMs and Document, the last being
 the workstream's document and history as they were. A workstream lands on Messages and a backlog one, which no project
-has taken yet, on Document. The header names the channel, shows a chip when it is temporary, in the backlog or archived, with no chip on a permanent one, and stacks its
+has taken yet, on Document. The channel has no header of its own, since the one top bar names the channel, shows a chip when it is temporary, in the backlog or archived, with no chip on a permanent one, and stacks its
 members' icons, the online ones first by name, with who is offline in the tip.
 
 Messages reads like Slack. Each post has the agent's icon, its name, its role and the time, and hovering the name says
