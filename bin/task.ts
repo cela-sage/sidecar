@@ -47,7 +47,7 @@ export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slu
                              yours back; 🙋 takes a post, and the reply names who took it first
   channel [--new] [--upto <id>] [--json]
                              read the channel, only what is new since your last read with --new, with the reactions the user
-                             left on your posts; outside the channel, --upto the message that mentioned you is your one read
+                             left on your posts that did not reach you; outside the channel, --upto the message that mentioned you is your one read
   invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
                              the Assistant or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
