@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { basename } from "node:path";
 import z from "zod";
+import { JupyterUnavailable } from "./unavailable.ts";
 
 export interface JupyterMessage {
   channel: string;
@@ -32,8 +33,6 @@ interface Server {
   exited: Promise<void>;
   token: string;
 }
-
-export class JupyterUnavailable extends Error {}
 
 const READY_MS = 30_000;
 // Culled after an hour idle, so a server the sidecar never got to stop does not outlive it for long.

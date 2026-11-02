@@ -4,8 +4,9 @@ import z from "zod";
 import type { KernelState, NotebookEvent } from "../../../shared/types/notebook.ts";
 import { Watched } from "../watched.ts";
 import { type Notebook, NotebookFormat, type NotebookOutput } from "./format.ts";
-import { Jupyter, type JupyterKernel, type JupyterMessage, JupyterUnavailable } from "./jupyter.ts";
+import { Jupyter, type JupyterKernel, type JupyterMessage } from "./jupyter.ts";
 import { NotebookPage } from "./page.ts";
+import { JupyterUnavailable } from "./unavailable.ts";
 
 interface Active {
   cell: string;
