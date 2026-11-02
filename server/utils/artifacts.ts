@@ -75,6 +75,7 @@ function parseMeta({ format, head, fallbackSlug, path }: ParseMetaInput): Artifa
   return {
     slug: fields.slug || fallbackSlug,
     title,
+    description: fields.description,
     url: fields.url,
     target,
     ds: fields.ds,

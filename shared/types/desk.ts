@@ -16,6 +16,10 @@ export interface DeskTriage {
   routes: Partial<Record<string, string>>;
 }
 
+export interface TaskDescribed {
+  description?: string;
+}
+
 export interface TaskAssigned {
   state: TaskState;
   project?: string;

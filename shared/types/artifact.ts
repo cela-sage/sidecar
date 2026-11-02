@@ -8,6 +8,7 @@ export type ArtifactKind = "page" | "plan" | "document" | "file" | "web";
 export interface ArtifactMeta {
   slug: string;
   title: string;
+  description?: string;
   url?: string;
   target?: string;
   ds?: string;

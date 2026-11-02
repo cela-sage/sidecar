@@ -19,6 +19,7 @@ export interface TaskFile {
   path: string;
   slug: string;
   title: string;
+  description?: string;
   task: ArtifactTask;
 }
 
@@ -43,7 +44,8 @@ const describe = (path: string, text: string): TaskFile | undefined => {
   const task = Stamp.task(fields);
   if (!task) return undefined;
   const slug = Resolve.slug(path);
-  return { path, slug, title: fields.title || H1.exec(text.replace(COMMENTS, ""))?.[1] || slug, task };
+  const title = fields.title || H1.exec(text.replace(COMMENTS, ""))?.[1] || slug;
+  return { path, slug, title, description: fields.description, task };
 };
 
 const open = (given: string): TaskFile => {
@@ -86,6 +88,12 @@ const retitle = (file: TaskFile, title: string): TaskFile => {
   return { ...file, title };
 };
 
+const redescribe = (file: TaskFile, description: string): TaskFile => {
+  const patch = { description, updated: localDate(new Date()) };
+  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), patch));
+  return { ...file, description: description || undefined };
+};
+
 const slugOf = (title: string): string =>
   title
     .normalize("NFKD")
@@ -99,17 +107,16 @@ const slugOf = (title: string): string =>
 const isTaken = (slug: string): boolean =>
   ["html", "ipynb", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
 
-const create = (title: string): TaskFile => {
+const create = (title: string, description = ""): TaskFile => {
   const base = slugOf(title);
   let slug = base;
   for (let n = 2; isTaken(slug); n += 1) slug = `${base}-${n}`;
   const path = join(Sidecar.artifacts(), `${slug}.md`);
   const body = `# ${title}\n\n${PARTS.map((part) => `## ${part}\n`).join("\n")}`;
   mkdirSync(Sidecar.artifacts(), { recursive: true });
-  writeFileSync(path, Stamp.write(body, { slug, title, updated: localDate(new Date()), state: "unassigned" }), {
-    flag: "wx",
-  });
-  return { path, slug, title, task: { state: "unassigned" } };
+  const fields = { slug, title, description, updated: localDate(new Date()), state: "unassigned" };
+  writeFileSync(path, Stamp.write(body, fields), { flag: "wx" });
+  return { path, slug, title, description: description || undefined, task: { state: "unassigned" } };
 };
 
-export const TaskFiles = { all, create, open, restamp, retitle };
+export const TaskFiles = { all, create, open, redescribe, restamp, retitle };

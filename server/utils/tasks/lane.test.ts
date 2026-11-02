@@ -215,6 +215,62 @@ test("a rename rewrites the stamp title and the heading, keeps the slug, and lan
   assert.throws(() => TaskLane.rename({ given: "menu", caller: lead, title: "  " }), /new title/);
 });
 
+test("a description is one line in the stamp, keeps through other writes, clears, and each change is one history line", async (context) => {
+  const path = task("line", "running");
+  const said = context.mock.method(console, "log", () => undefined);
+  const line = "The org tree: who shows where, in what order, with what mark";
+  const cli = (...args: string[]): Promise<number> => TaskCommand.run(["line", ...args], "http://localhost:0");
+
+  assert.equal(await cli("describe", line), 0);
+  assert.match(readFileSync(path, "utf8"), new RegExp(`title: {3}Board\\ndescription: ${line}\\nupdated: `));
+  assert.equal(TaskLane.read({ given: "line", caller: lead }).file.description, line);
+
+  TaskLane.state({ given: "line", caller: lead, state: "waiting", reason: "a third party" });
+  TaskLane.rename({ given: "line", caller: lead, title: "Org" });
+  assert.equal(Stamp.fields(readFileSync(path, "utf8")).description, line);
+
+  assert.equal(await cli("describe", line), 0);
+  assert.equal(await cli("describe", "--clear"), 0);
+  assert.equal(Stamp.fields(readFileSync(path, "utf8")).description, undefined);
+  assert.doesNotMatch(readFileSync(path, "utf8"), /description/);
+  assert.deepEqual(
+    TaskHistory.read("line")
+      .filter((one) => one.kind === "describe")
+      .map((one) => `${HistoryLines.of(one).lead}${HistoryLines.of(one).text}`),
+    [`Described it: ${line}`, "Cleared its description."],
+  );
+
+  said.mock.resetCalls();
+  context.mock.method(console, "error", () => undefined);
+  assert.equal(await cli("describe"), 2);
+  for (const bad of ["two\nlines", "ends --> the comment", "x".repeat(141)])
+    assert.throws(() => TaskLane.describe({ given: "line", caller: lead, description: bad }), /description/);
+  assert.equal(Stamp.fields(readFileSync(path, "utf8")).description, undefined);
+});
+
+test("task new takes a description, and the writer leaves a block in Mode's layout unchurned but for what it was told", async (context) => {
+  const said = context.mock.method(console, "log", () => undefined);
+  const made = ["new", "Described from birth", "--description", "One line from the start"];
+  assert.equal(await TaskCommand.run(made, "http://localhost:0"), 0);
+  const slug = String(said.mock.calls[0]?.arguments[0]);
+  assert.equal(TaskLane.read({ given: slug, caller: lead }).file.description, "One line from the start");
+
+  const fromMode = [
+    "<!-- artifact",
+    "slug:    org",
+    "title:   Org",
+    "description: The org tree: who shows where",
+    "target:  s",
+    "updated: 2026-11-02",
+    "project: cela",
+    "state:   running",
+    "-->",
+    "# Org",
+  ].join("\n");
+  assert.equal(Stamp.write(fromMode, {}), fromMode);
+  assert.equal(Stamp.write(fromMode, { state: "waiting" }), fromMode.replace("state:   running", "state:   waiting"));
+});
+
 test("a remove in any state trashes the task with one history entry, and only its live Individual Contributors are stopped", async () => {
   task("loop", "running");
   assert.deepEqual(await TaskLane.remove({ given: "loop", caller: { who: "YOU" } }), { stopped: [] });

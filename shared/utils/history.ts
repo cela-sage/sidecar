@@ -76,6 +76,11 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     chips: ["decision", ...moved(move)],
   }),
   rename: ({ now, was }) => ({ lead: "", text: `Renamed it ${now}, from ${was}.`, chips: ["renamed"] }),
+  describe: ({ now }) => ({
+    lead: now ? "Described it: " : "",
+    text: now ?? "Cleared its description.",
+    chips: ["described"],
+  }),
   remove: ({ stopped }) => ({
     lead: "",
     text: stopped.length ? `Removed it, and stopped ${listed(stopped)}.` : "Removed it.",

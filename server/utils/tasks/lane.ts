@@ -26,6 +26,12 @@ export interface StateInput {
   on?: string;
 }
 
+export interface DescribeInput {
+  given: string;
+  caller: Caller;
+  description: string;
+}
+
 export interface AskInput {
   given: string;
   caller: Caller;
@@ -131,8 +137,18 @@ const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFil
   return next;
 };
 
-const create = (title: string): TaskFile => {
-  const file = TaskFiles.create(title);
+// The stamp is an HTML comment read line by line, so a line break or a closing mark would cut it short.
+const descriptionOf = (text: string): string => {
+  const line = text.trim();
+  const max = Workstreams.DESCRIPTION_MAX;
+  if (line.includes("\n") || line.includes("-->"))
+    throw new Refusal("a description is one line, and holds no -->, since the stamp is a comment", 2);
+  if (line.length > max) throw new Refusal(`a description is at most ${max} characters, and this runs ${line.length}`, 2);
+  return line;
+};
+
+const create = (title: string, description = ""): TaskFile => {
+  const file = TaskFiles.create(title, descriptionOf(description));
   changed(file);
   return file;
 };
@@ -168,6 +184,16 @@ const rename = ({ given, caller, title }: { given: string; caller: Caller; title
   if (now === file.title) return file;
   const next = TaskFiles.retitle(file, now);
   record(next, { ...saidBy(caller), kind: "rename", was: file.title, now });
+  return next;
+};
+
+const describe = ({ given, caller, description }: DescribeInput): TaskFile => {
+  const file = TaskFiles.open(given);
+  const now = descriptionOf(description);
+  const was = file.description ?? "";
+  if (now === was) return file;
+  const next = TaskFiles.redescribe(file, now);
+  record(next, { ...saidBy(caller), kind: "describe", ...(was ? { was } : {}), ...(now ? { now } : {}) });
   return next;
 };
 
@@ -415,6 +441,7 @@ export const TaskLane = {
   read,
   leadsOf,
   remove,
+  describe,
   rename,
   state,
   tell,

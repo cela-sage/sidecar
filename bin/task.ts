@@ -12,12 +12,16 @@ import { ChannelVerbs } from "./channel.ts";
 import { clock } from "./clock.ts";
 
 export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
-  new "<title>"              write an unassigned task with the four parts as headings, and print its slug
+  new "<title>" [--description "<line>"]
+                             write an unassigned task with the four parts as headings, and print its slug
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"]
                              set its state, one of ${TaskState.join(", ")}; waiting needs --reason
   assign <project>           put it on a project
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
+  describe "<line>" | --clear
+                             set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
+                             the tree row's tip show
   escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
                              ask the user: a red thread on the task, blocked, and a notification on his Mac;
                              each --options is one option whatever its commas, and a,b splits only one-word options
@@ -50,12 +54,13 @@ interface Run {
   address: string;
 }
 
-type Values = Partial<Record<"reason" | "on" | "quote" | "pick" | "thread" | "heard" | "upto", string>> & {
+type Values = Partial<Record<"reason" | "on" | "quote" | "pick" | "thread" | "heard" | "upto" | "description", string>> & {
   options?: string[];
   json?: boolean;
   settle?: boolean;
   new?: boolean;
   broadcast?: boolean;
+  clear?: boolean;
 };
 
 const OPTIONS = {
@@ -67,10 +72,12 @@ const OPTIONS = {
   thread: { type: "string" },
   heard: { type: "string" },
   upto: { type: "string" },
+  description: { type: "string" },
   json: { type: "boolean" },
   settle: { type: "boolean" },
   new: { type: "boolean" },
   broadcast: { type: "boolean" },
+  clear: { type: "boolean" },
 } as const;
 
 const caller = (): Caller => TaskCaller.of(process.env.CLAUDE_CODE_SESSION_ID);
@@ -116,6 +123,7 @@ const show = ({ slug, values }: Run): number => {
   console.log(
     [
       `${file.title}  ${where}`,
+      ...(file.description ? [file.description] : []),
       ...(open.length
         ? ["", "Waits on a decision", ...open.flatMap(askLines), `  sidecar task ${file.slug} decide <n|"words">`]
         : []),
@@ -187,6 +195,14 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     console.log(`${file.slug} is titled ${file.title}`);
     return 0;
   },
+  describe: async ({ slug, words, values }) => {
+    const line = words.join(" ");
+    if (!values.clear && !line.trim())
+      throw new Refusal('describe needs one line in quotes: describe "<line>", or describe --clear', 2);
+    const file = TaskLane.describe({ given: slug, caller: caller(), description: values.clear ? "" : line });
+    console.log(file.description ? `${file.slug} reads: ${file.description}` : `${file.slug} has no description`);
+    return 0;
+  },
   escalate: (run) => escalated(run, "escalation"),
   hire: (run) => escalated(run, "hire"),
   judge: async ({ slug, words, values }) => {
@@ -241,9 +257,9 @@ const heard = (kind: string): number => {
   return 0;
 };
 
-const created = (title: string): number => {
+const created = (title: string, description?: string): number => {
   if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
-  console.log(TaskLane.create(title.trim()).slug);
+  console.log(TaskLane.create(title.trim(), description).slug);
   return 0;
 };
 
@@ -255,7 +271,7 @@ const run = async (argv: string[], address: string): Promise<number> => {
     console.error(TASK_USAGE);
     return 2;
   }
-  if (slug === "new") return created(positionals.slice(1).join(" "));
+  if (slug === "new") return created(positionals.slice(1).join(" "), values.description);
   const one = { slug, words, values, address };
   if (!verb) return show(one);
   const act = VERBS[verb];

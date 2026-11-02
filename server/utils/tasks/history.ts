@@ -45,6 +45,7 @@ const Entry = z.discriminatedUnion("kind", [
     move: Move.optional(),
   }),
   z.object({ ...Said, kind: z.literal("rename"), was: z.string(), now: z.string() }),
+  z.object({ ...Said, kind: z.literal("describe"), was: z.string().optional(), now: z.string().optional() }),
   z.object({ ...Said, kind: z.literal("remove"), stopped: z.array(z.string()) }),
   z.object({ ...Said, kind: z.literal("read") }),
 ]) satisfies z.ZodType<HistoryEntry>;

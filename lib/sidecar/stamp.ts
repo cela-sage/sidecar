@@ -2,7 +2,18 @@ import z from "zod";
 import { TaskState, type ArtifactTask } from "../../shared/types/task.ts";
 import { pad } from "../text.ts";
 
-export const StampField = ["slug", "title", "url", "target", "ds", "updated", "project", "state", "lead"] as const;
+export const StampField = [
+  "slug",
+  "title",
+  "description",
+  "url",
+  "target",
+  "ds",
+  "updated",
+  "project",
+  "state",
+  "lead",
+] as const;
 export type StampField = (typeof StampField)[number];
 export type StampFields = Partial<Record<StampField, string>>;
 
@@ -26,7 +37,7 @@ const fields = (head: string): StampFields => {
 const write = (text: string, patch: StampFields): string => {
   const merged: StampFields = { ...fields(text), ...patch };
   const body = StampField.filter((key) => merged[key])
-    .map((key) => `${pad(`${key}:`, 9)}${merged[key]}`)
+    .map((key) => `${pad(`${key}: `, 9)}${merged[key]}`)
     .join("\n");
   const block = `<!-- artifact\n${body}\n-->`;
   if (BLOCK.test(text)) return text.replace(BLOCK, () => block);
