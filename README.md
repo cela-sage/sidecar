@@ -497,8 +497,10 @@ session through `POST /api/sessions/:key/model` once its turn ends. With history
 the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the mod answers `allow` to the
 `PreModelSwitch` hook while a run the sidecar asked for is going, a typed `/model <name>` in the prompt included. A
 `/model` typed in the terminal still gets the confirm, and a settings hook that asks or blocks still wins. `/model`
-always saves the model as the default for new sessions, and Claude Code has no way to run it for one session, so the
-popover says so. A Fable pick that needs credit consent opens that dialog in the terminal first, which no hook can
+always saves the model as the default for new sessions, and Claude Code has no way to run it for one session, so a pick
+in the sidecar reads the default first and, once the switch is done, puts it back through
+`POST /api/sessions/:key/default-model`. That write changes only the `model` key and lands on the file a symlinked
+`settings.json` points at, so the link stays, and the row says the switch is for this session only. A Fable pick that needs credit consent opens that dialog in the terminal first, which no hook can
 answer. The picker shows the pick until the next turn lands,
 which names the model the session really runs. The permission mode picker beside it shows the session's mode,
 Default, Accept edits, Plan, Auto or Bypass permissions, read from the newest row the person's side wrote in the

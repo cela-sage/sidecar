@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.100.0
+
+### Changed
+
+- **A model pick in the sidecar is for this session only.** `/model <name>` always saves the model as the default for
+  new sessions, so the mod reads the default before a pick and puts it back after the switch, through
+  `POST /api/sessions/:key/default-model`. Only the `model` key changes, and a symlinked `settings.json` stays a link.
+  The popover says "this session" again and the row says "for this session only". A `/model` typed in the terminal still
+  saves the default.
+
 ## 0.99.0
 
 ### Changed
