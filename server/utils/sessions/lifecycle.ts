@@ -62,17 +62,15 @@ const switching = async ({ command, args = "", ...follow }: Switching): Promise<
   const inFlight = Clears.going(key);
   if (inFlight) return inFlight;
   const moving = Clears.follow(follow);
+  void moving.catch(() => undefined);
   await deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
   const sent = await deliver({ key, text: JSON.stringify({ do: "command", name: command, args }), canWake: false });
   if (sent.delivered) return moving;
   Clears.abandon(key);
-  void moving.catch(() => undefined);
   throw new Refusal("its inbox refused the command");
 };
 
 const clear = async (key: string): Promise<Moved> => {
-  const inFlight = Clears.going(key);
-  if (inFlight) return inFlight;
   const live = entryOf(key);
   if (live && keyOf(live.id) !== key) return { from: key, to: keyOf(live.id) };
   checked(key, "online");
