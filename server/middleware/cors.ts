@@ -1,13 +1,19 @@
-import { isFencedOrigin } from "~~/server/utils/web/proxy";
+import { OwnHost } from "~~/shared/utils/own-host";
 
+// event.path is the decoded path the router matches, so /%61pi/spawn is caught here too, which the raw URL would miss.
 export default defineEventHandler((event): string | undefined => {
-  if (!getRequestPath(event).startsWith("/api/")) return;
-  if (isFencedOrigin(getRequestHeader(event, "origin")))
-    throw createError({ statusCode: 403, statusMessage: "a remote site opened in the sidecar can't reach its API" });
+  if (!/^\/+api\//.test(event.path)) return;
+  const origin = getRequestHeader(event, "origin");
+  const site = getRequestHeader(event, "sec-fetch-site");
+  if (!OwnHost.allows({ host: getRequestHost(event), origin, site }))
+    throw createError({ statusCode: 403, statusMessage: "only the sidecar's own pages can reach its API" });
 
-  // file:// documents send Origin: null, so the wildcard is what makes the post land at all.
-  setResponseHeader(event, "Access-Control-Allow-Origin", "*");
-  setResponseHeader(event, "Access-Control-Allow-Headers", "content-type, last-event-id");
+  if (origin)
+    setResponseHeaders(event, {
+      "Access-Control-Allow-Headers": "content-type, last-event-id",
+      "Access-Control-Allow-Origin": origin,
+      Vary: "Origin",
+    });
 
   if (getMethod(event) === "OPTIONS") return "";
 });

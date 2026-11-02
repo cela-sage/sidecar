@@ -1,6 +1,5 @@
 import { isAbsolute } from "node:path";
 import z from "zod";
-import { isOwnOrigin } from "~~/server/utils/dock/origin";
 import { DockTabs } from "~~/server/utils/dock/tabs";
 import { claudeBinary } from "~~/server/utils/sessions/jobs";
 import type { DockTab } from "~~/shared/types/dock";
@@ -31,8 +30,6 @@ const Body = z.object({
 });
 
 export default defineEventHandler(async (event): Promise<DockTab> => {
-  if (!isOwnOrigin(getRequestHost(event), getRequestHeader(event, "origin")))
-    throw createError({ statusCode: 403, statusMessage: "only the sidecar's own page can open a terminal" });
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   return DockTabs.shell(body);
 });

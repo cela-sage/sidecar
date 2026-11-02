@@ -9,7 +9,7 @@ import { runInNewContext } from "node:vm";
 import { WebHost } from "../../../lib/web/host.ts";
 import { siteIcon } from "./icon.ts";
 import { linkPreview } from "./preview.ts";
-import { asTab, captchaFor, isAllowed, isFencedOrigin, keptCookie, rewriteResponse, serve, stopAll } from "./proxy.ts";
+import { asTab, captchaFor, isAllowed, keptCookie, rewriteResponse, serve, stopAll } from "./proxy.ts";
 
 const PARENT = "http://sidecar.localhost:4747";
 const BASE = "sidecar.localhost";
@@ -269,11 +269,6 @@ test("a page reaches no host closer to this machine than its own, bar a plain na
   );
   assert.equal(await isAllowed({ from: site, method: "GET", mode: "cors", site: "same-site", to: "public" }), true);
   assert.equal(await isAllowed({ from: site, method: "GET", mode: "cors", site: "same-site", to: "private" }), false);
-
-  assert.equal(isFencedOrigin(`http://${local}`), false);
-  assert.equal(isFencedOrigin(remote), true);
-  assert.equal(isFencedOrigin(undefined), false);
-  assert.equal(isFencedOrigin("null"), false);
 });
 
 test("the proxy serves its own scripts type-stripped and nothing else under its folder", async () => {

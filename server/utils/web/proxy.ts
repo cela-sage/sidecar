@@ -128,21 +128,6 @@ export function captchaFor(target: URL, held: Pick<Running, "parents">): Captcha
   return { proxy: new URL(proxy).origin, site, url: new URL(`${target.pathname}${search}`, target.origin) };
 }
 
-/** True for a page of a site off this machine, which must never reach the sidecar's own API. */
-export function isFencedOrigin(origin: string | undefined): boolean {
-  if (!origin) return false;
-  let port: number;
-  try {
-    port = Number(new URL(origin).port);
-  } catch {
-    return false;
-  }
-  const held = running.get(port);
-  if (!held) return false;
-  const site = upstreamOf(origin, held)?.url;
-  return !site || known.get(site.hostname.replace(/^\[|\]$/g, "")) !== "loopback";
-}
-
 function originOf(raw: string | undefined): string | undefined {
   return raw ? new URL(raw).origin : undefined;
 }

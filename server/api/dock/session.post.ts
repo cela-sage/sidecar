@@ -1,5 +1,4 @@
 import z from "zod";
-import { isOwnOrigin } from "~~/server/utils/dock/origin";
 import { DockTabs } from "~~/server/utils/dock/tabs";
 import { isKey } from "~~/server/utils/sessions/paths";
 import { Presences } from "~~/server/utils/sessions/presence";
@@ -20,8 +19,6 @@ const Body = z.object({
 });
 
 export default defineEventHandler(async (event): Promise<DockTab> => {
-  if (!isOwnOrigin(getRequestHost(event), getRequestHeader(event, "origin")))
-    throw createError({ statusCode: 403, statusMessage: "only the sidecar's own page can attach" });
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   if (body.typed && DockTabs.isWaiting(body.key))
     throw createError({

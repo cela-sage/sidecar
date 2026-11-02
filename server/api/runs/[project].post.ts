@@ -1,6 +1,5 @@
 import { isAbsolute } from "node:path";
 import z from "zod";
-import { isOwnOrigin } from "~~/server/utils/dock/origin";
 import { DockTabs } from "~~/server/utils/dock/tabs";
 import { Projects } from "~~/server/utils/projects";
 import { RunConfigs } from "~~/server/utils/runs/configs";
@@ -17,8 +16,6 @@ const Body = z.union([
 ]);
 
 export default defineEventHandler(async (event): Promise<DockTab> => {
-  if (!isOwnOrigin(getRequestHost(event), getRequestHeader(event, "origin")))
-    throw createError({ statusCode: 403, statusMessage: "only the sidecar's own page can start a run" });
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   const key = getRouterParam(event, "project") ?? "";
   const { cols, rows } = body;

@@ -235,7 +235,6 @@ async function agentsOnline(): Promise<number> {
 
 async function stopAgents(): Promise<boolean> {
   const reply = await fetch(STOP_ALL_URL, {
-    headers: { origin: SIDECAR_URL },
     method: "POST",
     signal: AbortSignal.timeout(STOP_ALL_MS),
   }).catch(() => undefined);

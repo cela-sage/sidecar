@@ -1,6 +1,6 @@
 import z from "zod";
-import { isOwnOrigin } from "~~/server/utils/dock/origin";
 import { DockTabs, type DockViewer } from "~~/server/utils/dock/tabs";
+import { OwnHost } from "~~/shared/utils/own-host";
 
 const Size = z.object({ cols: z.number().int().min(2).max(500), rows: z.number().int().min(2).max(300) });
 const Sent = z.discriminatedUnion("kind", [
@@ -20,7 +20,8 @@ const parsedJson = (raw: string): unknown => {
 
 export default defineWebSocketHandler({
   upgrade(request) {
-    if (!isOwnOrigin(new URL(request.url).host, request.headers.get("origin") ?? undefined))
+    const origin = request.headers.get("origin");
+    if (!origin || !OwnHost.isOrigin({ host: new URL(request.url).host, origin }))
       throw new Response("only the sidecar's own page can open a terminal", { status: 403 });
   },
 
