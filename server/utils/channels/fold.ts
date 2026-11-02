@@ -219,7 +219,11 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     if (Emoji.verdictOf(emoji) && hit.reach.boss && !hit.answered) {
       hit.answered = at;
       folded.answeredBy.set(post, emoji);
-    } else if (hit.by !== "YOU") folded.owed.push({ post, emoji });
+    }
+    if (hit.by !== "YOU") folded.owed.push({ post, emoji });
+  },
+  heard: (folded, { post, emoji }) => {
+    folded.owed = folded.owed.filter((one) => !(one.post === post && one.emoji === emoji));
   },
   unreact: (folded, { post, by: who, emoji }) => {
     const hit = folded.posts.get(post);

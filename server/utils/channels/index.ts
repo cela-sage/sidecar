@@ -76,6 +76,13 @@ interface Turn {
   before: ChannelPost;
   after: ChannelPost;
   emoji: string;
+  remove: boolean;
+}
+
+interface Told {
+  kind: NoteKind;
+  text: string;
+  wakes: boolean;
 }
 
 const QUOTE_MAX = 140;
@@ -216,11 +223,12 @@ const quoted = (text: string): string => {
   return plain.length > QUOTE_MAX ? `${plain.slice(0, QUOTE_MAX - 1)}…` : plain;
 };
 
-const turnNote = ({ before, after, emoji }: Turn): { kind: NoteKind; text: string } | undefined => {
+const turnNote = ({ before, after, emoji, remove }: Turn): Told | undefined => {
   const about = `on your post ${after.id}: "${quoted(after.text)}"`;
-  if (!before.answered && after.answered) return { kind: "answer", text: `${emoji} ${Emoji.verdictOf(emoji) ?? "seen"}, ${about}` };
-  if (before.answered && !after.answered) return { kind: "reopened", text: `${emoji} ${about}` };
-  return undefined;
+  const verdict = Emoji.verdictOf(emoji) ?? "seen";
+  if (!before.answered && after.answered) return { kind: "answer", text: `${emoji} ${verdict}, ${about}`, wakes: true };
+  if (before.answered && !after.answered) return { kind: "reopened", text: `${emoji} ${about}`, wakes: true };
+  return remove ? undefined : { kind: "reaction", text: `${emoji} ${about}`, wakes: false };
 };
 
 const firstTaker = (post: ChannelPost, key: string): string | undefined => {
@@ -228,7 +236,7 @@ const firstTaker = (post: ChannelPost, key: string): string | undefined => {
   return first === key ? undefined : first;
 };
 
-// A verdict on a raise reaches its author like a reply does, because it is waiting on it, while any other reaction waits for the next read.
+// Only a yes or no on a raise wakes an offline author, since a finished agent woken for a 👀 costs budget and buys nothing.
 const react = async ({ given, author, post: id, emoji: asked, remove = false }: ReactInput): Promise<Reacted> => {
   const emoji = emojiOf(asked);
   const { file, folded, sessions } = ChannelSync.sync(given);
@@ -243,12 +251,13 @@ const react = async ({ given, author, post: id, emoji: asked, remove = false }: 
   ChannelStore.append(file.slug, { kind: remove ? "unreact" : "react", post: id, by: author.by, emoji });
   const posted = ChannelSync.refold(file.slug).posts.get(id);
   if (!posted) throw new Error(`post ${id} did not land in #${file.slug}`);
-  const note = author.who === "YOU" ? turnNote({ before, after: posted, emoji }) : undefined;
+  const note = author.who === "YOU" && posted.by !== "YOU" ? turnNote({ before, after: posted, emoji, remove }) : undefined;
   if (note) {
     const sent = await deliver({
       key: posted.by,
       text: Reach.note({
-        ...note,
+        kind: note.kind,
+        text: note.text,
         slug: file.slug,
         speaker: Reach.speakerOf({ by: author.by }),
         post: id,
@@ -256,15 +265,9 @@ const react = async ({ given, author, post: id, emoji: asked, remove = false }: 
       }),
       slug: file.slug,
       isRelay: false,
+      canWake: note.wakes,
     });
-    ChannelStore.append(file.slug, {
-      kind: "reach",
-      post: id,
-      notified: sent.delivered ? [posted.by] : [],
-      missed: sent.delivered ? [] : [posted.by],
-      repeated: [],
-      asleep: [],
-    });
+    if (sent.delivered && note.kind !== "reopened") ChannelStore.append(file.slug, { kind: "heard", post: id, emoji });
   }
   ChannelSync.changed(file.slug);
   const settled = ChannelSync.refold(file.slug).posts.get(id) ?? posted;

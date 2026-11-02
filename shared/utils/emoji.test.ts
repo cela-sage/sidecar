@@ -18,8 +18,9 @@ test("a sequence is one emoji whichever way it is typed: keycap, flag, joined, a
   assert.equal(Emoji.parse("❤️"), Emoji.parse(":heart:"));
 });
 
-test("an emoji reads back its shortcode and a verdict only for ✅ and ❌", () => {
+test("an emoji reads back its shortcode and a verdict only for ✅ 👍 and ❌ 👎", () => {
   assert.deepEqual(["🙋", "❤", "👍", "🫩"].map(Emoji.codeOf), ["raising_hand", "heart", "+1", undefined]);
   assert.equal(Emoji.parse("🫩"), "🫩");
-  assert.deepEqual(["✅", "❌", "👍", "🎉"].map(Emoji.verdictOf), ["yes", "no", undefined, undefined]);
+  assert.deepEqual(["✅", "👍", "❌", "👎", "🎉", "👀"].map(Emoji.verdictOf), ["yes", "yes", "no", "no", undefined, undefined]);
+  assert.deepEqual(["👍", "👎"].map(Emoji.codeOf), ["+1", "-1"]);
 });

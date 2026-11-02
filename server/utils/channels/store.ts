@@ -64,6 +64,7 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("dm"), from: z.string(), to: z.string(), text: z.string() }),
   z.object({ ...Said, ...Reacted, kind: z.literal("react") }),
   z.object({ ...Said, ...Reacted, kind: z.literal("unreact") }),
+  z.object({ ...Said, kind: z.literal("heard"), post: z.string(), emoji: z.string() }),
 ]);
 
 const Offset = z.coerce.number().int().nonnegative().catch(0);

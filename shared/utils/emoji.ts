@@ -6,7 +6,7 @@ const VARIANT = "️";
 const SHORTCODE = /^:([^:\s]+):$/;
 const KEYCAP = /^[#*0-9]️?⃣$/u;
 const PICTURE = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})/u;
-const VERDICTS: Record<string, Verdict> = { "✅": "yes", "❌": "no" };
+const VERDICTS: Record<string, Verdict> = { "✅": "yes", "👍": "yes", "❌": "no", "👎": "no" };
 
 const isOne = (text: string): boolean => [...new Intl.Segmenter().segment(text)].length === 1;
 
