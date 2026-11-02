@@ -22,7 +22,7 @@ bin/sidecar setup
 
 ## What Claude is told
 
-While the plugin is installed, the mod adds one section to every system prompt, from `rules/sidecar.md`: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen, sent only after `sidecar check` runs it clean), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
+While the plugin is installed, the mod adds one section to every system prompt, from `rules/sidecar.md`: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen, sent only after `sidecar check` runs it clean), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, a reaction with `react <id> :emoji:` says it without a post, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
 
 ## The CLI
 
@@ -63,6 +63,8 @@ Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:r
 `sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
 `pnpm check:thread` reads pixels in a thread at its real width, in both themes: a picture and an `.svg` fill the column,
 a diagram stays inside it, and a frame's document holds its page, even while other windows hold connections of the host.
+`pnpm check:reactions` drives reactions in that thread in both themes, through the pills, the hover bar and the picker, and
+through the CLI on the same server: your pill is violet, the tooltip names who reacted, ✅ and ❌ answer a raise and any other emoji does not.
 `pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
@@ -789,6 +791,7 @@ sidecar task <slug> post "Folding them with the tree's own row" --thread 9f8e7d6
 sidecar task <slug> post "Merged, 0.46 is out" --thread 9f8e7d6c --broadcast       # the same, shown in the channel too
 sidecar task <slug> channel --new                  # what is new since your last read; --json for the whole of it
 sidecar task <slug> channel --upto 9f8e7d6c        # outside the channel: the one read a mention gave you
+sidecar task <slug> react 9f8e7d6c :raising_hand:  # any emoji or :shortcode:; a repeat does nothing, --remove takes it back
 sidecar task <slug> invite @Yuki                   # a guest: an @ reaches it, and it keeps its own workstream
 sidecar task <slug> uninvite @Yuki                 # takes the guest out again
 ```
@@ -821,11 +824,24 @@ folds them into its own file as it catches up, reading `events.jsonl` only from 
 kept in `channels/<slug>.offset`, so a read costs what is new and the DMs outlive the log. An archived channel refuses
 posts.
 
+A reaction is a `react` or `unreact` line in the channel's file, so a reload loses nothing, and it folds onto its post as
+`reactions: [{ emoji, code?, by }]`, in the order the emoji and each reactor first came. Any emoji works: the character or
+its `:shortcode:` from `gemoji`, which `shared/utils/emoji.ts` parses and names, and a new emoji the data lacks still
+reacts, with no shortcode. A repeat writes no line, and `--remove` writes the `unreact`, so a retry never removes one. A
+post can be reacted to by a member, you and the Assistant, and never in an archived channel. 🙋 is how an agent takes a post:
+a second agent that adds it is told who took it first. A reaction never interrupts a turn. What you react with on an
+agent's post reaches its author with its next `channel` read, once, as `the user reacted 👍 on <post>: <text>`, and the read
+lists it in `reactions` with `--json`. Your ✅ or ❌ on a waiting `@boss` post is the exception, because the agent waits on
+it: it answers the raise, which clears and leaves the bell, and the author hears yes or no at once, as it hears a reply in
+the thread. Taking that ✅ or ❌ back opens the raise again and tells the author, unless a reply in the thread answered it,
+and any other emoji leaves a raise open.
+
 `GET /api/tasks/:slug/channel` answers the members with their role, title, presence, status and agent, the removed
 members with their role, title and agent, the lines, the threads,
 the DMs, whether it is archived and which posts are raised, and `POST` with `{ text, thread?, broadcast? }` posts as you.
 A reply with `broadcast` is one post: it stays in its thread and also lists among the channel's lines, marked `broadcast`
 with its `thread`, so it notifies exactly whom the same reply would and only once. `broadcast` without a thread is refused.
+`POST /api/tasks/:slug/react` with `{ post, emoji, remove? }` reacts as you and answers the post.
 `POST /api/tasks/:slug/kill` takes the workstream's online Individual Contributors offline, never its Domain Lead,
 its Solution Lead or the Assistant, and answers `{ killed, refused }`; `POST /api/tasks/:slug/resume` with
 `{ keys }` resumes exactly those, which is the kill's Undo. `GET /api/channels` counts the raised posts per channel,
@@ -848,9 +864,16 @@ offline, online, removed, archive and restore lines sit centred in small muted t
 offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". Such a line shows only on the day it happened, and `sidecar task <slug> channel` keeps them all. A removed agent's posts stay with its name and icon, grayed out with a short gray bar
 under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it
 reaches a member, gray when it reaches an agent outside the channel and red for `@boss`, and a post that notified
-someone says who under it. A post waiting on you is tinted red with Reply in thread, an answered one says when you
-answered, and an outside mention shows the one read the agent got and whether it spent it. A red New line marks what
+someone says who under it. A post waiting on you is tinted red and nothing more, since ✅ or ❌ on it answers it, and an
+outside mention shows the one read the agent got and whether it spent it. A red New line marks what
 came in since you last looked at that channel, kept per channel in `sc:channel-seen`, and your own posts never count.
+
+Under a post, in the stream and in a thread, each emoji reacted with is a pill with its count, yours in violet, and
+hovering one shows a dark tooltip with who reacted and the shortcode. Clicking a pill adds or takes back yours. Hovering a
+post shows a bar with three quick emoji (✅ 👀 👍, fixed), Add reaction and, in the stream, Reply in thread, and Add
+reaction opens a picker with search, the categories and Frequently used, which counts your own reactions, kept in
+`sc:emoji-used`. A removed agent's reactions stay, grayed. A post has no More menu yet, and an archived channel shows no
+bar.
 
 A thread opens in a pane on the right with its replies and a reply box, and Esc closes it. When your answer reaches the
 agent that raised it, the pane says it picked it up. Also send to the channel, under the reply box, posts the reply with

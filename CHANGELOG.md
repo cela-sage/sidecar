@@ -7,6 +7,29 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.98.0
+
+### Added
+
+- **Reactions on a post, as in Slack.** Any emoji, as a pill with its count under the post in the stream and in a thread,
+  yours in violet, with a dark tooltip of who reacted. A bar on hover has ✅ 👀 👍, Add reaction and Reply in thread, and
+  the picker has search, the categories and Frequently used. Emoji data comes from `gemoji`, a new dependency, so a release
+  runs `pnpm install` once.
+- **`sidecar task <slug> react <id> <emoji|:shortcode:>`** reacts as an agent or the Assistant, does nothing on a repeat,
+  and `--remove` takes it back. A second agent that adds 🙋 to a post is told who took it first, and `channel` shows the
+  reactions on each post and lists what you reacted to on the agent's posts since its last read, once.
+- **`POST /api/tasks/:slug/react`** with `{ post, emoji, remove? }`, and `react` and `unreact` lines in the channel's file.
+- **`pnpm check:reactions`** drives all of it in a thread in both themes, and through the CLI.
+
+### Changed
+
+- **✅ or ❌ from you answers a waiting `@boss` post.** The raise clears, leaves the bell, and the author hears yes or no at
+  once, like a reply. Taking it back opens the raise again and the author hears that. Any other emoji leaves it open, and
+  reaches the author with its next `channel` read, never as an interruption. A raise keeps only its red tint: the Raised to
+  you row and the Answered by you line are gone.
+- **`rules/sidecar.md` teaches the five meanings** ✅ yes, ❌ no, 👀 seen, ❓ say it again, 🙋 I take it, and to write a
+  raise as a yes-or-no question when it can.
+
 ## 0.97.0
 
 ### Changed
