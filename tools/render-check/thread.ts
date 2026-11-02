@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Cdp } from "./cdp.ts";
 import { launchChrome } from "./chrome.ts";
 import { IsolatedServer } from "./isolated-server.ts";
-import { openPage, Report, until } from "./live-page.ts";
+import { openPage, Report, until, watchFrames } from "./live-page.ts";
 import { Png } from "./png.ts";
 
 const { check } = Report;
@@ -73,25 +73,7 @@ const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
 
 try {
   const page = await openPage(cdp);
-  // A framed page has an opaque origin, so its document is read through its own target and never through contentDocument.
-  const frameTargets = new Set<string>();
-  cdp.on("Target.attachedToTarget", ({ sessionId, targetInfo }) => {
-    if ((targetInfo as { type: string }).type === "iframe") frameTargets.add(sessionId as string);
-  });
-  await page.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
-  const framedTexts = async (): Promise<{ url: string; text: string }[]> => {
-    const read = [...frameTargets].map((id) =>
-      cdp
-        .send<{ result: { value: { url: string; text: string } } }>(
-          "Runtime.evaluate",
-          { expression: "({ url: location.href, text: document.body?.innerText.trim() ?? '' })", returnByValue: true },
-          id,
-        )
-        .then(({ result }) => result.value)
-        .catch(() => undefined),
-    );
-    return (await Promise.all(read)).filter((one) => !!one);
-  };
+  const inFrames = await watchFrames(cdp, page);
   const store = (id: string): string =>
     `document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.get(${JSON.stringify(id)})`;
   const open = (urls: string[]): Promise<number> =>
@@ -169,7 +151,7 @@ try {
       const total = [...seen.values()].reduce((sum, one) => sum + one, 0);
       return { ink: Math.round(((total - Math.max(...seen.values())) / total) * 1000) / 10, colors: seen.size };
     };
-    const texts = await framedTexts();
+    const texts = await inFrames<{ url: string; text: string }>("({ url: location.href, text: document.body?.innerText.trim() ?? '' })");
     const textOf = (route: string): string => texts.find((one) => one.url.includes(route))?.text ?? "";
     const [catalogue, attached] = facts.frames;
     const [catalogueText, attachedText] = [textOf("/artifact/"), textOf("/files/raw/")];

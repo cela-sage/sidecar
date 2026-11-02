@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Cdp } from "./cdp.ts";
 import { launchChrome } from "./chrome.ts";
 import { IsolatedServer } from "./isolated-server.ts";
-import { openPage, Report, until } from "./live-page.ts";
+import { openPage, Report, until, watchFrames } from "./live-page.ts";
 import { Png } from "./png.ts";
 
 const { check } = Report;
@@ -51,7 +51,9 @@ updated: 2026-11-02
 <img id="beside" src="beside.png" alt="">
 <script>
 (async () => {
-  const who = new URLSearchParams(location.search).get("probe") || (location.pathname.includes("/files/raw/") ? "attached" : "catalogue");
+  const params = new URLSearchParams(location.search);
+  const placed = location.pathname.includes("/files/raw/") ? "attached" : location.pathname.includes("/uploads/") ? "uploaded" : params.has("framed") ? "catalogue" : "pane";
+  const who = params.get("probe") || placed;
   const report = (heard) => fetch(${JSON.stringify(collector)}, { method: "POST", mode: "no-cors", body: JSON.stringify(heard) });
   const storage = (() => { try { localStorage.setItem("a", "1"); return "works, reads " + localStorage.getItem("a"); } catch (e) { return "throws " + e.name; } })();
   const [read, write, spawn] = await Promise.all([
@@ -99,8 +101,9 @@ const foreignOrigin = `http://127.0.0.1:${await listen(foreign)}`;
 const server = await IsolatedServer.start();
 const port = new URL(server.url).port;
 const work = join(server.cwd, "origin-probe");
+const uploads = join(server.config, "sidecar", "uploads", SLUG);
 const channel = join(server.config, "sidecar", "channels", `${SLUG}.jsonl`);
-for (const folder of [work, dirname(channel), join(server.home, "artifacts")]) mkdirSync(folder, { recursive: true });
+for (const folder of [work, uploads, dirname(channel), join(server.home, "artifacts")]) mkdirSync(folder, { recursive: true });
 writeFileSync(
   join(server.home, "artifacts", `${SLUG}.md`),
   `<!-- artifact\nslug:    ${SLUG}\ntitle:   Conversation\nkind:    permanent\nupdated: 2026-11-02\nproject: cela\nstate:   running\n-->\n# Conversation\n`,
@@ -108,6 +111,7 @@ writeFileSync(
 const page = framedPage(foreignOrigin);
 writeFileSync(join(server.home, "artifacts", "framed-probe.html"), page);
 writeFileSync(join(work, "attached.html"), page);
+writeFileSync(join(uploads, "uploaded.html"), page);
 writeFileSync(join(work, "beside.png"), Png.gradient(40, 20));
 
 server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });
@@ -116,7 +120,7 @@ const catalogue = (await (await fetch(`${server.loopback}/api/artifacts`)).json(
 const pagePath = catalogue.find((one) => one.slug === "framed-probe")?.path ?? "";
 writeFileSync(
   channel,
-  `${JSON.stringify({ kind: "post", mentions: { keys: [], outside: [] }, id: "21dce13c", at: new Date().toISOString(), by: JAGO, text: `${pagePath}\n\nAttached: ${work}/attached.html` })}\n`,
+  `${JSON.stringify({ kind: "post", mentions: { keys: [], outside: [] }, id: "21dce13c", at: new Date().toISOString(), by: JAGO, text: `${pagePath}\n\nAttached: ${work}/attached.html\nAttached: ${uploads}/uploaded.html` })}\n`,
 );
 
 interface Raw {
@@ -215,6 +219,24 @@ try {
   );
   check("a foreign page can't open a terminal socket", socket === "refused", socket);
 
+  console.log("--- a foreign page frames the sidecar's own pages");
+  const inFrames = await watchFrames(cdp, tab);
+  const frameOf = (path: string): Promise<unknown> =>
+    tab.run(`(() => { const f = document.createElement("iframe"); f.src = ${api(path)}; document.body.append(f); })()`);
+  await frameOf("/artifact/framed-probe?probe=foreign+artifact");
+  await frameOf(`/uploads/${SLUG}/uploaded.html?probe=foreign+upload`);
+  await frameOf("/");
+  await sleep(3000);
+  check("a foreign frame of an artifact never runs", !heardFrom("foreign artifact"), heardFrom("foreign artifact")?.read);
+  check("a foreign frame of an upload never runs", !heardFrom("foreign upload"), heardFrom("foreign upload")?.read);
+  const inOwnOrigin = await inFrames<string>(`self.origin === ${JSON.stringify(server.url)} ? location.pathname : ""`);
+  check("no foreign frame runs in the sidecar's origin", !inOwnOrigin.some(Boolean), inOwnOrigin.filter(Boolean).join(" "));
+
+  await tab.run(`location.href = ${api("/artifact/framed-probe?probe=foreign+tab")}`);
+  await until(async () => !!heardFrom("foreign tab"), 5000);
+  const tabbed = heardFrom("foreign tab");
+  console.log(`note  a foreign page can still send a tab to an artifact, which runs there with origin ${tabbed?.origin ?? "none"} and reads ${tabbed?.read ?? "nothing"}`);
+
   console.log("--- the app, on its own host");
   await tab.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 2400, deviceScaleFactor: 1, mobile: false });
   await tab.send("Page.navigate", { url: `${server.url}/manifest.webmanifest` });
@@ -234,10 +256,10 @@ try {
   await tab.run(`${store("task")}.show({ slug: ${JSON.stringify(SLUG)} })`);
   await sleep(1500);
   await tab.run(`${store("channel")}.thread = '21dce13c'`);
-  const framed = await until(async () => !!heardFrom("catalogue") && !!heardFrom("attached"), 25_000);
-  check("both framed pages ran and reported", framed);
+  const framed = await until(async () => !!heardFrom("catalogue") && !!heardFrom("attached") && !!heardFrom("uploaded"), 25_000);
+  check("the three framed pages ran and reported", framed);
 
-  for (const who of ["catalogue", "attached"]) {
+  for (const who of ["catalogue", "attached", "uploaded"]) {
     const one = heardFrom(who);
     console.log(`--- a page framed in a post, ${who}`);
     check(`${who}: its origin is opaque`, one?.origin === "null", one?.origin);
@@ -279,18 +301,29 @@ try {
   await sleep(300);
   check("a press on a local link leaves the frame on its page", !heardFrom("catalogue left"));
 
-  await press(box);
-  check("a press on a web link inside the frame opens it through the app", await until(async () => wasAsked("/api/web"), 5000));
-
-  await tab.run(
-    `(() => { const f = document.createElement('iframe'); f.src = '/artifact/framed-probe?probe=pane'; f.style.cssText = 'position:fixed;width:400px;height:200px'; document.body.append(f); })()`,
-  );
+  await tab.run(`document.querySelector('[data-region="channel-thread"] figure.page-frame .bar button').click()`);
   await until(async () => !!heardFrom("pane"), 15_000);
   const pane = heardFrom("pane");
-  console.log("--- a page opened in the pane");
+  console.log("--- a page opened in the pane with its Open button");
   check("the pane's page keeps its origin", pane?.origin === server.url, pane?.origin);
   check("the pane's page keeps the API", !!pane?.read?.startsWith("200"), pane?.read);
   check("the pane's page keeps its storage", !!pane?.storage?.startsWith("works"), pane?.storage);
+
+  await tab.run(`${store("task")}.show({ slug: ${JSON.stringify(SLUG)} })`);
+  await sleep(1500);
+  await tab.run(`${store("channel")}.thread = undefined`);
+  await sleep(300);
+  await tab.run(`${store("channel")}.thread = '21dce13c'`);
+  await until(() => tab.run<boolean>(`${frames}.length > 0 && ${frames}[0].getBoundingClientRect().width > 0`), 10_000);
+  await sleep(1500);
+  const again = await tab.run<{ x: number; y: number }>(
+    `(() => { const r = ${frames}[0].getBoundingClientRect(); return { x: r.x + 40, y: r.y + 30 }; })()`,
+  );
+  await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...again });
+  await press(again);
+  await sleep(300);
+  await press(again);
+  check("a press on a web link inside the frame opens it through the app", await until(async () => wasAsked("/api/web"), 5000));
 } finally {
   cdp.close();
   chrome.stop();

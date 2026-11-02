@@ -29,6 +29,25 @@ const finish = (): never => {
 
 export const Report = { check, finish };
 
+// A frame of another origin hides its document from the page, so it is read through a target of its own.
+export const watchFrames = async (cdp: Cdp, page: LivePage): Promise<<T>(expression: string) => Promise<T[]>> => {
+  const targets = new Set<string>();
+  cdp.on("Target.attachedToTarget", ({ sessionId, targetInfo }) => {
+    if ((targetInfo as { type: string }).type === "iframe") targets.add(sessionId as string);
+  });
+  cdp.on("Target.detachedFromTarget", ({ sessionId }) => targets.delete(sessionId as string));
+  await page.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  return async <T>(expression: string): Promise<T[]> => {
+    const values: T[] = [];
+    for (const id of targets) {
+      const evaluated = cdp.send<{ result: { value: T } }>("Runtime.evaluate", { expression, returnByValue: true }, id);
+      const got = await evaluated.catch(() => undefined);
+      if (got) values.push(got.result.value);
+    }
+    return values;
+  };
+};
+
 export const openPage = async (cdp: Cdp, browserContextId?: string): Promise<LivePage> => {
   const { targetId } = await cdp.send<{ targetId: string }>("Target.createTarget", {
     url: "about:blank",
