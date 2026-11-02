@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, openSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { Desktop } from "../lib/sidecar/desktop.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
+import { Launcher } from "../lib/sidecar/launcher.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 
 type Proc = { pid: number; ppid: number; args: string };
@@ -30,12 +30,11 @@ const NAME = "Sidecar";
 const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run ${ROOT}/bin/sidecar start there once`;
 
 // The login shell sets PATH and picks node at each start, and the plist on disk carries only what the server reads.
-const job = (): LaunchJob => {
+const job = (launcher?: string): LaunchJob => {
   const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
   const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  const launcher = Desktop.launcher.program(Desktop.app());
   const shell = process.env.SHELL || "/bin/zsh";
-  const program = existsSync(launcher)
+  const program = launcher
     ? [launcher, "node", SERVER]
     : [shell, "-ilc", 'exec "$@"', "sidecar", "node", SERVER];
   return { program, root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
@@ -169,9 +168,10 @@ async function start(): Promise<number> {
     console.error(`the build failed; the log is ${LOG}`);
     return 1;
   }
+  const plan = job(Launcher.ensure(join(ROOT, "desktop", "icon.icns")));
   release();
-  const handed = await LaunchAgent.install(job());
-  if (!handed && !LaunchAgent.isCurrent(job()))
+  const handed = await LaunchAgent.install(plan);
+  if (!handed && !LaunchAgent.isCurrent(plan))
     console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run ${ROOT}/bin/sidecar restart in your own terminal`);
   if (await waitUntilUp()) {
     console.log(`up at ${ADDRESS}, run by launchd in your login session`);
