@@ -137,6 +137,17 @@ const openPicker = (anchor: HTMLElement): void => {
   @apply mx-2.5 rounded-box bg-sunken px-2.5;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .post:hover {
+    --pill-bg: var(--raised);
+    @apply mx-2.5 rounded-box bg-sunken px-2.5;
+  }
+
+  .post[data-pane="true"]:hover {
+    @apply mx-1.5;
+  }
+}
+
 .post[data-raise="waiting"] {
   @apply mx-2.5 rounded-box bg-error-soft px-2.5;
 }

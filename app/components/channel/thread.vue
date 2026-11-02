@@ -75,7 +75,7 @@ watch(
 }
 
 .log {
-  @apply flex flex-col py-2;
+  @apply flex flex-col pt-4.5 pb-2;
 }
 
 .divider {

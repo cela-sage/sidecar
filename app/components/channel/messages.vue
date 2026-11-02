@@ -77,7 +77,7 @@ const open = (id: string): void => {
 }
 
 .log {
-  @apply flex flex-col pt-3 pb-2.5;
+  @apply flex flex-col pt-4.5 pb-2.5;
 }
 
 .empty {

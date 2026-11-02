@@ -65,7 +65,7 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 
 <style scoped>
 .bar {
-  @apply absolute -top-3.5 right-3 z-10 inline-flex h-9.5 items-center gap-0.5 rounded-xl border border-border bg-raised p-0.75 opacity-0 shadow-md transition-opacity duration-(--duration-fast) ease-out;
+  @apply absolute -top-4 right-3 z-10 inline-flex h-9.5 items-center gap-0.5 rounded-xl border border-border bg-raised p-0.75 opacity-0 shadow-md transition-opacity duration-(--duration-fast) ease-out;
   pointer-events: none;
 }
 
