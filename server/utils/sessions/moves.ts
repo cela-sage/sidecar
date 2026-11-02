@@ -11,7 +11,7 @@ export interface Hold {
 }
 
 // Longer than a clear waits for its switch, so a server that died mid-move frees the process soon after.
-const HOLD_MS = 90_000;
+const HOLD_MS = 150_000;
 
 const Holding = z.array(z.object({ pid: z.number(), id: z.string(), at: z.number() }));
 const Move = z.object({ from: z.string(), to: z.string() });
@@ -47,18 +47,30 @@ const record = ({ from, to }: Moved): void => {
   appendFileSync(movesFile(), `${JSON.stringify({ from, to, at: new Date().toISOString() })}\n`);
 };
 
-const latest = (key: string): string => {
-  let now = key;
-  for (const line of (readTextSafe(movesFile()) ?? "").split("\n")) {
-    if (!line.trim()) continue;
+const recorded = (): Moved[] =>
+  (readTextSafe(movesFile()) ?? "").split("\n").flatMap((line) => {
+    if (!line.trim()) return [];
     try {
       const move = Move.safeParse(JSON.parse(line));
-      if (move.success && move.data.from === now) now = move.data.to;
+      return move.success ? [move.data] : [];
     } catch {
-      continue;
+      return [];
     }
-  }
+  });
+
+const latest = (key: string): string => {
+  let now = key;
+  for (const { from, to } of recorded()) if (from === now) now = to;
   return now;
 };
 
-export const Moves = { hold, holds, latest, record, release };
+const left = (): Set<string> => {
+  const keys = new Set<string>();
+  for (const { from, to } of recorded()) {
+    keys.add(from);
+    keys.delete(to);
+  }
+  return keys;
+};
+
+export const Moves = { hold, holds, latest, left, record, release };
