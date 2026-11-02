@@ -730,15 +730,17 @@ sidecar task <slug> invite @Yuki                   # a guest: an @ reaches it, a
 sidecar task <slug> uninvite @Yuki                 # takes the guest out again
 ```
 
-A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and wakes
-one online whose process is down, `@all` does the same for every member online but the one posting, and `@boss` raises
-it to you: the post counts as waiting
+A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and, when the
+member is offline or its process is down, first wakes it with `claude --bg --resume`, so it takes the post up in its
+next turn whoever wrote it. `@all` interrupts every member online but the one posting and wakes no one, since after Stop
+all agents one `@all` would restart the whole channel. `@boss` raises it to you: the post counts as waiting
 on you, the workstream with it, until you answer in its thread, and your answer is delivered to the agent that asked,
 waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way
 an escalation does, through `channel.raised`. An agent can @ only the channel's members and is refused otherwise,
 while you and the Assistant can @ any conversation, and one outside the channel gets the message with the command for
-its one read, the channel up to that message, and may answer in that thread alone. A mention never wakes an offline
-member, so the post's reach lists it as missed, and an @ to a removed conversation, by its name or its key, is refused
+its one read, the channel up to that message, and may answer in that thread alone. A wake that fails lists the
+member as missed in the post's reach, and the CLI says `woke Tess from offline and delivered it` or `could not wake
+Tess from offline, so it never got the note`. An @ to a removed conversation, by its name or its key, is refused
 with the reason, since nothing can reach it anymore. What a member receives says who said it in which channel and gives
 the exact command to answer in its thread, with the asking agent's `@<name>` already in it, since a reply with no @
 reaches no one. A mention resolves through one function, case-insensitively, `@ALL` and `@Boss` included: a member's
@@ -784,8 +786,8 @@ came in since you last looked at that channel, kept per channel in `sc:channel-s
 
 A thread opens in a pane on the right with its replies and a reply box, and Esc closes it. When your answer reaches the
 agent that raised it, the pane says it picked it up. Also send to the channel, under the reply box, posts the reply with
-`broadcast`, and the stream shows it as "replied to a thread" with the start of the post it answers, which opens the thread. The composer's @ opens a picker on the channel's online members with
-what each is doing, `@all` with how many it notifies, and up to six agents outside the channel, one read each. An outside
+`broadcast`, and the stream shows it as "replied to a thread" with the start of the post it answers, which opens the thread. The composer's @ opens a picker on the channel's members, the online ones first, with
+what each is doing and an offline one marked as waking, `@all` with how many online it notifies, and up to six agents outside the channel, one read each. An outside
 name that another conversation shares goes in as its key, since a member's name wins on the server, and under the box
 the composer says who the message will notify. An archived channel is read only, with Restore where the composer was.
 

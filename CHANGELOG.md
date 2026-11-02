@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.85.1
+
+### Fixed
+
+- **An `@name` wakes an offline member and delivers the note,** whoever wrote the post, so the member takes it up in
+  its next turn. Before, `Channels.post` reported it as missed and left it asleep. `@all` still reaches online members
+  only, and an `@` to a removed member is still refused. The CLI says `woke <name> from offline and delivered it`, or
+  `could not wake <name> from offline` when the resume fails, and the composer's `@` picker lists offline members too.
+  The post's reach gains `asleep`, the keys that were offline when it was posted; older posts read it as empty.
+
 ## 0.85.0
 
 ### Added
