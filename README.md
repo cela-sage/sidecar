@@ -491,9 +491,13 @@ message still carries `Attached: <path>` for the model. Enter sends, a message s
 ends the running turn through `POST /api/sessions/:key/stop`. Stop shows as soon as the turn bus has the turn
 open, before its first block lands. The model picker shows the session's model, read from its newest turn, and
 lists Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 with Older models by family, and a pick runs `/model` in the
-session through `POST /api/sessions/:key/model` once its turn ends. With history to re-read, Claude Code asks to
-confirm the switch in a dialog only its terminal shows, so the pick warns first, and Confirm in your terminal
-sends it and attaches the session, where the dialog waits. The picker shows the pick until the next turn lands,
+session through `POST /api/sessions/:key/model` once its turn ends. With history to re-read, the popover warns about
+the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the mod answers `allow` to the
+`PreModelSwitch` hook while a run the sidecar asked for is going, a typed `/model <name>` in the prompt included. A
+`/model` typed in the terminal still gets the confirm, and a settings hook that asks or blocks still wins. `/model`
+always saves the model as the default for new sessions, and Claude Code has no way to run it for one session, so the
+popover says so. A Fable pick that needs credit consent opens that dialog in the terminal first, which no hook can
+answer. The picker shows the pick until the next turn lands,
 which names the model the session really runs. The permission mode picker beside it shows the session's mode,
 Default, Accept edits, Plan, Auto or Bypass permissions, read from the newest row the person's side wrote in the
 transcript, so a change made in the terminal shows from the next prompt or tool result. Picking Plan runs `/plan` in

@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.97.0
+
+### Changed
+
+- **A model pick in the sidecar switches with no terminal step.** The mod answers `allow` to Claude Code's
+  `PreModelSwitch` hook while a run the sidecar asked for is going, so the confirm that only the terminal shows stays
+  shut, for the picker and for a `/model <name>` typed in the prompt. The popover keeps the cost warning, and its button
+  is now Switch. A `/model` typed in the terminal still gets the confirm, and a settings hook that asks or blocks still
+  wins. A Fable pick that needs credit consent still opens that dialog in the terminal, which no hook can answer.
+- **The popover says what `/model` does to your default.** `/model <name>` saves the model as the default for new
+  sessions, in the terminal too, and Claude Code has no way to run it for one session. The popover said "this session",
+  and now says "also your default for new sessions".
+
 ## 0.96.4
 
 ### Fixed
