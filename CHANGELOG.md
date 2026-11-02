@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.88.0
+
+### Added
+
+- **The terminal on a conversation attaches to it.** Opening the dock's terminal on a conversation shows it attached,
+  with nothing typed, and moving to another conversation follows. The automatic tab detaches when you move on or hide
+  the dock, so the agent keeps running and the tabs do not pile up, while a tab you or a command opened stays. A move
+  leaves the keyboard where it is. An offline conversation gets a shell and an Attach button, because `claude attach`
+  starts a stopped session, and `POST /api/dock/session` answers 409 to `"automatic": true` for one. With no
+  conversation in front the dock opens a shell as before, and ⌘T still does.
+- **A conversation's tab leaves the list as soon as it starts to detach,** so moving straight back attaches it anew.
+
 ## 0.87.0
 
 ### Added

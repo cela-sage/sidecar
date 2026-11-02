@@ -588,8 +588,15 @@ and lists that project's tabs: each shell is your login shell in the project's f
 in it, New terminal (⌘T in the desktop app) opens another, and Hide puts the dock away. A tab shows an × while you
 hover it and while it is selected: closing a shell ends it, closing a run that still runs stops it first as Stop
 does, a finished run's tab just leaves, and closing a conversation's tab detaches it like Ctrl+Z and leaves it
-running. Drag a tab to reorder the row, which the browser keeps per project as `sc:dock-order`. The first time the dock
-shows a project it opens a shell there. A tab belongs to the project of the conversation in front, so moving to
+running. Drag a tab to reorder the row, which the browser keeps per project as `sc:dock-order`. Opening the terminal on
+a conversation attaches it in a tab of its own and types nothing, so a waiting question stays as it is, and moving to
+another conversation follows while that automatic tab detaches, so the agent keeps running and the tabs do not pile up.
+Hiding the dock lets it go too. A tab you or a command opened stays, and asking for an automatic tab makes it yours. A
+move keeps the keyboard where it is, so what you type in the composer never lands in an agent. An offline conversation
+is not woken by looking at it, because `claude attach` starts a stopped session, and the server refuses that attach
+whatever the page believes, so it gets a shell and an Attach button, which wakes it. With no conversation in front,
+or one that runs in your own terminal, where no background job exists to attach, the dock opens a shell the first time
+it shows a project. A tab belongs to the project of the conversation in front, so moving to
 another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
 `Cela · 2 shells still running`. The server holds the shells, so a reload or a second window finds them with
 their last screens, and they end when you `exit` or close them or the server stops. Attach while the dock is open runs
@@ -601,7 +608,7 @@ described under Run configurations.
 ```
 GET  /api/dock                                                               ->  DockTab[]
 POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>,"typed"?:"/logout"}  ->  DockTab
-POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login"}  ->  DockTab
+POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login","automatic"?:true}  ->  DockTab, 409 for an automatic attach to an offline conversation
 POST /api/dock/<id>/close                                                    ->  {"closed":true}
 WS   /api/dock/<id>     up: {"kind":"input","data":"…"} | {"kind":"resize","cols":<n>,"rows":<n>}, down: the pty's output
 ```
