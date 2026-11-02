@@ -1203,6 +1203,11 @@ host stays behind Open, because there it would run outside the sandbox. A frame 
 page, or reach a relative path through `fetch`, a module script or a font, and it can't show a dialog, open a popup, submit
 a form or download. Open does all of those.
 
+Every route answers `frame-ancestors 'self'`, from `routeRules` in `nuxt.config.ts`, because a page that another site frames
+would still run in the sidecar's origin, with the API. The desktop app's webview session strips CSP from other sites and
+keeps it on the sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page runs in
+the sidecar's origin, and `pnpm check:origin` prints that as a note.
+
 ## Develop
 
 The app is `pnpm dev`, `pnpm typecheck`, `pnpm test` and `pnpm build`. The mod is one hooks module,

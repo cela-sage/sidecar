@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.96.3
+
+### Fixed
+
+- **No other site can frame a page of the sidecar.** A foreign page could frame an artifact, an upload or the app itself,
+  and the framed page ran in the sidecar's origin with the API. Every route now answers `frame-ancestors 'self'`, which the
+  desktop app's webview session keeps for the sidecar's own pages. The frames in the chat and the pane load as before. A
+  foreign page can still send a tab to an artifact, and `pnpm check:origin` prints that as a note.
+
 ## 0.96.2
 
 ### Fixed
