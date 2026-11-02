@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.94.2
+
+### Fixed
+
+- **A build that crashes at boot no longer leaves you with no sidecar.** The old build stays until the new server
+  answers. If that takes more than 30 seconds, it comes back, the old server starts, and `sidecar restart` exits 1.
+
 ## 0.94.1
 
 ### Fixed

@@ -53,13 +53,14 @@ It runs from a production build in `.output`, because `nuxt dev` holds about 2.5
 bundler, so an edit to the sidecar shows up only after `sidecar restart`. To work on it with hot
 reload, run `sidecar stop` and then `pnpm dev`, and `sidecar restart` brings the build back. A restart builds into
 `.output-next` while the old server keeps running, and only then stops it and swaps the folders, so the page is covered
-for a second or two and a failed build changes nothing, with its log at `~/.claude/sidecar/build.log`. Two restarts
-never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
+for a second or two and a failed build changes nothing, with its log at `~/.claude/sidecar/build.log`. A build that
+crashes at boot and does not answer within 30 seconds is swapped back, the old server starts, and the restart exits 1.
+Two restarts never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
 
 To test any of this, work in your own worktree and leave the shared server alone. `pnpm build && pnpm check:restart`
 drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake
 Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:restart:cli` runs `sidecar start` and
-`sidecar restart` themselves against a fake `launchctl`, a failed build and two restarts at once included.
+`sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
