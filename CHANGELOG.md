@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.82.2
+
+### Fixed
+
+- **A restart that changes the LaunchAgent no longer leaves the sidecar down.** `launchctl bootout` returns while
+  launchd still tears the old service down, and the start that followed revived the old one, which the teardown then
+  killed five seconds later, so the server was gone with nothing loaded. `sidecar start` now waits until launchd has
+  dropped the old service, then loads the new one.
+- **The LaunchAgent no longer names `local.sidecar.desktop` as its app,** since macOS ignores that without a Team ID.
+  Login Items lists it as Sidecar anyway, from the helper's own name.
+
 ## 0.82.1
 
 ### Fixed
