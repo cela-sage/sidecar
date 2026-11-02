@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -51,6 +52,15 @@ writeFileSync(
 );
 server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });
 server.add({ key: MARA, name: "[Cela] IC conv mara-rows" });
+const sessions = join(server.config, "sessions");
+const inbox: string[] = [];
+const socket = join(server.home, "mara.sock");
+const listener = createServer((connection) => connection.on("data", (chunk) => inbox.push(String(chunk))));
+await new Promise<void>((ready) => listener.listen(socket, ready));
+const registered = join(sessions, `${MARA}.json`);
+writeFileSync(registered, JSON.stringify({ ...JSON.parse(readFileSync(registered, "utf8")), messagingSocketPath: socket }));
+writeFileSync(join(sessions, `${process.pid}.token.key`), "t");
+const received = (): string[] => inbox.map((raw) => (JSON.parse(raw.split("\n")[1] ?? "{}") as { message?: { content?: string } }).message?.content ?? "");
 const joined = (await (await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`)).json()) as {
   members: { key: string; agent?: { name: string } }[];
 };
@@ -326,6 +336,34 @@ try {
   check("taking the ✅ back opens the raise again", (await raised()).includes(RAISE) && (await page.run<string>(`${post}.dataset.raise`)) === "waiting");
   await addVia("x");
   check("❌ from the picker answers it too", !(await raised()).includes(RAISE) && (await pillOf("❌"))?.own === true);
+  await click((await pillOf("❌"))?.box);
+  check("taking the ❌ back opens the raise again", (await raised()).includes(RAISE));
+  await hover(await boxOf(post));
+  await click(await boxOf(`${bar}.querySelectorAll('button')[2]`));
+  check("👍 from the bar answers a raise yes", !(await raised()).includes(RAISE) && (await pillOf("👍"))?.own === true);
+
+  const user = (post: string, emoji: string): Promise<Response> =>
+    fetch(`${server.loopback}/api/tasks/${SLUG}/react`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ post, emoji }) });
+  const arrived = received().length;
+  await user(TAKE, "👍");
+  await user(TAKE, "👀");
+  const now = received().slice(arrived);
+  check(
+    "a 👍 and a 👀 on a post that is no raise each reach an online author once",
+    now.length === 2 && /the user reacted in #conv: 👍 on your post d3d3d3d3/.test(now[0] ?? "") && /the user reacted in #conv: 👀 on your post d3d3d3d3/.test(now[1] ?? ""),
+    now.map((one) => one.split("\n")[0]).join(" | "),
+  );
+  await user(TAKE, "👀");
+  check("the same reaction again reaches no one", received().length === arrived + 2);
+
+  server.stop(JAGO);
+  await sleep(500);
+  await user(FILL, "👀");
+  check("a 👀 leaves an offline author offline", !existsSync(join(sessions, `${JAGO}.json`)));
+  server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });
+  await sleep(500);
+  const offline = cli(JAGO, "channel", "--new");
+  check("and it shows at the author's next read, once", /👀 :eyes: on e4e4e4e4/.test(offline) && !/on e4e4e4e4/.test(cli(JAGO, "channel", "--new")), offline.split("\n").filter((one) => one.includes("e4e4e4e4")).join(" | "));
 
   const taking = cli(JAGO, "react", TAKE, ":raising_hand:");
   const first = cli(MARA, "react", TAKE, "🙋");
@@ -335,9 +373,9 @@ try {
   check("a post is taken with 🙋 and the CLI says so", /^reacted 🙋 :raising_hand: to d3d3d3d3 in #conv$/.test(taking), taking);
   check("a second agent's 🙋 is told who took the post first", first.includes(`${nameOf(JAGO)} \`${JAGO}\` took it first`), first);
   check("a repeat changes nothing, and --remove takes yours back", /nothing changed/.test(again) && /took back/.test(removed), `${again} | ${removed}`);
-  const read = cli(JAGO, "channel", "--new");
+  const read = cli(MARA, "channel", "--new");
   console.log(read);
-  check("an agent reads the user's reactions to its posts once, with the post", /the user reacted to your posts/.test(read) && /on a1a1a1a1/.test(read) && !/the user reacted to your posts/.test(cli(JAGO, "channel", "--new")));
+  check("an agent reads the reactions that did not reach it, none that did", !/on d3d3d3d3/.test(read));
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } finally {
   cdp.close();
