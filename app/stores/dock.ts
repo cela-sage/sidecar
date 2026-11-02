@@ -34,6 +34,7 @@ export const $dock = defineStore(() => {
   const size = ref<DockSize>({ cols: 100, rows: 16 });
   // A move between conversations leaves the keyboard where it is, so typing meant for the composer never lands in an agent's terminal.
   const isQuiet = ref(false);
+  const snapshots = ref(0);
 
   const projectOf = (key: string): DockProject => {
     const group = Org.placeOf(tree.value, key)?.group;
@@ -111,6 +112,7 @@ export const $dock = defineStore(() => {
 
   const load = async (): Promise<void> => {
     hold(await $fetch<DockTab[]>("/api/dock").catch(() => tabs.value));
+    snapshots.value += 1;
   };
 
   const heard = (next: { tabs: DockTab[] }): void => hold(next.tabs);
@@ -202,6 +204,7 @@ export const $dock = defineStore(() => {
     show,
     shownOf,
     size,
+    snapshots,
     tabs,
     tabsOf,
     toggle,

@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref } from "vue";
 import type { DockProject } from "~/stores/dock";
+import type { DockDoor } from "~/utils/dock-follow";
 
 export interface DockFollowing {
   canWake: ComputedRef<boolean>;
@@ -52,22 +53,33 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
       .finally(() => (attaching.value = undefined));
   };
 
-  const enter = (): void => {
-    const door = DockFollow.doorOf({ session: session.value, tabs: theirs.value });
+  const enter = (door: DockDoor): void => {
     if (door.kind === "show") dock.show(door.tab);
     if (door.kind === "attach") void attach(door.key);
     if (door.kind === "shell") void shellHere();
   };
+
+  const isFocusInDock = (): boolean => !!document.activeElement?.closest('[data-region="dock"]');
 
   watch(
     () => [dock.isReady, dock.isOpen, dock.tool, session.value?.key, session.value?.presence] as const,
     ([isReady, isOpen, tool], before) => {
       if (!isReady || !isOpen) return;
       const isOpened = before?.[0] !== isReady || before?.[1] !== isOpen || before?.[2] !== tool;
-      dock.isQuiet = !isOpened && !document.activeElement?.closest('[data-region="dock"]');
-      if (tool === "terminal") enter();
+      dock.isQuiet = !isOpened && !isFocusInDock();
+      if (tool === "terminal") enter(DockFollow.doorOf({ session: session.value, tabs: theirs.value }));
     },
     { immediate: true },
+  );
+
+  // Only a stream that opens takes a snapshot, because reacting to no tabs at all would bring back a shell the user closed or a tab he detached.
+  watch(
+    () => dock.snapshots,
+    () => {
+      if (!dock.isReady || !dock.isOpen || dock.tool !== "terminal") return;
+      dock.isQuiet = !isFocusInDock();
+      enter(DockFollow.doorAfterSnapshot({ session: session.value, tabs: theirs.value }));
+    },
   );
 
   const leaving = computed(() =>
