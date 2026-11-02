@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.96.1
+
+### Fixed
+
+- **Esc on a diagram opened larger closes only the diagram.** It used to close the thread behind it too, because the
+  thread reads Esc once the press is done. `pnpm check:thread` now clicks the diagram open and presses Esc.
+
 ## 0.96.0
 
 ### Fixed
