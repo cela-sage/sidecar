@@ -1,6 +1,8 @@
+import { Refusal } from "../lib/sidecar/refusal.ts";
 import { Resolve } from "../lib/sidecar/resolve.ts";
-import type { ChannelLine, ChannelPost } from "../shared/types/channel.ts";
+import type { ChannelLine, ChannelPost, ChannelReaction } from "../shared/types/channel.ts";
 import type { AgentFace } from "../shared/types/session.ts";
+import { Emoji } from "../shared/utils/emoji.ts";
 import { Plain } from "../shared/utils/plain.ts";
 import { Channels, type Taken } from "../server/utils/channels/index.ts";
 import type { Author } from "../server/utils/channels/reach.ts";
@@ -12,9 +14,11 @@ import { clock } from "./clock.ts";
 export interface ChannelRun {
   slug: string;
   words: string[];
-  values: { thread?: string; upto?: string; new?: boolean; json?: boolean; broadcast?: boolean };
+  values: { thread?: string; upto?: string; new?: boolean; json?: boolean; broadcast?: boolean; remove?: boolean };
   address: string;
 }
+
+const REACTION_QUOTE = 100;
 
 type Line<K extends ChannelLine["kind"]> = Extract<ChannelLine, { kind: K }>;
 
@@ -71,11 +75,14 @@ const post = async ({ slug: given, words, values, address }: ChannelRun): Promis
   return 0;
 };
 
+const reactedWith = (reactions: ChannelReaction[] | undefined, who: (key: string) => string): string =>
+  reactions?.length ? `  [${reactions.map(({ emoji, by }) => `${emoji} ${by.map(who).join(", ")}`).join(" · ")}]` : "";
+
 const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) => string) => string } = {
-  post: ({ id, by, text, thread, broadcast, reach, answered }, who) => {
+  post: ({ id, by, text, thread, broadcast, reach, answered, reactions }, who) => {
     const raised = reach.boss ? (answered ? "  (@boss, answered)" : "  (@boss, waits on the user)") : "";
     const loud = broadcast ? "  (also sent to the channel)" : "";
-    return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}`;
+    return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}${reactedWith(reactions, who)}`;
   },
   join: ({ key, by }, who) => `·  ${who(key)} joined${by ? `, spawned by ${who(by)}` : ""}`,
   invite: ({ key, by }, who) => `·  ${who(key)} joined as a guest${by ? `, invited by ${who(by)}` : ""}`,
@@ -119,6 +126,24 @@ const guest =
     return 0;
   };
 
+const react = async ({ slug: given, words, values }: ChannelRun): Promise<number> => {
+  const [post = "", emoji = ""] = words;
+  if (!post || !emoji) throw new Refusal("react needs the post and the emoji: react <id> :eyes:", 2);
+  const slug = nameOf(given);
+  const remove = !!values.remove;
+  const done = await Channels.react({ given, author: authorOf(), post, emoji, remove });
+  const shown = Emoji.parse(emoji) ?? emoji;
+  const code = Emoji.codeOf(shown);
+  const what = code ? `${shown} :${code}:` : shown;
+  const faces = Faces.all();
+  const first = done.first && (done.first === "YOU" ? "the user" : `${faces.get(done.first)?.name ?? "someone"} \`${done.first}\``);
+  const taken = first ? `, and ${first} took it first, so check with them before you start` : "";
+  if (!done.changed)
+    console.log(`${remove ? `you had no ${what} on` : `you already reacted ${what} to`} ${post}, so nothing changed${taken}`);
+  else console.log(`${remove ? `took back ${what} from` : `reacted ${what} to`} ${post} in #${slug}${taken}`);
+  return 0;
+};
+
 const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
   const taken = Channels.take({
     given: slug,
@@ -143,6 +168,16 @@ const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
       ...(taken.lines.length
         ? taken.lines.map((one) => lineOf(one.kind, one, who))
         : [values.new ? "Nothing new." : "Nothing said yet."]),
+      ...(taken.reactions.length
+        ? [
+            "",
+            "the user reacted to your posts since you last read:",
+            ...taken.reactions.map(
+              ({ post, emoji, code, text }) =>
+                `  ${emoji}${code ? ` :${code}:` : ""} on ${post}: ${Plain.of(text).slice(0, REACTION_QUOTE)}`,
+            ),
+          ]
+        : []),
       "",
       `Answer in a thread with: sidecar task ${taken.slug} post "<text>" --thread <id>`,
     ].join("\n"),
@@ -150,4 +185,4 @@ const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
   return 0;
 };
 
-export const ChannelVerbs = { channel, invite: guest("invite"), post, uninvite: guest("uninvite") };
+export const ChannelVerbs = { channel, invite: guest("invite"), post, react, uninvite: guest("uninvite") };

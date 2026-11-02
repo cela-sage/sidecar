@@ -42,13 +42,16 @@ export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slu
                              the channel itself; no @ notifies no one,
                              @<name> or @<key> interrupts that member, @all every member online, @boss raises it to
                              the user
+  react <id> <emoji|:shortcode:> [--remove]
+                             react to a post with any emoji, which does nothing when you already did, and --remove takes
+                             yours back; 🙋 takes a post, and the reply names who took it first
   channel [--new] [--upto <id>] [--json]
-                             read the channel, only what is new since your last read with --new; outside the
-                             channel, --upto the message that mentioned you is your one read
+                             read the channel, only what is new since your last read with --new, with the reactions the user
+                             left on your posts; outside the channel, --upto the message that mentioned you is your one read
   invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
                              the Assistant or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
-Every verb but post, channel, invite and uninvite lands in the task's history, which Individual Contributor turns join on their own.`;
+Every verb but post, react, channel, invite and uninvite lands in the task's history, which Individual Contributor turns join on their own.`;
 
 interface Run {
   slug: string;
@@ -67,6 +70,7 @@ type Values = Partial<
   broadcast?: boolean;
   clear?: boolean;
   permanent?: boolean;
+  remove?: boolean;
 };
 
 const OPTIONS = {
@@ -85,6 +89,7 @@ const OPTIONS = {
   broadcast: { type: "boolean" },
   clear: { type: "boolean" },
   permanent: { type: "boolean" },
+  remove: { type: "boolean" },
 } as const;
 
 const caller = (): Caller => TaskCaller.of(process.env.CLAUDE_CODE_SESSION_ID);
@@ -263,6 +268,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     return 0;
   },
   post: ChannelVerbs.post,
+  react: ChannelVerbs.react,
   channel: ChannelVerbs.channel,
   invite: ChannelVerbs.invite,
   uninvite: ChannelVerbs.uninvite,
