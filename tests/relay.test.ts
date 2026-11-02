@@ -90,6 +90,26 @@ test('a model asked for in the sidecar skips the switch confirm, and a /model ty
   expect(await $.classic.PreModelSwitch(SWITCH)).toEqual({})
 })
 
+test('a pick puts the default back once the switch is done, and a /model typed in the terminal keeps what it saved', async ($, on) => {
+  const order: string[] = []
+  on('session.id', () => ({ value: 'abcdef0123456789' }))
+  on('settings.read', () => ({ value: { model: 'claude-opus-5-5' } }))
+  on('command.run', () => {
+    order.push('switched')
+    return { text: '' }
+  })
+  on('http.fetch', (_, e) => {
+    order.push(`${new URL(e.url).pathname} ${e.init?.body}`)
+    return { value: { status: 200, ok: true, headers: {}, text: '{}' } }
+  })
+
+  await $.session.receive({ origin: { kind: 'peer' }, text: '[[sidecar]]\n{"do":"model","model":"claude-sonnet-5-5"}' })
+  await new Promise(done => setTimeout(done, 10))
+  await $.command.run({ command: 'model', args: 'claude-haiku-5-5' })
+
+  expect(order).toEqual(['switched', '/api/sessions/abcdef01/default-model {"model":"claude-opus-5-5"}', 'switched'])
+})
+
 test('a /clear tells the sidecar before the session switches, and a tell lands as a row Claude reads', async ($, on) => {
   const posted: string[] = []
   on('session.receive', ($, e) => ({ text: e.text }))

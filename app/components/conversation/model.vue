@@ -42,7 +42,7 @@ const confirm = (): void => {
         class="pick plain-button focusable"
         aria-haspopup="menu"
         :aria-expanded="open"
-        data-tip="Model · /model"
+        data-tip="Model for this session · /model"
         type="button"
         @click="asking = undefined"
       >
@@ -66,7 +66,7 @@ const confirm = (): void => {
     <div v-else class="menu" role="menu" aria-label="Model">
       <div class="head">
         <span class="title">Model</span>
-        <span class="mono-meta">also your default for new sessions</span>
+        <span class="mono-meta">this session</span>
       </div>
       <button
         v-for="one in SessionModels.current"

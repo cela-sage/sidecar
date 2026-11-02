@@ -34,6 +34,10 @@ let door: Door | undefined
 let pointed = 0
 let rule: string | undefined
 let isCompacting = false
+let isPicking = false
+// The command's output row lands after its run settles, so this outlasts isPicking.
+let owesRow = false
+const SAVED_AS_DEFAULT = ' and saved as your default for new sessions'
 
 const tell = async ($: EngineInterface, api: string, path: string, body: unknown): Promise<void> => {
   const id = await $.session.id()
@@ -44,6 +48,19 @@ const tell = async ($: EngineInterface, api: string, path: string, body: unknown
       body: JSON.stringify(body),
     })
     .catch(() => undefined)
+}
+
+// Claude Code's /model always saves the default and cannot run for one session, so what stood before it goes back after it.
+const whilePicking = async <T,>($: EngineInterface, api: string, run: () => Promise<T>): Promise<T> => {
+  const user = await $.settings.read({ source: 'user' }).catch(() => undefined)
+  isPicking = true
+  owesRow = !!user
+  try {
+    return await run()
+  } finally {
+    isPicking = false
+    if (user) await tell($, api, 'default-model', { model: user.model })
+  }
 }
 
 const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
@@ -176,19 +193,19 @@ export const register: Register = (on, options) => {
   })
 
   // The sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
-  let isPicking = false
   on('classic.PreModelSwitch', async ($, e, next) => {
     const answer = await next(e)
     return isPicking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: 'allow' } : answer
   })
-  const whilePicking = async <T,>(run: () => Promise<T>): Promise<T> => {
-    isPicking = true
-    try {
-      return await run()
-    } finally {
-      isPicking = false
-    }
-  }
+  on('session.append', { door: 'command' }, async ($, e, next) => {
+    const said = e.message.content.some(block => block.type === 'text' && block.text.includes(SAVED_AS_DEFAULT))
+    if (!owesRow || !said) return next(e)
+    owesRow = false
+    const content = e.message.content.map(block =>
+      block.type === 'text' ? { ...block, text: block.text.replace(SAVED_AS_DEFAULT, ' for this session only') } : block,
+    )
+    return next({ ...e, message: { ...e.message, content } })
+  })
 
   // A delivery from the sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
   on('session.receive', async ($, e, next) => {
@@ -200,7 +217,7 @@ export const register: Register = (on, options) => {
       return { consumed: 'sidecar stop' }
     }
     if (control?.do === 'model') {
-      void whilePicking(() => $.command.run({ command: 'model', args: control.model })).catch(() =>
+      void whilePicking($, api, () => $.command.run({ command: 'model', args: control.model })).catch(() =>
         $.ui.toast(`The sidecar could not switch to ${control.model}`),
       )
       return { consumed: 'sidecar model' }
@@ -208,7 +225,7 @@ export const register: Register = (on, options) => {
     if (control?.do === 'command') {
       const { name, args } = control
       const run = () => $.command.run({ command: name, args })
-      void (name === 'model' && args ? whilePicking(run) : run())
+      void (name === 'model' && args ? whilePicking($, api, run) : run())
         .catch(async error => {
           for (const text of Commands.notRun(name, args, error)) {
             await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
