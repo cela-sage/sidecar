@@ -51,7 +51,11 @@ sidecar uninstall   # remove the desktop app and all its data, back to a clean s
 
 It runs from a production build in `.output`, because `nuxt dev` holds about 2.5 GB more for its
 bundler, so an edit to the sidecar shows up only after `sidecar restart`. To work on it with hot
-reload, run `sidecar stop` and then `pnpm dev`, and `sidecar restart` brings the build back.
+reload, run `sidecar stop` and then `pnpm dev`, and `sidecar restart` brings the build back. Two restarts never build
+at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
+
+To test a restart, run `pnpm build && pnpm check:restart` in your own worktree. It drives a real restart in headless
+Chrome on a private server with its own port, config folder, fake `claude` and fake Terminal, so the shared server stays up.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves

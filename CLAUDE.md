@@ -21,6 +21,10 @@ A Web artifact renders one of two ways, and which one is the surface chosen in `
 
 The running app knows which it is through `window.sidecarShell`, injected by the desktop shell's preload and absent in a plain browser. The user agent cannot be used, because the shell strips its Electron token on purpose so framed pages see plain Chrome.
 
+## Live tests · fires: before a test stops, starts or points a server
+
+The shared server on 4747 is where the user works and what every agent's page and CLI talk to, so a test never restarts it and never posts to its `/api/follow`, which moves his window. A release restarts it once. `tools/render-check/isolated-server.ts` runs a checkout's build on a free port with its own config folder, a fake `claude` and a fake Terminal, and `pnpm build && pnpm check:restart` in your own worktree drives a real restart on it in headless Chrome.
+
 ## The mod · fires: when touching `hooks/`, `types/` or `rules/sidecar.md`
 
 `hooks/` is the Claude Code mod, one hooks module in `hooks/register.tsx`, and the repo root is the plugin, so `$.plugin.root` is the checkout and `bin/sidecar` is found from it. A change there is live in the next session, and `pnpm test:mod` validates and tests it.

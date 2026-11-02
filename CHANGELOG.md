@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.93.0
+
+### Added
+
+- **Two restarts never build at once.** `sidecar restart`, `start` and `stop` take a lock, so a second one waits and
+  then says `waited 12 s for another sidecar restart`. Before, two builds over one checkout could fail with no error.
+- **`pnpm check:restart`** drives a real restart in headless Chrome on a private server with its own port and config
+  folder, so a live test of a restart never takes the shared server down.
+
+### Fixed
+
+- **The keyboard comes back in the terminal after a restart.** A tab that ended took the focus with it before the page
+  saw the server go, so only the composer got its keyboard back.
+
 ## 0.92.0
 
 ### Added
