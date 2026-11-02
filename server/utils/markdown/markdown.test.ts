@@ -76,3 +76,59 @@ test("a mermaid type the renderer cannot draw keeps its fenced source", async ()
   assert.match(html, /<code class="language-mermaid">/);
   assert.doesNotMatch(html, /<svg/);
 });
+
+test("a closed fence draws for the chat the same block a page draws, with the rules it needs beside it", async () => {
+  const text = "flowchart LR\n  A[start] --> B{empty?}";
+  const page = await Markdown.body(`\`\`\`mermaid\n${text}\n\`\`\``);
+  const chat = await Markdown.diagram(text);
+  assert.ok(chat);
+  assert.ok(page.includes(chat.html));
+  assert.match(chat.css, /--_text/);
+  assert.match(chat.css, /\.diagram svg/);
+  assert.doesNotMatch(chat.css, /googleapis/);
+});
+
+test("every diagram type the rule names still draws", async () => {
+  for (const text of [
+    "flowchart TD\n  A --> B",
+    "stateDiagram-v2\n  [*] --> S1\n  S1 --> [*]",
+    "sequenceDiagram\n  A->>B: hello",
+    "classDiagram\n  class Animal {\n    +name\n  }\n  Animal <|-- Dog",
+    "erDiagram\n  USER ||--o{ ORDER : places",
+    "xychart-beta\n  x-axis [a, b]\n  bar [1, 2]",
+  ])
+    assert.ok(await Markdown.diagram(text), text);
+});
+
+test("a broken fence does not draw, where the renderer alone would draw something wrong", async () => {
+  for (const text of [
+    "",
+    "not a diagram at all",
+    "flowchart LR",
+    "flowchart LR\n  A[cut off -->",
+    "flowchart LR\n  A -->",
+    "flowchart LR\n  A[first] --> B\n  B -->|no",
+    "flowchart LR\n  A-->B",
+    "flowchart LR\n  A---B",
+    "flowchart LR\n  A-.->B",
+  ])
+    assert.equal(await Markdown.diagram(text), undefined, text);
+});
+
+test("a hostile label stays text, so nothing the chat injects can run", async () => {
+  const shapes = /<(?!\/?(?:circle|defs|div|ellipse|g|line|marker|path|polygon|polyline|rect|style|svg|text|tspan)[\s/>])/;
+  for (const text of [
+    'flowchart LR\n  A["<img src=x onerror=alert(1)>"] --> B["<script>alert(2)</script>"]',
+    "flowchart LR\n  A[x]:::k --> B\n  classDef k fill:red;}</style><script>alert(3)</script>",
+    'flowchart LR\n  A[x] --> B\n  style A fill:url(javascript:alert(4));x:"><script>alert(5)</script>',
+    "sequenceDiagram\n  A->>B: <img src=x onerror=alert(7)>\n  Note over A: <script>alert(8)</script>",
+    'flowchart LR\n  A -- "<svg onload=alert(9)>" --> B',
+    "stateDiagram-v2\n  [*] --> S1: <img src=x onerror=alert(11)>",
+    'erDiagram\n  A ||--o{ B : "<img src=x onerror=alert(14)>"',
+    'xychart-beta\n  title "<img src=x onerror=alert(15)>"\n  x-axis [a, b]\n  bar [1, 2]',
+  ]) {
+    const drawn = await Markdown.diagram(text);
+    assert.doesNotMatch(drawn?.html ?? "", shapes, text);
+    assert.doesNotMatch(drawn?.css ?? "", /<(?!\/?style)/, text);
+  }
+});

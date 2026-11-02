@@ -1,9 +1,12 @@
 import type { ArtifactTask } from "../../../shared/types/task.ts";
 import { pageCss } from "./css.ts";
+import { Diagram } from "./diagram.ts";
 import { bodyOf, escapeHtml } from "./render.ts";
 
 export const Markdown = {
   body: bodyOf,
+
+  diagram: Diagram.whole,
 
   async page({ ds, markdown, task, title }: Markdown.Page): Promise<string> {
     return Markdown.document({ body: await bodyOf(markdown, task), ds, task, title });

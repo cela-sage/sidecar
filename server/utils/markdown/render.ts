@@ -1,8 +1,8 @@
-import { renderMermaidSVGAsync } from "beautiful-mermaid";
 import { createMarkdownParser } from "comark";
 import type { ArtifactTask } from "../../../shared/types/task.ts";
 import { Syntax } from "../../../shared/utils/highlight.ts";
 import { Uploads } from "../uploads.ts";
+import { Diagram } from "./diagram.ts";
 import { isElement, soleChild, type MdNode } from "./node.ts";
 import { Proposals, type Proposal } from "./proposals.ts";
 import { TaskPage } from "./task.ts";
@@ -16,9 +16,6 @@ interface Context {
 const parse = createMarkdownParser({ autoClose: false });
 
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "source", "track", "wbr"]);
-// The svg sets its own --bg, so the page's arrives through a bridge; --muted, --accent, --surface and --border inherit by name.
-const DIAGRAM = { bg: "var(--page-bg)", fg: "var(--ink)", transparent: true };
-const SVG_STYLE = /<style>([\s\S]*?)<\/style>/g;
 const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/;
 
 export const escapeHtml = (text: string): string =>
@@ -47,22 +44,6 @@ const fenceOf = (
   if (tag !== "pre" || typeof pre.language !== "string" || typeof child === "string" || !child) return undefined;
   const [codeTag, code, text] = child;
   return codeTag === "code" && typeof text === "string" ? { pre, code, lang: pre.language, text } : undefined;
-};
-
-const diagramOf = async (text: string, css: Set<string>): Promise<string | undefined> => {
-  let svg: string;
-  try {
-    svg = await renderMermaidSVGAsync(text, DIAGRAM);
-  } catch {
-    return undefined;
-  }
-  const width = Math.ceil(Number(/width="([\d.]+)"/.exec(svg)?.[1]));
-  // A comment quotes its block's text, so the CSS leaves the svg, minus the Google Fonts import the offline page never wants.
-  const bare = svg.replace(SVG_STYLE, (_, rules: string) => {
-    css.add(rules.replace(/@import url\([^)]*\);/g, "").trim());
-    return "";
-  });
-  return `<div class="diagram" style="--natural:${width}px">${bare}</div>`;
 };
 
 // A review's original is frozen, so front matter that is not valid YAML must still draw the body.
@@ -98,7 +79,7 @@ const htmlOf = async (node: MdNode, ctx: Context): Promise<string> => {
   const pasted = pastedOf(node);
   if (pasted) return pasted;
   const fence = fenceOf(node);
-  const diagram = fence?.lang === "mermaid" ? await diagramOf(fence.text, ctx.css) : undefined;
+  const diagram = fence?.lang === "mermaid" ? await Diagram.block(fence.text, ctx.css) : undefined;
   if (diagram) return diagram;
   if (fence)
     return `<pre${attrsOf(fence.pre)}><code${attrsOf(fence.code)}>${await Syntax.code(fence.text, fence.lang)}</code></pre>`;

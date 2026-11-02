@@ -10,7 +10,7 @@ li>p{margin:0}
 .contains-task-list{list-style:none;padding-left:0}
 .task-list-item-checkbox{accent-color:var(--accent);margin-right:6px}`;
 // A wide diagram scrolls once fitting it would shrink its labels below three quarters of their size.
-const DIAGRAM_CSS = `.diagram{--page-bg:var(--bg);overflow-x:auto}
+export const DIAGRAM_CSS = `.diagram{--page-bg:var(--bg);overflow-x:auto}
 .diagram svg{display:block;height:auto;margin-inline:auto;width:clamp(calc(var(--natural)*.75),100%,var(--natural))}
 .diagram text{font-family:var(--sans)}
 .diagram .mono{font-family:var(--mono)}`;
