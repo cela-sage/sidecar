@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.92.0
+
+### Added
+
+- **A bell lists what waits on you.** Beside More, with a count: unanswered `@boss` raises, open escalations and hires,
+  conversations on a question or a prompt, and finished temporary workstreams. A click goes to the place, Done keeps a row
+  out without answering, stored in `~/.claude/sidecar/notices-done.json`, Clear all raises empties the old raises once, and
+  Earlier shows what settled in the last 7 days. `GET /api/notices`, `POST /api/notices/done` and the `notices.changed` topic
+  are new.
+
+### Changed
+
+- A raise marked done no longer counts as raised, in the tree, the channel or `channel.changed`, and its author is told
+  nothing. A later reply still reaches them.
+- A click on a raise's system notification now brings up its notice with Reply, and opens the thread only when the raise
+  is settled or another reply is in progress.
+
 ## 0.91.0
 
 ### Changed

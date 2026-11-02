@@ -298,6 +298,17 @@ on the Mac, in every project, the Assistant and the leads included, and a turn i
 sessions stay. The server stays up, and an @ or Resume brings a conversation back. The route takes only the sidecar's own
 origin, so a page from another site cannot reach it.
 
+The bell beside More counts and lists only what waits on you, newest first: an unanswered `@boss` raise, an open escalation
+or hire, a conversation on a question or a permission prompt, and a temporary workstream that is finished. A click goes to
+the place, a raise to its notice with Reply, an escalation, a hire or a finished workstream to its Document, and a prompt to
+its conversation, and a row leaves by itself once settled. `GET /api/notices` answers the list and the bell follows the bus,
+with no poll of its own. Done, on a row's hover, keeps it out without answering through `POST /api/notices/done`, which only
+the sidecar's own origin can call and which stores it in `~/.claude/sidecar/notices-done.json`, so the desktop app and Chrome
+agree. Done on a raise also clears its red mark in the tree and tells its author nothing, and a reply you send later still
+reaches them. Clear all raises does that to every open raise and leaves the rest, because hiding an escalation would hide a
+blocked agent. Earlier, below the open rows, shows read only what was answered, decided, archived or marked done in the
+last 7 days.
+
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp
 title and the heading and keeps the file name, so every link by slug holds. Describe, under it, does the same for the
@@ -840,8 +851,8 @@ a toast says whether the agent picked it up, with Open, and Open lands on the ch
 leaves when you answer it here or anywhere else, when the workstream is archived, or when you dismiss it. It reads the
 channel before it shows, so a raise the bus replays after a reconnect stays hidden once it is answered, and a raise in
 the channel you are reading shows only in place. With the app in the background the system notification fires too, and
-its click does what Open does. It has no Reply, because a reply inside a macOS notification needs the desktop shell's own
-notification.
+its click brings up this notice, or the thread when the raise is settled or another reply is in progress. It has no Reply,
+because a reply inside a macOS notification needs the desktop shell's own notification.
 
 Back and Forward sit in the tree's top row, right after the traffic lights, with ⌘[ and ⌘] and where they go in their tips. They walk the
 conversations and channels you opened, a channel with the thread it had open, skip one that is gone, and keep the last 50.
@@ -937,6 +948,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `relay.sent`       | `from`, `to`, `text`, `slug` | `sendToInbox`, for every message whose caller names the conversation sending it | A channel lists the ones between two of its members as DMs |
 | `channel.changed`  | `slug`, `raised`        | the channel, for every post, reach and system line                               | The channel reads itself again, and the tree counts its raised posts |
 | `channel.raised`   | `slug`, `title`, `post`, `from`, `text` | a post with `@boss`                                          | Notifies you the way an escalation does     |
+| `notices.changed`  |                         | `POST /api/notices/done`                                                         | The bell reads its list again, in every window |
 | `session.spawned`  | `key`, `by`             | `Spawns.record`, when the sidecar or `relay --new` starts a conversation         | The channel's join line names the spawner   |
 
 A producer in this repo calls `publish({ topic, data })` from `lib/sidecar/events.ts`, and anything
