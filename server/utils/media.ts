@@ -4,6 +4,7 @@ import type { H3Event } from "h3";
 import mime from "mime";
 import { readTextSafe } from "../../lib/files.ts";
 import { FileKind } from "../../shared/utils/file-kind.ts";
+import { FramedPage } from "./framed-page.ts";
 import { Markdown } from "./markdown/index.ts";
 import { NotebookFormat } from "./notebooks/format.ts";
 import { NotebookPage } from "./notebooks/page.ts";
@@ -43,7 +44,11 @@ async function send(event: H3Event, { file, name, asPage }: Media.Send): Promise
   setResponseHeader(event, "cache-control", "no-store");
   if (asPage) {
     setResponseHeader(event, "content-type", "text/html; charset=utf-8");
-    return pageOf({ file, name });
+    return FramedPage.of(event, await pageOf({ file, name }));
+  }
+  if (FramedPage.isAsked(event) && FileKind.of(name) === "page") {
+    setResponseHeader(event, "content-type", "text/html; charset=utf-8");
+    return FramedPage.stamp(readTextSafe(file) ?? "");
   }
   const { size } = statSync(file);
   const span = spanOf(getRequestHeader(event, "range"), size);

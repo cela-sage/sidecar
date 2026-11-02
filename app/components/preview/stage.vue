@@ -10,15 +10,12 @@ import { Zoom } from "~~/shared/utils/zoom";
 const {
   file,
   inset = 0,
-  isOnSurface = false,
   kind,
   src,
 } = defineProps<{
   /** Given only where notes on the rendering have somewhere to show, which turns block picking on. */
   file?: string;
   inset?: number;
-  /** Given where it sits on the app's own surface and not the editor's, so any page wears the app's theme. */
-  isOnSurface?: boolean;
   kind: FileKind;
   src: string;
 }>();
@@ -54,7 +51,6 @@ const isBroken = ref(false);
 let teardown: (() => void)[] = [];
 
 const isFramed = computed(() => kind === "markdown" || kind === "notebook" || kind === "page" || kind === "pdf");
-const isThemed = computed(() => isOnSurface || kind === "markdown");
 // Never wider than it really is, so a small icon is not blown up into a blur.
 const width = computed(() => (natural.value ? Math.min(natural.value, room.value) : room.value));
 const title = computed(() => decodeURIComponent(src.split("?")[0]?.split("/").pop() ?? ""));
@@ -129,13 +125,6 @@ function zoomFrame(): void {
   if (doc) doc.documentElement.style.zoom = zoom.value === 1 ? "" : String(zoom.value);
 }
 
-// The page ships its own toggle, which would be a second one over the app's.
-function hideOwnToggle(doc: Document): void {
-  const style = doc.createElement("style");
-  style.textContent = ".theme-toggle{display:none !important}";
-  doc.head?.append(style);
-}
-
 function unhook(): void {
   for (const off of teardown) off();
   teardown = [];
@@ -149,8 +138,7 @@ function onFrameLoad(): void {
   const doc = frameDoc();
   const win = frame.value?.contentWindow;
   if (!doc || !win) return;
-  if (isThemed.value) doc.documentElement.setAttribute("data-theme", look.theme.value);
-  if (isOnSurface) hideOwnToggle(doc);
+  if (kind === "markdown") doc.documentElement.setAttribute("data-theme", look.theme.value);
   zoomFrame();
   // A pinch inside the frame would otherwise zoom the whole sidecar.
   const onFrameWheel = (event: WheelEvent): void => {
@@ -190,7 +178,7 @@ watch(zoom, () => {
 });
 
 watch(look.theme, (theme) => {
-  if (isThemed.value) frameDoc()?.documentElement.setAttribute("data-theme", theme);
+  if (kind === "markdown") frameDoc()?.documentElement.setAttribute("data-theme", theme);
 });
 
 onBeforeUnmount(unhook);
@@ -204,7 +192,6 @@ defineExpose({ follow, scrollerOf });
     data-region="preview-stage"
     :data-kind="kind"
     :data-loaded="isLoaded"
-    :data-on-surface="isOnSurface"
     :style="OneDarkVivid.cssVars"
     @focusin="emit('engage')"
     @pointerdown="emit('engage')"
@@ -235,14 +222,6 @@ defineExpose({ follow, scrollerOf });
 <style scoped>
 .stage {
   @apply relative flex h-full min-h-0 min-w-0 flex-1 bg-ed-bg;
-}
-
-.stage[data-on-surface="true"] {
-  @apply bg-sunken;
-}
-
-.stage[data-on-surface="true"] .state {
-  @apply hidden;
 }
 
 /* A page that paints no background of its own would show the editor's dark through it. */

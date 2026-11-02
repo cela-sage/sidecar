@@ -3,7 +3,17 @@ import type { FrameAnchor, FrameMark, PageBox } from "./blocks.ts";
 
 export const CHANNEL = "sidecar-web";
 
+export const FRAMED_CHANNEL = "sidecar-framed";
+
 export const TOP_EDGE = 32;
+
+export interface FramedState {
+  channel: typeof FRAMED_CHANNEL;
+  theme: string;
+  zoom: number;
+}
+
+export type FramedSaid = { link: string } | { wheel: number };
 
 /** A block in the page's own viewport, which the sidecar offsets by where its frame sits. */
 export interface WebHit {

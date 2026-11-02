@@ -1,6 +1,7 @@
 import type { ArtifactFormat } from "../../../shared/types/artifact";
 import type { ArtifactTask } from "../../../shared/types/task";
 import { readArtifact, stripReviewLayer } from "../../utils/artifacts";
+import { FramedPage } from "../../utils/framed-page";
 import { Markdown } from "../../utils/markdown";
 import { Notebooks } from "../../utils/notebooks";
 import { Versions } from "../../utils/sessions/versions";
@@ -41,7 +42,10 @@ export default defineEventHandler(async (event): Promise<string> => {
   const at = Number(turn) || 0;
   const runnable = cells !== "static";
   if (source.format === "html" || typeof session !== "string" || !session || !at)
-    return RENDER[source.format]({ ds: source.ds, runnable, task: source.task, text: source.text, title });
+    return FramedPage.of(
+      event,
+      await RENDER[source.format]({ ds: source.ds, runnable, task: source.task, text: source.text, title }),
+    );
   const stored = await Versions.content({ key: session, path: source.path, turn: at });
   if (!stored.found) throw createError({ statusCode: 404, statusMessage: `no version t${at} of '${slug}'` });
   return RENDER[source.format]({ ds: source.ds, task: source.task, text: stored.content, title });

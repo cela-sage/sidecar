@@ -25,7 +25,7 @@ interface Facts {
   small: { box: Box; natural: number };
   svg: { box: Box; isDrawn: boolean };
   diagram?: Box;
-  frames: { text: number; head: string; box: Box }[];
+  frames: { src: string; box: Box }[];
 }
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
@@ -73,6 +73,25 @@ const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
 
 try {
   const page = await openPage(cdp);
+  // A framed page has an opaque origin, so its document is read through its own target and never through contentDocument.
+  const frameTargets = new Set<string>();
+  cdp.on("Target.attachedToTarget", ({ sessionId, targetInfo }) => {
+    if ((targetInfo as { type: string }).type === "iframe") frameTargets.add(sessionId as string);
+  });
+  await page.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  const framedTexts = async (): Promise<{ url: string; text: string }[]> => {
+    const read = [...frameTargets].map((id) =>
+      cdp
+        .send<{ result: { value: { url: string; text: string } } }>(
+          "Runtime.evaluate",
+          { expression: "({ url: location.href, text: document.body?.innerText.trim() ?? '' })", returnByValue: true },
+          id,
+        )
+        .then(({ result }) => result.value)
+        .catch(() => undefined),
+    );
+    return (await Promise.all(read)).filter((one) => !!one);
+  };
   const store = (id: string): string =>
     `document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.get(${JSON.stringify(id)})`;
   const open = (urls: string[]): Promise<number> =>
@@ -112,7 +131,7 @@ try {
   await page.run(`${store("task")}.show({ slug: ${JSON.stringify(SLUG)} })`);
   await sleep(1500);
   await page.run(`${store("channel")}.thread = '21dce13c'`);
-  const stages = `[...document.querySelectorAll('[data-region="channel-thread"] [data-region="preview-stage"]')]`;
+  const stages = `[...document.querySelectorAll('[data-region="channel-thread"] [data-region="page-frame"]')]`;
   const first = await until(() => page.run<boolean>(`${stages}.some((one) => one.dataset.loaded === 'true')`), 15_000);
   check("a frame loads while other windows hold four connections of the page's host", first);
   const loaded = await until(() => page.run<boolean>(`${stages}.length === 2 && ${stages}.every((one) => one.dataset.loaded === 'true')`), 30_000);
@@ -130,7 +149,7 @@ try {
       const imgOf = (post, needle) => [...post.querySelectorAll('img')].find((one) => one.getAttribute('src').includes(needle));
       const shot = imgOf(first, 'shot.png'); const small = imgOf(first, 'small.png'); const svg = imgOf(second, 'chart.svg');
       const drawn = second.querySelector('.diagram-host')?.shadowRoot?.querySelector('svg');
-      const frames = [...second.querySelectorAll('figure.page-frame')].map((one) => { const frame = one.querySelector('iframe'); const text = frame?.contentDocument?.body?.innerText.trim() ?? ''; return { text: text.length, head: text.slice(0, 20), box: box(frame) }; });
+      const frames = [...second.querySelectorAll('figure.page-frame')].map((one) => { const frame = one.querySelector('iframe'); return { src: frame.getAttribute('src'), box: box(frame) }; });
       return { pane: box(document.querySelector('[data-region="channel-thread"] .log')), root: box(first.querySelector('.body')), col: box(second.querySelector('.body')),
         shot: { box: box(shot), isCard: !!shot.closest('figure') }, small: { box: box(small), natural: small.naturalWidth }, svg: { box: box(svg), isDrawn: svg.complete && svg.naturalWidth > 0 },
         diagram: drawn && box(drawn), frames };
@@ -150,7 +169,10 @@ try {
       const total = [...seen.values()].reduce((sum, one) => sum + one, 0);
       return { ink: Math.round(((total - Math.max(...seen.values())) / total) * 1000) / 10, colors: seen.size };
     };
+    const texts = await framedTexts();
+    const textOf = (route: string): string => texts.find((one) => one.url.includes(route))?.text ?? "";
     const [catalogue, attached] = facts.frames;
+    const [catalogueText, attachedText] = [textOf("/artifact/"), textOf("/files/raw/")];
     const edge = facts.shot.box;
     const right = facts.col.x + facts.col.w;
 
@@ -162,8 +184,8 @@ try {
     check(`${theme}: an svg draws inline at the column's width`, facts.svg.isDrawn && Math.abs(facts.svg.box.w - facts.col.w) <= 2, `${Math.round(facts.svg.box.w)} of ${Math.round(facts.col.w)}`);
     check(`${theme}: the diagram's right edge is inside the column`, !!facts.diagram && facts.diagram.x + facts.diagram.w <= right + 0.5, facts.diagram ? `${Math.round(facts.diagram.x + facts.diagram.w)} of ${Math.round(right)}` : "no svg");
     if (facts.diagram) check(`${theme}: nothing of the diagram paints past the column`, at2(right + 4, facts.diagram.y + facts.diagram.h / 2) === ground);
-    check(`${theme}: the catalogue page's document holds its text`, !!catalogue && catalogue.head.startsWith("Thread page heading"), `${catalogue?.text} chars`);
-    check(`${theme}: the attached page's document holds its text`, !!attached && attached.head.startsWith("Thread page heading"), `${attached?.text} chars`);
+    check(`${theme}: the catalogue page's document holds its text`, catalogueText.startsWith("Thread page heading"), `${catalogueText.length} chars`);
+    check(`${theme}: the attached page's document holds its text`, attachedText.startsWith("Thread page heading"), `${attachedText.length} chars`);
     for (const [name, frame] of [["catalogue", catalogue], ["attached", attached]] as const)
       if (frame) check(`${theme}: the ${name} frame paints text pixels`, paintOf(frame.box).colors > 8, JSON.stringify(paintOf(frame.box)));
     if (process.env.THREAD_SHOTS) {
