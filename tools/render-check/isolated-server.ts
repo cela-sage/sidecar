@@ -140,4 +140,4 @@ const start = async (): Promise<IsolatedServer> => {
   };
 };
 
-export const IsolatedServer = { start };
+export const IsolatedServer = { freePort, start };

@@ -16,6 +16,8 @@
     "check:render:types": "tsc -p tools/render-check/tsconfig.json --noEmit",
     "check:render:self": "node tools/render-check/selftest.ts",
     "check:restart": "node tools/render-check/restart.ts",
+    "check:restart:cli": "node tools/render-check/restart-cli.ts",
+    "check:windows": "node tools/render-check/windows.ts",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
