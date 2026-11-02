@@ -1,7 +1,18 @@
-<script lang="ts" setup>
-import { Copy, FileText } from "@lucide/vue";
+<script lang="ts">
+import type { DrawnDiagram } from "~~/shared/types/diagram";
 
-const { filename, language, meta } = defineProps<{ filename?: string; language?: string; meta?: string }>();
+const drawn = new Map<string, DrawnDiagram>();
+</script>
+
+<script lang="ts" setup>
+import { Code, Copy, FileText, Workflow } from "@lucide/vue";
+
+const {
+  filename,
+  isOpen = false,
+  language,
+  meta,
+} = defineProps<{ filename?: string; isOpen?: boolean; language?: string; meta?: string }>();
 const slots = useSlots();
 const conversation = inject(proseConversation, undefined);
 const chrome = useChrome();
@@ -18,6 +29,8 @@ const text = computed(() => {
 });
 const command = computed(() => SuggestedCommand.of(text.value));
 const html = ref<string>();
+const diagram = shallowRef<DrawnDiagram>();
+const showsSource = ref(false);
 
 const caption = computed(() => {
   const [, path, from, to] = CAPTION.exec((filename ?? meta ?? "").trim()) ?? [];
@@ -45,10 +58,30 @@ watch(
   },
   { immediate: true },
 );
+
+const drawOf = async (source: string): Promise<DrawnDiagram | undefined> => {
+  const known = drawn.get(source);
+  if (known) return known;
+  const got = await $fetch<DrawnDiagram>("/api/diagram", { body: { text: source }, method: "POST" }).catch(
+    () => undefined,
+  );
+  if (got) drawn.set(source, got);
+  return got;
+};
+
+// The code stays up until the svg is in hand, so a fence never passes through an empty box on its way to a diagram.
+watch(
+  [text, () => language === "mermaid" && !isOpen],
+  async ([source, isClosed]) => {
+    const got = isClosed ? await drawOf(source) : undefined;
+    if (source === text.value) diagram.value = got;
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
-  <figure v-if="conversation" class="code">
+  <figure v-if="conversation || diagram" class="code">
     <figcaption class="bar">
       <button v-if="caption" class="file plain-button focusable" data-tip="Open in Files" type="button" @click="open">
         <UiIcon class="file-icon" :icon="FileText" size="xs" />
@@ -57,9 +90,18 @@ watch(
       </button>
       <span v-else class="language">{{ language }}</span>
       <ProseRun v-if="command" :command="command" />
+      <UiIconButton
+        v-if="diagram"
+        :aria-label="showsSource ? 'Show the diagram' : 'Show the source'"
+        :data-tip="showsSource ? 'Show the diagram' : 'Show the source'"
+        :icon="showsSource ? Workflow : Code"
+        size="xs"
+        @click="showsSource = !showsSource"
+      />
       <UiIconButton :icon="Copy" aria-label="Copy" data-tip="Copy" size="xs" @click="copy" />
     </figcaption>
-    <pre class="body"><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
+    <ProseDiagram v-if="diagram && !showsSource" :diagram="diagram" />
+    <pre v-else class="body"><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
   </figure>
   <pre v-else><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
 </template>
