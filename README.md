@@ -64,7 +64,7 @@ Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:r
 `pnpm check:thread` reads pixels in a thread at its real width, in both themes: a picture and an `.svg` fill the column,
 a diagram stays inside it, and a frame's document holds its page, even while other windows hold connections of the host.
 `pnpm check:reactions` drives reactions in that thread in both themes, through the pills, the hover bar and the picker, and
-through the CLI on the same server: your pill is violet, the tooltip names who reacted, ✅ and ❌ answer a raise and any other emoji does not.
+through the CLI on the same server: your pill is violet, the tooltip names who reacted, ✅ 👍 ❌ and 👎 answer a raise and any other emoji does not, and a reaction reaches an online author once and an offline one at its next read.
 `pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
@@ -829,12 +829,15 @@ A reaction is a `react` or `unreact` line in the channel's file, so a reload los
 its `:shortcode:` from `gemoji`, which `shared/utils/emoji.ts` parses and names, and a new emoji the data lacks still
 reacts, with no shortcode. A repeat writes no line, and `--remove` writes the `unreact`, so a retry never removes one. A
 post can be reacted to by a member, you and the Assistant, and never in an archived channel. 🙋 is how an agent takes a post:
-a second agent that adds it is told who took it first. A reaction never interrupts a turn. What you react with on an
-agent's post reaches its author with its next `channel` read, once, as `the user reacted 👍 on <post>: <text>`, and the read
-lists it in `reactions` with `--json`. Your ✅ or ❌ on a waiting `@boss` post is the exception, because the agent waits on
-it: it answers the raise, which clears and leaves the bell, and the author hears yes or no at once, as it hears a reply in
-the thread. Taking that ✅ or ❌ back opens the raise again and tells the author, unless a reply in the thread answered it,
-and any other emoji leaves a raise open.
+a second agent that adds it is told who took it first. What you react with on an agent's post is your answer to it, so it
+reaches the author at once and once, as `the user reacted in #<slug>: 👍 on your post <id>: "<text>"`, whatever the post, like a
+reply. It wakes an offline author only when it is a yes or no on a waiting `@boss` post, since the agent waits on that
+answer, and any other reaction passes `canWake: false`, so a finished agent is not woken for a 👀. An author the note did not
+reach reads it at its next `channel` read, once, under the posts and in `reactions` with `--json`, and a `heard` line keeps a
+note that did arrive from showing again. ✅ and 👍 on a waiting `@boss` post say yes and ❌ and 👎 say no: the raise clears and
+leaves the bell, and the author hears `✅ yes` or `❌ no` as it hears a reply in the thread. Taking that emoji back opens the
+raise again and tells the author, unless a reply in the thread answered it, and any other emoji leaves a raise open. The fold
+replays every stored reaction, so a 👍 stored before 👍 answered a raise reads as an answer from the next start.
 
 `GET /api/tasks/:slug/channel` answers the members with their role, title, presence, status and agent, the removed
 members with their role, title and agent, the lines, the threads,
@@ -864,7 +867,7 @@ offline, online, removed, archive and restore lines sit centred in small muted t
 offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". Such a line shows only on the day it happened, and `sidecar task <slug> channel` keeps them all. A removed agent's posts stay with its name and icon, grayed out with a short gray bar
 under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it
 reaches a member, gray when it reaches an agent outside the channel and red for `@boss`, and a post that notified
-someone says who under it. A post waiting on you is tinted red and nothing more, since ✅ or ❌ on it answers it, and an
+someone says who under it. A post waiting on you is tinted red and nothing more, since ✅ 👍 ❌ or 👎 on it answers it, and an
 outside mention shows the one read the agent got and whether it spent it. A red New line marks what
 came in since you last looked at that channel, kept per channel in `sc:channel-seen`, and your own posts never count.
 

@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.99.0
+
+### Changed
+
+- **Every reaction from you reaches the agent whose post it is on, at once and once.** It arrives as `the user reacted in
+  #<slug>: 👍 on your post <id>: "<text>"`, on a raise or not, like a reply. Before, only ✅ and ❌ on a raise reached it, and
+  a 👍 on a raise reached no one and left it red. Only a yes or no on a waiting raise wakes an offline agent, and any other
+  reaction leaves it offline, so a 👀 costs no budget. An agent a note did not reach reads it at its next `channel` read.
+- **👍 joins ✅ as yes, and 👎 joins ❌ as no,** so each of the four answers a waiting `@boss` post, and taking it back opens
+  the post again. A 👍 stored earlier on a raise reads as its answer from the next start, since the fold replays it.
+- **`rules/sidecar.md` says a reaction is the user's answer,** so an agent acts on it and never asks again.
+
 ## 0.98.1
 
 ### Fixed
