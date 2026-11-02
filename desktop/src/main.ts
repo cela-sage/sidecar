@@ -1,9 +1,10 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { app, BrowserWindow, ipcMain, Menu, session, shell, type WebContents } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
+import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
 import { Zoom } from "../../shared/utils/zoom.ts";
 import { importChromeCookies } from "./cookies.ts";
 
@@ -15,6 +16,8 @@ const UI_PRELOAD = join(__dirname, "preload-ui.cjs");
 const REPO = join(__dirname, "..", "..");
 const SERVER_ENTRY = app.isPackaged ? join(process.resourcesPath, "output", "server", "index.mjs") : join(REPO, ".output", "server", "index.mjs");
 const SIDECAR_ROOT = app.isPackaged ? join(process.resourcesPath, "plugin") : REPO;
+const STOP_ALL_URL = `${SIDECAR_URL}/api/sessions/stop-all`;
+const STOP_ALL_MS = 40_000;
 
 type Rect = { height: number; width: number; x: number; y: number };
 
@@ -209,6 +212,50 @@ function createWindow(): void {
   void win.loadURL(`${SIDECAR_URL}/`);
 }
 
+let quitPhase: QuitPhase = "open";
+let quitQuestion: AbortController | undefined;
+
+function quitStep(event: QuitEvent): QuitPhase {
+  const was = quitPhase;
+  quitPhase = Quit.next(was, event);
+  if (quitPhase === "leaving" && was !== "leaving") app.quit();
+  return quitPhase;
+}
+
+// A shutdown or a script has no one to answer, so it closes any question that is up and leaves.
+function quitUnasked(): void {
+  quitQuestion?.abort();
+  quitStep("unasked");
+}
+
+async function agentsOnline(): Promise<number> {
+  const reply = await fetch(STOP_ALL_URL, { signal: AbortSignal.timeout(2000) }).catch(() => undefined);
+  return Quit.onlineIn(reply?.ok ? await reply.json().catch(() => undefined) : undefined);
+}
+
+async function stopAgents(): Promise<boolean> {
+  const reply = await fetch(STOP_ALL_URL, {
+    headers: { origin: SIDECAR_URL },
+    method: "POST",
+    signal: AbortSignal.timeout(STOP_ALL_MS),
+  }).catch(() => undefined);
+  return !!reply?.ok;
+}
+
+async function askAboutAgents(): Promise<void> {
+  quitStep("quit");
+  const online = await agentsOnline();
+  if (quitStep(online ? "some-online" : "none-online") !== "asking") return;
+  quitQuestion = new AbortController();
+  const options = { ...Quit.question(online), noLink: true, signal: quitQuestion.signal, type: "warning" as const };
+  const [window] = BrowserWindow.getAllWindows();
+  const { response } = await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options));
+  if (quitStep(Quit.answerOf(response)) !== "stopping") return;
+  const isStopped = await stopAgents();
+  quitStep(isStopped ? "stopped" : "stop-failed");
+  if (!isStopped) dialog.showErrorBox("Could not stop the agents", "Sidecar stays open, and its menu can try again.");
+}
+
 function menu(): Menu {
   const open = (): void => {
     const url = BrowserWindow.getAllWindows()[0]?.webContents.getURL();
@@ -248,10 +295,11 @@ if (process.argv.includes("--import")) {
     }
     app.exit(0);
   });
-} else if (!app.requestSingleInstanceLock()) {
+} else if (!app.requestSingleInstanceLock() || process.argv.includes(Quit.FLAG)) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
+  app.on("second-instance", (_event, argv) => {
+    if (argv.includes(Quit.FLAG)) return quitUnasked();
     const [win] = BrowserWindow.getAllWindows();
     // A relaunch while the app sits in the dock with every window closed must open one, or it looks like nothing happened.
     if (!win) return createWindow();
@@ -260,6 +308,7 @@ if (process.argv.includes("--import")) {
   });
 
   app.whenReady().then(async () => {
+    powerMonitor.on("shutdown", quitUnasked);
     webviewSession();
     app.userAgentFallback = chromeUserAgent();
 
@@ -304,6 +353,11 @@ if (process.argv.includes("--import")) {
     });
   });
 
+  app.on("before-quit", (event) => {
+    if (quitPhase === "leaving") return;
+    event.preventDefault();
+    if (quitPhase === "open") void askAboutAgents();
+  });
   app.on("will-quit", () => server?.kill());
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();

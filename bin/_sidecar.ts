@@ -12,6 +12,7 @@ import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import * as Events from "../lib/sidecar/events.ts";
 import type { Topics } from "../shared/types/events.ts";
+import { Quit } from "../shared/utils/quit.ts";
 import { RunCommand } from "./run.ts";
 import { Server } from "./server.ts";
 import { TaskCommand } from "./task.ts";
@@ -286,10 +287,10 @@ function buildDesktop(): boolean {
 
 const desktopRunning = (): boolean => spawnSync("pgrep", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]).status === 0;
 
-// A running app keeps its old code and a relaunch only focuses its window, so setup quits it before opening the new build.
+// A running app keeps its old code, so setup quits it, by the flag because any other quit asks about the agents.
 async function quitDesktop(): Promise<void> {
   if (!desktopRunning()) return;
-  spawnSync("osascript", ["-e", `tell application "${NAME}" to quit`]);
+  spawnSync(join(DESKTOP_APP, "Contents", "MacOS", NAME), [Quit.FLAG]);
   for (const end = Date.now() + 8000; desktopRunning() && Date.now() < end;) await sleep(200);
   if (desktopRunning()) spawnSync("pkill", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]);
 }
