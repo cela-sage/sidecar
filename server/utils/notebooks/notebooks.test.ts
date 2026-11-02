@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -8,6 +8,7 @@ import type { NotebookEvent } from "../../../shared/types/notebook.ts";
 import { NotebookFormat } from "./format.ts";
 import { Jupyter } from "./jupyter.ts";
 import { NotebookPage } from "./page.ts";
+import { NotebookPython } from "./python.ts";
 import { NotebookRuns } from "./runs.ts";
 
 const code = (id: string, source: string | string[]): Record<string, unknown> => ({
@@ -27,8 +28,24 @@ const notebookOf = (cells: Record<string, unknown>[]): string =>
     nbformat_minor: 5,
   });
 
-const hasJupyter =
-  spawnSync(process.env.SIDECAR_PYTHON || "python3", ["-c", "import jupyter_server, ipykernel"]).status === 0;
+const python = NotebookPython.path();
+const hasJupyter = spawnSync(python, ["-c", "import jupyter_server, ipykernel"]).status === 0;
+
+const withEnv = async (vars: Record<string, string | undefined>, body: () => Promise<void>): Promise<void> => {
+  const set = (values: Record<string, string | undefined>): void => {
+    for (const [key, value] of Object.entries(values)) {
+      if (value) process.env[key] = value;
+      else delete process.env[key];
+    }
+  };
+  const saved = Object.fromEntries(Object.keys(vars).map((key) => [key, process.env[key]]));
+  set(vars);
+  try {
+    await body();
+  } finally {
+    set(saved);
+  }
+};
 
 // ps, not pgrep, since pgrep cannot list processes at all while macOS's sysmond is down.
 const childrenOf = (pid: number): string[] => {
@@ -112,9 +129,47 @@ setTimeout(() => process.exit(), 10000);
   }
 });
 
+test("the notebooks Python is built once, SIDECAR_PYTHON replaces it and a failed install leaves nothing behind", async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "fake-python3-")));
+  const built = join(dir, "built");
+  mkdirSync(join(dir, "bin"));
+  writeFileSync(
+    join(dir, "bin", "python3"),
+    `#!/usr/bin/env node
+const { appendFileSync, mkdirSync, writeFileSync } = require("node:fs");
+const folder = process.argv[4];
+appendFileSync(${JSON.stringify(built)}, "x");
+mkdirSync(folder + "/bin", { recursive: true });
+writeFileSync(folder + "/bin/python", "#!/usr/bin/env node\\nif (process.env.PIP_FAILS) { console.error('ERROR: no network'); process.exit(1); }\\n", { mode: 0o755 });
+`,
+    { mode: 0o755 },
+  );
+  const folder = join(dir, "sidecar", "python");
+  const env = { CLAUDE_CONFIG_DIR: dir, PATH: `${join(dir, "bin")}:${process.env.PATH}`, SIDECAR_PYTHON: undefined };
+  try {
+    await withEnv({ ...env, PIP_FAILS: "1" }, async () => {
+      await assert.rejects(NotebookPython.ensure(), /Jupyter could not be installed: ERROR: no network/);
+      assert.equal(existsSync(folder), false);
+    });
+    await withEnv(env, async () => {
+      assert.equal(await NotebookPython.ensure(), join(folder, "bin", "python"));
+      await NotebookPython.ensure();
+    });
+    await withEnv({ ...env, SIDECAR_PYTHON: "/own/python" }, async () => {
+      assert.equal(await NotebookPython.ensure(), "/own/python");
+    });
+    assert.equal(readFileSync(built, "utf8"), "xx");
+  } finally {
+    rmSync(dir, { force: true, recursive: true });
+  }
+});
+
 test(
   "a run executes the code cells in the notebook's folder, saves each one's outputs back and stops the queue at a failure",
-  { skip: !hasJupyter && "needs jupyter_server and ipykernel in python3", timeout: 90_000 },
+  {
+    skip: !hasJupyter && `needs Jupyter in ${python}, which the sidecar installs the first time a notebook runs`,
+    timeout: 90_000,
+  },
   async () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), "notebook-")));
     const path = join(dir, "run.ipynb");

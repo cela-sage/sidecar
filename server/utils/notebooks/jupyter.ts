@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { basename } from "node:path";
 import z from "zod";
+import { NotebookPython } from "./python.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
 
 export interface JupyterMessage {
@@ -60,7 +61,9 @@ const freePort = (): Promise<number> =>
 
 function unavailable(python: string, said: string): JupyterUnavailable {
   if (/No module named/.test(said))
-    return new JupyterUnavailable(`Running needs Jupyter in ${python}: pip install jupyter_server ipykernel`);
+    return new JupyterUnavailable(
+      `Running needs Jupyter in ${python}: ${python} -m pip install jupyter_server ipykernel`,
+    );
   const last = said.trim().split("\n").at(-1);
   return new JupyterUnavailable(last ? `Jupyter did not start: ${last}` : "Jupyter did not start");
 }
@@ -78,7 +81,7 @@ async function ready({ base, token }: Pick<Server, "base" | "token">): Promise<v
 }
 
 async function boot(): Promise<Server> {
-  const python = process.env.SIDECAR_PYTHON || "python3";
+  const python = await NotebookPython.ensure();
   const port = await freePort();
   const token = randomBytes(24).toString("hex");
   const child = spawn(

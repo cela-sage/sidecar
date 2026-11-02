@@ -22,6 +22,7 @@ export const Sidecar = {
   artifacts: (): string =>
     process.env.NOTES_ARTIFACTS ? expandHome(process.env.NOTES_ARTIFACTS) : join(configRoot(), "sidecar", "artifacts"),
   home: (): string => join(configRoot(), "sidecar"),
+  python: (): string => join(Sidecar.home(), "python"),
   resolveRoot,
   root: (): string => process.env.SIDECAR_ROOT || resolveRoot(dirname(fileURLToPath(import.meta.url))),
   uploads: (): string => join(Sidecar.home(), "uploads"),
