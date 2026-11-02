@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { Cdp } from "./cdp.ts";
 import { launchChrome } from "./chrome.ts";
+import { wirePageEvents } from "./page-events.ts";
 import { probeScreen } from "./probe.ts";
 import { Judge, renderReport } from "./report.ts";
 import { PLACEHOLDER_PATTERNS, REGIONS } from "./regions.ts";
@@ -178,48 +179,6 @@ async function readSessions(url: string): Promise<ApiSession[]> {
   } catch {
     return [];
   }
-}
-
-function wirePageEvents(cdp: Cdp, events: PageEvent[]): void {
-  const urls = new Map<string, string>();
-
-  cdp.on("Runtime.exceptionThrown", (params) => {
-    const details = (params as { exceptionDetails?: { text?: string; exception?: { description?: string } } })
-      .exceptionDetails;
-    events.push({
-      kind: "exception",
-      detail: details?.exception?.description ?? details?.text ?? "unknown exception",
-    });
-  });
-
-  cdp.on("Runtime.consoleAPICalled", (params) => {
-    const typed = params as { type?: string; args?: { value?: unknown; description?: string }[] };
-    if (typed.type !== "error") return;
-    const text = (typed.args ?? [])
-      .map((arg) => arg.description ?? String(arg.value ?? ""))
-      .join(" ")
-      .trim();
-    events.push({ kind: "console-error", detail: text || "console.error with no arguments" });
-  });
-
-  cdp.on("Network.requestWillBeSent", (params) => {
-    const typed = params as { requestId?: string; request?: { url?: string } };
-    if (typed.requestId && typed.request?.url) urls.set(typed.requestId, typed.request.url);
-  });
-
-  cdp.on("Network.loadingFailed", (params) => {
-    const typed = params as { requestId?: string; errorText?: string; canceled?: boolean };
-    if (typed.canceled) return;
-    const url = urls.get(typed.requestId ?? "") ?? "(unknown url)";
-    events.push({ kind: "request-failed", detail: `${url} — ${typed.errorText ?? "load failed"}` });
-  });
-
-  cdp.on("Network.responseReceived", (params) => {
-    const typed = params as { response?: { url?: string; status?: number } };
-    const status = typed.response?.status ?? 0;
-    if (status < 400) return;
-    events.push({ kind: "request-failed", detail: `${typed.response?.url ?? "(unknown url)"} — HTTP ${status}` });
-  });
 }
 
 async function probe(cdp: Cdp, sessionId: string, input: ProbeInput): Promise<ProbeResult> {
