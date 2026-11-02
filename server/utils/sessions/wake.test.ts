@@ -114,7 +114,7 @@ test("a resume wakes an offline conversation without a message, announces online
   await assert.rejects(Lifecycle.resume("cafe1111"), /already online/);
 });
 
-test("a key that holds only a /clear and the sidecar's note is never woken, and a resume says why", async () => {
+test("a key no job holds, with only a /clear and the sidecar's note, is never woken, and a resume says why", async () => {
   const rows = [
     { type: "user", cwd: work, isMeta: true, message: { role: "user", content: "<local-command-caveat>x" } },
     { type: "user", cwd: work, message: { role: "user", content: "<command-name>/clear</command-name>" } },

@@ -73,6 +73,7 @@ interface Expected {
 
 const SLUG = "lifecycle-check";
 const QUIET_MS = 3000;
+const CACHE_MS = 16_000;
 const only = process.argv[2];
 
 const model = await StubModel.start();
@@ -218,9 +219,13 @@ const stoppedClean = async (name: string, key: string): Promise<void> => {
   check(`${name}: a stop says only offline:${key}`, said.join(" ") === `offline:${key}`, said.join(" ") || "nothing");
 };
 
-const stopAll = async (): Promise<void> => {
+const jobRows = async (): Promise<{ id: string; pid?: number }[]> => {
   const { stdout } = await run(server.claude, ["agents", "--json", "--all"], { cwd: server.cwd, env });
-  for (const { id, pid } of JSON.parse(stdout) as { id: string; pid?: number }[])
+  return JSON.parse(stdout) as { id: string; pid?: number }[];
+};
+
+const stopAll = async (): Promise<void> => {
+  for (const { id, pid } of await jobRows())
     if (pid) await run(server.claude, ["stop", id], { cwd: server.cwd, env }).catch(() => undefined);
   await until(async () => !running().length, 20_000);
   await until(async () => !(await channel()).members.some((one) => one.presence === "online"), 30_000);
@@ -239,6 +244,17 @@ const readFromCli = async (): Promise<void> => {
     },
   });
 };
+
+const removeJob = async (job: string): Promise<void> => {
+  await run(server.claude, ["rm", job], { cwd: server.cwd, env });
+  const isHeld = async (): Promise<boolean> => (await jobRows()).some(({ id }) => id === job);
+  check("no job holds it", await until(async () => !(await isHeld()), 15_000), JSON.stringify(await jobRows()));
+  await sleep(CACHE_MS);
+  await sessions();
+  await sleep(QUIET_MS);
+};
+
+const log = (): string => readFileSync(join(server.home, "server.log"), "utf8");
 
 const scenario = async (name: string, subject: string, steps: (one: Conversation) => Promise<void>): Promise<void> => {
   if (only && !name.includes(only)) return;
@@ -381,23 +397,63 @@ try {
     await expectOne("woken after a clear", { conversation: one, since, lines: [`online:${moved.body.to}`] });
   });
 
-  await scenario("a clear, a stop, then an @ to a key with no turn in it", "empty", async (one) => {
+  await scenario("a clear, a stop, then an @ to a job whose session holds only the clear", "empty", async (one) => {
+    const moved = await clear(one.first);
+    await sleep(QUIET_MS);
+    await stoppedClean("a cleared job", moved.body.to);
+    check("its session holds no turn", !transcriptOf(moved.body.to).includes('"type":"assistant"'));
+    const since = await lastLine();
+    const word = "damson";
+    const reach = await say(`@${moved.body.to} ${word} Reply with the single word ok.`);
+    check("the @ wakes it through respawn", reach?.notified.includes(moved.body.to) === true && !reach.missed.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(moved.body.to), 30_000), landedOn(word).join(", "));
+    check("and it answers", await until(async () => transcriptOf(moved.body.to).includes('"type":"assistant"'), 20_000));
+    await expectOne("a cleared job woken", { conversation: one, since, lines: [`online:${moved.body.to}`] });
+  });
+
+  await scenario("a clear, a stop, then Resume on that job, then an @ to the old key", "empty-resume", async (one) => {
+    const moved = await clear(one.first);
+    await sleep(QUIET_MS);
+    await stoppedClean("a cleared job", moved.body.to);
+    const since = await lastLine();
+    const resume = await api<{ presence?: string }>(`/api/sessions/${moved.body.to}/resume`, { method: "POST" });
+    check("Resume brings it back", resume.body?.presence === "online", `${resume.status} ${JSON.stringify(resume.body)}`);
+    await sleep(QUIET_MS);
+    await expectOne("a cleared job resumed", { conversation: one, since, lines: [`online:${moved.body.to}`] });
+    const word = "sloe";
+    const reach = await say(`@${one.first} ${word} Reply with the single word ok.`);
+    check("the @ to the old key reaches it", reach?.notified.includes(moved.body.to) === true && !reach.missed.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(moved.body.to), 15_000), landedOn(word).join(", "));
+  });
+
+  await scenario("a clear, a stop, then an @ to a key no job holds and with no turn in it", "no-job", async (one) => {
     const moved = await clear(one.first);
     await sleep(QUIET_MS);
     await stop(moved.body.to);
     check("it is offline", await until(async () => !running().length, 20_000), JSON.stringify(running()));
-    await sleep(QUIET_MS);
+    await removeJob(one.first);
     const since = await lastLine();
     const reach = await say(`@${moved.body.to} Reply with the single word ok.`);
     check("the post reports the miss", reach?.missed.includes(moved.body.to) === true && !reach.notified.length, JSON.stringify(reach));
-    const old = await say(`@${one.first} Reply with the single word ok.`);
-    check("an @ to the old key reports it too", old?.missed.includes(moved.body.to) === true && !old.notified.length, JSON.stringify(old));
-    const resume = await api<{ statusMessage?: string }>(`/api/sessions/${moved.body.to}/resume`, { method: "POST" });
-    check("a resume refuses it", !resume.ok, `${resume.status} ${resume.body?.statusMessage ?? ""}`);
+    const resume = await api<{ message?: string }>(`/api/sessions/${moved.body.to}/resume`, { method: "POST" });
+    check("a resume refuses it and says why", resume.status === 409 && !!resume.body?.message?.includes("no job holds it"), `${resume.status} ${resume.body?.message ?? ""}`);
     await sleep(QUIET_MS);
     check("nothing woke", !running().length, JSON.stringify(running()));
+    check("no command ran to start it", !log().includes("could not resume"), log().split("\n").find((line) => line.includes("could not resume")) ?? "");
     const said = linesAfter((await channel()).lines, since);
     check("no line about it", !said.length, said.join(" "));
+  });
+
+  await scenario("a stop, then an @ to a key no job holds with a turn in it", "no-job-turn", async (one) => {
+    await stop(one.first);
+    check("it is offline", await until(async () => !running().length, 20_000), JSON.stringify(running()));
+    await removeJob(one.first);
+    const since = await lastLine();
+    const word = "bullace";
+    const reach = await say(`@${one.first} ${word} Reply with the single word ok.`);
+    check("the @ wakes it through --resume", reach?.notified.includes(one.first) === true && !reach.missed.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(one.first), 30_000), landedOn(word).join(", "));
+    await expectOne("resumed with no job", { conversation: one, since, lines: [`online:${one.first}`] });
   });
 
   await scenario("a clear, then undo", "undo", async (one) => {
@@ -411,8 +467,7 @@ try {
     check("the first key holds it again", live === one.first, live);
   });
 
-  const log = readFileSync(join(server.home, "server.log"), "utf8");
-  const lost = log.split("\n").filter((line) => line.includes("kept its old key"));
+  const lost = log().split("\n").filter((line) => line.includes("kept its old key"));
   check("no report found its process gone", !lost.length, lost.join("; "));
 } finally {
   cdp.close();

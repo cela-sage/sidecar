@@ -20,7 +20,11 @@ const isReady = (key: string): boolean => {
   return !!entry?.messagingSocketPath && !!keyFileOf(entry.pid);
 };
 
-export const hasConversation = (key: string): boolean => {
+const jobHolding = (key: string): string | undefined => jobs().find((one) => one.key === key)?.job;
+
+// A cleared agent is still a member and `respawn` brings a job back on its key, so only a key no job holds needs a turn to resume.
+export const canWake = (key: string): boolean => {
+  if (jobHolding(key)) return true;
   const ref = transcriptIndex().get(key);
   return !!ref && hasTurn(ref);
 };
@@ -31,8 +35,8 @@ const resume = async (key: string): Promise<boolean> => {
   const session = liveSessions({ scope: "live", key }).find((one) => one.key === key);
   if (!session) return false;
   if (session.presence === "offline") {
-    if (!hasConversation(key)) return false;
-    const job = jobs().find((one) => one.key === key)?.job;
+    if (!canWake(key)) return false;
+    const job = jobHolding(key);
     await run(claudeBinary(), job ? ["respawn", job] : ["--bg", "--resume", session.id], {
       cwd: session.cwd,
       env: sessionEnv(),
@@ -48,7 +52,14 @@ const resume = async (key: string): Promise<boolean> => {
 // Resuming a running session forks it, so wakes share one resume and a moved key wakes where it went.
 export const wake = (given: string): Promise<boolean> => {
   const key = Moves.latest(given);
-  const running = waking.get(key) ?? resume(key).finally(() => waking.delete(key));
+  const running =
+    waking.get(key) ??
+    resume(key)
+      .catch((error: unknown) => {
+        console.error(`[wake] could not resume ${key}`, error);
+        return false;
+      })
+      .finally(() => waking.delete(key));
   waking.set(key, running);
   return running;
 };
