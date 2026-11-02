@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.100.2
+
+### Fixed
+
+- **The door keeps the Assistant's answer.** A Stop hook that forces an extra turn replaced the answer with whatever that
+  turn said, so a reply could read "Titled it" and lose the summary above it. What was said before a Stop hook now stays,
+  and the extra turn adds to it. A transcript's `stop_hook_summary` is a `stop` turn, which the chat does not draw.
+- **The Assistant starts named from what you typed,** so the title hook has no reason to force that turn on it.
+
 ## 0.100.1
 
 ### Changed

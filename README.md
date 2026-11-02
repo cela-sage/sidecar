@@ -939,7 +939,7 @@ and the workstream's slug or ticket; status and content changes, from the lane a
 escalations, verdicts and your decisions; and what you type at an Individual Contributor's own prompt or send it from the
 sidecar, while a relayed message stays out, since one from another lead reads the same. A message the sidecar
 sends with a workstream's slug, from the assistant's door while that workstream is open, joins its history whoever it went to. `sidecar task <slug>` run from a Domain Lead also marks
-the history read.
+the history read. The door starts a new Assistant named from the words you typed, and its answer keeps what was said before a Stop hook, so a hook's forced extra turn only adds to it.
 
 History, beside Document in the workstream sheet's bar, opens on where it stands: the fast model's two or three
 sentences over the history, cached in `<slug>.stands.json` until the file changes. Below it each entry has its
