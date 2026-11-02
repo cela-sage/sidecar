@@ -599,7 +599,8 @@ or one that runs in your own terminal, where no background job exists to attach,
 it shows a project. A tab belongs to the project of the conversation in front, so moving to
 another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
 `Cela · 2 shells still running`. The server holds the shells, so a reload or a second window finds them with
-their last screens, and they end when you `exit` or close them or the server stops. Attach while the dock is open runs
+their last screens, and they end when you `exit` or close them or the server stops. After a restart the dock opens
+again by itself on the conversation in front, while a tab you closed or detached stays gone until you move or toggle. Attach while the dock is open runs
 `claude attach <key>` in a tab of its own, Ctrl+Z there detaches it, and a conversation in another project
 takes the sidecar there, the way any pick does. The terminal draws on the dark tokens in both themes, through
 `data-theme="dark"` on its body, which `@cela/design` honours on any element. Run holds the project's runs,

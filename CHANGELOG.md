@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.88.1
+
+### Fixed
+
+- **A server restart no longer leaves the dock empty.** Each time the event stream opens, the page takes the dock's
+  snapshot, and with no tab left in the project in front it attaches the conversation or opens a shell, without
+  moving your keyboard. A tab you closed or detached stays gone, since only a stream that opens does this.
+
 ## 0.88.0
 
 ### Added
