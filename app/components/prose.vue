@@ -1,6 +1,4 @@
 <script lang="ts">
-import { createMarkdownParser } from "comark";
-import taskList from "comark/plugins/task-list";
 import type { MarkdownDocument as Tree } from "comark";
 import { proseConversation } from "~/utils/prose-keys";
 import ProseCode from "./prose-code.vue";
@@ -11,14 +9,7 @@ import ProseLine from "./prose-line.vue";
 import ProseLink from "./prose-link.vue";
 import ProseMediaRef from "./prose-media-ref.vue";
 import ProseMediaSet from "./prose-media-set.vue";
-
-const parse = createMarkdownParser({
-  // Turns arrive whole over SSE; autoClose only mangles multi-line emphasis into a stray `**`.
-  autoClose: false,
-  plugins: [taskList()],
-  // No html plugin: turn text is untrusted and its XML wrappers must stay literal.
-  registerDefaultPlugins: false,
-});
+import ProsePage from "./prose-page.vue";
 
 const COMPONENTS = {
   a: ProseLink,
@@ -28,6 +19,7 @@ const COMPONENTS = {
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,
   "media-set": ProseMediaSet,
+  "page-frame": ProsePage,
   pre: ProseCode,
 };
 </script>
@@ -36,20 +28,25 @@ const COMPONENTS = {
 const { conversation, lineRefsOf, value } = defineProps<{ conversation?: string; lineRefsOf?: string; value: string }>();
 
 const tree = shallowRef<Tree>();
+const sc = useSidecar();
 const org = useOrgTree();
 const titles = computed(() => (conversation ? Org.titles(org.value) : undefined));
 // The tree changes with every status dot, and only a change to this list is worth parsing a reply again.
 const known = computed(() => JSON.stringify([...(titles.value ?? [])]));
+const pages = computed(() => (conversation ? ProseTree.pagesOf(sc.catalogue.value) : []));
+const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 
 if (conversation) provide(proseConversation, conversation);
 
 watch(
-  [() => value, known],
+  [() => value, known, pageSlugs],
   async ([next]) => {
-    const parsed = await parse(next);
+    const parsed = await ProseTree.parse(next);
     if (next !== value) return;
     const refs = ConversationRefs.withRefs(parsed.nodes, titles.value);
-    const nodes = conversation ? SuggestedCommand.withRefs(FileRefs.withRefs(MediaRefs.withMedia(refs))) : refs;
+    const nodes = conversation
+      ? SuggestedCommand.withRefs(FileRefs.withRefs(MediaRefs.withMedia(ProseTree.withPages(refs, pages.value))))
+      : refs;
     tree.value = { ...parsed, nodes: lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes };
   },
   { immediate: true },

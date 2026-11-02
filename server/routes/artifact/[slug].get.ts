@@ -7,6 +7,7 @@ import { Versions } from "../../utils/sessions/versions";
 
 interface Render {
   ds?: string;
+  runnable?: boolean;
   task?: ArtifactTask;
   text: string;
   title: string;
@@ -15,11 +16,11 @@ interface Render {
 const RENDER: Record<Exclude<ArtifactFormat, "media">, (input: Render) => Promise<string> | string> = {
   html: ({ text }) => stripReviewLayer(text),
   md: ({ ds, task, text, title }) => Markdown.page({ ds, markdown: text, task, title }),
-  ipynb: ({ ds, text, title }) => {
+  ipynb: ({ ds, runnable, text, title }) => {
     const notebook = Notebooks.parse(text);
     if (!notebook)
       throw createError({ statusCode: 422, statusMessage: `'${title}' is not a notebook the sidecar can read` });
-    return Notebooks.render({ ds, notebook, title });
+    return Notebooks.render({ ds, notebook, runnable, title });
   },
 };
 
@@ -36,10 +37,11 @@ export default defineEventHandler(async (event): Promise<string> => {
   // The file on disk is rewritten by every rebuild, so a cached frame would show a stale page.
   setResponseHeader(event, "cache-control", "no-store");
   const title = source.title || slug;
-  const { session, turn } = getQuery(event);
+  const { cells, session, turn } = getQuery(event);
   const at = Number(turn) || 0;
+  const runnable = cells !== "static";
   if (source.format === "html" || typeof session !== "string" || !session || !at)
-    return RENDER[source.format]({ ds: source.ds, task: source.task, text: source.text, title });
+    return RENDER[source.format]({ ds: source.ds, runnable, task: source.task, text: source.text, title });
   const stored = await Versions.content({ key: session, path: source.path, turn: at });
   if (!stored.found) throw createError({ statusCode: 404, statusMessage: `no version t${at} of '${slug}'` });
   return RENDER[source.format]({ ds: source.ds, task: source.task, text: stored.content, title });
