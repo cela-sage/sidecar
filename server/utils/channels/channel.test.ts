@@ -436,6 +436,7 @@ test("any reaction from the user clears a waiting raise at once, and one note fo
   await react(party, "✅", true);
   await sleep(PAUSE_MS);
   assert.deepEqual([raised(), await got(LANE)], [[], []]);
+  assert.deepEqual(Channels.take({ given: "board", reader: asIc, fresh: true }).reactions, []);
 
   const swap = await raise("@boss fold the done tasks?");
   await react(swap, "✅");
@@ -489,6 +490,7 @@ test("any reaction from the user clears a waiting raise at once, and one note fo
   await react(replied, "✅");
   await sleep(PAUSE_MS);
   assert.deepEqual(await got(LANE), []);
+  assert.deepEqual(Channels.take({ given: "board", reader: asIc, fresh: true }).reactions, []);
 });
 
 test("a second agent that takes a post with 🙋 is told who took it first", async () => {

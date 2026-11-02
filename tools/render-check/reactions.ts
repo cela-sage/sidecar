@@ -343,8 +343,8 @@ try {
   await Promise.all([user(ONE, "👍"), user(FLAP, "👍"), user(SWAP, "✅"), user(OOPS, "👍"), user(EYES, "👀"), user(TAKE, "👍")]);
   await sleep(600);
   await Promise.all([user(SWAP, "❌"), user(SWAP, "✅", true), user(OOPS, "👍", true)]);
-  const open = await raised();
-  check("a reaction clears a waiting raise at once, a 👀 too, and a take-back inside the 3 seconds puts it back", [ONE, FLAP, SWAP, EYES].every((one) => !open.includes(one)) && open.includes(OOPS), open.join(" "));
+  const waitingNow = await raised();
+  check("a reaction clears a waiting raise at once, a 👀 too, and a take-back inside the 3 seconds puts it back", [ONE, FLAP, SWAP, EYES].every((one) => !waitingNow.includes(one)) && waitingNow.includes(OOPS), waitingNow.join(" "));
   check("no note has gone before the 3 seconds", received().length === arrived, String(received().length - arrived));
   await sleep(Math.max(0, 5500 - (Date.now() - began)));
   await user(ONE, "👍", true);

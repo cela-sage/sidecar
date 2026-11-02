@@ -212,7 +212,8 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       hit.answered = at;
       folded.answeredBy.add(post);
     }
-    if (hit.by !== "YOU") folded.owed.push({ post, emoji });
+    const isSettled = hit.reach.boss && (!folded.answeredBy.has(post) || folded.told.has(post));
+    if (hit.by !== "YOU" && !isSettled) folded.owed.push({ post, emoji });
   },
   heard: (folded, { post, emoji }) => {
     folded.owed = folded.owed.filter((one) => !(one.post === post && one.emoji === emoji));
@@ -220,6 +221,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   told: (folded, { post }) => {
     folded.told.add(post);
   },
+  // Until the note goes nobody has heard, so taking every reaction back puts the raise back.
   unreact: (folded, { post, by: who, emoji }) => {
     const hit = folded.posts.get(post);
     const found = hit?.reactions?.find((one) => one.emoji === emoji);
