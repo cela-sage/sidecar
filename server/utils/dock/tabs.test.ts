@@ -119,30 +119,30 @@ describe("DockTabs", () => {
   });
 
   it("attaches an automatic tab without typing, and a command's ask makes it stay", async () => {
-    const tab = DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size });
-    assert.equal(tab.automatic, true);
+    const tab = DockTabs.session({ project: "acme", key: "abcdef03", window: "one", ...size });
+    assert.equal(tab.window, "one");
     const heard = Events.read(0).events.filter((one) => one.topic === "dock.changed").at(-1)?.data as { tabs: DockTab[] };
-    assert.equal(heard.tabs.find((one) => one.id === tab.id)?.automatic, true, "the page learns it from this event");
+    assert.equal(heard.tabs.find((one) => one.id === tab.id)?.window, "one", "the page learns it from this event");
     let seen = "";
     DockTabs.join(tab.id, { send: (data) => (seen += data), close: () => {} });
     await until(() => seen.includes("Attaching"));
     await sleep(400);
     assert.ok(!seen.includes("typed:"), "an Enter would have answered a waiting dialog");
-    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size }).automatic, true);
-    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", ...size }).automatic, undefined);
-    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size }).automatic, undefined);
+    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", window: "two", ...size }).window, "one");
+    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", ...size }).window, undefined);
+    assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", window: "one", ...size }).window, undefined);
     assert.ok(await DockTabs.close(tab.id));
   });
 
   it("drops a detaching tab from the list at once, so the same conversation attaches anew", async () => {
     process.env.CLAUDE_BIN = stubborn;
-    const first = DockTabs.session({ project: "acme", key: "abcdef04", automatic: true, ...size });
+    const first = DockTabs.session({ project: "acme", key: "abcdef04", window: "one", ...size });
     let seen = "";
     DockTabs.join(first.id, { send: (data) => (seen += data), close: () => {} });
     await until(() => seen.includes("Attaching"));
     const closing = DockTabs.close(first.id);
     assert.ok(!holds(first.id));
-    const again = DockTabs.session({ project: "acme", key: "abcdef04", automatic: true, ...size });
+    const again = DockTabs.session({ project: "acme", key: "abcdef04", window: "one", ...size });
     assert.notEqual(again.id, first.id);
     assert.ok(await DockTabs.close(first.id), "a second close of a leaving tab is not an error");
     await closing;

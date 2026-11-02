@@ -88,7 +88,14 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
   });
 
   const leaving = computed(() =>
-    dock.isReady ? DockFollow.leaving({ session: session.value, tabs: dock.tabs, isOpen: dock.isOpen }) : [],
+    dock.isReady
+      ? DockFollow.leaving({
+          session: session.value,
+          tabs: dock.tabs,
+          isOpen: dock.isOpen,
+          thisWindow: dock.thisWindow,
+        })
+      : [],
   );
 
   watch(

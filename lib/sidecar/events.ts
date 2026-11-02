@@ -60,7 +60,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     if (!Array.isArray(data.tabs)) return undefined;
     const tabs = data.tabs.flatMap((raw: unknown): DockTab[] => {
       const one = typeof raw === "object" && raw ? (raw as Fields) : {};
-      const [id, project, title, key, config] = [one.id, one.project, one.title, one.key, one.config].map(text);
+      const [id, project, title, key, config, window] = [one.id, one.project, one.title, one.key, one.config, one.window].map(text);
       const kind = oneOf(DockKind, one.kind);
       const status = oneOf(RunStatus, one.status);
       const failing = Array.isArray(one.failing) ? one.failing.map(text) : undefined;
@@ -72,7 +72,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
           kind,
           title: title ?? "",
           ...(key ? { key } : {}),
-          ...(one.automatic === true ? { automatic: true } : {}),
+          ...(window ? { window } : {}),
           ...(config ? { config } : {}),
           ...(status ? { status } : {}),
           ...(failing ? { failing } : {}),

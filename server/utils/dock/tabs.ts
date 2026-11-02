@@ -26,7 +26,7 @@ export interface SessionOpening extends DockSize {
   project: string;
   key: string;
   typed?: string;
-  automatic?: boolean;
+  window?: string;
 }
 
 export interface RunOpening extends DockSize {
@@ -145,20 +145,20 @@ const holding = (key: string): Live | undefined => staying().find((one) => one.t
 
 // A command or the user asking for a tab the dock attached by itself makes it theirs, so it no longer lets go on a move.
 const claim = (one: Live): void => {
-  one.tab = { ...one.tab, automatic: undefined };
+  one.tab = { ...one.tab, window: undefined };
   changed();
 };
 
-const session = ({ project, key, cols, rows, typed, automatic }: SessionOpening): DockTab => {
+const session = ({ project, key, cols, rows, typed, window }: SessionOpening): DockTab => {
   const held = holding(key);
   if (held) {
-    if (held.tab.automatic && !automatic) claim(held);
+    if (held.tab.window && !window) claim(held);
     if (typed && !held.ended && !isWaiting(key)) held.pty.write(`${typed}\r`);
     return held.tab;
   }
   const pty = Pty.spawn({ file: claudeBinary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   if (typed) typeIn(pty, typed, () => !isWaiting(key));
-  return keep({ id: randomUUID(), project, kind: "session", title: key, key, ...(automatic ? { automatic } : {}) }, pty);
+  return keep({ id: randomUUID(), project, kind: "session", title: key, key, ...(window ? { window } : {}) }, pty);
 };
 
 const runOf = (project: string, config: string): Live | undefined =>

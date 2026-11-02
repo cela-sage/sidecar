@@ -1,4 +1,4 @@
-import { useLocalStorage } from "@vueuse/core";
+import { useEventListener, useLocalStorage } from "@vueuse/core";
 import type { DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/task";
 import type { OrgConversation } from "~/utils/org";
@@ -29,7 +29,14 @@ export const $dock = defineStore(() => {
   const tool = useLocalStorage<DockTool>("sc:dock-tool", "terminal");
   const height = useLocalStorage("sc:dock-height", 300);
   const order = useLocalStorage<Record<string, string[]>>("sc:dock-order", {});
-  const tabs = ref<DockTab[]>([]);
+  const thisWindow = crypto.randomUUID();
+  const all = ref<DockTab[]>([]);
+  // A tab another window follows with stays that window's, so this one mounts no screen that would answer or resize it, unless both show that conversation.
+  const tabs = computed(() =>
+    all.value.filter(
+      (one) => !one.window || one.window === thisWindow || one.key === router.currentRoute.value.params.key,
+    ),
+  );
   const picked = ref<Record<string, string>>({});
   const size = ref<DockSize>({ cols: 100, rows: 16 });
   // A move between conversations leaves the keyboard where it is, so typing meant for the composer never lands in an agent's terminal.
@@ -84,7 +91,7 @@ export const $dock = defineStore(() => {
   };
 
   const place = (tab: DockTab): void => {
-    tabs.value = [...tabs.value.filter((one) => one.id !== tab.id), tab];
+    all.value = [...all.value.filter((one) => one.id !== tab.id), tab];
     show(tab);
   };
 
@@ -100,7 +107,7 @@ export const $dock = defineStore(() => {
     tab.kind === "session" ? (sessionOf(tab)?.name ?? tab.key ?? tab.title) : tab.title;
 
   const hold = (next: DockTab[]): void => {
-    tabs.value = next;
+    all.value = next;
     const alive = new Set(next.map((one) => one.id));
     order.value = Object.fromEntries(
       Object.entries(order.value)
@@ -110,7 +117,7 @@ export const $dock = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
-    hold(await $fetch<DockTab[]>("/api/dock").catch(() => tabs.value));
+    hold(await $fetch<DockTab[]>("/api/dock").catch(() => all.value));
   };
 
   const heard = (next: { tabs: DockTab[] }): void => hold(next.tabs);
@@ -150,16 +157,23 @@ export const $dock = defineStore(() => {
   };
 
   const follow = (key: string): Promise<DockTab> => {
-    const body = { project: projectOf(key).key, key, automatic: true, ...size.value };
+    const body = { project: projectOf(key).key, key, window: thisWindow, ...size.value };
     return $fetch<DockTab>("/api/dock/session", { method: "POST", body });
   };
 
+  const closeUrl = (tab: DockTab): string => `/api/dock/${encodeURIComponent(tab.id)}/close`;
+
   const letGo = async (tab: DockTab): Promise<void> => {
-    hold(tabs.value.filter((one) => one.id !== tab.id));
-    await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" }).catch((error: unknown) =>
+    hold(all.value.filter((one) => one.id !== tab.id));
+    await $fetch(closeUrl(tab), { method: "POST" }).catch((error: unknown) =>
       console.error(`[dock] could not let go of ${tab.key}`, error),
     );
   };
+
+  // No other window may let go of this one's tab, so it goes as this window closes, and a reload attaches anew.
+  useEventListener(window, "pagehide", () => {
+    for (const tab of all.value) if (tab.window === thisWindow) navigator.sendBeacon(closeUrl(tab));
+  });
 
   // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
   const attach = async (key: string, typed?: string): Promise<void> => {
@@ -204,6 +218,7 @@ export const $dock = defineStore(() => {
     size,
     tabs,
     tabsOf,
+    thisWindow,
     toggle,
     tool,
   };

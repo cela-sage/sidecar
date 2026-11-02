@@ -16,7 +16,7 @@ const Body = z.object({
     .string()
     .refine((line) => !!SlashCommand.parse(line) && !line.includes("\n"), "one slash command")
     .optional(),
-  automatic: z.boolean().optional(),
+  window: z.string().min(1).optional(),
 });
 
 export default defineEventHandler(async (event): Promise<DockTab> => {
@@ -28,7 +28,7 @@ export default defineEventHandler(async (event): Promise<DockTab> => {
       statusCode: 409,
       statusMessage: `It waits on a question or a permission, so ${body.typed} was not typed. Answer it, then run ${body.typed} again`,
     });
-  if (body.automatic && Presences.ofKey(body.key) === "offline")
+  if (body.window && Presences.ofKey(body.key) === "offline")
     throw createError({ statusCode: 409, statusMessage: "It is offline, so looking at it did not wake it" });
   Terminal.release(body.key);
   return DockTabs.session(body);

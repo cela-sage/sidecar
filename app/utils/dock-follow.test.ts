@@ -6,13 +6,14 @@ import { DockFollow } from "./dock-follow.ts";
 const online = { key: "aaaaaaaa", presence: "online" as const };
 const offline = { key: "aaaaaaaa", presence: "offline" as const };
 const shell: DockTab = { id: "shell", project: "acme", kind: "shell", title: "zsh" };
-const held = (key: string, automatic?: boolean): DockTab => ({
+const thisWindow = "this-window";
+const held = (key: string, window?: string): DockTab => ({
   id: key,
   project: "acme",
   kind: "session",
   title: key,
   key,
-  ...(automatic ? { automatic } : {}),
+  ...(window ? { window } : {}),
 });
 
 test("no conversation in front opens a shell, and a project that has a tab keeps it", () => {
@@ -41,19 +42,25 @@ test("a conversation with no job gets a shell, since claude attach cannot open i
 });
 
 test("moving on lets the automatic tab go and leaves a command's tab", () => {
-  const moved = held("bbbbbbbb", true);
+  const moved = held("bbbbbbbb", thisWindow);
   const command = held("cccccccc");
   const tabs = [moved, command, shell];
-  assert.deepEqual(DockFollow.leaving({ session: online, tabs, isOpen: true }), [moved]);
-  assert.deepEqual(DockFollow.leaving({ tabs, isOpen: true }), [moved]);
-  assert.deepEqual(DockFollow.leaving({ session: { ...online, key: moved.key! }, tabs, isOpen: true }), []);
+  assert.deepEqual(DockFollow.leaving({ session: online, tabs, isOpen: true, thisWindow }), [moved]);
+  assert.deepEqual(DockFollow.leaving({ tabs, isOpen: true, thisWindow }), [moved]);
+  assert.deepEqual(DockFollow.leaving({ session: { ...online, key: moved.key! }, tabs, isOpen: true, thisWindow }), []);
 });
 
 test("hiding the dock lets the automatic tab go, so the follower can hold the conversation", () => {
-  const tab = held(online.key, true);
-  assert.deepEqual(DockFollow.leaving({ session: online, tabs: [tab], isOpen: false }), [tab]);
+  const tab = held(online.key, thisWindow);
+  assert.deepEqual(DockFollow.leaving({ session: online, tabs: [tab], isOpen: false, thisWindow }), [tab]);
+});
+
+test("a window never lets go of a tab another window opened, even with its own dock hidden", () => {
+  const theirs = held("bbbbbbbb", "other-window");
+  assert.deepEqual(DockFollow.leaving({ session: online, tabs: [theirs], isOpen: true, thisWindow }), []);
+  assert.deepEqual(DockFollow.leaving({ session: online, tabs: [theirs], isOpen: false, thisWindow }), []);
 });
 
 test("the tab that is leaving does not count, so a move to an offline conversation still gets a shell", () => {
-  assert.deepEqual(DockFollow.doorOf({ session: offline, tabs: [held("bbbbbbbb", true)] }), { kind: "shell" });
+  assert.deepEqual(DockFollow.doorOf({ session: offline, tabs: [held("bbbbbbbb", thisWindow)] }), { kind: "shell" });
 });
