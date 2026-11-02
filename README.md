@@ -61,6 +61,8 @@ To test any of this, work in your own worktree and leave the shared server alone
 drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake
 Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:restart:cli` runs `sidecar start` and
 `sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
+`pnpm check:thread` reads pixels in a thread at its real width, in both themes: a picture and an `.svg` fill the column,
+a diagram stays inside it, and a frame's document holds its page, even while other windows hold connections of the host.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
@@ -471,11 +473,16 @@ paragraph. Hovering it shows a card with the title, what it is doing, and its pr
 An image you paste into Claude Code's own prompt draws in the chat where you sent it. Claude Code writes it as two
 user messages, your words with an `[Image #2]` marker and a second one that holds only
 `[Image: source: <path>]`, so the first shows the marker as a chip that opens the file in Files and the second
-draws the same picture card the prose uses for an image path, under your message. The path is the picture: when
+draws the same picture the prose uses for an image path, under your message. The path is the picture: when
 the file is gone, `files/raw` and `files/stat` answer from the base64 block
 sent beside it. A marker with no source line to match, such as one queued mid-turn, stays a chip that opens nothing.
 An image you attached through the sidecar's prompt or the door draws the same way: the `Attached: <path>` lines
-ending the message leave its bubble for the picture card, and a file that is not an image keeps its line.
+ending the message leave its bubble for the picture, and a file that is not an image or a page keeps its line.
+A picture is the picture: it draws at the column's width, or at its own size when that is smaller, with no card or file
+chip, each on its own row, and a click opens it in Files. An `.svg` is a picture too, drawn through `<img>` so a script
+inside it never runs. An `Attached: <path>` of an `.html` file draws as a frame under the message, the way a page's path
+alone on its line does, served by the conversation's own `files/raw`. A diagram scales down to the column and never
+clips, and a click opens it at its own size.
 
 The prompt attaches files, from the paperclip, a paste or a drop, and blocks of text that another part of the
 sidecar hands it through `$prompt().attach({ label, text })`, each a removable chip that goes into the message
@@ -853,9 +860,10 @@ removable chip with a thumbnail for an image. A file uploads through `POST /api/
 `Attached: <path>` line per file at the end of its text, so `POST /api/tasks/:slug/channel` stays text-only and an agent
 that reads the channel with `sidecar task <slug> channel` sees the absolute path it can open. Send waits for an upload
 in flight, and a refused post keeps its text and its files. In the stream and the thread an image saved in the
-sidecar's uploads leaves the post's text for the picture card the conversation draws, served by `/uploads/<slug>/<name>`
-with its path opening in Files. Any other file keeps its line, as does an image from somewhere else, since only a
-conversation can vouch for a path outside the uploads.
+sidecar's uploads leaves the post's text for the picture the conversation draws, served by `/uploads/<slug>/<name>`
+with its path opening in Files. An agent's `Attached:` image, `.svg` or `.html` draws too, and so does an image path
+alone on a line, served by that agent's own conversation, which is the one that can vouch for a path outside the
+uploads. the user's files outside the uploads and any other file keep their line.
 
 DMs lists the relays between two of the channel's agents, newest first, and opens one beside the list. You can read
 every one, and neither agent is told.
@@ -969,7 +977,10 @@ published while the sidecar is down still arrives once it starts. The topics and
 A producer in this repo calls `publish({ topic, data })` from `lib/sidecar/events.ts`, and anything
 else runs `sidecar publish artifact.created '{"slug":"…","path":"…"}'`. A component consumes with
 `useEvents().on("artifact.created", ({ data, key }) => …)`, typed by topic and dropped with the
-component's scope. Outside the app, `/api/events/stream` is plain server-sent events: each message is
+component's scope. Every stream the app opens takes a host name of its own under the page's, such as
+`stream-1a2b3c4d.sidecar.localhost` on the same port, because Chrome gives one host six connections and a stream holds
+one for good, so a page's document, a frame or a picture would otherwise wait behind the streams of its windows. Outside
+the app, `/api/events/stream` is plain server-sent events: each message is
 named after its topic and its id is the offset to resume from, `?topic=` narrows it, and `?since=` or a
 `Last-Event-ID` header replays from an offset where a new connection starts at the end.
 

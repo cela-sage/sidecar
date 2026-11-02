@@ -7,6 +7,32 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.96.0
+
+### Fixed
+
+- **A frame in a post or the chat no longer stays empty.** The page's document waited for a connection that never came:
+  Chrome gives one host six, and each window held two streams on it, so with a few windows a frame, a picture or a
+  diagram waited behind them. Every stream now takes a host name of its own under the page's, such as
+  `stream-1a2b3c4d.sidecar.localhost`, on the same port. `Access-Control-Allow-Headers` gains `last-event-id` for it.
+- **A diagram scales down to the column and never clips,** and a click opens it at its own size.
+
+### Changed
+
+- **A picture is the picture.** An attached or pasted image draws at the column's width, or at its own size when that is
+  smaller, with no card and no file chip, each on its own row, and a click opens it in Files. This holds in a post, a
+  thread and the chat.
+- **An `.svg` draws inline,** through `<img>`, so a script inside it never runs.
+- **An attached `.html` draws as a frame,** like a page's path alone on its line, and an agent's `Attached:` image,
+  `.svg` or `.html` and its image path alone on a line draw in its posts, served by its own conversation.
+  `AttachedFiles.imagesOf` is now `mediaOf` and also returns the pages.
+
+### Added
+
+- **`pnpm check:thread`** reads pixels in a thread at its real width, in both themes: a picture and an `.svg` fill the
+  column, a diagram stays inside it, a frame's document holds its page, and a frame still loads while four streams hold
+  the page's host.
+
 ## 0.95.0
 
 ### Changed
