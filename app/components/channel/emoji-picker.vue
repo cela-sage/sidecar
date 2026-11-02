@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onClickOutside, onKeyStroke, useEventListener } from "@vueuse/core";
+import { onClickOutside, useEventListener } from "@vueuse/core";
 import { Clock, Coffee, Flag, Heart, Leaf, Lightbulb, Plane, Search, Smile } from "@lucide/vue";
 import type { Component } from "vue";
 import type { Gemoji } from "gemoji";
@@ -82,7 +82,11 @@ onMounted(() => {
   input.value?.focus();
 });
 onClickOutside(panel, () => emit("close"), { ignore: [anchor] });
-onKeyStroke("Escape", () => emit("close"));
+useEventListener(window, "keydown", (event: KeyboardEvent) => {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  emit("close");
+});
 useEventListener(
   window,
   "scroll",

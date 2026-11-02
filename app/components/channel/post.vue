@@ -123,6 +123,12 @@ const openPicker = (anchor: HTMLElement): void => {
   @apply opacity-100;
 }
 
+.post:hover :deep(.bar),
+.post:has(:focus-visible) :deep(.bar) {
+  @apply opacity-100;
+  pointer-events: auto;
+}
+
 .post[data-pane="true"] {
   @apply grid-cols-[--spacing(8)_minmax(0,1fr)] px-4;
 }

@@ -5,13 +5,38 @@ import type { ReactionItem } from "~/utils/channel-view";
 const { isLocked = false, reactions } = defineProps<{ isLocked?: boolean; reactions: ReactionItem[] }>();
 const emit = defineEmits<{ add: [anchor: HTMLElement]; toggle: [reaction: ReactionItem] }>();
 
+const TIP_WIDTH = 196;
+const TIP_GAP = 8;
+const EDGE = 8;
+const ROOM_ABOVE = 150;
+
+const hovered = ref<string>();
+const at = ref<Record<string, string>>({});
+
+const aim = (emoji: string, { currentTarget }: Event): void => {
+  if (!(currentTarget instanceof HTMLElement)) return;
+  const box = currentTarget.getBoundingClientRect();
+  const left = Math.min(Math.max(EDGE, box.left + box.width / 2 - TIP_WIDTH / 2), window.innerWidth - TIP_WIDTH - EDGE);
+  hovered.value = emoji;
+  at.value =
+    box.top > ROOM_ABOVE
+      ? { left: `${left}px`, bottom: `${window.innerHeight - box.top + TIP_GAP}px` }
+      : { left: `${left}px`, top: `${box.bottom + TIP_GAP}px` };
+};
+
 const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
   `${code ? `:${code}:` : emoji} ${count}: ${names} reacted${own ? ", click to remove yours" : ", click to add yours"}`;
 </script>
 
 <template>
   <div v-if="reactions.length" class="reactions" role="group" aria-label="Reactions">
-    <span v-for="one in reactions" :key="one.emoji" class="pill-wrap">
+    <span
+      v-for="one in reactions"
+      :key="one.emoji"
+      class="pill-wrap"
+      @focusin="aim(one.emoji, $event)"
+      @mouseenter="aim(one.emoji, $event)"
+    >
       <button
         class="pill focusable"
         :aria-label="labelOf(one)"
@@ -25,7 +50,7 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
         <span class="emoji">{{ one.emoji }}</span>
         <span class="count">{{ one.count }}</span>
       </button>
-      <span class="tip" role="tooltip">
+      <span class="tip" role="tooltip" :style="hovered === one.emoji ? at : undefined">
         <span class="tip-emoji">{{ one.emoji }}</span>
         <span class="tip-text"
           ><b>{{ one.names }}</b
@@ -104,7 +129,7 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 }
 
 .tip {
-  @apply pointer-events-none invisible absolute bottom-full left-1/2 z-40 mb-2 flex w-49 -translate-x-1/2 translate-y-0.5 flex-col items-center gap-2 rounded-xl bg-fg px-3 pt-3 pb-2.75 text-center text-canvas opacity-0 shadow-lg transition-[opacity,translate] duration-(--duration-press) ease-out;
+  @apply pointer-events-none invisible fixed z-40 flex w-49 translate-y-0.5 flex-col items-center gap-2 rounded-xl bg-fg px-3 pt-3 pb-2.75 text-center text-canvas opacity-0 shadow-lg transition-[opacity,translate] duration-(--duration-press) ease-out;
 }
 
 .pill-wrap:hover .tip,

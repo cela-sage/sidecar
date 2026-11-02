@@ -69,8 +69,6 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
   pointer-events: none;
 }
 
-:global(.post:hover) .bar,
-:global(.post:focus-within) .bar,
 .bar[data-open="true"] {
   @apply opacity-100;
   pointer-events: auto;
