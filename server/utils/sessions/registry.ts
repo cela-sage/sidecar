@@ -11,6 +11,7 @@ export interface RegistryEntry {
   cwd?: string;
   name?: string;
   status?: SessionStatus;
+  statusUpdatedAt?: number;
   updatedAt?: number;
   messagingSocketPath?: string;
 }
@@ -59,6 +60,7 @@ function parse(path: string): RegistryEntry | undefined {
     cwd: text(record.cwd),
     name: text(record.name),
     status: statusOf(record.status),
+    statusUpdatedAt: num(record.statusUpdatedAt),
     updatedAt: num(record.updatedAt) || num(record.startedAt),
     messagingSocketPath: text(record.messagingSocketPath),
   };

@@ -21,6 +21,7 @@ export interface JobEntry {
   lane: SessionLane;
   pid?: number;
   status?: SessionStatus;
+  needs?: string;
   startedAt?: number;
   background?: boolean;
 }
@@ -101,6 +102,7 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
     const id = text(record.sessionId);
     const job = text(record.id);
     if (!id || !isSessionId(id) || !job || !isKey(job)) continue;
+    const state = jobStateOf(job);
     out.push({
       key: keyOf(id),
       job,
@@ -108,10 +110,11 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
       cwd: text(record.cwd),
       name: text(record.name),
       // The CLI's JSON leaves out the job list's one-line status, so it comes off the state file.
-      detail: detailOf(jobStateOf(job)),
+      detail: detailOf(state),
       lane: { name: lane(record.state) },
       pid: num(record.pid),
       status: statusOf(record.status),
+      needs: text(state?.needs),
       startedAt: num(record.startedAt),
       background: record.kind === "background",
     });
@@ -173,6 +176,7 @@ function fromDisk(): JobEntry[] {
       lane: { name: lane(record.state), derived: true },
       pid: pid && isAlive(pid) ? pid : undefined,
       status: pid && isAlive(pid) ? statusOf(held?.status) : undefined,
+      needs: text(record.needs),
       startedAt: num(held?.startedAt),
     });
   }

@@ -53,6 +53,8 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   const presence = Presences.of({ entry, job });
   // A running process lists the name it started with until its turn ends, so its transcript holds the title in force.
   const title = presence === "online" && ref ? customTitleOf(ref) : undefined;
+  const status = job?.status || entry?.status;
+  const isWaiting = status === "waiting";
   return {
     id,
     key,
@@ -62,7 +64,9 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     color: sessionColor(key),
     artifacts: artifactsOf(key),
     agents: ref ? Agents.of(ref) : undefined,
-    status: job?.status || entry?.status,
+    status,
+    ...(isWaiting && entry?.statusUpdatedAt ? { waitingSince: entry.statusUpdatedAt } : {}),
+    ...(isWaiting && job?.needs ? { needs: job.needs } : {}),
     gitBranch: identity.gitBranch,
     lastActive: Math.round(Math.max(entry?.updatedAt || 0, ref?.mtimeMs || 0, job?.startedAt || 0)) || undefined,
     lane: job?.lane,

@@ -21,6 +21,7 @@ export interface Topics {
   "relay.sent": RelaySent;
   "channel.changed": { slug: string; raised: number };
   "channel.raised": ChannelRaised;
+  "notices.changed": Record<string, never>;
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;
 }

@@ -67,6 +67,8 @@ export interface LiveSession {
   agents?: SessionAgent[];
   // Additive to the frozen contract: a narrower type on the client ignores these at runtime.
   status?: SessionStatus;
+  waitingSince?: number;
+  needs?: string;
   gitBranch?: string;
   lastActive?: number;
   lane?: SessionLane;

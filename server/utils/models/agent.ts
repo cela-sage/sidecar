@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { claudeBinary } from "../sessions/jobs";
+import { claudeBinary } from "../sessions/jobs.ts";
 
 const execFileAsync = promisify(execFile);
 

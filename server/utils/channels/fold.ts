@@ -22,6 +22,7 @@ export interface Folded {
   posts: Map<string, ChannelPost>;
   reads: Map<string, string>;
   dms: Map<string, DirectMessage>;
+  dismissed: Set<string>;
 }
 
 export interface ViewInput {
@@ -182,8 +183,9 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
 
 const apply = <K extends Kind>(folded: Folded, kind: K, entry: EntryOf<K>): void => STEPS[kind](folded, entry);
 
-const fold = (entries: ChannelEntry[]): Folded => {
+const fold = (entries: ChannelEntry[], dismissed = new Set<string>()): Folded => {
   const folded: Folded = {
+    dismissed,
     joined: new Map(),
     guests: new Set(),
     presence: new Map(),
@@ -197,8 +199,10 @@ const fold = (entries: ChannelEntry[]): Folded => {
   return folded;
 };
 
-const raisedOf = ({ posts, archived }: Folded): string[] =>
-  archived ? [] : [...posts.values()].filter((one) => one.reach.boss && !one.answered).map((one) => one.id);
+const raisedOf = ({ posts, archived, dismissed }: Folded): string[] =>
+  archived
+    ? []
+    : [...posts.values()].filter((one) => one.reach.boss && !one.answered && !dismissed.has(one.id)).map((one) => one.id);
 
 const dmsOf = ({ dms }: Folded): ChannelDm[] => {
   const pairs = new Map<string, ChannelDm>();
