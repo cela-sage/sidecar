@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
-const drawn = new Map<string, DrawnDiagram>();
+const drawn = new Map<string, Promise<DrawnDiagram | undefined>>();
 </script>
 
 <script lang="ts" setup>
@@ -59,14 +59,12 @@ watch(
   { immediate: true },
 );
 
-const drawOf = async (source: string): Promise<DrawnDiagram | undefined> => {
+const drawOf = (source: string): Promise<DrawnDiagram | undefined> => {
   const known = drawn.get(source);
   if (known) return known;
-  const got = await $fetch<DrawnDiagram>("/api/diagram", { body: { text: source }, method: "POST" }).catch(
-    () => undefined,
-  );
-  if (got) drawn.set(source, got);
-  return got;
+  const asked = $fetch<DrawnDiagram>("/api/diagram", { body: { text: source }, method: "POST" }).catch(() => undefined);
+  drawn.set(source, asked);
+  return asked;
 };
 
 // The code stays up until the svg is in hand, so a fence never passes through an empty box on its way to a diagram.
