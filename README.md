@@ -43,7 +43,7 @@ sidecar publish <topic> <json>  # append an event every open sidecar hears
 sidecar status      # whether it is up, where, and whether launchd runs it in your login session
 sidecar start       # build it, then hand it to launchd in your login session, waiting until it answers
 sidecar stop        # wherever it was started from, a terminal's pnpm dev included, and keep it down
-sidecar restart     # stop, build and start, which is how a change to the sidecar goes live
+sidecar restart     # build beside the running one, then swap them, which is how a change to the sidecar goes live
 sidecar update      # pull the latest sidecar on the branch and rebuild your surface, leaving a running app open
 sidecar import      # re-read Chrome's cookies into the desktop app, with the app closed
 sidecar uninstall   # remove the desktop app and all its data, back to a clean slate
@@ -51,11 +51,15 @@ sidecar uninstall   # remove the desktop app and all its data, back to a clean s
 
 It runs from a production build in `.output`, because `nuxt dev` holds about 2.5 GB more for its
 bundler, so an edit to the sidecar shows up only after `sidecar restart`. To work on it with hot
-reload, run `sidecar stop` and then `pnpm dev`, and `sidecar restart` brings the build back. Two restarts never build
-at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
+reload, run `sidecar stop` and then `pnpm dev`, and `sidecar restart` brings the build back. A restart builds into
+`.output-next` while the old server keeps running, and only then stops it and swaps the folders, so the page is covered
+for a second or two and a failed build changes nothing, with its log at `~/.claude/sidecar/build.log`. Two restarts
+never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
 
-To test a restart, run `pnpm build && pnpm check:restart` in your own worktree. It drives a real restart in headless
-Chrome on a private server with its own port, config folder, fake `claude` and fake Terminal, so the shared server stays up.
+To test any of this, work in your own worktree and leave the shared server alone. `pnpm build && pnpm check:restart`
+drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake
+Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:restart:cli` runs `sidecar start` and
+`sidecar restart` themselves against a fake `launchctl`, a failed build and two restarts at once included.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
@@ -619,8 +623,10 @@ does, a finished run's tab just leaves, and closing a conversation's tab detache
 running. Drag a tab to reorder the row, which the browser keeps per project as `sc:dock-order`. Opening the terminal on
 a conversation attaches it in a tab of its own and types nothing, so a waiting question stays as it is, and moving to
 another conversation follows while that automatic tab detaches, so the agent keeps running and the tabs do not pile up.
-Hiding the dock lets it go too. A tab you or a command opened stays, and asking for an automatic tab makes it yours. A
-move keeps the keyboard where it is, so what you type in the composer never lands in an agent. An offline conversation
+Hiding the dock lets it go too. A tab you or a command opened stays, and asking for an automatic tab makes it yours.
+Each window follows on its own, so the desktop app and Chrome keep separate tabs: a window lets go only of the tab it
+opened, as it moves, hides the dock or closes, and shows another window's tab only on the conversation they share. A
+reload attaches anew. A move keeps the keyboard where it is, so what you type in the composer never lands in an agent. An offline conversation
 is not woken by looking at it, because `claude attach` starts a stopped session, and the server refuses that attach
 whatever the page believes, so it gets a shell and an Attach button, which wakes it. With no conversation in front,
 or one that runs in your own terminal, where no background job exists to attach, the dock opens a shell the first time
@@ -638,7 +644,7 @@ described under Run configurations.
 ```
 GET  /api/dock                                                               ->  DockTab[]
 POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>,"typed"?:"/logout"}  ->  DockTab
-POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login","automatic"?:true}  ->  DockTab, 409 for an automatic attach to an offline conversation
+POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login","window"?:"<id>"}  ->  DockTab, 409 for a window's automatic attach to an offline conversation
 POST /api/dock/<id>/close                                                    ->  {"closed":true}
 WS   /api/dock/<id>     up: {"kind":"input","data":"…"} | {"kind":"resize","cols":<n>,"rows":<n>}, down: the pty's output
 ```

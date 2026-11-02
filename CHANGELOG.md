@@ -7,6 +7,29 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.94.0
+
+### Changed
+
+- **A release covers the page for a second or two.** `sidecar restart` builds beside the running server and swaps only
+  after that, where it used to stop the server and make you wait through the whole build. A failed build changes
+  nothing and the running sidecar stays up, with the log at `~/.claude/sidecar/build.log`. `sidecar update` on the
+  web surface restarts the same way.
+- **Each window follows on its own.** A window lets go only of the automatic tab it opened, so the desktop app and
+  Chrome no longer close each other's tab. It shows another window's automatic tab only on the conversation they share,
+  and its own tab goes when it closes. A reload attaches anew instead of finding the old tab.
+
+### Fixed
+
+- **The cover lifts as soon as the server answers.** While the server is down the page asks every second instead of
+  every 5 seconds.
+- **The desktop build takes the restart lock too,** so `sidecar update` cannot build over another restart.
+
+### Added
+
+- **`pnpm check:windows` and `pnpm check:restart:cli`** prove two windows and the real `sidecar restart` on private
+  servers. The second one needs a worktree, because it swaps its own checkout's build folder.
+
 ## 0.93.0
 
 ### Added
