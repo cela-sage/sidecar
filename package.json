@@ -38,6 +38,7 @@
     "beautiful-mermaid": "^1.1.3",
     "chokidar": "^5.0.0",
     "comark": "^0.6.2",
+    "gemoji": "8.1.0",
     "h3": "1.15.11",
     "httpxy": "0.5.5",
     "markdown-exit": "1.1.0-beta.2",
