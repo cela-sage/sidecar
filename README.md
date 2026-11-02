@@ -69,8 +69,16 @@ conversation or a shell that outlived your login can still restart the sidecar e
 answers nothing there. The CLI reaches the server on `localhost` rather than `sidecar.localhost`, since
 such a shell cannot resolve a `.localhost` name. Only a process launchd answers can install or change the LaunchAgent, so the
 first `sidecar start` runs once in your own terminal, and the CLI prints that command when it is
-missing. The desktop app asks launchd for the server when the LaunchAgent is installed, and runs its own
-copy only when it is not.
+missing, or when the LaunchAgent on disk is out of date. The desktop app asks launchd for the server when
+the LaunchAgent is installed, and runs its own copy only when it is not.
+
+With the desktop app installed, launchd starts the server through `Sidecar Server`, a helper app inside
+`Sidecar.app/Contents/Helpers`, which runs `node` through your interactive login shell as its own child.
+So macOS names Sidecar in every privacy prompt from the server, its terminals and the agents under the
+daemon it starts, and the shell picks the Node, so no nvm version is pinned. The helper's ad-hoc
+signature comes out the same on every build, unlike `Sidecar.app`'s own, so a grant to it survives a
+restart and a `sidecar update`. Without the desktop app, launchd runs the login shell directly and the
+prompts name `node`.
 
 | It resolves            | In this order                                                           |
 | ---------------------- | ----------------------------------------------------------------------- |

@@ -7,6 +7,21 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.82.0
+
+### Changed
+
+- **A privacy prompt from the sidecar names Sidecar, not node.** `Sidecar.app` now carries a helper,
+  `Contents/Helpers/Sidecar Server.app` (`local.sidecar.server`), and the LaunchAgent starts the server through it,
+  so macOS takes Sidecar as responsible for the server, its terminals and every agent under the Claude Code daemon
+  it starts. The helper's ad-hoc signature is the same on every build, so a grant survives a restart and a
+  `sidecar update`. Run `sidecar update` once in your own terminal to install it.
+- **The server's Node is whatever your interactive login shell runs,** so changing nvm's default no longer leaves the
+  LaunchAgent pointing at a removed version. The plist no longer carries `PATH`, `SHELL` or `LANG`, since the shell
+  sets them.
+- **`sidecar start` says when the LaunchAgent on disk is out of date** and only your own terminal can reload it.
+- **The LaunchAgent names `local.sidecar.desktop` as its app,** so Login Items lists it under Sidecar.
+
 ## 0.81.4
 
 ### Fixed
