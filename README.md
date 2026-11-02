@@ -66,6 +66,11 @@ a diagram stays inside it, and a frame's document holds its page, even while oth
 `pnpm check:reactions` drives reactions in that thread in both themes, through the pills, the hover bar and the picker, and
 through the CLI on the same server: your pill is violet, the tooltip names who reacted, ✅ and ❌ answer a raise and any other emoji does not.
 `pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
+`pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
+members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
+`/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
+to an old key, a stop and an undo it asserts one process, one key, one member and one name. `pnpm check:lifecycle compact`
+runs only the scenarios whose name holds that word.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
@@ -379,6 +384,13 @@ session end hook to `POST /api/sessions/<key>/clearing`, so a `/clear` typed in 
 moves the identity too, and once the move lands the agent gets a note it reads with the user's next message: who it is,
 its title and where to read its workstream and channel. Undo, or ⌘Z, runs `POST /api/sessions/<to>/unclear` with
 `{ back: from }`, which sends `/resume <old id>` to the same process, moves everything back and drops the channel line.
+
+One clear moves one conversation. A clear while one is in flight sends no second command and answers the first move, a
+clear on a key that already moved answers that move, and the menu shows Clearing context with a toast until it lands,
+because a compact can hold it for 36 seconds. A `/clear` typed on top can still land a few milliseconds later, so the server
+follows the pid until its session id has held still for a second, records each hop in `moves.jsonl` and carries the name,
+row, channels and lists to the last key, with one clear line in the channel. A key a move left is no conversation unless a
+process holds it.
 A job keeps Claude Code's own id beside its key, since `claude stop`, `rm` and `attach` take only that one.
 
 A conversation named by its key alone in backticks, as the sidecar's rule asks, or as `@<key>` or the door's
@@ -601,12 +613,14 @@ the compaction kept alone, so its second figure is lower than the meter's. Click
 its transcript row, as markdown, through `GET /api/sessions/:key/summary?at=<ms>`, with `at` the note's own time.
 
 A message to a conversation the tree knows but no process runs wakes it first. `deliver` in
-`server/utils/sessions/inbox.ts` resumes the session in the background with `claude --bg --resume <id>`, from its own
-folder and with every inherited `CLAUDE*` variable dropped, waits up to 15 seconds for its inbox and then sends. The
-resumed session keeps its key, its title and its role, since Claude Code restores the saved name, agent, model and
-effort, and messages sent while it wakes share one resume. The chat and the door say Waking in place of the
-refusal, the notes' button reads Waking…, and a conversation that was never on disk or does not come up in time
-still answers `no-live-session`. A workstream's message box, an escalation's answer, a handoff and a review action wake the
+`server/utils/sessions/inbox.ts` restarts a background job with `claude respawn <job>`, or resumes a key no job holds with
+`claude --bg --resume <id>`, from its own folder and with every inherited `CLAUDE*` variable dropped, waits up to 15
+seconds for its inbox and then sends. It never uses `--resume` on a job's own conversation, because that starts a new
+conversation under a new key. The woken session keeps its key, its title and its role, since Claude Code restores the
+saved name, agent, model and effort, and messages sent while it wakes share one resume. A key with no turn in it, whose
+transcript holds only a `/clear` and the sidecar's note, is never woken, so an agent cleared and then stopped stays
+offline. The chat and the door say Waking in place of the refusal, the notes' button reads Waking…, and a conversation
+that was never on disk, has no turn or does not come up in time still answers `no-live-session`. A workstream's message box, an escalation's answer, a handoff and a review action wake the
 same way, while Stop and the command list never start a process. `relay <key> "<text>"` in Notes wakes a known key
 through the same function and prints `woke  <key>` before `delivered`.
 
@@ -797,8 +811,7 @@ sidecar task <slug> uninvite @Yuki                 # takes the guest out again
 ```
 
 A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and, when the
-member is offline or its process is down, first wakes it with `claude --bg --resume`, so it takes the post up in its
-next turn whoever wrote it. `@all` interrupts every member online but the one posting and wakes no one, since after Stop
+member is offline or its process is down, first wakes it, so it takes the post up in its next turn whoever wrote it. `@all` interrupts every member online but the one posting and wakes no one, since after Stop
 all agents one `@all` would restart the whole channel. `@boss` raises it to you: the post counts as waiting
 on you, the workstream with it, until you answer in its thread, and your answer is delivered to the agent that asked,
 waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way

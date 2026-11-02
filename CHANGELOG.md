@@ -7,6 +7,38 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.98.2
+
+### Fixed
+
+- **A second clear is never a second command.** A clear while one is in flight sends nothing and answers the first move,
+  and a clear on a key that already moved answers that move. Clear context shows a toast and a disabled Clearing context
+  from the click until the move lands, because a compact can hold it for 36 seconds.
+- **A process that switches twice ends with one identity.** The server follows the pid until its session id holds still
+  for a second and records each hop in `moves.jsonl`, so every old key resolves to the last one. The name, row, channels
+  and lists arrive there, and the channel shows one clear line. Before this, the second hop left a nameless second member
+  and a ghost an `@` could wake.
+- **The old key no longer rejoins a channel after a clear.** An agent's CLI reads jobs off disk, where a job's id is its
+  first one, so every clear wrote a join and a left line for the old key on the next read from a CLI, and `claude agents`
+  answers the same first id after a stop. A job with no process now answers `resumeSessionId`, and a key a move left is
+  no conversation unless a process holds it.
+- **A stopped conversation wakes on its own key.** `claude --bg --resume` on a job's own conversation started a new
+  conversation with a new key and a new name, so an `@` to a stopped member forked it and reported a miss. A wake now runs
+  `claude respawn <job>`, which keeps the job, the key and the title, and only uses `--resume` for a key no job holds.
+
+### Changed
+
+- **A key with no turn in it is never woken.** A transcript with only a `/clear` and the sidecar's note has nothing to
+  resume, so an `@` reports the miss and Resume refuses with the reason. This includes an agent that was cleared and
+  then went offline before its next turn, for example after 8 idle hours, which stays offline until it is removed.
+
+### Added
+
+- **`pnpm check:lifecycle`** runs real `claude` background conversations, with the real daemon and the real mod, against an
+  isolated server and a local stub of the Messages API, so it needs no login and spends no tokens. It runs two clears
+  under a held `/compact` and a held turn, a typed clear on top of a sidecar clear, a clear then an `@` to the old key, a
+  stop then an `@`, a key with no turn, and undo, and after each it asserts one process, one key, one member and one name.
+
 ## 0.98.1
 
 ### Fixed
