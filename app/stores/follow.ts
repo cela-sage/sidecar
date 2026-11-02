@@ -72,7 +72,7 @@ export const $follow = defineStore(() => {
     let retry = 0;
     let isBaseline = !claimLanding(router.currentRoute.value.path) && !isEager;
     const connect = (): void => {
-      source = new EventSource("/api/follow/stream");
+      source = Stream.open("/api/follow/stream");
       source.addEventListener("follow", (event: MessageEvent<string>) => {
         target.value = JSON.parse(event.data) as FollowTarget;
         if (!isBaseline) heard(target.value, isEager);

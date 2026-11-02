@@ -21,7 +21,7 @@ export function useArtifactChanges(slug: MaybeRefOrGetter<string | undefined>, o
       source = undefined;
       known = undefined;
       if (!at) return;
-      source = new EventSource(`/api/artifacts/${encodeURIComponent(at)}/stream`);
+      source = Stream.open(`/api/artifacts/${encodeURIComponent(at)}/stream`);
       source.addEventListener("ready", take);
       source.addEventListener("changed", take);
     },

@@ -237,7 +237,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
 
   function listen(key: string): void {
     disconnect();
-    const stream = new EventSource(`/api/sessions/${encodeURIComponent(key)}/stream?since=${offset}`);
+    const stream = Stream.open(`/api/sessions/${encodeURIComponent(key)}/stream?since=${offset}`);
     source = stream;
     stream.addEventListener("turn", (event: MessageEvent<string>) => {
       const turn = parseTurn(event.data);

@@ -139,7 +139,7 @@ export function useReview(): ReviewFace {
         if (!before || key !== before[0]) snapshot.value = undefined;
         if (!key) return;
         const query = withJobs ? "?jobs=1" : "";
-        source = new EventSource(`/api/sessions/${encodeURIComponent(key)}/review/stream${query}`);
+        source = Stream.open(`/api/sessions/${encodeURIComponent(key)}/review/stream${query}`);
         source.addEventListener("review", (event: MessageEvent<string>) => {
           snapshot.value = JSON.parse(event.data) as ReviewSnapshot;
         });

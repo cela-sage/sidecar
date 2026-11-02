@@ -26,7 +26,7 @@ function deliver(message: MessageEvent<string>): void {
 }
 
 function connect(): void {
-  source = new EventSource(since ? `/api/events/stream?since=${since}` : "/api/events/stream");
+  source = Stream.open(since ? `/api/events/stream?since=${since}` : "/api/events/stream");
   source.addEventListener("ready", (message: MessageEvent<string>) => {
     since = message.lastEventId || since;
     for (const handler of ready) handler();

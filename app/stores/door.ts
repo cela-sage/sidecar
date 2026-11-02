@@ -107,7 +107,7 @@ export const $door = defineStore(() => {
   };
 
   const follow = (id: string, to: string, isTaken = false): Promise<void> => {
-    const source = new EventSource(`/api/sessions/${encodeURIComponent(to)}/stream`);
+    const source = Stream.open(`/api/sessions/${encodeURIComponent(to)}/stream`);
     const states = new Map(Tasks.of(sc.catalogue.value).map((one) => [one.slug, one.task.state]));
     const follower: DoorFollower = { id, isOurs: isTaken, isWaiting: false };
     const stop = (): void => {

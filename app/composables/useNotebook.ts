@@ -111,7 +111,7 @@ export function useNotebook(slug: MaybeRefOrGetter<string | undefined>): Noteboo
       kernel.value = "off";
       note.value = undefined;
       if (!at) return;
-      source = new EventSource(`/api/notebooks/${encodeURIComponent(at)}/stream`);
+      source = Stream.open(`/api/notebooks/${encodeURIComponent(at)}/stream`);
       source.addEventListener("kernel", take);
       source.addEventListener("cell", take);
     },

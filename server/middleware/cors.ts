@@ -7,7 +7,7 @@ export default defineEventHandler((event): string | undefined => {
 
   // file:// documents send Origin: null, so the wildcard is what makes the post land at all.
   setResponseHeader(event, "Access-Control-Allow-Origin", "*");
-  setResponseHeader(event, "Access-Control-Allow-Headers", "content-type");
+  setResponseHeader(event, "Access-Control-Allow-Headers", "content-type, last-event-id");
 
   if (getMethod(event) === "OPTIONS") return "";
 });
