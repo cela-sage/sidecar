@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.83.0
+
+### Changed
+
+- **The `Sidecar Server` helper moves out of `Sidecar.app` to `~/.claude/sidecar/Sidecar Server.app`,** and
+  `sidecar start` builds it. macOS took the helper inside the app for `Sidecar.app` itself, whose ad-hoc signature
+  changes with every build, so a privacy grant would have gone at the next update. On its own, the helper keeps one
+  signature, so a grant to Sidecar stays. It no longer needs the desktop app, so the web surface gets it too.
+- **`sidecar uninstall` also removes the LaunchAgent and the helper,** so nothing named Sidecar starts at login
+  after it.
+
 ## 0.82.2
 
 ### Fixed
