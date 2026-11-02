@@ -25,4 +25,4 @@ const codeOf = (emoji: string): string | undefined => emojiToName[canonical(emoj
 
 const verdictOf = (emoji: string): Verdict | undefined => VERDICTS[emoji];
 
-export const Emoji = { ANSWERS: Object.keys(VERDICTS), TAKE: "🙋", codeOf, parse, verdictOf };
+export const Emoji = { TAKE: "🙋", codeOf, parse, verdictOf };

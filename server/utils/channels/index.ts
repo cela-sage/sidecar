@@ -1,3 +1,4 @@
+import z from "zod";
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type {
@@ -72,20 +73,9 @@ interface Read {
   reactions: ReactionNote[];
 }
 
-interface Turn {
-  before: ChannelPost;
-  after: ChannelPost;
-  emoji: string;
-  remove: boolean;
-}
-
-interface Told {
-  kind: NoteKind;
-  text: string;
-  wakes: boolean;
-}
-
 const QUOTE_MAX = 140;
+const DEBOUNCE_MS = 3000;
+const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
 const read = (given: string): Channel => {
   const { file, folded, sessions } = ChannelSync.sync(given);
@@ -223,12 +213,34 @@ const quoted = (text: string): string => {
   return plain.length > QUOTE_MAX ? `${plain.slice(0, QUOTE_MAX - 1)}…` : plain;
 };
 
-const turnNote = ({ before, after, emoji, remove }: Turn): Told | undefined => {
-  const about = `on your post ${after.id}: "${quoted(after.text)}"`;
-  const verdict = Emoji.verdictOf(emoji) ?? "seen";
-  if (!before.answered && after.answered) return { kind: "answer", text: `${emoji} ${verdict}, ${about}`, wakes: true };
-  if (before.answered && !after.answered) return { kind: "reopened", text: `${emoji} ${about}`, wakes: true };
-  return remove ? undefined : { kind: "reaction", text: `${emoji} ${about}`, wakes: false };
+const debounceMs = (): number => z.coerce.number().nonnegative().catch(DEBOUNCE_MS).parse(process.env.SIDECAR_REACTION_DEBOUNCE_MS);
+
+// The note marks its moment first, so a take-back while it is on its way never opens the raise.
+const notify = async (slug: string, id: string): Promise<void> => {
+  pending.delete(`${slug}/${id}`);
+  const folded = ChannelSync.refold(slug);
+  const post = folded.posts.get(id);
+  if (!post || folded.told.has(id) || !folded.answeredBy.has(id)) return;
+  ChannelStore.append(slug, { kind: "told", post: id });
+  const owed = new Set(folded.owed.filter((one) => one.post === id).map((one) => one.emoji));
+  const stood = (post.reactions ?? []).flatMap(({ emoji, by }) => (by.includes("YOU") && owed.has(emoji) ? [emoji] : []));
+  if (!stood.length) return;
+  const verdict = Emoji.verdictOf(stood.findLast((one) => Emoji.verdictOf(one)) ?? "");
+  const text = `${stood.join(" ")}${verdict ? ` ${verdict},` : ""} on your post ${id}: "${quoted(post.text)}"`;
+  const sent = await deliver({
+    key: post.by,
+    text: Reach.note({
+      kind: "answer",
+      text,
+      slug,
+      speaker: Reach.speakerOf({ by: "YOU" }),
+      post: id,
+      thread: post.thread ?? id,
+    }),
+    slug,
+    isRelay: false,
+  });
+  if (sent.delivered) for (const emoji of stood) ChannelStore.append(slug, { kind: "heard", post: id, emoji });
 };
 
 const firstTaker = (post: ChannelPost, key: string): string | undefined => {
@@ -236,7 +248,7 @@ const firstTaker = (post: ChannelPost, key: string): string | undefined => {
   return first === key ? undefined : first;
 };
 
-// Only a yes or no on a raise wakes an offline author, since a finished agent woken for a 👀 costs budget and buys nothing.
+// Only the user's first reaction on a waiting raise starts the note, since he is the one mentioned and the one the agent waits on.
 const react = async ({ given, author, post: id, emoji: asked, remove = false }: ReactInput): Promise<Reacted> => {
   const emoji = emojiOf(asked);
   const { file, folded, sessions } = ChannelSync.sync(given);
@@ -251,24 +263,13 @@ const react = async ({ given, author, post: id, emoji: asked, remove = false }: 
   ChannelStore.append(file.slug, { kind: remove ? "unreact" : "react", post: id, by: author.by, emoji });
   const posted = ChannelSync.refold(file.slug).posts.get(id);
   if (!posted) throw new Error(`post ${id} did not land in #${file.slug}`);
-  const note = author.who === "YOU" && posted.by !== "YOU" ? turnNote({ before, after: posted, emoji, remove }) : undefined;
-  if (note) {
-    const sent = await deliver({
-      key: posted.by,
-      text: Reach.note({
-        kind: note.kind,
-        text: note.text,
-        slug: file.slug,
-        speaker: Reach.speakerOf({ by: author.by }),
-        post: id,
-        thread: posted.thread ?? id,
-      }),
-      slug: file.slug,
-      isRelay: false,
-      canWake: note.wakes,
-    });
-    if (sent.delivered && note.kind !== "reopened") ChannelStore.append(file.slug, { kind: "heard", post: id, emoji });
+  const timer = `${file.slug}/${id}`;
+  if (author.who === "YOU" && !remove && !before.answered && posted.answered) {
+    const slug = file.slug;
+    const later = setTimeout(() => void notify(slug, id).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)), debounceMs());
+    pending.set(timer, later.unref());
   }
+  if (author.who === "YOU" && remove && before.answered && !posted.answered) clearTimeout(pending.get(timer));
   ChannelSync.changed(file.slug);
   const settled = ChannelSync.refold(file.slug).posts.get(id) ?? posted;
   return { post: settled, changed: true, ...(first ? { first } : {}) };

@@ -30,7 +30,8 @@ export interface Folded {
   reads: Map<string, string>;
   dms: Map<string, DirectMessage>;
   dismissed: Set<string>;
-  answeredBy: Map<string, string>;
+  answeredBy: Set<string>;
+  told: Set<string>;
   owed: Owed[];
 }
 
@@ -99,16 +100,7 @@ const answer = (folded: Folded, thread: string, at: string): void => {
 const reactedBy = (post: ChannelPost, emoji: string, key: string): boolean =>
   !!post.reactions?.find((one) => one.emoji === emoji)?.by.includes(key);
 
-// Taking back the reaction that answered a raise opens it again, unless the user's other verdict still stands.
-const reopen = (folded: Folded, post: ChannelPost, emoji: string): void => {
-  const standing = Emoji.ANSWERS.find((one) => one !== emoji && reactedBy(post, one, "YOU"));
-  if (standing) {
-    folded.answeredBy.set(post.id, standing);
-    return;
-  }
-  delete post.answered;
-  folded.answeredBy.delete(post.id);
-};
+const stands = (post: ChannelPost): boolean => !!post.reactions?.some((one) => one.by.includes("YOU"));
 
 // Two writers can race a system line in, so one that changes nothing is dropped here.
 const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
@@ -216,14 +208,17 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       (hit.reactions ??= []).push({ emoji, ...(code ? { code } : {}), by: [who] });
     }
     if (who !== "YOU") return;
-    if (Emoji.verdictOf(emoji) && hit.reach.boss && !hit.answered) {
+    if (hit.reach.boss && !hit.answered) {
       hit.answered = at;
-      folded.answeredBy.set(post, emoji);
+      folded.answeredBy.add(post);
     }
     if (hit.by !== "YOU") folded.owed.push({ post, emoji });
   },
   heard: (folded, { post, emoji }) => {
     folded.owed = folded.owed.filter((one) => !(one.post === post && one.emoji === emoji));
+  },
+  told: (folded, { post }) => {
+    folded.told.add(post);
   },
   unreact: (folded, { post, by: who, emoji }) => {
     const hit = folded.posts.get(post);
@@ -234,7 +229,9 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     if (!hit.reactions?.length) delete hit.reactions;
     if (who !== "YOU") return;
     folded.owed = folded.owed.filter((one) => !(one.post === post && one.emoji === emoji));
-    if (folded.answeredBy.get(post) === emoji) reopen(folded, hit, emoji);
+    if (!folded.answeredBy.has(post) || folded.told.has(post) || stands(hit)) return;
+    delete hit.answered;
+    folded.answeredBy.delete(post);
   },
 };
 
@@ -251,7 +248,8 @@ const fold = (entries: ChannelEntry[], dismissed = new Set<string>()): Folded =>
     posts: new Map(),
     reads: new Map(),
     dms: new Map(),
-    answeredBy: new Map(),
+    answeredBy: new Set(),
+    told: new Set(),
     owed: [],
   };
   for (const entry of entries) apply(folded, entry.kind, entry);

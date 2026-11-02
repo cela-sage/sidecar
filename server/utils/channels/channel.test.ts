@@ -17,6 +17,7 @@ import { TaskLane } from "../tasks/lane.ts";
 import { Channels } from "./index.ts";
 import { ChannelStore } from "./store.ts";
 
+const PAUSE_MS = 450;
 const home = realpathSync(mkdtempSync(join(tmpdir(), "channel-")));
 const was = { ...process.env };
 const heard = new Map<string, string[]>();
@@ -92,6 +93,7 @@ before(async () => {
     CLAUDE_CONFIG_DIR: home,
     CLAUDE_BIN: FAKE,
     SIDECAR_VERDICT_MS: "0",
+    SIDECAR_REACTION_DEBOUNCE_MS: "150",
     WAKE_HOME: home,
     WAKE_LOG: join(home, "resumes.log"),
     WAKE_PID: String(process.pid),
@@ -396,80 +398,97 @@ test("a reaction is a stored line that folds onto its post, a repeat writes noth
   );
 });
 
-test("a reaction from the user reaches its author at once and once, whatever the post, and an agent's or a removal reaches no one", async () => {
+test("a reaction on a post that does not mention the user notifies no one, and shows once at the author's next read", async () => {
   await got(LANE);
   const said = await Channels.post({ given: "board", author: asIc, text: "lane rows are ready for review" });
   await Channels.react({ given: "board", author: asYou, post: said.id, emoji: "👍" });
   await Channels.react({ given: "board", author: asYou, post: said.id, emoji: "👀" });
   await Channels.react({ given: "board", author: asSl, post: said.id, emoji: "🔥" });
-  const [first = "", second = "", ...rest] = await got(LANE);
-  assert.match(first, new RegExp(`the user reacted in #board: 👍 on your post ${said.id}: "lane rows are ready for review"`));
-  assert.match(second, /the user reacted in #board: 👀 on your post/);
-  assert.deepEqual(rest, []);
-  assert.deepEqual(Channels.take({ given: "board", reader: asIc, fresh: true }).reactions, []);
-
-  await Channels.react({ given: "board", author: asYou, post: said.id, emoji: "👀", remove: true });
-  await Channels.react({ given: "board", author: asYou, post: said.id, emoji: "👍" });
+  await sleep(PAUSE_MS);
   assert.deepEqual(await got(LANE), []);
+  const next = Channels.take({ given: "board", reader: asIc, fresh: true });
+  assert.deepEqual(next.reactions.map((one) => one.emoji), ["👍", "👀"]);
+  assert.deepEqual(Channels.take({ given: "board", reader: asIc, fresh: true }).reactions, []);
 });
 
-test("✅ and 👍 from the user answer a waiting raise yes and ❌ and 👎 no, any other emoji leaves it open, and taking one back opens it again", async () => {
-  const ask = await Channels.post({ given: "board", author: asIc, text: "@boss ship the row menu today?" });
-  await got(LANE);
+test("any reaction from the user clears a waiting raise at once, and one note follows after the debounce with what stands then", async () => {
+  const raise = async (text: string): Promise<string> => {
+    const one = await Channels.post({ given: "board", author: asIc, text });
+    await got(LANE);
+    return one.id;
+  };
   const raised = (): string[] => Channels.read("board").raised;
   const react = (post: string, emoji: string, remove = false) =>
     Channels.react({ given: "board", author: asYou, post, emoji, remove });
 
-  await react(ask.id, "🎉");
-  await Channels.react({ given: "board", author: asSl, post: ask.id, emoji: "✅" });
-  const [party = "", ...quiet] = await got(LANE);
-  assert.match(party, /the user reacted in #board: 🎉 on your post/);
-  assert.deepEqual([raised(), quiet], [[ask.id], []]);
+  const party = await raise("@boss ship the row menu today?");
+  await react(party, "🎉");
+  await Channels.react({ given: "board", author: asSl, post: party, emoji: "✅" });
+  assert.deepEqual([raised(), await got(LANE)], [[], []]);
+  assert.equal(NoticeFeeds.feed().raises.some((one) => one.post === party), false);
+  await sleep(PAUSE_MS);
+  const [note = "", ...extra] = await got(LANE);
+  assert.match(note, /the user answered your @boss in #board: 🎉 on your post/);
+  assert.match(note, /ship the row menu today\?/);
+  assert.deepEqual(extra, []);
+  await react(party, "✅");
+  await react(party, "🎉", true);
+  await react(party, "✅", true);
+  await sleep(PAUSE_MS);
+  assert.deepEqual([raised(), await got(LANE)], [[], []]);
 
-  await react(ask.id, "✅");
+  const swap = await raise("@boss fold the done tasks?");
+  await react(swap, "✅");
+  await react(swap, "❌");
+  await react(swap, "✅", true);
+  await sleep(PAUSE_MS);
+  const [no = "", ...quiet] = await got(LANE);
+  assert.match(no, /❌ no, on your post/);
+  assert.doesNotMatch(no, /✅/);
+  assert.deepEqual(quiet, []);
+
+  const oops = await raise("@boss ship the keys today?");
+  await react(oops, "👍");
   assert.deepEqual(raised(), []);
-  const [yes = ""] = await got(LANE);
-  assert.match(yes, /the user answered your @boss in #board: ✅ yes/);
-  assert.match(yes, /ship the row menu today\?/);
-  assert.deepEqual(Channels.take({ given: "board", reader: asIc, fresh: true }).reactions, []);
+  await react(oops, "👍", true);
+  assert.deepEqual(raised(), [oops]);
+  await sleep(PAUSE_MS);
+  assert.deepEqual(await got(LANE), []);
+  await react(oops, "👍");
+  await sleep(PAUSE_MS);
+  assert.match((await got(LANE))[0] ?? "", /👍 yes, on your post/);
+  await react(oops, "👍", true);
+  await react(oops, "👍");
+  await react(oops, "👍", true);
+  await sleep(PAUSE_MS);
+  assert.deepEqual([raised(), await got(LANE)], [[], []]);
 
-  await react(ask.id, "✅", true);
-  assert.deepEqual(raised(), [ask.id]);
-  assert.match((await got(LANE))[0] ?? "", /the user took back his answer to your @boss in #board/);
-
-  await react(ask.id, "❌");
+  const seen = await raise("@boss is the desk menu final?");
+  await react(seen, "👀");
   assert.deepEqual(raised(), []);
-  assert.match((await got(LANE))[0] ?? "", /the user answered your @boss in #board: ❌ no/);
-  assert.equal(NoticeFeeds.feed().raises.some((one) => one.post === ask.id), false);
+  await sleep(PAUSE_MS);
+  assert.match((await got(LANE))[0] ?? "", /the user answered your @boss in #board: 👀 on your post/);
 
-  const thumbs = await Channels.post({ given: "board", author: asIc, text: "@boss fold the done tasks?" });
-  await got(LANE);
-  await react(thumbs.id, "👍");
-  assert.deepEqual(raised(), []);
-  assert.match((await got(LANE))[0] ?? "", /the user answered your @boss in #board: 👍 yes/);
-  await react(thumbs.id, "👍", true);
-  assert.deepEqual(raised(), [thumbs.id]);
-  await got(LANE);
-  await react(thumbs.id, "👎");
-  assert.deepEqual(raised(), []);
-  assert.match((await got(LANE))[0] ?? "", /the user answered your @boss in #board: 👎 no/);
+  const read = await raise("@boss and the menu order?");
+  await react(read, "👎");
+  assert.deepEqual(Channels.take({ given: "board", reader: asIc, fresh: true }).reactions.map((one) => one.emoji), ["👎"]);
+  await sleep(PAUSE_MS);
+  assert.deepEqual(await got(LANE), []);
 
-  const stored = await Channels.post({ given: "board", author: asIc, text: "@boss and the menu keys?" });
-  await got(LANE);
-  ChannelStore.append("board", { kind: "react", post: stored.id, by: "YOU", emoji: "👍" });
+  const stored = await raise("@boss and the menu keys?");
+  ChannelStore.append("board", { kind: "react", post: stored, by: "YOU", emoji: "👍" });
   assert.deepEqual(raised(), []);
   assert.deepEqual(
     Channels.take({ given: "board", reader: asIc, fresh: true }).reactions.map((one) => [one.post, one.emoji]),
-    [[stored.id, "👍"]],
+    [[stored, "👍"]],
   );
 
-  const replied = await Channels.post({ given: "board", author: asIc, text: "@boss and the keys today?" });
+  const replied = await raise("@boss and the keys today?");
+  await Channels.post({ given: "board", author: asYou, text: "yes, with the keys", thread: replied });
   await got(LANE);
-  await react(replied.id, "✅");
-  await got(LANE);
-  await Channels.post({ given: "board", author: asYou, text: "yes, with the keys", thread: replied.id });
-  await react(replied.id, "✅", true);
-  assert.deepEqual(raised(), []);
+  await react(replied, "✅");
+  await sleep(PAUSE_MS);
+  assert.deepEqual(await got(LANE), []);
 });
 
 test("a second agent that takes a post with 🙋 is told who took it first", async () => {
@@ -493,6 +512,7 @@ test("a reaction leaves an offline author offline and shows at its next read, wh
 
   const said = await Channels.post({ given: "board", author: asDesk, text: "desk rows are drawn" });
   await Channels.react({ given: "board", author: asYou, post: said.id, emoji: "👀" });
+  await sleep(PAUSE_MS);
   assert.deepEqual([resumed(), presence()], [before, "offline"]);
   assert.deepEqual(Channels.take({ given: "board", reader: asDesk, fresh: true }).reactions.map((one) => one.emoji), ["👀"]);
   assert.deepEqual(Channels.take({ given: "board", reader: asDesk, fresh: true }).reactions, []);
@@ -501,6 +521,8 @@ test("a reaction leaves an offline author offline and shows at its next read, wh
   const reviewSocket = process.env.WAKE_SOCKET;
   process.env.WAKE_SOCKET = join(home, `${DESK}.sock`);
   await Channels.react({ given: "board", author: asYou, post: ask.id, emoji: "👍" });
+  assert.deepEqual(resumed(), before);
+  await sleep(PAUSE_MS);
   assert.deepEqual(resumed(), [...before, idOf(DESK)]);
   assert.match((await got(DESK)).at(-1) ?? "", /the user answered your @boss in #board: 👍 yes/);
   process.env.WAKE_SOCKET = reviewSocket;
