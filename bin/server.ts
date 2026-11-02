@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, openSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { Desktop } from "../lib/sidecar/desktop.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 
@@ -28,11 +29,16 @@ const HELD = join(Sidecar.home(), "server.held");
 const NAME = "Sidecar";
 const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run ${ROOT}/bin/sidecar start there once`;
 
-// An allowlist, because the plist sits on disk and the rest of a shell's environment, its session and its secrets, belongs to that shell.
+// The login shell sets PATH and picks node at each start, and the plist on disk carries only what the server reads.
 const job = (): LaunchJob => {
-  const passed = ["PATH", "SHELL", "LANG", "CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
+  const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
   const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  return { program: [process.execPath, SERVER], root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
+  const launcher = Desktop.launcher.program(Desktop.app());
+  const shell = process.env.SHELL || "/bin/zsh";
+  const program = existsSync(launcher)
+    ? [launcher, "node", SERVER]
+    : [shell, "-ilc", 'exec "$@"', "sidecar", "node", SERVER];
+  return { program, root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
 };
 
 const hold = (): void => {

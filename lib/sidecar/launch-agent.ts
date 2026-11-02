@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { readTextSafe } from "../files.ts";
+import { Desktop } from "./desktop.ts";
 
 export interface LaunchJob {
   program: string[];
@@ -31,6 +32,7 @@ const plist = ({ program, root, env, log, held }: LaunchJob): string =>
       StandardOutPath: log,
       StandardErrorPath: log,
       KeepAlive: { PathState: { [held]: false } },
+      AssociatedBundleIdentifiers: [Desktop.bundleId],
     }),
   }).stdout;
 
