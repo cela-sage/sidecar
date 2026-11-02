@@ -63,6 +63,7 @@ Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:r
 `sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
 `pnpm check:thread` reads pixels in a thread at its real width, in both themes: a picture and an `.svg` fill the column,
 a diagram stays inside it, and a frame's document holds its page, even while other windows hold connections of the host.
+`pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
@@ -305,15 +306,14 @@ The More menu's first item is Stop all agents. It reads who is online from `GET 
 with the count and Cancel in focus. `POST /api/sessions/stop-all` runs `claude daemon stop --any` once, from the server, and
 answers who went offline and who did not, which every row and a toast show at once. That ends every background conversation
 on the Mac, in every project, the Assistant and the leads included, and a turn in progress stops where it is, while terminal
-sessions stay. The server stays up, and an @ or Resume brings a conversation back. The route takes only the sidecar's own
-origin, so a page from another site cannot reach it.
+sessions stay. The server stays up, and an @ or Resume brings a conversation back.
 
 The bell beside More counts and lists only what waits on you, newest first: an unanswered `@boss` raise, an open escalation
 or hire, a conversation on a question or a permission prompt, and a temporary workstream that is finished. A click goes to
 the place, a raise to its notice with Reply, an escalation, a hire or a finished workstream to its Document, and a prompt to
 its conversation, and a row leaves by itself once settled. A raise's row reads as plain words, without its markers. `GET /api/notices` answers the list and the bell follows the bus,
-with no poll of its own. Done, on a row's hover, keeps it out without answering through `POST /api/notices/done`, which only
-the sidecar's own origin can call and which stores it in `~/.claude/sidecar/notices-done.json`, so the desktop app and Chrome
+with no poll of its own. Done, on a row's hover, keeps it out without answering through `POST /api/notices/done`, which
+stores it in `~/.claude/sidecar/notices-done.json`, so the desktop app and Chrome
 agree. Done on a raise also clears its red mark in the tree and tells its author nothing, and a reply you send later still
 reaches them. Clear all raises does that to every open raise and leaves the rest, because hiding an escalation would hide a
 blocked agent. Earlier, below the open rows, shows read only what was answered, decided, archived or marked done in the
@@ -410,8 +410,8 @@ come from one draw. The bar has a toggle to the source and the copy button. A fe
 so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-line or written with a glued `A-->B`,
 because the renderer draws those wrong instead of failing. The path or slug of a page, a markdown document or a notebook
 in the artifact folder, alone on its own line of a paragraph, draws a frame under that line with its title, a fixed
-height and Open. It is the pane's `PreviewStage`, it mounts when it first scrolls into view, it follows the sidecar's
-theme, and it takes the pointer only after a press, so a wheel over it scrolls the chat. A path in a sentence or a bullet
+height and Open. It runs sandboxed, as [Who reaches the API](#who-reaches-the-api) says, it mounts when it first scrolls into view,
+it follows the sidecar's theme, and it takes the pointer only after a press, so a wheel over it scrolls the chat. A path in a sentence or a bullet
 stays a link, so the agent chooses by where it writes the path. Today a text block reaches the chat whole, so an open
 fence is an answer that was cut off.
 
@@ -481,7 +481,7 @@ ending the message leave its bubble for the picture, and a file that is not an i
 A picture is the picture: it draws at the column's width, or at its own size when that is smaller, with no card or file
 chip, each on its own row, and a click opens it in Files. An `.svg` is a picture too, drawn through `<img>` so a script
 inside it never runs. An `Attached: <path>` of an `.html` file draws as a frame under the message, the way a page's path
-alone on its line does, served by the conversation's own `files/raw`. A diagram scales down to the column and never
+alone on its line does, served by the conversation's own `files/raw`, and a file beside it needs Open to load. A diagram scales down to the column and never
 clips, and a click opens it at its own size.
 
 The prompt attaches files, from the paperclip, a paste or a drop, and blocks of text that another part of the
@@ -1178,6 +1178,30 @@ so a reload of the mod keeps them:
 {"do":"commands"}
 {"do":"breakdown"}
 ```
+
+## Who reaches the API
+
+Every `/api/` route answers the sidecar's own hosts and nothing else, which `server/middleware/cors.ts` decides through
+`shared/utils/own-host.ts`. An allowed `Origin` is `sidecar.localhost`, `localhost` or a `stream-*` host under either, over
+http on the port the request came in on, and `Access-Control-Allow-Origin` echoes it. Any other `Origin` gets 403 on a read
+and on a write. That includes `Origin: null`, because a sandboxed frame on any site sends it, so a page opened from
+`file://` can't post here either.
+
+A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
+`<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts
+because a site the proxy opened sits under the sidecar's own name. `server/middleware/host.ts` refuses a `Host` outside
+those names, `127.0.0.1` and `[::1]` on every route, because a page on a name rebound to this machine asks same-origin and
+sends no `Origin`. The terminal's websocket passes neither middleware, so it checks its own `Origin` and refuses a call
+with none.
+
+A page framed in the chat or a post runs with `sandbox="allow-scripts"` and no `allow-same-origin`, so its origin is opaque
+and the API refuses it. Open in the pane runs it in the sidecar's origin, because the user chose that. `?framed=<theme>` on
+`/artifact/<slug>`, `files/raw` or `/uploads` puts `lib/web/page/framed.ts` first in the document, which gives back what
+the sandbox took: the app's theme, no second theme toggle, `localStorage` and `sessionStorage` held in memory, a pinch that
+zooms the frame, and links. A web link opens through the app, only on a real press, and a local file or the sidecar's own
+host stays behind Open, because there it would run outside the sandbox. A frame still can't load a file beside an attached
+page, or reach a relative path through `fetch`, a module script or a font, and it can't show a dialog, open a popup, submit
+a form or download. Open does all of those.
 
 ## Develop
 

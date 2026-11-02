@@ -7,6 +7,25 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.96.2
+
+### Fixed
+
+- **The API answers only the sidecar's own hosts.** `Access-Control-Allow-Origin: *` let any web page read every
+  conversation, post a message as you and start an agent. Now `sidecar.localhost`, `localhost` and the `stream-*` hosts on
+  the sidecar's own port are allowed, and anything else gets 403 on read and write, `Origin: null` and an encoded path such
+  as `/%61pi/spawn` included. A cross-site request with no `Origin` gets 403 through `Sec-Fetch-Site`, and a name rebound to
+  this machine gets 403 through its `Host`. The CLI, the hooks and the agents send no `Origin` and work as before, and that
+  now reaches the dock, runs, `stop-all` and `notices/done` too, since the checks on those routes went. A page opened from
+  `file://` can't post here.
+- **A page framed in the chat or a post runs sandboxed.** It has an opaque origin, so it can't reach the API, and Open in
+  the pane stays as it was. The frame keeps the app's theme, a pinch, web links and storage held in memory. A local link and
+  a file beside an attached page need Open.
+
+### Added
+
+- **`pnpm check:origin`** tries the API from a real page on another port and from a page framed in a post.
+
 ## 0.96.1
 
 ### Fixed
