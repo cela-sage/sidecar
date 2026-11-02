@@ -38,6 +38,8 @@ const plist = ({ program, root, env, log, held }: LaunchJob): string =>
 
 const isInstalled = (): boolean => existsSync(file());
 
+const isCurrent = (job: LaunchJob): boolean => readTextSafe(file()) === plist(job);
+
 const start = (): boolean => launchctl("kickstart", service()) === 0 || launchctl("bootstrap", domain(), file()) === 0;
 
 // A process whose login session ended gets no answer from launchd, so it can neither load nor reload the job.
@@ -45,13 +47,12 @@ const isReachable = (): boolean => launchctl("print", domain()) === 0;
 
 const install = (job: LaunchJob): boolean => {
   if (!isReachable()) return false;
-  const text = plist(job);
-  if (readTextSafe(file()) !== text) {
+  if (!isCurrent(job)) {
     mkdirSync(dirname(file()), { recursive: true });
-    writeFileSync(file(), text);
+    writeFileSync(file(), plist(job));
     launchctl("bootout", service());
   }
   return start();
 };
 
-export const LaunchAgent = { file, install, isInstalled, isReachable, label: LABEL, start };
+export const LaunchAgent = { file, install, isCurrent, isInstalled, isReachable, label: LABEL, start };
