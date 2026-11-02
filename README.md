@@ -309,7 +309,7 @@ origin, so a page from another site cannot reach it.
 The bell beside More counts and lists only what waits on you, newest first: an unanswered `@boss` raise, an open escalation
 or hire, a conversation on a question or a permission prompt, and a temporary workstream that is finished. A click goes to
 the place, a raise to its notice with Reply, an escalation, a hire or a finished workstream to its Document, and a prompt to
-its conversation, and a row leaves by itself once settled. `GET /api/notices` answers the list and the bell follows the bus,
+its conversation, and a row leaves by itself once settled. A raise's row reads as plain words, without its markers. `GET /api/notices` answers the list and the bell follows the bus,
 with no poll of its own. Done, on a row's hover, keeps it out without answering through `POST /api/notices/done`, which only
 the sidecar's own origin can call and which stores it in `~/.claude/sidecar/notices-done.json`, so the desktop app and Chrome
 agree. Done on a raise also clears its red mark in the tree and tells its author nothing, and a reply you send later still
@@ -790,7 +790,8 @@ on you, the workstream with it, until you answer in its thread, and your answer 
 waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way
 an escalation does, through `channel.raised`. An agent can @ only the channel's members and is refused otherwise,
 while you and the Assistant can @ any conversation, and one outside the channel gets the message with the command for
-its one read, the channel up to that message, and may answer in that thread alone. A wake that fails lists the
+its one read, the channel up to that message, and may answer in the thread of that mention alone, whether the mention
+opened the thread or sits in one of its replies. A wake that fails lists the
 member as missed in the post's reach, and the CLI says `woke Tess from offline and delivered it` or `could not wake
 Tess from offline, so it never got the note`. An @ to a removed conversation, by its name or its key, is refused
 with the reason, since nothing can reach it anymore. What a member receives says who said it in which channel and gives
@@ -827,7 +828,11 @@ has taken yet, on Document. The header names the channel, shows a chip when it i
 members' icons, the online ones first by name, with who is offline in the tip.
 
 Messages reads like Slack. Each post has the agent's icon, its name, its role and the time, and hovering the name says
-what it works on. Clicking an icon opens that agent's conversation, which its hover card also offers as a button. Join,
+what it works on. A post's text draws as markdown through the same `Prose` the conversation and a Markdown page use, in
+the stream, a thread, the raise's notice and the DMs tab: bold, links, quotes, lists, tables, headings and fenced code
+with its copy button show as written, a closed mermaid fence draws, and a page's path alone on its line frames. A mention
+keeps its colour inside a list or a quote, and one in backticks or a fence stays a word, as the server reads it. Where
+plain text is right, the reply-to line, the DMs list and a system notification show the text with its markers stripped. Clicking an icon opens that agent's conversation, which its hover card also offers as a button. Join,
 offline, online, removed, archive and restore lines sit centred in small muted type, as "Tess went offline · taken
 offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". A removed agent's posts stay with its name and icon, grayed out with a short gray bar
 under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it

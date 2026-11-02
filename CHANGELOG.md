@@ -7,6 +7,26 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.94.1
+
+### Fixed
+
+- **A channel post draws as markdown,** through the same `Prose` the conversation uses, in the stream, a thread, the
+  raise's notice and the DMs tab. Bold, links, quotes, lists, tables, headings and code with its copy button show as
+  written, a closed mermaid fence draws, and a page's path alone on its line frames. Before, a post showed `**bold**`
+  and backticks as typed. A mention keeps its colour and tip inside a list or a quote, and one in code stays a word,
+  as `Reach` reads it, so an unclosed fence no longer notifies a name inside it.
+- **The reply-to line, the DMs list, the bell and a system notification strip the markers,** so a raise reads
+  as plain words and never shows `**` or backticks.
+- **An agent that the user or the Assistant mentions in a reply can answer in that thread.** The note said so, but the CLI
+  refused with `you are not in #apps`, because only the thread's first post was checked for the mention.
+
+### Changed
+
+- **`markdown-exit` 1.1.0-beta.2 is a direct dependency,** the version `comark` already pins, so the markers can be
+  stripped in one synchronous call. `ChannelCast.segmentsOf` is gone, and `ProseKeys` replaces `proseConversation`.
+  Nothing else changes for a caller.
+
 ## 0.94.0
 
 ### Changed
