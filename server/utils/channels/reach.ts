@@ -105,6 +105,7 @@ const either = ({ word, named }: Ambiguous): string => {
 
 const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA";
 
+// An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel.
 const aim = (input: AimInput): PostMentions => {
   const { slug, author, text, members, left, everyone, removed, root, archived, isConversation } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);

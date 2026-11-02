@@ -52,11 +52,14 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
   const needle = query.toLowerCase();
   const fits = (one: Speaker): boolean => one.name.toLowerCase().includes(needle);
   const raisers = raisersOf(channel);
-  const online = channel.members
-    .map((one) => ChannelCast.speaker(cast, one.key))
-    .filter((one) => one.presence === "online")
-    .sort(ChannelCast.byName);
-  const inside = online.filter(fits).map(
+  const members = channel.members.map((one) => ChannelCast.speaker(cast, one.key)).sort(ChannelCast.byName);
+  const online = members.filter((one) => one.presence === "online");
+  const noteOf = ({ key, presence }: Speaker): string => {
+    if (raisers.has(key)) return "waits on you";
+    if (presence === "offline") return "offline · wakes";
+    return busy.has(key) ? "working" : "idle";
+  };
+  const inside = members.filter(fits).map(
     (one): ChannelPick => ({
       key: one.key,
       handle: handleOf(one, cast),
@@ -64,7 +67,7 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
       speaker: one,
       name: one.name,
       work: one.work,
-      note: raisers.has(one.key) ? "waits on you" : busy.has(one.key) ? "working" : "idle",
+      note: noteOf(one),
       isUrgent: raisers.has(one.key),
     }),
   );

@@ -25,7 +25,7 @@ const post = (id: string, by: string, text: string, more: Partial<ChannelPost> =
   at: at(Number(id.replace(/\D/g, "")) || 1),
   by,
   text,
-  reach: { notified: [], missed: [], repeated: [], outside: [] },
+  reach: { notified: [], missed: [], repeated: [], asleep: [], outside: [] },
   ...more,
 });
 
@@ -61,7 +61,7 @@ const posts = (items: ChannelItem[]): PostItem[] => items.flatMap((one) => (one.
 
 test("a raise waits on you until you answer in its thread, and an archived channel waits on nobody", () => {
   const raise = post("p2", "aaaaaaa2", "@boss fold done tasks or show them?", {
-    reach: { boss: true, notified: [], missed: [], repeated: [], outside: [] },
+    reach: { boss: true, notified: [], missed: [], repeated: [], asleep: [], outside: [] },
   });
   const join = { kind: "join" as const, id: "j1", at: at(1), key: "aaaaaaa1", by: "YOU" };
   const waiting = channelOf({ lines: [join, raise], raised: ["p2"] });
@@ -74,7 +74,7 @@ test("a raise waits on you until you answer in its thread, and an archived chann
   assert.equal(posts(stream)[0]?.raise, "waiting");
 
   const reply = post("p3", "YOU", "fold them", {
-    reach: { notified: ["aaaaaaa2"], missed: [], repeated: [], outside: [] },
+    reach: { notified: ["aaaaaaa2"], missed: [], repeated: [], asleep: [], outside: [] },
   });
   const answered = channelOf({ lines: [{ ...raise, answered: reply.at }], threads: { p2: [reply] } });
   const pane = ChannelView.paneOf(answered, cast, "p2");
@@ -208,11 +208,11 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
   assert.equal(ChannelPicker.reachOf("@Lou are you there?", cast), "Lou was removed");
 });
 
-test("the picker offers online members by name with what they do, then @all, then outside agents, keying a shared name", () => {
+test("the picker offers members by name with what they do, the offline ones last and marked as waking, then @all, then outside agents, keying a shared name", () => {
   const channel = channelOf({
     lines: [
       post("p1", "aaaaaaa2", "@boss which one?", {
-        reach: { boss: true, notified: [], missed: [], repeated: [], outside: [] },
+        reach: { boss: true, notified: [], missed: [], repeated: [], asleep: [], outside: [] },
       }),
     ],
     raised: ["p1"],
@@ -225,6 +225,7 @@ test("the picker offers online members by name with what they do, then @all, the
       ["in", "@Ivo", "idle"],
       ["in", "@Juno", "waits on you"],
       ["in", "@Pip", "working"],
+      ["in", "@Tess", "offline · wakes"],
       ["in", "@all", "notifies 3"],
       ["out", "@Nell", "one read"],
       ["out", "@bbbbbbb2", "one read"],

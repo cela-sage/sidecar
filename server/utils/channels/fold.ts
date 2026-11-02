@@ -64,6 +64,7 @@ const rekey = (folded: Folded, { from, to }: Moved): void => {
     post.reach.notified = post.reach.notified.map(swap);
     post.reach.missed = post.reach.missed.map(swap);
     post.reach.repeated = post.reach.repeated.map(swap);
+    post.reach.asleep = post.reach.asleep.map(swap);
     post.reach.outside = post.reach.outside.map((one) => ({ ...one, key: swap(one.key) }));
   }
   folded.dms = new Map(
@@ -99,6 +100,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
         notified: [],
         missed: [],
         repeated: [],
+        asleep: [],
         outside: mentions.outside.map((key) => ({ key })),
       },
     };
@@ -106,12 +108,13 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     folded.posts.set(id, post);
     folded.lines.push(post);
   },
-  reach: (folded, { post, notified, missed, repeated }) => {
+  reach: (folded, { post, notified, missed, repeated, asleep }) => {
     const hit = folded.posts.get(post);
     if (!hit) return;
     hit.reach.notified = [...new Set([...hit.reach.notified, ...notified])];
     hit.reach.missed = [...new Set([...hit.reach.missed, ...missed])];
     hit.reach.repeated = [...new Set([...hit.reach.repeated, ...repeated])];
+    hit.reach.asleep = [...new Set([...hit.reach.asleep, ...asleep])];
   },
   join: (folded, entry) => {
     if (folded.joined.has(entry.key)) return;

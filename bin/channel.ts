@@ -25,9 +25,18 @@ const authorOf = (): Author => {
 const reached = ({ id, reach }: ChannelPost, slug: string): string => {
   const faces = Faces.all();
   const names = (list: string[]): string => list.map((key) => faces.get(key)?.name ?? `\`${key}\``).join(", ");
+  const asleep = new Set(reach.asleep);
+  const split = (keys: string[]): { slept: string[]; awake: string[] } => ({
+    slept: keys.filter((key) => asleep.has(key)),
+    awake: keys.filter((key) => !asleep.has(key)),
+  });
+  const { slept: woke, awake: notified } = split(reach.notified);
+  const { slept: stuck, awake: lost } = split(reach.missed);
   const said = [
-    ...(reach.notified.length ? [`notified ${names(reach.notified)}`] : []),
-    ...(reach.missed.length ? [`could not reach ${names(reach.missed)}, which is offline`] : []),
+    ...(notified.length ? [`notified ${names(notified)}`] : []),
+    ...(woke.length ? [`woke ${names(woke)} from offline and delivered it`] : []),
+    ...(stuck.length ? [`could not wake ${names(stuck)} from offline, so it never got the note`] : []),
+    ...(lost.length ? [`could not reach ${names(lost)}`] : []),
     ...(reach.repeated.length
       ? [
           `Claude Code dropped it for ${names(reach.repeated)} as a repeat of the last message you sent there, so change the words and post it again`,

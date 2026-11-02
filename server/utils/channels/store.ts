@@ -31,6 +31,7 @@ const Entry = z.discriminatedUnion("kind", [
     notified: Keys,
     missed: Keys,
     repeated: Keys.default([]),
+    asleep: Keys.default([]),
   }),
   z.object({
     ...Said,

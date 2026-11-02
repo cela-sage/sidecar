@@ -25,6 +25,7 @@ export interface PostReach {
   notified: string[];
   missed: string[];
   repeated: string[];
+  asleep: string[];
   outside: OutsideRead[];
 }
 

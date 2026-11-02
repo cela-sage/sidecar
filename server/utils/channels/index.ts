@@ -82,7 +82,6 @@ const speakerOf = (by: string, members: ChannelMember[], sessions: LiveSession[]
   return { by, ...(role ? { role } : {}), ...(name ? { name } : {}) };
 };
 
-// A mention wakes an online agent whose process is down but never an offline one; the user's @boss answer wakes either.
 const post = async ({ given, author, text, thread, broadcast = false }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (broadcast && !thread)
@@ -124,7 +123,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
   const speaker = Reach.speakerOf(asker);
   const handle = author.who === "YOU" || author.who === "EA" ? undefined : (asker.name ?? author.by);
   const from = author.by === "YOU" ? undefined : author.by;
-  const presences = new Map(sessions.map((one) => [one.key, one.presence]));
+  const offline = new Set(sessions.filter((one) => one.presence === "offline").map((one) => one.key));
   const results = await Promise.all(
     [...notes].map(async ([key, kind]) => {
       const note = Reach.note({
@@ -136,14 +135,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
         post: saved.id,
         thread: root?.id ?? saved.id,
       });
-      const sent = await deliver({
-        key,
-        text: note,
-        slug: file.slug,
-        from,
-        isRelay: false,
-        canWake: kind === "answer" || presences.get(key) === "online",
-      });
+      const sent = await deliver({ key, text: note, slug: file.slug, from, isRelay: false });
       return { key, sent };
     }),
   );
@@ -157,6 +149,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
       notified: keysWhere((sent) => sent.delivered),
       missed: keysWhere((sent) => !sent.delivered && !isRepeat(sent)),
       repeated: keysWhere(isRepeat),
+      asleep: results.map((one) => one.key).filter((key) => offline.has(key)),
     });
   const after = ChannelSync.refold(file.slug);
   ChannelSync.changed(file.slug, after);

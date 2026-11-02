@@ -144,11 +144,17 @@ test("the crew joins on its own, the offline one last, and a post with no @ noti
   assert.equal(Channels.read("board").lines.length, channel.lines.length);
 
   const posted = await Channels.post({ given: "board", author: asIc, text: "Desk rows are done." });
-  assert.deepEqual(posted.reach, { notified: [], missed: [], repeated: [], outside: [] });
+  assert.deepEqual(posted.reach, { notified: [], missed: [], repeated: [], asleep: [], outside: [] });
   assert.deepEqual(await Promise.all([DL, SL, NELL].map(got)), [[], [], []]);
 });
 
-test("@name interrupts that member alone, @all wakes every member online but the author, and only an offline one is missed", async () => {
+const resumed = (): string[] =>
+  readFileSync(join(home, "resumes.log"), "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line).args[2]);
+
+test("@name interrupts that member alone, and @all wakes every member online but the author and leaves an offline one asleep", async () => {
   const [ivo, juno] = [nameOf(SL), nameOf(LANE)];
   const one = await Channels.post({ given: "board", author: asIc, text: `@${ivo.toLowerCase()} take the row menu` });
   const [note] = await got(SL);
@@ -162,17 +168,28 @@ test("@name interrupts that member alone, @all wakes every member online but the
   const all = await Channels.post({ given: "board", author: asIc, text: "@all scope freeze" });
   assert.deepEqual([all.reach.all, all.reach.notified.sort(), all.reach.missed], [true, [DL, SL, REVIEW], []]);
   assert.match((await got(REVIEW))[0] ?? "", /@all scope freeze/);
-  const gone = await Channels.post({ given: "board", author: asIc, text: `@${DESK} are you there?` });
-  assert.deepEqual([gone.reach.notified, gone.reach.missed], [[], [DESK]]);
-  const resumed = readFileSync(join(home, "resumes.log"), "utf8").trim().split("\n");
-  assert.deepEqual(
-    resumed.map((line) => JSON.parse(line).args),
-    [["--bg", "--resume", idOf(REVIEW)]],
-  );
+  assert.deepEqual(resumed(), [idOf(REVIEW)]);
   assert.equal(
     Events.read(0).events.some((event) => event.topic === "relay.sent"),
     false,
   );
+});
+
+test("an @name wakes an offline member and delivers the note, and a wake that fails still reports the miss", async () => {
+  const reviewSocket = process.env.WAKE_SOCKET;
+  process.env.CLAUDE_BIN = join(home, "no-claude");
+  const stuck = await Channels.post({ given: "board", author: asIc, text: `@${DESK} are you there?` });
+  assert.deepEqual([stuck.reach.notified, stuck.reach.missed], [[], [DESK]]);
+  process.env.CLAUDE_BIN = FAKE;
+
+  process.env.WAKE_SOCKET = await listen(DESK);
+  const woken = await Channels.post({ given: "board", author: asIc, text: `@${nameOf(DESK)} are you there now?` });
+  assert.deepEqual([woken.reach.notified, woken.reach.missed], [[DESK], []]);
+  assert.match((await got(DESK))[0] ?? "", /are you there now\?/);
+  assert.deepEqual(resumed(), [idOf(REVIEW), idOf(DESK)]);
+  assert.deepEqual([stuck.reach.asleep, woken.reach.asleep], [[DESK], [DESK]]);
+  assert.deepEqual(Channels.read("board").lines.at(-1)?.kind, "online");
+  process.env.WAKE_SOCKET = reviewSocket;
 });
 
 test("@boss raises it to the user until he answers in its thread, and his answer reaches the author", async () => {
@@ -286,7 +303,7 @@ test("a mention in backticks or before a slash is only the word, @ALL reaches in
   assert.deepEqual([quoted.reach.boss, quoted.reach.all, quoted.reach.notified], [undefined, undefined, []]);
   assert.deepEqual(Channels.read("board").raised, []);
   const scoped = await Channels.post({ given: "board", author: asIc, text: "bump @cela/design and @cela/mode to 1.2" });
-  assert.deepEqual(scoped.reach, { notified: [], missed: [], repeated: [], outside: [] });
+  assert.deepEqual(scoped.reach, { notified: [], missed: [], repeated: [], asleep: [], outside: [] });
   const loud = await Channels.post({ given: "board", author: asIc, text: "@ALL standup at ten" });
   assert.equal(loud.reach.all, true);
   await assert.rejects(

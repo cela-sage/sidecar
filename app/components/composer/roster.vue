@@ -6,7 +6,7 @@ const { cursor, rows } = defineProps<{ cursor: number; rows: ChannelPick[] }>();
 const emit = defineEmits<{ pick: [row: ChannelPick]; point: [at: number] }>();
 
 const HEADS: Record<ChannelPick["section"], { title: string; sub: string }> = {
-  in: { title: "In this channel", sub: "@ notifies and interrupts its turn" },
+  in: { title: "In this channel", sub: "@ interrupts its turn, and wakes it when offline" },
   out: { title: "Outside the channel", sub: "only you and the Assistant · one read each" },
 };
 
