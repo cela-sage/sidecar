@@ -11,7 +11,7 @@ import { isKey, keyOf } from "./paths.ts";
 import { entryOf } from "./registry.ts";
 import { stopSession } from "./removal.ts";
 import { transcriptIndex } from "./transcripts.ts";
-import { wake } from "./wake.ts";
+import { hasConversation, wake } from "./wake.ts";
 
 export interface Unclear {
   key: string;
@@ -51,6 +51,7 @@ const kill = async (key: string): Promise<PresenceChange> => {
 
 const resume = async (key: string): Promise<PresenceChange> => {
   checked(key, "offline");
+  if (!hasConversation(Moves.latest(key))) throw new Refusal("it has no conversation to resume, only a clear");
   if (!(await wake(key))) throw new Refusal("the conversation did not resume");
   return { key, presence: "online" };
 };

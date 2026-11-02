@@ -102,6 +102,11 @@ before(async () => {
   mkdirSync(join(home, "sidecar", "artifacts"), { recursive: true });
   writeFileSync(join(home, "sidecar", "agents.jsonl"), FACES.map((one) => `${JSON.stringify(one)}\n`).join(""));
   writeFileSync(join(home, "resumes.log"), "");
+  mkdirSync(join(home, "projects", "-board"), { recursive: true });
+  writeFileSync(
+    join(home, "projects", "-board", `${idOf(DESK)}.jsonl`),
+    `${JSON.stringify({ type: "user", cwd: home, message: { role: "user", content: "hello" } })}\n`,
+  );
   stamp("running");
   writeFileSync(join(home, "sessions", `${process.pid}.token.key`), "t");
   for (const [n, [key, name]] of Object.entries(ALIVE).entries()) {
@@ -151,9 +156,9 @@ test("the crew joins on its own, the offline one last, and a post with no @ noti
 
 const resumed = (): string[] =>
   readFileSync(join(home, "resumes.log"), "utf8")
-    .trim()
     .split("\n")
-    .map((line) => JSON.parse(line).args[2]);
+    .filter(Boolean)
+    .map((line) => JSON.parse(line).args.at(-1));
 
 test("@name interrupts that member alone, and @all wakes every member online but the author and leaves an offline one asleep", async () => {
   const [ivo, juno] = [nameOf(SL), nameOf(LANE)];
@@ -166,10 +171,12 @@ test("@name interrupts that member alone, and @all wakes every member online but
   assert.match(note ?? "", new RegExp(`task board post "@${juno} <reply>" --thread ${one.id}`));
   assert.deepEqual(await got(DL), []);
 
+  const started = { pid: process.pid, sessionId: idOf(REVIEW), cwd: home, messagingSocketPath: process.env.WAKE_SOCKET };
+  setTimeout(() => writeFileSync(join(home, "sessions", `${process.pid}.json`), JSON.stringify(started)), 100);
   const all = await Channels.post({ given: "board", author: asIc, text: "@all scope freeze" });
   assert.deepEqual([all.reach.all, all.reach.notified.sort(), all.reach.missed], [true, [DL, SL, REVIEW], []]);
   assert.match((await got(REVIEW))[0] ?? "", /@all scope freeze/);
-  assert.deepEqual(resumed(), [idOf(REVIEW)]);
+  assert.deepEqual(resumed(), []);
   assert.equal(
     Events.read(0).events.some((event) => event.topic === "relay.sent"),
     false,
@@ -187,7 +194,7 @@ test("an @name wakes an offline member and delivers the note, and a wake that fa
   const woken = await Channels.post({ given: "board", author: asIc, text: `@${nameOf(DESK)} are you there now?` });
   assert.deepEqual([woken.reach.notified, woken.reach.missed], [[DESK], []]);
   assert.match((await got(DESK))[0] ?? "", /are you there now\?/);
-  assert.deepEqual(resumed(), [idOf(REVIEW), idOf(DESK)]);
+  assert.deepEqual(resumed(), [DESK]);
   assert.deepEqual([stuck.reach.asleep, woken.reach.asleep], [[DESK], [DESK]]);
   assert.deepEqual(Channels.read("board").lines.at(-1)?.kind, "online");
   process.env.WAKE_SOCKET = reviewSocket;

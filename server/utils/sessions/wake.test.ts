@@ -52,7 +52,8 @@ before(async () => {
   writeFileSync(join(home, "resumes.log"), "");
   for (const id of [ASLEEP, OTHER]) {
     mkdirSync(join(home, "projects", "-wake"), { recursive: true });
-    writeFileSync(join(home, "projects", "-wake", `${id}.jsonl`), `${JSON.stringify({ type: "user", cwd: work })}\n`);
+    const said = { type: "user", cwd: work, message: { role: "user", content: "hello" } };
+    writeFileSync(join(home, "projects", "-wake", `${id}.jsonl`), `${JSON.stringify(said)}\n`);
   }
   chmodSync(FAKE, 0o755);
   server = createServer((socket) =>
@@ -111,6 +112,20 @@ test("a resume wakes an offline conversation without a message, announces online
   assert.deepEqual(resumes().at(-1)?.args, ["--bg", "--resume", OTHER]);
   assert.deepEqual(read().events.at(-1)?.data, { key: "cafe1111", doing: false, asking: false, presence: "online" });
   await assert.rejects(Lifecycle.resume("cafe1111"), /already online/);
+});
+
+test("a key that holds only a /clear and the sidecar's note is never woken, and a resume says why", async () => {
+  const rows = [
+    { type: "user", cwd: work, isMeta: true, message: { role: "user", content: "<local-command-caveat>x" } },
+    { type: "user", cwd: work, message: { role: "user", content: "<command-name>/clear</command-name>" } },
+    { type: "user", cwd: work, isMeta: true, message: { role: "user", content: [{ type: "text", text: "You are still Jude" }] } },
+  ];
+  const path = join(home, "projects", "-wake", "cafe3333-1111-2222-3333-444444444444.jsonl");
+  writeFileSync(path, `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`);
+  const before = resumes().length;
+  assert.deepEqual(await deliver({ key: "cafe3333", text: "hello" }), { delivered: false, reason: "no-live-session" });
+  await assert.rejects(Lifecycle.resume("cafe3333"), /no conversation to resume/);
+  assert.equal(resumes().length, before);
 });
 
 test("a key a clear moved away is delivered where it went and never wakes, and a held process reads as before", async () => {
