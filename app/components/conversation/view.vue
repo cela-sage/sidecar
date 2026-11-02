@@ -7,7 +7,7 @@ import type { AskedQuestion } from "~/stores/questions";
 type Block =
   | { kind: "said" | "note" | "summary"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
-  | { kind: "pictures"; key: string; paths: string[] }
+  | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
   | { kind: "tools"; key: string; turns: ConversationTurn[] };
@@ -63,11 +63,11 @@ const blocks = computed<Block[]>(() => {
       else out.push({ kind: "ran", key: id, printed: [turn.text] });
     } else if (turn.role === "user") {
       const pasted = PastedImages.sourcesOf(turn.text);
-      const attached = AttachedFiles.imagesOf(turn.text);
+      const attached = AttachedFiles.mediaOf(turn.text);
       if (pasted.length && last?.kind === "you") last.images.push(...pasted);
       if (!pasted.length && attached.text) out.push({ kind: "you", key: id, turn, text: attached.text, images: [] });
-      const paths = pasted.length ? pasted : attached.paths;
-      if (paths.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths });
+      const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
+      if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });
     else if (turn.role === "system") out.push({ kind: "note", key: id, turn });
     else out.push({ kind: "said", key: id, turn });
@@ -121,7 +121,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             </span>
           </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
-            <ProseMediaSet class="pictures" :conversation="key" :paths="block.paths.join('\n')" />
+            <ProseMediaSet v-if="block.paths.length" class="pictures" :conversation="key" :paths="block.paths.join('\n')" />
+            <ProsePage v-for="path in block.pages" :key="path" class="pictures" :conversation="key" :path="path" />
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
             <p v-if="block.line" class="line"><span class="arrow" aria-hidden="true">❯</span>{{ block.line }}</p>
@@ -201,7 +202,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .pictures {
-  @apply w-full max-w-90;
+  @apply w-full;
 }
 
 .you[data-pending="true"] .bubble {

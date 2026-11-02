@@ -82,7 +82,17 @@ onMounted(async () => {
 </script>
 
 <template>
-  <figure class="media" :data-kind="media.kind">
+  <button
+    v-if="media.kind === 'image'"
+    class="photo plain-button focusable"
+    data-tip="Open in Files"
+    type="button"
+    @click="links.open(media.path)"
+  >
+    <img :alt="media.path" class="image" :src="media.src" />
+  </button>
+
+  <figure v-else class="media" :data-kind="media.kind">
     <figcaption class="caption">
       <a class="path" data-tip="Open in Files" :href="media.path" @click.prevent="links.open(media.path)">
         <UiIcon class="kind" :icon="ICONS[media.kind]" size="xs" />
@@ -91,11 +101,7 @@ onMounted(async () => {
       <span class="meta">{{ meta }}</span>
     </figcaption>
 
-    <div v-if="media.kind === 'image'" class="picture">
-      <img :alt="media.path" class="image" :src="media.src" />
-    </div>
-
-    <div v-else-if="media.kind === 'video'" class="screen">
+    <div v-if="media.kind === 'video'" class="screen">
       <video
         ref="player"
         class="video"
@@ -197,12 +203,12 @@ onMounted(async () => {
   @apply flex-none typo-mono-micro text-muted;
 }
 
-.picture {
-  @apply flex h-48 items-center justify-center bg-canvas p-3.5;
+.photo {
+  @apply m-0 block max-w-full cursor-zoom-in overflow-hidden rounded-xl border-0 bg-transparent p-0;
 }
 
 .image {
-  @apply block max-h-full max-w-full object-contain;
+  @apply block h-auto max-w-full;
 }
 
 .screen {

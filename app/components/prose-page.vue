@@ -1,30 +1,37 @@
 <script lang="ts" setup>
 import { useElementVisibility } from "@vueuse/core";
 
-const { slug } = defineProps<{ slug: string }>();
+const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
 const sc = useSidecar();
 const links = useLinks();
+const files = own ?? inject(ProseKeys.files, undefined);
 const root = useTemplateRef<HTMLElement>("root");
 const isSeen = useElementVisibility(root, { once: true });
 const isHeld = ref(false);
 const zoom = ref(1);
 
-const meta = computed(() => sc.catalogue.value.find((one) => one.slug === slug));
-const kind = computed(() => meta.value && FileKind.of(meta.value.path));
+const meta = computed(() => (slug ? sc.catalogue.value.find((one) => one.slug === slug) : undefined));
+const file = computed(() => meta.value?.path ?? path);
+const kind = computed(() => file.value && FileKind.of(file.value));
+const title = computed(() => meta.value?.title || slug || path?.split("/").at(-1) || "");
 
 // Nothing here listens for a run, so a notebook draws without its buttons, as it does in Files.
-const src = computed(() => `/artifact/${encodeURIComponent(slug)}?cells=static`);
+const src = computed(() => {
+  if (slug) return `/artifact/${encodeURIComponent(slug)}?cells=static`;
+  if (!path) return undefined;
+  return UploadedFiles.srcOf(path) ?? (files && Preview.srcOf({ conversation: files, path }));
+});
 
 const open = (): void => {
-  if (meta.value) void links.open(meta.value.path);
+  if (file.value) void links.open(file.value);
 };
 </script>
 
 <template>
-  <figure v-if="meta && kind" ref="root" class="page-frame">
+  <figure v-if="kind && src" ref="root" class="page-frame">
     <figcaption class="bar">
-      <span class="title">{{ meta.title || slug }}</span>
+      <span class="title">{{ title }}</span>
       <UiButton size="xs" variant="outline" @click="open">Open</UiButton>
     </figcaption>
     <div class="view" :data-held="isHeld" @pointerdown="isHeld = true" @pointerleave="isHeld = false">

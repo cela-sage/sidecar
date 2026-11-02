@@ -31,10 +31,18 @@ import type { Cast } from "~/utils/channel-cast";
 const {
   cast,
   conversation,
+  filesOf,
   isFramed = false,
   lineRefsOf,
   value,
-} = defineProps<{ cast?: Cast; conversation?: string; isFramed?: boolean; lineRefsOf?: string; value: string }>();
+} = defineProps<{
+  cast?: Cast;
+  conversation?: string;
+  filesOf?: string;
+  isFramed?: boolean;
+  lineRefsOf?: string;
+  value: string;
+}>();
 
 const tree = shallowRef<Tree>();
 const sc = useSidecar();
@@ -43,10 +51,12 @@ const titles = computed(() => (conversation ? Org.titles(org.value) : undefined)
 // The tree changes with every status dot, and only a change to this list is worth parsing a reply again.
 const known = computed(() => JSON.stringify([...(titles.value ?? [])]));
 const framed = isFramed || !!conversation;
+const files = filesOf ?? conversation;
 const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : []));
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 
 if (conversation) provide(ProseKeys.conversation, conversation);
+if (files) provide(ProseKeys.files, files);
 if (cast) provide(ProseKeys.cast, computed<Cast>(() => cast ?? new Map()));
 provide(ProseKeys.framed, framed);
 
@@ -57,7 +67,8 @@ watch(
     if (next !== value) return;
     const marked = cast ? MentionRefs.withMentions(parsed.nodes) : parsed.nodes;
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
-    const nodes = conversation ? SuggestedCommand.withRefs(FileRefs.withRefs(MediaRefs.withMedia(paged))) : paged;
+    const media = files ? MediaRefs.withMedia(paged) : paged;
+    const nodes = conversation ? SuggestedCommand.withRefs(FileRefs.withRefs(media)) : media;
     tree.value = { ...parsed, nodes: lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes };
   },
   { immediate: true },

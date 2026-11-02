@@ -10,6 +10,7 @@ const { isFocused = false, isPane = false, item } = defineProps<{
 const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
+const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
 </script>
 
@@ -41,8 +42,9 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
         <UiIcon :icon="CornerDownRight" size="xs" /><span class="reply-to-lead">replied to a thread:</span
         ><span class="reply-to-text">{{ item.replyTo.text }}</span>
       </button>
-      <Prose v-if="item.text" class="text" is-framed :cast="channel.cast" :value="item.text" />
-      <ProseMediaSet v-if="item.pictures.length" class="pictures" :paths="item.pictures.join('\n')" />
+      <Prose v-if="item.text" class="text" :cast="channel.cast" :files-of="files" is-framed :value="item.text" />
+      <ProseMediaSet v-if="item.pictures.length" class="pictures" :conversation="files" :paths="item.pictures.join('\n')" />
+      <ProsePage v-for="path in item.pages" :key="path" class="pictures" :conversation="files" :path="path" />
       <p v-if="item.reach" class="reach"><UiIcon :icon="Bell" size="xs" />{{ item.reach }}</p>
       <p v-if="item.isBroadcast && isPane" class="reach"><UiIcon :icon="CornerDownRight" size="xs" />Also sent to the channel</p>
       <div v-for="one in item.outside" :key="one.key" class="token">
@@ -172,7 +174,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .pictures {
-  @apply w-full max-w-90;
+  @apply w-full;
 }
 
 .reply-to {

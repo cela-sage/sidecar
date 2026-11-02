@@ -32,6 +32,7 @@ export interface PostItem {
   speaker: Speaker;
   text: string;
   pictures: string[];
+  pages: string[];
   raise: Raise;
   answered?: string;
   reach?: string;
@@ -91,12 +92,12 @@ const REPLY_TO_MAX = 80;
 const headOf = (channel: Channel, id: string): ChannelPost | undefined =>
   channel.lines.find((one): one is ChannelPost => one.kind === "post" && one.id === id && !one.thread);
 
-const shownOf = (text: string): { text: string; paths: string[] } =>
-  AttachedFiles.imagesOf(text, (path) => !!UploadedFiles.srcOf(path));
+const shownOf = ({ by, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
+  AttachedFiles.mediaOf(text, (path) => by !== you.key || !!UploadedFiles.srcOf(path));
 
 const aboutOf = (post: ChannelPost): string => {
-  const { text, paths } = shownOf(post.text);
-  return text || (paths[0]?.split("/").at(-1) ?? "");
+  const { text, paths, pages } = shownOf(post);
+  return text || ([...paths, ...pages][0]?.split("/").at(-1) ?? "");
 };
 
 const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
@@ -128,7 +129,7 @@ const postOf = (post: ChannelPost, context: Context, picked: string[] = []): Pos
   const reach = reachOf(post, cast, picked);
   const lines = everyLine(channel).filter((one) => one.at <= post.at).length;
   const head = post.thread && post.broadcast ? headOf(channel, post.thread) : undefined;
-  const { text, paths } = shownOf(post.text);
+  const { text, paths, pages } = shownOf(post);
   return {
     kind: "post",
     id: post.id,
@@ -136,6 +137,7 @@ const postOf = (post: ChannelPost, context: Context, picked: string[] = []): Pos
     speaker: speaker(cast, post.by),
     text,
     pictures: paths,
+    pages,
     raise: raiseOf(post, raised),
     outside: post.reach.outside.map((one) => ({
       key: one.key,

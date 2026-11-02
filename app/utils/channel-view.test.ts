@@ -139,6 +139,14 @@ test("a saved image leaves a post's text for a picture, and a reply to a picture
   assert.deepEqual(third?.replyTo, { id: "p1", text: "shot.png" });
 });
 
+test("an agent's attached svg and page draw in its post, since its conversation serves them, and the user's stay lines", () => {
+  const drawn = ["/tmp/chart.svg", "/tmp/report.html"].map(AttachedFiles.line).join("\n");
+  const channel = channelOf({ lines: [post("p1", "aaaaaaa2", `see\n\n${drawn}`), post("p2", "YOU", `see\n\n${drawn}`)] });
+  const [agent, you] = posts(ChannelView.streamOf(channel, ChannelCast.castOf(channel, [])));
+  assert.deepEqual([agent?.text, agent?.pictures, agent?.pages], ["see", ["/tmp/chart.svg"], ["/tmp/report.html"]]);
+  assert.deepEqual([you?.text, you?.pictures, you?.pages], [`see\n\n${drawn}`, [], []]);
+});
+
 test("a mention reads as who it reaches: a member by name, an outside agent by key, @all and @boss by tone, no one by nothing", () => {
   const cast = ChannelCast.castOf(channelOf(), [outsider("bbbbbbb1", "Nell", "AC")]);
   assert.deepEqual(
