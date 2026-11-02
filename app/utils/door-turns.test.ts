@@ -57,6 +57,33 @@ test("a second message handed over mid-turn leaves one live line and one answer,
   );
 });
 
+test("a Stop hook's forced extra turn adds to the answer and never replaces it, and a plain stop changes nothing", () => {
+  const thread = [exchange("forced"), exchange("plain")];
+  const followers = [follower("forced")];
+  replay(thread, followers, [
+    { role: "user", text: "summarize what Leo did" },
+    { role: "assistant", kind: "narration", text: "Reading his transcript" },
+    { role: "assistant", kind: "acting", tool: "Bash", text: "" },
+    { role: "assistant", kind: "narration", text: "Leo traced the bug" },
+    { role: "system", kind: "stop", text: "" },
+    { role: "assistant", kind: "acting", tool: "Bash", text: "" },
+    { role: "assistant", kind: "narration", text: "Titled it" },
+    { role: "system", kind: "stop", text: "" },
+    { role: "system", kind: "end", text: "" },
+  ]);
+  followers.push(follower("plain"));
+  replay(thread, followers, [
+    { role: "user", text: "and now" },
+    { role: "assistant", kind: "narration", text: "Nothing else" },
+    { role: "system", kind: "stop", text: "" },
+    { role: "system", kind: "end", text: "" },
+  ]);
+  assert.deepEqual(
+    thread.map(({ answer }) => answer),
+    ["Leo traced the bug\n\nTitled it", "Nothing else"],
+  );
+});
+
 test("a message the queue hands over after the turn ended gets its own turn, and both keep their answer", () => {
   const thread = [exchange("first"), exchange("second")];
   const followers = [follower("first")];

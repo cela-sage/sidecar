@@ -11,6 +11,7 @@ const Kind = z.enum([
   "printed",
   "drop",
   "done",
+  "stop",
   "end",
 ]);
 

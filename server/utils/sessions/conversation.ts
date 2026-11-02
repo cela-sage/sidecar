@@ -9,7 +9,7 @@ import { readRange, transcriptIndex, type TranscriptGrowth } from "./transcripts
 
 // Narration and answer share the provider's `text` block, told apart only by position.
 export type TurnKind =
-  "thinking" | "narration" | "answer" | "acting" | "note" | "summary" | "command" | "printed" | "drop" | "done" | "end";
+  "thinking" | "narration" | "answer" | "acting" | "note" | "summary" | "command" | "printed" | "drop" | "done" | "stop" | "end";
 
 export type ConversationTurn = {
   role: "user" | "assistant" | "system";
@@ -168,6 +168,7 @@ function turnOf(line: string): ConversationTurn[] {
   if (!at) return [];
   if (entry.type === "system") {
     if (entry.subtype === "turn_duration") return [{ role: "system", text: "", at, kind: "end" }];
+    if (entry.subtype === "stop_hook_summary") return [{ role: "system", text: "", at, kind: "stop" }];
     return ranIn(entry.content, at);
   }
   if (entry.type !== "user" && entry.type !== "assistant") return [];

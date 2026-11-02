@@ -16,7 +16,11 @@ export interface DoorFollower {
   isOurs: boolean;
   isWaiting: boolean;
   said?: string;
+  stated?: string;
 }
+
+const statedOf = ({ stated, said }: DoorFollower): string | undefined =>
+  [stated, said].filter(Boolean).join("\n\n") || undefined;
 
 // Sent mid-turn, a message lands queued, and once handed over it joins the turn already running, which answers the earlier ones with it.
 const hear = (thread: DoorTurnsExchange[], follower: DoorFollower, turn: BusyTurn): boolean => {
@@ -39,8 +43,14 @@ const hear = (thread: DoorTurnsExchange[], follower: DoorFollower, turn: BusyTur
   if (!follower.isOurs) return false;
   if (turn.kind === "end") {
     one.step = "answered";
-    one.answer = one.isFolded ? undefined : follower.said;
+    one.answer = one.isFolded ? undefined : statedOf(follower);
     return true;
+  }
+  // What was said before a Stop hook is what the turn meant to end on, so a hook's forced extra turn only adds to it.
+  if (turn.kind === "stop") {
+    follower.stated = statedOf(follower);
+    follower.said = undefined;
+    return false;
   }
   if (turn.role === "assistant" && (turn.kind === "narration" || turn.kind === "answer")) follower.said = turn.text;
   return false;

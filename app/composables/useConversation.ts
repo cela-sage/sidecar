@@ -181,6 +181,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
       }
       return;
     }
+    if (turn.kind === "stop") return;
     if (turn.kind === "end") {
       settle();
       return;
