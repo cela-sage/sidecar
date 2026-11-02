@@ -615,12 +615,14 @@ its transcript row, as markdown, through `GET /api/sessions/:key/summary?at=<ms>
 A message to a conversation the tree knows but no process runs wakes it first. `deliver` in
 `server/utils/sessions/inbox.ts` restarts a background job with `claude respawn <job>`, or resumes a key no job holds with
 `claude --bg --resume <id>`, from its own folder and with every inherited `CLAUDE*` variable dropped, waits up to 15
-seconds for its inbox and then sends. It never uses `--resume` on a job's own conversation, because that starts a new
+seconds for its inbox and up to 5 more for the mod's first report, since a message that beats the mod's hooks reaches Claude
+as another session's, and then sends. It never uses `--resume` on a job's own conversation, because that starts a new
 conversation under a new key. The woken session keeps its key, its title and its role, since Claude Code restores the
-saved name, agent, model and effort, and messages sent while it wakes share one resume. A key with no turn in it, whose
-transcript holds only a `/clear` and the sidecar's note, is never woken, so an agent cleared and then stopped stays
-offline. The chat and the door say Waking in place of the refusal, the notes' button reads Waking…, and a conversation
-that was never on disk, has no turn or does not come up in time still answers `no-live-session`. A workstream's message box, an escalation's answer, a handoff and a review action wake the
+saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
+holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Only a key no job holds,
+whose transcript has no turn in it, is never woken. The chat and the door say Waking in place of the refusal, the notes'
+button reads Waking…, and a conversation that was never on disk, has no job and no turn, or does not come up in time still
+answers `no-live-session`. A workstream's message box, an escalation's answer, a handoff and a review action wake the
 same way, while Stop and the command list never start a process. `relay <key> "<text>"` in Notes wakes a known key
 through the same function and prints `woke  <key>` before `delivered`.
 

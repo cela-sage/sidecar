@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.98.3
+
+### Fixed
+
+- **A cleared agent wakes again.** 0.98.2 refused every key with no turn in it, which left an agent cleared and then offline,
+  such as after the daemon's 8 idle hours, offline for good. A job now wakes through `claude respawn` whatever its session
+  holds, on its key and with its name, from an `@` or from Resume. Only a key no job holds and with no turn in it is refused.
+- **A woken conversation reads its message as the user's words.** The inbox opens before the mod's hooks load, so a message sent
+  in that gap reached Claude as "Another Claude session sent a message" with the raw `[[sidecar ...]]` frame, in about one
+  wake in three, and that includes the `@` that woke `19384d90`. A wake now waits for the mod's first report, at most 5 seconds.
+- **A wake that cannot start says so once.** A failed `claude respawn` or `--resume` is logged by `wake` and refused, so Resume
+  answers 409 with the reason instead of a server error.
+
 ## 0.98.2
 
 ### Fixed
