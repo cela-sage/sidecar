@@ -12,7 +12,9 @@ const host = useTemplateRef<HTMLElement>("host");
 const isOpen = ref(false);
 
 useEventListener(window, "keydown", (event: KeyboardEvent) => {
-  if (event.key === "Escape") isOpen.value = false;
+  if (event.key !== "Escape" || !isOpen.value) return;
+  event.preventDefault();
+  isOpen.value = false;
 });
 
 // The renderer's rules name bare svg and text, and its markers share ids, so they stay inside this root while the theme's tokens inherit through it.
