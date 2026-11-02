@@ -31,11 +31,21 @@ onMounted(() => {
   if (off) onScopeDispose(off);
 });
 
-// A restarted server has forgotten what it followed, so the page waits on Listening for whatever is in front.
-watch(isDown, (down) => {
-  if (down && route.path !== "/") void navigateTo("/", { replace: true });
+let focused: HTMLElement | undefined;
+
+// The cover takes the keyboard away, so it goes back on return, and a conversation that stopped has nothing to return to.
+watch(isDown, async (down) => {
+  if (down) {
+    focused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    return;
+  }
+  const isGone =
+    !!route.params.key && sc.sessions.value.find((one) => one.key === route.params.key)?.presence !== "online";
+  if (isGone) return void navigateTo("/", { replace: true });
+  await nextTick();
+  focused?.focus();
 });
-// Fetched while the server still answers, since a lazy page cannot load once it is down.
+// Fetched while this build still serves it, since a release renames the lazy page's files.
 onMounted(() => void preloadRouteComponents("/"));
 
 let queued = 0;
@@ -100,7 +110,7 @@ useResizeObserver(boardEl, ([entry]) => {
       </ChromeBar>
 
       <div class="body">
-        <!-- Covered rather than unmounted, so Listening keeps its stream and opens what is in front once the server is back. -->
+        <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
         <div v-show="!task.slug" class="page" :inert="isDown">
           <slot />
         </div>

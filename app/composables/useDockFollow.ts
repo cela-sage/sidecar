@@ -59,16 +59,34 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
     if (door.kind === "shell") void shellHere();
   };
 
+  const isDown = computed(() => !!sc.failure.value);
+  const isFocusInDock = (): boolean => !!document.activeElement?.closest('[data-region="dock"]');
+
   watch(
     () => [dock.isReady, dock.isOpen, dock.tool, session.value?.key, session.value?.presence] as const,
     ([isReady, isOpen, tool], before) => {
-      if (!isReady || !isOpen) return;
+      if (!isReady || !isOpen || isDown.value) return;
       const isOpened = before?.[0] !== isReady || before?.[1] !== isOpen || before?.[2] !== tool;
-      dock.isQuiet = !isOpened && !document.activeElement?.closest('[data-region="dock"]');
+      dock.isQuiet = !isOpened && !isFocusInDock();
       if (tool === "terminal") enter();
     },
     { immediate: true },
   );
+
+  let wasInDock = false;
+
+  // A restart ends every tab behind the cover while the panel stays mounted, and a tab still standing means the server never went away.
+  watch(isDown, async (down) => {
+    if (down) {
+      wasInDock = isFocusInDock();
+      return;
+    }
+    if (session.value?.presence !== "online" || !dock.isOpen || dock.tool !== "terminal") return;
+    await dock.load();
+    if (theirs.value.length) return;
+    dock.isQuiet = !wasInDock;
+    enter();
+  });
 
   const leaving = computed(() =>
     dock.isReady ? DockFollow.leaving({ session: session.value, tabs: dock.tabs, isOpen: dock.isOpen }) : [],
