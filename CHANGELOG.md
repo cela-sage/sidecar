@@ -7,6 +7,21 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.85.0
+
+### Added
+
+- **Stop every agent from the sidebar.** Three dots in the tree's top row open a More menu whose first item is Stop all
+  agents. It asks first, with the count, and `POST /api/sessions/stop-all` runs `claude daemon stop --any` once. Every
+  background conversation on the Mac goes offline, and terminal sessions stay.
+- **A normal quit of the desktop app asks when an agent is online**, with Keep running and quit as the default, Stop all
+  and quit, and Cancel. A logout or a shutdown never asks. macOS Force Quit cannot ask, since no app can catch SIGKILL.
+
+### Changed
+
+- **`sidecar setup` quits the running app with `--quit`** in place of an AppleEvent and a SIGTERM, because both of those
+  now ask about the agents and would have held up the install.
+
 ## 0.84.0
 
 ### Changed

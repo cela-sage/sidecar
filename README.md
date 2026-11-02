@@ -192,7 +192,8 @@ Comment, and holding C comments in either.
 
 Every screen is one window: the tree runs its full height on the left and the main panel sits on the right, with the
 assistant's door at the bottom right. The tree's 44px top row holds the traffic lights in the desktop app, Back and
-Forward after them, and at its right end New workstream, the Simple and Detailed chat switch and the theme toggle. A
+Forward after them, and at its right end New workstream, the Simple and Detailed chat switch, the theme toggle and the
+three dots of the More menu. A
 44px bar sits over the main panel only, starting at the tree's edge, because what it holds, the run widget of the
 conversation in front, belongs to what you picked in the tree. The bar has no terminal toggle: while
 the terminal dock is hidden, a 32px strip at the foot of the main panel names each tool and what it holds, Terminal
@@ -288,6 +289,13 @@ Domain Lead running, the sidecar starts one, `claude --bg --agent domain-lead --
 the project's folder, with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
 for any role. New workstream, or N, drafts a row in the backlog,
 writes an unassigned `.md` with the four parts as headings through `POST /api/tasks`, and opens it in Edit.
+
+The More menu's first item is Stop all agents. It reads who is online from `GET /api/sessions/stop-all`, and it asks first,
+with the count and Cancel in focus. `POST /api/sessions/stop-all` runs `claude daemon stop --any` once, from the server, and
+answers who went offline and who did not, which every row and a toast show at once. That ends every background conversation
+on the Mac, in every project, the Assistant and the leads included, and a turn in progress stops where it is, while terminal
+sessions stay. The server stays up, and an @ or Resume brings a conversation back. The route takes only the sidecar's own
+origin, so a page from another site cannot reach it.
 
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp
@@ -860,7 +868,11 @@ so a session that expires is refreshed by importing again. A site's own sign-in 
 and the like, opens as a sheet centred over the page with the rest dimmed rather than a separate window,
 staying a real child window underneath so the sign-in still completes, though a fresh Google sign-in from
 scratch may still be refused inside any embedded browser, with an Open in Chrome item in the View menu as
-the escape hatch. On the desktop surface `sidecar open` opens the app rather than a Chrome window;
+the escape hatch. A normal quit, ⌘Q or Quit from the menu or the Dock, asks when an agent is online, with Keep running and
+quit as the default, Stop all and quit, and Cancel, and it leaves with no question when none is. A logout or a shutdown never
+asks, and neither does `sidecar setup`, which quits the running app by launching it with `--quit`. Force Quit ends the app at
+once, since no app can catch SIGKILL, so the agents keep running and the More menu stops them. On the desktop surface
+`sidecar open` opens the app rather than a Chrome window;
 `sidecar uninstall` removes it and all its data, back to a clean slate. The shell is `desktop/`, its own
 pnpm package, so the Electron binary is downloaded only when you build the app and never by the light
 setup.
