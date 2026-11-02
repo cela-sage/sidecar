@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.87.0
+
+### Added
+
+- **A workstream is permanent or temporary.** `kind: permanent` in the stamp marks one that abstracts a part of the
+  project and never closes, and no field means a temporary spinoff. `sidecar task new --permanent` and
+  `sidecar task <slug> kind permanent|temporary` set it, each with one history line. It needs Mode 0.29.0, whose
+  `artifact stamp` keeps the line. The eight standing workstreams, `channels`, `commands`, `sidebar-org`, `terminal`,
+  `core-platform`, `apps`, `helper` and `foundations`, are stamped permanent.
+
+### Changed
+
+- **A permanent workstream cannot close.** `done` and any other move to finished or archived refuse on it and say why,
+  and the task menu and the status strip offer no Archive.
+- **The channel header stops calling every workstream temporary.** The chip "Temporary" shows on a temporary one alone,
+  a permanent one has no chip, and the tip reads "The workstream's channel".
+
 ## 0.86.0
 
 ### Added

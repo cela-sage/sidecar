@@ -658,6 +658,10 @@ reads, and only the `command` shape carries its own, the way the websocket types
 
 ### The workstream lane
 
+A workstream is one of two kinds. A permanent one, `kind: permanent` in its stamp, abstracts a part of the project and
+never closes, so `done` and any other move to finished or archived refuse on it and says why, and neither the task menu nor
+the status strip offers Archive. A temporary one, which is what no such line means, is a spinoff that closes when it ships.
+
 A workstream's life goes through `sidecar task`, which keeps its noun on the command line and which the Individual
 Contributors and the Domain Lead call so the logic that comments the board and notifies you lives in one place:
 
@@ -668,6 +672,7 @@ sidecar task <slug> state waiting --on "Globex" --reason "they confirm they have
 sidecar task <slug> assign cela
 sidecar task <slug> rename "Right-click menu on the Tasks tree"  # a new title, the same slug
 sidecar task <slug> describe "The org tree: who shows where and in what order"  # its one line; --clear takes it away
+sidecar task <slug> kind permanent                    # or temporary, the default; new takes --permanent
 sidecar task <slug> escalate "Which model runs an Individual Contributor?" --options "Sonnet xhigh" --options "Opus" --quote "the text it is about"  # --options a,b splits one-word options only
 sidecar task <slug> hire "a tester, to drive the CLI, Sonnet xhigh"
 sidecar task <slug> judge "Yours, it sets the budget of every task" --pick 1
@@ -775,7 +780,7 @@ and `channel.changed` carries the new count with every change.
 
 A workstream's row opens its channel over the main panel, with three tabs: Messages, DMs and Document, the last being
 the workstream's document and history as they were. A workstream lands on Messages and a backlog one, which no project
-has taken yet, on Document. The header names the channel, says whether it is temporary or archived, and stacks its
+has taken yet, on Document. The header names the channel, shows a chip when it is temporary, in the backlog or archived, with no chip on a permanent one, and stacks its
 members' icons, the online ones first by name, with who is offline in the tip.
 
 Messages reads like Slack. Each post has the agent's icon, its name, its role and the time, and hovering the name says
