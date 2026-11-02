@@ -12,6 +12,18 @@ const emit = defineEmits<{ thread: [id: string] }>();
 const channel = $channel();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
+const canReact = computed(() => !!channel.room && !channel.room.archived);
+const picker = ref<HTMLElement>();
+
+const react = (emoji: string): void => {
+  picker.value = undefined;
+  const own = item.reactions.find((one) => one.emoji === emoji)?.own ?? false;
+  void channel.react({ post: item.id, emoji, remove: own });
+};
+
+const openPicker = (anchor: HTMLElement): void => {
+  picker.value = picker.value === anchor ? undefined : anchor;
+};
 </script>
 
 <template>
@@ -45,6 +57,12 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
       <Prose v-if="item.text" class="text" :cast="channel.cast" :files-of="files" is-framed :value="item.text" />
       <ProseMediaSet v-if="item.pictures.length" class="pictures" :conversation="files" :paths="item.pictures.join('\n')" />
       <ProsePage v-for="path in item.pages" :key="path" class="pictures" :conversation="files" :path="path" />
+      <ChannelReactions
+        :is-locked="!canReact"
+        :reactions="item.reactions"
+        @add="openPicker"
+        @toggle="react($event.emoji)"
+      />
       <p v-if="item.reach" class="reach"><UiIcon :icon="Bell" size="xs" />{{ item.reach }}</p>
       <p v-if="item.isBroadcast && isPane" class="reach"><UiIcon :icon="CornerDownRight" size="xs" />Also sent to the channel</p>
       <div v-for="one in item.outside" :key="one.key" class="token">
@@ -64,20 +82,6 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
           </span>
         </div>
       </div>
-      <div v-if="item.raise === 'waiting'" class="raised">
-        <span class="raised-mark"><OrgMark mark="raised" />{{ isPane ? `Raised to you · ${clockOf(item.at)}` : "Raised to you" }}</span>
-        <UiButton
-          v-if="!isPane"
-          :data-tip="`${item.speaker.name} picks your reply up`"
-          size="xs"
-          variant="outline"
-          @click="emit('thread', item.id)"
-          >Reply in thread</UiButton
-        >
-      </div>
-      <span v-else-if="item.raise === 'answered'" class="answered"
-        ><UiIcon :icon="Check" size="xs" />Answered by you · {{ clockOf(item.answered) }}</span
-      >
       <button
         v-if="item.thread && !isPane"
         class="thread plain-button focusable"
@@ -92,12 +96,31 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
         <span class="last">Last reply {{ clockOf(item.thread.last) }}</span>
       </button>
     </div>
+    <ChannelPostBar
+      v-if="canReact"
+      :can-reply="!isPane"
+      :is-picking="!!picker"
+      :reactions="item.reactions"
+      @add="openPicker"
+      @quick="react"
+      @reply="emit('thread', item.id)"
+    />
+    <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
   </article>
 </template>
 
 <style scoped>
 .post {
-  @apply grid grid-cols-[--spacing(9)_minmax(0,1fr)] gap-x-2.5 px-5 py-2;
+  @apply relative grid grid-cols-[--spacing(9)_minmax(0,1fr)] gap-x-2.5 px-5 py-2;
+}
+
+.post[data-focused="true"],
+.post[data-raise="waiting"] {
+  --pill-bg: var(--raised);
+}
+
+.post:hover :deep(.reactions .add) {
+  @apply opacity-100;
 }
 
 .post[data-pane="true"] {
@@ -229,18 +252,6 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 
 .choice-meta {
   @apply typo-mono-micro text-muted;
-}
-
-.raised {
-  @apply mt-1 flex items-center gap-2.5;
-}
-
-.raised-mark {
-  @apply inline-flex items-center gap-1.5 typo-mono-micro font-semibold tracking-wide text-error;
-}
-
-.answered {
-  @apply mt-0.5 inline-flex items-center gap-1.5 typo-caption-strong text-fg;
 }
 
 .thread {
