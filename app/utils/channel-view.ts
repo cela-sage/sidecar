@@ -25,6 +25,15 @@ export interface ThreadSummary {
   isWaiting: boolean;
 }
 
+export interface ReactionItem {
+  emoji: string;
+  code?: string;
+  count: number;
+  own: boolean;
+  names: string;
+  gone: boolean;
+}
+
 export interface PostItem {
   kind: "post";
   id: string;
@@ -34,6 +43,7 @@ export interface PostItem {
   pictures: string[];
   pages: string[];
   raise: Raise;
+  reactions: ReactionItem[];
   answered?: string;
   reach?: string;
   outside: OutsideCard[];
@@ -128,6 +138,15 @@ const summaryOf = (replies: ChannelPost[], { cast, raised }: Context): ThreadSum
   isWaiting: replies.some((one) => raised.has(one.id)),
 });
 
+const reactionsOf = (post: ChannelPost, cast: Cast): ReactionItem[] =>
+  (post.reactions ?? []).map(({ emoji, code, by }) => {
+    const others = by.filter((key) => key !== you.key).map((key) => speaker(cast, key));
+    const own = others.length < by.length;
+    const names = own && !others.length ? "You" : andList([...others.map((one) => one.name), ...(own ? ["you"] : [])]);
+    const gone = by.every((key) => speaker(cast, key).presence === "removed");
+    return { emoji, ...(code ? { code } : {}), count: by.length, own, names, gone };
+  });
+
 const postOf = (post: ChannelPost, context: Context, picked: string[] = []): PostItem => {
   const { channel, cast, raised } = context;
   const replies = post.thread ? [] : (channel.threads[post.id] ?? []);
@@ -144,6 +163,7 @@ const postOf = (post: ChannelPost, context: Context, picked: string[] = []): Pos
     pictures: paths,
     pages,
     raise: raiseOf(post, raised),
+    reactions: reactionsOf(post, cast),
     outside: post.reach.outside.map((one) => ({
       key: one.key,
       name: speaker(cast, one.key).name,

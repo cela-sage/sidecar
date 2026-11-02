@@ -284,3 +284,25 @@ test("the picker offers members by name with what they do, the offline ones last
   assert.equal(ChannelPicker.reachOf("@Juno @Pip and @Nell", cast), "notifies Juno and Pip · Nell gets one read");
   assert.equal(ChannelPicker.reachOf("@all freeze", cast), "notifies everyone");
 });
+
+test("a post lists each emoji with its count, names who reacted, marks yours, and grays one every removed agent left", () => {
+  const reacted = post("p1", "aaaaaaa2", "rows are in", {
+    reactions: [
+      { emoji: "👀", code: "eyes", by: ["aaaaaaa1", "YOU"] },
+      { emoji: "✅", code: "white_check_mark", by: ["YOU"] },
+      { emoji: "🔥", code: "fire", by: ["aaaaaaa3"] },
+      { emoji: "🫩", by: ["bbbbbbb1"] },
+    ],
+  });
+  const gone = { key: "bbbbbbb1", role: "IC" as const, title: "[Cela] IC board-labels gone rows", agent: { name: "Gone", icon: 5 } };
+  const channel = channelOf({ lines: [reacted], removed: [gone] });
+  const [item] = posts(ChannelView.streamOf(channel, ChannelCast.castOf(channel, [])));
+  assert.deepEqual(item?.reactions, [
+    { emoji: "👀", code: "eyes", count: 2, own: true, names: "Ivo and you", gone: false },
+    { emoji: "✅", code: "white_check_mark", count: 1, own: true, names: "You", gone: false },
+    { emoji: "🔥", code: "fire", count: 1, own: false, names: "Pip", gone: false },
+    { emoji: "🫩", count: 1, own: false, names: "Gone", gone: true },
+  ]);
+  const bare = channelOf({ lines: [post("p2", "aaaaaaa2", "no reactions")] });
+  assert.deepEqual(posts(ChannelView.streamOf(bare, ChannelCast.castOf(bare, [])))[0]?.reactions, []);
+});

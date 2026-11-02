@@ -20,6 +20,12 @@ export interface PostInput {
 
 export type Saying = Omit<PostInput, "slug">;
 
+export interface Reacting {
+  post: string;
+  emoji: string;
+  remove?: boolean;
+}
+
 export const $channel = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
@@ -32,6 +38,7 @@ export const $channel = defineStore(() => {
   const since = ref<string>();
   const isSending = ref(false);
   const seen = useLocalStorage<Record<string, string>>("sc:channel-seen", {});
+  const used = useLocalStorage<Record<string, number>>("sc:emoji-used", {});
   let landing: Landing | undefined;
   let isFirstRead = false;
 
@@ -111,6 +118,25 @@ export const $channel = defineStore(() => {
     return sent;
   };
 
+  const react = async ({ post: id, emoji, remove = false }: Reacting): Promise<boolean> => {
+    const slug = task.slug;
+    if (!slug) return false;
+    const done = await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
+      method: "POST",
+      body: { post: id, emoji, ...(remove ? { remove } : {}) },
+    }).then(
+      () => true,
+      (error: unknown) => {
+        chrome.toast(failReason(error) ?? "Could not react", "destructive");
+        return false;
+      },
+    );
+    if (!done) return false;
+    if (!remove) used.value = { ...used.value, [emoji]: (used.value[emoji] ?? 0) + 1 };
+    await load();
+    return true;
+  };
+
   const heard = ({ slug }: Topics["channel.changed"]): void => {
     if (slug === task.slug) void load();
   };
@@ -125,5 +151,5 @@ export const $channel = defineStore(() => {
   );
   watch(tab, markSeen);
 
-  return { cast, heard, isSending, land, load, pair, post, read, room, roster, send, since, tab, thread };
+  return { cast, heard, isSending, land, load, pair, post, react, read, room, roster, send, since, tab, thread, used };
 });
