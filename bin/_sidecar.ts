@@ -13,6 +13,7 @@ import { Sidecar } from "../lib/sidecar/paths.ts";
 import * as Events from "../lib/sidecar/events.ts";
 import type { Topics } from "../shared/types/events.ts";
 import { Quit } from "../shared/utils/quit.ts";
+import { CheckCommand } from "./check.ts";
 import { RunCommand } from "./run.ts";
 import { Server } from "./server.ts";
 import { TaskCommand } from "./task.ts";
@@ -22,6 +23,7 @@ type Command =
   | "open"
   | "comments"
   | "task"
+  | "check"
   | "run"
   | "terminal"
   | "publish"
@@ -67,6 +69,9 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
               --artifact <slug|url> opens that page there, in Artifacts, an address as a new Web artifact
   comments <slug> [--reply <n> "text"] [--resolve <n> ["what changed"]] [--json]
               read the comment threads on an artifact, and answer or close one
+  check <slug|path>
+              run a page of the artifact folder in headless Chrome and print each script error, console
+              error and failed request, exit 1 when there is one. It says that a page runs, not how it looks
   task new "<title>" | task <slug> [state|assign|escalate|hire|judge|decide|done|post|channel ...]
               a task's lane: a new unassigned task, where it stands, its state and project, an escalation
               or a hire that notifies you, a verdict or a decision, every one kept in its history, and
@@ -416,6 +421,7 @@ const COMMANDS = {
     return open({ key, slug: values.artifact && Commands.artifact(values.artifact, key) });
   },
   comments: async () => Commands.comments(process.argv.slice(3)),
+  check: () => CheckCommand.run(process.argv.slice(3)),
   task: () => TaskCommand.run(process.argv.slice(3), Server.loopback),
   run: async () => RunCommand.run(process.argv.slice(3)),
   terminal: () => TerminalCommand.run(Server.loopback),
