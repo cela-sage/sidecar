@@ -33,7 +33,7 @@ interface Posted {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SLUG = "conv";
 const [JAGO, MARA] = ["c0ffee01", "c0ffee02"];
-const [ROOM, RAISE, TAKE] = ["a1a1a1a1", "b2b2b2b2", "d3d3d3d3"];
+const [ROOM, RAISE, TAKE, FILL] = ["a1a1a1a1", "b2b2b2b2", "d3d3d3d3", "e4e4e4e4"];
 const SCALE = 2;
 const at = (second: number): string => new Date(Date.UTC(2026, 10, 2, 14, 0, second)).toISOString();
 const sessionOf = (key: string): string => `${key}-0000-4000-8000-000000000000`;
@@ -60,6 +60,9 @@ const line = (entry: object): void => appendFileSync(channel, `${JSON.stringify(
 line({ kind: "post", id: ROOM, at: at(1), by: JAGO, text: "The row menu is ready for review, and the keys follow tomorrow." });
 line({ kind: "post", id: RAISE, at: at(2), by: JAGO, text: "@boss Ship the row menu today?", mentions: { keys: [], outside: [], boss: true } });
 line({ kind: "post", id: TAKE, at: at(3), by: MARA, text: "Who takes the empty state?" });
+line({ kind: "post", id: FILL, at: at(5), by: JAGO, text: "A long thread about the empty states." });
+for (let n = 0; n < 24; n++)
+  line({ kind: "post", id: `f${String(n).padStart(7, "0")}`, at: at(10 + n), by: n % 2 ? MARA : JAGO, thread: FILL, text: `Reply ${n + 1}. The empty state shows a short line and one button, and the copy stays under two lines.` });
 for (const [index, [post, by, emoji]] of [[ROOM, MARA, "👀"], [ROOM, "YOU", "👀"], [ROOM, MARA, "✅"], [ROOM, MARA, "❓"]].entries())
   line({ kind: "react", id: `0000000${index}`, at: at(4), post, by, emoji });
 
@@ -159,6 +162,10 @@ try {
     const decoded = Png.decode(Buffer.from(data, "base64"));
     return (x, y) => rgb(decoded.at(Math.round((x - clip.x) * SCALE), Math.round((y - clip.y) * SCALE)));
   };
+  const colorOf = async (token: string): Promise<number[]> => {
+    const css = await page.run<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--${token})'; document.body.append(probe); const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color; })()`);
+    return (css.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+  };
   const pixels = async (): Promise<(x: number, y: number) => number[]> => {
     const { data } = await page.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
     const decoded = Png.decode(Buffer.from(data, "base64"));
@@ -240,6 +247,22 @@ try {
     check(`${theme}: the bar is drawn over the post's top edge`, (await page.run<number>(`Number(getComputedStyle(${bar}).opacity)`)) > 0.95);
     await shot(`bar-${theme}`, postBox, 420);
 
+    await mouse("mouseMoved", { x: 20, y: 20, w: 0, h: 0 });
+    await sleep(400);
+    const restX = await page.run<number>(`${post}.querySelector('.body').getBoundingClientRect().x`);
+    await hover(await boxOf(post));
+    const over = await boxOf(post);
+    const heldX = await page.run<number>(`${post}.querySelector('.body').getBoundingClientRect().x`);
+    const onPill = (await pills()).find((one) => one.emoji === "❓");
+    if (over && onPill) {
+      const seen = await lens({ x: over.x - 12, y: over.y - 4, width: over.w + 24, height: over.h + 8 });
+      const [sunken, raised] = [await colorOf("sunken"), await colorOf("raised")];
+      const [tint, beside, under] = [seen(over.x + 3, over.y + over.h / 2), seen(over.x - 4, over.y + over.h / 2), seen(onPill.box.x + 4, onPill.box.y + onPill.box.h / 2)];
+      check(`${theme}: the hovered post has its tint`, tint.join() === sunken.join() && beside.join() !== tint.join(), `${tint} against ${beside}, the tint is ${sunken}`);
+      check(`${theme}: the pills sit on the raised colour while the post is tinted`, under.join() === raised.join(), `${under}, raised is ${raised}`);
+      check(`${theme}: the text does not move when the tint comes`, Math.abs(heldX - restX) < 0.5, `${restX} to ${heldX}`);
+    }
+
     const tipShown = async (): Promise<void> => {
       await hover(mine.box);
       await until(() => page.run<boolean>(`Number(getComputedStyle(${post}.querySelector('.pill-wrap:first-child .tip')).opacity) > 0.99`), 4000);
@@ -271,6 +294,20 @@ try {
     await shot(`picker-${theme}`, { ...postBox, y: Math.min(postBox.y, open2?.y ?? postBox.y) }, 520);
     await key("Escape", 27);
     await sleep(400);
+  }
+
+  await openThread(FILL);
+  for (const theme of ["light", "dark"]) {
+    await page.run(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+    await sleep(700);
+    await page.run(`${pane}.querySelector('.scroll').scrollTo(0, -100000)`);
+    await sleep(500);
+    const scroller = await boxOf(`${pane}.querySelector('.scroll')`);
+    const isFull = await page.run<boolean>(`(() => { const s = ${pane}.querySelector('.scroll'); return s.scrollHeight > s.clientHeight + 200; })()`);
+    await hover(await boxOf(post));
+    const first = await boxOf(bar);
+    check(`${theme}: the thread is filled to the top`, isFull);
+    check(`${theme}: the whole bar of the first post is inside the scroller`, !!first && !!scroller && first.y >= scroller.y && first.x >= scroller.x && first.x + first.w <= scroller.x + scroller.w, `${JSON.stringify(first)} in ${JSON.stringify(scroller)}`);
   }
 
   await openThread(RAISE);
