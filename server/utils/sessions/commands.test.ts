@@ -72,7 +72,7 @@ test("only a conversation that has given a list is asked for a fresh one", async
 
   SessionCommands.answer("dddd0001", listOf("compact"));
   SessionCommands.refresh("dddd0001");
-  await sleep(50);
+  for (let tries = 0; tries < 500 && !heard.length; tries++) await sleep(20);
   inbox.close();
   assert.match(heard.join(""), /\{\\"do\\":\\"commands\\"\}/);
 });

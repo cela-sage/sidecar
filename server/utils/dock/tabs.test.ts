@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ import { DockTabs } from "./tabs.ts";
 const size = { cols: 80, rows: 24 };
 
 const until = async (done: () => boolean): Promise<void> => {
-  for (let tries = 0; tries < 150 && !done(); tries++) await sleep(20);
+  for (let tries = 0; tries < 500 && !done(); tries++) await sleep(20);
   assert.ok(done(), "the dock did not settle");
 };
 
@@ -21,6 +22,7 @@ const holds = (id: string): boolean => DockTabs.list().some((one) => one.id === 
 
 describe("DockTabs", () => {
   const root = mkdtempSync(join(tmpdir(), "dock-"));
+  let stubborn = "";
   const config = (command: string): RunConfig => ({
     id: command,
     name: command,
@@ -30,13 +32,25 @@ describe("DockTabs", () => {
     source: "package.json",
   });
 
+  // macOS can hold the first exec of a new script for 3 seconds, so that wait lands here rather than in a test's budget.
+  const fakeClaude = (name: string, attaching: string): string => {
+    const path = join(root, name);
+    writeFileSync(path, `#!/bin/sh\n[ "$1" = attach ] || exit 0\n${attaching}\n`, { mode: 0o755 });
+    execFileSync(path);
+    return path;
+  };
+
   before(() => {
     process.env.CLAUDE_CONFIG_DIR = join(root, "config");
     process.env.SHELL = "/bin/sh";
+    const reads = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
+    process.env.CLAUDE_BIN = fakeClaude("claude", reads);
+    stubborn = fakeClaude("claude-stubborn", `trap '' TSTP\nprintf 'Attaching\\n'\nsleep 30`);
   });
 
   after(() => {
     delete process.env.CLAUDE_CONFIG_DIR;
+    delete process.env.CLAUDE_BIN;
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -72,10 +86,6 @@ describe("DockTabs", () => {
   });
 
   it("types a command into a conversation's attach, and into the one it already holds", async () => {
-    const fake = join(root, "claude");
-    const reads = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
-    writeFileSync(fake, `#!/bin/sh\n${reads}\n`, { mode: 0o755 });
-    process.env.CLAUDE_BIN = fake;
     const { id } = DockTabs.session({ project: "acme", key: "abcdef01", typed: "/login", ...size });
     let seen = "";
     DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
@@ -83,15 +93,10 @@ describe("DockTabs", () => {
     assert.equal(DockTabs.session({ project: "acme", key: "abcdef01", typed: "/logout", ...size }).id, id);
     await until(() => seen.includes("typed:/logout"));
     assert.ok(seen.indexOf("Attaching") < seen.indexOf("typed:/login"), "the line went in after the attach drew");
-    delete process.env.CLAUDE_BIN;
     assert.ok(await DockTabs.close(id));
   });
 
   it("types nothing while the conversation waits on a question or a permission", async () => {
-    const fake = join(root, "claude");
-    const reads = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
-    writeFileSync(fake, `#!/bin/sh\n${reads}\n`, { mode: 0o755 });
-    process.env.CLAUDE_BIN = fake;
     const sessions = join(root, "config", "sessions");
     const entry = (status: string): void =>
       writeFileSync(
@@ -110,15 +115,10 @@ describe("DockTabs", () => {
     DockTabs.session({ project: "acme", key: "abcdef02", typed: "/status", ...size });
     await until(() => seen.includes("typed:/status"));
     assert.ok(!seen.includes("typed:/login"));
-    delete process.env.CLAUDE_BIN;
     assert.ok(await DockTabs.close(id));
   });
 
   it("attaches an automatic tab without typing, and a command's ask makes it stay", async () => {
-    const fake = join(root, "claude");
-    const reads = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
-    writeFileSync(fake, `#!/bin/sh\n${reads}\n`, { mode: 0o755 });
-    process.env.CLAUDE_BIN = fake;
     const tab = DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size });
     assert.equal(tab.automatic, true);
     const heard = Events.read(0).events.filter((one) => one.topic === "dock.changed").at(-1)?.data as { tabs: DockTab[] };
@@ -131,14 +131,11 @@ describe("DockTabs", () => {
     assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size }).automatic, true);
     assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", ...size }).automatic, undefined);
     assert.equal(DockTabs.session({ project: "acme", key: "abcdef03", automatic: true, ...size }).automatic, undefined);
-    delete process.env.CLAUDE_BIN;
     assert.ok(await DockTabs.close(tab.id));
   });
 
   it("drops a detaching tab from the list at once, so the same conversation attaches anew", async () => {
-    const fake = join(root, "claude");
-    writeFileSync(fake, `#!/bin/sh\ntrap '' TSTP\nprintf 'Attaching\\n'\nsleep 30\n`, { mode: 0o755 });
-    process.env.CLAUDE_BIN = fake;
+    process.env.CLAUDE_BIN = stubborn;
     const first = DockTabs.session({ project: "acme", key: "abcdef04", automatic: true, ...size });
     let seen = "";
     DockTabs.join(first.id, { send: (data) => (seen += data), close: () => {} });
@@ -149,7 +146,6 @@ describe("DockTabs", () => {
     assert.notEqual(again.id, first.id);
     assert.ok(await DockTabs.close(first.id), "a second close of a leaving tab is not an error");
     await closing;
-    delete process.env.CLAUDE_BIN;
     await DockTabs.close(again.id);
   });
 
