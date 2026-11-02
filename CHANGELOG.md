@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.82.1
+
+### Fixed
+
+- **A notebook and the test suite no longer write into Xcode.app.** Jupyter creates `etc/jupyter` under its Python's
+  prefix, which on a Mac whose `python3` is Xcode's is inside Xcode.app, so macOS refused the write and, from 0.82.0,
+  would ask for App Management in Sidecar's name on every notebook run and `pnpm test`. The sidecar now builds a venv at
+  `~/.claude/sidecar/python` with `jupyter_server` and `ipykernel` in it the first time a notebook runs, about a minute
+  with the network, and starts Jupyter and the tests from it. `SIDECAR_PYTHON` still overrides it. The venv does not see
+  the packages of the `python3` it was made from, so a notebook that imports one needs
+  `~/.claude/sidecar/python/bin/pip install <package>`.
+
 ## 0.82.0
 
 ### Changed

@@ -84,7 +84,7 @@ prompts name `node`.
 | ---------------------- | ----------------------------------------------------------------------- |
 | Where artifacts live   | `NOTES_ARTIFACTS`, then `~/.claude/sidecar/artifacts`                   |
 | Who a comment is from  | The `user` key in `~/.claude/sidecar/config.json`, defaulting to "User" |
-| What runs a notebook   | `SIDECAR_PYTHON`, then `python3`                                        |
+| What runs a notebook   | `SIDECAR_PYTHON`, then the venv `~/.claude/sidecar/python`              |
 | When an unheard specialist's open turn reads idle | `SIDECAR_SPECIALIST_STALE_MS`, then ten minutes with no write |
 | What a workstream's on | `projects` in `~/.claude/sidecar/config.json`, then the five lanes      |
 
@@ -118,10 +118,13 @@ it, find, or have the list open.
 
 A `.ipynb` renders as a page: Markdown cells through the sidecar's Markdown, code highlighted, and the outputs
 Jupyter would draw, tables, images, text and tracebacks in their colours. A bar above it shows the kernel with
-Run all, Interrupt and Restart, and each code cell has its own run button. The first run starts
-`python3 -m jupyter_server` on 127.0.0.1 with a random token, so the Python it uses needs `jupyter_server` and
-`ipykernel` (`pip install jupyter_server ipykernel`), and then one kernel per notebook in the notebook's own
-folder. Outputs stream into the page as they arrive, and each finished cell's outputs and count are written back
+Run all, Interrupt and Restart, and each code cell has its own run button. The first run builds a venv at
+`~/.claude/sidecar/python` from `python3` with `jupyter_server` and `ipykernel` in it, which takes about a minute and
+needs the network, then starts `jupyter_server` from it on 127.0.0.1 with a random token, and then one kernel per
+notebook in the notebook's own folder. The venv is there because Jupyter creates `etc/jupyter` under its Python's
+prefix, and on a Mac whose `python3` is Xcode's that is inside Xcode.app, where macOS refuses the write or asks for
+App Management. Install what a notebook imports with `~/.claude/sidecar/python/bin/pip install`, or point
+`SIDECAR_PYTHON` at a Python of your own that has `jupyter_server` and `ipykernel`. Outputs stream into the page as they arrive, and each finished cell's outputs and count are written back
 into the `.ipynb` the way Jupyter saves, so they survive a reload and Claude can read what ran. A failing cell
 cancels the cells queued after it. The Jupyter server stops with the sidecar, which ends the kernels' sessions,
 signals the server and waits for it to exit, killing it after five seconds if it ignores the signal. It stops itself
