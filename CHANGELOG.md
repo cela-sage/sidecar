@@ -7,6 +7,21 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.86.0
+
+### Added
+
+- **A workstream can have a one-line description.** Describe, under Rename in the task menu, and
+  `sidecar task <slug> describe "<line>"` or `--clear` set it, and `sidecar task new` takes `--description`. It lands in
+  the stamp as `description:`, at most 140 characters, and each change is one history line. It needs Mode 0.28.0, whose
+  `artifact stamp` keeps the line, because each stamp writer drops a field it does not list.
+
+### Changed
+
+- **The channel's topic is the description, or the title alone.** It no longer says "Workstream · title · closes when
+  it ships", which was false for a long-term workstream and repeated the chip. An archived channel says it is read only
+  in its chip's tip. The tree row's tip shows the title and then the description.
+
 ## 0.85.1
 
 ### Fixed

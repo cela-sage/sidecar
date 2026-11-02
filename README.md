@@ -299,7 +299,10 @@ origin, so a page from another site cannot reach it.
 
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp
-title and the heading and keeps the file name, so every link by slug holds. Under a project, closing a workstream takes two
+title and the heading and keeps the file name, so every link by slug holds. Describe, under it, does the same for the
+workstream's optional one-line description, through `PUT /api/tasks/:slug/description`, where an empty answer clears it. It
+lands in the stamp as `description:`, at most 140 characters with no line break or `-->`, and the channel's topic and the
+row's tip show it. Mode's `artifact stamp` keeps the same line, since each stamp writer drops a field it does not list. Under a project, closing a workstream takes two
 steps. Take its N agents offline, in red and there only while some are online, runs `POST /api/tasks/:slug/kill`, which stops
 the workstream's Individual Contributors alone and names them in its tip, and the toast's Undo, or ⌘Z, runs
 `POST /api/tasks/:slug/resume` with exactly the keys it took offline, while a conversation that would not stop or start is
@@ -664,6 +667,7 @@ sidecar task <slug>                                   # its state, what waits on
 sidecar task <slug> state waiting --on "Globex" --reason "they confirm they have the signed form"
 sidecar task <slug> assign cela
 sidecar task <slug> rename "Right-click menu on the Tasks tree"  # a new title, the same slug
+sidecar task <slug> describe "The org tree: who shows where and in what order"  # its one line; --clear takes it away
 sidecar task <slug> escalate "Which model runs an Individual Contributor?" --options "Sonnet xhigh" --options "Opus" --quote "the text it is about"  # --options a,b splits one-word options only
 sidecar task <slug> hire "a tester, to drive the CLI, Sonnet xhigh"
 sidecar task <slug> judge "Yours, it sets the budget of every task" --pick 1
