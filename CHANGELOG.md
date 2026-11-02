@@ -7,6 +7,21 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.100.1
+
+### Changed
+
+- **Any emoji from you clears a waiting `@boss` post, at once,** and it leaves the bell. 👍 and ✅ say yes, 👎 and ❌ say no,
+  and any other emoji says only itself.
+- **One note follows 3 seconds after the first reaction,** and it carries what stands then, so a ✅ swapped to a ❌ inside
+  the 3 seconds sends one no. It wakes an offline author. Every later reaction and every take-back sends nothing, and the
+  note that said you took your answer back is gone. A take-back after the note never opens the post, and taking every
+  reaction back inside the 3 seconds cancels the note and puts the post back. `SIDECAR_REACTION_DEBOUNCE_MS` sets the 3
+  seconds in the server.
+- **A reaction on a post that does not mention you notifies no one.** It shows once at the author's next `channel` read,
+  which also holds a reaction whose note never went, such as one the server lost to a restart inside the 3 seconds.
+- **`rules/sidecar.md` says so,** and `pnpm check:reactions` runs each of these in real time against an agent with an inbox.
+
 ## 0.100.0
 
 ### Changed
