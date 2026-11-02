@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.84.0
+
+### Changed
+
+- **System Settings lists one Sidecar.** `sidecar update` signs `Sidecar.app` with the Apple Development identity in
+  your keychain when there is one, and ad hoc otherwise, so its designated requirement stays the same across builds
+  and a privacy grant survives an update. The `Sidecar Server` helper goes back inside
+  `Sidecar.app/Contents/Helpers`, because macOS takes code inside an app for that app. `~/.claude/sidecar/Sidecar
+  Server.app` from 0.83.0 is gone, and the web surface's prompts name `node` again, since it has no app.
+
 ## 0.83.0
 
 ### Changed
