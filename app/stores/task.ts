@@ -1,6 +1,6 @@
 import { useLocalStorage } from "@vueuse/core";
 import type { ArtifactDetail, ArtifactMeta, ReviewThread } from "~~/shared/types/artifact";
-import type { TaskAssigned } from "~~/shared/types/desk";
+import type { TaskAssigned, TaskDescribed } from "~~/shared/types/desk";
 import type { FileContent } from "~~/shared/types/files";
 import type { HistoryEntry, TaskDecided, TaskStands } from "~~/shared/types/history";
 import type { Project, TaskState } from "~~/shared/types/task";
@@ -22,6 +22,7 @@ export const $task = defineStore(() => {
   const slug = ref<string>();
   const face = ref<TaskFace>("document");
   const editsNext = ref<string>();
+  const describing = ref<string>();
   const entries = ref<HistoryEntry[]>([]);
   const asks = ref<ReviewThread[]>([]);
   const parts = ref<Part[]>([]);
@@ -116,11 +117,21 @@ export const $task = defineStore(() => {
     await Promise.all([readTasks(), refresh()]);
   };
 
+  const describe = async (at: string, description: string): Promise<void> => {
+    await $fetch<TaskDescribed>(`/api/tasks/${encodeURIComponent(at)}/description`, {
+      method: "PUT",
+      body: { description },
+    });
+    await Promise.all([readTasks(), at === slug.value ? refresh() : undefined]);
+  };
+
   return {
     askTune,
     asks,
     close,
     decide,
+    describe,
+    describing,
     entries,
     face,
     hasRail,

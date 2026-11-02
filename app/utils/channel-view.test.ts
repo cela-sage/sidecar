@@ -59,6 +59,11 @@ const outsider = (key: string, name: string, token: string): LiveSession => ({
 
 const posts = (items: ChannelItem[]): PostItem[] => items.flatMap((one) => (one.kind === "post" ? [one] : []));
 
+test("the topic is the workstream's description, and its title alone without one", () => {
+  assert.equal(ChannelView.topicOf({ title: "AI Platform", description: "The bets for the quarter" }), "The bets for the quarter");
+  assert.equal(ChannelView.topicOf({ title: "AI Platform" }), "AI Platform");
+});
+
 test("a raise waits on you until you answer in its thread, and an archived channel waits on nobody", () => {
   const raise = post("p2", "aaaaaaa2", "@boss fold done tasks or show them?", {
     reach: { boss: true, notified: [], missed: [], repeated: [], asleep: [], outside: [] },

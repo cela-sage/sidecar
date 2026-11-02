@@ -49,6 +49,7 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
         @cancel="desk.renaming = undefined"
         @name="desk.renameTask(meta, $event)"
       />
+      <OrgDescribe v-else-if="task.describing === meta.slug" :meta="meta" />
       <div
         v-else
         class="inbox"
@@ -64,7 +65,7 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
         <button
           class="inbox-open plain-button focusable"
           type="button"
-          :data-tip="meta.title"
+          :data-tip="Tasks.tipOf(meta)"
           @click="task.show({ slug: meta.slug })"
         >
           <OrgMark mark="queued" />

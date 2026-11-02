@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { Archive, ArchiveRestore, Pencil, Power } from "@lucide/vue";
+import { Archive, ArchiveRestore, Pencil, Power, TextAlignStart } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
 
 const desk = $desk();
+const task = $task();
 const tree = useOrgTree();
 const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
 const target = ref<TaskMeta>();
@@ -33,6 +34,9 @@ defineExpose({ openFor });
   <UiContextMenu ref="menu" data-region="org-task-menu" label="Workstream" width="w-48">
     <template #default="{ close }">
       <UiMenuItem :icon="Pencil" @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</UiMenuItem>
+      <UiMenuItem :icon="TextAlignStart" @click="act(close, (meta) => (task.describing = meta.slug))"
+        >Describe</UiMenuItem
+      >
       <template v-if="one">
         <span class="rule" aria-hidden="true" />
         <UiMenuItem

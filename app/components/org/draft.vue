@@ -1,16 +1,20 @@
 <script lang="ts" setup>
 const {
   action = "Add",
+  canBeEmpty = false,
   depth = 0,
   initial = "",
   label,
+  max,
   placeholder,
   tip,
 } = defineProps<{
   action?: string;
+  canBeEmpty?: boolean;
   depth?: number;
   initial?: string;
   label: string;
+  max?: number;
   placeholder: string;
   tip: string;
 }>();
@@ -21,7 +25,7 @@ const title = ref(initial);
 
 const submit = (): void => {
   const named = title.value.trim();
-  if (named) emit("name", named);
+  if (named || canBeEmpty) emit("name", named);
 };
 
 const leave = (): void => {
@@ -44,11 +48,12 @@ onMounted(() => {
       class="field"
       type="text"
       :aria-label="label"
+      :maxlength="max"
       :placeholder="placeholder"
       @blur="leave"
       @keydown.esc.stop.prevent="emit('cancel')"
     />
-    <UiButton :data-tip="tip" :disabled="!title.trim()" size="xs" type="submit" variant="primary">{{
+    <UiButton :data-tip="tip" :disabled="!title.trim() && !canBeEmpty" size="xs" type="submit" variant="primary">{{
       action
     }}</UiButton>
   </form>

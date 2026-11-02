@@ -123,6 +123,19 @@ test("the tree keeps every archived workstream, and lists only what agent view l
   assert.equal(tree.conversations, 1);
 });
 
+test("a tree row's tip is the title and then the description, and the title alone without one", () => {
+  const meta: TaskMeta = {
+    slug: "org",
+    title: "Org",
+    kind: "page",
+    format: "md",
+    path: "/tmp/org.md",
+    task: { state: "running", project: "cela" },
+  };
+  assert.equal(Tasks.tipOf(meta), "Org");
+  assert.equal(Tasks.tipOf({ ...meta, description: "Who shows where" }), "Org · Who shows where");
+});
+
 test("a dragged order puts projects and workstreams where you left them, a new one follows, and each keeps its tint", () => {
   const stream = (slug: string, state: TaskState): TaskMeta => ({
     slug,

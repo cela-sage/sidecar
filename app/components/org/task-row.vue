@@ -44,6 +44,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @cancel="desk.renaming = undefined"
     @name="desk.renameTask(one.meta, $event)"
   />
+  <OrgDescribe v-else-if="task.describing === one.meta.slug" :depth="depth" :meta="one.meta" />
   <OrgRow
     v-else
     class="landing"
@@ -55,6 +56,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     :is-front="one.meta.slug === task.slug"
     :mark="one.mark"
     :name="one.meta.title || deslug(one.meta.slug)"
+    :tip="Tasks.tipOf(one.meta)"
     @contextmenu.prevent="emit('menu', $event)"
     @dragend="emit('release')"
     @dragleave="emit('leave')"

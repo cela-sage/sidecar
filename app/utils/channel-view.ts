@@ -295,4 +295,6 @@ const closedOf = (channel: Channel, cast: Cast): string => {
 
 const tabFor = (meta?: TaskMeta): ChannelTab => (meta && !meta.task.project ? "document" : "messages");
 
-export const ChannelView = { closedOf, crewOf, dmsOf, firstNewOf, latestOf, paneOf, rootOf, streamOf, tabFor };
+const topicOf = ({ title, description }: { title: string; description?: string }): string => description || title;
+
+export const ChannelView = { closedOf, crewOf, dmsOf, firstNewOf, latestOf, paneOf, rootOf, streamOf, tabFor, topicOf };
