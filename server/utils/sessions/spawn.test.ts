@@ -8,6 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Channels } from "../channels/index.ts";
 import { ChannelSync } from "../channels/sync.ts";
+import { Assistant } from "./assistant.ts";
 import { refreshJobs } from "./jobs.ts";
 import { Spawn } from "./spawn.ts";
 
@@ -137,6 +138,16 @@ test("outside a workstream it starts a plain conversation in the project, and a 
   await sleep(100);
   assert.match(noted()[0] ?? "", /I just spawned a conversation on sonnet xhigh in Cela/);
   await assert.rejects(Spawn.start({ text: "sl design it", project: "cela" }), /needs one/);
+});
+
+test("the Assistant starts named from what you typed, so the title hook never forces a second reply", async () => {
+  await Assistant.start({
+    text: "About the conversation [Cela] DL plan (dd000001):\n\nsummarize me what leo did today",
+    typed: "summarize me what leo did today",
+  });
+  assert.deepEqual(launches().at(-1)?.args.slice(0, -1), [
+    ...["--bg", "--agent", "executive-assistant", "--name", "[meta] EA summarize me what leo did", "--"],
+  ]);
 });
 
 test("an empty prompt and an archived workstream start nothing", async () => {

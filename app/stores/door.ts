@@ -223,7 +223,7 @@ export const $door = defineStore(() => {
     const made = exchange(sent.text);
     const slug = slugOf(sent.context);
     const started = await $fetch<Started>("/api/assistant", {
-      body: { text: composed(sent), ...(slug ? { slug } : {}) },
+      body: { text: composed(sent), typed: sent.text, ...(slug ? { slug } : {}) },
       method: "POST",
     }).catch((): Started => ({ started: false, reason: "The sidecar could not reach its server." }));
     if (!started.started)
