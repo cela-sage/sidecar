@@ -17,12 +17,12 @@ const row = (key: string, kind: string, pid?: number): Record<string, unknown> =
 });
 
 const BEFORE = [
-  row("aaaa0001", "background", 11),
-  row("aaaa0002", "background", 12),
-  row("aaaa0003", "interactive", 13),
+  row("aaaa0001", "background", process.pid),
+  row("aaaa0002", "background", process.pid),
+  row("aaaa0003", "interactive", process.pid),
   row("aaaa0004", "background"),
 ];
-const AFTER = [row("aaaa0001", "background"), row("aaaa0002", "background"), row("aaaa0003", "interactive", 13)];
+const AFTER = [row("aaaa0001", "background"), row("aaaa0002", "background"), row("aaaa0003", "interactive", process.pid)];
 
 let root: string;
 let env: { name: string; had: boolean; was?: string }[] = [];

@@ -40,7 +40,8 @@ export const $presence = defineStore(() => {
     });
     if (!done) return;
     heard(done);
-    chrome.toast(SAID[verb].done(called(key)), "success");
+    if (done.stopping) chrome.toast(`${called(key)} is still stopping, and goes offline when it ends`, "warning");
+    else chrome.toast(SAID[verb].done(called(key)), "success");
   };
 
   const takeOffline = (key: string): Promise<void> => change(key, "kill");

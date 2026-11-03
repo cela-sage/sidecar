@@ -34,17 +34,22 @@ const checked = (key: string, from: Presence): void => {
 
 const gone = async (key: string): Promise<boolean> => {
   for (const until = Date.now() + GONE_DEADLINE_MS; Date.now() < until; await sleep(POLL_MS)) {
-    await refreshJobs();
+    if (!entryOf(key)) await refreshJobs();
     if (Presences.ofKey(key) === "offline") return true;
   }
   return false;
 };
 
-const kill = async (key: string): Promise<PresenceChange> => {
+// A stop Claude Code accepted ends in its own time, so a process past the limit is still stopping and the stop was not refused.
+const kill = async (given: string): Promise<PresenceChange> => {
+  const key = Moves.latest(given);
   checked(key, "online");
-  const { refused } = await stopSession(key);
+  const { refused, killed } = await stopSession(key);
   if (refused) throw new Refusal(refused);
-  if (!(await gone(key))) throw new Refusal("the process is still running");
+  if (!(await gone(key))) {
+    if (killed === false) throw new Refusal("Claude Code did not accept the stop");
+    return { key, presence: "online", stopping: true };
+  }
   TurnBus.republish(key);
   return { key, presence: "offline" };
 };

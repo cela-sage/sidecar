@@ -21,11 +21,16 @@ const kill = async ({ given, by }: KillInput): Promise<Killed> => {
     .filter((one) => one.presence === "online")
     .map((one) => one.key);
   if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is online`, 2);
-  const { done, refused } = await ChannelSync.settled(keys, Lifecycle.kill, (killed) =>
-    ChannelStore.append(file.slug, { kind: "offline", keys: killed, by }),
-  );
+  const stopping = new Set<string>();
+  const stop = async (key: string): Promise<void> => {
+    if ((await Lifecycle.kill(key)).stopping) stopping.add(key);
+  };
+  const { done, refused } = await ChannelSync.settled(keys, stop, (ended) => {
+    const killed = ended.filter((key) => !stopping.has(key));
+    if (killed.length) ChannelStore.append(file.slug, { kind: "offline", keys: killed, by });
+  });
   ChannelSync.changed(file.slug);
-  return { killed: done, refused };
+  return { killed: done.filter((key) => !stopping.has(key)), stopping: [...stopping], refused };
 };
 
 const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {

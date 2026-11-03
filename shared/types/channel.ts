@@ -107,6 +107,7 @@ export interface Refused {
 
 export interface Killed {
   killed: string[];
+  stopping: string[];
   refused: Refused[];
 }
 

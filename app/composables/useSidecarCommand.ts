@@ -54,7 +54,8 @@ export const useSidecarCommand = (): SidecarCommand => {
       const changed = await $fetch<PresenceChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
         method: "POST",
       }).catch(fail(`${aim.name} did not go ${state}`));
-      if (changed) chrome.toast(`${aim.name} is ${state}`, "success");
+      if (changed?.stopping) chrome.toast(`${aim.name} is still stopping, and goes offline when it ends`, "warning");
+      else if (changed) chrome.toast(`${aim.name} is ${state}`, "success");
       return !!changed;
     };
 

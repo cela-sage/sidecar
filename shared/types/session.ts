@@ -26,6 +26,7 @@ export type AgentPresence = Presence | "removed";
 export interface PresenceChange {
   key: string;
   presence: Presence;
+  stopping?: boolean;
 }
 
 export interface StopAllReach {
@@ -43,7 +44,7 @@ export interface Moved {
 }
 
 // no-live-session means no process ran under the key and none could be woken.
-export type DeliveryRefusal = "no-live-session" | "refused-by-inbox" | "dropped-as-repeat";
+export type DeliveryRefusal = "no-live-session" | "refused-by-inbox" | "dropped-as-repeat" | "mod-not-ready";
 
 export type Delivery = { delivered: true; session: string } | { delivered: false; reason: DeliveryRefusal };
 
