@@ -1,5 +1,4 @@
-import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 
 export function isFile(path?: string): boolean {
   if (!path) return false;
@@ -16,14 +15,6 @@ export function isDir(path?: string): boolean {
     return statSync(path).isDirectory();
   } catch {
     return false;
-  }
-}
-
-export function listMd(dir: string): string[] {
-  try {
-    return readdirSync(dir).filter((name) => name.endsWith(".md"));
-  } catch {
-    return [];
   }
 }
 
@@ -52,9 +43,4 @@ export function readFrom(path: string, from: number): string {
   } catch {
     return "";
   }
-}
-
-export function writeText(path: string, text: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, text);
 }
