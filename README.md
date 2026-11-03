@@ -505,7 +505,21 @@ the same `POST /api/questions/:ref/answer`. Every run stays in History in both, 
 every edit in Review.
 
 Claude's prose renders as everywhere else, with more in the chat, and leaves one blank line below every block, a
-paragraph, a list, a quote, a fence or a table, as the terminal does. A fence named as `ts [src/menu.ts:3-9]`, or
+paragraph, a list, a quote, a fence or a table, as the terminal does. It reads the way the terminal draws it too: a
+table is a full grid with a line around every cell and centred headers in `--border-strong`, and it scrolls inside itself
+when wide, and inline code is colored mono in `--primary-deep` with no box, where a fence keeps its box. These rules live
+in `prose.vue`, so they reach the chat, a post, a thread and a Markdown page. `@cela/design` makes every `p` inline with a
+block `::after`, so `prose.vue` makes its own paragraphs blocks, which is what lets their margin draw.
+
+A note from a channel renders through the same `Prose`, in a bubble, with its two commands as small code below the words,
+scrolling on one line each. It is told from what a person typed by the row's origin: the server sends a note with
+`from_plugin: "sidecar-channel"` on the socket message, which Claude Code stores on the row as `origin.plugin`. Any other
+message through the socket stores `from: "unknown"` and nothing else, the same whether the user typed it or a channel sent it,
+so a note already in a transcript stays a plain bubble. A note reaching a running turn shows at once, because the mod
+passes the mark along with its receipt. `pnpm check:prose` proves all of this with a real answer and a real note, reading
+pixels in both themes.
+
+A fence named as `ts [src/menu.ts:3-9]`, or
 with the path bare after the language, gets a caption that opens Files at those lines with them selected, and
 every fence a Copy. A fence whose first line starts with `! `, Claude Code's mark for a command you run yourself,
 and an inline code span that does, get a Run beside it, which opens the dock on Run and runs the command without

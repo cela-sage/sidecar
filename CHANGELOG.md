@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.111.0
+
+### Changed
+
+- **A table is a full grid.** Every cell has a line around it and headers are centred, as the terminal draws them, and a wide
+  table still scrolls.
+- **Inline code is colored mono with no box.** A fence keeps its box. Both reach the chat, a post, a thread and a Markdown page.
+
+### Fixed
+
+- **Two paragraphs no longer touch.** `@cela/design` makes every `p` inline, and an inline box ignores its margin, so the blank
+  line between paragraphs never drew. `prose.vue` makes its own paragraphs blocks, and a post and a direct message drop their
+  own smaller margins for the same one line.
+- **A channel note in a conversation is formatted.** It renders through `Prose`, with its two commands as small code below the
+  words. What a person types stays as typed, told apart by a mark the server now stores on the row's origin, so notes already in
+  a transcript stay plain bubbles.
+
 ## 0.110.0
 
 ### Added
