@@ -1,11 +1,9 @@
 import type { DockTab } from "../../shared/types/dock.ts";
 import type { LiveSession } from "../../shared/types/session.ts";
 
-export type DockDoor =
-  | { kind: "show"; tab: DockTab }
-  | { kind: "attach"; key: string }
-  | { kind: "shell" }
-  | { kind: "stay" };
+export type DockDoor = { kind: "show"; tab: DockTab } | { kind: "attach"; key: string } | { kind: "stay" };
+
+export type DockOffer = "wake" | "attach";
 
 type Front = Pick<LiveSession, "key" | "presence" | "archived">;
 
@@ -21,17 +19,17 @@ export interface DockLeaving extends DockFront {
 
 // `claude attach` opens a job and starts a stopped one, so an offline conversation and one with no job never attach on their own.
 const doorOf = ({ session, tabs }: DockFront): DockDoor => {
-  const staying = tabs.filter((tab) => !tab.window || tab.key === session?.key);
-  const held = session && staying.find((tab) => tab.key === session.key);
+  const held = session && tabs.find((tab) => tab.key === session.key);
   if (held) return { kind: "show", tab: held };
-  if (session?.presence === "online" && !session.archived) return { kind: "attach", key: session.key };
-  return staying.length ? { kind: "stay" } : { kind: "shell" };
+  return session?.presence === "online" && !session.archived ? { kind: "attach", key: session.key } : { kind: "stay" };
 };
 
 const leaving = ({ session, tabs, isOpen, thisWindow }: DockLeaving): DockTab[] =>
   tabs.filter((tab) => tab.window === thisWindow && !(isOpen && tab.key === session?.key));
 
-const canWake = ({ session, tabs }: DockFront): boolean =>
-  session?.presence === "offline" && !session.archived && !tabs.some((tab) => tab.key === session.key);
+const offerOf = ({ session, tabs }: DockFront): DockOffer | undefined => {
+  if (!session || session.archived || tabs.some((tab) => tab.key === session.key)) return undefined;
+  return session.presence === "offline" ? "wake" : "attach";
+};
 
-export const DockFollow = { canWake, doorOf, leaving };
+export const DockFollow = { doorOf, leaving, offerOf };

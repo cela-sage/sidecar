@@ -1,13 +1,17 @@
 import { useEventListener } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
+import type { LiveSession } from "~~/shared/types/session";
+import type { MaybeComputed } from "~/composables/useSidecar";
 import type { DockProject } from "~/stores/dock";
+import type { DockOffer } from "~/utils/dock-follow";
 
 export interface DockFollowing {
-  canWake: ComputedRef<boolean>;
+  accept: () => Promise<void>;
   isAttaching: ComputedRef<boolean>;
   isOpening: Ref<boolean>;
+  offer: MaybeComputed<DockOffer>;
   openShell: () => Promise<void>;
-  wake: () => Promise<void>;
+  session: MaybeComputed<LiveSession>;
 }
 
 export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing => {
@@ -19,8 +23,8 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
   const attaching = ref<string>();
 
   const session = computed(() => sc.sessions.value.find((one) => one.key === route.params.key));
-  const theirs = computed(() => dock.tabsOf(front.value.key, "terminal"));
-  const canWake = computed(() => DockFollow.canWake({ session: session.value, tabs: theirs.value }));
+  const claudes = computed(() => dock.tabsOf(front.value.key, "claude"));
+  const offer = computed(() => DockFollow.offerOf({ session: session.value, tabs: claudes.value }));
 
   const opening = async (open: () => Promise<void>): Promise<void> => {
     if (isOpening.value) return;
@@ -35,17 +39,14 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
   const attach = async (key: string): Promise<void> => {
     attaching.value = key;
     const tab = await dock.follow(key).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "The terminal could not attach this conversation", "destructive");
+      chrome.toast(failReason(error) ?? "Claude could not attach this conversation", "destructive");
       return undefined;
     });
     if (attaching.value === key) attaching.value = undefined;
-    if (tab && session.value?.key === key) return dock.place(tab);
-    if (!tab && !theirs.value.length) await shellHere();
+    if (tab && session.value?.key === key) dock.place(tab);
   };
 
-  const wake = async (): Promise<void> => {
-    const key = session.value?.key;
-    if (!key) return;
+  const wake = async (key: string): Promise<void> => {
     attaching.value = key;
     await dock
       .attach(key)
@@ -53,23 +54,32 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
       .finally(() => (attaching.value = undefined));
   };
 
+  const accept = async (): Promise<void> => {
+    const key = session.value?.key;
+    if (!key) return;
+    dock.isQuiet = false;
+    await (offer.value === "wake" ? wake(key) : attach(key));
+  };
+
   const enter = (): void => {
-    const door = DockFollow.doorOf({ session: session.value, tabs: theirs.value });
+    if (dock.tool === "terminal" && !dock.tabsOf(front.value.key, "terminal").length) void shellHere();
+    if (dock.tool !== "claude") return;
+    const door = DockFollow.doorOf({ session: session.value, tabs: claudes.value });
     if (door.kind === "show") dock.show(door.tab);
     if (door.kind === "attach") void attach(door.key);
-    if (door.kind === "shell") void shellHere();
   };
 
   const isDown = computed(() => !!sc.failure.value);
   const isFocusInDock = (): boolean => !!document.activeElement?.closest('[data-region="dock"]');
 
+  // Separate sources compare by value, because a getter's fresh array fires on every poll and presence must move no tool, tab or keyboard.
   watch(
-    () => [dock.isReady, dock.isOpen, dock.tool, session.value?.key, session.value?.presence] as const,
-    ([isReady, isOpen, tool], before) => {
+    [() => dock.isReady, () => dock.isOpen, () => dock.tool, () => session.value?.key, () => front.value.key],
+    ([isReady, isOpen, tool, , project], [wasReady, wasOpen, wasTool, , wasProject]) => {
       if (!isReady || !isOpen || isDown.value) return;
-      const isOpened = before?.[0] !== isReady || before?.[1] !== isOpen || before?.[2] !== tool;
+      const isOpened = wasReady !== isReady || wasOpen !== isOpen || wasTool !== tool;
       dock.isQuiet = !isOpened && !isFocusInDock();
-      if (tool === "terminal") enter();
+      if (isOpened || tool === "claude" || project !== wasProject) enter();
     },
     { immediate: true },
   );
@@ -80,9 +90,9 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
 
   // A restart ends every tab behind the cover while the panel stays mounted, and a tab still standing means the server never went away.
   watch(isDown, async (down) => {
-    if (down || session.value?.presence !== "online" || !dock.isOpen || dock.tool !== "terminal") return;
+    if (down || session.value?.presence !== "online" || !dock.isOpen) return;
     await dock.load();
-    if (theirs.value.length) return;
+    if (dock.tabsOf(front.value.key, dock.tool).length) return;
     dock.isQuiet = !wasInDock;
     enter();
   });
@@ -106,5 +116,5 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
     { immediate: true },
   );
 
-  return { canWake, isAttaching: computed(() => !!attaching.value), isOpening, openShell, wake };
+  return { accept, isAttaching: computed(() => !!attaching.value), isOpening, offer, openShell, session };
 };

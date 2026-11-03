@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { useShortcuts } from "@cela/design";
-import { ChevronDown, Play, Plus, Terminal, X } from "@lucide/vue";
+import { Asterisk, ChevronDown, Play, Plus, Terminal, X } from "@lucide/vue";
 import type { Component } from "vue";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
+import type { DockOffer } from "~/utils/dock-follow";
 
 interface Kept {
   where: DockProject;
@@ -13,7 +14,13 @@ interface Kept {
 const TOOLS: { icon: Component; label: string; value: DockTool }[] = [
   { icon: Terminal, label: "Terminal", value: "terminal" },
   { icon: Play, label: "Run", value: "run" },
+  { icon: Asterisk, label: "Claude", value: "claude" },
 ];
+const HOLDS: Record<DockTool, string> = { terminal: "terminals", run: "runs", claude: "conversations" };
+const OFFERS: Record<DockOffer, { label: string; tip: string }> = {
+  wake: { label: "Wake", tip: "Wakes this conversation and attaches it here" },
+  attach: { label: "Attach", tip: "Attaches this conversation here" },
+};
 const HEIGHT = 300;
 
 const route = useRoute();
@@ -66,7 +73,21 @@ const drop = (event: DragEvent, tab: DockTab): void => {
   dock.move(moved, others.findIndex((one) => one.id === tab.id) + (side === "after" ? 1 : 0));
 };
 
-const { canWake, isAttaching, isOpening, openShell, wake } = useDockFollow(front);
+const { accept, isAttaching, isOpening, offer, openShell, session } = useDockFollow(front);
+
+const claudeLine = (): string => {
+  const one = session.value;
+  if (isAttaching.value) return "Attaching…";
+  if (!one) return "No conversation in front, so there is nothing to attach";
+  if (one.archived) return `${nameOf(one)} has no background job to attach`;
+  return one.presence === "offline" ? `${nameOf(one)} is offline` : `${nameOf(one)} is not attached here`;
+};
+
+const EMPTY: Record<DockTool, () => string> = {
+  terminal: () => (isOpening.value ? `Opening a shell in ${front.value.name}…` : `No shells in ${front.value.name}`),
+  run: () => `Nothing has run in ${front.value.name}`,
+  claude: claudeLine,
+};
 
 useShortcuts({
   "Alt+F12": () => dock.toggle(),
@@ -92,7 +113,7 @@ const pick = (value: DockTool): void => {
     <section
       class="dock"
       data-region="dock"
-      :aria-label="`${isTerminal ? 'Terminal' : 'Run'}, ${front.name}`"
+      :aria-label="`${TOOLS.find((one) => one.value === dock.tool)?.label}, ${front.name}`"
       :style="{ height: `${dock.height}px` }"
     >
       <header class="bar">
@@ -103,7 +124,7 @@ const pick = (value: DockTool): void => {
           :data-tip="
             isTerminal
               ? `${front.name}'s shells: every conversation in ${front.name} shares them`
-              : `${front.name}'s runs`
+              : `${front.name}'s ${HOLDS[dock.tool]}`
           "
         >
           <OrgAvatar v-if="front.project && front.tint" :project="front.project" :tint="front.tint" />
@@ -112,7 +133,7 @@ const pick = (value: DockTool): void => {
         <div
           class="tabs"
           role="tablist"
-          :aria-label="isTerminal ? `${front.name}'s terminals` : `${front.name}'s runs`"
+          :aria-label="`${front.name}'s ${HOLDS[dock.tool]}`"
         >
           <div
             v-for="tab in theirs"
@@ -171,14 +192,14 @@ const pick = (value: DockTool): void => {
           />
         </div>
         <UiButton
-          v-if="isTerminal && canWake"
-          data-tip="Wakes this conversation and attaches it here"
+          v-if="dock.tool === 'claude' && offer"
           size="xs"
           variant="ghost"
+          :data-tip="OFFERS[offer].tip"
           :disabled="isAttaching"
-          @click="wake"
+          @click="accept"
         >
-          Attach
+          {{ OFFERS[offer].label }}
         </UiButton>
         <span class="spacer" />
         <span
@@ -197,11 +218,7 @@ const pick = (value: DockTool): void => {
         <RunFailure v-if="shown && failing.length" :lines="failing" :tab="shown" />
         <div class="screens">
           <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
-          <UiStateMessage v-if="!shown" class="empty" align="center">
-            <template v-if="!isTerminal">Nothing has run in {{ front.name }}</template>
-            <template v-else-if="isAttaching">Attaching…</template>
-            <template v-else>{{ isOpening ? `Opening a shell in ${front.name}…` : `No shells in ${front.name}` }}</template>
-          </UiStateMessage>
+          <UiStateMessage v-if="!shown" class="empty" align="center">{{ EMPTY[dock.tool]() }}</UiStateMessage>
         </div>
       </div>
     </section>

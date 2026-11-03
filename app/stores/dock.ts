@@ -1,10 +1,12 @@
 import { useEventListener, useLocalStorage } from "@vueuse/core";
-import type { DockSize, DockTab } from "~~/shared/types/dock";
+import type { DockKind, DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/task";
 import type { OrgConversation } from "~/utils/org";
 
-const DOCK_TOOLS = ["terminal", "run"] as const;
+const DOCK_TOOLS = ["terminal", "run", "claude"] as const;
 export type DockTool = (typeof DOCK_TOOLS)[number];
+
+const TOOL_OF: Record<DockKind, DockTool> = { shell: "terminal", run: "run", session: "claude" };
 
 export interface DockProject {
   key: string;
@@ -59,7 +61,7 @@ export const $dock = defineStore(() => {
       : { key: project, name: project === NO_PROJECT ? "No project" : project };
   };
 
-  const toolOf = (tab: DockTab): DockTool => (tab.kind === "run" ? "run" : "terminal");
+  const toolOf = (tab: DockTab): DockTool => TOOL_OF[tab.kind];
 
   const slotOf = (project: string, of: DockTool): string => `${of}:${project}`;
 

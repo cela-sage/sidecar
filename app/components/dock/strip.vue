@@ -1,11 +1,14 @@
 <script lang="ts" setup>
-import { ChevronUp, Play, Terminal } from "@lucide/vue";
+import { Asterisk, ChevronUp, Play, Terminal } from "@lucide/vue";
 
 const route = useRoute();
+const sc = useSidecar();
 const dock = $dock();
 
 const front = computed(() => dock.projectOf(String(route.params.key ?? "")));
+const session = computed(() => sc.sessions.value.find((one) => one.key === route.params.key));
 const shells = computed(() => dock.tabsOf(front.value.key, "terminal").map((tab) => dock.labelOf(tab)));
+const claudes = computed(() => dock.tabsOf(front.value.key, "claude").map((tab) => dock.labelOf(tab)));
 const runs = computed(() => dock.tabsOf(front.value.key, "run"));
 const run = computed(
   () => runs.value.find((one) => one.status === "failed") ?? runs.value.find((one) => one.status === "running"),
@@ -46,6 +49,19 @@ const failing = computed(() => (run.value?.status === "failed" ? run.value.faili
       <span v-if="run" class="holds">{{ run.title }} · {{ run.status }}</span>
     </button>
     <span v-if="failing" class="line" data-tip="The line that names the failure">{{ failing }}</span>
+
+    <span class="rule" aria-hidden="true" />
+
+    <button
+      class="tool plain-button focusable"
+      type="button"
+      :data-tip="session ? `Attach ${nameOf(session)} here` : 'Open Claude'"
+      @click="dock.open('claude')"
+    >
+      <UiIcon :icon="Asterisk" size="xs" />
+      <span class="name">Claude</span>
+      <span v-if="claudes.length" class="holds">{{ claudes.join(" · ") }}</span>
+    </button>
 
     <span class="spacer" />
     <UiIconButton
