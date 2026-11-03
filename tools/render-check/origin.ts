@@ -336,6 +336,7 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
       ["a setting that decides nothing", configPath, "POST", { key: "timeFormat", value: "24-hour" }],
       ["tightening the mode", configPath, "POST", { key: "permissionMode", value: "default" }],
       ["turning auto mode off during plan", configPath, "POST", { key: "useAutoModeDuringPlan", value: false }],
+      ["turning Dynamic workflows off", configPath, "POST", { key: "workflows", value: false }],
     ] as const;
     for (const [what, path, method, body] of onePress) {
       const done = await fromPage(path, method, body);
@@ -346,6 +347,7 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     check("the mode is back", await until(() => Promise.resolve(modeNow() === "default"), 5000), held(userFile));
     for (const [what, body] of [
       ["auto mode during plan on", { key: "useAutoModeDuringPlan", value: true }],
+      ["Dynamic workflows on", { key: "workflows", value: true }],
       ["the mode to auto", { key: "permissionMode", value: "auto" }],
       ["sidecar.url", { key: "sidecar.url", value: "http://localhost:1" }],
     ] as const) {

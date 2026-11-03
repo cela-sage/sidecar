@@ -27,6 +27,7 @@ const Change: ZodType<ConfigChange> = z.union([z.object({ deny: z.string() }), z
 const LOOSENS: Partial<Record<string, (value: ConfigValue) => boolean>> = {
   permissionMode: (value) => !["default", "plan", "dontAsk"].includes(String(value)),
   useAutoModeDuringPlan: (value) => value === true,
+  workflows: (value) => value === true,
   "sidecar.url": () => true,
 };
 
