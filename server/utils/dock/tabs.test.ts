@@ -149,6 +149,45 @@ describe("DockTabs", () => {
     await DockTabs.close(again.id);
   });
 
+  it("says on the screen that a run finished and hides the cursor, for a viewer there and one that joins later", async () => {
+    const { id } = await DockTabs.run({ project: "acme", config: config("echo done; exit 3"), ...size });
+    let there = "";
+    DockTabs.join(id, { send: (data) => (there += data), close: () => {} });
+    await until(() => DockTabs.list().find((one) => one.id === id)?.status === "failed");
+    let later = "";
+    DockTabs.join(id, { send: (data) => (later += data), close: () => {} });
+    for (const seen of [there, later]) {
+      assert.match(seen, /Process finished with exit code 3/);
+      assert.match(seen, /\x1b\[\?25l[^\x1b]*$/, "the cursor stays hidden");
+    }
+    const { failing } = DockTabs.list().find((one) => one.id === id) ?? {};
+    assert.deepEqual(failing, ["done"], "the closing line is not a failing line");
+    assert.ok(await DockTabs.close(id));
+  });
+
+  it("fails a run a signal killed, which node-pty reports with exit code 0", async () => {
+    const { id } = await DockTabs.run({ project: "acme", config: config("kill -9 $$"), ...size });
+    let seen = "";
+    DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
+    await until(() => DockTabs.list().find((one) => one.id === id)?.status !== "running");
+    assert.equal(DockTabs.list().find((one) => one.id === id)?.status, "failed");
+    assert.match(seen, /Process finished with signal 9/);
+    assert.ok(await DockTabs.close(id));
+  });
+
+  it("shows the cursor again on a rerun, which keeps the finished run's viewers", async () => {
+    const opening = { project: "acme", config: config("echo again"), ...size };
+    const { id } = await DockTabs.run(opening);
+    let seen = "";
+    DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
+    await until(() => seen.includes("Process finished"));
+    seen = "";
+    await DockTabs.run(opening);
+    await until(() => seen.includes("Process finished"));
+    assert.ok(seen.startsWith("\x1bc\x1b[?25h"), "the rerun clears the screen and brings the cursor back");
+    assert.ok(await DockTabs.close(id));
+  });
+
   it("lets a finished run just leave, and refuses a tab it does not hold", async () => {
     const { id } = await DockTabs.run({ project: "acme", config: config("true"), ...size });
     await until(() => DockTabs.list().find((one) => one.id === id)?.status === "passed");

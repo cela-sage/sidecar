@@ -33,6 +33,11 @@ export interface RunOpening extends DockSize {
   config: RunCommand;
 }
 
+interface Ending {
+  exitCode: number;
+  signal?: number;
+}
+
 interface Live {
   tab: DockTab;
   pty: IPty;
@@ -48,7 +53,8 @@ const BACKLOG = 256 * 1024;
 const RETITLE_MS = 400;
 const TYPED_QUIET_MS = 300;
 const TYPED_LATEST_MS = 5000;
-const RESET = "\x1bc";
+// A full reset leaves xterm's cursor hidden, and a finished run hid it.
+const RESET = "\x1bc\x1b[?25h";
 const live = new Map<string, Live>();
 const starting = new Map<string, Promise<DockTab>>();
 
@@ -74,12 +80,22 @@ const retitle = (one: Live): void => {
   changed();
 };
 
-// A run keeps its tab and its output once it exits, so the failure stays readable.
-const finish = (one: Live, exitCode: number): void => {
+const print = (one: Live, data: string): void => {
+  one.backlog = kept(one.backlog + data);
+  for (const viewer of one.viewers) viewer.send(data);
+};
+
+// A finished run has no prompt to come back to, so a blinking cursor and no last line read as a hang.
+const closingLine = ({ exitCode, signal }: Ending): string =>
+  `\x1b[0m\r\n\x1b[2mProcess finished with ${signal ? `signal ${signal}` : `exit code ${exitCode}`}\x1b[0m\x1b[?25l`;
+
+// A run keeps its tab and output once it exits. node-pty reports a killed process as exit code 0 with the signal beside it.
+const finish = (one: Live, ending: Ending): void => {
   one.ended = true;
   if (one.stopping) one.tab = { ...one.tab, status: "stopped" };
-  else if (exitCode === 0) one.tab = { ...one.tab, status: "passed" };
+  else if (ending.exitCode === 0 && !ending.signal) one.tab = { ...one.tab, status: "passed" };
   else one.tab = { ...one.tab, status: "failed", failing: RunOutput.failingLines(one.backlog) };
+  print(one, closingLine(ending));
 };
 
 const forget = (one: Live): void => {
@@ -93,15 +109,14 @@ const keep = (tab: DockTab, pty: IPty, viewers = new Set<DockViewer>()): DockTab
   live.set(tab.id, one);
   pty.onData((data) => {
     if (live.get(tab.id) !== one) return;
-    one.backlog = kept(one.backlog + data);
-    for (const viewer of one.viewers) viewer.send(data);
+    print(one, data);
     if (tab.kind === "shell" && !one.retitle) one.retitle = setTimeout(() => retitle(one), RETITLE_MS);
   });
-  pty.onExit(({ exitCode }) => {
+  pty.onExit((ending) => {
     clearTimeout(one.retitle);
     if (live.get(tab.id) !== one) return;
     if (tab.kind !== "run") return forget(one);
-    finish(one, exitCode);
+    finish(one, ending);
     changed();
   });
   changed();
