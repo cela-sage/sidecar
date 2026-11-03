@@ -7,6 +7,33 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.101.0
+
+### Added
+
+- **The preview.** A picture, an `.svg`, a diagram or a framed page opens over a dark scrim from a post, a thread, the chat
+  and the Artifacts tab, with the post's author and time, a zoom, Open and a close. A picture zooms about the pointer and
+  drags, a page scrolls and zooms in its card, and Esc or a click on the scrim closes only the preview, from inside a
+  page's frame too. `--scrim` is a new token in `@cela/design`, dark in both themes, so this release updates that
+  dependency: run `pnpm install --frozen-lockfile` after pulling it.
+- **An Artifacts tab on a channel,** after Document and counting what was built. One section per member, newest first,
+  with whether a post names the page. An offline member still lists, grayed. A removed member does not, because removing a
+  conversation deletes its artifact list. A row opens the preview.
+
+### Changed
+
+- **A page in a post is a still look.** A click anywhere on it opens the preview, which replaces pressing the frame to
+  scroll it. The Open button on its bar stays.
+- **A diagram opens in the preview** instead of its own dialog, and a picture opens there instead of going straight to
+  Files. Open in the preview goes to the pane.
+- **A page's frame tells the app about Esc,** because a press inside a sandboxed frame never reaches the app's handler.
+
+### Fixed
+
+- **Following a link from a channel shows the pane.** The faces stay hidden while a workstream view is up, so a file or a
+  page opened from a post set the pane and showed nothing. Following a link now leaves the workstream view, and a file
+  opened from another conversation's route navigates there.
+
 ## 0.100.3
 
 ### Fixed
