@@ -69,7 +69,7 @@ through the CLI on the same server: your pill is violet, the tooltip names who r
 `pnpm check:preview` opens the preview in both themes from the stream, a thread and the chat, and reads pixels: the scrim is dark at all four corners and covers the window, a picture zooms and drags, a page scrolls and zooms in its card, Esc and a click on the scrim close only the preview, and Open lands on the pane.
 `pnpm check:artifacts` builds a channel with an online member, an offline one and one that built nothing, and reads the Artifacts tab in both themes.
 `pnpm check:more` reads the More menu on an agent's post, your own and a waiting `@boss` post in both themes, copies the link, the id and the link again with L through the real clipboard, marks a raise read and follows a copied link.
-`pnpm check:notices` runs the notice stack in both themes against a real `claude` background conversation and the stub model: the three zone steps with their 150 ms dwell, a control that wakes nothing, the 5 second bar and its hold, Reply, X kept across a reload, the emoji bar, a reaction and its take-back, an escalation from the CLI, and a real question and permission prompt answered from their cards, with Read all and the sleeping Allow.
+`pnpm check:notices` runs the notice stack in both themes against a real `claude` background conversation and the stub model: the three zone steps with their 150 ms dwell, a control that wakes nothing, the 5 second bar and its hold, Reply, X kept across a reload, the emoji bar, a reaction and its take-back, an escalation from the CLI, and a real question and permission prompt answered from their cards, with Read all and the sleeping Allow. It ends on a stack shaped like a live one, two long `@boss` posts and an escalation with long options all raised through the server, and reads that every card counts down and hides, the zone brings them back, nothing is cut without a fade, the emoji bar shows on hover above every card, a press outside closes the reply, and a pasted screenshot reaches the post and the decision as an `Attached:` line. It passes with and without `NOTICES_SHOTS`.
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
@@ -334,18 +334,25 @@ blocked agent. Earlier, below the open rows, shows read only what was answered, 
 last 7 days.
 
 The notice stack sits over the window at the top right, 380 wide, and holds three kinds of card. A raise is a mention card,
-four lines of the post with Open and Reply. A new one brings the stack out with a 2 px bar that shrinks over a linear 5
-seconds, a hover or an open Reply stops it, and a press outside or a pointer that leaves gives the 5 seconds again from full.
-When the bar runs out the stack slides away and every card stays in it. Three small zones at the window's right edge bring it
+four lines of the post with Open and Reply. Any new card brings the stack out with a 2 px bar that shrinks over a linear 5
+seconds, and a card that lands while it runs gives the 5 seconds again from full. A hover, an open Reply or a field with
+focus stops the bar, including a card that lands under a cursor at rest, and a press outside or a pointer that leaves gives
+the 5 seconds again from full. When the bar runs out the stack slides away and every card stays in it. Three small zones at the window's right edge bring it
 back, step 2 for the whole stack and steps 1 and 3 for an edge of it, after 150 ms of dwell, never on a control, never with
 an empty stack and never under a preview's scrim, where a new card waits. A click on a card sticks the stack out until a
-press outside, and only then does a hovered card show the emoji bar. X and Open take a card away and keep it away across a
+press outside. A hovered mention shows the emoji bar at once, above every card, with no click first. Text that does not fit
+fades out at the card's bottom edge, a long place fades at its right edge, and each option of a question or an escalation is
+its own button that fades where its label is cut. A press outside the open reply closes it, and a screenshot pasted into the
+reply, into the free text row of a question or into the own-words row of an escalation is saved through `/api/uploads` and
+goes with the words as an `Attached:` line, the way the composer sends one. An escalation shows the face and name of the
+agent that raised it, read from its conversation title. X and Open take a card away and keep it away across a
 reload and in every window, because the server keeps the ids in `~/.claude/sidecar/notices-hidden.json` beside
 `notices-read.json` (`POST /api/notices/hidden {ids, hidden}` hides or brings back, and `hidden` is in the feed), and the
 raise still waits in the bell until a reply or a reaction answers it.
 
-What stops an agent is a card too, with no bar and no 5 seconds, in front of the mentions, so a stack that holds one never
-hides. A question from the door is a card with its options as buttons, ending on the free text row of the conversation, and
+What stops an agent is a card too, in front of the mentions, and it counts its 5 seconds like any other. When they run out
+the stack slides away and the card still waits in the bell and on the tree until it is answered, and the zone brings it
+back. A question from the door is a card with its options as buttons, ending on the free text row of the conversation, and
 several questions come one at a time. A permission prompt shows the tool and its whole input, which the door carries as
 `tool` on the question because the question line cuts at 600 characters, with three lines of it and Read all. Allow once and
 Allow always sleep until a clipped command is read, and No stays live. An escalation or a hire shows its options from

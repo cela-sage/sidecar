@@ -7,6 +7,35 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.113.0
+
+### Added
+
+- **A screenshot pasted into a notice card goes with the answer.** The reply field, the free text row of a question and the
+  own-words row of an escalation take a paste through the composer's own path, show it as a small thumbnail you can take
+  off, and send it as an `Attached:` line with the words.
+
+### Changed
+
+- **Every card counts down and hides, a question, a permission, an escalation and the login card too.** The 5 seconds run
+  from the last card that lands, a hover, an open Reply or a field with focus stops them, and when they run out the stack
+  slides away while the card still waits in the bell and on the tree. The zone brings it back. This replaces a stack that
+  never hid while an agent was stopped.
+- **Text never cuts through a line.** What does not fit fades out at the card's bottom edge, a long place fades at its right
+  edge, and each option is its own button that fades where its label is cut.
+- **The emoji bar shows on hover as soon as the stack is out**, with no click first, and sits above every card.
+- **An escalation shows the face and name of the agent that raised it**, read from its conversation title, where it drew a
+  "[" and the raw title.
+- **A press outside the open reply closes it**, and a press on another card does too.
+
+### Fixed
+
+- **A card that lands under a cursor at rest holds the bar**, and so does one the cursor reaches in its first half second.
+  `check:notices` read the card while it still moved, which is why it failed without `NOTICES_SHOTS`; it passes with and
+  without it now.
+- **A plan card no longer shows for a moment after its question is answered.** The conversation's status lags a few seconds
+  behind the answer, so an Open-only card waits those seconds before it can show.
+
 ## 0.112.0
 
 ### Added
