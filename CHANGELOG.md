@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.121.0
+
+### Changed
+
+- **What you type in the sidecar during a turn reaches the model as yours.** It used to arrive framed as another session's, with
+  the warning that it can't approve anything. It now reads word for word as what you type at your terminal, while a relay, a
+  channel note and a message with no page Origin keep the warning. A session started before this version keeps the frame until
+  it restarts.
+
+### Fixed
+
+- **A marker written into a message no longer passes as the sidecar.** `POST /message` with no page Origin refuses a text that
+  opens on `[[sidecar]]`, which could otherwise lose the frame and run as a control such as Stop.
+
 ## 0.120.1
 
 ### Added

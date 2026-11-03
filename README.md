@@ -532,9 +532,9 @@ block `::after`, so `prose.vue` makes its own paragraphs blocks, which is what l
 
 A note from a channel renders through the same `Prose`, in a bubble, with its two commands as small code below the words,
 scrolling on one line each. It is told from what a person typed by the row's origin: the server sends a note with
-`from_plugin: "sidecar-channel"` on the socket message, which Claude Code stores on the row as `origin.plugin`. Any other
-message through the socket stores `from: "unknown"` and nothing else, the same whether the user typed it or a channel sent it,
-so a note already in a transcript stays a plain bubble. A note reaching a running turn shows at once, because the mod
+`from_plugin: "sidecar-channel"` on the socket message, which Claude Code stores on the row as `origin.plugin`. A relay through
+the socket stores `from: "unknown"` and nothing else, and so did a note before the mark, so a note already in a transcript stays
+a plain bubble. A note reaching a running turn shows at once, because the mod
 passes the mark along with its receipt. `pnpm check:prose` proves all of this with a real answer and a real note, reading
 pixels in both themes.
 
@@ -1404,7 +1404,11 @@ and on a write. That includes `Origin: null`, because a sandboxed frame on any s
 A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer, the rules and `/config` writes, and
 `POST /api/sessions/:key/command`, `/model` and `/stop` refuse a request with no `Origin` as well, while the mod's own
 `POST /api/sessions/:key/defaults` stays open, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
-with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control.
+with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control,
+and they refuse one whose text opens on the marker. The page's own message also carries `from_plugin: "sidecar-page"`, which the
+mod reads at `session.receive`. A delivery reaching a running turn comes through door `delivery`, whose origin says only `peer`,
+so what the mod read decides: the page's words are rewritten to what Claude Code gives the model when you type at your terminal
+during a turn, and a relay, a channel note or a message with no page Origin keeps the frame with its warning.
 This is a speed bump and no wall, because an agent runs as the same user and curl can send any header, but faking one is a
 deliberate act the classifier can read. `bin/relay` and the channels write to the session's socket with the marker as before,
 and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
