@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.106.0
+
+### Added
+
+- **`/release-notes`, `/memory`, `/keybindings`, `/fast`, `/goal` and `/autocompact` need no terminal.** `/release-notes`
+  prints this version's notes, `/memory` the memory files in use, and `/keybindings` makes its file and says where it
+  is. A bare `/fast`, `/goal` or `/autocompact` says where it stands and how to change it, and with an argument each
+  runs as before.
+- **A path in what a command prints opens in Files,** as it does in an answer.
+
 ## 0.105.0
 
 ### Added

@@ -552,7 +552,10 @@ while a turn runs, through a fork that uses no tools, and prints the answer, whi
 turn. `/login` makes the server run `claude auth login`, which opens the sign-in page in your browser, and a toast says
 when it lands. `/login console` and `/login sso` pick the other two methods. `/logout` makes the server run `claude auth
 logout`, because Claude Code ignores it inside a background session. `/status` prints the version, model, account and
-folder. A bare `/export` names the file itself, writes it to the conversation's folder and prints where. `/cd` and
+folder. `/release-notes` prints this version's notes, `/memory` the memory files in use, and `/keybindings` makes its
+file and says where it is. A bare `/fast`, `/goal` or `/autocompact` says where it stands and how to change it, and a
+path in what a command prints opens in Files. A bare `/export` names the file itself, writes it to the conversation's
+folder and prints where. `/cd` and
 `/add-dir` run with no terminal unless Claude Code has a permission question to ask, on an untrusted folder or a folder
 outside the working one. That question stays Claude Code's own and opens in the dock, because `/cd`'s lists what the
 folder's hooks and settings would do, and an answer from the server would let anything that reaches it widen an
