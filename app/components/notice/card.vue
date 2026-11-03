@@ -7,6 +7,7 @@ import type { Choice, StackCard } from "~/utils/notice-cards";
 import type { Slot } from "~/utils/notice-geometry";
 
 const WAKE_MS = 400;
+const WIDTH = 380;
 const KEPT_SPAN = "3s";
 const COUNT_SPAN = "5s";
 const NO_TIP = "Stops it, and the agent hears no";
@@ -20,6 +21,7 @@ const { card, isApart, isFront, seat } = defineProps<{ card: StackCard; isApart:
 const stack = $noticeStack();
 const logins = $logins();
 
+const root = useTemplateRef<HTMLElement>("root");
 const text = useTemplateRef<HTMLElement>("text");
 const where = useTemplateRef<HTMLElement>("where");
 const field = useTemplateRef<HTMLElement>("field");
@@ -36,6 +38,15 @@ const hasReadAll = computed(() => card.kind === "permission" && isClipped.value 
 const hasOpenIcon = computed(() => isConfirmation.value && card.kind !== "waits" && card.kind !== "login");
 const isMissed = computed(() => (card.kind === "question" || card.kind === "permission") && card.ask.isMissed);
 const lines = computed(() => (card.kind === "permission" || isMissed.value ? 3 : 4));
+const isExpanded = computed(() => !!stack.expanded[card.id]);
+const isExpandable = computed(() => card.kind !== "permission" && (isExpanded.value || isClipped.value));
+const isOpen = computed(() => isExpanded.value || isReplying.value || isRead.value);
+
+const swipe = useCardSwipe(root, {
+  isOn: () => (isFront || isApart) && !isOpen.value,
+  onDrag: () => stack.swiped(),
+  onDismiss: () => stack.hide(card.id),
+});
 const isAnswering = computed(() => {
   if (card.kind === "escalation") return !!stack.deciding[card.id];
   return (card.kind === "question" || card.kind === "permission") && card.ask.isAnswering;
@@ -108,7 +119,18 @@ const openPicker = (anchor: HTMLElement): void => {
 };
 
 const measure = (): void => {
-  isClipped.value = !!text.value && text.value.scrollHeight > text.value.clientHeight + 1;
+  if (!text.value) return;
+  isClipped.value = text.value.scrollHeight > text.value.clientHeight + 1;
+  if (!isExpanded.value) stack.measure(card.id, Math.max(text.value.scrollHeight - text.value.clientHeight, 0));
+};
+
+const expand = (): void => {
+  if (swipe.isSwipe() || window.getSelection()?.toString()) return;
+  if (card.kind === "permission") {
+    if (hasReadAll.value) stack.readAll(card);
+    return;
+  }
+  if (isExpandable.value) stack.toggle(card.id);
 };
 
 const measureWhere = (): void => {
@@ -143,19 +165,25 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 <template>
   <article
+    ref="root"
     class="card"
     :aria-label="`${card.name}, ${card.where}: ${card.text}`"
     :data-apart="isApart"
     :data-card="card.id"
     :data-front="isFront"
+    :data-held="swipe.isHeld.value"
     :data-kind="card.kind"
+    :data-leaving="swipe.isLeaving.value"
+    :data-open="isOpen"
     :data-sticky="stack.sticky"
     data-region="notice-card"
     role="alert"
     :style="{
       '--content': isFront || isApart ? 1 : 0,
+      '--fade': swipe.isLeaving.value ? 0 : NoticeGeometry.fadeOf(swipe.offset.value, WIDTH),
       '--height': `${seat.height}px`,
       '--scale': seat.scale,
+      '--x': `${swipe.offset.value}px`,
       '--y': `${seat.top}px`,
       '--z': seat.z,
     }"
@@ -170,7 +198,16 @@ onBeforeUnmount(() => clearTimeout(wake));
             <span ref="where" class="where" :data-clipped="isWhereClipped" :data-tip="isWhereClipped ? card.where : undefined">{{ card.where }}</span>
             <time class="at" :datetime="card.at">{{ clockOf(card.at) }}</time>
           </div>
-          <p ref="text" class="text" :data-clipped="isClipped" :data-mono="card.kind === 'permission'" :style="{ '--lines': lines }">
+          <p
+            ref="text"
+            class="text"
+            :data-clipped="isClipped && !isExpanded"
+            :data-expandable="isExpandable || hasReadAll"
+            :data-mono="card.kind === 'permission'"
+            :data-open="isExpanded"
+            :style="{ '--lines': lines }"
+            @click="expand"
+          >
             <span v-if="card.kind === 'mention'" class="boss">@boss</span>
             <span v-else-if="card.kind !== 'login'" class="tag">{{ card.tag }}</span>
             <template v-if="!isRead">{{ card.text }}</template>
@@ -293,11 +330,29 @@ onBeforeUnmount(() => clearTimeout(wake));
   @apply pointer-events-auto absolute top-0 left-0 box-border w-95 cursor-default rounded-2xl border border-border bg-raised shadow-md;
   height: var(--height);
   z-index: var(--z);
-  transform: translateY(var(--y)) scale(var(--scale));
+  opacity: var(--fade, 1);
+  touch-action: pan-y;
+  transform: translate(var(--x, 0), var(--y)) scale(var(--scale));
   transform-origin: 50% 100%;
   transition:
     transform var(--duration-moderate) var(--ease-drawer),
+    opacity var(--duration-fast) ease-out,
     height var(--duration-moderate) var(--ease-drawer);
+}
+
+.card[data-held="true"] {
+  transition: height var(--duration-moderate) var(--ease-drawer);
+}
+
+.card[data-leaving="true"] {
+  transition:
+    transform var(--duration-fast) ease-out,
+    opacity var(--duration-fast) ease-out,
+    height var(--duration-moderate) var(--ease-drawer);
+}
+
+.card[data-open="false"] .top {
+  @apply select-none;
 }
 
 .card:hover,
@@ -325,7 +380,7 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .words {
-  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  @apply flex min-h-0 min-w-0 flex-1 flex-col gap-0.5;
 }
 
 .who {
@@ -361,6 +416,16 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 .text[data-clipped="true"] {
   mask-image: linear-gradient(to bottom, black calc(100% - 19px), transparent);
+}
+
+.text[data-expandable="true"] {
+  @apply cursor-pointer;
+}
+
+.text[data-open="true"] {
+  @apply min-h-0 overflow-y-auto select-text;
+  max-height: none;
+  scrollbar-width: thin;
 }
 
 .text[data-mono="true"] {

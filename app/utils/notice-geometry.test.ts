@@ -4,9 +4,9 @@ import { NoticeGeometry, type Shape } from "./notice-geometry.ts";
 
 const win = { width: 1280, height: 900 };
 const at = (fromRight: number, y: number) => ({ x: win.width - fromRight, y });
-const mention: Shape = { kind: "mention", options: 0, isFull: false, isReplying: false };
-const ask = (options: number): Shape => ({ kind: "question", options, isFull: false, isReplying: false });
-const perm: Shape = { kind: "permission", options: 3, isFull: false, isReplying: false };
+const mention: Shape = { kind: "mention", options: 0, isFull: false, isReplying: false, grow: 0 };
+const ask = (options: number): Shape => ({ kind: "question", options, isFull: false, isReplying: false, grow: 0 });
+const perm: Shape = { kind: "permission", options: 3, isFull: false, isReplying: false, grow: 0 };
 
 test("a card is 168 tall, 212 with its reply open, and a question is 198, or 234 with four options", () => {
   assert.equal(NoticeGeometry.heightOf(mention), 168);
@@ -16,6 +16,42 @@ test("a card is 168 tall, 212 with its reply open, and a question is 198, or 234
   assert.equal(NoticeGeometry.heightOf(perm), 168);
   assert.equal(NoticeGeometry.heightOf({ ...mention, kind: "login" }), 168);
   assert.equal(NoticeGeometry.heightOf({ ...perm, isFull: true }), 336);
+});
+
+test("an opened card grows by what its text needs, never past the window, and the others make room", () => {
+  const room = (extra: number) => NoticeGeometry.growOf({ shape: mention, room: extra, limit: 700 });
+  assert.equal(room(90), 90);
+  assert.equal(room(900), 700 - 168);
+  assert.equal(room(-5), 0);
+  assert.equal(NoticeGeometry.heightOf({ ...mention, grow: 90 }), 258);
+  const { slots } = NoticeGeometry.layout([{ ...mention, grow: 90 }, mention], true);
+  assert.deepEqual(slots.map((one) => [one.top, one.height]), [[0, 258], [266, 168]]);
+});
+
+test("a swipe follows the finger to the right, drags with friction to the left, and fades with the distance", () => {
+  assert.equal(NoticeGeometry.pulled(100), 100);
+  assert.equal(NoticeGeometry.pulled(-100), -25);
+  assert.equal(NoticeGeometry.fadeOf(0, 380), 1);
+  assert.ok(NoticeGeometry.fadeOf(190, 380) < 1 && NoticeGeometry.fadeOf(190, 380) > 0);
+  assert.ok(NoticeGeometry.fadeOf(380, 380) < 0.2);
+  assert.equal(NoticeGeometry.fadeOf(-50, 380), 1);
+});
+
+test("letting go past 40% of the width or on a flick above 0.11 px per ms takes the card, anything less sends it back", () => {
+  const swiped = (offset: number, velocity: number) => NoticeGeometry.isSwiped({ offset, width: 380, velocity });
+  assert.equal(swiped(152, 0), true);
+  assert.equal(swiped(151, 0.05), false);
+  assert.equal(swiped(40, 0.2), true);
+  assert.equal(swiped(40, 0.11), false);
+  assert.equal(swiped(7, 5), false);
+  assert.equal(swiped(-200, 5), false);
+});
+
+test("the velocity is read over the last 100 ms of the gesture", () => {
+  const samples = [{ at: 0, x: 0 }, { at: 400, x: 300 }, { at: 450, x: 310 }, { at: 500, x: 320 }];
+  assert.equal(NoticeGeometry.velocityOf(samples), 20 / 100);
+  assert.equal(NoticeGeometry.velocityOf([{ at: 0, x: 10 }]), 0);
+  assert.equal(NoticeGeometry.velocityOf([]), 0);
 });
 
 test("stacked, every card takes the front card's height and the ones behind drop 8 and shrink by 0.04", () => {
@@ -50,18 +86,20 @@ test("step 2 is 40 wide at the right edge under the top bar and 180 tall", () =>
   assert.equal(NoticeGeometry.stepOf(at(10, 234), win), "step3");
 });
 
-test("step 1 is 40 wide on step 2's left and reaches 16 above it", () => {
+test("step 1 is 64 wide on step 2's left and reaches 16 above it", () => {
   assert.equal(NoticeGeometry.stepOf(at(60, 38), win), "step1");
   assert.equal(NoticeGeometry.stepOf(at(60, 233), win), "step1");
   assert.equal(NoticeGeometry.stepOf(at(60, 37), win), undefined);
-  assert.equal(NoticeGeometry.stepOf(at(81, 100), win), undefined);
+  assert.equal(NoticeGeometry.stepOf(at(104, 100), win), "step1");
+  assert.equal(NoticeGeometry.stepOf(at(105, 100), win), undefined);
 });
 
-test("step 3 is 80 wide and 40 tall, under both", () => {
+test("step 3 is 104 wide and 64 tall, under both", () => {
   assert.equal(NoticeGeometry.stepOf(at(70, 240), win), "step3");
-  assert.equal(NoticeGeometry.stepOf(at(70, 273), win), "step3");
-  assert.equal(NoticeGeometry.stepOf(at(70, 274), win), undefined);
-  assert.equal(NoticeGeometry.stepOf(at(81, 240), win), undefined);
+  assert.equal(NoticeGeometry.stepOf(at(70, 297), win), "step3");
+  assert.equal(NoticeGeometry.stepOf(at(70, 298), win), undefined);
+  assert.equal(NoticeGeometry.stepOf(at(104, 240), win), "step3");
+  assert.equal(NoticeGeometry.stepOf(at(105, 240), win), undefined);
 });
 
 test("the stack's own area runs from its left edge to the window's, and a little under it for the More button", () => {
@@ -72,13 +110,17 @@ test("the stack's own area runs from its left edge to the window's, and a little
   assert.equal(NoticeGeometry.isInStack(at(100, 54 + 200 + 45), win, 200), false);
 });
 
-test("step 2 wakes the whole stack, and steps 1 and 3 wake an edge of it", () => {
+test("every step wakes the edge first, and step 2 wakes the whole stack only once the edge is out", () => {
   const call = (point: { x: number; y: number }, sight: "away" | "edge" = "away", stackHeight = 168) =>
     NoticeGeometry.wakeAt({ point, win, sight, stackHeight });
-  assert.equal(call(at(10, 100)), "whole");
+  assert.equal(call(at(10, 100)), "edge");
   assert.equal(call(at(60, 100)), "edge");
   assert.equal(call(at(70, 250)), "edge");
   assert.equal(call(at(200, 100)), undefined);
+  assert.equal(call(at(10, 100), "edge"), "whole");
+  assert.equal(call(at(60, 100), "edge"), "edge");
+  assert.equal(call(at(70, 250), "edge"), "edge");
+  assert.equal(call(at(200, 100), "edge"), undefined);
 });
 
 test("the edge itself wakes the whole stack, down to where three cards reach past step 2", () => {

@@ -15,6 +15,12 @@ export interface Shape {
   options: number;
   isFull: boolean;
   isReplying: boolean;
+  grow: number;
+}
+
+export interface Sample {
+  at: number;
+  x: number;
 }
 
 export interface Slot {
@@ -32,7 +38,8 @@ const TOP = 54;
 const GAP = 8;
 const SHOWN = 3;
 const BEHIND = { drop: 8, shrink: 0.04 };
-const ZONE = { edge: 40, tall: 180, rise: 16, under: 40 };
+const ZONE = { edge: 40, tall: 180, rise: 16, side: 64, under: 64 };
+const SWIPE = { lock: 8, share: 0.4, flick: 0.11, endMs: 120, friction: 0.25, window: 100, fade: 0.85 };
 const CONTROL = "button, a, input, textarea, select, summary, [role=button], [role=tab], [role=menuitem], [contenteditable=true]";
 
 const STACK = { width: 380, right: 16, below: 44 };
@@ -42,12 +49,30 @@ const isConfirmation = (kind: CardKind): boolean => kind !== "mention";
 const isInStack = ({ x, y }: Pointer, { width }: Viewport, height: number): boolean =>
   x >= width - STACK.width - STACK.right && y >= TOP && y <= TOP + height + STACK.below;
 
-const heightOf = ({ kind, options, isFull, isReplying }: Shape): number => {
+const baseOf = ({ kind, options, isFull, isReplying }: Shape): number => {
   if (kind === "mention") return isReplying ? 212 : 168;
   if (kind === "permission") return isFull ? 336 : 168;
   if (kind === "waits" || kind === "login") return 168;
   return options === 4 ? 234 : 198;
 };
+
+const heightOf = (shape: Shape): number => baseOf(shape) + shape.grow;
+
+const growOf = ({ shape, room, limit }: { shape: Shape; room: number; limit: number }): number =>
+  Math.max(Math.min(room, limit - baseOf({ ...shape, grow: 0 })), 0);
+
+const pulled = (raw: number): number => (raw >= 0 ? raw : raw * SWIPE.friction);
+
+const fadeOf = (offset: number, width: number): number => 1 - Math.min(Math.max(offset, 0) / width, 1) * SWIPE.fade;
+
+const velocityOf = (samples: Sample[]): number => {
+  const last = samples.at(-1);
+  const first = samples.find((one) => last && one.at >= last.at - SWIPE.window);
+  return last && first && last.at > first.at ? (last.x - first.x) / (last.at - first.at) : 0;
+};
+
+const isSwiped = ({ offset, width, velocity }: { offset: number; width: number; velocity: number }): boolean =>
+  offset >= SWIPE.lock && (offset >= width * SWIPE.share || velocity > SWIPE.flick);
 
 const layout = (shapes: Shape[], isApart: boolean): { slots: Slot[]; height: number } => {
   const front = shapes[0] ? heightOf(shapes[0]) : 0;
@@ -72,17 +97,35 @@ const stepOf = ({ x, y }: Pointer, { width }: Viewport): Step | undefined => {
   const right = width - x;
   const within = (top: number, bottom: number): boolean => y >= top && y < bottom;
   if (right <= ZONE.edge && within(TOP, TOP + ZONE.tall)) return "step2";
-  if (right > ZONE.edge && right <= ZONE.edge * 2 && within(TOP - ZONE.rise, TOP + ZONE.tall)) return "step1";
-  if (right <= ZONE.edge * 2 && within(TOP + ZONE.tall, TOP + ZONE.tall + ZONE.under)) return "step3";
+  if (right > ZONE.edge && right <= ZONE.edge + ZONE.side && within(TOP - ZONE.rise, TOP + ZONE.tall)) return "step1";
+  if (right <= ZONE.edge + ZONE.side && within(TOP + ZONE.tall, TOP + ZONE.tall + ZONE.under)) return "step3";
   return undefined;
 };
 
 const wakeAt = ({ point, win, sight, stackHeight }: { point: Pointer; win: Viewport; sight: Sight; stackHeight: number }): Wake | undefined => {
   const step = stepOf(point, win);
-  if (step === "step2") return "whole";
-  const onEdge = sight === "edge" && win.width - point.x <= ZONE.edge && point.y >= TOP && point.y < TOP + stackHeight;
-  if (onEdge) return "whole";
+  if (sight !== "edge") return step ? "edge" : undefined;
+  const onEdge = win.width - point.x <= ZONE.edge && point.y >= TOP && point.y < TOP + stackHeight;
+  if (step === "step2" || onEdge) return "whole";
   return step ? "edge" : undefined;
 };
 
-export const NoticeGeometry = { CONTROL, GAP, SHOWN, TOP, heightOf, isConfirmation, isInStack, layout, ordered, stepOf, wakeAt };
+export const NoticeGeometry = {
+  CONTROL,
+  GAP,
+  SHOWN,
+  SWIPE,
+  TOP,
+  fadeOf,
+  growOf,
+  heightOf,
+  isConfirmation,
+  isInStack,
+  isSwiped,
+  layout,
+  ordered,
+  pulled,
+  stepOf,
+  velocityOf,
+  wakeAt,
+};

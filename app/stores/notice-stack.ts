@@ -1,4 +1,4 @@
-import { useDocumentVisibility } from "@vueuse/core";
+import { useDocumentVisibility, useWindowSize } from "@vueuse/core";
 import type { ChannelRaised, SidecarEvent } from "~~/shared/types/events";
 import { Notices } from "~~/shared/utils/notices";
 import type { Answer } from "~/stores/task";
@@ -7,6 +7,7 @@ import type { Shape, Sight, Wake } from "~/utils/notice-geometry";
 
 const COUNT_MS = 5000;
 const KEPT_MS = 3000;
+const MARGIN = 16;
 
 export const $noticeStack = defineStore(() => {
   const sc = useSidecar();
@@ -19,9 +20,13 @@ export const $noticeStack = defineStore(() => {
   const nav = $nav();
   const chrome = useChrome();
   const visibility = useDocumentVisibility();
+  const win = useWindowSize();
 
   const kept = ref<Record<string, MentionCard>>({});
   const read = ref<Record<string, true>>({});
+  const expanded = ref<Record<string, true>>({});
+  const rooms = ref<Record<string, number>>({});
+  const wasSticky = ref(false);
   const deciding = ref<Record<string, true>>({});
   const arrived = ref(false);
   const run = ref(0);
@@ -68,13 +73,14 @@ export const $noticeStack = defineStore(() => {
 
   const confirmations = computed(() => cards.value.filter((one) => NoticeGeometry.isConfirmation(one.kind)).map((one) => one.id));
   const isScrimmed = computed(() => !!preview.glance);
-  const isApart = computed(() => hovered.value || sticky.value || isListed.value || zone.value === "whole");
+  const hasOpen = computed(() => Object.keys(expanded.value).length > 0);
+  const isApart = computed(() => hovered.value || sticky.value || isListed.value || hasOpen.value || zone.value === "whole");
   const shown = computed(() => (isListed.value ? cards.value : cards.value.slice(0, NoticeGeometry.SHOWN)));
   const left = computed(() => Math.max(cards.value.length - NoticeGeometry.SHOWN, 0));
 
   const sight = computed<Sight>(() => {
     if (isScrimmed.value || !cards.value.length) return "away";
-    if (sticky.value || arrived.value || replying.value || isTyping.value || zone.value === "whole") return "out";
+    if (sticky.value || arrived.value || replying.value || hasOpen.value || isTyping.value || zone.value === "whole") return "out";
     return zone.value === "edge" ? "edge" : "away";
   });
 
@@ -90,12 +96,17 @@ export const $noticeStack = defineStore(() => {
 
   const hasBar = computed(() => arrived.value && !!cards.value[0] && !sticky.value);
 
-  const shapeOf = (card: StackCard): Shape => ({
-    kind: card.kind,
-    options: card.kind === "question" ? card.question.options.length : card.kind === "escalation" ? card.options.length : 0,
-    isFull: card.kind === "permission" && !!read.value[card.ref],
-    isReplying: replying.value === card.id,
-  });
+  const shapeOf = (card: StackCard): Shape => {
+    const shape: Shape = {
+      kind: card.kind,
+      options: card.kind === "question" ? card.question.options.length : card.kind === "escalation" ? card.options.length : 0,
+      isFull: card.kind === "permission" && !!read.value[card.ref],
+      isReplying: replying.value === card.id,
+      grow: 0,
+    };
+    const room = expanded.value[card.id] ? (rooms.value[card.id] ?? 0) : 0;
+    return { ...shape, grow: NoticeGeometry.growOf({ shape, room, limit: win.height.value - NoticeGeometry.TOP - MARGIN }) };
+  };
 
   const layout = computed(() => NoticeGeometry.layout(shown.value.map(shapeOf), isApart.value));
 
@@ -239,16 +250,35 @@ export const $noticeStack = defineStore(() => {
     read.value = { ...read.value, [card.ref]: true };
   };
 
+  const fold = (): void => {
+    expanded.value = {};
+  };
+
+  const toggle = (id: string): void => {
+    const { [id]: was, ...rest } = expanded.value;
+    expanded.value = was ? rest : { ...rest, [id]: true };
+  };
+
+  const measure = (id: string, room: number): void => {
+    if (rooms.value[id] !== room) rooms.value = { ...rooms.value, [id]: room };
+  };
+
+  const swiped = (): void => {
+    sticky.value = wasSticky.value;
+  };
+
   const list = (): void => {
     isListed.value = true;
   };
 
   const press = ({ isInside, isControl }: { isInside: boolean; isControl: boolean }): void => {
+    wasSticky.value = sticky.value;
     if (isInside) {
       if (!isControl) sticky.value = true;
       return;
     }
     closeReply();
+    fold();
     sticky.value = false;
     isListed.value = false;
   };
@@ -268,6 +298,8 @@ export const $noticeStack = defineStore(() => {
 
   watch(cards, (now) => {
     if (replying.value && !now.some((one) => one.id === replying.value)) closeReply();
+    const gone = Object.keys(expanded.value).filter((id) => !now.some((one) => one.id === id));
+    if (gone.length) expanded.value = Object.fromEntries(Object.entries(expanded.value).filter(([id]) => !gone.includes(id)));
     if (now.length) return;
     arrived.value = false;
     sticky.value = false;
@@ -284,6 +316,7 @@ export const $noticeStack = defineStore(() => {
     decide,
     deciding,
     draft,
+    expanded,
     files: attached.files,
     hasBar,
     hear,
@@ -299,6 +332,7 @@ export const $noticeStack = defineStore(() => {
     layout,
     left,
     list,
+    measure,
     open,
     paste,
     press,
@@ -315,6 +349,8 @@ export const $noticeStack = defineStore(() => {
     shown,
     sight,
     sticky,
+    swiped,
+    toggle,
     unreact,
     zone,
   };

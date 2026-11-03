@@ -9,7 +9,7 @@ export const useNoticeZone = (): void => {
   const win = useWindowSize();
   let dwell: ReturnType<typeof setTimeout> | undefined;
   let waking: Wake | undefined;
-  let last: Pointer | undefined;
+  let last: { point: Pointer; isControl: boolean } | undefined;
 
   const viewport = (): { width: number; height: number } => ({ width: win.width.value, height: win.height.value });
 
@@ -34,9 +34,14 @@ export const useNoticeZone = (): void => {
     dwell = setTimeout(() => (stack.zone = to), DWELL_MS);
   };
 
+  const aim = (): void => {
+    if (!last || last.isControl || stack.isScrimmed || !stack.cards.length) return wake(undefined);
+    wake(NoticeGeometry.wakeAt({ point: last.point, win: viewport(), sight: stack.sight, stackHeight: stack.layout.height }));
+  };
+
   const onMove = (event: PointerEvent): void => {
     const point = { x: event.clientX, y: event.clientY };
-    last = point;
+    last = { point, isControl: event.target instanceof Element && !!event.target.closest(NoticeGeometry.CONTROL) };
     if (stack.sight === "out") {
       settle();
       stack.hovered = isInBox(point);
@@ -44,9 +49,7 @@ export const useNoticeZone = (): void => {
       return;
     }
     stack.hovered = false;
-    const isControl = event.target instanceof Element && !!event.target.closest(NoticeGeometry.CONTROL);
-    if (isControl || stack.isScrimmed || !stack.cards.length) return wake(undefined);
-    wake(NoticeGeometry.wakeAt({ point, win: viewport(), sight: stack.sight, stackHeight: stack.layout.height }));
+    aim();
   };
 
   const onLeave = (): void => {
@@ -63,11 +66,12 @@ export const useNoticeZone = (): void => {
     stack.press({ isInside: stack.sight === "out" && isInBox({ x: event.clientX, y: event.clientY }), isControl });
   };
 
-  // A card that lands under a resting cursor gets no move to hold it, so the stack coming out reads where the cursor already is.
+  // A resting cursor sends no move, so the stack coming out or the edge showing reads where it already is.
   watch(
     () => [stack.sight, stack.layout.height, stack.isListed] as const,
     () => {
-      stack.hovered = stack.sight === "out" && !!last && isInBox(last);
+      stack.hovered = stack.sight === "out" && !!last && isInBox(last.point);
+      if (stack.sight === "edge") aim();
     },
   );
 
