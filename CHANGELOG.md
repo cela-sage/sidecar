@@ -7,6 +7,26 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.112.0
+
+### Added
+
+- **`/config` is a screen.** A bare `/config` or `/settings` opens every row Claude Code's own menu lists, by group, with a
+  switch, a pick or a field, a search and a Changed tab where a row goes back to its default. Each change saves at once and
+  changes the default for new sessions, and `/config key=value` runs as before. Four rows that turn on only in Claude Code's own
+  panel say so and offer it, and a session on an older mod offers the terminal's instead until it restarts.
+
+### Changed
+
+- **An effort pick no longer asks, and no longer runs `/effort`.** The mod holds the level for the session and sends it on each
+  request, on every model, so the warm cache confirm on an older model is gone. A line under the effort says the next reply
+  re-reads the history, because the cost stays. `/effort <level>` and `/effort status` take the same path, in the terminal too,
+  and a bare `/effort` in the terminal still draws Claude Code's dialog and lets go of the held level. A session on an older mod
+  keeps the old path until it restarts.
+- **The pill says what a model can't do.** XHigh is dim on Sonnet 4.6 and every level is dim on Haiku 4.5, whose pill names only
+  the model, and Older models names the one in use.
+- **The rules say where they save.** The place menu opens on the session's folder, and a rule just added says it works at once.
+
 ## 0.111.0
 
 ### Changed

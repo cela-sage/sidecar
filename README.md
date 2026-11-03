@@ -576,13 +576,24 @@ answer. The picker shows the pick until the next turn lands,
 which names the model the session really runs.
 
 The same pill holds the effort, as a segment under the models: `Opus 5.5 · Extra high`. A click, or `/effort` or
-`/model` typed bare, opens it. A level picked there or typed as `/effort max` runs Claude Code's own `/effort` for this
-session only. `/effort` saves the level for new sessions as `modelSettings.<model>.effortLevel` beside the top-level
-`effortLevel`, except for `max`, so a pick puts them back the way a model pick does, and the chat says
-`Effort set to max for this session only`. The pill reads the
-`effort` field of the newest turn, which is the level after Claude Code lowers one the model lacks. Sonnet 4.6 runs XHigh
-as High, and Haiku 4.5 takes no effort, so its pill shows the model alone. On an older model with a warm cache `/effort`
-asks its own `Change effort level?`, which no hook answers, so that one opens in the dock.
+`/model` typed bare, opens it. A level picked there or typed as `/effort max` is held by the mod for this session, in
+`$.store` under the session id, and a `turn.step` hook sends it on each request of the main loop, so it survives a stop and a
+resume and writes no setting. Claude Code's own `/effort` never runs, so its `Change effort level?` never opens on an older
+model with a warm cache, and the chat says `Effort set to max for this session only`. The cost that confirm warned of stays, so
+on those models the pill says the next reply re-reads the history. The mod answers `/effort <level>`, `/effort auto`, which lets
+go of the level, and `/effort status`, in the terminal too. A bare `/effort` in the terminal still draws Claude Code's dialog,
+and lets go first so its pick stands. A `claude --resume` from the terminal forks a new id and starts at the default. The pill
+reads the `effort` field of the newest turn, which is the level after Claude Code lowers one the model lacks. Sonnet 4.6 runs
+XHigh as High, so XHigh is dim there, and Haiku 4.5 takes no effort, so its pill shows the model alone and every level is dim.
+
+A bare `/config` or `/settings` opens a screen of every row Claude Code's own menu would draw, through `$.config.list`, by groups
+of our own with a search and a Changed tab. The session lists them and writes them with `$.config.set` through
+`GET` and `POST /api/sessions/:key/config`, so a change goes through the same hooks and checks as the menu, saves at once and
+says the reason when it is refused. These are defaults for new sessions: `permissionMode` and `model` leave the running session
+as it is, and the pills are what change that. Changed compares each row with what a fresh config folder lists, so a row
+Claude Code added since is never in it, and the Model row, which reads the running session, is left out too. Four rows, such as
+`autoContinueAtUsageLimit`, turn on only in Claude Code's own panel, so they say so and offer the terminal's `/config`.
+`/config key=value` runs in the session as before.
 
 The permission mode picker beside it shows the session's mode,
 Default, Accept edits, Plan, Auto or Bypass permissions, read from the newest row the person's side wrote in the
