@@ -32,6 +32,8 @@ export const $noticeStack = defineStore(() => {
   const replying = ref<string>();
   const draft = ref("");
   const isSending = ref(false);
+  const isTyping = ref(false);
+  const attached = useAttached();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let counter: ReturnType<typeof setTimeout> | undefined;
 
@@ -45,6 +47,7 @@ export const $noticeStack = defineStore(() => {
       rows: notices.open,
       asks: notices.asks,
       asked: Object.values(questions.open),
+      askedAt: questions.askedAt,
       login: { keys: logins.keys, since: logins.since },
       sessions: sc.sessions.value,
       projectOf,
@@ -63,7 +66,7 @@ export const $noticeStack = defineStore(() => {
     return NoticeGeometry.ordered([...shown.map((one) => kept.value[one.id] ?? one), ...answered]);
   });
 
-  const hasConfirmation = computed(() => cards.value.some((one) => NoticeGeometry.isConfirmation(one.kind)));
+  const confirmations = computed(() => cards.value.filter((one) => NoticeGeometry.isConfirmation(one.kind)).map((one) => one.id));
   const isScrimmed = computed(() => !!preview.glance);
   const isApart = computed(() => hovered.value || sticky.value || isListed.value || zone.value === "whole");
   const shown = computed(() => (isListed.value ? cards.value : cards.value.slice(0, NoticeGeometry.SHOWN)));
@@ -71,7 +74,7 @@ export const $noticeStack = defineStore(() => {
 
   const sight = computed<Sight>(() => {
     if (isScrimmed.value || !cards.value.length) return "away";
-    if (hasConfirmation.value || sticky.value || arrived.value || replying.value || zone.value === "whole") return "out";
+    if (sticky.value || arrived.value || replying.value || isTyping.value || zone.value === "whole") return "out";
     return zone.value === "edge" ? "edge" : "away";
   });
 
@@ -79,15 +82,13 @@ export const $noticeStack = defineStore(() => {
     () =>
       arrived.value &&
       sight.value === "out" &&
-      !hasConfirmation.value &&
       !isApart.value &&
       !replying.value &&
+      !isTyping.value &&
       visibility.value === "visible",
   );
 
-  const hasBar = computed(
-    () => arrived.value && cards.value[0]?.kind === "mention" && !hasConfirmation.value && !sticky.value,
-  );
+  const hasBar = computed(() => arrived.value && !!cards.value[0] && !sticky.value);
 
   const shapeOf = (card: StackCard): Shape => ({
     kind: card.kind,
@@ -101,8 +102,16 @@ export const $noticeStack = defineStore(() => {
   const isInView = (slug: string): boolean =>
     task.slug === slug && channel.tab === "messages" && visibility.value === "visible" && document.hasFocus();
 
+  const count = (): void => {
+    clearTimeout(counter);
+    run.value += 1;
+    counter = setTimeout(() => (arrived.value = false), COUNT_MS);
+  };
+
   const arrive = (): void => {
+    const wasCounting = isCounting.value;
     arrived.value = true;
+    if (wasCounting) count();
   };
 
   const hear = async ({ data: raise }: SidecarEvent<"channel.raised">): Promise<void> => {
@@ -121,6 +130,7 @@ export const $noticeStack = defineStore(() => {
   const closeReply = (): void => {
     replying.value = undefined;
     draft.value = "";
+    attached.clear();
   };
 
   const open = (card: StackCard): void => {
@@ -142,7 +152,9 @@ export const $noticeStack = defineStore(() => {
 
   const reveal = (id: string): boolean => {
     unhide(id);
-    return cards.value.some((one) => one.id === id);
+    const has = cards.value.some((one) => one.id === id);
+    if (has) arrive();
+    return has;
   };
 
   const reply = (card: MentionCard): void => {
@@ -150,10 +162,16 @@ export const $noticeStack = defineStore(() => {
     draft.value = "";
   };
 
+  const paste = (event: ClipboardEvent): void => {
+    const files = Attachments.taken(event);
+    if (files.length) attached.attach(files);
+  };
+
   const send = async (): Promise<void> => {
     const card = cards.value.find((one) => one.id === replying.value);
-    const text = draft.value.trim();
-    if (card?.kind !== "mention" || isSending.value || !text) return;
+    const typed = draft.value.trim();
+    if (card?.kind !== "mention" || isSending.value || attached.isPending.value || (!typed && !attached.files.value.length)) return;
+    const text = AttachedFiles.append(typed, attached.files.value.map((one) => one.path));
     const { slug, post, from } = card.raise;
     isSending.value = true;
     const sent = await channel.send({ slug, text, thread: post }).catch((error: unknown) => {
@@ -239,12 +257,14 @@ export const $noticeStack = defineStore(() => {
     isCounting,
     (on) => {
       clearTimeout(counter);
-      if (!on) return;
-      run.value += 1;
-      counter = setTimeout(() => (arrived.value = false), COUNT_MS);
+      if (on) count();
     },
     { immediate: true },
   );
+
+  watch(confirmations, (now, was) => {
+    if (now.some((id) => !was.includes(id))) arrive();
+  });
 
   watch(cards, (now) => {
     if (replying.value && !now.some((one) => one.id === replying.value)) closeReply();
@@ -264,25 +284,29 @@ export const $noticeStack = defineStore(() => {
     decide,
     deciding,
     draft,
+    files: attached.files,
     hasBar,
-    hasConfirmation,
     hear,
     hide,
     hovered,
     isApart,
     isCounting,
     isListed,
+    isPending: attached.isPending,
     isScrimmed,
     isSending,
+    isTyping,
     layout,
     left,
     list,
     open,
+    paste,
     press,
     react,
     read,
     readAll,
     reach,
+    removeFile: attached.remove,
     reply,
     replying,
     reveal,

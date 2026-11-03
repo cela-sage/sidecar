@@ -23,6 +23,7 @@ const opened = ({ key, ref, questions }: Required<QuestionChanged>): AskedQuesti
 
 export const $questions = defineStore(() => {
   const open = ref<Record<string, AskedQuestion>>({});
+  const askedAt = ref<Record<string, number>>({});
 
   const openIn = (key?: string): AskedQuestion | undefined =>
     Object.values(open.value).findLast((one) => one.key === key);
@@ -30,6 +31,7 @@ export const $questions = defineStore(() => {
   const hear = ({ key, ref, questions }: QuestionChanged): void => {
     if (questions) {
       open.value = { ...open.value, [ref]: open.value[ref] ?? opened({ key, ref, questions }) };
+      askedAt.value = { ...askedAt.value, [key]: Date.now() };
       return;
     }
     open.value = Object.fromEntries(Object.entries(open.value).filter(([one]) => one !== ref));
@@ -38,7 +40,9 @@ export const $questions = defineStore(() => {
   // A stream that dropped may have missed a settle, so what the server lists replaces what was held.
   const load = async (): Promise<void> => {
     const list = await $fetch<Required<QuestionChanged>[]>("/api/questions").catch(() => undefined);
-    if (list) open.value = Object.fromEntries(list.map((one) => [one.ref, open.value[one.ref] ?? opened(one)]));
+    if (!list) return;
+    open.value = Object.fromEntries(list.map((one) => [one.ref, open.value[one.ref] ?? opened(one)]));
+    askedAt.value = { ...Object.fromEntries(list.map((one) => [one.key, Date.now()])), ...askedAt.value };
   };
 
   // Several questions go back as one answer, so a pick waits until every question has one.
@@ -60,5 +64,5 @@ export const $questions = defineStore(() => {
     }
   };
 
-  return { hear, load, open, openIn, pick };
+  return { askedAt, hear, load, open, openIn, pick };
 });

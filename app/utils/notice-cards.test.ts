@@ -42,6 +42,16 @@ const asked = (ref: string, key: string, questions: AskedQuestion["questions"], 
 
 const build = (rows: NoticeRow[], open: AskedQuestion[] = []) => NoticeCards.cardsOf({ rows, asks: [], asked: open, sessions, projectOf });
 
+test("an escalation reads the agent that asked from its conversation title, with its face and name, not the raw title", () => {
+  const row: NoticeRow = { id: "ask:palette:t1", kind: "escalation", slug: "palette", who: "x", where: "#palette", what: "Which red?", at: "2026-11-03T10:00:00.000Z", target: { kind: "document", slug: "palette" } };
+  const ask = { slug: "palette", title: "Palette", thread: "t1", kind: "escalation" as const, question: "Which red?", options: ["A,B"], from: "[Cela] IC palette tokens", at: row.at };
+  const [card] = NoticeCards.cardsOf({ rows: [row], asks: [ask], asked: [], sessions: [{ ...sessions[0]!, agent: { name: "Tokens", icon: "x" } as never }], projectOf });
+  assert.equal(card?.speaker?.key, "aaaa0001");
+  assert.equal(card?.name, "Tokens");
+  const [gone] = NoticeCards.cardsOf({ rows: [row], asks: [{ ...ask, from: "[Cela] IC palette tokens work" }], asked: [], sessions, projectOf });
+  assert.equal(gone?.name, "tokens work");
+});
+
 test("a raise is a mention card with the project in front of its channel, and the speaker from the sessions", () => {
   const [card] = build([raise("p1", "2026-11-03T10:00:00.000Z")]);
   assert.equal(card?.kind, "mention");
@@ -97,6 +107,14 @@ test("several questions show one at a time, the next one after each pick", () =>
 test("a pick-any question says so in its tag", () => {
   const [card] = build([], [asked("tu3", "aaaa0001", [{ question: "Which?", header: "Scope", multi: true, options: [{ label: "A" }] }])]);
   assert.equal(card?.kind === "question" && card.tag, "Scope · pick any");
+});
+
+test("a question answered from a card leaves no Open-only card behind while the conversation's status catches up", () => {
+  const since = Date.parse(prompt.at);
+  const after = (askedAt: Record<string, number>) => NoticeCards.cardsOf({ rows: [prompt], asks: [], asked: [], askedAt, sessions, projectOf });
+  assert.deepEqual(after({ bbbb0002: since + 200 }).map((one) => one.kind), []);
+  assert.deepEqual(after({ bbbb0002: since - 60_000 }).map((one) => one.kind), ["waits"]);
+  assert.deepEqual(after({}).map((one) => one.kind), ["waits"]);
 });
 
 test("a conversation that waits with no open question is an Open-only card, and one with a question is not doubled", () => {

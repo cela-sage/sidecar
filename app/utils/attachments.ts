@@ -44,6 +44,12 @@ const drop = (text: string, file: AttachedFile): string => {
   return rest;
 };
 
+const taken = (event: ClipboardEvent): File[] => {
+  const files = [...(event.clipboardData?.files ?? [])];
+  if (files.length) event.preventDefault();
+  return files;
+};
+
 const previewOf = (file: File): string | undefined =>
   file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
 
@@ -60,4 +66,4 @@ const upload = async (file: File): Promise<Attachment> => {
   return { ...saved, preview: previewOf(file) };
 };
 
-export const Attachments = { drop, insert, message, of, previewOf, release, upload };
+export const Attachments = { drop, insert, message, of, previewOf, release, taken, upload };

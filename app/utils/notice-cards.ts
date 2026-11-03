@@ -32,6 +32,8 @@ export type WaitsCard = Base & { kind: "waits"; key: string; tag: string };
 export type LoginCard = Base & { kind: "login" };
 export type StackCard = MentionCard | QuestionCard | PermissionCard | EscalationCard | WaitsCard | LoginCard;
 
+const EXPLAINS_MS = 5000;
+
 export interface Choice {
   label: string;
   tip?: string;
@@ -48,6 +50,7 @@ export interface CardsInput {
   rows: NoticeRow[];
   asks: DeskAsk[];
   asked: AskedQuestion[];
+  askedAt?: Record<string, number>;
   login?: { keys: string[]; since?: number };
   sessions: LiveSession[];
   projectOf: (home: Home) => string | undefined;
@@ -57,6 +60,15 @@ type Context = Pick<CardsInput, "sessions" | "projectOf">;
 
 const speakerOf = (sessions: LiveSession[], key: string, slug = ""): Speaker =>
   ChannelCast.speaker(ChannelCast.castOf({ slug, members: [], removed: [] }, sessions), key);
+
+const speakerByTitle = (sessions: LiveSession[], from = "", slug = ""): Speaker => {
+  const session = sessions.find((one) => one.key === from || one.name === from);
+  if (session) return speakerOf(sessions, session.key, slug);
+  const parsed = Titles.parse(from);
+  const after = parsed?.role ? parsed.words.slice(parsed.words.indexOf(parsed.role) + 1) : (parsed?.words ?? []);
+  const name = (parsed?.role === "IC" || parsed?.role === "SL" ? after.slice(1) : after).join(" ") || from || "An agent";
+  return { key: from, kind: "agent", name, work: "", isMember: false, presence: "offline" };
+};
 
 const tokenOf = (session: LiveSession | undefined): string | undefined =>
   session?.name ? Titles.parse(session.name)?.token : undefined;
@@ -97,7 +109,7 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
 const decisionOf = (row: NoticeRow, asks: DeskAsk[], { sessions, projectOf }: Context): EscalationCard[] => {
   const ask = asks.find((one) => Notices.askId(one.slug, one.thread) === row.id);
   if (!ask) return [];
-  const speaker = speakerOf(sessions, ask.from ?? "", ask.slug);
+  const speaker = speakerByTitle(sessions, ask.from, ask.slug);
   const where = whereOf(projectOf({ slug: ask.slug }), `#${ask.slug}`);
   const tag = ask.kind === "hire" ? "Hire" : "Escalation";
   const { slug, thread, options, question: text } = ask;
@@ -126,15 +138,16 @@ const loginOf = ({ keys, since }: NonNullable<CardsInput["login"]>): LoginCard[]
   return [{ id: `login:${since ?? 0}`, kind: "login", at, name: "Claude Code", where: many ? `${keys.length} conversations` : "1 conversation", text }];
 };
 
-const cardsOf = ({ rows, asks, asked, login, sessions, projectOf }: CardsInput): StackCard[] => {
+const cardsOf = ({ rows, asks, asked, askedAt = {}, login, sessions, projectOf }: CardsInput): StackCard[] => {
   const context = { sessions, projectOf };
   const asking = new Set(asked.map((one) => one.key));
+  const isExplained = ({ target, at }: NoticeRow): boolean =>
+    target.kind === "conversation" && (asking.has(target.key) || (askedAt[target.key] ?? 0) >= Date.parse(at) - EXPLAINS_MS);
   return [
     ...rows.flatMap((row): StackCard[] => {
       if (row.kind === "raise") return mentionOf(row, context);
       if (row.kind === "escalation" || row.kind === "hire") return decisionOf(row, asks, context);
-      const isWaiting = row.kind === "prompt" && row.target.kind === "conversation" && !asking.has(row.target.key);
-      return isWaiting ? waitsOf(row, context) : [];
+      return row.kind === "prompt" && !isExplained(row) ? waitsOf(row, context) : [];
     }),
     ...asked.flatMap((ask) => askedOf(ask, context)),
     ...(login ? loginOf(login) : []),

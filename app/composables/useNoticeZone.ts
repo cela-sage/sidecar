@@ -9,6 +9,7 @@ export const useNoticeZone = (): void => {
   const win = useWindowSize();
   let dwell: ReturnType<typeof setTimeout> | undefined;
   let waking: Wake | undefined;
+  let last: Pointer | undefined;
 
   const viewport = (): { width: number; height: number } => ({ width: win.width.value, height: win.height.value });
 
@@ -35,6 +36,7 @@ export const useNoticeZone = (): void => {
 
   const onMove = (event: PointerEvent): void => {
     const point = { x: event.clientX, y: event.clientY };
+    last = point;
     if (stack.sight === "out") {
       settle();
       stack.hovered = isInBox(point);
@@ -48,6 +50,7 @@ export const useNoticeZone = (): void => {
   };
 
   const onLeave = (): void => {
+    last = undefined;
     settle();
     stack.hovered = false;
     stack.zone = undefined;
@@ -55,10 +58,28 @@ export const useNoticeZone = (): void => {
 
   const onDown = (event: PointerEvent): void => {
     if (event.target instanceof Element && event.target.closest("[role=dialog]")) return;
+    if (stack.replying && !(event.target instanceof Element && event.target.closest("[data-region=notice-reply]"))) stack.closeReply();
     const isControl = event.target instanceof Element && !!event.target.closest(NoticeGeometry.CONTROL);
     stack.press({ isInside: stack.sight === "out" && isInBox({ x: event.clientX, y: event.clientY }), isControl });
   };
 
+  // A card that lands under a resting cursor gets no move to hold it, so the stack coming out reads where the cursor already is.
+  watch(
+    () => [stack.sight, stack.layout.height, stack.isListed] as const,
+    () => {
+      stack.hovered = stack.sight === "out" && !!last && isInBox(last);
+    },
+  );
+
+  const onFocus = (): void => {
+    setTimeout(() => {
+      const field = document.activeElement;
+      stack.isTyping = !!field?.matches("input, textarea") && !!field.closest("[data-region=notice-stack]");
+    });
+  };
+
+  useEventListener(document, "focusin", onFocus);
+  useEventListener(document, "focusout", onFocus);
   useEventListener(window, "pointermove", onMove, { passive: true });
   useEventListener(window, "pointerdown", onDown, { capture: true, passive: true });
   useEventListener(document.documentElement, "mouseleave", onLeave);
