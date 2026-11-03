@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -146,6 +146,47 @@ try {
   );
   check("/context opens no terminal", !(await isDockOpen()) && !(await tabs()).length);
   await page.run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+
+  const hasNoScreen = async (): Promise<boolean> =>
+    !(await sessions()).find((one) => one.key === key)?.waitingFor && !(await isDockOpen());
+  const prints = (said: RegExp): Promise<boolean> => until(async () => said.test(transcript(key)), 15_000);
+
+  check("/status goes to the session", (await send("status")) === "sent");
+  check("it prints with no screen", (await prints(/Version: \d/)) && (await hasNoScreen()));
+  check("a bare /export names the file itself", (await send("export")) === "shown");
+  check("it writes the file with no screen", (await prints(/exported to/)) && (await hasNoScreen()));
+  check("a bare /add-dir says what it needs", (await send("add-dir")) === "sent" && (await prints(/Usage: \/add-dir/)));
+
+  const inside = join(server.cwd, "inside");
+  const elsewhere = join(server.home, "elsewhere");
+  for (const folder of [inside, elsewhere]) mkdirSync(folder, { recursive: true });
+  await send("add-dir", inside);
+  check("/add-dir inside the folder prints", (await prints(/is inside the current working/)) && (await hasNoScreen()));
+
+  await send("add-dir", elsewhere);
+  check("/add-dir outside it opens Claude Code's own question in the dock", await dockHolds(key));
+  check(
+    "the terminal draws that question",
+    await until(async () => /Yes, for this session/.test(await screen()), 15_000),
+    (await screen()).slice(-160),
+  );
+  await pressEsc();
+  await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 20_000);
+  await closeDock();
+
+  await send("cd", elsewhere);
+  check("/cd on an untrusted folder opens its trust question in the dock", await dockHolds(key));
+  check(
+    "the terminal draws that question",
+    await until(async () => /stay put/.test(await screen()), 15_000),
+    (await screen()).slice(-160),
+  );
+  await pressEsc();
+  await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 20_000);
+  await closeDock();
+
+  await send("cd", inside);
+  check("/cd on a trusted folder moves with no terminal", (await prints(/Moved to/)) && (await hasNoScreen()));
 
   const signIn = await send("login");
   check("/login starts with no terminal", signIn === "shown" && !(await isDockOpen()), signIn);
