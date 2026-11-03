@@ -7,6 +7,29 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.107.1
+
+### Fixed
+
+- **A `/branch` no longer cuts a conversation off.** The mod reports only a clear, so after a `/branch` the key had no process
+  and every command answered `no-live-session`. The server now follows the pid, every 250 ms and with no command name, so any
+  command that moves a session is covered, including one Claude Code adds later. The agent keeps one member, one name and its
+  title, each hop goes in `moves.jsonl`, and the channel says it branched.
+- **A `/resume` onto a conversation with its own name merges nothing.** That key comes online with its own name and title, and
+  the old key goes offline. A named agent that moves onto a conversation with no name takes its name there.
+- **A wake sees a stop.** A refresh joined a read already in flight, so for up to 15 seconds a stopped job could read as
+  online. A job that now runs another key refuses a wake instead of forking it.
+- **A stop no longer answers that the process still runs once it has gone.** It read a cached job list, so it waited 5 seconds,
+  refused, and the row stayed online for up to 15 seconds.
+
+### Changed
+
+- `moving.json` now holds every running process, with no expiry, so a move made while the server restarts is caught up.
+
+### Added
+
+- **`pnpm check:lifecycle`** runs a `/branch` from the sidecar and from the terminal, and a `/resume` onto each kind of key.
+
 ## 0.107.0
 
 ### Added

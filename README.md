@@ -72,7 +72,8 @@ through the CLI on the same server: your pill is violet, the tooltip names who r
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
-to an old key, a stop and an undo it asserts one process, one key, one member and one name. `pnpm check:lifecycle compact`
+to an old key, a stop, an undo, a `/branch` from the sidecar or the terminal and a `/resume` onto each kind of key it asserts
+one process, one key, one member and one name for each agent. `pnpm check:lifecycle compact`
 runs only the scenarios whose name holds that word.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
@@ -379,8 +380,8 @@ session and answers `{ from, to }` once the process has moved to its new session
 new id, and the sidecar keys everything on the first eight hex of the current one, so the move carries the agent's name
 and icon in `agents.jsonl`, its artifact list and its tree row to the new key, and each channel it belongs to gets a
 clear entry that moves its membership, posts and DMs and reads "You cleared Eva's context". The title travels in the
-transcript by itself. Until the move lands, `~/.claude/sidecar/moving.json` holds the process under its old id for the
-server, the agents' CLI and `relay` alike, so nothing ever sees it unnamed. The move is recorded in `moves.jsonl` and
+transcript by itself. `~/.claude/sidecar/moving.json` holds every running process on the id the server last followed, for
+the server, the agents' CLI and `relay` alike, so nothing ever sees it unnamed. The move is recorded in `moves.jsonl` and
 published as `session.moved`, which turns an open view to the new key. A delivery, a relay, a wake or an `@<key>` to a
 key that moved goes where it went, and the old transcript never wakes as a copy. The mod reports every clear from its
 session end hook to `POST /api/sessions/<key>/clearing`, so a `/clear` typed in a terminal or sent from the prompt
@@ -394,6 +395,16 @@ because a compact can hold it for 36 seconds. A `/clear` typed on top can still 
 follows the pid until its session id has held still for a second, records each hop in `moves.jsonl` and carries the name,
 row, channels and lists to the last key, with one clear line in the channel. A key a move left is no conversation unless a
 process holds it.
+
+The server follows the process, whichever command moved it, including one Claude Code adds later. Every 250 ms it compares
+the registry with `moving.json`, and a process on a new id with no move in flight is followed as a clear is, with no command
+name in that path, which also catches a move made while the server restarted. The mod's clear report stays, because it sees
+a hop shorter than a poll and it is what earns a clear its note. After a `/branch` the agent keeps its one member, its name
+and its title, each hop goes in `moves.jsonl`, the old key resolves to the new one, and the channel reads "Eva branched · it
+keeps what it knew, and an @ still reaches it". A move onto a conversation with its own name merges nothing: that key comes
+online with its own name and title, the old key goes offline, and no hop is recorded. A named agent that moves onto a
+conversation with no name takes its name there, and the channel reads "Eva moved to another conversation · it keeps its
+name, and an @ still reaches it". Two plain conversations stay two rows.
 A job keeps Claude Code's own id beside its key, since `claude stop`, `rm` and `attach` take only that one.
 
 A conversation named by its key alone in backticks, as the sidecar's rule asks, or as `@<key>` or the door's
@@ -641,7 +652,7 @@ as another session's, and then sends. It never uses `--resume` on a job's own co
 conversation under a new key. The woken session keeps its key, its title and its role, since Claude Code restores the
 saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
 holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Only a key no job holds,
-whose transcript has no turn in it, is never woken. The chat and the door say Waking in place of the refusal, the notes'
+whose transcript has no turn in it, is never woken, and neither is a key its job moved away from, which would fork. The chat and the door say Waking in place of the refusal, the notes'
 button reads Waking…, and a conversation that was never on disk, has no job and no turn, or does not come up in time still
 answers `no-live-session`. A workstream's message box, an escalation's answer, a handoff and a review action wake the
 same way, while Stop and the command list never start a process. `relay <key> "<text>"` in Notes wakes a known key
