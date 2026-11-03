@@ -127,7 +127,10 @@ const sidecar = join(server.config, "sidecar");
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE")));
 
 const api = async <T>(path: string, init?: RequestInit): Promise<Answer<T>> => {
-  const answer = await fetch(`${server.loopback}${path}`, { ...init, headers: { "content-type": "application/json" } });
+  const answer = await fetch(`${server.loopback}${path}`, {
+    ...init,
+    headers: { "content-type": "application/json", origin: server.loopback },
+  });
   const body = (await answer.json().catch(() => undefined)) as T;
   return { ok: answer.ok, status: answer.status, body };
 };
