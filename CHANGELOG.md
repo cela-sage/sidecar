@@ -7,7 +7,7 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## 0.101.0
+## 0.102.0
 
 ### Added
 
@@ -19,6 +19,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **An Artifacts tab on a channel,** after Document and counting what was built. One section per member, newest first,
   with whether a post names the page. An offline member still lists, grayed. A removed member does not, because removing a
   conversation deletes its artifact list. A row opens the preview.
+- **`pnpm check:preview` and `pnpm check:artifacts`** read pixels in both themes on an isolated server.
 
 ### Changed
 
@@ -33,6 +34,25 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **Following a link from a channel shows the pane.** The faces stay hidden while a workstream view is up, so a file or a
   page opened from a post set the pane and showed nothing. Following a link now leaves the workstream view, and a file
   opened from another conversation's route navigates there.
+
+## 0.101.1
+
+### Added
+
+- **Every AskUserQuestion ends on a free text row, as in Claude Code,** in the chat and the door. Enter or Send answers
+  with the typed words, and a multi-select sends them with its picks. A permission prompt shares the card and has none.
+- **`pnpm check:question`** drives a real AskUserQuestion and a real permission prompt on an isolated server, and reads
+  the typed words in the transcript.
+
+## 0.101.0
+
+### Added
+
+- **`/context`, `/usage` and `/btw` no longer need the terminal.** `/context` opens the context panel on the prompt bar,
+  from any conversation. `/usage`, `/cost` and `/stats` print the plan's limits, the session's cost and its context in
+  the conversation. `/btw <question>` asks the conversation's own context on the side, also while a turn runs, and
+  prints the answer, which the model does not see on its next turn. A session still on an older mod opens the terminal
+  for `/usage` and `/btw` by the net.
 
 ## 0.100.3
 

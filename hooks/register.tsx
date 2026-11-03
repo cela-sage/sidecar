@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
+import { answerOf } from './answers'
 import { Commands } from './commands'
 import { Control } from './control'
 import { Door } from './door'
@@ -224,13 +225,14 @@ export const register: Register = (on, options) => {
     }
     if (control?.do === 'command') {
       const { name, args } = control
-      const run = () => $.command.run({ command: name, args })
+      const print = async (rows: string[]): Promise<void> => {
+        for (const text of rows) await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
+      }
+      const answer = answerOf($, name, args)
+      const run = async (): Promise<unknown> =>
+        answer ? print(Commands.printed(name, args, await answer)) : $.command.run({ command: name, args })
       void (name === 'model' && args ? whilePicking($, api, run) : run())
-        .catch(async error => {
-          for (const text of Commands.notRun(name, args, error)) {
-            await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
-          }
-        })
+        .catch((error: unknown) => print(Commands.notRun(name, args, error)))
         .catch(() => $.ui.toast(`The sidecar could not run /${name}`))
       return { consumed: 'sidecar command' }
     }

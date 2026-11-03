@@ -1,7 +1,13 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
+export interface ToolCall {
+  name: string;
+  input: object;
+}
+
 export interface StubModel {
   url: string;
+  callNext: (call: ToolCall) => void;
   held: () => number;
   hold: () => () => void;
   close: () => void;
@@ -35,15 +41,37 @@ const stream = (res: ServerResponse, model: string): void => {
   res.end();
 };
 
-const bodyOf = async (req: IncomingMessage): Promise<{ model?: string; stream?: boolean }> => {
+const calling = (res: ServerResponse, model: string, { name, input }: ToolCall): void => {
+  const opening = { ...message(model), content: [], stop_reason: null };
+  const events: [string, object][] = [
+    ["message_start", { message: opening }],
+    ["content_block_start", { index: 0, content_block: { type: "tool_use", id: `toolu_${Date.now()}`, name, input: {} } }],
+    ["content_block_delta", { index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }],
+    ["content_block_stop", { index: 0 }],
+    ["message_delta", { delta: { stop_reason: "tool_use", stop_sequence: null }, usage: { output_tokens: 1 } }],
+    ["message_stop", {}],
+  ];
+  res.writeHead(200, { "content-type": "text/event-stream" });
+  for (const [type, body] of events) res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...body })}\n\n`);
+  res.end();
+};
+
+interface Asked {
+  model?: string;
+  stream?: boolean;
+  tools?: { name?: string }[];
+}
+
+const bodyOf = async (req: IncomingMessage): Promise<Asked> => {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
-  return JSON.parse(Buffer.concat(chunks).toString() || "{}") as { model?: string; stream?: boolean };
+  return JSON.parse(Buffer.concat(chunks).toString() || "{}") as Asked;
 };
 
 const start = async (): Promise<StubModel> => {
   let gate: Promise<void> | undefined;
   let waiting = 0;
+  const calls: ToolCall[] = [];
   const server = createServer(async (req, res) => {
     const json = (status: number, body: object): void => {
       res.writeHead(status, { "content-type": "application/json" });
@@ -58,12 +86,15 @@ const start = async (): Promise<StubModel> => {
     await gate;
     waiting -= 1;
     if (res.destroyed) return undefined;
+    const call = body.stream && body.tools?.some((one) => one.name === calls[0]?.name) ? calls.shift() : undefined;
+    if (call) return calling(res, model, call);
     return body.stream ? stream(res, model) : json(200, message(model));
   });
   await new Promise<void>((done) => server.listen(0, "localhost", done));
   const address = server.address();
   return {
     url: `http://localhost:${typeof address === "object" && address ? address.port : 0}`,
+    callNext: (call) => void calls.push(call),
     held: () => waiting,
     hold: () => {
       let release = (): void => {};

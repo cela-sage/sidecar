@@ -112,7 +112,7 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
       { name: "design-login", screen: "always", aliases: undefined },
       { name: "model", screen: "bare", aliases: undefined },
       { name: "compact", screen: undefined, aliases: undefined },
-      { name: "usage", screen: "always", aliases: ["cost", "stats"] },
+      { name: "usage", screen: undefined, aliases: ["cost", "stats"] },
       { name: "status", screen: undefined, aliases: undefined },
     ],
   );
@@ -134,7 +134,7 @@ test("a command that draws a screen is refused as typed, and bare only when it h
 test("a command whose argument still opens a screen goes to the terminal with it, and one that prints with it runs", () => {
   const screenOf = (name: string): SessionCommand["screen"] =>
     SlashCommand.described([{ name, description: "", source: "builtin" }])[0]?.screen;
-  for (const name of ["btw", "add-dir", "cd"]) assert.equal(screenOf(name), "always");
+  for (const name of ["add-dir", "cd"]) assert.equal(screenOf(name), "always");
   for (const name of ["effort", "fast", "goal", "autocompact"]) assert.equal(screenOf(name), "bare");
   for (const name of ["advisor", "skill-doctor", "sandbox", "auto-mode-setup", "mobile", "pro-trial-expired"])
     assert.equal(screenOf(name), "always");

@@ -3,6 +3,9 @@ const { isBusy } = defineProps<{ isBusy: boolean }>();
 
 const usage = $usage();
 const presence = $presence();
+const prompt = $prompt();
+const sc = useSidecar();
+const popover = useTemplateRef<{ open: () => void }>("popover");
 
 const CIRCUMFERENCE = 2 * Math.PI * 6;
 
@@ -14,10 +17,16 @@ const tip = computed(() =>
     ? `Context · ${Usage.kilo(context.value.tokens)} of ${Usage.kilo(context.value.window)} tokens`
     : "Context",
 );
+
+watchEffect(() => {
+  if (!popover.value || prompt.contextAsked !== sc.sessionKey.value) return;
+  prompt.contextAsked = undefined;
+  popover.value.open();
+});
 </script>
 
 <template>
-  <UiPopover v-if="usage.front" placement="top" width="w-80" :estimated-height="380">
+  <UiPopover v-if="usage.front" ref="popover" placement="top" width="w-80" :estimated-height="380">
     <template #trigger="{ open }">
       <button
         class="meter plain-button focusable"

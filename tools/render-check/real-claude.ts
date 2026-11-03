@@ -10,11 +10,12 @@ export interface Stage {
   url: string;
   model: string;
   root: string;
+  mode?: string;
 }
 
 const binary = (): string => process.env.CLAUDE_BIN ?? join(homedir(), ".local", "bin", "claude");
 
-const stage = ({ config, cwd, url }: Stage): void => {
+const stage = ({ config, cwd, url, mode = "dontAsk" }: Stage): void => {
   const [version] = execFileSync(binary(), ["--version"], { encoding: "utf8" }).split(" ");
   writeFileSync(
     join(config, ".claude.json"),
@@ -29,7 +30,7 @@ const stage = ({ config, cwd, url }: Stage): void => {
     join(config, "settings.json"),
     JSON.stringify({
       pluginConfigs: { "sidecar@inline": { options: { url } } },
-      permissions: { defaultMode: "dontAsk" },
+      permissions: { defaultMode: mode },
     }),
   );
 };

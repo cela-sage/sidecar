@@ -545,8 +545,11 @@ per conversation in `~/.claude/sidecar/commands/<key>.json`, the mod posts it at
 prompt, which a `--bg` conversation has and a `-p` run does not, so one is there before anyone types and a `-p` run's
 narrower list never stands in for a conversation, and a conversation that never answered, one older than 0.48.0 or asleep, gets the newest list from a
 conversation in the same folder, else the newest from any. A change in a list reaches open pages as `commands.changed`.
-A command that draws a screen only a terminal can show, such as `/login`, `/logout`, `/design-login`, `/status` and
-`/usage`, runs in the sidecar's own terminal: the dock opens that conversation with `claude attach` and types the
+`/context` opens the context panel on the prompt bar. `/usage`, `/cost` and `/stats` print the plan's limits, the
+session's cost and its context in the conversation. `/btw <question>` asks the conversation's own context on the side
+while a turn runs, through a fork that uses no tools, and prints the answer, which the model does not see on its next
+turn. A command that draws a screen only a terminal can show, such as `/login`, `/logout`, `/design-login` and
+`/status`, runs in the sidecar's own terminal: the dock opens that conversation with `claude attach` and types the
 command there, so it draws its own screen, and Ctrl+Z hands the conversation back. `/logout` is the one exception,
 because Claude Code ignores it inside a background session ("/logout here has no effect"), so it opens a shell in the
 dock that runs `claude auth logout`. The page names the slash command and the server types the CLI line, so no shell
@@ -1092,8 +1095,9 @@ command or thinking, with a spinner on your message until it answers. Whether it
 mid-turn shows as queued until the queue hands it over, and once handed over it joins the turn already running, so
 the earlier message loses its line and the one answer lands under the last. Beside that it shows a receipt for each workstream it moves, with Undo when it took one out of the inbox. A receipt keeps only the slug and the state change, and reads the workstream's project and title from the catalogue each time it is drawn, so an assign or a rename after the move shows at once, and a workstream that leaves the catalogue keeps the last title it had. Then comes its answer, and the question it asks
 back in amber, with an AskUserQuestion drawn whole: its header, the question, each option with its description,
-and whether it takes one pick or several. Clicking an option answers it, a multi-select collects its picks and
-sends them on Send, and several questions go back together once each has a pick, posted to
+and whether it takes one pick or several. Each question ends on a free text row, as in Claude Code, and a permission
+prompt has none. Clicking an option answers it, Enter or Send answers with the typed words, a multi-select collects its
+picks and any typed words and sends them on Send, and several questions go back together once each has a pick, posted to
 `POST /api/questions/:ref/answer` with the call's tool id and the answers keyed by question text. The door and the
 chat learn the question from `question.changed` into one `$questions` store and draw it with the same
 `QuestionAsk`, so a pick in either closes the other. The mod hands

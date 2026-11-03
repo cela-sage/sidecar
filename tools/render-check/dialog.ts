@@ -138,14 +138,42 @@ try {
   await sleep(8000);
   check("a command that only prints leaves the dock shut", !(await isDockOpen()) && !(await tabs()).length);
 
+  const context = await send("context");
+  check("/context goes to the sidecar's own panel", context === "shown", context);
+  check(
+    "the panel opens",
+    await until(() => page.run(`!!document.querySelector('[role="dialog"][aria-label="Context"]')`), 10_000),
+  );
+  check("/context opens no terminal", !(await isDockOpen()) && !(await tabs()).length);
+  await page.run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+
+  const usage = await send("usage");
+  check("/usage goes to the session", usage === "sent", usage);
+  check(
+    "it prints in the conversation",
+    await until(async () => /Context: \S+ of \S+ tokens/.test(transcript(key)), 15_000),
+  );
+  check("/usage opens no screen", !(await sessions()).find((one) => one.key === key)?.waitingFor);
+
   const release = model.hold();
   await say(key, "a long turn");
   await until(async () => model.held() > 0, 20_000);
+  const asked = await send("btw", "what is happening");
+  check("/btw goes to the session mid-turn", asked === "sent", asked);
+  check("its question reaches the model while the turn runs", await until(async () => model.held() > 1, 8000));
+  check("/btw opens no screen", !(await sessions()).find((one) => one.key === key)?.waitingFor);
   const queued = await send("passes");
   await sleep(25_000);
   check("a command behind a running turn has not opened yet", queued === "sent" && !(await isDockOpen()));
   release();
   check("it opens the dock when the turn ends", await dockHolds(key), JSON.stringify(await tabs()));
+  check(
+    "/btw answered in the conversation, from the session's own context",
+    await until(
+      async () => /command-args>what is happening<[\s\S]*local-command-stdout>ok</.test(transcript(key)),
+      20_000,
+    ),
+  );
   await pressEsc();
 } catch (error) {
   check("the check ran to its end", false, String(error));

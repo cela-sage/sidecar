@@ -211,7 +211,7 @@ export const $door = defineStore(() => {
     update(made.id, { isWaking: !!to && isOffline(sc.sessions.value, to) });
     const ran = await prompt.run(to, command, where);
     update(made.id, { isWaking: false });
-    if (ran === "sent") return update(made.id, { step: "answered" });
+    if (ran === "sent" || ran === "shown") return update(made.id, { step: "answered" });
     if (ran === "docked")
       return update(made.id, { step: "answered", answer: `/${command.name} is open in the terminal below.` });
     const name = assistant.value?.name ?? "the assistant";
