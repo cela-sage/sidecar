@@ -34,6 +34,7 @@ const checked = (key: string, from: Presence): void => {
 
 const gone = async (key: string): Promise<boolean> => {
   for (const until = Date.now() + GONE_DEADLINE_MS; Date.now() < until; await sleep(POLL_MS)) {
+    await refreshJobs();
     if (Presences.ofKey(key) === "offline") return true;
   }
   return false;
@@ -43,7 +44,6 @@ const kill = async (key: string): Promise<PresenceChange> => {
   checked(key, "online");
   const { refused } = await stopSession(key);
   if (refused) throw new Refusal(refused);
-  await refreshJobs();
   if (!(await gone(key))) throw new Refusal("the process is still running");
   TurnBus.republish(key);
   return { key, presence: "offline" };
