@@ -3,12 +3,20 @@ import { ArrowUp, Paperclip, TextQuote } from "@lucide/vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 
 const {
+  effort,
   hasHistory = false,
   isBusy,
   mode,
   model,
   name,
-} = defineProps<{ hasHistory?: boolean; isBusy: boolean; mode?: string; model?: string; name: string }>();
+} = defineProps<{
+  effort?: string;
+  hasHistory?: boolean;
+  isBusy: boolean;
+  mode?: string;
+  model?: string;
+  name: string;
+}>();
 
 const prompt = $prompt();
 const dock = $dock();
@@ -69,7 +77,7 @@ watch(
       />
       <div class="bar">
         <ComposerAttach @files="uploadAll" />
-        <ConversationModel :current="model" :has-history="hasHistory" />
+        <ConversationModel :current="model" :effort="effort" :has-history="hasHistory" />
         <ConversationMode :current="mode" />
         <span class="spacer" />
         <ConversationContext :is-busy="isBusy" />

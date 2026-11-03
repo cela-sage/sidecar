@@ -25,6 +25,25 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
   `POST /api/notices/hidden {ids, hidden}` and `hidden` in the feed, so every window agrees. It replaces the 14 days in
   `localStorage`, which 0.108.0 held under `sc:notice-hidden` and which nothing reads now.
 
+## 0.109.0
+
+### Added
+
+- **`/effort` is one pill with the model.** It reads `Opus 5.5 · Extra high`, with the effort as a segment under the models,
+  and a click, `/effort` or `/model` typed bare opens it. A pick stays in that session, because the mod puts `effortLevel` and
+  `modelSettings` back after Claude Code saves them. The pill reads the level the newest turn really ran at.
+- **`/permissions` is a panel.** Rules, the last row of the mode picker, shows Allow, Ask and Deny with where each rule is saved.
+  You add one to Only you, Project or All projects, take one out with an Undo for 5 seconds, and a running session picks it up
+  with no restart. Would this run? on top answers from Claude Code's own check, which runs nothing. A session started before
+  this version has to resume before it can answer.
+
+### Fixed
+
+- **A second model pick in one session no longer saves the first as your default.** The put back read the default from Claude
+  Code, whose read can miss a put back, so it now reads the file.
+- **A command that only prints no longer opens the dock on a busy machine.** It reads as a dialog while it mounts, so the dock
+  now opens only for a screen that stays 2 seconds.
+
 ## 0.108.0
 
 ### Added

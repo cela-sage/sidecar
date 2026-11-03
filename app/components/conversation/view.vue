@@ -28,12 +28,15 @@ const key = computed(() => sc.sessionKey.value ?? "");
 const isBusy = computed(() => !presence.isOffline && (!!busy.keys[key.value]?.doing || live.isBusy.value));
 const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
 const name = computed(() => Org.placeOf(tree.value, key.value)?.row.name ?? (session.value ? nameOf(session.value) : ""));
-// A pick stands in until a turn lands after it, which names the model the session really runs, switched or refused.
+// A pick stands in until a turn lands after it, which names the model and the level the session really runs, switched, refused or lowered.
+const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
 const model = computed(() => {
   const pick = prompt.chosen[key.value];
-  if (!pick) return live.model.value;
-  const newest = live.stream.value.findLast((turn) => turn.model);
-  return newest && newest.at > pick.at ? live.model.value : pick.model;
+  return !pick || hasLandedSince(pick.at) ? live.model.value : pick.model;
+});
+const effort = computed(() => {
+  const pick = prompt.leveled[key.value];
+  return !pick || hasLandedSince(pick.at) ? live.effort.value : pick.level;
 });
 
 const mode = computed(() => {
@@ -166,6 +169,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
     </div>
     <ConversationPrompt
       v-if="key"
+      :effort="effort"
       :has-history="!!blocks.length"
       :is-busy="isBusy"
       :mode="mode"

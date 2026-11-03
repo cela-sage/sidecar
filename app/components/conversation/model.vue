@@ -1,15 +1,31 @@
 <script lang="ts" setup>
 import { Check, ChevronDown, ChevronRight } from "@lucide/vue";
 
-const { current, hasHistory = false } = defineProps<{ current?: string; hasHistory?: boolean }>();
+const {
+  current,
+  effort,
+  hasHistory = false,
+} = defineProps<{ current?: string; effort?: string; hasHistory?: boolean }>();
 
+const sc = useSidecar();
 const prompt = $prompt();
 const presence = $presence();
-const popover = useTemplateRef<{ close: () => void }>("popover");
+const forms = $commandForms();
+const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
 const isOlder = ref(false);
 const asking = ref<string>();
 
-const name = computed(() => (current ? SessionModels.nameOf(current) : "Model"));
+const name = computed(() => {
+  const model = current ? SessionModels.nameOf(current) : "Model";
+  const level = effort ? SessionModels.effortOf(effort)?.name : undefined;
+  return level ? `${model} · ${level}` : model;
+});
+
+watchEffect(() => {
+  if (!popover.value || forms.pickAsked !== sc.sessionKey.value) return;
+  forms.pickAsked = undefined;
+  popover.value.open();
+});
 
 const close = (): void => {
   popover.value?.close();
@@ -33,23 +49,28 @@ const confirm = (): void => {
   close();
   if (id) void prompt.pick(id);
 };
+
+const pickLevel = (level: string): void => {
+  close();
+  if (level !== effort && sc.sessionKey.value) void prompt.run(sc.sessionKey.value, { name: "effort", args: level });
+};
 </script>
 
 <template>
-  <UiPopover ref="popover" :estimated-height="320" placement="top" width="w-74">
+  <UiPopover ref="popover" :estimated-height="420" placement="top" width="w-74">
     <template #trigger="{ open }">
       <button
         class="pick plain-button focusable"
         aria-haspopup="menu"
         :aria-expanded="open"
-        data-tip="Model for this session · /model"
+        data-tip="Model and effort for this session · /model, /effort"
         type="button"
         @click="asking = undefined"
       >
         {{ name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
       </button>
     </template>
-    <ConversationOffline v-if="presence.isOffline" reason="Offline, so it can't switch model" />
+    <ConversationOffline v-if="presence.isOffline" reason="Offline, so it can't change model or effort" />
     <div
       v-else-if="asking"
       class="confirm"
@@ -63,7 +84,7 @@ const confirm = (): void => {
         <UiButton size="xs" variant="primary" @click="confirm">Switch</UiButton>
       </span>
     </div>
-    <div v-else class="menu" role="menu" aria-label="Model">
+    <div v-else class="menu" role="menu" aria-label="Model and effort">
       <div class="head">
         <span class="title">Model</span>
         <span class="mono-meta">this session</span>
@@ -113,6 +134,22 @@ const confirm = (): void => {
             <UiIcon v-if="one.id === current" class="check" :icon="Check" size="xs" />
           </button>
         </div>
+      </div>
+      <span class="rule" aria-hidden="true" />
+      <span class="title level-title">Effort</span>
+      <div class="levels" role="radiogroup" aria-label="Effort">
+        <button
+          v-for="one in SessionModels.efforts"
+          :key="one.id"
+          class="level plain-button focusable"
+          :aria-checked="one.id === effort"
+          :data-tip="one.tip"
+          role="radio"
+          type="button"
+          @click="pickLevel(one.id)"
+        >
+          {{ one.short }}
+        </button>
       </div>
     </div>
   </UiPopover>
@@ -212,10 +249,30 @@ const confirm = (): void => {
 }
 
 .family {
-  @apply px-2 pt-2 pb-0.75 font-mono typo-mono-pico font-medium tracking-widest text-subtle uppercase;
+  @apply px-2 pt-2 pb-0.75 typo-mono-pico font-mono font-medium tracking-widest text-subtle uppercase;
 }
 
 .older-item {
   @apply flex h-7.5 items-center justify-between rounded-lg border-0 bg-transparent px-2 text-left typo-caption font-medium text-fg;
+}
+
+.level-title {
+  @apply px-2 pt-1 pb-0.5;
+}
+
+.levels {
+  @apply mx-1 mt-0.5 mb-1.5 grid grid-cols-5 gap-0.5 rounded-lg bg-sunken p-0.5;
+}
+
+.level {
+  @apply h-6.5 min-w-0 rounded-md border-0 bg-transparent typo-caption font-semibold text-muted transition-colors duration-(--duration-fast) ease-out;
+}
+
+.level:hover {
+  @apply text-fg;
+}
+
+.level[aria-checked="true"] {
+  @apply bg-raised text-fg shadow-sm;
 }
 </style>

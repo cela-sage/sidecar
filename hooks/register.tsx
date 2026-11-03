@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, Settings } from 'claude-code'
 
 import { answerOf } from './answers'
 import { Commands } from './commands'
@@ -35,10 +35,11 @@ let door: Door | undefined
 let pointed = 0
 let rule: string | undefined
 let isCompacting = false
-let isPicking = false
-// The command's output row lands after its run settles, so this outlasts isPicking.
+let picking = 0
+// From the file, since $.settings.read misses a put back that follows the engine's own write, so a second pick would save the first.
+let heldDefaults: Settings | undefined
+// The command's output row lands after its run settles, so this outlasts the pick.
 let owesRow = false
-const SAVED_AS_DEFAULT = ' and saved as your default for new sessions'
 
 const tell = async ($: EngineInterface, api: string, path: string, body: unknown): Promise<void> => {
   const id = await $.session.id()
@@ -51,17 +52,31 @@ const tell = async ($: EngineInterface, api: string, path: string, body: unknown
     .catch(() => undefined)
 }
 
-// Claude Code's /model always saves the default and cannot run for one session, so what stood before it goes back after it.
+const defaultsOf = async ($: EngineInterface, api: string): Promise<Settings | undefined> => {
+  const id = await $.session.id()
+  const reply = await $.http.fetch(`${api}/api/sessions/${id.slice(0, 8)}/defaults`)
+  return reply.ok ? (JSON.parse(reply.text) as Settings) : undefined
+}
+
+// Claude Code's /model and /effort save the default and cannot run for one session, so what stood before goes back after.
 const whilePicking = async <T,>($: EngineInterface, api: string, run: () => Promise<T>): Promise<T> => {
-  const user = await $.settings.read({ source: 'user' }).catch(() => undefined)
-  isPicking = true
+  picking += 1
+  heldDefaults ??= await defaultsOf($, api).catch(() => undefined)
+  const user = heldDefaults
   owesRow = !!user
   try {
     return await run()
   } finally {
-    isPicking = false
-    if (user) await tell($, api, 'default-model', { model: user.model })
+    picking -= 1
+    if (!picking) heldDefaults = undefined
+    if (user) await tell($, api, 'defaults', user)
   }
+}
+
+const tellVerdict = async ($: EngineInterface, api: string, args: string): Promise<void> => {
+  const [, id, command = ''] = /^(\S+) ([\s\S]*)$/.exec(args) ?? []
+  const verdict = await $.tool.check({ tool: 'Bash', input: { command } }).catch(() => undefined)
+  await tell($, api, 'rules/verdict', { id, ...verdict })
 }
 
 const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
@@ -196,14 +211,14 @@ export const register: Register = (on, options) => {
   // The sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
   on('classic.PreModelSwitch', async ($, e, next) => {
     const answer = await next(e)
-    return isPicking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: 'allow' } : answer
+    return picking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: 'allow' } : answer
   })
   on('session.append', { door: 'command' }, async ($, e, next) => {
-    const said = e.message.content.some(block => block.type === 'text' && block.text.includes(SAVED_AS_DEFAULT))
+    const said = e.message.content.some(block => block.type === 'text' && Commands.forThisSession(block.text) !== block.text)
     if (!owesRow || !said) return next(e)
     owesRow = false
     const content = e.message.content.map(block =>
-      block.type === 'text' ? { ...block, text: block.text.replace(SAVED_AS_DEFAULT, ' for this session only') } : block,
+      block.type === 'text' ? { ...block, text: Commands.forThisSession(block.text) } : block,
     )
     return next({ ...e, message: { ...e.message, content } })
   })
@@ -225,13 +240,17 @@ export const register: Register = (on, options) => {
     }
     if (control?.do === 'command') {
       const { name, args } = control
+      if (name === Commands.RULE_CHECK) {
+        void tellVerdict($, api, args).catch(() => undefined)
+        return { consumed: 'sidecar rule check' }
+      }
       const print = async (rows: string[]): Promise<void> => {
         for (const text of rows) await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
       }
       const answer = answerOf($, { api, name, args })
       const run = async (): Promise<unknown> =>
         answer ? print(Commands.printed(name, args, await answer)) : $.command.run({ command: name, args })
-      void (name === 'model' && args ? whilePicking($, api, run) : run())
+      void (Commands.isPick(name, args) ? whilePicking($, api, run) : run())
         .catch((error: unknown) => print(Commands.notRun(name, args, error)))
         .catch(() => $.ui.toast(`The sidecar could not run /${name}`))
       return { consumed: 'sidecar command' }

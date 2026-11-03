@@ -35,6 +35,7 @@ export type ConversationTurn = {
   /** Typed at the session's own prompt; a message from the sidecar arrives through the inbox and carries none. */
   via?: "terminal";
   model?: string;
+  effort?: string;
   mode?: string;
   sizes?: CompactSizes;
 };
@@ -153,6 +154,9 @@ const viaOf = ({ origin }: Record<string, unknown>): "terminal" | undefined =>
 const modelOf = (message: Record<string, unknown>): string | undefined =>
   typeof message.model === "string" && message.model.startsWith("claude-") ? message.model : undefined;
 
+const effortOf = ({ effort }: Record<string, unknown>): string | undefined =>
+  typeof effort === "string" && effort ? effort : undefined;
+
 const modeOf = ({ permissionMode }: Record<string, unknown>): string | undefined =>
   typeof permissionMode === "string" && permissionMode ? permissionMode : undefined;
 
@@ -188,6 +192,7 @@ function turnOf(line: string): ConversationTurn[] {
     return isContext(entry) ? [] : spoke({ text: said.text, at, via: viaOf(entry) }).map(inMode(modeOf(entry)));
   }
   const model = modelOf(message as Record<string, unknown>);
+  const effort = effortOf(entry);
   return [
     {
       role: "assistant",
@@ -201,6 +206,7 @@ function turnOf(line: string): ConversationTurn[] {
       bg: said.bg,
       ask: said.ask,
       ...(model ? { model } : {}),
+      ...(effort ? { effort } : {}),
     },
   ];
 }

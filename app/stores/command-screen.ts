@@ -2,6 +2,7 @@ import type { LiveSession } from "~~/shared/types/session";
 
 const SETTLED_MS = 20_000;
 const FIRST_LOOK_MS = 1500;
+const STAYS_MS = 2000;
 
 interface Expected {
   name: string;
@@ -28,10 +29,17 @@ export const $commandScreen = defineStore(() => {
   };
 
   // The page's list can be 5 seconds old, so a screen that just closed would read as this command's.
-  const confirm = async (key: string): Promise<void> => {
+  const isOpen = async (key: string): Promise<boolean> => {
     const fresh = await $fetch<LiveSession[]>("/api/sessions", { query: { scope: "live", key } }).catch(() => []);
+    return fresh.find((session) => session.key === key)?.waitingFor === "dialog open";
+  };
+
+  // A command that only prints still reads as a dialog while it mounts, for seconds on a busy machine, so a screen is one that stays.
+  const confirm = async (key: string): Promise<void> => {
+    if (!expected.has(key) || !(await isOpen(key))) return;
+    await new Promise((done) => setTimeout(done, STAYS_MS));
     const one = expected.get(key);
-    if (!one || fresh.find((session) => session.key === key)?.waitingFor !== "dialog open") return;
+    if (!one || !(await isOpen(key))) return;
     expected.delete(key);
     await show(key, one.name);
   };

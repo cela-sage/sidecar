@@ -20,6 +20,7 @@ export interface Conversation {
   stream: ShallowRef<ConversationTurn[]>;
   results: ShallowRef<Map<string, ConversationTurn>>;
   model: Maybe<string>;
+  effort: Maybe<string>;
   mode: Maybe<string>;
 }
 
@@ -41,6 +42,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   };
   const results = shallowRef(new Map<string, ConversationTurn>());
   const model = ref<string>();
+  const effort = ref<string>();
   const mode = ref<string>();
   const doing = ref<ConversationTurn>();
   const awaiting = ref(false);
@@ -214,7 +216,10 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
     }
     if (repeats(turn)) return;
     awaiting.value = false;
-    if (turn.model) model.value = turn.model;
+    if (turn.model) {
+      model.value = turn.model;
+      effort.value = turn.effort;
+    }
     if (turn.kind === "acting") {
       if (turn.ref) open.set(turn.ref, turn.at);
       block(turn);
@@ -256,6 +261,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
     commands.clear();
     results.value = new Map();
     model.value = undefined;
+    effort.value = undefined;
     mode.value = undefined;
     candidate = undefined;
     doing.value = undefined;
@@ -303,5 +309,5 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
     });
   });
 
-  return { isBusy, mascot, mode, model, phase, results, step, stream };
+  return { effort, isBusy, mascot, mode, model, phase, results, step, stream };
 }
