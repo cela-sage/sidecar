@@ -133,6 +133,10 @@ try {
     await sleep(500);
   };
   const isOpen = (): Promise<boolean> => page.run(`!!${overlay}`);
+  const pictureDrawn = async (): Promise<void> => {
+    await until(() => page.run<boolean>(`${overlay}?.querySelector('[data-region="preview-picture"]')?.dataset.loaded === 'true'`), 10_000);
+    await sleep(400);
+  };
   const dismiss = async (how: "esc" | "scrim"): Promise<void> => {
     for (let attempt = 0; attempt < 2 && (await isOpen()); attempt++) {
       if (how === "esc") await escape();
@@ -199,7 +203,7 @@ try {
 
     const ground = await groundNow();
     await pressOn(photo("shot.png", "stream"));
-    await sleep(500);
+    await pictureDrawn();
     const fit = await facts();
     check(`${theme}: a click on a picture in the stream opens the preview`, fit?.kind === "picture", fit?.kind);
     await veil(`${theme}: picture`, ground);
@@ -237,6 +241,7 @@ try {
     check(`${theme}: Esc closes the picture`, !(await isOpen()));
 
     await pressOn(photo("chart.svg", "stream"));
+    await pictureDrawn();
     const svg = await facts();
     const card = await pixels();
     check(`${theme}: a click on an svg opens it on a white card with a radius of 12`, svg?.kind === "svg" && !!svg.picture && svg.radius === "12px" && card(svg.picture.x + 8, svg.picture.y + svg.picture.h / 2).join() === "255,255,255", JSON.stringify({ kind: svg?.kind, radius: svg?.radius }));
@@ -339,8 +344,9 @@ try {
     await pressOn(`document.querySelector('[data-region="conversation"] [data-region="page-frame"]')`);
     await until(() => page.run<boolean>(`${overlay}?.querySelector('[data-region="preview-page"]')?.dataset.loaded === 'true'`), 15_000);
     check(`${theme}: a page in the chat opens in the preview`, (await facts())?.kind === "page");
+    await page.run(`(() => { window.__seen = []; for (const type of ['pointerdown', 'click']) document.addEventListener(type, (e) => window.__seen.push(type + ' ' + (e.target.className || e.target.tagName) + ' @' + Math.round(e.clientX) + ',' + Math.round(e.clientY)), true); })()`);
     await dismiss("scrim");
-    check(`${theme}: a click on the scrim closes it`, !(await isOpen()), await page.run<string>(`document.activeElement?.tagName ?? ''`));
+    check(`${theme}: a click on the scrim closes it`, !(await isOpen()), await page.run<string>(`JSON.stringify({ active: document.activeElement?.tagName, seen: window.__seen })`));
   }
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } finally {

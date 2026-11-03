@@ -62,6 +62,11 @@ post({ id: "21dce13c", at: at(1), by: JAGO, text: `The row menu order is up.\n\n
 post({ id: "482b17d2", at: at(2), by: MARA, text: "Nothing to show yet." });
 post({ id: "593c28e3", at: at(3), by: NELL, text: "Waiting on the others." });
 
+const presenceOf = async (key: string): Promise<string | undefined> =>
+  ((await (await fetch(`${server.loopback}/api/sessions`)).json()) as { key: string; presence: string }[]).find((one) => one.key === key)?.presence;
+const isDead = await until(async () => (await presenceOf(MARA)) === "offline", 20_000);
+check("the server reads the member with a dead process as offline", isDead, (await presenceOf(MARA)) ?? "no session");
+
 const chrome = await launchChrome(WIDTH, HEIGHT, 20_000);
 const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
 

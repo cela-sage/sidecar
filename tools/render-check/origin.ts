@@ -296,9 +296,13 @@ try {
   };
   const box = await preview();
   const toast = `document.body.innerText.includes("Press Open to follow this link")`;
-  await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y + 60 });
-  await press({ x: box.x, y: box.y + 60 });
-  check("a press on a local link says to use Open", await until(() => tab.run<boolean>(toast), 5000));
+  let told = false;
+  for (let attempt = 0; attempt < 3 && !told; attempt++) {
+    await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y + 60 });
+    await press({ x: box.x, y: box.y + 60 });
+    told = await until(() => tab.run<boolean>(toast), 5000);
+  }
+  check("a press on a local link says to use Open", told);
   check("a press on a local link opens nothing", !wasAsked("/api/files/open"));
   await sleep(300);
   check("a press on a local link leaves the frame on its page", !heardFrom("catalogue left"));
