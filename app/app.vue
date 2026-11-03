@@ -15,6 +15,7 @@ const dock = $dock();
 const runs = $runs();
 const prompt = $prompt();
 const usage = $usage();
+const account = $account();
 const sc = useSidecar();
 const inlineArmed = useState<boolean>("sc:inline-armed", () => false);
 const inlineAsk = useState<boolean>("sc:inline-ask", () => false);
@@ -130,6 +131,7 @@ events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("question.changed", ({ data }) => questions.hear(data));
 events.on("commands.changed", ({ data }) => prompt.heard(data));
 events.on("usage.changed", ({ data }) => usage.heard(data));
+events.on("account.changed", ({ data }) => account.heard(data));
 // A restarted server's bus starts empty, so every open of the stream takes its snapshot again.
 events.onReady(() => {
   void usage.reload();

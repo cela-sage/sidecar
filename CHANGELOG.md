@@ -7,7 +7,7 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## 0.102.0
+## 0.103.0
 
 ### Added
 
@@ -34,6 +34,18 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **Following a link from a channel shows the pane.** The faces stay hidden while a workstream view is up, so a file or a
   page opened from a post set the pane and showed nothing. Following a link now leaves the workstream view, and a file
   opened from another conversation's route navigates there.
+
+## 0.102.0
+
+### Added
+
+- **`/login` and `/logout` need no terminal.** `/login` opens the sign-in page in your browser, `/login console` and
+  `/login sso` pick the other two methods, and a toast says when it lands or why it failed. `/logout` signs out and says
+  so. A message that failed with Not logged in still runs again by itself once the login lands.
+
+### Removed
+
+- **`POST /api/dock/shell` no longer takes `typed`,** since `/logout` was its one use.
 
 ## 0.101.1
 

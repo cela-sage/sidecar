@@ -147,6 +147,17 @@ try {
   check("/context opens no terminal", !(await isDockOpen()) && !(await tabs()).length);
   await page.run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
 
+  const signIn = await send("login");
+  check("/login starts with no terminal", signIn === "shown" && !(await isDockOpen()), signIn);
+  check(
+    "the browser opens on the sign-in page",
+    await until(async () => readFileSync(join(server.home, "opened"), "utf8").includes("oauth/authorize"), 15_000),
+  );
+  check("a toast says where to sign in", /Sign in on the page/.test(await toasts()));
+  const signOut = await send("logout");
+  check("/logout runs with no terminal", signOut === "shown" && !(await isDockOpen()), signOut);
+  check("a toast says it is done", await until(async () => /Signed out/.test(await toasts()), 10_000));
+
   const usage = await send("usage");
   check("/usage goes to the session", usage === "sent", usage);
   check(

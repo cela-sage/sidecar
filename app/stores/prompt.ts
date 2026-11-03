@@ -171,9 +171,7 @@ export const $prompt = defineStore(() => {
   };
 
   const dockIn = (key: string, command: CommandCall): Promise<PromptRun> => {
-    const typed = SlashCommand.line(command);
-    const opened = SlashCommand.cliOf(command) ? dock.openShell(dock.projectOf(key), typed) : dock.attach(key, typed);
-    return opened.then(
+    return dock.attach(key, SlashCommand.line(command)).then(
       (): PromptRun => "docked",
       (error: unknown): PromptRun => {
         chrome.toast(failReason(error) ?? `/${command.name} did not open in the terminal`, "destructive");
@@ -193,6 +191,8 @@ export const $prompt = defineStore(() => {
     const claude = key ? await loadCommands(key) : [];
     const ours = SlashCommand.sidecarOf(claude, command);
     if (ours) return sidecar.run(ours, where);
+    if (command.name === "login") return $account().login(command.args);
+    if (command.name === "logout") return $account().logout();
     if (!key) return "failed";
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     if (known?.source === "builtin" && known.name === "context") return showContext(key);

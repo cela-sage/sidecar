@@ -40,6 +40,7 @@ const launcher = ({ home, config, model, root }: Stage): string =>
   [
     '[ "$1" = warm ] && exit 0',
     `export HOME="${home}" CLAUDE_CONFIG_DIR="${config}" ANTHROPIC_BASE_URL="${model}" ANTHROPIC_AUTH_TOKEN=sandbox`,
+    `export BROWSER="${home}/bin/open"`,
     "export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
     `if [ "$1" = --bg ]; then shift; set -- --bg --plugin-dir "${root}" "$@"; fi`,
     `exec "${binary()}" "$@"`,

@@ -548,12 +548,12 @@ conversation in the same folder, else the newest from any. A change in a list re
 `/context` opens the context panel on the prompt bar. `/usage`, `/cost` and `/stats` print the plan's limits, the
 session's cost and its context in the conversation. `/btw <question>` asks the conversation's own context on the side
 while a turn runs, through a fork that uses no tools, and prints the answer, which the model does not see on its next
-turn. A command that draws a screen only a terminal can show, such as `/login`, `/logout`, `/design-login` and
-`/status`, runs in the sidecar's own terminal: the dock opens that conversation with `claude attach` and types the
-command there, so it draws its own screen, and Ctrl+Z hands the conversation back. `/logout` is the one exception,
-because Claude Code ignores it inside a background session ("/logout here has no effect"), so it opens a shell in the
-dock that runs `claude auth logout`. The page names the slash command and the server types the CLI line, so no shell
-text comes from the page. It works the same from the prompt, the door, an Individual Contributor's field and the
+turn. `/login` makes the server run `claude auth login`, which opens the sign-in page in your browser, and a toast says
+when it lands. `/login console` and `/login sso` pick the other two methods. `/logout` makes the server run `claude auth
+logout`, because Claude Code ignores it inside a background session. A command that draws a screen only a terminal can
+show, such as `/design-login` and `/status`, runs in the sidecar's own terminal: the dock opens that conversation with
+`claude attach` and types the command there, so it draws its own screen, and Ctrl+Z hands the conversation back. It
+works the same from the prompt, the door, an Individual Contributor's field and the
 channel, where `/login`, `/logout` and `/design-login` need no `@name`, since a login belongs to the machine and not
 to one agent, and run in the channel's first online member. Nothing is typed while the conversation waits on a
 question or a permission, since an Enter there picks the first option and could approve a tool use you never saw:
@@ -682,7 +682,7 @@ described under Run configurations.
 
 ```
 GET  /api/dock                                                               ->  DockTab[]
-POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>,"typed"?:"/logout"}  ->  DockTab
+POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>}  ->  DockTab
 POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login","window"?:"<id>"}  ->  DockTab, 409 for a window's automatic attach to an offline conversation
 POST /api/dock/<id>/close                                                    ->  {"closed":true}
 WS   /api/dock/<id>     up: {"kind":"input","data":"…"} | {"kind":"resize","cols":<n>,"rows":<n>}, down: the pty's output

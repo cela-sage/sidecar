@@ -19,7 +19,6 @@ export interface DockViewer {
 export interface ShellOpening extends DockSize {
   project: string;
   folder?: string;
-  typed?: string;
 }
 
 export interface SessionOpening extends DockSize {
@@ -133,11 +132,10 @@ const typeIn = (pty: IPty, line: string, isSafe: () => boolean = () => true): vo
   const ended = pty.onExit(stop);
 };
 
-const shell = ({ project, folder, cols, rows, typed }: ShellOpening): DockTab => {
+const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
   const file = process.env.SHELL || "/bin/zsh";
   const cwd = folder && existsSync(folder) ? folder : homedir();
   const pty = Pty.spawn({ file, args: ["-l"], cwd, cols, rows });
-  if (typed) typeIn(pty, typed);
   return keep({ id: randomUUID(), project, kind: "shell", title: basename(file) }, pty);
 };
 

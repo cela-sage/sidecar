@@ -84,6 +84,7 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   if (stage) RealClaude.stage(stage);
   script("claude", stage ? RealClaude.launcher(stage) : `[ "$1" = attach ] || exit 0\n${attach}`);
   script("osascript", `cat "${frontFile}"`);
+  script("open", `echo "$@" >> "${join(home, "opened")}"`);
 
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(key)),
