@@ -41,6 +41,8 @@ const at = (second: number): string => new Date(Date.UTC(2026, 10, 2, 14, 0, sec
 const rgb = (css: string): string => (css.match(/\d+/g) ?? []).slice(0, 3).join(",");
 const PADDING = Array.from({ length: 50 }, (_, n) => `part-${n}`).join("-");
 const longOf = (theme: string): string => `mkdir -p allowed-${theme} # ${PADDING}`;
+const CROSS_SPEED = 0.8;
+const DENSITY = 2;
 const LONG_OPTIONS = [
   "Ship the tracing wrapper first and keep the evals harness behind a flag until the prompt registry has migrated every single project",
   "Hold the whole introduction until the dashboards have an owner and the prompt registry has finished migrating",
@@ -148,13 +150,48 @@ try {
     await page.run(`fetch('/api/notices/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: ${JSON.stringify(read)} }) })`);
     await sleep(500);
   };
+  const cross = async (from: Point, to: Point): Promise<number> => {
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    const steps = Math.ceil(distance / 10);
+    const sends = Array.from({ length: steps }, (_, at) => {
+      const n = at + 1;
+      const x = from.x + ((to.x - from.x) * n) / steps;
+      const y = from.y + ((to.y - from.y) * n) / steps;
+      return sleep((distance * n) / steps / CROSS_SPEED).then(() => page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "none" }));
+    });
+    await Promise.all(sends);
+    const trail = await page.run<number[][]>(`window.__trail`);
+    const [first, last] = [trail[0], trail.at(-1)];
+    return first && last && last[0]! > first[0]! ? Math.hypot(last[1]! - first[1]!, last[2]! - first[2]!) / (last[0]! - first[0]!) : 0;
+  };
+  const record = (): Promise<unknown> =>
+    page.run(`(() => { window.__sights = [${stackEl}.dataset.sight]; window.__trail = []; if (window.__watching) return; window.__watching = true; window.addEventListener('pointermove', (event) => window.__trail.push([event.timeStamp, event.clientX, event.clientY]), true); new MutationObserver(() => window.__sights.push(${stackEl}.dataset.sight)).observe(${stackEl}, { attributes: true, attributeFilter: ['data-sight'] }); })()`);
+  const sightsOf = (): Promise<string[]> => page.run(`window.__sights`);
+  const wheel = (at: Point, deltaX: number, deltaY: number, time: number): Promise<unknown> =>
+    page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: at.x, y: at.y, deltaX: deltaX * DENSITY, deltaY: deltaY * DENSITY, timestamp: time / 1000 });
+  const swipeWith = async (at: Point, deltas: number[], every: number, vertical = false): Promise<void> => {
+    const began = Date.now();
+    await Promise.all(deltas.map((delta, n) => sleep(n * every).then(() => wheel(at, vertical ? 0 : delta, vertical ? delta : 0, began + n * every))));
+  };
+  const drag = async (from: Point, dx: number): Promise<void> => {
+    await move(from, 100);
+    await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
+    for (let n = 1; n <= 12; n += 1) {
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: from.x + (dx * n) / 12, y: from.y, button: "left", buttons: 1 });
+      await sleep(16);
+    }
+    await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: from.x + dx, y: from.y, button: "left", buttons: 0, clickCount: 1 });
+    await sleep(500);
+  };
+  const boxes = (): Promise<{ id: string; top: number; left: number; height: number; fade: number }[]> =>
+    page.run(`[...document.querySelectorAll('[data-region="notice-card"]')].map((el) => { const r = el.getBoundingClientRect(); return { id: el.dataset.card, top: Math.round(r.top), left: Math.round(r.left), height: el.offsetHeight, fade: Number(getComputedStyle(el).opacity) }; })`);
   const away: Point = { x: 400, y: 500 };
   const resting: Point = { x: WIDTH - 200, y: 150 };
   const landing: Point = { x: WIDTH - 16 - 190, y: 120 };
   const stepTwo: Point = { x: WIDTH - 20, y: 100 };
   const stepOne: Point = { x: WIDTH - 60, y: 100 };
 
-  await page.send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2, mobile: false });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: DENSITY, mobile: false });
 
   for (const [round, theme] of (["light", "dark"] as const).entries()) {
     if (process.env.NOTICES_THEME && process.env.NOTICES_THEME !== theme) continue;
@@ -179,6 +216,28 @@ try {
     await move(stepTwo, 60);
     await move(away, 450);
     check(`${theme}: a cursor that stays under 150 ms wakes nothing`, (await sight()) === "away", await sight());
+
+    await record();
+    const fast = await cross({ x: WIDTH - 300, y: 100 }, { x: WIDTH - 1, y: 100 });
+    await isSight("out", 4000);
+    const whole = await sightsOf();
+    check(`${theme}: a pointer crossing step 1 and step 2 at 800 px/s still shows the edge before the whole stack`, fast >= 0.7 && whole.includes("edge") && whole.indexOf("edge") < whole.indexOf("out") && whole.at(-1) === "out", `${whole.join(">")} at ${Math.round(fast * 1000)} px/s`);
+    await move(away, 300);
+    await isSight("away", 4000);
+    await record();
+    const side = await cross({ x: WIDTH - 300, y: 100 }, { x: WIDTH - 100, y: 100 });
+    await isSight("edge", 3000);
+    await sleep(500);
+    check(`${theme}: resting 100 px from the right edge, 64 into step 1, brings out the edge and stops there`, side >= 0.7 && (await sight()) === "edge" && !(await sightsOf()).includes("out"), `${(await sightsOf()).join(">")} at ${Math.round(side * 1000)} px/s`);
+    await move(away, 300);
+    await isSight("away", 4000);
+    await record();
+    const below = await cross({ x: WIDTH - 60, y: 560 }, { x: WIDTH - 60, y: 264 });
+    await isSight("edge", 3000);
+    await sleep(500);
+    check(`${theme}: coming up from below at 800 px/s into step 3 brings out the edge and stops there`, below >= 0.7 && (await sight()) === "edge" && !(await sightsOf()).includes("out"), `${(await sightsOf()).join(">")} at ${Math.round(below * 1000)} px/s`);
+    await move(away, 300);
+    await isSight("away", 4000);
     await page.run(`(() => { const probe = document.createElement('button'); probe.id = 'zone-probe'; probe.style.cssText = 'position:fixed;right:0;top:100px;width:40px;height:40px;z-index:99'; document.body.append(probe); })()`);
     await move(stepTwo, 600);
     check(`${theme}: a cursor on a control in the zone moves nothing`, (await sight()) === "away", await sight());
@@ -322,7 +381,7 @@ try {
     check(`${theme}: a real Bash prompt becomes a card with the tool and its real command, and no free text row`, loud.landed && permission.tag === "Bash" && permission.text.startsWith(`mkdir -p allowed-${theme} # part-0-part-1`) && !permission.hasRow && permission.height === 168, JSON.stringify(permission));
     check(`${theme}: a command that does not fit has Read all, and Allow once sleeps while No stays live`, permission.hasRead && loud.asleep.first && loud.asleep.later && (await page.run<boolean>(`!${buttonIn(cardOf("permission"), "No")}.disabled`)), JSON.stringify(loud));
     await shoot(`permission-${theme}`);
-    await pressUntil(`${cardOf("permission")}.querySelector('.read')`, () => page.run<boolean>(`!!${cardOf("permission")}.querySelector('.full')`));
+    await pressUntil(`${cardOf("permission")}.querySelector('${round === 0 ? ".read" : ".text"}')`, () => page.run<boolean>(`!!${cardOf("permission")}.querySelector('.full')`));
     const full = await page.run<{ text: string; height: number; awake: boolean }>(`(() => { const card = ${cardOf("permission")}; return { text: card.querySelector('.full')?.textContent ?? '', height: card.offsetHeight, awake: !${buttonIn(cardOf("permission"), "Allow once")}.disabled }; })()`);
     check(`${theme}: Read all shows the whole command in a box that scrolls, 336 tall, and wakes Allow once`, full.text === longOf(theme) && full.height === 336 && full.awake, JSON.stringify({ ...full, text: full.text.length }));
     await shoot(`permission-full-${theme}`);
@@ -335,7 +394,7 @@ try {
       check(`${theme}: No from the card stops it, and the agent hears it`, (await until(() => page.run<boolean>(`!${cardOf("permission")}`), 20_000)) && (await until(async () => asker.transcript().includes("Denied from the sidecar"), 30_000)) && !existsSync(join(server.cwd, `allowed-${theme}`)));
     }
     await until(async () => (await asker.status()) === "idle", 30_000);
-    await move(away, 300);
+    await click(away);
     check(`${theme}: answering from a card leaves no Open-only card behind, and the stack goes away`,await until(async () => (await sight()) === "away" && (await page.run<boolean>(`!document.querySelector('[data-kind="waits"]')`)), 15_000), JSON.stringify(await seen()));
 
     const method = round === 0 ? "Claude account" : "Console";
@@ -425,6 +484,82 @@ try {
     const attached = files.map((file) => readFileSync(file, "utf8").match(/Attached: (\/[^\s"\\]+)/)?.[1]).find(Boolean);
     check(`${theme}: the decision reaches the task with the screenshot's path on an Attached line, and the file is on disk`, decided && !!attached && existsSync(attached), `${files.join(" ")} ${attached}`);
     check(`${theme}: and the escalation card closes`, await until(() => page.run<boolean>(`!${cardOf("escalation")}`), 10_000));
+    await markAllRead();
+
+    await move(away, 300);
+    for (const n of [3, 4, 5]) await cliAs(JAGO, ["task", SLUG, "post", raising(n)]);
+    await until(async () => (await ids()).length === 3, 15_000);
+    await out();
+    const [top = "", mid = "", low = ""] = (await seen()).map((one) => one.id);
+    const textOf = (id: string): string => `${cardById(id)}.querySelector('.text')`;
+    const boxOf = async (id: string): Promise<{ top: number; left: number; height: number; fade: number }> => (await boxes()).find((one) => one.id === id) ?? { top: -1, left: -1, height: -1, fade: -1 };
+    const settled = async (id: string): Promise<void> => {
+      await centreOf(cardById(id));
+    };
+    const hoverOn = async (id: string): Promise<Point> => {
+      await out();
+      await settled(id);
+      const at = (await centreOf(cardById(id))) ?? away;
+      await move(at, 300);
+      return at;
+    };
+
+    const before = await boxes();
+    await click(await centreOf(textOf(mid)));
+    await until(async () => (await boxOf(mid)).height > 170, 3000);
+    await settled(low);
+    const after = await boxes();
+    const grew = (await boxOf(mid)).height - 168;
+    const shown = await page.run<{ open: string; full: number; seen: number; room: number }>(`(() => { const text = ${textOf(mid)}; return { open: text.dataset.open, full: text.scrollHeight, seen: text.clientHeight, room: ${stackStore}.layout.height }; })()`);
+    const find = (list: typeof before, id: string) => list.find((one) => one.id === id);
+    check(`${theme}: a click on a card's long text opens all of it, the card grows and the others make room`, grew > 19 && shown.open === "true" && shown.full <= shown.seen + 1 && Math.abs((find(after, low)?.top ?? 0) - (find(before, low)?.top ?? 0) - grew) <= 2 && find(after, top)?.top === find(before, top)?.top, `${grew} ${JSON.stringify(shown)} ${JSON.stringify({ before, after })}`);
+    await shoot(`expanded-${theme}`);
+    await move(away, 900);
+    check(`${theme}: an open card holds the stack out and the countdown stopped, with the cursor gone`, (await sight()) === "out" && (await page.run<boolean>(`${stackStore}.isCounting === false`)), `${await sight()}`);
+    await click(await centreOf(textOf(mid)));
+    await until(async () => (await boxOf(mid)).height === 168, 3000);
+    check(`${theme}: a second click folds it back`, (await boxOf(mid)).height === 168 && (await page.run<boolean>(`Object.keys(${stackStore}.expanded).length === 0`)), JSON.stringify(await boxOf(mid)));
+
+    await click(await centreOf(textOf(mid)));
+    await until(async () => (await boxOf(mid)).height > 170, 3000);
+    const words = (await centreOf(textOf(mid))) ?? away;
+    await drag({ x: words.x - 120, y: words.y }, 200);
+    const selected = await page.run<{ text: string; open: boolean }>(`({ text: String(getSelection()), open: !!${stackStore}.expanded[${JSON.stringify(mid)}] })`);
+    check(`${theme}: in an open card a drag selects text and neither moves the card nor folds it`, selected.text.length > 0 && selected.open && (await boxOf(mid)).left === before.find((one) => one.id === mid)?.left, JSON.stringify(selected));
+    await click(away);
+    check(`${theme}: a press outside folds it`, await until(async () => (await boxOf(mid)).height === 168, 3000));
+
+    const rest = await hoverOn(mid);
+    const home = await boxOf(mid);
+    const watching = (ms: number): Promise<{ most: number; least: number; fade: number }> =>
+      page.run(`new Promise((resolve) => { const el = ${cardById(mid)}; const home = el.getBoundingClientRect().left; const end = performance.now() + ${ms}; let most = 0; let least = 0; let fade = 1; const look = () => { const shift = el.getBoundingClientRect().left - home; most = Math.max(most, shift); least = Math.min(least, shift); fade = Math.min(fade, Number(getComputedStyle(el).opacity)); if (performance.now() < end) requestAnimationFrame(look); else resolve({ most, least, fade }); }; look(); })`);
+    const [slow] = await Promise.all([watching(900), swipeWith(rest, Array.from({ length: 24 }, () => -1), 16)]);
+    check(`${theme}: a slow swipe moves the card with the finger, and the card fades with the distance`, slow.most >= 15 && slow.most <= 30 && slow.fade < 1 && slow.fade > 0.8, JSON.stringify(slow));
+    await sleep(500);
+    check(`${theme}: letting go early slides it back, and it stays`, (await boxOf(mid)).left === home.left && (await ids()).includes(mid), JSON.stringify(await boxOf(mid)));
+    await shoot(`swipe-${theme}`);
+    const [pulled] = await Promise.all([watching(700), swipeWith(rest, Array.from({ length: 20 }, () => 10), 16)]);
+    await sleep(600);
+    check(`${theme}: pulling left drags with friction and never takes the card`, pulled.least < -15 && pulled.least > -55 && (await boxOf(mid)).left === home.left && (await ids()).includes(mid), JSON.stringify(pulled));
+    const [still] = await Promise.all([watching(500), swipeWith(rest, [60, 60, 60], 16, true)]);
+    check(`${theme}: a vertical scroll over a card does not move it`, still.most === 0 && still.least === 0 && (await ids()).includes(mid), JSON.stringify(still));
+
+    await swipeWith(rest, [-20, -20, -20], 8);
+    check(`${theme}: a flick takes the card, as the X does, and the server stores it`, (await until(async () => !(await ids()).includes(mid), 4000)) && (await until(async () => (await onServer()).includes(mid), 5000)), `${mid} ${JSON.stringify(await onServer())}`);
+    await settled(low);
+    check(`${theme}: the others close the gap, and the raise still waits in the bell`, (await until(async () => (await boxOf(low)).top === home.top, 3000)) && (await page.run<boolean>(`${pinia}.get('notices').raises.some((row) => row.id === ${JSON.stringify(mid)})`)), JSON.stringify({ home, low: await boxOf(low) }));
+    await shoot(`swiped-${theme}`);
+
+    const far = await hoverOn(low);
+    await swipeWith(far, Array.from({ length: 160 }, () => -1), 16);
+    check(`${theme}: a slow swipe past 40% of the width takes the card without a flick`, (await until(async () => !(await ids()).includes(low), 4000)) && (await until(async () => (await onServer()).includes(low), 5000)), `${low} ${JSON.stringify(await onServer())}`);
+
+    const stuck = await page.run<boolean>(`${stackStore}.sticky`);
+    const grab = await hoverOn(top);
+    await drag({ x: grab.x, y: grab.y }, 200);
+    const swept = await until(async () => !(await ids()).includes(top), 4000);
+    check(`${theme}: a drag on a folded card swipes it away, selects nothing, and leaves the stack as it was`, swept && (await page.run<string>(`String(getSelection())`)) === "" && (await page.run<boolean>(`${stackStore}.sticky`)) === stuck && (await until(async () => (await onServer()).includes(top), 5000)), `${top} ${stuck}`);
+    check(`${theme}: with every card gone the stack goes away`, await isSight("away", 6000), await sight());
     await markAllRead();
   }
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));

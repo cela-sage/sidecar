@@ -226,18 +226,24 @@ try {
   await page.run(`${store("notices")}.load()`);
   await sleep(600);
   check("the raise has a row in the bell", await hasRow());
+  const raisedCount = async (): Promise<number> => ((await (await fetch(`${server.loopback}/api/channels`)).json()) as Record<string, { raised: number }>)[SLUG]?.raised ?? 0;
+  const counted = await raisedCount();
+  const red = (): Promise<{ raise: string; kept: boolean; tint: string }> =>
+    page.run(`({ raise: ${post(RAISE)}.dataset.raise, kept: ${store("channel")}.room.raised.includes('${RAISE}'), tint: getComputedStyle(${post(RAISE)}).backgroundColor })`);
+  const waiting = await red();
   await openMore(RAISE);
   await shoot("more-raise-light");
   await click(await boxOf(`${menu}.querySelector('[data-item="read"]')`));
   await sleep(600);
   check("Mark read clears its bell row", !(await hasRow()));
-  const stillWaiting = await page.run<{ raise: string; kept: boolean }>(`({ raise: ${post(RAISE)}.dataset.raise, kept: ${store("channel")}.room.raised.includes('${RAISE}') })`);
-  check("and the raise still waits on you", stillWaiting.raise === "waiting" && stillWaiting.kept, JSON.stringify(stillWaiting));
+  const cleared = await red();
+  check("and the post's red goes with it, because the channel no longer lists it as raised", waiting.raise === "waiting" && waiting.tint !== cleared.tint && cleared.raise === "none" && !cleared.kept, JSON.stringify({ waiting, cleared }));
+  check("and the tree's count of raises drops by one", (await raisedCount()) === counted - 1, `${counted} ${await raisedCount()}`);
   await openMore(RAISE);
   check("the menu no longer offers Mark read for it", !(await names()).includes("Mark read"), await names());
   await key("Escape", 27);
   const stored = await (await fetch(`${server.loopback}/api/notices`)).json() as { read: string[]; raises: { post: string }[] };
-  check("the server keeps it read and keeps the raise", stored.read.includes(`raise:${RAISE}`) && stored.raises.some((one) => one.post === RAISE), JSON.stringify(stored.read));
+  check("the server keeps it read and no longer lists it as waiting", stored.read.includes(`raise:${RAISE}`) && !stored.raises.some((one) => one.post === RAISE), JSON.stringify(stored.read));
 
   await openMore(AGENT);
   await click(await boxOf(`${menu}.querySelector('[data-item="open"]')`));
@@ -255,6 +261,13 @@ try {
   check("a copied link lands on the channel with the post in view and tinted, and the hash goes", landed.tab === "messages" && landed.focused === "true" && landed.top > 0 && landed.top < HEIGHT && landed.hash === "", JSON.stringify(landed));
   await sleep(3000);
   check("the tint fades after a moment", (await page.run<string>(`${post(AGENT)}.dataset.focused`)) === "false");
+  await page.send("Page.navigate", { url: `${server.url}/manifest.webmanifest` });
+  await sleep(300);
+  await page.send("Page.navigate", { url: `${server.url}/#/channel/${SLUG}/${RAISE}` });
+  const isBack = await until(() => page.run<boolean>(`!!${post(RAISE)}`), 20_000);
+  await sleep(1200);
+  const fresh = isBack ? await page.run<string>(`${post(RAISE)}.dataset.raise`) : "not found";
+  check("a fresh load keeps a read post's red away", fresh === "none", fresh);
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } finally {
   cdp.close();
