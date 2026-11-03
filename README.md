@@ -543,8 +543,11 @@ per conversation in `~/.claude/sidecar/commands/<key>.json`, the mod posts it at
 prompt, which a `--bg` conversation has and a `-p` run does not, so one is there before anyone types and a `-p` run's
 narrower list never stands in for a conversation, and a conversation that never answered, one older than 0.48.0 or asleep, gets the newest list from a
 conversation in the same folder, else the newest from any. A change in a list reaches open pages as `commands.changed`.
-A command that draws a screen only a terminal can show, such as `/login`, `/logout`, `/design-login`, `/status` and
-`/usage`, runs in the sidecar's own terminal: the dock opens that conversation with `claude attach` and types the
+`/context` opens the context panel on the prompt bar. `/usage`, `/cost` and `/stats` print the plan's limits, the
+session's cost and its context in the conversation. `/btw <question>` asks the conversation's own context on the side
+while a turn runs, through a fork that uses no tools, and prints the answer, which the model does not see on its next
+turn. A command that draws a screen only a terminal can show, such as `/login`, `/logout`, `/design-login` and
+`/status`, runs in the sidecar's own terminal: the dock opens that conversation with `claude attach` and types the
 command there, so it draws its own screen, and Ctrl+Z hands the conversation back. `/logout` is the one exception,
 because Claude Code ignores it inside a background session ("/logout here has no effect"), so it opens a shell in the
 dock that runs `claude auth logout`. The page names the slash command and the server types the CLI line, so no shell

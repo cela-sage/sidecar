@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.101.0
+
+### Added
+
+- **`/context`, `/usage` and `/btw` no longer need the terminal.** `/context` opens the context panel on the prompt bar,
+  from any conversation. `/usage`, `/cost` and `/stats` print the plan's limits, the session's cost and its context in
+  the conversation. `/btw <question>` asks the conversation's own context on the side, also while a turn runs, and
+  prints the answer, which the model does not see on its next turn. A session still on an older mod opens the terminal
+  for `/usage` and `/btw` by the net.
+
 ## 0.100.3
 
 ### Fixed
