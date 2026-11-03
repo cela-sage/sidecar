@@ -8,7 +8,7 @@ import { ChannelCast, type Cast, type Speaker } from "./channel-cast.ts";
 import { andList, isToday, shorten } from "./label.ts";
 import type { TaskMeta } from "./tasks.ts";
 
-export type ChannelTab = "messages" | "dms" | "document";
+export type ChannelTab = "arts" | "dms" | "document" | "messages";
 export type Raise = "none" | "waiting" | "answered";
 
 export interface OutsideCard {

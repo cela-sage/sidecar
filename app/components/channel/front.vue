@@ -11,6 +11,12 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
   { value: "messages", label: "Messages", tip: "The channel" },
   { value: "dms", label: "DMs", tip: "DMs between the channel's agents", count: channel.room?.dms.length },
   { value: "document", label: "Document", tip: "The workstream's document and its history" },
+  {
+    value: "arts",
+    label: "Artifacts",
+    tip: "What the channel's members built, posted or not",
+    count: channel.artifacts.total,
+  },
 ]);
 </script>
 
@@ -34,6 +40,7 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
     <div class="body">
       <ChannelMessages v-if="channel.tab === 'messages'" :meta="meta" />
       <ChannelDms v-else-if="channel.tab === 'dms'" />
+      <ChannelArtifacts v-else-if="channel.tab === 'arts'" />
       <TaskFront v-else />
     </div>
   </section>

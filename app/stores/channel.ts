@@ -44,6 +44,17 @@ export const $channel = defineStore(() => {
 
   const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
 
+  const artifacts = computed(() =>
+    room.value
+      ? ChannelArtifacts.of({
+          cast: cast.value,
+          catalogue: sc.catalogue.value,
+          channel: room.value,
+          sessions: sc.sessions.value,
+        })
+      : { posted: 0, sections: [], total: 0 },
+  );
+
   const working = computed(() => {
     const doing = Object.entries(busy.keys).flatMap(([key, one]) => (one.doing ? [key] : []));
     const busyNow = room.value?.members.flatMap((one) => (one.status === "busy" ? [one.key] : [])) ?? [];
@@ -151,5 +162,23 @@ export const $channel = defineStore(() => {
   );
   watch(tab, markSeen);
 
-  return { cast, heard, isSending, land, load, pair, post, react, read, room, roster, send, since, tab, thread, used };
+  return {
+    artifacts,
+    cast,
+    heard,
+    isSending,
+    land,
+    load,
+    pair,
+    post,
+    react,
+    read,
+    room,
+    roster,
+    send,
+    since,
+    tab,
+    thread,
+    used,
+  };
 });

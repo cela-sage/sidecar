@@ -21,6 +21,7 @@
     "check:thread": "node tools/render-check/thread.ts",
     "check:reactions": "node tools/render-check/reactions.ts",
     "check:preview": "node tools/render-check/preview.ts",
+    "check:artifacts": "node tools/render-check/artifacts-tab.ts",
     "check:origin": "node tools/render-check/origin.ts",
     "check:lifecycle": "node tools/render-check/lifecycle.ts",
     "postinstall": "nuxt prepare"
