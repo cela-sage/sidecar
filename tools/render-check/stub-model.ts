@@ -11,6 +11,7 @@ export interface StubModel {
   callNext: (call: ToolCall) => void;
   held: () => number;
   hold: () => () => void;
+  read: () => string[][];
   close: () => void;
 }
 
@@ -61,7 +62,13 @@ interface Asked {
   model?: string;
   stream?: boolean;
   tools?: { name?: string }[];
+  messages?: { content: string | { text?: string }[] }[];
 }
+
+const textsOf = ({ messages = [] }: Asked): string[] =>
+  messages.flatMap(({ content }) =>
+    typeof content === "string" ? [content] : content.flatMap(({ text }) => (text ? [text] : [])),
+  );
 
 const bodyOf = async (req: IncomingMessage): Promise<Asked> => {
   const chunks: Buffer[] = [];
@@ -73,6 +80,7 @@ const start = async (): Promise<StubModel> => {
   let gate: Promise<void> | undefined;
   let waiting = 0;
   const calls: ToolCall[] = [];
+  const asked: string[][] = [];
   let reply = REPLY;
   const server = createServer(async (req, res) => {
     const json = (status: number, body: object): void => {
@@ -83,6 +91,7 @@ const start = async (): Promise<StubModel> => {
     if (!path.startsWith("/v1/messages")) return json(404, { type: "error", error: { type: "not_found_error", message: path } });
     const body = await bodyOf(req);
     if (path.startsWith("/v1/messages/count_tokens")) return json(200, { input_tokens: 1 });
+    asked.push(textsOf(body));
     const model = body.model ?? "stub";
     waiting += 1;
     await gate;
@@ -109,6 +118,7 @@ const start = async (): Promise<StubModel> => {
         release();
       };
     },
+    read: () => asked,
     close: () => {
       server.closeAllConnections();
       server.close();

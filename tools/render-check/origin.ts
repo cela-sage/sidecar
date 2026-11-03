@@ -11,6 +11,7 @@ import { openPage, Report, until, watchFrames } from "./live-page.ts";
 import { Png } from "./png.ts";
 import { RelayBin } from "./relay-bin.ts";
 import { StubModel } from "./stub-model.ts";
+import { theWordsDuringATurn } from "./words-during-a-turn.ts";
 
 const { check } = Report;
 
@@ -744,6 +745,7 @@ try {
   check("a press on a web link inside the frame opens it through the app", await until(async () => wasAsked("/api/web"), 5000));
   await theCheckAtBoot();
   await theWritesOnlyThePageMakes();
+  await theWordsDuringATurn(cdp);
 } finally {
   cdp.close();
   chrome.stop();

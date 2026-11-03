@@ -11,9 +11,8 @@ export default defineEventHandler(async (event): Promise<Delivery> => {
   const key = getRouterParam(event, "key") || "";
   const body = Body.safeParse(await readBody(event));
   if (!key || !body.success) return { delivered: false, reason: "refused-by-inbox" };
-  const isPage = OwnPage.is(event);
-  const sent = await deliver({ key, ...body.data, isMarked: isPage });
+  const sent = await deliver({ key, ...body.data, ...OwnPage.sending(event) });
   const from = TaskCaller.titleByKey(key);
-  if (sent.delivered && from && isPage) TaskLane.heard({ caller: { who: "YOU", from }, kind: "message", ...body.data });
+  if (sent.delivered && from && OwnPage.is(event)) TaskLane.heard({ caller: { who: "YOU", from }, kind: "message", ...body.data });
   return sent;
 });

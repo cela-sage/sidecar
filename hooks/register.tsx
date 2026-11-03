@@ -19,6 +19,8 @@ import type { AgentTurn } from '../types'
 const reviewLedger = atom({ plugin: 'sidecar', key: 'review' } as const, EMPTY_LEDGER)
 // Held by the host rather than the module, since a reload between a delivery and its row resets module variables.
 const relayed = atom({ plugin: 'sidecar', key: 'relayed' } as const, [] as string[])
+const typed = atom({ plugin: 'sidecar', key: 'typed' } as const, [] as string[])
+const spent = (body: string) => (list: string[]): string[] => list.filter((one, at) => at !== list.indexOf(body))
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
 type Sidecar = {
@@ -303,6 +305,7 @@ export const register: Register = (on, options) => {
     if (await receiveReview({ text: body, sessionId: () => $.session.id() })) return { consumed: 'sidecar review action' }
     await update($, relayed, list => [...list, body])
     const plugin = e.origin.kind === 'peer' ? e.origin.plugin : undefined
+    if (plugin === Relay.PAGE) await update($, typed, list => [...list, body])
     void tell($, api, 'landed', { text: body, ...(plugin ? { plugin } : {}) }).catch(() => undefined)
     return next({ ...e, text: body })
   })
@@ -313,8 +316,22 @@ export const register: Register = (on, options) => {
     const text = block?.type === 'text' && !rest.length ? block.text : undefined
     const body = typeof text === 'string' ? Relay.unframe(text) : undefined
     if (!body || !(await read($, relayed)).includes(body)) return next(e)
-    await update($, relayed, list => list.filter((one, at) => at !== list.indexOf(body)))
+    await update($, relayed, spent(body))
+    await update($, typed, spent(body))
     return next({ ...e, message: { ...e.message, content: [{ type: 'text', text: body }] } })
+  })
+
+  // During a turn the frame comes by this door instead, whose origin no longer says who sent it, so what session.receive saw decides.
+  on('session.append', { door: 'delivery', origin: { kind: 'peer' } }, async ($, e, next) => {
+    const [block, ...rest] = e.message.content
+    const text = block?.type === 'text' && !rest.length ? block.text : undefined
+    const body = typeof text === 'string' ? Relay.unframeMidTurn(text) : undefined
+    if (!body) return next(e)
+    // Left behind, the entry would take the frame off a stranger's same words at the next idle prompt.
+    await update($, relayed, spent(body))
+    if (!(await read($, typed)).includes(body)) return next(e)
+    await update($, typed, spent(body))
+    return next({ ...e, message: { ...e.message, content: [{ type: 'text', text: Relay.typedMidTurn(body) }] } })
   })
 
   // Only what the user typed at this prompt, since a relayed message reads the same and may be another lead's.

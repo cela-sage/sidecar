@@ -36,6 +36,7 @@ declare module 'claude-code' {
     sidecar: {
       review: ReviewLedger
       relayed: string[]
+      typed: string[]
       running: RunningTurn
     }
   }

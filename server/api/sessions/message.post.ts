@@ -51,7 +51,7 @@ export default defineEventHandler(async (event): Promise<MessageResponse> => {
     token,
     text: body.text,
     slug: body.slug,
-    isMarked: OwnPage.is(event),
+    ...OwnPage.sending(event),
   });
   if (!result.ok) return { delivered: false, reason: result.reason };
   return { delivered: true, session: keyOf(entry.id) };
