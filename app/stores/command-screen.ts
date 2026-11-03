@@ -27,27 +27,33 @@ export const $commandScreen = defineStore(() => {
     if (isOpen) chrome.toast(`/${name} opened a screen, so it is in the terminal below`, "success");
   };
 
-  // A command sent mid-turn runs when the turn ends, and a job's status lags by its cache, so a turn counts by the transcript too.
-  const look = (sessions: LiveSession[]): void => {
-    for (const [key, one] of expected) {
-      const session = sessions.find((other) => other.key === key);
-      if (session?.waitingFor === "dialog open") {
-        expected.delete(key);
-        void show(key, one.name);
-      } else if (busy.keys[key]?.doing || session?.status === "busy" || session?.status === "waiting") {
-        one.stirredAt = Date.now();
-      } else if (Date.now() - one.stirredAt > SETTLED_MS) expected.delete(key);
-    }
+  // The page's list can be 5 seconds old, so a screen that just closed would read as this command's.
+  const confirm = async (key: string): Promise<void> => {
+    const fresh = await $fetch<LiveSession[]>("/api/sessions", { query: { scope: "live", key } }).catch(() => []);
+    const one = expected.get(key);
+    if (!one || fresh.find((session) => session.key === key)?.waitingFor !== "dialog open") return;
+    expected.delete(key);
+    await show(key, one.name);
   };
 
-  watch(() => sc.sessions.value, look);
+  // A command sent mid-turn runs when the turn ends, and a job's status lags by its cache, so a turn counts by the transcript too.
+  watch(
+    () => sc.sessions.value,
+    (sessions) => {
+      for (const [key, one] of expected) {
+        const session = sessions.find((other) => other.key === key);
+        if (session?.waitingFor === "dialog open") void confirm(key);
+        else if (busy.keys[key]?.doing || session?.status === "busy" || session?.status === "waiting") {
+          one.stirredAt = Date.now();
+        } else if (Date.now() - one.stirredAt > SETTLED_MS) expected.delete(key);
+      }
+    },
+  );
 
   // The poll comes every 5 seconds, which is too long to look at nothing after a command that asks a question.
   const expect = (key: string, name: string): void => {
     expected.set(key, { name, stirredAt: Date.now() });
-    setTimeout(() => {
-      void $fetch<LiveSession[]>("/api/sessions", { query: { scope: "live", key } }).then(look, () => undefined);
-    }, FIRST_LOOK_MS);
+    setTimeout(() => void confirm(key), FIRST_LOOK_MS);
   };
 
   return { expect };
