@@ -188,6 +188,34 @@ try {
   await send("cd", inside);
   check("/cd on a trusted folder moves with no terminal", (await prints(/Moved to/)) && (await hasNoScreen()));
 
+  const printsNext = async (name: string, args: string, said: RegExp): Promise<boolean> => {
+    const from = transcript(key).length;
+    await send(name, args);
+    return until(async () => said.test(transcript(key).slice(from)), 15_000);
+  };
+
+  check("/release-notes prints", await printsNext("release-notes", "", /Every version: https/));
+  check("/memory prints", await printsNext("memory", "", /memory files are loaded|: \S*CLAUDE\.md/));
+  check("/keybindings prints its file", await printsNext("keybindings", "", /Keyboard shortcuts: /));
+  check(
+    "/keybindings makes the file",
+    readFileSync(join(server.config, "keybindings.json"), "utf8").includes("bindings"),
+  );
+  check(
+    "a path in what a command prints opens in Files",
+    await until(() => page.run(`!!document.querySelector('.printed .file')`), 10_000),
+  );
+  check("a bare /fast says where it stands", await printsNext("fast", "", /Fast mode is o/));
+  check("a bare /autocompact says where it stands", await printsNext("autocompact", "", /Auto-compact window: /));
+  check("a bare /goal with none says how", await printsNext("goal", "", /No goal set\. Usage/));
+  await send("goal", "finish the check");
+  await until(async () => /goal_status/.test(transcript(key)), 15_000);
+  check("a bare /goal reads the goal", await printsNext("goal", "", /Goal active: finish the check/));
+  check("/goal clear still runs", await printsNext("goal", "clear", /Goal cleared/));
+  check("a bare /goal after it reads none", await printsNext("goal", "", /No goal set\. Usage/));
+  check("none of these opens a screen", await hasNoScreen());
+  await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 20_000);
+
   const signIn = await send("login");
   check("/login starts with no terminal", signIn === "shown" && !(await isDockOpen()), signIn);
   check(
