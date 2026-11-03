@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { join } from "node:path";
+import z, { type ZodType } from "zod";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type {
   PermissionRule,
@@ -9,12 +9,11 @@ import type {
   RuleVerdict,
   SavePlace,
 } from "../../../shared/types/rules.ts";
-import { deliver } from "./inbox.ts";
+import { Asked } from "./asked.ts";
 import { SettingsFile, type SettingsObject } from "./settings-file.ts";
 
-const LISTS: RuleList[] = ["allow", "ask", "deny"];
+const LISTS = ["allow", "ask", "deny"] as const satisfies RuleList[];
 const PLACES: RulePlace[] = ["managed", "local", "project", "user"];
-const CHECK_MS = 4000;
 
 const MANAGED =
   process.platform === "darwin"
@@ -82,29 +81,13 @@ const remove = ({ cwd, list, place, rule }: RuleChange): number => {
   return at;
 };
 
-const waiting = new Map<string, (verdict: RuleVerdict) => void>();
-
-const heard = (id: string, verdict: RuleVerdict): void => waiting.get(id)?.(verdict);
-
-// An older mod prints a not-run row for a command it doesn't know, where an unknown control would land as words for Claude.
-const RULE_CHECK = "sidecar-rule-check";
+const Verdict: ZodType<RuleVerdict> = z.object({ decision: z.enum(LISTS), rule: z.string().optional() });
 
 const check = async (key: string, cwd: string, command: string): Promise<RuleCheck> => {
-  const id = randomUUID();
-  const answer = new Promise<RuleVerdict | undefined>((resolve) => {
-    const timer = setTimeout(() => resolve(undefined), CHECK_MS);
-    waiting.set(id, (verdict) => {
-      clearTimeout(timer);
-      resolve(verdict);
-    });
-  });
-  const text = JSON.stringify({ do: "command", name: RULE_CHECK, args: `${id} ${command}` });
-  const sent = await deliver({ key, canWake: false, text });
-  const verdict = sent.delivered ? await answer : undefined;
-  waiting.delete(id);
+  const { answer: verdict } = await Asked.session(key, "sidecar-rule-check", command, Verdict);
   if (!verdict) return { answered: false };
   const found = of(cwd).find((one) => one.list === verdict.decision && one.rule === verdict.rule);
   return { answered: true, ...verdict, ...(found ? { place: found.place } : {}) };
 };
 
-export const Rules = { add, check, heard, of, remove };
+export const Rules = { add, check, of, remove };
