@@ -24,6 +24,7 @@
     "check:artifacts": "node tools/render-check/artifacts-tab.ts",
     "check:origin": "node tools/render-check/origin.ts",
     "check:lifecycle": "node tools/render-check/lifecycle.ts",
+    "check:dialog": "node tools/render-check/dialog.ts",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

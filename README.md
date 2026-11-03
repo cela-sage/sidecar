@@ -556,9 +556,12 @@ to one agent, and run in the channel's first online member. Nothing is typed whi
 question or a permission, since an Enter there picks the first option and could approve a tool use you never saw:
 the route answers 409 with that reason, and the dock checks again right before it types. A dialog of the
 command's own left open, such as a login you detached from, still takes the keys, and Esc in the dock clears it.
-`/config`, `/model`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none of these,
-so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a session
-on an older mod reads too. The chat draws a command as Claude Code does, `❯ /compact` with what the command
+`/config`, `/model`, `/effort`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none
+of these, so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a
+session on an older mod reads too. A hand-kept list misses a command, and a screen opened in a background session holds
+every later message until someone presses Esc there, so when a command sent from the sidecar leaves its session at
+`dialog open`, the dock opens on that session whatever the command was, and a toast says why. `pnpm check:dialog` proves
+both through real conversations. The chat draws a command as Claude Code does, `❯ /compact` with what the command
 printed under it, and a name the session does not have prints the reason under it. A command sent mid-turn waits
 for the turn to end, and a conversation started before 0.48.0 has to be restarted before it runs one, since its
 mod hands the command to Claude as words.

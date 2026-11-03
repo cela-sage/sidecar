@@ -68,6 +68,7 @@ export interface LiveSession {
   // Additive to the frozen contract: a narrower type on the client ignores these at runtime.
   status?: SessionStatus;
   waitingSince?: number;
+  waitingFor?: string;
   needs?: string;
   gitBranch?: string;
   lastActive?: number;

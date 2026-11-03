@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.100.3
+
+### Fixed
+
+- **A command's screen no longer holds your next message out of sight.** `/effort`, `/fast`, `/goal`, `/autocompact`,
+  `/advisor`, `/skill-doctor`, `/sandbox`, `/auto-mode-setup`, `/mobile` and `/pro-trial-expired` opened a screen in the
+  background session, and a message sent after one answered delivered and then sat behind it until someone pressed Esc
+  in a terminal. They now open in the dock, as do `/btw`, `/add-dir` and `/cd` with an argument. A command that is on no
+  list and leaves its session at `dialog open` opens the dock on that session too, with a toast saying why, including
+  one that waited behind a running turn.
+
 ## 0.100.2
 
 ### Fixed
