@@ -21,9 +21,11 @@ const stack = $noticeStack();
 const logins = $logins();
 
 const text = useTemplateRef<HTMLElement>("text");
+const where = useTemplateRef<HTMLElement>("where");
 const field = useTemplateRef<HTMLElement>("field");
 const picker = ref<HTMLElement>();
 const isClipped = ref(false);
+const isWhereClipped = ref(false);
 const isSleeping = ref(true);
 let wake: ReturnType<typeof setTimeout> | undefined;
 
@@ -109,9 +111,18 @@ const measure = (): void => {
   isClipped.value = !!text.value && text.value.scrollHeight > text.value.clientHeight + 1;
 };
 
+const measureWhere = (): void => {
+  isWhereClipped.value = !!where.value && where.value.scrollWidth > where.value.clientWidth + 1;
+};
+
 useResizeObserver(text, measure);
+useResizeObserver(where, measureWhere);
 watch(() => card.text, () => void nextTick(measure));
-onMounted(measure);
+watch(() => card.where, () => void nextTick(measureWhere));
+onMounted(() => {
+  measure();
+  measureWhere();
+});
 
 watch(isReplying, (on) => {
   if (on) void nextTick(() => field.value?.querySelector("input")?.focus());
@@ -146,7 +157,7 @@ onBeforeUnmount(() => clearTimeout(wake));
       '--height': `${seat.height}px`,
       '--scale': seat.scale,
       '--y': `${seat.top}px`,
-      zIndex: seat.z,
+      '--z': seat.z,
     }"
   >
     <div class="inner">
@@ -156,10 +167,10 @@ onBeforeUnmount(() => clearTimeout(wake));
         <div class="words">
           <div class="who" :data-icons="hasOpenIcon">
             <span class="name">{{ card.name }}</span>
-            <span class="where">{{ card.where }}</span>
+            <span ref="where" class="where" :data-clipped="isWhereClipped" :data-tip="isWhereClipped ? card.where : undefined">{{ card.where }}</span>
             <time class="at" :datetime="card.at">{{ clockOf(card.at) }}</time>
           </div>
-          <p ref="text" class="text" :data-mono="card.kind === 'permission'" :style="{ '--lines': lines }">
+          <p ref="text" class="text" :data-clipped="isClipped" :data-mono="card.kind === 'permission'" :style="{ '--lines': lines }">
             <span v-if="card.kind === 'mention'" class="boss">@boss</span>
             <span v-else-if="card.kind !== 'login'" class="tag">{{ card.tag }}</span>
             <template v-if="!isRead">{{ card.text }}</template>
@@ -179,8 +190,9 @@ onBeforeUnmount(() => clearTimeout(wake));
       <div v-if="isRead" class="full" role="group" aria-label="All of what it approves" tabindex="0">{{ card.text }}</div>
 
       <template v-if="card.kind === 'mention'">
-        <div v-if="isReplying" class="reply">
+        <div v-if="isReplying" class="reply" data-region="notice-reply">
           <div ref="field" class="field">
+            <NoticeChips v-if="stack.files.length" :files="stack.files" @remove="stack.removeFile" />
             <UiTextInput
               v-model="stack.draft"
               :aria-label="`Reply to ${card.name}`"
@@ -189,8 +201,13 @@ onBeforeUnmount(() => clearTimeout(wake));
               variant="bare"
               @keydown.enter.prevent="stack.send()"
               @keydown.esc.prevent.stop="stack.closeReply()"
+              @paste="stack.paste"
             />
-            <UiButton data-tip="Send · {enter}" :disabled="!stack.draft.trim() || stack.isSending" size="xs" @click="stack.send()"
+            <UiButton
+              data-tip="Send · {enter}"
+              :disabled="(!stack.draft.trim() && !stack.files.length) || stack.isSending || stack.isPending"
+              size="xs"
+              @click="stack.send()"
               >Send</UiButton
             >
           </div>
@@ -258,7 +275,7 @@ onBeforeUnmount(() => clearTimeout(wake));
     </div>
 
     <ChannelPostBar
-      v-if="card.kind === 'mention' && !card.emoji && stack.sticky"
+      v-if="card.kind === 'mention' && !card.emoji && stack.sight === 'out'"
       :can-reply="false"
       :has-more="false"
       :is-more-open="false"
@@ -275,11 +292,17 @@ onBeforeUnmount(() => clearTimeout(wake));
 .card {
   @apply pointer-events-auto absolute top-0 left-0 box-border w-95 cursor-default rounded-2xl border border-border bg-raised shadow-md;
   height: var(--height);
+  z-index: var(--z);
   transform: translateY(var(--y)) scale(var(--scale));
   transform-origin: 50% 100%;
   transition:
     transform var(--duration-moderate) var(--ease-drawer),
     height var(--duration-moderate) var(--ease-drawer);
+}
+
+.card:hover,
+.card:focus-within {
+  z-index: 40;
 }
 
 .card[data-front="true"],
@@ -318,7 +341,11 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .where {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 overflow-hidden typo-caption whitespace-nowrap text-muted;
+}
+
+.where[data-clipped="true"] {
+  mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
 }
 
 .at {
@@ -327,14 +354,18 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 .text {
   @apply m-0 typo-caption-medium text-pretty wrap-anywhere text-fg;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--lines);
+  line-height: 19px;
+  max-height: calc(var(--lines) * 19px);
   overflow: hidden;
+}
+
+.text[data-clipped="true"] {
+  mask-image: linear-gradient(to bottom, black calc(100% - 19px), transparent);
 }
 
 .text[data-mono="true"] {
   @apply typo-mono-micro;
+  line-height: 19px;
 }
 
 .boss {
@@ -366,6 +397,14 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .field > :first-child {
+  @apply min-w-0 flex-1;
+}
+
+.field > .chips {
+  @apply flex-none;
+}
+
+.field > .chips + * {
   @apply min-w-0 flex-1;
 }
 

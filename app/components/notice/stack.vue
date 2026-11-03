@@ -71,7 +71,7 @@ const height = computed(() =>
 }
 
 .cards[data-listed="true"] {
-  @apply pointer-events-auto overflow-y-auto overscroll-contain pb-7;
+  @apply pointer-events-auto overflow-y-auto overscroll-contain pt-4 pb-7;
   scrollbar-width: thin;
   mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
 }

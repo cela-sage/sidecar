@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useResizeObserver } from "@vueuse/core";
 import type { Choice } from "~/utils/notice-cards";
 
 const {
@@ -24,11 +25,32 @@ const {
 }>();
 const emit = defineEmits<{ pick: [label: string]; send: [text: string] }>();
 
+const { attach, clear, files, isPending, remove } = useAttached();
+const group = useTemplateRef<HTMLElement>("group");
 const chosen = ref<string[]>([]);
 const words = ref("");
+const clipped = ref<string[]>([]);
 const typed = computed(() => words.value.trim());
 const columns = computed(() => (choices.length === 1 ? 1 : choices.length === 3 ? 3 : 2));
 const isOff = computed(() => isSleeping || isAnswering);
+
+const measure = (): void => {
+  clipped.value = [...(group.value?.querySelectorAll<HTMLElement>(".label") ?? [])]
+    .filter((one) => one.scrollWidth > one.clientWidth + 1)
+    .map((one) => one.dataset.label ?? "");
+};
+
+const tipOf = (one: Choice): string | undefined =>
+  clipped.value.includes(one.label) ? [one.label, one.tip].filter(Boolean).join(" · ") : one.tip;
+
+const paste = (event: ClipboardEvent): void => {
+  const taken = Attachments.taken(event);
+  if (taken.length) attach(taken);
+};
+
+useResizeObserver(group, measure);
+watch(() => choices, () => void nextTick(measure), { deep: true });
+onMounted(measure);
 
 const isOn = (one: Choice): boolean => (isMulti ? chosen.value.includes(one.label) : picked === one.label);
 
@@ -39,32 +61,35 @@ const press = (one: Choice): void => {
 };
 
 const send = (): void => {
-  if (isOff.value) return;
+  if (isOff.value || isPending.value) return;
   const labels = choices.map((one) => one.label).filter((one) => chosen.value.includes(one));
-  const text = [...labels, ...(typed.value ? [typed.value] : [])].join(", ");
-  if (text) emit("send", text);
+  const said = [...labels, ...(typed.value ? [typed.value] : [])].join(", ");
+  if (!said && !files.value.length) return;
+  emit("send", AttachedFiles.append(said, files.value.map((one) => one.path)));
+  clear();
 };
 </script>
 
 <template>
   <div class="foot">
     <span v-if="status" class="status" :data-error="isError" role="status">{{ status }}</span>
-    <div v-if="choices.length" class="choices" role="group" :aria-label="label" :style="{ '--columns': columns }">
+    <div v-if="choices.length" ref="group" class="choices" role="group" :aria-label="label" :style="{ '--columns': columns }">
       <UiButton
         v-for="one in choices"
         :key="one.label"
         class="choice"
         :aria-pressed="isOn(one)"
-        :data-tip="one.tip"
+        :data-tip="tipOf(one)"
         :disabled="isOff || one.isAsleep"
         size="sm"
         :variant="one.isInk ? 'primary' : 'outline'"
         @click="press(one)"
       >
-        {{ one.label }}
+        <span class="label" :data-clipped="clipped.includes(one.label)" :data-label="one.label">{{ one.label }}</span>
       </UiButton>
     </div>
-    <div v-if="hint" class="other" :data-typing="!!typed">
+    <div v-if="hint" class="other" :data-typing="!!typed || !!files.length">
+      <NoticeChips v-if="files.length" :files="files" @remove="remove" />
       <UiTextInput
         v-model="words"
         :aria-label="`${hint}: ${label}`"
@@ -72,8 +97,14 @@ const send = (): void => {
         :placeholder="hint"
         variant="bare"
         @keydown.enter.prevent="send"
+        @paste="paste"
       />
-      <UiButton v-if="typed || isMulti" :disabled="isOff || (!typed && !chosen.length)" size="xs" @click="send">
+      <UiButton
+        v-if="typed || isMulti || files.length"
+        :disabled="isOff || isPending || (!typed && !chosen.length && !files.length)"
+        size="xs"
+        @click="send"
+      >
         Send
       </UiButton>
     </div>
@@ -99,7 +130,15 @@ const send = (): void => {
 }
 
 .choice {
-  @apply min-w-0 truncate;
+  @apply min-w-0;
+}
+
+.label {
+  @apply block max-w-full overflow-hidden whitespace-nowrap;
+}
+
+.label[data-clipped="true"] {
+  mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
 }
 
 .choice[aria-pressed="true"] {
@@ -115,6 +154,14 @@ const send = (): void => {
 }
 
 .other > :first-child {
+  @apply min-w-0 flex-1;
+}
+
+.other > .chips {
+  @apply flex-none;
+}
+
+.other > .chips + * {
   @apply min-w-0 flex-1;
 }
 </style>
