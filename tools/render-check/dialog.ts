@@ -460,6 +460,18 @@ try {
   );
   await clickIn(".undo");
   check("Undo puts it back", await until(async () => heldIn(onlyYou).includes("Bash(git push:*)"), 3000));
+
+  server.owner.answers(2);
+  await fill("New rule", "Bash(git fetch:*)");
+  await clickIn('button[data-tip="Add · enter"]');
+  check(
+    "a cancelled touch says so",
+    await until(async () => /You cancelled the fingerprint prompt, so the rules did not change/.test(await toasts()), 5000),
+    await toasts(),
+  );
+  check("and the rule isn't written", !heldIn(onlyYou).includes("git fetch"));
+  server.owner.answers(0);
+  await fill("New rule", "");
   await page.run(`${panel}.querySelector('button[aria-label="Remove"]').click()`);
   await until(async () => /Undo/.test(await panelText()), 3000);
   await sleep(5500);
@@ -588,6 +600,18 @@ try {
     readFileSync(settingsFile, "utf8"),
   );
   check("and says so", await until(() => page.run(`${rowOf("Verbose output")}.innerText.includes('Saved')`), 3000));
+  server.owner.answers(2);
+  await page.run(`${rowOf("Verbose output")}.querySelector('[role="switch"]').click()`);
+  check(
+    "a cancelled touch says so under the row",
+    await until(
+      () => page.run(`/You cancelled the fingerprint prompt\\. It stays as it was/.test(${rowOf("Verbose output")}.innerText)`),
+      5000,
+    ),
+    await page.run(`${rowOf("Verbose output")}.innerText`),
+  );
+  check("and the setting stays", settings().verbose === true, readFileSync(settingsFile, "utf8"));
+  server.owner.answers(0);
 
   await page.run(`${rowOf("Time format")}.querySelector('.choice').click()`);
   await until(() => page.run(`!!document.querySelector('[role="menu"][aria-label="Time format"]')`), 3000);

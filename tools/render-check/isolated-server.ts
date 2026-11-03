@@ -1,5 +1,16 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, openSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -25,6 +36,13 @@ export interface IsolatedServer {
   cwd: string;
   claude: string;
   root: string;
+  owner: {
+    answers: (code: number) => void;
+    asked: () => string[];
+    hangs: () => void;
+    answersAgain: () => void;
+    isMissing: (isMissing: boolean) => void;
+  };
   add: (conversation: IsolatedConversation) => void;
   pidOf: (key: string) => number | undefined;
   stop: (key: string) => void;
@@ -87,6 +105,19 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   script("claude", stage ? RealClaude.launcher(stage) : `[ "$1" = attach ] || exit 0\n${attach}`);
   script("osascript", `cat "${frontFile}"`);
   script("open", `echo "$@" >> "${join(home, "opened")}"`);
+  const ownerAsked = join(home, "owner-asked");
+  const ownerAnswer = join(home, "owner-answer");
+  const ownerProgram = join(bin, "owner-check");
+  const ownerWait = join(home, "owner-wait");
+  script(
+    "owner-check",
+    [
+      '[ "$1" = --ask ] || exit 0',
+      `echo "$2" >> "${ownerAsked}"`,
+      `[ -f "${ownerWait}" ] && exec sleep "$(cat "${ownerWait}")"`,
+      `exit "$(cat "${ownerAnswer}" 2>/dev/null || echo 0)"`,
+    ].join("\n"),
+  );
 
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(key)),
@@ -110,6 +141,8 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
         NITRO_PORT: String(port),
         NOTES_ARTIFACTS: join(home, "artifacts"),
         PATH: `${bin}:${process.env.PATH}`,
+        SIDECAR_OWNER_CHECK: ownerProgram,
+        SIDECAR_OWNER_MS: "5000",
         SIDECAR_ROOT: ROOT,
         ...(modelUrl ? { HOME: home } : {}),
       },
@@ -166,6 +199,13 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
     cwd,
     claude: join(bin, "claude"),
     root: ROOT,
+    owner: {
+      answers: (code) => writeFileSync(ownerAnswer, String(code)),
+      asked: () => (existsSync(ownerAsked) ? readFileSync(ownerAsked, "utf8").split("\n").filter(Boolean) : []),
+      hangs: () => writeFileSync(ownerWait, "30"),
+      answersAgain: () => rmSync(ownerWait, { force: true }),
+      isMissing: (isMissing) => (isMissing ? renameSync(ownerProgram, `${ownerProgram}.off`) : renameSync(`${ownerProgram}.off`, ownerProgram)),
+    },
     add: ({ key, name }) => {
       addStandIn(key, name);
       mkdirSync(jobFolder(key), { recursive: true });

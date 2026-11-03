@@ -236,6 +236,7 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     const answered = await fromPage("/api/questions/gate-card/answer", "POST", answers);
     check("the page's own answer is taken", answered.status === 200 && answered.text.includes("true"), answered.text);
     check("and the mod still reads it with no Origin", (await polled).includes("Allow once"));
+    check("Allow once stays one press, with no prompt", !real.owner.asked().length);
     await card("gate-fake");
     const polledFake = modPolls("gate-fake");
     const faked = await outside("/api/questions/gate-fake/answer", "POST", answers, { origin: real.url });
@@ -267,6 +268,102 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
       "a read of the rules and the config needs no Origin",
       (await fetch(`${real.loopback}${rulesPath}`)).ok && (await fetch(`${real.loopback}${configPath}`)).ok,
     );
+
+    const settingNow = (): unknown => (JSON.parse(held(userFile)) as { verbose?: unknown }).verbose;
+    const firmRule = { list: "deny", place: "local", rule: "Bash(curl:*)" };
+    const touchRule = { list: "deny", place: "local", rule: "Bash(rm -rf:*)" };
+    const touchSetting = { key: "verbose", value: false };
+    await fromPage(rulesPath, "POST", firmRule);
+    const refusals = [
+      [1, "did not pass"],
+      [2, "cancelled"],
+      [3, "login session"],
+      [4, "could not ask"],
+      [5, "macOS closed"],
+      [137, "could not ask"],
+    ] as const;
+    for (const [code, says] of refusals) {
+      real.owner.answers(code);
+      const added = await fromPage(rulesPath, "POST", touchRule);
+      check(`a helper exiting ${code} refuses a rule and says ${says}`, added.status === 403 && added.text.includes(says), added.text);
+      check("and nothing is written", !held(localFile).includes("rm -rf"));
+      const removed = await fromPage(rulesPath, "DELETE", firmRule);
+      check("it refuses taking a rule out", removed.status === 403 && removed.text.includes(says), removed.text);
+      check("and the rule stays", held(localFile).includes("curl"));
+      const changed = await fromPage(configPath, "POST", touchSetting);
+      check("it refuses a config write", changed.status === 403 && changed.text.includes(says), changed.text);
+      check("and the setting stays", settingNow() === true, held(userFile));
+    }
+    real.owner.answers(0);
+    real.owner.isMissing(true);
+    const noHelper = await fromPage(rulesPath, "POST", touchRule);
+    check("a missing helper refuses and says so", noHelper.status === 403 && noHelper.text.includes("could not ask"), noHelper.text);
+    check("and nothing is written", !held(localFile).includes("rm -rf"));
+    real.owner.isMissing(false);
+    real.owner.hangs();
+    const hanging = fromPage(rulesPath, "POST", touchRule);
+    await sleep(500);
+    const second = await fromPage(configPath, "POST", touchSetting);
+    check("a second prompt is refused while one is open", second.status === 403 && second.text.includes("already open"), second.text);
+    const unanswered = await hanging;
+    check("a prompt nobody answers refuses and says so", unanswered.status === 403 && unanswered.text.includes("Nobody answered"), unanswered.text);
+    check("and nothing is written", !held(localFile).includes("rm -rf"));
+    real.owner.answersAgain();
+
+    const askedBefore = real.owner.asked().length;
+    await outside(rulesPath, "POST", touchRule);
+    await outside(configPath, "POST", touchSetting);
+    await fromPage(rulesPath, "POST", { ...touchRule, rule: "Bash(rm -rf:*" });
+    check("a request with no Origin and a rule that doesn't parse raise no prompt", real.owner.asked().length === askedBefore);
+    const granted = await fromPage(rulesPath, "POST", touchRule);
+    check("a granted touch writes the rule", granted.status === 200 && held(localFile).includes("rm -rf"), granted.text);
+    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("deny rule Bash(rm -rf:*)"), real.owner.asked().at(-1));
+    const grantedSetting = await fromPage(configPath, "POST", touchSetting);
+    check(
+      "a granted touch writes the setting",
+      grantedSetting.status === 200 && (await until(() => Promise.resolve(settingNow() === false), 5000)),
+      grantedSetting.text,
+    );
+    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("verbose"), real.owner.asked().at(-1));
+
+    const always = { answers: { "Allow rm?": "Allow always" } };
+    await outside("/api/questions/gate-always", "POST", {
+      key,
+      questions: [
+        {
+          question: "Allow rm?",
+          header: "Bash",
+          closed: true,
+          tool: { name: "Bash", input: "rm x" },
+          options: [
+            { label: "Allow once" },
+            { label: "Allow always", description: "Allows Bash(rm:*) in your local settings" },
+            { label: "No" },
+          ],
+        },
+      ],
+    });
+    const polledAlways = modPolls("gate-always");
+    real.owner.answers(2);
+    const cancelledCard = await fromPage("/api/questions/gate-always/answer", "POST", always);
+    check("a cancelled touch refuses Allow always", cancelledCard.status === 403 && cancelledCard.text.includes("cancelled"), cancelledCard.text);
+    check("and the card stays open", await isOpen("gate-always"));
+    const questionStore = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()].find((one) => one.openIn)`;
+    await until(() => own.run<boolean>(`!!${questionStore}.open["gate-always"]`));
+    await own.run(`${questionStore}.pick({ ref: "gate-always", question: "Allow rm?", answer: "Allow always" })`);
+    check(
+      "the page says so",
+      await until(() => own.run<boolean>(`document.body.innerText.includes("You cancelled the fingerprint prompt, so nothing changed")`), 5000),
+    );
+    check(
+      "and the card can be answered again",
+      await own.run<boolean>(`(({ isAnswering, isMissed, picks }) => !isAnswering && !isMissed && !Object.keys(picks).length)(${questionStore}.open["gate-always"])`),
+    );
+    real.owner.answers(0);
+    const takenAlways = await fromPage("/api/questions/gate-always/answer", "POST", always);
+    check("a granted touch answers it", takenAlways.text.includes("true"), takenAlways.text);
+    check("and the prompt named the rule", !!real.owner.asked().at(-1)?.includes("Bash(rm:*)"), real.owner.asked().at(-1));
+    check("and the mod reads it", (await polledAlways).includes("Allow always"));
 
     const rowWith = (words: string): string | undefined =>
       session
