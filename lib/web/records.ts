@@ -31,7 +31,7 @@ export interface OpenedRecord {
 /** Where every web artifact is served, one port so a site's storage is the same in all of them. */
 export const PROXY_PORT = 47481;
 const NAME_MAX = 24;
-export function webHome(): string {
+function webHome(): string {
   return join(Sidecar.home(), "web");
 }
 

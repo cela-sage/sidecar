@@ -12,7 +12,7 @@ const CANDIDATES: string[] = [
   "/usr/bin/chromium-browser",
 ];
 
-export function findChrome(): string | undefined {
+function findChrome(): string | undefined {
   const fromEnv = process.env.CHROME_PATH;
   // an override that silently falls back to a different browser is worse than an error
   if (fromEnv) {

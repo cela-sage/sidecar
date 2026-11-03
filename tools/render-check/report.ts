@@ -10,7 +10,7 @@ import type {
   StateReport,
 } from "./types.ts";
 
-export function hasSubstance(reading: RegionReading): boolean {
+function hasSubstance(reading: RegionReading): boolean {
   if (reading.textLength > 0) return true;
   if (reading.interactiveCount > 0) return true;
   if (reading.graphicCount > 0) return true;

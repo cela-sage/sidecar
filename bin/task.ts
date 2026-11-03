@@ -11,7 +11,7 @@ import { TaskNotice } from "../server/utils/tasks/notice.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { clock } from "./clock.ts";
 
-export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
+const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
   new "<title>" [--description "<line>"] [--permanent]
                              write an unassigned task with the four parts as headings, and print its slug
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history

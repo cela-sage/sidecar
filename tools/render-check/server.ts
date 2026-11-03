@@ -8,7 +8,7 @@ export interface ServerHandle {
   stop: () => void;
 }
 
-export async function reachable(url: string, timeoutMs = 2_000): Promise<boolean> {
+async function reachable(url: string, timeoutMs = 2_000): Promise<boolean> {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     return response.ok;

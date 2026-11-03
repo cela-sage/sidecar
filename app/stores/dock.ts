@@ -3,7 +3,7 @@ import type { DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/task";
 import type { OrgConversation } from "~/utils/org";
 
-export const DOCK_TOOLS = ["terminal", "run"] as const;
+const DOCK_TOOLS = ["terminal", "run"] as const;
 export type DockTool = (typeof DOCK_TOOLS)[number];
 
 export interface DockProject {

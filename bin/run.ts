@@ -3,7 +3,7 @@ import * as Events from "../lib/sidecar/events.ts";
 import { Projects } from "../server/utils/projects.ts";
 import { RunConfigs } from "../server/utils/runs/configs.ts";
 
-export const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
+const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
   (no verb)                          list the project's run configurations, by repo and source
   add "<name>" "<command>" [--folder <dir>]
                                      add one to the project's own, run in --folder, relative to the

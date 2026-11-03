@@ -2,7 +2,7 @@ import z from "zod";
 import { TaskState, type ArtifactTask } from "../../shared/types/task.ts";
 import { pad } from "../text.ts";
 
-export const StampField = [
+const StampField = [
   "slug",
   "title",
   "description",
@@ -15,7 +15,7 @@ export const StampField = [
   "state",
   "lead",
 ] as const;
-export type StampField = (typeof StampField)[number];
+type StampField = (typeof StampField)[number];
 export type StampFields = Partial<Record<StampField, string>>;
 
 const BLOCK = /<!--\s*artifact\b([\s\S]*?)-->/;

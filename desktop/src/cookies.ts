@@ -42,7 +42,7 @@ function profileDir(profile: string): string {
 }
 
 // The one Keychain read that prompts macOS: Chrome's own storage key, from which the AES key is derived.
-export function cookieKey(): Buffer {
+function cookieKey(): Buffer {
   const password = execFileSync("security", ["find-generic-password", "-wa", "Chrome", "-s", "Chrome Safe Storage"], {
     encoding: "utf8",
   }).trim();

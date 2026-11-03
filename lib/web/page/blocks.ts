@@ -70,7 +70,7 @@ const LABEL_MAX = 44;
 // Smaller than this a media element is an icon, which reads as part of its sentence.
 const MEDIA_MIN = 32;
 
-export function norm(text: string | undefined): string {
+function norm(text: string | undefined): string {
   return (text || "").replace(/\s+/g, " ").trim();
 }
 

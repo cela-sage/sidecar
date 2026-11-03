@@ -41,7 +41,7 @@ export const BETA_ID = "bbbbbbbb-2222-3333-4444-555555555555"
 export const DELTA_KEY = "dddddddd"
 export const FIRST_TURN_ID = "ffffffff-5555-6666-7777-888888888888";
 export const FIRST_TURN_KEY = "ffffffff";
-export const FIRST_TURN_PROMPT = "This is the workstream delta, so title yourself with that slug.";
+const FIRST_TURN_PROMPT = "This is the workstream delta, so title yourself with that slug.";
 export const FIRST_TURN_TITLE = "[Cela] IC delta first turn";
 
 // A first turn lists the first prompt as its name, with its title further back than the tail window reads.
