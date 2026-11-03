@@ -460,22 +460,28 @@ try {
   );
   await clickIn(".undo");
   check("Undo puts it back", await until(async () => heldIn(onlyYou).includes("Bash(git push:*)"), 3000));
+  check(
+    "adding an Ask and its Undo raise no prompt, and removing it raises one",
+    server.owner.asked().length === 1 && !!server.owner.asked()[0]?.includes("take the ask rule"),
+    server.owner.asked().join(" | "),
+  );
+  await page.run(`${panel}.querySelector('button[aria-label="Remove"]').click()`);
+  await until(async () => /Undo/.test(await panelText()), 3000);
+  await sleep(5500);
+  check("Undo stands for 5 seconds", !/Undo/.test(await panelText()), await panelText());
 
+  await clickTab("Allow");
   server.owner.answers(2);
   await fill("New rule", "Bash(git fetch:*)");
   await clickIn('button[data-tip="Add · enter"]');
   check(
-    "a cancelled touch says so",
+    "a cancelled touch on an Allow says so",
     await until(async () => /You cancelled the fingerprint prompt, so the rules did not change/.test(await toasts()), 5000),
     await toasts(),
   );
   check("and the rule isn't written", !heldIn(onlyYou).includes("git fetch"));
   server.owner.answers(0);
   await fill("New rule", "");
-  await page.run(`${panel}.querySelector('button[aria-label="Remove"]').click()`);
-  await until(async () => /Undo/.test(await panelText()), 3000);
-  await sleep(5500);
-  check("Undo stands for 5 seconds", !/Undo/.test(await panelText()), await panelText());
 
   await clickTab("Deny");
   await fill("New rule", "Bash(rm -rf:*)");
@@ -600,18 +606,22 @@ try {
     readFileSync(settingsFile, "utf8"),
   );
   check("and says so", await until(() => page.run(`${rowOf("Verbose output")}.innerText.includes('Saved')`), 3000));
+  const planRow = rowOf("Use auto mode during plan");
+  const promptsBefore = server.owner.asked().length;
+  await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
+  check("tightening a row is one press", await until(() => Promise.resolve(settings().useAutoModeDuringPlan === false), 5000));
+  check("and raises no prompt", server.owner.asked().length === promptsBefore, server.owner.asked().join(" | "));
   server.owner.answers(2);
-  await page.run(`${rowOf("Verbose output")}.querySelector('[role="switch"]').click()`);
+  await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
   check(
-    "a cancelled touch says so under the row",
-    await until(
-      () => page.run(`/You cancelled the fingerprint prompt\\. It stays as it was/.test(${rowOf("Verbose output")}.innerText)`),
-      5000,
-    ),
-    await page.run(`${rowOf("Verbose output")}.innerText`),
+    "a cancelled touch on loosening it says so under the row",
+    await until(() => page.run(`/You cancelled the fingerprint prompt\\. It stays as it was/.test(${planRow}.innerText)`), 5000),
+    await page.run(`${planRow}.innerText`),
   );
-  check("and the setting stays", settings().verbose === true, readFileSync(settingsFile, "utf8"));
+  check("and the setting stays", settings().useAutoModeDuringPlan === false, readFileSync(settingsFile, "utf8"));
   server.owner.answers(0);
+  await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
+  check("a granted touch loosens it", await until(() => Promise.resolve(settings().useAutoModeDuringPlan === true), 5000));
 
   await page.run(`${rowOf("Time format")}.querySelector('.choice').click()`);
   await until(() => page.run(`!!document.querySelector('[role="menu"][aria-label="Time format"]')`), 3000);
@@ -639,6 +649,12 @@ try {
     "enter saves a field",
     await until(() => Promise.resolve(settings().language === "Italiano"), 5000),
     readFileSync(settingsFile, "utf8"),
+  );
+
+  check(
+    "a switch, a pick and a field that decide nothing raise no prompt",
+    !server.owner.asked().some((one) => /verbose|timeFormat|language/.test(one)),
+    server.owner.asked().join(" | "),
   );
 
   const guarded = rowOf("Continue automatically at usage limit");

@@ -269,10 +269,11 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
       (await fetch(`${real.loopback}${rulesPath}`)).ok && (await fetch(`${real.loopback}${configPath}`)).ok,
     );
 
-    const settingNow = (): unknown => (JSON.parse(held(userFile)) as { verbose?: unknown }).verbose;
+    const modeNow = (): unknown => (JSON.parse(held(userFile)) as { permissions?: { defaultMode?: unknown } }).permissions?.defaultMode;
+    const modeBefore = modeNow();
     const firmRule = { list: "deny", place: "local", rule: "Bash(curl:*)" };
-    const touchRule = { list: "deny", place: "local", rule: "Bash(rm -rf:*)" };
-    const touchSetting = { key: "verbose", value: false };
+    const touchRule = { list: "allow", place: "local", rule: "Bash(rm -rf:*)" };
+    const touchSetting = { key: "permissionMode", value: "acceptEdits" };
     await fromPage(rulesPath, "POST", firmRule);
     const refusals = [
       [1, "did not pass"],
@@ -285,14 +286,14 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     for (const [code, says] of refusals) {
       real.owner.answers(code);
       const added = await fromPage(rulesPath, "POST", touchRule);
-      check(`a helper exiting ${code} refuses a rule and says ${says}`, added.status === 403 && added.text.includes(says), added.text);
+      check(`a helper exiting ${code} refuses an Allow and says ${says}`, added.status === 403 && added.text.includes(says), added.text);
       check("and nothing is written", !held(localFile).includes("rm -rf"));
       const removed = await fromPage(rulesPath, "DELETE", firmRule);
-      check("it refuses taking a rule out", removed.status === 403 && removed.text.includes(says), removed.text);
+      check("it refuses taking out a Deny", removed.status === 403 && removed.text.includes(says), removed.text);
       check("and the rule stays", held(localFile).includes("curl"));
       const changed = await fromPage(configPath, "POST", touchSetting);
-      check("it refuses a config write", changed.status === 403 && changed.text.includes(says), changed.text);
-      check("and the setting stays", settingNow() === true, held(userFile));
+      check("it refuses loosening the mode", changed.status === 403 && changed.text.includes(says), changed.text);
+      check("and the setting stays", modeNow() === modeBefore, held(userFile));
     }
     real.owner.answers(0);
     real.owner.isMissing(true);
@@ -317,14 +318,66 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     check("a request with no Origin and a rule that doesn't parse raise no prompt", real.owner.asked().length === askedBefore);
     const granted = await fromPage(rulesPath, "POST", touchRule);
     check("a granted touch writes the rule", granted.status === 200 && held(localFile).includes("rm -rf"), granted.text);
-    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("deny rule Bash(rm -rf:*)"), real.owner.asked().at(-1));
+    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("allow rule Bash(rm -rf:*)"), real.owner.asked().at(-1));
     const grantedSetting = await fromPage(configPath, "POST", touchSetting);
     check(
       "a granted touch writes the setting",
-      grantedSetting.status === 200 && (await until(() => Promise.resolve(settingNow() === false), 5000)),
+      grantedSetting.status === 200 && (await until(() => Promise.resolve(modeNow() === "acceptEdits"), 5000)),
       grantedSetting.text,
     );
-    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("verbose"), real.owner.asked().at(-1));
+    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("permissionMode"), real.owner.asked().at(-1));
+
+    real.owner.answers(2);
+    const promptsBefore = real.owner.asked().length;
+    const onePress = [
+      ["adding a Deny", rulesPath, "POST", { list: "deny", place: "local", rule: "Bash(dd:*)" }],
+      ["adding an Ask", rulesPath, "POST", { list: "ask", place: "local", rule: "Bash(git push:*)" }],
+      ["taking out an Allow", rulesPath, "DELETE", touchRule],
+      ["a setting that decides nothing", configPath, "POST", { key: "timeFormat", value: "24-hour" }],
+      ["tightening the mode", configPath, "POST", { key: "permissionMode", value: "default" }],
+      ["turning auto mode off during plan", configPath, "POST", { key: "useAutoModeDuringPlan", value: false }],
+    ] as const;
+    for (const [what, path, method, body] of onePress) {
+      const done = await fromPage(path, method, body);
+      check(`${what} lands with the helper refusing`, done.status === 200 && !("deny" in (JSON.parse(done.text) as object)), done.text);
+    }
+    check("and none of them raised a prompt", real.owner.asked().length === promptsBefore, real.owner.asked().join(" | "));
+    check("the rules landed", held(localFile).includes("Bash(dd:*)") && held(localFile).includes("Bash(git push:*)") && !held(localFile).includes("rm -rf"), held(localFile));
+    check("the mode is back", await until(() => Promise.resolve(modeNow() === "default"), 5000), held(userFile));
+    for (const [what, body] of [
+      ["auto mode during plan on", { key: "useAutoModeDuringPlan", value: true }],
+      ["the mode to auto", { key: "permissionMode", value: "auto" }],
+      ["sidecar.url", { key: "sidecar.url", value: "http://localhost:1" }],
+    ] as const) {
+      const refused = await fromPage(configPath, "POST", body);
+      check(`${what} asks, and a cancel refuses it`, refused.status === 403 && refused.text.includes("cancelled"), refused.text);
+    }
+    check("the cancel left the mode", modeNow() === "default", held(userFile));
+    const sessionOnly = "Allow this session?";
+    await outside("/api/questions/gate-session", "POST", {
+      key,
+      questions: [
+        {
+          question: sessionOnly,
+          closed: true,
+          tool: { name: "Edit", input: "a.ts" },
+          options: [
+            { label: "Allow once" },
+            { label: "Allow always", description: "Switches to acceptEdits in this session", isSessionOnly: true },
+            { label: "No" },
+          ],
+        },
+      ],
+    });
+    const polledSession = modPolls("gate-session");
+    const askedBeforeCard = real.owner.asked().length;
+    const sessionAnswer = await fromPage("/api/questions/gate-session/answer", "POST", { answers: { [sessionOnly]: "Allow always" } });
+    check("Allow always that stays in the session is one press", sessionAnswer.text.includes("true"), sessionAnswer.text);
+    check("with no prompt", real.owner.asked().length === askedBeforeCard, real.owner.asked().join(" | "));
+    check("and the mod reads it", (await polledSession).includes("Allow always"));
+    const forgotten = await fromPage("/api/questions/gate-forgotten/answer", "POST", { answers: { "Allow it?": "Allow always" } });
+    check("Allow always on a card the server forgot still asks", forgotten.status === 403 && forgotten.text.includes("cancelled"), forgotten.text);
+    real.owner.answers(0);
 
     const always = { answers: { "Allow rm?": "Allow always" } };
     await outside("/api/questions/gate-always", "POST", {
