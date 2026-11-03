@@ -1,6 +1,6 @@
 import type { FrameMark } from "~~/lib/web/page/blocks";
 
-export type { FrameAnchor, FrameBlock, FrameMark, FramePending } from "~~/lib/web/page/blocks";
+export type { FrameAnchor, FrameMark, FramePending } from "~~/lib/web/page/blocks";
 
 export type NotesPlace = "dock" | "float" | "over";
 

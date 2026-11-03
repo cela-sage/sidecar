@@ -51,7 +51,6 @@ const Turn = z.object({
   sizes: z.object({ before: z.number(), after: z.number() }).optional().catch(undefined),
 });
 
-export type TurnKind = z.infer<typeof Kind>;
 export type ConversationTurn = z.infer<typeof Turn>;
 
 export function asTurn(value: unknown): ConversationTurn | undefined {

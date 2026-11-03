@@ -1,5 +1,4 @@
-export const RunSource = ["package.json", "Makefile", "assistant"] as const;
-export type RunSource = (typeof RunSource)[number];
+export type RunSource = "package.json" | "Makefile" | "assistant";
 
 export const RunStatus = ["running", "passed", "failed", "stopped"] as const;
 export type RunStatus = (typeof RunStatus)[number];

@@ -58,15 +58,6 @@ export interface ArtifactDetail extends ArtifactMeta {
 
 export type ArtifactEditAction = "accept" | "apply" | "revert";
 
-// A page's edit names its element by `path` and guards it with `selection`; a .md's names its paragraph by `selection` alone.
-export interface ArtifactEditRequest {
-  action?: ArtifactEditAction;
-  id?: string;
-  path?: string;
-  replacement?: string;
-  selection?: string;
-}
-
 export interface ArtifactEditReply {
   id?: string;
 }
