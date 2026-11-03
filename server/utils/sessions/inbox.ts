@@ -9,7 +9,7 @@ import type { Delivery } from "../../../shared/types/session.ts";
 import { SessionCommands } from "./commands.ts";
 import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
-import { marked, recorded, signed } from "./relay.ts";
+import { claimsMarker, marked, recorded, signed } from "./relay.ts";
 import { wake } from "./wake.ts";
 
 const HANG_BUDGET_MS = 2000;
@@ -124,6 +124,7 @@ const verdictOf = async ({ transcript, ...said }: Verdict): Promise<SendResult> 
 // Nitro auto-imports every server util, so a bare `send` would shadow h3's own response helper.
 export async function sendToInbox(options: SendOptions): Promise<SendResult> {
   const { text, slug, from, isRelay = true } = options;
+  if (options.isMarked === false && claimsMarker(text)) return { ok: false, reason: "refused-by-inbox" };
   const since = Events.end();
   const to = recipientOf(options.socketPath);
   const said = isRelay ? signed({ text, from }) : text;

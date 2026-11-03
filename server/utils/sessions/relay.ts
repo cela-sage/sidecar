@@ -19,6 +19,9 @@ export const marked = ({ text, slug, from }: Envelope): string => {
   return `[[${["sidecar", ...fields].join(" ")}]]\n${text}`;
 };
 
+// The mod reads a marker at the head as the sidecar's own, so a caller who is not the page can't be let through with one.
+export const claimsMarker = (text: string): boolean => text.trimStart().search(MARKER) === 0;
+
 // No sender is the user at his terminal, so his words stay as they are.
 export const signed = ({ text, from }: Pick<Envelope, "text" | "from">): string => {
   if (!from) return text;
