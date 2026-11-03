@@ -10,6 +10,7 @@ export interface Ask {
   question: string
   header: string
   closed: true
+  tool: { name: string; input: string }
   options: { label: string; description?: string }[]
 }
 
@@ -29,11 +30,16 @@ const WHERE: Record<Rule['destination'], string> = {
   cliArg: 'this run',
 }
 
-const briefOf = (input: unknown): string => {
+const namedOf = (input: unknown): string | undefined => {
   const fields: Record<string, unknown> = typeof input === 'object' && input ? { ...input } : {}
   const named = SHOWN.map(key => fields[key]).find(value => typeof value === 'string' && value)
-  return (typeof named === 'string' ? named : (JSON.stringify(input) ?? '')).slice(0, BRIEF_MAX)
+  return typeof named === 'string' ? named : undefined
 }
+
+// The card reads the input whole, where the question line keeps its cut.
+const inputOf = (input: unknown): string => namedOf(input) ?? JSON.stringify(input, null, 2) ?? ''
+
+const briefOf = (input: unknown): string => (namedOf(input) ?? JSON.stringify(input) ?? '').slice(0, BRIEF_MAX)
 
 const lineOf = (one: Rule): string => {
   const where = WHERE[one.destination]
@@ -52,6 +58,7 @@ const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request):
     header: tool_name,
     question: brief ? `Allow ${tool_name}: ${brief}?` : `Allow ${tool_name}?`,
     closed: true,
+    tool: { name: tool_name, input: inputOf(tool_input) },
     options: [
       { label: ONCE, description: 'Just this call' },
       ...(permission_suggestions.length

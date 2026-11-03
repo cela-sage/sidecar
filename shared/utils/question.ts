@@ -1,6 +1,13 @@
-import type { Question, QuestionOption } from "../types/question.ts";
+import type { Question, QuestionOption, QuestionTool } from "../types/question.ts";
 
 const textOf = (value: unknown): string | undefined => (typeof value === "string" && value ? value : undefined);
+
+function toolOf(value: unknown): QuestionTool | undefined {
+  if (typeof value !== "object" || !value || !("name" in value) || !("input" in value)) return undefined;
+  const name = textOf(value.name);
+  const input = textOf(value.input);
+  return name && input ? { name, input } : undefined;
+}
 
 function optionOf(value: unknown): QuestionOption[] {
   if (typeof value !== "object" || !value || !("label" in value)) return [];
@@ -18,6 +25,7 @@ function questionOf(value: unknown): Question[] {
   const options = "options" in value && Array.isArray(value.options) ? value.options.flatMap(optionOf) : [];
   const isMulti = ("multi" in value && value.multi === true) || ("multiSelect" in value && value.multiSelect === true);
   const isClosed = "closed" in value && value.closed === true;
+  const tool = "tool" in value ? toolOf(value.tool) : undefined;
   return [
     {
       question,
@@ -25,6 +33,7 @@ function questionOf(value: unknown): Question[] {
       ...(header ? { header } : {}),
       ...(isMulti ? { multi: true as const } : {}),
       ...(isClosed ? { closed: true as const } : {}),
+      ...(tool ? { tool } : {}),
     },
   ];
 }

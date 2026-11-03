@@ -13,7 +13,6 @@ const emit = defineEmits<{ thread: [id: string] }>();
 const channel = $channel();
 const nav = $nav();
 const notices = $notices();
-const boss = $bossNotice();
 const chrome = useChrome();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
@@ -71,10 +70,7 @@ const pick = (key: MoreItem["key"]): void => {
   else if (key === "id") void copy(item.id, `Copied ${item.id}`);
   else if (key === "link" && channel.room)
     void copy(ChannelLink.of({ origin: location.origin, post: item.id, slug: channel.room.slug }), "Copied the link");
-  else if (key === "read") {
-    if (boss.notice?.raise.post === item.id) boss.dismiss();
-    void notices.markRead(item.id);
-  }
+  else if (key === "read") void notices.markRead(item.id);
 };
 </script>
 

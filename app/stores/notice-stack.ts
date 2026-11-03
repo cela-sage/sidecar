@@ -1,0 +1,299 @@
+import { useDocumentVisibility, useLocalStorage } from "@vueuse/core";
+import type { ChannelRaised, SidecarEvent } from "~~/shared/types/events";
+import { Notices } from "~~/shared/utils/notices";
+import type { Answer } from "~/stores/task";
+import type { EscalationCard, Home, MentionCard, PermissionCard, QuestionCard, StackCard } from "~/utils/notice-cards";
+import type { Shape, Sight, Wake } from "~/utils/notice-geometry";
+
+const COUNT_MS = 5000;
+const KEPT_MS = 3000;
+const HIDDEN_MS = 14 * 86_400_000;
+
+export const $noticeStack = defineStore(() => {
+  const sc = useSidecar();
+  const task = $task();
+  const channel = $channel();
+  const notices = $notices();
+  const questions = $questions();
+  const preview = $previewOverlay();
+  const nav = $nav();
+  const chrome = useChrome();
+  const visibility = useDocumentVisibility();
+
+  const hidden = useLocalStorage<Record<string, number>>("sc:notice-hidden", {});
+  const kept = ref<Record<string, MentionCard>>({});
+  const read = ref<Record<string, true>>({});
+  const deciding = ref<Record<string, true>>({});
+  const arrived = ref(false);
+  const run = ref(0);
+  const sticky = ref(false);
+  const hovered = ref(false);
+  const zone = ref<Wake>();
+  const isListed = ref(false);
+  const replying = ref<string>();
+  const draft = ref("");
+  const isSending = ref(false);
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  let counter: ReturnType<typeof setTimeout> | undefined;
+
+  hidden.value = Object.fromEntries(Object.entries(hidden.value).filter(([, at]) => at > Date.now() - HIDDEN_MS));
+
+  const projectOf = ({ slug, token }: Home): string | undefined => {
+    const key = slug ? Tasks.of(sc.catalogue.value).find((one) => one.slug === slug)?.task.project : undefined;
+    return task.projects.find((one) => (slug ? one.key === key : one.token === token))?.name;
+  };
+
+  const built = computed(() =>
+    NoticeCards.cardsOf({
+      rows: notices.open,
+      asks: notices.asks,
+      asked: Object.values(questions.open),
+      sessions: sc.sessions.value,
+      projectOf,
+    }),
+  );
+
+  const isViewed = (card: StackCard): boolean => {
+    if (card.kind === "mention") return false;
+    if (card.kind === "escalation") return task.slug === card.slug && channel.tab === "document";
+    return !task.slug && sc.sessionKey.value === card.key;
+  };
+
+  const cards = computed<StackCard[]>(() => {
+    const shown = built.value.filter((one) => !hidden.value[one.id] && !isViewed(one));
+    const answered = Object.values(kept.value).filter((one) => !shown.some((other) => other.id === one.id));
+    return NoticeGeometry.ordered([...shown.map((one) => kept.value[one.id] ?? one), ...answered]);
+  });
+
+  const hasConfirmation = computed(() => cards.value.some((one) => NoticeGeometry.isConfirmation(one.kind)));
+  const isScrimmed = computed(() => !!preview.glance);
+  const isApart = computed(() => hovered.value || sticky.value || isListed.value || zone.value === "whole");
+  const shown = computed(() => (isListed.value ? cards.value : cards.value.slice(0, NoticeGeometry.SHOWN)));
+  const left = computed(() => Math.max(cards.value.length - NoticeGeometry.SHOWN, 0));
+
+  const sight = computed<Sight>(() => {
+    if (isScrimmed.value || !cards.value.length) return "away";
+    if (hasConfirmation.value || sticky.value || arrived.value || replying.value || zone.value === "whole") return "out";
+    return zone.value === "edge" ? "edge" : "away";
+  });
+
+  const isCounting = computed(
+    () =>
+      arrived.value &&
+      sight.value === "out" &&
+      !hasConfirmation.value &&
+      !isApart.value &&
+      !replying.value &&
+      visibility.value === "visible",
+  );
+
+  const hasBar = computed(
+    () => arrived.value && cards.value[0]?.kind === "mention" && !hasConfirmation.value && !sticky.value,
+  );
+
+  const shapeOf = (card: StackCard): Shape => ({
+    kind: card.kind,
+    options: card.kind === "question" ? card.question.options.length : card.kind === "escalation" ? card.options.length : 0,
+    isFull: card.kind === "permission" && !!read.value[card.ref],
+    isReplying: replying.value === card.id,
+  });
+
+  const layout = computed(() => NoticeGeometry.layout(shown.value.map(shapeOf), isApart.value));
+
+  const isInView = (slug: string): boolean =>
+    task.slug === slug && channel.tab === "messages" && visibility.value === "visible" && document.hasFocus();
+
+  const arrive = (): void => {
+    arrived.value = true;
+  };
+
+  const hear = async ({ data: raise }: SidecarEvent<"channel.raised">): Promise<void> => {
+    await notices.load();
+    if (!isInView(raise.slug) && cards.value.some((one) => one.id === Notices.raiseId(raise.post))) arrive();
+  };
+
+  const hide = (id: string): void => {
+    hidden.value = { ...hidden.value, [id]: Date.now() };
+  };
+
+  const unhide = (id: string): void => {
+    hidden.value = Object.fromEntries(Object.entries(hidden.value).filter(([one]) => one !== id));
+  };
+
+  const closeReply = (): void => {
+    replying.value = undefined;
+    draft.value = "";
+  };
+
+  const open = (card: StackCard): void => {
+    hide(card.id);
+    if (card.kind === "mention") channel.land({ slug: card.raise.slug, thread: card.raise.post });
+    else if (card.kind === "escalation") channel.land({ slug: card.slug, tab: "document" });
+    else nav.go({ kind: "conversation", key: card.key });
+  };
+
+  const reach = async (raise: ChannelRaised): Promise<void> => {
+    const id = Notices.raiseId(raise.post);
+    const before = cards.value.find((one) => one.id === id);
+    if (before && sight.value === "out") return open(before);
+    unhide(id);
+    if (!cards.value.some((one) => one.id === id)) await notices.load();
+    if (cards.value.some((one) => one.id === id)) arrive();
+    else channel.land({ slug: raise.slug, thread: raise.post });
+  };
+
+  const reveal = (id: string): boolean => {
+    unhide(id);
+    return cards.value.some((one) => one.id === id);
+  };
+
+  const reply = (card: MentionCard): void => {
+    replying.value = card.id;
+    draft.value = "";
+  };
+
+  const send = async (): Promise<void> => {
+    const card = cards.value.find((one) => one.id === replying.value);
+    const text = draft.value.trim();
+    if (card?.kind !== "mention" || isSending.value || !text) return;
+    const { slug, post, from } = card.raise;
+    isSending.value = true;
+    const sent = await channel.send({ slug, text, thread: post }).catch((error: unknown) => {
+      chrome.toast(failReason(error) ?? `Could not reply to ${card.name}`, "destructive");
+      return undefined;
+    });
+    isSending.value = false;
+    if (!sent) return;
+    closeReply();
+    void notices.load();
+    chrome.notify({
+      text: sent.reach.notified.includes(from) ? `Replied in ${card.name}'s thread. ${card.name} picked it up` : `Replied in ${card.name}'s thread`,
+      action: "Open",
+      tip: "Open the thread",
+      open: () => channel.land({ slug, thread: post }),
+    });
+  };
+
+  const drop = (id: string): void => {
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+    kept.value = Object.fromEntries(Object.entries(kept.value).filter(([one]) => one !== id));
+  };
+
+  const react = async (card: MentionCard, emoji: string): Promise<void> => {
+    const { slug, post } = card.raise;
+    const done = await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, { method: "POST", body: { post, emoji } }).then(
+      () => true,
+      (error: unknown) => {
+        chrome.toast(failReason(error) ?? "Could not react", "destructive");
+        return false;
+      },
+    );
+    if (!done) return;
+    kept.value = { ...kept.value, [card.id]: { ...card, emoji } };
+    timers.set(card.id, setTimeout(() => drop(card.id), KEPT_MS));
+    void notices.load();
+  };
+
+  const unreact = async (card: MentionCard): Promise<void> => {
+    const { slug, post } = card.raise;
+    drop(card.id);
+    await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
+      method: "POST",
+      body: { post, emoji: card.emoji, remove: true },
+    }).catch((error: unknown) => chrome.toast(failReason(error) ?? "Could not take the reaction back", "destructive"));
+    void notices.load();
+  };
+
+  const answer = (card: QuestionCard | PermissionCard, pick: string): Promise<void> =>
+    questions.pick({ ref: card.ref, question: card.question.question, answer: pick });
+
+  const decide = async (card: EscalationCard, given: Answer): Promise<void> => {
+    if (deciding.value[card.id]) return;
+    deciding.value = { ...deciding.value, [card.id]: true };
+    await $fetch(`/api/tasks/${encodeURIComponent(card.slug)}/decide`, {
+      method: "POST",
+      body: { thread: card.thread, ...given },
+    }).catch((error: unknown) => chrome.toast(failReason(error) ?? "Could not send the decision", "destructive"));
+    deciding.value = Object.fromEntries(Object.entries(deciding.value).filter(([one]) => one !== card.id));
+    void notices.load();
+  };
+
+  const readAll = (card: PermissionCard): void => {
+    read.value = { ...read.value, [card.ref]: true };
+  };
+
+  const list = (): void => {
+    isListed.value = true;
+  };
+
+  const press = ({ isInside, isControl }: { isInside: boolean; isControl: boolean }): void => {
+    if (isInside) {
+      if (!isControl) sticky.value = true;
+      return;
+    }
+    closeReply();
+    sticky.value = false;
+    isListed.value = false;
+  };
+
+  watch(
+    isCounting,
+    (on) => {
+      clearTimeout(counter);
+      if (!on) return;
+      run.value += 1;
+      counter = setTimeout(() => (arrived.value = false), COUNT_MS);
+    },
+    { immediate: true },
+  );
+
+  watch(cards, (now) => {
+    if (replying.value && !now.some((one) => one.id === replying.value)) closeReply();
+    if (now.length) return;
+    arrived.value = false;
+    sticky.value = false;
+    hovered.value = false;
+    isListed.value = false;
+    zone.value = undefined;
+  });
+
+  return {
+    answer,
+    arrived,
+    cards,
+    closeReply,
+    decide,
+    deciding,
+    draft,
+    hasBar,
+    hasConfirmation,
+    hear,
+    hide,
+    hovered,
+    isApart,
+    isCounting,
+    isListed,
+    isScrimmed,
+    isSending,
+    layout,
+    left,
+    list,
+    open,
+    press,
+    react,
+    read,
+    readAll,
+    reach,
+    reply,
+    replying,
+    reveal,
+    run,
+    send,
+    shown,
+    sight,
+    sticky,
+    unreact,
+    zone,
+  };
+});

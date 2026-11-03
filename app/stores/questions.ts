@@ -4,6 +4,7 @@ import type { Question } from "~~/shared/types/question";
 export interface AskedQuestion {
   key: string;
   ref: string;
+  at: string;
   questions: Question[];
   picks: Record<string, string>;
   isAnswering: boolean;
@@ -13,6 +14,7 @@ export interface AskedQuestion {
 const opened = ({ key, ref, questions }: Required<QuestionChanged>): AskedQuestion => ({
   key,
   ref,
+  at: new Date().toISOString(),
   questions,
   picks: {},
   isAnswering: false,

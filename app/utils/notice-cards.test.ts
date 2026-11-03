@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { NoticeRow } from "../../shared/types/notices.ts";
+import type { LiveSession } from "../../shared/types/session.ts";
+import type { AskedQuestion } from "../stores/questions.ts";
+import { NoticeCards } from "./notice-cards.ts";
+
+const session = (key: string, name: string): LiveSession => ({ id: key, key, name, cwd: "/r", presence: "online", artifacts: [] });
+const sessions = [session("aaaa0001", "[Cela] IC palette tokens"), session("bbbb0002", "[Cela] IC rows menu")];
+const projectOf = ({ slug, token }: { slug?: string; token?: string }) => (slug || token ? "Cela" : undefined);
+
+const raise = (post: string, at: string): NoticeRow => ({
+  id: `raise:${post}`,
+  kind: "raise",
+  slug: "palette",
+  who: "Tokens",
+  where: "#palette",
+  what: "Should the tab close on exit?",
+  at,
+  target: { kind: "raise", raise: { slug: "palette", title: "Palette", post, from: "aaaa0001", text: "@boss Should the tab close on exit?", at } },
+});
+
+const prompt: NoticeRow = {
+  id: "prompt:bbbb0002:5",
+  kind: "prompt",
+  who: "Rows",
+  where: "#rows",
+  what: "Waits on your answer",
+  at: "2026-11-03T10:20:00.000Z",
+  target: { kind: "conversation", key: "bbbb0002" },
+};
+
+const asked = (ref: string, key: string, questions: AskedQuestion["questions"], picks: Record<string, string> = {}): AskedQuestion => ({
+  key,
+  ref,
+  at: "2026-11-03T10:10:00.000Z",
+  questions,
+  picks,
+  isAnswering: false,
+  isMissed: false,
+});
+
+const build = (rows: NoticeRow[], open: AskedQuestion[] = []) => NoticeCards.cardsOf({ rows, asks: [], asked: open, sessions, projectOf });
+
+test("a raise is a mention card with the project in front of its channel, and the speaker from the sessions", () => {
+  const [card] = build([raise("p1", "2026-11-03T10:00:00.000Z")]);
+  assert.equal(card?.kind, "mention");
+  assert.equal(card?.where, "Cela · #palette");
+  assert.equal(card?.speaker.key, "aaaa0001");
+});
+
+test("a door question is a question card, and a ask with a tool is a permission card with the tool's whole input", () => {
+  const long = `git push ${"x".repeat(900)}`;
+  const cards = build(
+    [],
+    [
+      asked("tu1", "aaaa0001", [{ question: "Which color?", header: "Color", options: [{ label: "Red" }, { label: "Blue" }] }]),
+      asked("permission-1", "bbbb0002", [
+        { question: "Allow Bash: git push?", closed: true, tool: { name: "Bash", input: long }, options: [{ label: "Allow once" }, { label: "No" }] },
+      ]),
+    ],
+  );
+  assert.deepEqual(cards.map((one) => one.kind), ["question", "permission"]);
+  const [question, permission] = cards;
+  assert.equal(question?.kind === "question" && question.tag, "Color");
+  assert.equal(permission?.kind === "permission" && permission.text, long);
+  assert.equal(permission?.kind === "permission" && permission.tag, "Bash");
+});
+
+test("several questions show one at a time, the next one after each pick", () => {
+  const two = [
+    { question: "First?", header: "Steps", options: [{ label: "A" }] },
+    { question: "Second?", header: "Steps", options: [{ label: "B" }] },
+  ];
+  const [first] = build([], [asked("tu2", "aaaa0001", two)]);
+  const [second] = build([], [asked("tu2", "aaaa0001", two, { "First?": "A" })]);
+  assert.equal(first?.text, "First?");
+  assert.equal(first?.kind === "question" && first.tag, "Steps · 1 of 2");
+  assert.equal(second?.text, "Second?");
+  assert.equal(second?.kind === "question" && second.tag, "Steps · 2 of 2");
+});
+
+test("a pick-any question says so in its tag", () => {
+  const [card] = build([], [asked("tu3", "aaaa0001", [{ question: "Which?", header: "Scope", multi: true, options: [{ label: "A" }] }])]);
+  assert.equal(card?.kind === "question" && card.tag, "Scope · pick any");
+});
+
+test("a conversation that waits with no open question is an Open-only card, and one with a question is not doubled", () => {
+  assert.deepEqual(build([prompt]).map((one) => one.kind), ["waits"]);
+  const withQuestion = build([prompt], [asked("tu4", "bbbb0002", [{ question: "Which?", options: [{ label: "A" }] }])]);
+  assert.deepEqual(withQuestion.map((one) => one.kind), ["question"]);
+});

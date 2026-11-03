@@ -102,4 +102,4 @@ const open = ({ feed, sessions, busy }: NoticeInput): NoticeRow[] => {
 const earlier = ({ feed, sessions }: Pick<NoticeInput, "feed" | "sessions">): NoticeEarlier[] =>
   newestFirst(feed.earlier).map((one) => ({ ...one, who: whoOf(one.who, sessions) }));
 
-export const Notices = { askId, earlier, open, raiseId, raisedText };
+export const Notices = { askId, earlier, open, raiseId, raisedText, whereOf, whoOf };

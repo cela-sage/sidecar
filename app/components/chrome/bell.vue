@@ -9,7 +9,7 @@ const count = computed(() => notices.open.length);
 
 const go = (row: NoticeRow): void => {
   popover.value?.close();
-  notices.go(row.target);
+  notices.go(row);
 };
 </script>
 

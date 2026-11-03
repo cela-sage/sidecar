@@ -1,0 +1,132 @@
+import type { DeskAsk } from "../../shared/types/desk.ts";
+import type { NoticeRaise, NoticeRow } from "../../shared/types/notices.ts";
+import type { Question, QuestionOption, QuestionTool } from "../../shared/types/question.ts";
+import type { LiveSession } from "../../shared/types/session.ts";
+import { Notices } from "../../shared/utils/notices.ts";
+import { Titles } from "../../shared/utils/titles.ts";
+import type { AskedQuestion } from "../stores/questions.ts";
+import { ChannelCast, type Speaker } from "./channel-cast.ts";
+
+interface Base {
+  id: string;
+  at: string;
+  name: string;
+  where: string;
+  text: string;
+  speaker: Speaker;
+}
+
+export type MentionCard = Base & { kind: "mention"; raise: NoticeRaise; emoji?: string };
+interface Asking extends Base {
+  ref: string;
+  key: string;
+  tag: string;
+  ask: AskedQuestion;
+  question: Question;
+}
+
+export type QuestionCard = Asking & { kind: "question" };
+export type PermissionCard = Asking & { kind: "permission"; tool: QuestionTool; options: QuestionOption[] };
+export type EscalationCard = Base & { kind: "escalation"; slug: string; thread: string; tag: string; options: string[] };
+export type WaitsCard = Base & { kind: "waits"; key: string; tag: string };
+export type StackCard = MentionCard | QuestionCard | PermissionCard | EscalationCard | WaitsCard;
+
+export interface Choice {
+  label: string;
+  tip?: string;
+  isInk?: boolean;
+  isAsleep?: boolean;
+}
+
+export interface Home {
+  slug?: string;
+  token?: string;
+}
+
+export interface CardsInput {
+  rows: NoticeRow[];
+  asks: DeskAsk[];
+  asked: AskedQuestion[];
+  sessions: LiveSession[];
+  projectOf: (home: Home) => string | undefined;
+}
+
+type Context = Pick<CardsInput, "sessions" | "projectOf">;
+
+const speakerOf = (sessions: LiveSession[], key: string, slug = ""): Speaker =>
+  ChannelCast.speaker(ChannelCast.castOf({ slug, members: [], removed: [] }, sessions), key);
+
+const tokenOf = (session: LiveSession | undefined): string | undefined =>
+  session?.name ? Titles.parse(session.name)?.token : undefined;
+
+const whereOf = (project: string | undefined, place: string): string => [project, place].filter(Boolean).join(" · ");
+
+const sessionWhere = (session: LiveSession | undefined, { projectOf }: Context, fallback = ""): string =>
+  whereOf(projectOf({ token: tokenOf(session) }), session ? Notices.whereOf(session) : fallback);
+
+const mentionOf = (row: NoticeRow, { sessions, projectOf }: Context): MentionCard[] => {
+  if (row.target.kind !== "raise") return [];
+  const { raise } = row.target;
+  const speaker = speakerOf(sessions, raise.from, raise.slug);
+  const where = whereOf(projectOf({ slug: raise.slug }), row.where);
+  return [{ id: row.id, kind: "mention", at: raise.at, name: speaker.name, where, text: row.what, speaker, raise }];
+};
+
+const stepOf = (ask: AskedQuestion): { question: Question; tag: string } | undefined => {
+  const at = ask.questions.findIndex((one) => !ask.picks[one.question]);
+  const question = ask.questions[at < 0 ? ask.questions.length - 1 : at];
+  if (!question) return undefined;
+  const parts = [question.header, ask.questions.length > 1 ? `${Math.max(at, 0) + 1} of ${ask.questions.length}` : "", question.multi ? "pick any" : ""];
+  return { question, tag: parts.filter(Boolean).join(" · ") };
+};
+
+const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
+  const step = stepOf(ask);
+  if (!step) return [];
+  const session = context.sessions.find((one) => one.key === ask.key);
+  const speaker = speakerOf(context.sessions, ask.key);
+  const { question } = step;
+  const base = { id: `question:${ask.ref}`, at: ask.at, name: speaker.name, speaker, where: sessionWhere(session, context), ref: ask.ref, key: ask.key, ask, question };
+  if (question.tool)
+    return [{ ...base, kind: "permission", tag: question.tool.name, text: question.tool.input, tool: question.tool, options: question.options }];
+  return [{ ...base, kind: "question", tag: step.tag, text: question.question }];
+};
+
+const decisionOf = (row: NoticeRow, asks: DeskAsk[], { sessions, projectOf }: Context): EscalationCard[] => {
+  const ask = asks.find((one) => Notices.askId(one.slug, one.thread) === row.id);
+  if (!ask) return [];
+  const speaker = speakerOf(sessions, ask.from ?? "", ask.slug);
+  const where = whereOf(projectOf({ slug: ask.slug }), `#${ask.slug}`);
+  const tag = ask.kind === "hire" ? "Hire" : "Escalation";
+  const { slug, thread, options, question: text } = ask;
+  return [{ id: row.id, kind: "escalation", at: ask.at, name: speaker.name, speaker, where, tag, text, slug, thread, options }];
+};
+
+const waitsOf = (row: NoticeRow, context: Context): WaitsCard[] => {
+  if (row.target.kind !== "conversation") return [];
+  const { key } = row.target;
+  const speaker = speakerOf(context.sessions, key);
+  const where = sessionWhere(
+    context.sessions.find((one) => one.key === key),
+    context,
+    row.where,
+  );
+  const text = "Its plan waits on your answer, and only its conversation can take this one.";
+  return [{ id: row.id, kind: "waits", at: row.at, name: speaker.name, speaker, where, tag: "Plan", text, key }];
+};
+
+const cardsOf = ({ rows, asks, asked, sessions, projectOf }: CardsInput): StackCard[] => {
+  const context = { sessions, projectOf };
+  const asking = new Set(asked.map((one) => one.key));
+  return [
+    ...rows.flatMap((row): StackCard[] => {
+      if (row.kind === "raise") return mentionOf(row, context);
+      if (row.kind === "escalation" || row.kind === "hire") return decisionOf(row, asks, context);
+      const isWaiting = row.kind === "prompt" && row.target.kind === "conversation" && !asking.has(row.target.key);
+      return isWaiting ? waitsOf(row, context) : [];
+    }),
+    ...asked.flatMap((ask) => askedOf(ask, context)),
+  ];
+};
+
+export const NoticeCards = { cardsOf };

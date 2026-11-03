@@ -23,6 +23,12 @@ test("a question reads from the tool's own input and from the sidecar's shape al
   assert.deepEqual(Questions.of(expected), expected);
 });
 
+test("a permission ask keeps the tool and its whole input, and drops a tool without both", () => {
+  const ask = { question: "Allow Bash: ls?", closed: true, options: [], tool: { name: "Bash", input: "ls" } };
+  assert.deepEqual(Questions.of([ask]), [ask]);
+  assert.deepEqual(Questions.of([{ ...ask, tool: { name: "Bash" } }]), [{ question: "Allow Bash: ls?", closed: true, options: [] }]);
+});
+
 test("anything that is not a list of questions with text reads as none", () => {
   assert.equal(Questions.of(undefined), undefined);
   assert.equal(Questions.of([{ header: "No question" }]), undefined);

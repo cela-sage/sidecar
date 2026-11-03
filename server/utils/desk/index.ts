@@ -16,6 +16,7 @@ const asks = (files: TaskFile[]): DeskAsk[] =>
         thread: String(one.id),
         kind: one.ask.kind,
         question: String(one.body ?? ""),
+        options: one.ask.options,
         ...(one.ask.from ? { from: one.ask.from } : {}),
         at: String(one.at),
       })),

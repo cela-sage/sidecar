@@ -9,7 +9,7 @@ const questions = $questions();
 const seen = $seen();
 const raised = $raised();
 const channel = $channel();
-const boss = $bossNotice();
+const stack = $noticeStack();
 const notices = $notices();
 const dock = $dock();
 const runs = $runs();
@@ -132,9 +132,7 @@ events.on("conversation.unseen", ({ data }) => seen.heard(data));
 events.on("dock.changed", ({ data }) => dock.heard(data));
 events.on("channel.changed", ({ data }) => raised.heard(data));
 events.on("channel.changed", ({ data }) => channel.heard(data));
-events.on("channel.changed", ({ data }) => void boss.settle(data));
-events.on("channel.raised", (event) => void boss.hear(event));
-events.on("channel.raised", () => void notices.load());
+events.on("channel.raised", (event) => void stack.hear(event));
 events.on("channel.changed", ({ data }) => notices.heard(data));
 events.on("task.changed", () => void notices.load());
 events.on("task.escalated", () => void notices.load());
@@ -181,6 +179,6 @@ onMounted(() => {
   <ChromeCommentMode />
   <ChromeVeil />
   <ChromeToaster />
-  <ChannelNotice />
+  <NoticeStack />
   <PreviewOverlay />
 </template>

@@ -1,12 +1,11 @@
 import type { Topics } from "~~/shared/types/events";
-import type { NoticeDoneItem, NoticeFeed, NoticeRow, NoticeTarget } from "~~/shared/types/notices";
+import type { NoticeDoneItem, NoticeFeed, NoticeRow } from "~~/shared/types/notices";
 
 const EMPTY: NoticeFeed = { raises: [], asks: [], finished: [], done: [], read: [], earlier: [] };
 
 export const $notices = defineStore(() => {
   const sc = useSidecar();
   const busy = $busy();
-  const boss = $bossNotice();
   const channel = $channel();
   const nav = $nav();
   const chrome = useChrome();
@@ -14,6 +13,7 @@ export const $notices = defineStore(() => {
 
   const open = computed(() => Notices.open({ feed: feed.value, sessions: sc.sessions.value, busy: busy.keys }));
   const raises = computed(() => open.value.filter((row) => row.kind === "raise"));
+  const asks = computed(() => feed.value.asks);
   const earlier = computed(() => Notices.earlier({ feed: feed.value, sessions: sc.sessions.value }));
 
   const load = async (): Promise<void> => {
@@ -46,11 +46,13 @@ export const $notices = defineStore(() => {
     });
   };
 
-  const go = (target: NoticeTarget): void => {
+  const go = ({ id, kind, target }: NoticeRow): void => {
+    const stack = $noticeStack();
+    if (kind !== "raise" && kind !== "finished" && stack.reveal(id)) return;
     if (target.kind === "conversation") nav.go({ kind: "conversation", key: target.key });
     else if (target.kind === "document") channel.land({ slug: target.slug, tab: "document" });
-    else void boss.reach(target.raise, target.raise.at);
+    else void stack.reach(target.raise);
   };
 
-  return { done, earlier, go, hasRaise, heard, load, markRead, open, raises };
+  return { asks, done, earlier, go, hasRaise, heard, load, markRead, open, raises };
 });

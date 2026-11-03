@@ -13,7 +13,7 @@ interface Notice {
 
 export const useTaskNotices = (): void => {
   const channel = $channel();
-  const boss = $bossNotice();
+  const stack = $noticeStack();
   const isLeading = ref(false);
 
   const notify = ({ slug, subtitle, title, text, tag, open }: Notice): void => {
@@ -43,7 +43,7 @@ export const useTaskNotices = (): void => {
     });
 
   // A window in front shows the raise as its own notice, with Reply, so the system one is only for an app in the back.
-  const raised = ({ data, at }: SidecarEvent<"channel.raised">): void => {
+  const raised = ({ data }: SidecarEvent<"channel.raised">): void => {
     if (document.hasFocus()) return;
     notify({
       slug: data.slug,
@@ -51,7 +51,7 @@ export const useTaskNotices = (): void => {
       title: data.title,
       text: Plain.of(data.text),
       tag: data.post,
-      open: () => void boss.reach(data, at),
+      open: () => void stack.reach(data),
     });
   };
 

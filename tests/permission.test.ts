@@ -30,6 +30,17 @@ test('a prompt reads as a question with the tool, the ask and the rules it would
   ])
 })
 
+test('the ask carries the tool and its whole input, where the question line keeps its cut', () => {
+  const command = `echo ${'x'.repeat(900)}`
+  const long = Permission.askOf({ tool_name: 'Bash', tool_input: { command } })
+  expect(long.tool).toEqual({ name: 'Bash', input: command })
+  expect(long.question.length).toBeLessThan(command.length)
+
+  const raw = Permission.askOf({ tool_name: 'DesignSync', tool_input: { method: 'upload', files: ['a'] } })
+  expect(raw.tool).toEqual({ name: 'DesignSync', input: JSON.stringify({ method: 'upload', files: ['a'] }, null, 2) })
+  expect(raw.question).toBe('Allow DesignSync: {"method":"upload","files":["a"]}?')
+})
+
 test('only a recognised allow lets the tool run, and Allow always writes the suggested rules', () => {
   expect(Permission.decide(PUSH, { [QUESTION]: 'Allow once' })).toEqual({ behavior: 'allow' })
   expect(Permission.decide(PUSH, { [QUESTION]: 'Allow always' })).toEqual({ behavior: 'allow', updatedPermissions: [RULES] })

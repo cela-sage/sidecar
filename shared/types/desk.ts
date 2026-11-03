@@ -7,6 +7,7 @@ export interface DeskAsk {
   thread: string;
   kind: AskKind;
   question: string;
+  options: string[];
   from?: string;
   at: string;
 }
