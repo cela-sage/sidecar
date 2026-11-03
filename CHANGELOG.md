@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.115.0
+
+### Changed
+
+- **Answering a card and writing rules or `/config` take the page's own `Origin`.** A plain local request gets 403, and an
+  agent's CLI posts go on as before. It is a speed bump, because curl can send any header, but faking one is a deliberate act.
+- **A message the page didn't send is framed as another session's.** `POST /api/sessions/:key/message` and an artifact's
+  `POST /api/sessions/message` deliver it with no marker, so it never reads as your words in the transcript, never reaches the
+  task history as yours and never runs as a control.
+
 ## 0.114.0
 
 ### Added

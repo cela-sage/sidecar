@@ -1401,6 +1401,12 @@ http on the port the request came in on, and `Access-Control-Allow-Origin` echoe
 and on a write. That includes `Origin: null`, because a sandboxed frame on any site sends it, so a page opened from
 `file://` can't post here either.
 
+A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer and the rules and `/config` writes
+refuse a request with no `Origin` as well, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
+with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control.
+This is a speed bump and no wall, because an agent runs as the same user and curl can send any header, but faking one is a
+deliberate act the classifier can read. `bin/relay` and the channels write to the session's socket with the marker as before.
+
 A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
 `<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts
 because a site the proxy opened sits under the sidecar's own name. `server/middleware/host.ts` refuses a `Host` outside
