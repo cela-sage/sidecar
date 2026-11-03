@@ -551,8 +551,13 @@ session's cost and its context in the conversation. `/btw <question>` asks the c
 while a turn runs, through a fork that uses no tools, and prints the answer, which the model does not see on its next
 turn. `/login` makes the server run `claude auth login`, which opens the sign-in page in your browser, and a toast says
 when it lands. `/login console` and `/login sso` pick the other two methods. `/logout` makes the server run `claude auth
-logout`, because Claude Code ignores it inside a background session. A command that draws a screen only a terminal can
-show, such as `/design-login` and `/status`, runs in the sidecar's own terminal: the dock opens that conversation with
+logout`, because Claude Code ignores it inside a background session. `/status` prints the version, model, account and
+folder. A bare `/export` names the file itself, writes it to the conversation's folder and prints where. `/cd` and
+`/add-dir` run with no terminal unless Claude Code has a permission question to ask, on an untrusted folder or a folder
+outside the working one. That question stays Claude Code's own and opens in the dock, because `/cd`'s lists what the
+folder's hooks and settings would do, and an answer from the server would let anything that reaches it widen an
+agent's access. A command that draws a screen only a terminal can show, such as `/design-login`, runs in the sidecar's
+own terminal: the dock opens that conversation with
 `claude attach` and types the command there, so it draws its own screen, and Ctrl+Z hands the conversation back. It
 works the same from the prompt, the door, an Individual Contributor's field and the
 channel, where `/login`, `/logout` and `/design-login` need no `@name`, since a login belongs to the machine and not

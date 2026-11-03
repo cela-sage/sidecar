@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.105.0
+
+### Added
+
+- **`/status`, `/export`, `/add-dir` and `/cd` run with no terminal.** `/status` prints the version, model, account and
+  folder. A bare `/export` names the file itself and prints where it went. `/cd` to a trusted folder and `/add-dir`
+  inside the working folder just run. Claude Code's own permission question on any other folder opens in the dock.
+
+### Changed
+
+- **The dock opens within about 2 seconds when a command asks a question,** down from up to 5.
+
+### Fixed
+
+- **The dock no longer opens for a command that asks nothing.** The page's list of conversations can be 5 seconds old, so
+  a screen that had just closed could read as the next command's. The sidecar now asks for a fresh list first.
+
 ## 0.104.0
 
 ### Added
