@@ -347,9 +347,10 @@ test("a remove in any state trashes the task with one history entry, and only it
   );
 });
 
-test("an option keeps the commas inside it, and only one-word options split on the comma shorthand", async (context) => {
+test("an option among several keeps its commas, one-word options split, and one value with a comma and a space is refused", async (context) => {
   context.mock.method(TaskNotice, "raise", async () => "page");
   context.mock.method(console, "log", () => undefined);
+  const said = context.mock.method(console, "error", () => undefined);
   task("spike", "running");
   const optionsOf = async (...given: string[]): Promise<string[] | undefined> => {
     const args = given.flatMap((one) => ["--options", one]);
@@ -360,6 +361,12 @@ test("an option keeps the commas inside it, and only one-word options split on t
     "Keep the light theme, unreadable in light",
     "Drop it",
   ]);
-  assert.deepEqual(await optionsOf("Keep it, unreadable in light"), ["Keep it, unreadable in light"]);
-  assert.deepEqual(await optionsOf("Sonnet, Opus,Haiku"), ["Sonnet", "Opus", "Haiku"]);
+  assert.deepEqual(await optionsOf("Sonnet,Opus,Haiku"), ["Sonnet", "Opus", "Haiku"]);
+  const asked = TaskLane.read({ given: "spike", caller: lead }).asks.length;
+  for (const given of ["Ship it, Hold it, Drop it", "Sonnet, Opus"]) {
+    const code = await TaskCommand.run(["spike", "escalate", "Which one?", "--options", given], "http://localhost:0");
+    assert.equal(code, 2);
+    assert.match(String(said.mock.calls.at(-1)?.arguments[0]), /one --options per option/);
+  }
+  assert.equal(TaskLane.read({ given: "spike", caller: lead }).asks.length, asked);
 });

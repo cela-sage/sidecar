@@ -26,7 +26,8 @@ export const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slu
                              the default, is a spinoff that closes when it ships
   escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
                              ask the user: a red thread on the task, blocked, and a notification on his Mac;
-                             each --options is one option whatever its commas, and a,b splits only one-word options
+                             each of several --options is one option whatever its commas, a,b splits only one-word
+                             options, and one value holding a comma and a space is refused
   hire "<who, why, tier>"    propose a specialist, which the user approves or refuses like an escalation
   judge "<verdict>" [--pick <n>] [--thread <n>] [--settle]
                              the Domain Lead's read of the open escalation and its pick, which waits on the user;
@@ -100,8 +101,10 @@ const lineOf = (entry: HistoryEntry): string => {
   return `  ${clock(entry.at).padEnd(13)} ${entry.who.padEnd(4)} ${said.length > 110 ? `${said.slice(0, 109)}…` : said}`;
 };
 
-// A value with a space in it is a sentence, so its commas belong to it.
+// A lone value with a comma and a space is several options run together, which would draw as one button that answers them all.
 const optionsOf = (given: string[] = []): string[] => {
+  if (given.length === 1 && given[0]?.includes(", "))
+    throw new Refusal("--options got one value holding a comma and a space, so pass one --options per option", 2);
   const words = given.length === 1 ? (given[0] ?? "").split(",").map((one) => one.trim()) : [];
   const isShorthand = words.length > 1 && words.every((one) => !/\s/.test(one));
   return (isShorthand ? words : given).map((one) => one.trim()).filter(Boolean);
