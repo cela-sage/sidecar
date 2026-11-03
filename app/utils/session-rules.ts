@@ -43,8 +43,11 @@ const answerOf = (check: RuleCheck, mode: string): RuleAnswer => {
 
 const OFFLINE: RuleAnswer = { before: "Offline, so it can't check this.", isQuiet: true };
 
+const folderOf = (cwd: string): string => cwd.replace(/^\/Users\/[^/]+/, "~");
+
 export const SessionRules = {
   answerOf,
+  folderOf,
   lists: LISTS,
   nameOfList,
   offline: OFFLINE,

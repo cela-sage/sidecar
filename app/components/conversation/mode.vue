@@ -94,7 +94,7 @@ const attach = (): void => {
       </div>
       <div v-else class="menu" role="menu" aria-label="Permission mode">
         <div class="head">
-          <span class="title">Permission mode</span>
+          <span class="title">Mode</span>
           <span class="mono-meta">this session</span>
         </div>
         <button

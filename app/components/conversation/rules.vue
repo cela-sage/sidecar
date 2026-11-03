@@ -41,6 +41,10 @@ let landedTimers: ReturnType<typeof setTimeout>[] = [];
 
 const key = computed(() => sc.sessionKey.value ?? "");
 const all = computed(() => rules.of(key.value));
+const folder = computed(() => {
+  const cwd = sc.sessions.value.find((one) => one.key === key.value)?.cwd;
+  return cwd ? SessionRules.folderOf(cwd) : undefined;
+});
 const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "the mode"));
 const newRule = computed(() => typed.value.trim());
 const problem = computed(() => (newRule.value ? RuleSyntax.problemOf(newRule.value) : undefined));
@@ -223,6 +227,9 @@ onBeforeUnmount(() => {
       </button>
       <UiButton data-tip="Add · enter" :disabled="!canAdd" size="xs" variant="primary" @click="add">Add</UiButton>
       <div v-if="isPlacing" class="places" role="menu" aria-label="Where it is saved">
+        <span v-if="folder" class="place-folder" data-tip="The session's current folder, which /cd moves"
+          >In {{ folder }}</span
+        >
         <button
           v-for="one in SessionRules.savePlaces"
           :key="one"
@@ -244,6 +251,7 @@ onBeforeUnmount(() => {
     <span v-else-if="isClash" class="note" data-tone="warning" role="status">
       Deny holds this one too, and Deny wins, so it never runs.
     </span>
+    <span v-else-if="added" class="note" role="status">It works at once, with no restart.</span>
   </div>
 </template>
 
@@ -439,12 +447,17 @@ onBeforeUnmount(() => {
   @apply typo-caption font-semibold;
 }
 
-.place-path {
+.place-path,
+.place-folder {
   @apply font-mono typo-meta text-muted;
 }
 
+.place-folder {
+  @apply truncate px-2 pt-1.5 pb-1;
+}
+
 .note {
-  @apply typo-caption text-pretty;
+  @apply typo-caption text-pretty text-muted;
 }
 
 .note[data-tone="error"] {
