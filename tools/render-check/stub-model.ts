@@ -7,6 +7,7 @@ export interface ToolCall {
 
 export interface StubModel {
   url: string;
+  answer: (text: string) => void;
   callNext: (call: ToolCall) => void;
   held: () => number;
   hold: () => () => void;
@@ -15,23 +16,23 @@ export interface StubModel {
 
 const REPLY = "ok";
 
-const message = (model: string): object => ({
+const message = (model: string, text = REPLY): object => ({
   id: "msg_stub",
   type: "message",
   role: "assistant",
   model,
-  content: [{ type: "text", text: REPLY }],
+  content: [{ type: "text", text }],
   stop_reason: "end_turn",
   stop_sequence: null,
   usage: { input_tokens: 1, output_tokens: 1 },
 });
 
-const stream = (res: ServerResponse, model: string): void => {
+const stream = (res: ServerResponse, model: string, text: string): void => {
   const opening = { ...message(model), content: [], stop_reason: null };
   const events: [string, object][] = [
     ["message_start", { message: opening }],
     ["content_block_start", { index: 0, content_block: { type: "text", text: "" } }],
-    ["content_block_delta", { index: 0, delta: { type: "text_delta", text: REPLY } }],
+    ["content_block_delta", { index: 0, delta: { type: "text_delta", text } }],
     ["content_block_stop", { index: 0 }],
     ["message_delta", { delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 1 } }],
     ["message_stop", {}],
@@ -72,6 +73,7 @@ const start = async (): Promise<StubModel> => {
   let gate: Promise<void> | undefined;
   let waiting = 0;
   const calls: ToolCall[] = [];
+  let reply = REPLY;
   const server = createServer(async (req, res) => {
     const json = (status: number, body: object): void => {
       res.writeHead(status, { "content-type": "application/json" });
@@ -88,12 +90,15 @@ const start = async (): Promise<StubModel> => {
     if (res.destroyed) return undefined;
     const call = body.stream && body.tools?.some((one) => one.name === calls[0]?.name) ? calls.shift() : undefined;
     if (call) return calling(res, model, call);
-    return body.stream ? stream(res, model) : json(200, message(model));
+    return body.stream ? stream(res, model, reply) : json(200, message(model, reply));
   });
   await new Promise<void>((done) => server.listen(0, "localhost", done));
   const address = server.address();
   return {
     url: `http://localhost:${typeof address === "object" && address ? address.port : 0}`,
+    answer: (text) => {
+      reply = text;
+    },
     callNext: (call) => void calls.push(call),
     held: () => waiting,
     hold: () => {
