@@ -66,6 +66,8 @@ a diagram stays inside it, and a frame's document holds its page, even while oth
 `pnpm check:reactions` drives reactions in that thread in both themes, through the pills, the hover bar and the picker, and
 through the CLI on the same server: your pill is violet, the tooltip names who reacted, any emoji clears a raise at once and one note follows 3 seconds later with what stands then, a take-back inside the 3 seconds cancels it, and a reaction on a post that mentions no one waits for the author's next read.
 `pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
+`pnpm check:preview` opens the preview in both themes from the stream, a thread and the chat, and reads pixels: the scrim is dark at all four corners and covers the window, a picture zooms and drags, a page scrolls and zooms in its card, Esc and a click on the scrim close only the preview, and Open lands on the pane.
+`pnpm check:artifacts` builds a channel with an online member, an offline one and one that built nothing, and reads the Artifacts tab in both themes.
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
@@ -872,7 +874,7 @@ and `channel.changed` carries the new count with every change.
 
 ### The channel panel
 
-A workstream's row opens its channel over the main panel, with three tabs: Messages, DMs and Document, the last being
+A workstream's row opens its channel over the main panel, with four tabs: Messages, DMs, Document and Artifacts, the third being
 the workstream's document and history as they were. A workstream lands on Messages and a backlog one, which no project
 has taken yet, on Document. The channel has no header of its own, since the one top bar names the channel, shows a chip when it is temporary, in the backlog or archived, with no chip on a permanent one, and stacks its
 members' icons, the online ones first by name, with who is offline in the tip.
@@ -917,6 +919,25 @@ uploads. the user's files outside the uploads and any other file keep their line
 
 DMs lists the relays between two of the channel's agents, newest first, and opens one beside the list. You can read
 every one, and neither agent is told.
+
+Artifacts lists what the channel's members built, posted or not, with a count on the tab. Each member who built a page or
+a plan has a section with its icon, role and what it works on, and a row of 48px per artifact: a still thumbnail, a Page or
+Plan chip, the title, whether a post in the channel names its path or its slug on a line, and how long ago. The list is the
+member's own `LiveSession.artifacts`, newest first, so an offline member still lists, grayed, and a removed member does
+not, because removing a conversation deletes its list. A row opens the preview, and the tab has no composer. A member that
+built nothing has no section, and a channel with nothing built says so.
+
+### The preview
+
+A picture, an `.svg`, a diagram or a framed page in a post, a thread, the chat or the Artifacts tab opens in the preview: a
+dark scrim over the whole window (`--scrim` in `@cela/design`, dark in both themes) with the item in front, the post's
+author and time at the top left, and the zoom, Open and a close at the top right. A page in a post is a still look with a
+title bar and an Open button, and a click anywhere on it opens the preview, where it runs in a sandboxed frame, scrolls in
+its card and zooms with the buttons or a pinch. A picture and an `.svg` draw at fit, never bigger than a picture is, and
+once zoomed they lose their radius and shadow, bleed past the window's edges and drag, and a pinch or the buttons zoom
+about the pointer. A diagram has no file, so it has no Open. Esc and a click on the scrim close the preview and nothing
+behind it, from inside a page's frame too, and Open closes it and lands on the pane, leaving the channel if that is where
+it was opened. Reduced motion keeps the fade and drops the scale.
 
 An `@boss` reaches you wherever you are as a notice under the window's bar: who raised it, in which project and channel,
 and what it says, with Open and Reply. Reply sends into that post's thread through `POST /api/tasks/:slug/channel`, then
@@ -1248,7 +1269,7 @@ A page framed in the chat or a post runs with `sandbox="allow-scripts"` and no `
 and the API refuses it. Open in the pane runs it in the sidecar's origin, because the user chose that. `?framed=<theme>` on
 `/artifact/<slug>`, `files/raw` or `/uploads` puts `lib/web/page/framed.ts` first in the document, which gives back what
 the sandbox took: the app's theme, no second theme toggle, `localStorage` and `sessionStorage` held in memory, a pinch that
-zooms the frame, and links. A web link opens through the app, only on a real press, and a local file or the sidecar's own
+zooms the frame, an Esc that closes the preview, and links. A web link opens through the app, only on a real press, and a local file or the sidecar's own
 host stays behind Open, because there it would run outside the sandbox. A frame still can't load a file beside an attached
 page, or reach a relative path through `fetch`, a module script or a font, and it can't show a dialog, open a popup, submit
 a form or download. Open does all of those.
