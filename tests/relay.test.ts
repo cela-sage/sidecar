@@ -58,6 +58,43 @@ test('a command control runs in the session as typed', async ($, on) => {
   expect(ran).toEqual(['/compact keep the plan', '/config theme=dark'])
 })
 
+test('/usage and /btw answer in the conversation with no screen, and a bare /btw still runs', async ($, on) => {
+  const ran: string[] = []
+  const rows: string[] = []
+  on('command.run', (_, e) => {
+    ran.push(`/${e.command} ${e.args}`.trim())
+    return { text: '' }
+  })
+  on('session.usage', () => ({
+    value: {
+      startedAt: 0,
+      context: { tokens: 34_000, window: 200_000, percent: 17 },
+      rateLimits: [{ kind: 'five_hour', percentUsed: 23, resetsAt: '2030-01-01T00:00:00Z' }],
+      cost: { usd: 1.2 },
+    },
+  }))
+  on('clock.now', () => ({ value: Date.parse('2029-12-31T22:00:00Z') }))
+  on('model.fork', () => ({ value: { isAnswered: true, text: 'because of the cache' } }))
+  on('session.append', (_, e) => {
+    for (const block of e.message.content) if (block.type === 'text') rows.push(block.text)
+    return { uuid: 'row' }
+  })
+  const send = async (action: object) => {
+    await $.session.receive({ origin: { kind: 'peer' }, text: `[[sidecar]]\n${JSON.stringify(action)}` })
+    await new Promise(done => setTimeout(done, 10))
+  }
+
+  await send({ do: 'command', name: 'usage', args: '' })
+  await send({ do: 'command', name: 'btw', args: 'why is it slow?' })
+  await send({ do: 'command', name: 'btw', args: '' })
+
+  expect(ran).toEqual(['/btw'])
+  expect(rows.join('\n')).toContain('5-hour limit: 23%, resets in 2h 0m')
+  expect(rows.join('\n')).toContain('This session: $1.20')
+  expect(rows.join('\n')).toContain('<command-args>why is it slow?</command-args>')
+  expect(rows.join('\n')).toContain('<local-command-stdout>because of the cache</local-command-stdout>')
+})
+
 test('a model asked for in the sidecar skips the switch confirm, and a /model typed in the terminal still gets it', async ($, on) => {
   const SWITCH = { from_model: 'claude-opus-5-5', to_model: 'claude-sonnet-5-5', source: 'command' }
   const answers: unknown[] = []

@@ -24,10 +24,8 @@ const ALWAYS = new Set([
   "advisor",
   "artifacts",
   "auto-mode-setup",
-  "btw",
   "bug",
   "cd",
-  "context",
   "copy",
   "design-login",
   "diff",
@@ -59,7 +57,6 @@ const ALWAYS = new Set([
   "tasks",
   "teleport",
   "theme",
-  "usage",
   "workflows",
 ]);
 const BARE = new Set(["autocompact", "config", "effort", "export", "fast", "goal", "mcp", "model", "plugin", "resume"]);
