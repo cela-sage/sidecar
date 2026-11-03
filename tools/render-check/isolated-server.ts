@@ -59,7 +59,8 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   const frontFile = join(home, "front");
   const port = await freePort();
   const sessionOf = (key: string): string => `${key}-0000-4000-8000-000000000000`;
-  const registry = (key: string): string => join(config, "sessions", `${key}.json`);
+  const standIns = new Map<string, ChildProcess>();
+  const registry = (pid: number): string => join(config, "sessions", `${pid}.json`);
   const jobFolder = (key: string): string => join(config, "jobs", key);
   const transcript = (key: string): string => join(config, "projects", SLUG, `${sessionOf(key)}.jsonl`);
   for (const folder of [bin, cwd, join(config, "sessions"), join(config, "projects", SLUG)]) mkdirSync(folder, { recursive: true });
@@ -132,6 +133,23 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
     running.kill("SIGKILL");
   };
 
+  // One process holds one session, as in Claude Code, because the server follows a session by its pid.
+  const addStandIn = (key: string, name: string): void => {
+    const standIn = spawn("sleep", ["3600"], { stdio: "ignore" });
+    const { pid } = standIn;
+    if (!pid) throw new Error(`No stand-in process for ${key}`);
+    standIns.set(key, standIn);
+    writeFileSync(registry(pid), JSON.stringify({ pid, sessionId: sessionOf(key), name, cwd: CWD, status: "idle", updatedAt: Date.now() }));
+  };
+
+  const stopStandIn = (key: string): void => {
+    const standIn = standIns.get(key);
+    if (!standIn?.pid) return;
+    standIn.kill();
+    rmSync(registry(standIn.pid), { force: true });
+    standIns.delete(key);
+  };
+
   const say = (key: string, text: string): void =>
     appendFileSync(
       transcript(key),
@@ -148,15 +166,15 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
     claude: join(bin, "claude"),
     root: ROOT,
     add: ({ key, name }) => {
-      const sessionId = sessionOf(key);
-      writeFileSync(registry(key), JSON.stringify({ pid: process.pid, sessionId, name, cwd: CWD, status: "idle", updatedAt: Date.now() }));
+      addStandIn(key, name);
       mkdirSync(jobFolder(key), { recursive: true });
-      writeFileSync(join(jobFolder(key), "state.json"), JSON.stringify({ sessionId, state: "working", name, cwd: CWD }));
+      writeFileSync(join(jobFolder(key), "state.json"), JSON.stringify({ sessionId: sessionOf(key), state: "working", name, cwd: CWD }));
       say(key, `This is ${name}`);
     },
-    stop: (key) => rmSync(registry(key), { force: true }),
+    stop: stopStandIn,
     remove: (key) => {
-      for (const path of [registry(key), jobFolder(key), transcript(key)]) rmSync(path, { recursive: true, force: true });
+      stopStandIn(key);
+      for (const path of [jobFolder(key), transcript(key)]) rmSync(path, { recursive: true, force: true });
     },
     say,
     front: (title) => writeFileSync(frontFile, title),
@@ -164,6 +182,7 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
     down,
     close: async () => {
       await down();
+      for (const key of [...standIns.keys()]) stopStandIn(key);
       if (modelUrl) spawnSync(join(bin, "claude"), ["daemon", "stop", "--any"], { stdio: "ignore", timeout: 15_000 });
       rmSync(home, { recursive: true, force: true });
     },

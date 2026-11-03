@@ -100,6 +100,10 @@ const command = (key: string, name: string, args = ""): Promise<Answer<{ session
 const typed = (key: string, line: string): Promise<Answer<unknown>> =>
   api("/api/dock/session", { method: "POST", body: JSON.stringify({ project: "cela", key, cols: 120, rows: 30, typed: line }) });
 
+const closeTabs = async (): Promise<void> => {
+  for (const { id } of (await api<{ id: string }[]>("/api/dock")).body) await api(`/api/dock/${id}/close`, { method: "POST" });
+};
+
 const say = async (text: string): Promise<Reach | undefined> =>
   (await api<{ reach?: Reach }>(`/api/tasks/${SLUG}/channel`, { method: "POST", body: JSON.stringify({ text }) })).body.reach;
 
@@ -506,6 +510,7 @@ try {
     const dock = await typed(one.first, "/branch");
     check("the dock types it", dock.ok, String(dock.status));
     await until(async () => running()[0]?.key !== one.first, 20_000);
+    await closeTabs();
     await branched("typed branch", one, since);
   });
 
@@ -522,7 +527,7 @@ try {
     const nameOf = (key: string): string | undefined => now.members.find((row) => row.key === key)?.agent?.name;
     const said = linesAfter(now.lines, since).sort();
     const rows = await sessions();
-    check("nothing merged", !moves().length, JSON.stringify(moves()));
+    check("nothing merged", !hopsFrom(one.first)[1] && !hopsFrom(other.first)[1], hopsFrom(one.first).join(" > "));
     check("one process, on that key", running().length === 1 && running()[0]?.key === other.first, JSON.stringify(running()));
     check("that key has its own name", nameOf(other.first) === other.face, `${other.face} and ${nameOf(other.first)}`);
     check("the old key keeps its own name", nameOf(one.first) === one.face, `${one.face} and ${nameOf(one.first)}`);
@@ -543,7 +548,7 @@ try {
   });
 
   await scenario("a move: /resume onto a conversation with no identity, and onto an id that does not exist", "resume-plain", async (one) => {
-    const plain = await launch(`[Cela] lifecycle plain ${one.first}`);
+    const plain = await launch(`lifecycle plain ${one.first}`);
     await run(server.claude, ["stop", plain], { cwd: server.cwd, env });
     check("the plain one is offline", await until(async () => running().length === 1, 20_000), JSON.stringify(running()));
     const since = await lastLine();
@@ -564,11 +569,12 @@ try {
   await scenario("a move: plain conversations stay two rows, and a plain /branch is followed", "plain-mover", async (one) => {
     await stop(one.first);
     await until(async () => !running().length, 20_000);
-    const titles = [`[Cela] lifecycle mover ${one.first}`, `[Cela] lifecycle target ${one.first}`] as const;
+    const titles = [`lifecycle mover ${one.first}`, `lifecycle target ${one.first}`] as const;
     const mover = await launch(titles[0]);
     const target = await launch(titles[1]);
     await run(server.claude, ["stop", target], { cwd: server.cwd, env });
     await until(async () => running().length === 1, 20_000);
+    await sleep(QUIET_MS);
     await command(mover, "resume", idOf(target));
     await until(async () => running()[0]?.key === target, 20_000);
     await sleep(QUIET_MS);
