@@ -7,6 +7,24 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.104.0
+
+### Added
+
+- **More actions on a post.** The stream's hover bar ends with a More button, and its menu offers the agent's
+  conversation, Mark read on a waiting `@boss` post, Copy link and Copy id. A post of yours has only the copies, and a
+  thread's bar has no More. Mark read clears the bell row alone: the raise keeps waiting on your answer. It is stored in
+  `notices-read.json`, listed as `read` by `GET /api/notices` and set by `POST /api/notices/read`. Edit and Delete stay
+  out.
+- **A copied link opens its post.** `<origin>/#/channel/<slug>/<post>` lands on the channel, brings the post to the middle
+  and tints it for a moment, and L copies it while the menu is open.
+- **`pnpm check:more`** reads the menu, the clipboard, Mark read and a followed link on an isolated server.
+
+### Changed
+
+- **Posted on an Artifacts row goes to the post in Messages** and tints it, as the canvas draws it.
+- **`pnpm check:preview` reads the frame's heading before it scrolls,** because an empty frame was the first bug here.
+
 ## 0.103.0
 
 ### Added

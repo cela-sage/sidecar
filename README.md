@@ -68,6 +68,7 @@ through the CLI on the same server: your pill is violet, the tooltip names who r
 `pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
 `pnpm check:preview` opens the preview in both themes from the stream, a thread and the chat, and reads pixels: the scrim is dark at all four corners and covers the window, a picture zooms and drags, a page scrolls and zooms in its card, Esc and a click on the scrim close only the preview, and Open lands on the pane.
 `pnpm check:artifacts` builds a channel with an online member, an offline one and one that built nothing, and reads the Artifacts tab in both themes.
+`pnpm check:more` reads the More menu on an agent's post, your own and a waiting `@boss` post in both themes, copies the link, the id and the link again with L through the real clipboard, marks a raise read and follows a copied link.
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
@@ -903,8 +904,17 @@ Under a post, in the stream and in a thread, each emoji reacted with is a pill w
 hovering one shows a dark tooltip with who reacted and the shortcode. Clicking a pill adds or takes back yours. Hovering a
 post tints it like a focused one and shows a bar with three quick emoji (✅ 👀 👍, fixed), Add reaction and, in the stream, Reply in thread, and Add
 reaction opens a picker with search, the categories and Frequently used, which counts your own reactions, kept in
-`sc:emoji-used`. A removed agent's reactions stay, grayed. A post has no More menu yet, and an archived channel shows no
-bar.
+`sc:emoji-used`. A removed agent's reactions stay, grayed. An archived channel shows no bar.
+
+More actions ends the bar in the stream, and a thread's bar has neither it nor Reply in thread. Its menu opens below the
+bar: Open the agent's conversation, which a post of yours or of a removed agent does not offer, then Mark read on a
+waiting `@boss` post, then Copy link and Copy id, which shows the post's id and is the one `sidecar task <slug> react`
+takes. Mark read clears the post's bell row and nothing else, so the raise stays red and the tree's count stays, and a
+reply or a reaction still answers it. It is kept in `notices-read.json`, beside `notices-done.json`, and
+`GET /api/notices` lists the ids as `read`. `POST /api/notices/read` takes `{ ids }`. Copy link puts
+`<origin>/#/channel/<slug>/<post>` on the clipboard, and L does the same while the menu is open. The app follows such a
+link by landing on the channel, bringing the post to the middle and tinting it for a moment, and then drops the hash. There
+is no Edit, no Delete and no Mark unread.
 
 A thread opens in a pane on the right with its replies and a reply box, and Esc closes it. When your answer reaches the
 agent that raised it, the pane says it picked it up. Also send to the channel, under the reply box, posts the reply with
@@ -928,7 +938,8 @@ every one, and neither agent is told.
 
 Artifacts lists what the channel's members built, posted or not, with a count on the tab. Each member who built a page or
 a plan has a section with its icon, role and what it works on, and a row of 48px per artifact: a still thumbnail, a Page or
-Plan chip, the title, whether a post in the channel names its path or its slug on a line, and how long ago. The list is the
+Plan chip, the title, whether a post in the channel names its path or its slug on a line, and how long ago. Posted is a
+link that goes to the newest such post in Messages and tints it, and Not posted is plain. The list is the
 member's own `LiveSession.artifacts`, newest first, so an offline member still lists, grayed, and a removed member does
 not, because removing a conversation deletes its list. A row opens the preview, and the tab has no composer. A member that
 built nothing has no section, and a channel with nothing built says so.
