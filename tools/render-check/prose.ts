@@ -151,8 +151,8 @@ try {
   );
   const [typedRow] = rowsWith("typed `literal`");
   check(
-    "and a typed message carries no such mark",
-    typedRow ? !originOf(typedRow).plugin : false,
+    "and a typed message carries the page's mark, never the note's",
+    typedRow ? originOf(typedRow).plugin === "sidecar-page" : false,
     JSON.stringify(typedRow && originOf(typedRow)),
   );
 
