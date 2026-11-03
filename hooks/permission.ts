@@ -9,6 +9,7 @@ export type Request = { tool_name: string; tool_input: unknown; permission_sugge
 export interface Ask {
   question: string
   header: string
+  closed: true
   options: { label: string; description?: string }[]
 }
 
@@ -50,6 +51,7 @@ const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request):
   return {
     header: tool_name,
     question: brief ? `Allow ${tool_name}: ${brief}?` : `Allow ${tool_name}?`,
+    closed: true,
     options: [
       { label: ONCE, description: 'Just this call' },
       ...(permission_suggestions.length

@@ -8,6 +8,8 @@ const { question, picked, isAnswering } = defineProps<{
 }>();
 const emit = defineEmits<{ pick: [answer: string] }>();
 const chosen = ref<string[]>([]);
+const other = ref("");
+const typed = computed(() => other.value.trim());
 
 const isOn = (label: string): boolean => (question.multi ? chosen.value.includes(label) : picked === label);
 
@@ -18,7 +20,8 @@ const press = (label: string): void => {
 
 const send = (): void => {
   const labels = question.options.map((one) => one.label).filter((label) => chosen.value.includes(label));
-  emit("pick", labels.join(", "));
+  const answer = [...labels, ...(typed.value ? [typed.value] : [])].join(", ");
+  if (answer) emit("pick", answer);
 };
 </script>
 
@@ -42,11 +45,24 @@ const send = (): void => {
         <span class="label">{{ option.label }}</span>
         <span v-if="option.description" class="description">{{ option.description }}</span>
       </button>
+      <div v-if="!question.closed" class="other" :data-picked="!question.multi && !!typed && picked === typed">
+        <UiTextInput
+          v-model="other"
+          :aria-label="`Your own answer to: ${question.question}`"
+          :disabled="isAnswering"
+          placeholder="Other, type your own answer"
+          variant="bare"
+          @keydown.enter.prevent="send"
+        />
+        <UiButton v-if="!question.multi && typed" :disabled="isAnswering" size="xs" variant="primary" @click="send">
+          Send
+        </UiButton>
+      </div>
     </div>
     <UiButton
       v-if="question.multi"
       class="send"
-      :disabled="isAnswering || !chosen.length"
+      :disabled="isAnswering || (!chosen.length && !typed)"
       size="xs"
       variant="primary"
       @click="send"
@@ -77,6 +93,14 @@ const send = (): void => {
   @apply flex cursor-pointer flex-col gap-px border-t border-t-border px-2.5 py-1.5 text-left first:border-t-0 hover:bg-sunken disabled:cursor-default disabled:opacity-60;
 
   &[aria-pressed="true"] {
+    @apply bg-primary-soft;
+  }
+}
+
+.other {
+  @apply flex items-center gap-2 border-t border-t-border px-2.5 py-1;
+
+  &[data-picked="true"] {
     @apply bg-primary-soft;
   }
 }
