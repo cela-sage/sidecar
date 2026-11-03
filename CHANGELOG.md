@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.107.0
+
+### Added
+
+- **`/artifacts`, `/copy`, `/diff`, `/help`, `/skills` and `/theme` need no terminal.** `/artifacts` and `/diff` open the
+  Artifacts tab and Review. `/copy` copies the last answer and `/copy 2` an older one. `/help` opens the slash menu, which
+  lists every command. `/skills` prints the skills in use and what each costs. `/theme` switches the sidecar's theme, and
+  `/theme dark` or `/theme light` sets it.
+
 ## 0.106.0
 
 ### Added

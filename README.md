@@ -554,7 +554,9 @@ when it lands. `/login console` and `/login sso` pick the other two methods. `/l
 logout`, because Claude Code ignores it inside a background session. `/status` prints the version, model, account and
 folder. `/release-notes` prints this version's notes, `/memory` the memory files in use, and `/keybindings` makes its
 file and says where it is. A bare `/fast`, `/goal` or `/autocompact` says where it stands and how to change it, and a
-path in what a command prints opens in Files. A bare `/export` names the file itself, writes it to the conversation's
+path in what a command prints opens in Files. `/artifacts` and `/diff` open the Artifacts tab and Review, `/copy` copies
+the last answer and `/copy 2` an older one, `/help` opens the slash menu, `/skills` prints the skills in use, and `/theme`
+switches the sidecar's theme or sets it with `/theme dark` or `/theme light`. A bare `/export` names the file itself, writes it to the conversation's
 folder and prints where. `/cd` and
 `/add-dir` run with no terminal unless Claude Code has a permission question to ask, on an untrusted folder or a folder
 outside the working one. That question stays Claude Code's own and opens in the dock, because `/cd`'s lists what the
