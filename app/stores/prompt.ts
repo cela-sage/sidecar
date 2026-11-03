@@ -32,6 +32,11 @@ export interface PromptPick {
   at: number;
 }
 
+export interface PromptLevel {
+  level: string;
+  at: number;
+}
+
 export interface PromptMove {
   mode: string;
   at: number;
@@ -79,6 +84,7 @@ export const $prompt = defineStore(() => {
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const sent = ref<PromptSent[]>([]);
   const chosen = ref<Partial<Record<string, PromptPick>>>({});
+  const leveled = ref<Partial<Record<string, PromptLevel>>>({});
   const moved = ref<Partial<Record<string, PromptMove>>>({});
   const listed = ref<Partial<Record<string, Listed>>>({});
   const focusAsked = ref(0);
@@ -191,6 +197,8 @@ export const $prompt = defineStore(() => {
     if (known && SlashCommand.needsTerminal(known, command.args)) return dockIn(key, command);
     if (!(await deliver(key, "command", { ...command }))) return "failed";
     commandScreen.expect(key, command.name);
+    if (command.name === "effort" && SessionModels.effortOf(command.args))
+      leveled.value = { ...leveled.value, [key]: { level: command.args, at: Date.now() } };
     return "sent";
   };
 
@@ -269,6 +277,7 @@ export const $prompt = defineStore(() => {
     isSending,
     isWaking,
     landed,
+    leveled,
     load: loadCommands,
     mention,
     moved,

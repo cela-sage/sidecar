@@ -36,8 +36,25 @@ const OLDER: ModelFamily[] = [
   { family: "Haiku", models: [{ id: "claude-haiku-4-5", name: "Haiku 4.5" }] },
 ];
 
+export interface SessionEffort {
+  id: string;
+  short: string;
+  name: string;
+  tip: string;
+}
+
+const EFFORTS: SessionEffort[] = [
+  { id: "low", short: "Low", name: "Low", tip: "Low" },
+  { id: "medium", short: "Med", name: "Medium", tip: "Medium" },
+  { id: "high", short: "High", name: "High", tip: "High" },
+  { id: "xhigh", short: "XHigh", name: "Extra high", tip: "Extra high" },
+  { id: "max", short: "Max", name: "Max", tip: "Max · deepest reasoning, on supported models" },
+];
+
 const known = new Map([...CURRENT, ...OLDER.flatMap((one) => one.models)].map((one) => [one.id, one.name]));
 
 const nameOf = (id: string): string => known.get(id) ?? id;
 
-export const SessionModels = { current: CURRENT, older: OLDER, nameOf };
+const effortOf = (id: string): SessionEffort | undefined => EFFORTS.find((one) => one.id === id);
+
+export const SessionModels = { current: CURRENT, efforts: EFFORTS, effortOf, older: OLDER, nameOf };

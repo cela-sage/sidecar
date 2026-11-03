@@ -230,6 +230,7 @@ test("a call carries what the chat unfolds, and its result the diff or the outpu
       type: "assistant",
       cwd: "/tmp/eps",
       timestamp: at(1),
+      effort: "high",
       message: {
         role: "assistant",
         model: "claude-opus-5-5",
@@ -266,6 +267,8 @@ test("a call carries what the chat unfolds, and its result the diff or the outpu
   assert.equal(turns[0]?.via, "terminal");
   assert.deepEqual(turns[1]?.call, { kind: "read", path: "/tmp/eps/a.ts", from: 3, to: 7 });
   assert.equal(turns[1]?.model, "claude-opus-5-5");
+  assert.equal(turns[1]?.effort, "high");
+  assert.equal(turns[3]?.effort, undefined);
   assert.equal(turns[2]?.out, undefined);
   assert.deepEqual(turns[4]?.diff, { add: 2, del: 1, hunks: [{ oldStart: 4, newStart: 4, lines: [" a", "-b", "+c", "+d"] }] });
   assert.deepEqual(

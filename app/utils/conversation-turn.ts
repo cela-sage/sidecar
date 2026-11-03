@@ -46,6 +46,7 @@ const Turn = z.object({
   failed: z.literal(true).optional().catch(undefined),
   via: z.literal("terminal").optional().catch(undefined),
   model: z.string().min(1).optional().catch(undefined),
+  effort: z.string().min(1).optional().catch(undefined),
   mode: z.string().min(1).optional().catch(undefined),
   sizes: z.object({ before: z.number(), after: z.number() }).optional().catch(undefined),
 });

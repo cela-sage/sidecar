@@ -100,7 +100,7 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
   const listed: SessionCommand[] = [
     { name: "logout", description: "", source: "builtin" },
     { name: "design-login", description: "", source: "builtin" },
-    { name: "model", description: "", source: "builtin" },
+    { name: "config", description: "", source: "builtin" },
     { name: "compact", description: "", source: "builtin", screen: "always" },
     { name: "usage", description: "", source: "builtin" },
     { name: "status", description: "", source: "plugin", plugin: "mode" },
@@ -110,7 +110,7 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
     [
       { name: "logout", screen: undefined, aliases: undefined },
       { name: "design-login", screen: "always", aliases: undefined },
-      { name: "model", screen: "bare", aliases: undefined },
+      { name: "config", screen: "bare", aliases: ["settings"] },
       { name: "compact", screen: undefined, aliases: undefined },
       { name: "usage", screen: undefined, aliases: ["cost", "stats"] },
       { name: "status", screen: undefined, aliases: undefined },
@@ -135,9 +135,23 @@ test("a command that draws a screen is refused as typed, and bare only when it h
 test("a command whose argument still opens a screen goes to the terminal with it, and one that prints with it runs", () => {
   const screenOf = (name: string): SessionCommand["screen"] =>
     SlashCommand.described([{ name, description: "", source: "builtin" }])[0]?.screen;
-  for (const name of ["add-dir", "cd", "status", "export", "fast", "goal", "autocompact", "skills", "theme", "copy"])
+  for (const name of [
+    "add-dir",
+    "cd",
+    "status",
+    "export",
+    "fast",
+    "goal",
+    "autocompact",
+    "skills",
+    "theme",
+    "copy",
+    "effort",
+    "model",
+    "permissions",
+  ])
     assert.equal(screenOf(name), undefined);
-  assert.equal(screenOf("effort"), "bare");
+  assert.equal(screenOf("config"), "bare");
   for (const name of ["advisor", "skill-doctor", "sandbox", "auto-mode-setup", "mobile", "pro-trial-expired"])
     assert.equal(screenOf(name), "always");
 });

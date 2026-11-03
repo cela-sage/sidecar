@@ -16,11 +16,22 @@ export const $commandForms = defineStore(() => {
   const account = $account();
   const look = useTheme();
   const contextAsked = ref<string>();
+  const pickAsked = ref<string>();
+  const rulesAsked = ref<string>();
 
   const show = async (key: string, face: Face): Promise<void> => {
     if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
     chrome.view.set(face);
   };
+
+  const opening =
+    (asked: Ref<string | undefined>): Form =>
+    async (key) => {
+      if (!key) return "failed";
+      await show(key, "conversation");
+      asked.value = key;
+      return "shown";
+    };
 
   const showFace =
     (face: Face): Form =>
@@ -29,13 +40,6 @@ export const $commandForms = defineStore(() => {
       await show(key, face);
       return "shown";
     };
-
-  const showContext: Form = async (key) => {
-    if (!key) return "failed";
-    await show(key, "conversation");
-    contextAsked.value = key;
-    return "shown";
-  };
 
   // A bare /export asks on a screen where to put the file, and a named one writes it and prints where it went.
   const exportNamed: Form = async (key) => {
@@ -96,7 +100,9 @@ export const $commandForms = defineStore(() => {
     };
 
   const of = ({ name, args }: CommandCall): Form | undefined => {
-    if (name === "context") return showContext;
+    if (name === "context") return opening(contextAsked);
+    if (name === "permissions" || name === "allowed-tools") return opening(rulesAsked);
+    if ((name === "effort" || name === "model") && !args) return opening(pickAsked);
     if (name === "login") return () => account.login(args);
     if (name === "logout") return () => account.logout();
     if (name === "artifacts") return showFace("artifacts");
@@ -107,5 +113,5 @@ export const $commandForms = defineStore(() => {
     return name === "export" && !args ? exportNamed : undefined;
   };
 
-  return { contextAsked, of };
+  return { contextAsked, of, pickAsked, rulesAsked };
 });

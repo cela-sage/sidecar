@@ -29,7 +29,6 @@ const ALWAYS = new Set([
   "ide",
   "install-github-app",
   "mobile",
-  "permissions",
   "powerup",
   "privacy-settings",
   "pro-trial-expired",
@@ -45,7 +44,7 @@ const ALWAYS = new Set([
   "teleport",
   "workflows",
 ]);
-const BARE = new Set(["config", "effort", "mcp", "model", "plugin", "resume"]);
+const BARE = new Set(["config", "mcp", "plugin", "resume"]);
 
 // The engine lists a command under one name only, though it runs by any of these.
 const ALIASES: Partial<Record<string, string[]>> = {
