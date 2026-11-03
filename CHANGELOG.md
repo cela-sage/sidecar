@@ -7,6 +7,26 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.113.1
+
+### Fixed
+
+- **A stop follows the key.** A stop on a key a move left answered 409 and left the agent running. It now stops the process
+  where the key went, as a wake already did.
+- **A stop never reports a false refusal.** A stop Claude Code accepted that has not ended after 5 seconds answers
+  `stopping: true`, the page says still stopping, and the channel writes its offline line when the process ends. A row also
+  reads offline as soon as its process is gone, not when the job list next refreshes.
+- **A frame never reaches Claude raw.** A delivery waited up to 5 seconds for the mod only on a wake, and then sent anyway. Every
+  delivery, a second post during a wake included, now waits for the mod. After 60 seconds with no report it answers
+  `mod-not-ready`, and a post reports a miss with nothing sent. The mod sends its first report again while the server is down.
+- **`task escalate` refuses one `--options` value holding a comma and a space,** which drew as one button that answered every
+  choice, and says to pass one `--options` per option. Several values may still hold commas, and `a,b` still splits.
+
+### Added
+
+- **`pnpm check:lifecycle`** runs a stop on a key a move left, a stop and a wake past their limits with a process frozen by
+  SIGSTOP, a mod that does not report in time, and a process that starts while the server is down.
+
 ## 0.113.0
 
 ### Added

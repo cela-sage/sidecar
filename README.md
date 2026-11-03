@@ -73,7 +73,8 @@ through the CLI on the same server: your pill is violet, the tooltip names who r
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
-to an old key, a stop, a stop with the dock attached, an undo, a `/branch` from the sidecar or the terminal, a `/resume` onto
+to an old key, a stop, a stop with the dock attached, a stop on a key a move left, a stop and a wake past their limits with a
+process frozen by SIGSTOP, an undo, a `/branch` from the sidecar or the terminal, a `/resume` onto
 each kind of key and a move while the server is down, it asserts one process, one key, one member and one name for each
 agent. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
 exit code 3 and a line that says the machine slept and the run proves nothing. `pnpm check:lifecycle compact`
@@ -401,7 +402,9 @@ offline, on the row's menu and on the menu behind the ellipsis beside the conver
 `POST /api/sessions/<key>/kill`, which is Remove's first half: `claude stop`, with the transcript, the job and the
 title staying. Resume, in the same two menus and beside the Offline note at the right of the faces, runs
 `POST /api/sessions/<key>/resume`, the wake below without a message, answering once the inbox is up. Both answer
-`{ key, presence }`, or 409 with a reason when the state already holds. The routes and the CLI keep the verbs kill and
+`{ key, presence }`, or 409 with a reason when the state already holds. A stop on a key a move left stops the process where
+it went. A stop Claude Code accepted that has not ended after 5 seconds answers `stopping: true`, which the page says as still
+stopping, and the channel writes its offline line when the process ends. The routes and the CLI keep the verbs kill and
 resume while every word you read says offline and online. A kill or a wake announces itself as `conversation.changed`
 with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
 A conversation removed with Remove has no session left, so it leaves the tree, and wherever it still shows, in a
@@ -732,9 +735,12 @@ its transcript row, as markdown, through `GET /api/sessions/:key/summary?at=<ms>
 
 A message to a conversation the tree knows but no process runs wakes it first. `deliver` in
 `server/utils/sessions/inbox.ts` restarts a background job with `claude respawn <job>`, or resumes a key no job holds with
-`claude --bg --resume <id>`, from its own folder and with every inherited `CLAUDE*` variable dropped, waits up to 15
-seconds for its inbox and up to 5 more for the mod's first report, since a message that beats the mod's hooks reaches Claude
-as another session's, and then sends. It never uses `--resume` on a job's own conversation, because that starts a new
+`claude --bg --resume <id>`, from its own folder and with every inherited `CLAUDE*` variable dropped, and waits up to 15
+seconds for its inbox. A frame never reaches Claude raw, because a message that beats the mod's hooks reaches Claude as
+another session's, so every delivery, a second post during a wake included, waits until the mod has reported since its
+process started. After 60 seconds with no report it answers `mod-not-ready`, which a post reports as a miss, and nothing is
+sent. A report under the key the process started on counts after a move, and the mod sends its first report again every 15
+seconds while the server is down. It never uses `--resume` on a job's own conversation, because that starts a new
 conversation under a new key. The woken session keeps its key, its title and its role, since Claude Code restores the
 saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
 holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Only a key no job holds,
