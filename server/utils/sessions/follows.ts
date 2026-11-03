@@ -1,4 +1,4 @@
-import { existsSync, renameSync, statSync } from "node:fs";
+import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import * as Events from "../../../lib/sidecar/events.ts";
@@ -14,7 +14,7 @@ import { Moves, type Hold } from "./moves.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
 import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
 import { retitle } from "./title.ts";
-import { customTitleOf, hasTurn, titleBefore, transcriptIndex } from "./transcripts.ts";
+import { customTitleOf, forkedFromOf, hasTurn, titleBefore, transcriptIndex } from "./transcripts.ts";
 
 export type Cause = "clear" | "undo" | "move";
 
@@ -28,7 +28,6 @@ interface Watch {
   pid: number;
   startedAt?: number;
   within: number;
-  since: number;
   cause: Cause;
   seen: string[];
   stirred: number;
@@ -42,7 +41,6 @@ interface Going {
 
 const POLL_MS = 50;
 const STILL_MS = 1000;
-const BORN_MS = 2000;
 const WITHIN_MS = 120_000;
 
 const moving = new Map<number, Going>();
@@ -84,24 +82,19 @@ const remark = ({ from, to }: Moved): void => {
   if (existsSync(was)) renameSync(was, join(conversationsHome(), to));
 };
 
-// A transcript a move creates is born just before the server sees the move, and one it lands on is older than that.
-const wasThere = (key: string, since: number): boolean => {
-  const ref = transcriptIndex().get(key);
-  return !!ref && statSync(ref.path).birthtimeMs < since - BORN_MS;
+// Read off the transcript, since a move made during a restart reaches the server long after it happened.
+const kindOf = ({ to }: Moved, { cause, seen }: Watch): MoveInput["kind"] => {
+  if (cause === "undo" || Moves.left().has(to)) return "unclear";
+  const ref = transcriptIndex().get(to);
+  if (cause === "clear" || !ref || !hasTurn(ref)) return "clear";
+  return seen.includes(forkedFromOf(ref) ?? "") ? "branch" : "move";
 };
 
 // A conversation with a name of its own is another agent, and a plain one that was already there is another row.
-const staysApart = ({ from, to }: Moved, since: number): boolean => {
-  if (Moves.left().has(to)) return false;
+const staysApart = (moved: Moved, watch: Watch): boolean => {
+  if (Moves.left().has(moved.to)) return false;
   const faces = Faces.all();
-  return faces.has(to) || (!faces.has(from) && wasThere(to, since));
-};
-
-const kindOf = ({ to }: Moved, { cause, since }: Watch): MoveInput["kind"] => {
-  if (cause === "undo" || Moves.left().has(to)) return "unclear";
-  if (wasThere(to, since)) return "move";
-  const ref = transcriptIndex().get(to);
-  return cause === "clear" || !ref || !hasTurn(ref) ? "clear" : "branch";
+  return faces.has(moved.to) || (!faces.has(moved.from) && kindOf(moved, watch) === "move");
 };
 
 const carry = (watch: Watch, moved: Moved): void => {
@@ -140,12 +133,12 @@ const told = async (pid: number, { to }: Moved): Promise<void> => {
 };
 
 const run = async (watch: Watch): Promise<Moved> => {
-  const { pid, startedAt, seen, cause, since } = watch;
+  const { pid, startedAt, seen, cause } = watch;
   try {
     await followed(watch);
     const [from = "", ...later] = seen.map(keyOf);
     const moved = { from, to: later.at(-1) ?? from };
-    const isApart = cause !== "undo" && staysApart(moved, since);
+    const isApart = cause !== "undo" && staysApart(moved, watch);
     if (!isApart) carry(watch, moved);
     Moves.hold({ pid, id: seen.at(-1) ?? "", startedAt });
     moving.delete(pid);
@@ -174,7 +167,7 @@ const abandon = (key: string): void => {
 const start = ({ pid, id, startedAt }: Hold, cause: Cause, within = WITHIN_MS): Promise<Moved> => {
   Moves.hold({ pid, id, startedAt });
   const now = Date.now();
-  const watch = { pid, startedAt, within, cause, since: now, seen: [id], stirred: now, isAbandoned: false };
+  const watch = { pid, startedAt, within, cause, seen: [id], stirred: now, isAbandoned: false };
   const move = run(watch);
   moving.set(pid, { watch, move });
   return move;

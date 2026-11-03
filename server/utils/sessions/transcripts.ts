@@ -149,6 +149,15 @@ export function titleBefore({ path, size }: TranscriptRef, other: string): strin
   return title;
 }
 
+// Each row a /branch copies names the session it forked from, and a conversation that was never forked has none.
+export function forkedFromOf({ path }: TranscriptRef): string | undefined {
+  for (const entry of readRecords(path, "head", HEAD_BYTES)) {
+    const from = text((entry.forkedFrom as Record<string, unknown> | undefined)?.sessionId);
+    if (from) return from;
+  }
+  return undefined;
+}
+
 export interface Forkable {
   text: string;
   model?: string;
