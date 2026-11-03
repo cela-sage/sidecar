@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { ArrowUpRight, X } from "@lucide/vue";
+import { ArrowUpRight, KeyRound, X } from "@lucide/vue";
 import { useResizeObserver } from "@vueuse/core";
+import type { LoginMethod } from "~~/shared/types/account";
 import type { ReactionItem } from "~/utils/channel-view";
 import type { Choice, StackCard } from "~/utils/notice-cards";
 import type { Slot } from "~/utils/notice-geometry";
@@ -12,9 +13,12 @@ const NO_TIP = "Stops it, and the agent hears no";
 const OTHER = "Other, type your own answer";
 const OWN_WORDS = "Or answer in your own words…";
 const MISSED = "It didn't reach the question, so pick again or open the conversation.";
+const SIGNING = "Finish in your browser. This goes when the login lands.";
+const METHODS: Record<string, LoginMethod> = { "Claude account": "claudeai", Console: "console" };
 
 const { card, isApart, isFront, seat } = defineProps<{ card: StackCard; isApart: boolean; isFront: boolean; seat: Slot }>();
 const stack = $noticeStack();
+const logins = $logins();
 
 const text = useTemplateRef<HTMLElement>("text");
 const field = useTemplateRef<HTMLElement>("field");
@@ -27,7 +31,7 @@ const isConfirmation = computed(() => NoticeGeometry.isConfirmation(card.kind));
 const isReplying = computed(() => stack.replying === card.id);
 const isRead = computed(() => card.kind === "permission" && !!stack.read[card.ref]);
 const hasReadAll = computed(() => card.kind === "permission" && isClipped.value && !isRead.value);
-const hasOpenIcon = computed(() => isConfirmation.value && card.kind !== "waits");
+const hasOpenIcon = computed(() => isConfirmation.value && card.kind !== "waits" && card.kind !== "login");
 const isMissed = computed(() => (card.kind === "question" || card.kind === "permission") && card.ask.isMissed);
 const lines = computed(() => (card.kind === "permission" || isMissed.value ? 3 : 4));
 const isAnswering = computed(() => {
@@ -37,6 +41,7 @@ const isAnswering = computed(() => {
 
 const closeTip = computed(() => {
   if (card.kind === "mention") return "Dismiss · it stays in the bell until you answer";
+  if (card.kind === "login") return "Hide · the conversations stay stopped until you sign in";
   return card.kind === "escalation"
     ? "Hide · it still waits in the bell"
     : "Hide · it still waits in the bell, and the agent stays stopped";
@@ -53,6 +58,7 @@ const choices = computed<Choice[]>(() => {
       isAsleep: hasReadAll.value && one.label.startsWith("Allow"),
     }));
   if (card.kind === "escalation") return card.options.map((label) => ({ label }));
+  if (card.kind === "login") return logins.isSigning ? [] : Object.keys(METHODS).map((label) => ({ label }));
   return [{ label: "Open", isInk: true }];
 });
 
@@ -62,6 +68,7 @@ const hint = computed(() => {
 });
 
 const status = computed(() => {
+  if (card.kind === "login") return logins.isSigning ? SIGNING : logins.failure && `The sign-in failed: ${logins.failure}`;
   if (isAnswering.value) return "Answering it";
   return isMissed.value ? MISSED : undefined;
 });
@@ -80,6 +87,7 @@ const isKept = computed(() => card.kind === "mention" && !!card.emoji);
 const pick = (label: string): void => {
   if (card.kind === "question" || card.kind === "permission") void stack.answer(card, label);
   else if (card.kind === "escalation") void stack.decide(card, { option: card.options.indexOf(label) + 1 });
+  else if (card.kind === "login") void logins.signIn(METHODS[label] ?? "claudeai");
   else stack.open(card);
 };
 
@@ -143,7 +151,8 @@ onBeforeUnmount(() => clearTimeout(wake));
   >
     <div class="inner">
       <div class="top">
-        <ChannelFace :size="40" :speaker="card.speaker" />
+        <ChannelFace v-if="card.speaker" :size="40" :speaker="card.speaker" />
+        <span v-else class="tile" aria-hidden="true"><UiIcon :icon="KeyRound" size="lg" /></span>
         <div class="words">
           <div class="who" :data-icons="hasOpenIcon">
             <span class="name">{{ card.name }}</span>
@@ -152,7 +161,7 @@ onBeforeUnmount(() => clearTimeout(wake));
           </div>
           <p ref="text" class="text" :data-mono="card.kind === 'permission'" :style="{ '--lines': lines }">
             <span v-if="card.kind === 'mention'" class="boss">@boss</span>
-            <span v-else class="tag">{{ card.tag }}</span>
+            <span v-else-if="card.kind !== 'login'" class="tag">{{ card.tag }}</span>
             <template v-if="!isRead">{{ card.text }}</template>
           </p>
           <button
@@ -251,6 +260,7 @@ onBeforeUnmount(() => clearTimeout(wake));
     <ChannelPostBar
       v-if="card.kind === 'mention' && !card.emoji && stack.sticky"
       :can-reply="false"
+      :has-more="false"
       :is-more-open="false"
       :is-picking="!!picker"
       :reactions="[]"
@@ -285,6 +295,10 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 .top {
   @apply flex min-h-0 gap-2.75;
+}
+
+.tile {
+  @apply inline-flex size-10 flex-none items-center justify-center rounded-xl bg-sunken text-muted;
 }
 
 .words {

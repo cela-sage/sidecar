@@ -46,7 +46,21 @@ test("a raise is a mention card with the project in front of its channel, and th
   const [card] = build([raise("p1", "2026-11-03T10:00:00.000Z")]);
   assert.equal(card?.kind, "mention");
   assert.equal(card?.where, "Cela · #palette");
-  assert.equal(card?.speaker.key, "aaaa0001");
+  assert.equal(card?.speaker?.key, "aaaa0001");
+});
+
+test("conversations stopped for want of a login are one card for all of them, and none stopped is no card", () => {
+  const login = (keys: string[]) => NoticeCards.cardsOf({ rows: [], asks: [], asked: [], login: { keys, since: 1_000 }, sessions, projectOf });
+  assert.deepEqual(login([]), []);
+  const [many] = login(["aaaa0001", "bbbb0002"]);
+  assert.equal(many?.kind, "login");
+  assert.equal(many?.name, "Claude Code");
+  assert.equal(many?.where, "2 conversations");
+  assert.equal(many?.text, "Not logged in, so 2 conversations stopped. They send their ask again when the login lands.");
+  assert.equal(many?.speaker, undefined);
+  const [one] = login(["aaaa0001"]);
+  assert.equal(one?.text, "Not logged in, so 1 conversation stopped. It sends its ask again when the login lands.");
+  assert.equal(one?.id, "login:1000");
 });
 
 test("a door question is a question card, and a ask with a tool is a permission card with the tool's whole input", () => {

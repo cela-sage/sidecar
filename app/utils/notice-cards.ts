@@ -13,7 +13,7 @@ interface Base {
   name: string;
   where: string;
   text: string;
-  speaker: Speaker;
+  speaker?: Speaker;
 }
 
 export type MentionCard = Base & { kind: "mention"; raise: NoticeRaise; emoji?: string };
@@ -29,7 +29,8 @@ export type QuestionCard = Asking & { kind: "question" };
 export type PermissionCard = Asking & { kind: "permission"; tool: QuestionTool; options: QuestionOption[] };
 export type EscalationCard = Base & { kind: "escalation"; slug: string; thread: string; tag: string; options: string[] };
 export type WaitsCard = Base & { kind: "waits"; key: string; tag: string };
-export type StackCard = MentionCard | QuestionCard | PermissionCard | EscalationCard | WaitsCard;
+export type LoginCard = Base & { kind: "login" };
+export type StackCard = MentionCard | QuestionCard | PermissionCard | EscalationCard | WaitsCard | LoginCard;
 
 export interface Choice {
   label: string;
@@ -47,6 +48,7 @@ export interface CardsInput {
   rows: NoticeRow[];
   asks: DeskAsk[];
   asked: AskedQuestion[];
+  login?: { keys: string[]; since?: number };
   sessions: LiveSession[];
   projectOf: (home: Home) => string | undefined;
 }
@@ -115,7 +117,16 @@ const waitsOf = (row: NoticeRow, context: Context): WaitsCard[] => {
   return [{ id: row.id, kind: "waits", at: row.at, name: speaker.name, speaker, where, tag: "Plan", text, key }];
 };
 
-const cardsOf = ({ rows, asks, asked, sessions, projectOf }: CardsInput): StackCard[] => {
+const loginOf = ({ keys, since }: NonNullable<CardsInput["login"]>): LoginCard[] => {
+  if (!keys.length) return [];
+  const many = keys.length > 1;
+  const stopped = many ? `${keys.length} conversations stopped` : "1 conversation stopped";
+  const text = `Not logged in, so ${stopped}. ${many ? "They send their ask" : "It sends its ask"} again when the login lands.`;
+  const at = new Date(since ?? 0).toISOString();
+  return [{ id: `login:${since ?? 0}`, kind: "login", at, name: "Claude Code", where: many ? `${keys.length} conversations` : "1 conversation", text }];
+};
+
+const cardsOf = ({ rows, asks, asked, login, sessions, projectOf }: CardsInput): StackCard[] => {
   const context = { sessions, projectOf };
   const asking = new Set(asked.map((one) => one.key));
   return [
@@ -126,6 +137,7 @@ const cardsOf = ({ rows, asks, asked, sessions, projectOf }: CardsInput): StackC
       return isWaiting ? waitsOf(row, context) : [];
     }),
     ...asked.flatMap((ask) => askedOf(ask, context)),
+    ...(login ? loginOf(login) : []),
   ];
 };
 

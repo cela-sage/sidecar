@@ -6,6 +6,7 @@ const terminal = $terminal();
 const busy = $busy();
 const presence = $presence();
 const questions = $questions();
+const logins = $logins();
 const seen = $seen();
 const raised = $raised();
 const channel = $channel();
@@ -142,7 +143,11 @@ events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("question.changed", ({ data }) => questions.hear(data));
 events.on("commands.changed", ({ data }) => prompt.heard(data));
 events.on("usage.changed", ({ data }) => usage.heard(data));
-events.on("account.changed", ({ data }) => account.heard(data));
+events.on("account.changed", ({ data }) => {
+  account.heard(data);
+  logins.account(data);
+});
+events.on("login.changed", ({ data }) => logins.hear(data));
 // A restarted server's bus starts empty, so every open of the stream takes its snapshot again.
 events.onReady(() => {
   void usage.reload();
@@ -153,6 +158,7 @@ events.onReady(() => {
   void channel.load();
   void dock.load();
   void questions.load();
+  void logins.load();
 });
 
 onMounted(() => {

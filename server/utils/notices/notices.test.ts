@@ -92,6 +92,23 @@ test("Mark read clears a raise's bell row and nothing else: the raise still wait
   assert.ok(NoticeFeeds.feed().earlier.some((one) => one.id === `raise:${post}` && one.how === "answered"));
 });
 
+test("a pressed X on a card is stored beside the read ids, and it leaves the raise in the feed and the channel", async () => {
+  const post = await raise("alpha", "@boss Hide me");
+  const id = `raise:${post}`;
+
+  NoticeFeeds.hide([id], true);
+
+  const feed = NoticeFeeds.feed();
+  assert.ok(feed.hidden.includes(id));
+  assert.ok(feed.raises.some((one) => one.post === post));
+  assert.ok(!feed.read.includes(id) && !feed.done.includes(id));
+  assert.ok(Channels.read("alpha").raised.includes(post));
+  assert.ok(Object.keys(JSON.parse(readFileSync(join(home, "sidecar", "notices-hidden.json"), "utf8"))).includes(id));
+
+  NoticeFeeds.hide([id], false);
+  assert.ok(!NoticeFeeds.feed().hidden.includes(id));
+});
+
 test("a reply takes a raise to Earlier as answered", async () => {
   const post = await raise("beta", "@boss Answer me");
   await Channels.post({ given: "beta", author: asYou, text: "yes", thread: post });

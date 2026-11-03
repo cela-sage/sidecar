@@ -14,6 +14,7 @@ test("a card is 168 tall, 212 with its reply open, and a question is 198, or 234
   assert.equal(NoticeGeometry.heightOf(ask(2)), 198);
   assert.equal(NoticeGeometry.heightOf(ask(4)), 234);
   assert.equal(NoticeGeometry.heightOf(perm), 168);
+  assert.equal(NoticeGeometry.heightOf({ ...mention, kind: "login" }), 168);
   assert.equal(NoticeGeometry.heightOf({ ...perm, isFull: true }), 336);
 });
 

@@ -16,6 +16,7 @@ export interface Topics {
   "conversation.unseen": ConversationUnseen;
   "agent.changed": SessionAgentChange & { key: string };
   "question.changed": QuestionChanged;
+  "login.changed": LoginChanged;
   "message.landed": { key: string; text: string };
   "commands.changed": { key: string };
   "usage.changed": { key: string };
@@ -54,6 +55,12 @@ export interface QuestionChanged {
   key: string;
   ref: string;
   questions?: Question[];
+}
+
+/** Every conversation a missing login has stopped, whole each time, and since when the first one waits. */
+export interface LoginChanged {
+  keys: string[];
+  since?: number;
 }
 
 export interface TerminalHeld {

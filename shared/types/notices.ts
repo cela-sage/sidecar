@@ -32,6 +32,7 @@ export interface NoticeFeed {
   finished: NoticeFinished[];
   done: string[];
   read: string[];
+  hidden: string[];
   earlier: NoticeEarlier[];
 }
 

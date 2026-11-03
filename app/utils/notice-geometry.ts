@@ -1,4 +1,4 @@
-export type CardKind = "mention" | "question" | "permission" | "escalation" | "waits";
+export type CardKind = "mention" | "question" | "permission" | "escalation" | "waits" | "login";
 
 export interface Pointer {
   x: number;
@@ -45,7 +45,7 @@ const isInStack = ({ x, y }: Pointer, { width }: Viewport, height: number): bool
 const heightOf = ({ kind, options, isFull, isReplying }: Shape): number => {
   if (kind === "mention") return isReplying ? 212 : 168;
   if (kind === "permission") return isFull ? 336 : 168;
-  if (kind === "waits") return 168;
+  if (kind === "waits" || kind === "login") return 168;
   return options === 4 ? 234 : 198;
 };
 

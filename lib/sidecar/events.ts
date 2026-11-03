@@ -109,6 +109,11 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const questions = Questions.of(data.questions);
     return key && ref ? { key, ref, ...(questions ? { questions } : {}) } : undefined;
   },
+  "login.changed": (data) => {
+    const keys = Array.isArray(data.keys) ? data.keys.map(text).filter(Boolean) : [];
+    const since = typeof data.since === "number" && Number.isFinite(data.since) ? data.since : undefined;
+    return { keys, ...(since ? { since } : {}) };
+  },
   "message.landed": (data) => {
     const [key, said] = [text(data.key), text(data.text)];
     return key && said ? { key, text: said } : undefined;

@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import * as Events from "../../lib/sidecar/events.ts";
 import type { AccountChange, LoginMethod } from "../../shared/types/account.ts";
 import { claudeBinary, sessionEnv } from "./sessions/jobs.ts";
+import { OpenLogins } from "./sessions/logins.ts";
 
 const SIGN_IN_WAITS_MS = 10 * 60_000;
 const SIGN_OUT_WAITS_MS = 20_000;
@@ -32,6 +33,7 @@ const login = (method: LoginMethod): void => {
   const ended = (reason?: string): void => {
     if (signingIn !== child) return;
     signingIn = undefined;
+    if (!reason) OpenLogins.clear();
     told(reason ? { kind: "failed", reason } : { kind: "signed-in" });
   };
   child.once("error", (error) => ended(error.message));

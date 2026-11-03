@@ -6,7 +6,12 @@ type On = Parameters<TestBody>[1]
 const turn = { answer: '', durationMs: 1, isAborted: false, turnId: 't1' }
 
 const signedIn = (on: On) => {
-  const state = { isIn: false, reached: [] as string[] }
+  const state = { isIn: false, reached: [] as string[], told: [] as string[] }
+  on('session.id', () => ({ value: 'abcdef0123456789' }))
+  on('http.fetch', (_, e) => {
+    state.told.push(`${e.init?.method ?? 'GET'} ${new URL(e.url).pathname}`)
+    return { value: { status: 200, ok: true, headers: {}, text: '' } }
+  })
   on('session.authorize', () => ({ value: state.isIn ? { handle: 'h', kind: 'bearer' as const } : null }))
   on('prompt.submit', (_, e) => {
     state.reached.push(e.text)
@@ -30,6 +35,23 @@ test('an ask that failed for want of a login runs again once a login lands, and 
   login.isIn = true
   await clock.advance(9000)
   expect(login.reached).toEqual(['ship the login fix', 'ship the login fix'])
+})
+
+test('the sidecar is told a conversation waits for a login, again on every check, and told when it no longer does', async ($, on) => {
+  const clock = mock.clock(on)
+  const login = signedIn(on)
+
+  await ask($, 'ship the login fix')
+  await $.turn.complete({ ...turn, reason: 'error' })
+  expect(login.told).toEqual(['POST /api/logins/abcdef01'])
+
+  await clock.advance(6000)
+  expect(login.told.length).toBeGreaterThan(1)
+  expect(new Set(login.told)).toEqual(new Set(['POST /api/logins/abcdef01']))
+
+  login.isIn = true
+  await clock.advance(6000)
+  expect(login.told.at(-1)).toBe('DELETE /api/logins/abcdef01')
 })
 
 test('an error with a login held, or an ask answered after the failure, runs nothing again', async ($, on) => {

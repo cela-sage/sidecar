@@ -91,7 +91,7 @@ export const register: Register = (on, options) => {
     answered: async (id, answer) => sidecar?.hear('turn', answer, id),
     turned: async (id, turn) => sidecar?.turned(turn, id),
   })
-  registerLogin(on)
+  registerLogin(on, api)
 
   on('session.start', async ($, e, next) => {
     const id = await $.session.id()

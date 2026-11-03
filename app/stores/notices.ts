@@ -1,7 +1,7 @@
 import type { Topics } from "~~/shared/types/events";
 import type { NoticeDoneItem, NoticeFeed, NoticeRow } from "~~/shared/types/notices";
 
-const EMPTY: NoticeFeed = { raises: [], asks: [], finished: [], done: [], read: [], earlier: [] };
+const EMPTY: NoticeFeed = { raises: [], asks: [], finished: [], done: [], read: [], hidden: [], earlier: [] };
 
 export const $notices = defineStore(() => {
   const sc = useSidecar();
@@ -14,6 +14,7 @@ export const $notices = defineStore(() => {
   const open = computed(() => Notices.open({ feed: feed.value, sessions: sc.sessions.value, busy: busy.keys }));
   const raises = computed(() => open.value.filter((row) => row.kind === "raise"));
   const asks = computed(() => feed.value.asks);
+  const hidden = computed(() => new Set(feed.value.hidden));
   const earlier = computed(() => Notices.earlier({ feed: feed.value, sessions: sc.sessions.value }));
 
   const load = async (): Promise<void> => {
@@ -46,6 +47,15 @@ export const $notices = defineStore(() => {
     });
   };
 
+  const hide = async (id: string, isHidden: boolean): Promise<void> => {
+    const others = feed.value.hidden.filter((one) => one !== id);
+    feed.value = { ...feed.value, hidden: isHidden ? [...others, id] : others };
+    await $fetch("/api/notices/hidden", { method: "POST", body: { ids: [id], hidden: isHidden } }).catch((error: unknown) => {
+      chrome.toast(failReason(error) ?? "Could not keep the card away", "destructive");
+      void load();
+    });
+  };
+
   const go = ({ id, kind, target }: NoticeRow): void => {
     const stack = $noticeStack();
     if (kind !== "raise" && kind !== "finished" && stack.reveal(id)) return;
@@ -54,5 +64,5 @@ export const $notices = defineStore(() => {
     else void stack.reach(target.raise);
   };
 
-  return { asks, done, earlier, go, hasRaise, heard, load, markRead, open, raises };
+  return { asks, done, earlier, go, hasRaise, heard, hidden, hide, load, markRead, open, raises };
 });

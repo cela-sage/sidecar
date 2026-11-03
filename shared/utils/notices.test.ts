@@ -48,6 +48,7 @@ const feed: NoticeFeed = {
   finished: [{ slug: "menu", title: "Menu", from: "[Cela] IC menu build", at: "2026-11-02T11:00:00.000Z" }],
   done: [],
   read: [],
+  hidden: [],
   earlier: [],
 };
 

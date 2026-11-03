@@ -118,7 +118,9 @@ try {
   const load = async (theme: string): Promise<void> => {
     await page.send("Page.navigate", { url: `${server.url}/manifest.webmanifest` });
     await sleep(300);
-    await page.run(`localStorage.setItem('cela-theme', '${theme}'); localStorage.removeItem('sc:notice-hidden')`);
+    await page.run(`localStorage.setItem('cela-theme', '${theme}')`);
+    const { hidden } = (await (await fetch(`${server.loopback}/api/notices`)).json()) as { hidden: string[] };
+    if (hidden.length) await fetch(`${server.loopback}/api/notices/hidden`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: hidden, hidden: false }) });
     await page.send("Page.navigate", { url: `${server.url}/c/${VIEWER}` });
     await waitReady();
   };
@@ -203,13 +205,20 @@ try {
     await move(stepTwo, 450);
     await isSight("out");
     const gone = (await front())?.id ?? "";
-    await click(await centreOf(`${frontCard}.querySelector('[data-corner="close"]')`));
-    const stored = await page.run<string[]>(`Object.keys(JSON.parse(localStorage.getItem('sc:notice-hidden') ?? '{}'))`);
-    check(`${theme}: X takes the card away and stores it`, !(await ids()).includes(gone) && stored.includes(gone), `${gone} ${JSON.stringify(stored)}`);
+    await pressUntil(`${frontCard}.querySelector('[data-corner="close"]')`, async () => !(await ids()).includes(gone));
+    const onServer = (): Promise<string[]> => fetch(`${server.loopback}/api/notices`).then(async (res) => ((await res.json()) as { hidden: string[] }).hidden);
+    check(`${theme}: X takes the card away and the server stores it`, !(await ids()).includes(gone) && (await until(async () => (await onServer()).includes(gone), 5000)), `${gone} ${JSON.stringify(await onServer())}`);
     await page.send("Page.reload");
     await waitReady();
     const waiting = await page.run<boolean>(`${pinia}.get('notices').raises.some((row) => row.id === ${JSON.stringify(gone)})`);
     check(`${theme}: a reload does not bring it back, and the raise still waits in the bell`, !(await ids()).includes(gone) && waiting, JSON.stringify(await ids()));
+    const other = await openPage(cdp);
+    await other.send("Page.navigate", { url: `${server.url}/c/${VIEWER}` });
+    await until(() => other.run<boolean>(`!!document.querySelector('[data-region="notice-stack"]')`));
+    await sleep(1800);
+    const there = await other.run<string[]>(`${stackStore}.cards.map((one) => one.id)`);
+    check(`${theme}: another window does not bring it back either`, there.length > 0 && !there.includes(gone), JSON.stringify(there));
+    await cdp.send("Target.closeTarget", { targetId: other.targetId });
 
     await move(stepTwo, 450);
     await isSight("out");
@@ -289,6 +298,19 @@ try {
     }
     await until(async () => (await asker.status()) === "idle", 30_000);
     await until(async () => (await sight()) === "away", 8000);
+
+    const method = round === 0 ? "Claude account" : "Console";
+    await fetch(`${server.loopback}/api/logins/${asker.key}`, { method: "POST" });
+    const asleepLogin = wakes("login", method);
+    check(`${theme}: a conversation stopped for want of a login becomes one card, 168 tall, with Claude account and Console and no Open icon`, (await until(() => page.run<boolean>(`!!${cardOf("login")}`), 15_000)) && (await front())?.kind === "login" && (await page.run<boolean>(`(() => { const card = ${cardOf("login")}; return card.offsetHeight === 168 && [...card.querySelectorAll('.choices button')].map((one) => one.textContent.trim()).join('|') === 'Claude account|Console' && !card.querySelector('[data-corner="open"]') && card.querySelector('.name').textContent.trim() === 'Claude Code'; })()`)), JSON.stringify(await seen()));
+    check(`${theme}: its buttons are asleep when it lands too`, (await asleepLogin).first && !(await asleepLogin).later);
+    await shoot(`login-${theme}`);
+    await pressUntil(buttonIn(cardOf("login"), method), () => page.run<boolean>(`${cardOf("login")}.querySelector('[role="status"]')?.textContent.includes('Finish in your browser') ?? false`));
+    check(`${theme}: pressing ${method} starts the sign-in and the card waits on the browser with no buttons`, (await page.run<boolean>(`!${cardOf("login")}.querySelector('.choices') && ${cardOf("login")}.querySelector('[role="status"]').textContent.trim() === 'Finish in your browser. This goes when the login lands.'`)) && (await until(async () => existsSync(join(server.home, "opened")), 20_000)), "");
+    await shoot(`login-wait-${theme}`);
+    await fetch(`${server.loopback}/api/logins/${asker.key}`, { method: "DELETE" });
+    check(`${theme}: once the conversation sends its ask again the card goes`, await until(() => page.run<boolean>(`!${cardOf("login")}`), 8000));
+    await fetch(`${server.loopback}/api/account/logout`, { method: "POST" });
 
     const read = await page.run<string[]>(`${pinia}.get('notices').raises.map((row) => row.id)`);
     await page.run(`fetch('/api/notices/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: ${JSON.stringify(read)} }) })`);

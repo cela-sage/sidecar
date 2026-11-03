@@ -1,4 +1,4 @@
-import { useDocumentVisibility, useLocalStorage } from "@vueuse/core";
+import { useDocumentVisibility } from "@vueuse/core";
 import type { ChannelRaised, SidecarEvent } from "~~/shared/types/events";
 import { Notices } from "~~/shared/utils/notices";
 import type { Answer } from "~/stores/task";
@@ -7,7 +7,6 @@ import type { Shape, Sight, Wake } from "~/utils/notice-geometry";
 
 const COUNT_MS = 5000;
 const KEPT_MS = 3000;
-const HIDDEN_MS = 14 * 86_400_000;
 
 export const $noticeStack = defineStore(() => {
   const sc = useSidecar();
@@ -15,12 +14,12 @@ export const $noticeStack = defineStore(() => {
   const channel = $channel();
   const notices = $notices();
   const questions = $questions();
+  const logins = $logins();
   const preview = $previewOverlay();
   const nav = $nav();
   const chrome = useChrome();
   const visibility = useDocumentVisibility();
 
-  const hidden = useLocalStorage<Record<string, number>>("sc:notice-hidden", {});
   const kept = ref<Record<string, MentionCard>>({});
   const read = ref<Record<string, true>>({});
   const deciding = ref<Record<string, true>>({});
@@ -36,8 +35,6 @@ export const $noticeStack = defineStore(() => {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let counter: ReturnType<typeof setTimeout> | undefined;
 
-  hidden.value = Object.fromEntries(Object.entries(hidden.value).filter(([, at]) => at > Date.now() - HIDDEN_MS));
-
   const projectOf = ({ slug, token }: Home): string | undefined => {
     const key = slug ? Tasks.of(sc.catalogue.value).find((one) => one.slug === slug)?.task.project : undefined;
     return task.projects.find((one) => (slug ? one.key === key : one.token === token))?.name;
@@ -48,19 +45,20 @@ export const $noticeStack = defineStore(() => {
       rows: notices.open,
       asks: notices.asks,
       asked: Object.values(questions.open),
+      login: { keys: logins.keys, since: logins.since },
       sessions: sc.sessions.value,
       projectOf,
     }),
   );
 
   const isViewed = (card: StackCard): boolean => {
-    if (card.kind === "mention") return false;
+    if (card.kind === "mention" || card.kind === "login") return false;
     if (card.kind === "escalation") return task.slug === card.slug && channel.tab === "document";
     return !task.slug && sc.sessionKey.value === card.key;
   };
 
   const cards = computed<StackCard[]>(() => {
-    const shown = built.value.filter((one) => !hidden.value[one.id] && !isViewed(one));
+    const shown = built.value.filter((one) => !notices.hidden.has(one.id) && !isViewed(one));
     const answered = Object.values(kept.value).filter((one) => !shown.some((other) => other.id === one.id));
     return NoticeGeometry.ordered([...shown.map((one) => kept.value[one.id] ?? one), ...answered]);
   });
@@ -113,11 +111,11 @@ export const $noticeStack = defineStore(() => {
   };
 
   const hide = (id: string): void => {
-    hidden.value = { ...hidden.value, [id]: Date.now() };
+    void notices.hide(id, true);
   };
 
   const unhide = (id: string): void => {
-    hidden.value = Object.fromEntries(Object.entries(hidden.value).filter(([one]) => one !== id));
+    void notices.hide(id, false);
   };
 
   const closeReply = (): void => {
@@ -129,7 +127,7 @@ export const $noticeStack = defineStore(() => {
     hide(card.id);
     if (card.kind === "mention") channel.land({ slug: card.raise.slug, thread: card.raise.post });
     else if (card.kind === "escalation") channel.land({ slug: card.slug, tab: "document" });
-    else nav.go({ kind: "conversation", key: card.key });
+    else if (card.kind !== "login") nav.go({ kind: "conversation", key: card.key });
   };
 
   const reach = async (raise: ChannelRaised): Promise<void> => {
