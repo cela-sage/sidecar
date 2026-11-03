@@ -61,6 +61,7 @@ To test any of this, work in your own worktree and leave the shared server alone
 drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake
 Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:restart:cli` runs `sidecar start` and
 `sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
+`pnpm check:dock` drives the dock's three tools the same way: a conversation going online or offline moves nothing, and a finished run says so on its screen.
 `pnpm check:thread` reads pixels in a thread at its real width, in both themes: a picture and an `.svg` fill the column,
 a diagram stays inside it, and a frame's document holds its page, even while other windows hold connections of the host.
 `pnpm check:reactions` drives reactions in that thread in both themes, through the pills, the hover bar and the picker, and
@@ -225,7 +226,7 @@ three dots of the More menu. A
 44px bar sits over the main panel only, starting at the tree's edge, because what it holds, the run widget of the
 conversation in front, belongs to what you picked in the tree. The bar has no terminal toggle: while
 the terminal dock is hidden, a 32px strip at the foot of the main panel names each tool and what it holds, Terminal
-with the project's shells and Run with its status, and a failed run shows its mark and the line that names the
+with the project's shells, Run with its status and Claude with the conversation it has attached, and a failed run shows its mark and the line that names the
 failure. Each tool is a button that opens the dock on it, the chevron or ⌥F12 opens it where you left it, and the door
 rides above the strip. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
 History, switched in place so Back never leaves the conversation, with a count beside Artifacts and, once Review
@@ -777,28 +778,31 @@ same way an Attach to the follower detaches the dock's tab for that conversation
 ### The terminal dock
 
 Each project has its own terminal, docked at the bottom of the conversation's main panel and opened from the strip
-that stands there while it is hidden, or with ⌥F12. Its header switches between Terminal and Run, names the project in front,
-and lists that project's tabs: each shell is your login shell in the project's folder, named after what runs
-in it, New terminal (⌘T in the desktop app) opens another, and Hide puts the dock away. A tab shows an × while you
+that stands there while it is hidden, or with ⌥F12. Its header switches between Terminal, Run and Claude, names the project
+in front, and lists that tool's tabs, and Hide puts the dock away. Terminal holds plain shells and never attaches: each
+shell is your login shell in the project's folder, named after what runs in it, New terminal (⌘T in the desktop app)
+opens another, and the first time Terminal shows a project it opens one. A tab shows an × while you
 hover it and while it is selected: closing a shell ends it, closing a run that still runs stops it first as Stop
 does, a finished run's tab just leaves, and closing a conversation's tab detaches it like Ctrl+Z and leaves it
-running. Drag a tab to reorder the row, which the browser keeps per project as `sc:dock-order`. Opening the terminal on
-a conversation attaches it in a tab of its own and types nothing, so a waiting question stays as it is, and moving to
-another conversation follows while that automatic tab detaches, so the agent keeps running and the tabs do not pile up.
-Hiding the dock lets it go too. A tab you or a command opened stays, and asking for an automatic tab makes it yours.
+running. Drag a tab to reorder the row, which the browser keeps per project as `sc:dock-order`. Claude holds every
+conversation's tab. Opening it on a conversation attaches that conversation in a tab of its own and types nothing, so a
+waiting question stays as it is, and moving to another conversation follows while that automatic tab detaches, so the
+agent keeps running and the tabs do not pile up. Hiding the dock lets it go too. A tab you or a command opened stays, and
+asking for an automatic tab makes it yours, and `/login` and the other commands that only work in a terminal attach and
+open Claude from wherever you are.
 Each window follows on its own, so the desktop app and Chrome keep separate tabs: a window lets go only of the tab it
 opened, as it moves, hides the dock or closes, and shows another window's tab only on the conversation they share. A
-reload attaches anew. A move keeps the keyboard where it is, so what you type in the composer never lands in an agent. An offline conversation
-is not woken by looking at it, because `claude attach` starts a stopped session, and the server refuses that attach
-whatever the page believes, so it gets a shell and an Attach button, which wakes it. With no conversation in front,
-or one that runs in your own terminal, where no background job exists to attach, the dock opens a shell the first time
-it shows a project. A tab belongs to the project of the conversation in front, so moving to
+reload attaches anew. A move keeps the keyboard where it is, so what you type in the composer never lands in an agent. A
+conversation going online or offline moves nothing, not the tool, the tab or the keyboard, so Claude offers instead: Attach
+for an online conversation with no tab here, and Wake for an offline one, which is not woken by looking at it because
+`claude attach` starts a stopped session, and the server refuses that attach whatever the page believes. One that runs in
+your own terminal has no background job to attach, and Claude says so. A tab belongs to the project of the conversation in front, so moving to
 another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
 `Cela · 2 shells still running`. The server holds the shells, so a reload or a second window finds them with
 their last screens, and they end when you `exit` or close them or the server stops. When the server restarts, the
 page shows Reconnecting over the conversation and comes back on it, with your draft and the keyboard where they were,
-and the dock attaches again. A conversation that stopped or was removed sends the page to Listening. Attach while the
-dock is open runs `claude attach <key>` in a tab of its own, Ctrl+Z there detaches it, and a conversation in another project
+and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Listening. Attach while the
+dock is open runs `claude attach <key>` in a tab of Claude's, Ctrl+Z there detaches it, and a conversation in another project
 takes the sidecar there, the way any pick does. The terminal draws on the dark tokens in both themes, through
 `data-theme="dark"` on its body, which `@cela/design` honours on any element. Run holds the project's runs,
 described under Run configurations.
@@ -832,7 +836,8 @@ the artifact, and ⌃R stays the shell's history search inside the terminal.
 Each run is a tab in the dock's Run tool, one per configuration, running `$SHELL -l -c "<command>"` in the repo's
 folder. Restart waits for the old run to end, so a dev server's port is free again, and keeps the tab, which starts
 clean. Stop sends Ctrl+C to the run's process group and kills it after three seconds. A run that ends keeps its tab
-and its screen, marked passed, stopped or failed, and a failed one shows the lines that name the failure under its
+and its screen, marked passed, stopped or failed. No prompt comes back and keys go nowhere, so its last line says
+`Process finished with exit code 0`, or the signal that killed it, which counts as failed, and the cursor goes away. A failed one shows the lines that name the failure under its
 screen, or its last 15 lines when none does, and Send to Claude adds them to the prompt of the conversation in
 front as a block labelled with the run.
 
