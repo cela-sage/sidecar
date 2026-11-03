@@ -7,7 +7,7 @@ export interface LivePage {
   run: <T>(expression: string) => Promise<T>;
   path: () => Promise<string>;
   go: (to: string) => Promise<unknown>;
-  openDocked: (origin: string, path: string) => Promise<void>;
+  openDocked: (origin: string, path: string, tool?: "terminal" | "run" | "claude") => Promise<void>;
 }
 
 export const until = async (done: () => Promise<boolean>, ms = 20_000): Promise<boolean> => {
@@ -73,10 +73,10 @@ export const openPage = async (cdp: Cdp, browserContextId?: string): Promise<Liv
     path: () => run("location.pathname"),
     go: (to) =>
       run(`document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router.push(${JSON.stringify(to)})`),
-    openDocked: async (origin, path) => {
+    openDocked: async (origin, path, tool = "claude") => {
       await send("Page.navigate", { url: `${origin}/manifest.webmanifest` });
       await sleep(300);
-      await run(`localStorage.setItem('sc:dock-open', 'true'); localStorage.setItem('sc:dock-tool', 'terminal')`);
+      await run(`localStorage.setItem('sc:dock-open', 'true'); localStorage.setItem('sc:dock-tool', '${tool}')`);
       await send("Page.navigate", { url: `${origin}${path}` });
     },
   };
