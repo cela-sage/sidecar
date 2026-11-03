@@ -7,9 +7,12 @@ import type { ChannelTab } from "~/utils/channel-view";
 
 export interface Landing {
   slug: string;
+  post?: string;
   tab?: ChannelTab;
   thread?: string;
 }
+
+const MARK_MS = 2400;
 
 export interface PostInput {
   slug: string;
@@ -34,6 +37,7 @@ export const $channel = defineStore(() => {
   const room = ref<Channel>();
   const tab = ref<ChannelTab>("messages");
   const thread = ref<string>();
+  const mark = ref<string>();
   const pair = ref<string>();
   const since = ref<string>();
   const isSending = ref(false);
@@ -41,6 +45,7 @@ export const $channel = defineStore(() => {
   const used = useLocalStorage<Record<string, number>>("sc:emoji-used", {});
   let landing: Landing | undefined;
   let isFirstRead = false;
+  let markTimer: ReturnType<typeof setTimeout> | undefined;
 
   const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
 
@@ -95,6 +100,15 @@ export const $channel = defineStore(() => {
     markSeen();
   };
 
+  const jump = (id: string): void => {
+    const root = room.value && ChannelView.rootOf(room.value, id);
+    tab.value = "messages";
+    if (root && root !== id) thread.value = root;
+    mark.value = id;
+    clearTimeout(markTimer);
+    markTimer = setTimeout(() => (mark.value = undefined), MARK_MS);
+  };
+
   const arrive = (slug: string): void => {
     const wanted = landing?.slug === slug ? landing : undefined;
     landing = undefined;
@@ -104,7 +118,7 @@ export const $channel = defineStore(() => {
     since.value = seen.value[slug];
     isFirstRead = true;
     if (room.value?.slug !== slug) room.value = undefined;
-    void load();
+    void load().then(() => wanted?.post && jump(wanted.post));
   };
 
   const land = (to: Landing): void => {
@@ -167,8 +181,10 @@ export const $channel = defineStore(() => {
     cast,
     heard,
     isSending,
+    jump,
     land,
     load,
+    mark,
     pair,
     post,
     react,

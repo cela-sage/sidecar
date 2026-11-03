@@ -99,7 +99,7 @@ try {
   const sections = (): Promise<Section[]> =>
     page.run(`[...document.querySelectorAll('[data-region="channel-artifacts"] section.member')].map((one) => ({
       name: one.querySelector('.name').textContent.trim(), presence: one.dataset.presence, color: getComputedStyle(one.querySelector('.name')).color,
-      rows: [...one.querySelectorAll('[data-region="channel-artifact"]')].map((row) => ({ title: row.querySelector('.title').textContent.trim(), kind: row.querySelector('.kind').textContent.trim(), state: row.querySelector('.state').textContent.trim(), height: row.getBoundingClientRect().height })) }))`);
+      rows: [...one.querySelectorAll('[data-region="channel-artifact"]')].map((row) => ({ title: row.querySelector('.title').textContent.trim(), kind: row.querySelector('.kind').textContent.trim(), state: (row.querySelector('.state') ?? row.querySelector('.posted')).textContent.trim(), height: row.getBoundingClientRect().height })) }))`);
   const overlay = `document.querySelector('[data-region="preview"]')`;
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2, mobile: false });
@@ -143,6 +143,10 @@ try {
     await shoot(`artifacts-preview-${theme}`);
     await escape();
     check(`${theme}: Esc closes the preview and the Artifacts tab stays`, !(await page.run<boolean>(`!!${overlay}`)) && (await page.run<boolean>(`!!document.querySelector('[data-region="channel-artifacts"]')`)));
+
+    await press(await centreOf(`document.querySelector('[data-region="channel-artifacts"] .posted')`));
+    const went = await page.run<{ tab: string; focused: string | undefined; open: boolean }>(`({ tab: ${store("channel")}.tab, focused: document.querySelector('[data-region="channel-log"] [data-post="21dce13c"]')?.dataset.focused, open: !!${overlay} })`);
+    check(`${theme}: Posted goes to the post in Messages, tints it, and opens no preview`, went.tab === "messages" && went.focused === "true" && !went.open, JSON.stringify(went));
   }
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } finally {

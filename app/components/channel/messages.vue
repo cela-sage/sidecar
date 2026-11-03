@@ -21,6 +21,16 @@ const closed = computed(() => (channel.room ? ChannelView.closedOf(channel.room,
 const open = (id: string): void => {
   channel.thread = id;
 };
+
+watch(
+  () => channel.mark,
+  async (id) => {
+    if (!id) return;
+    await nextTick();
+    document.querySelector(`[data-region="channel-log"] [data-post="${id}"]`)?.scrollIntoView({ block: "center" });
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -34,7 +44,7 @@ const open = (id: string): void => {
           <template v-for="item in items" :key="item.id">
             <ChannelPost
               v-if="item.kind === 'post'"
-              :is-focused="item.id === channel.thread"
+              :is-focused="item.id === channel.thread || item.id === channel.mark"
               :item="item"
               @thread="open"
             />

@@ -105,15 +105,24 @@ test("a removed member has no section, and a member who built nothing has none e
   );
 });
 
-test("a page is posted when a post, a reply included, names its path or its slug on a line of its own", () => {
+test("a page is posted when a post, a reply included, names its path or its slug on a line of its own, and the row says which", () => {
   assert.deepEqual(
-    built.sections.flatMap((one) => one.rows.map((row) => [row.meta.slug, row.isPosted])),
+    built.sections.flatMap((one) => one.rows.map((row) => [row.meta.slug, row.post])),
     [
-      ["second", false],
-      ["first", true],
-      ["scope", true],
+      ["second", undefined],
+      ["first", "p1"],
+      ["scope", "p3"],
     ],
   );
+});
+
+test("a page named twice points at the newest post", () => {
+  const again = {
+    ...channel,
+    lines: [...channel.lines, { ...post("p4", "The first once more\n\n/tmp/first.html"), at: at(9) }],
+  };
+  const later = ChannelArtifacts.of({ cast: ChannelCast.castOf(again, sessions), catalogue, channel: again, sessions });
+  assert.equal(later.sections[0]?.rows.find((row) => row.meta.slug === "first")?.post, "p4");
 });
 
 test("the counts are what was built and how much of it was posted", () => {

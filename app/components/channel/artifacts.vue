@@ -54,7 +54,7 @@ const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
             role="button"
             tabindex="0"
             :aria-label="titleOf(row)"
-            :data-posted="row.isPosted"
+            :data-posted="!!row.post"
             @click="preview(row, section)"
             @keydown.enter.prevent="preview(row, section)"
             @keydown.space.prevent="preview(row, section)"
@@ -62,7 +62,17 @@ const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
             <ChannelArtifactThumb :slug="row.meta.slug" />
             <span class="kind" :data-kind="row.kind">{{ row.kind }}</span>
             <span class="title">{{ titleOf(row) }}</span>
-            <span class="state">{{ row.isPosted ? "Posted" : "Not posted" }}</span>
+            <button
+              v-if="row.post"
+              class="posted plain-button focusable"
+              data-tip="Go to the post in Messages"
+              type="button"
+              @click.stop="channel.jump(row.post)"
+              @keydown.stop
+            >
+              Posted
+            </button>
+            <span v-else class="state">Not posted</span>
             <time class="at">{{ relativeAge(row.meta.updated) }}</time>
           </div>
         </section>
@@ -141,6 +151,16 @@ const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
 
 .state {
   @apply flex-none typo-caption text-muted;
+}
+
+.posted {
+  @apply h-5.5 flex-none rounded-md border-0 bg-transparent px-1.5 typo-caption text-muted underline decoration-border-strong underline-offset-3;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .posted:hover {
+    @apply text-fg;
+  }
 }
 
 .at {
