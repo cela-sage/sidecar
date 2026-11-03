@@ -12,6 +12,6 @@ const Body = z.object({
 export default defineEventHandler(async (event): Promise<ConfigChange> => {
   OwnPage.demand(event);
   const change = await readValidatedBody(event, (raw) => Body.parse(raw));
-  await Owner.confirm(`set ${change.key} to ${JSON.stringify(change.value)} in your settings`);
+  if (Config.loosens(change)) await Owner.confirm(`set ${change.key} to ${JSON.stringify(change.value)} in your settings`);
   return Config.set(getRouterParam(event, "key") || "", change);
 });

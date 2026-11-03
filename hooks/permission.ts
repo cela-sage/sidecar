@@ -12,7 +12,7 @@ export interface Ask {
   header: string
   closed: true
   tool: { name: string; input: string }
-  options: { label: string; description?: string }[]
+  options: { label: string; description?: string; isSessionOnly?: true }[]
 }
 
 const ONCE = 'Allow once'
@@ -52,6 +52,8 @@ const lineOf = (one: Rule): string => {
   return `Changes ${where}`
 }
 
+const staysInSession = ({ destination }: Rule): boolean => destination === 'session' || destination === 'cliArg'
+
 const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request): Ask => {
   const brief = briefOf(tool_input)
   return {
@@ -62,7 +64,13 @@ const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request):
     options: [
       { label: ONCE, description: 'Just this call' },
       ...(permission_suggestions.length
-        ? [{ label: ALWAYS_ALLOW, description: permission_suggestions.map(lineOf).join('. ') }]
+        ? [
+            {
+              label: ALWAYS_ALLOW,
+              description: permission_suggestions.map(lineOf).join('. '),
+              ...(permission_suggestions.every(staysInSession) ? { isSessionOnly: true as const } : {}),
+            },
+          ]
         : []),
       { label: NO },
     ],

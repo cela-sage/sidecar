@@ -20,7 +20,7 @@ export default defineEventHandler(async (event): Promise<{ rules: PermissionRule
   const problem = RuleSyntax.problemOf(body.rule);
   if (!cwd) throw createError({ statusCode: 404, statusMessage: "This conversation has no folder" });
   if (problem) throw createError({ statusCode: 422, statusMessage: problem });
-  await Owner.confirm(`add the ${body.list} rule ${body.rule} to your ${body.place} settings`);
+  if (body.list === "allow") await Owner.confirm(`add the allow rule ${body.rule} to your ${body.place} settings`);
   try {
     Rules.add({ cwd, ...body });
   } catch {

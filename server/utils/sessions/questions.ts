@@ -81,8 +81,9 @@ const wait = (ref: string, { holdMs = HOLD_MS, signal }: WaitOptions = {}): Prom
 const lastingIn = (ref: string, answers: QuestionAnswers): string | undefined => {
   if (!Object.values(answers).includes(ALWAYS_ALLOW)) return undefined;
   const options = asked.get(ref)?.questions.flatMap((one) => one.options) ?? [];
-  const said = options.find(({ label }) => label === ALWAYS_ALLOW)?.description;
-  return `allow this from now on${said ? `: ${said}` : ""}`;
+  const always = options.find(({ label }) => label === ALWAYS_ALLOW);
+  if (always?.isSessionOnly) return undefined;
+  return `allow this from now on${always?.description ? `: ${always.description}` : ""}`;
 };
 
 const give = (ref: string, answers: QuestionAnswers, graceMs = GRACE_MS): Promise<boolean> =>

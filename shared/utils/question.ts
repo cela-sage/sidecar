@@ -13,7 +13,10 @@ function optionOf(value: unknown): QuestionOption[] {
   if (typeof value !== "object" || !value || !("label" in value)) return [];
   const label = textOf(value.label);
   const description = "description" in value ? textOf(value.description) : undefined;
-  return label ? [{ label, ...(description ? { description } : {}) }] : [];
+  const isSessionOnly = "isSessionOnly" in value && value.isSessionOnly === true;
+  return label
+    ? [{ label, ...(description ? { description } : {}), ...(isSessionOnly ? { isSessionOnly: true as const } : {}) }]
+    : [];
 }
 
 // The tool's own input says multiSelect, the sidecar's turns say multi, and both read here.

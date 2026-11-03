@@ -1,6 +1,7 @@
 export interface QuestionOption {
   label: string;
   description?: string;
+  isSessionOnly?: true;
 }
 
 export interface QuestionTool {

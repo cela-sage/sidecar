@@ -30,6 +30,16 @@ test('a prompt reads as a question with the tool, the ask and the rules it would
   ])
 })
 
+test('Allow always is marked session only when nothing it writes outlives the session', () => {
+  const always = (...suggestions: NonNullable<Request['permission_suggestions']>) =>
+    Permission.askOf({ ...PUSH, permission_suggestions: suggestions }).options.find(one => one.label === 'Allow always')
+  const MODE = { type: 'setMode', mode: 'acceptEdits', destination: 'session' } as const
+
+  expect(always(MODE)?.isSessionOnly).toBe(true)
+  expect(always(RULES)?.isSessionOnly).toBeUndefined()
+  expect(always(MODE, RULES)?.isSessionOnly).toBeUndefined()
+})
+
 test('the ask carries the tool and its whole input, where the question line keeps its cut', () => {
   const command = `echo ${'x'.repeat(900)}`
   const long = Permission.askOf({ tool_name: 'Bash', tool_input: { command } })
