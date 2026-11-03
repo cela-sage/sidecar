@@ -65,6 +65,14 @@ async function keybindings($: EngineInterface): Promise<string> {
   return `Keyboard shortcuts: ${path}\nThey drive the terminal, so they do not change the sidecar's own keys.`
 }
 
+async function skills($: EngineInterface): Promise<string> {
+  const { context } = await $.session.usage({ breakdown: 'summary' })
+  const listed = context.breakdown?.skills?.skillFrontmatter ?? []
+  return listed.length
+    ? listed.map(({ name, source, tokens }) => `${name} (${source}, ${tokens} tokens)`).join('\n')
+    : `No skills found. Create them in ${await configFolder($)}/skills/`
+}
+
 async function fast($: EngineInterface): Promise<string> {
   const isOn = await $.settings.read({ key: 'fastMode' })
   return isOn ? 'Fast mode is on. /fast off turns it off.' : 'Fast mode is off. /fast on turns it on.'
@@ -95,5 +103,6 @@ export function answerOf($: EngineInterface, { api, name, args }: AnswerCall): P
   if (name === 'release-notes') return releaseNotes($)
   if (name === 'memory') return memory($)
   if (name === 'keybindings') return keybindings($)
+  if (name === 'skills') return skills($)
   return USAGE.has(name) ? usage($) : undefined
 }

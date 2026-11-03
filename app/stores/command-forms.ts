@@ -1,7 +1,11 @@
+import type { ConversationSlice } from "~~/server/utils/sessions/conversation";
 import type { CommandCall } from "~~/shared/utils/slash-command";
+import type { Face } from "~/composables/useChrome";
 import type { PromptRun } from "./prompt";
 
 type Form = (key: string | undefined) => Promise<PromptRun>;
+
+const THEMES = new Set(["dark", "light"]);
 
 const exportName = (now: Date): string => `conversation-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.txt`;
 
@@ -10,12 +14,25 @@ export const $commandForms = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
   const account = $account();
+  const look = useTheme();
   const contextAsked = ref<string>();
+
+  const show = async (key: string, face: Face): Promise<void> => {
+    if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
+    chrome.view.set(face);
+  };
+
+  const showFace =
+    (face: Face): Form =>
+    async (key) => {
+      if (!key) return "failed";
+      await show(key, face);
+      return "shown";
+    };
 
   const showContext: Form = async (key) => {
     if (!key) return "failed";
-    if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
-    chrome.view.set("conversation");
+    await show(key, "conversation");
     contextAsked.value = key;
     return "shown";
   };
@@ -32,10 +49,61 @@ export const $commandForms = defineStore(() => {
     return "failed";
   };
 
+  // A send clears its draft once the command has run, so the slash that opens the menu goes in after that.
+  const showHelp: Form = async (key) => {
+    if (!key) return "failed";
+    await show(key, "conversation");
+    setTimeout(() => {
+      const prompt = $prompt();
+      prompt.text = "/";
+      prompt.focus();
+    });
+    return "shown";
+  };
+
+  const copyAnswer =
+    (args: string): Form =>
+    async (key) => {
+      const back = Number(args || 1);
+      if (!key || !Number.isInteger(back) || back < 1) {
+        chrome.toast("Copy the last answer with /copy, or an older one with /copy 2", "warning");
+        return "failed";
+      }
+      const { turns } = await $fetch<ConversationSlice>(`/api/sessions/${encodeURIComponent(key)}/conversation`);
+      const answer = turns.filter((one) => one.role === "assistant" && one.kind === "answer").at(-back);
+      if (!answer) {
+        chrome.toast("There is no answer to copy there", "warning");
+        return "shown";
+      }
+      await navigator.clipboard
+        .writeText(answer.text)
+        .then(() => chrome.toast("Copied the answer", "success"))
+        .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+      return "shown";
+    };
+
+  const setTheme =
+    (args: string): Form =>
+    async () => {
+      if (args && !THEMES.has(args)) {
+        chrome.toast("Pick one with /theme dark or /theme light", "warning");
+        return "failed";
+      }
+      if (args === "dark" || args === "light") look.theme.value = args;
+      else look.toggle();
+      chrome.toast(look.theme.value === "dark" ? "Dark theme" : "Light theme", "neutral");
+      return "shown";
+    };
+
   const of = ({ name, args }: CommandCall): Form | undefined => {
     if (name === "context") return showContext;
     if (name === "login") return () => account.login(args);
     if (name === "logout") return () => account.logout();
+    if (name === "artifacts") return showFace("artifacts");
+    if (name === "diff") return showFace("review");
+    if (name === "help") return showHelp;
+    if (name === "copy") return copyAnswer(args);
+    if (name === "theme") return setTheme(args);
     return name === "export" && !args ? exportNamed : undefined;
   };
 

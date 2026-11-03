@@ -21,14 +21,10 @@ const isName = (name: string): boolean => NAME.test(name);
 // The engine flags none of these, so they are listed by hand from the commands reference and the engine's `local-jsx` kind.
 const ALWAYS = new Set([
   "advisor",
-  "artifacts",
   "auto-mode-setup",
   "bug",
-  "copy",
   "design-login",
-  "diff",
   "feedback",
-  "help",
   "hooks",
   "ide",
   "install-github-app",
@@ -45,10 +41,8 @@ const ALWAYS = new Set([
   "setup-bedrock",
   "setup-vertex",
   "skill-doctor",
-  "skills",
   "tasks",
   "teleport",
-  "theme",
   "workflows",
 ]);
 const BARE = new Set(["config", "effort", "mcp", "model", "plugin", "resume"]);
@@ -132,6 +126,10 @@ const isClaudes = (claude: SessionCommand[], name: string): boolean =>
 
 const isOurs = (name: string): name is SidecarName => Object.hasOwn(SIDECAR, name);
 
+// Claude Code ships some of its own commands as plugins of its own, such as /diff in cc-plugin-diff.
+const isEngines = ({ source, plugin }: Pick<SessionCommand, "source" | "plugin">): boolean =>
+  source === "builtin" || !!plugin?.startsWith("cc-plugin-");
+
 // A name Claude Code lists stays Claude Code's, so a sidecar command never shadows one.
 const sidecarOf = (claude: SessionCommand[], { name, args }: CommandCall): SidecarCall | undefined =>
   isOurs(name) && !isClaudes(claude, name) ? { name, args } : undefined;
@@ -146,6 +144,7 @@ const menu = (claude: SessionCommand[]): SessionCommand[] => [
 export const SlashCommand = {
   described,
   isAccountWide,
+  isEngines,
   isName,
   line,
   matching,

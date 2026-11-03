@@ -118,6 +118,13 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
   );
 });
 
+test("a plugin Claude Code ships counts as Claude Code's own, and anyone else's does not", () => {
+  assert.equal(SlashCommand.isEngines({ source: "builtin" }), true);
+  assert.equal(SlashCommand.isEngines({ source: "plugin", plugin: "cc-plugin-diff" }), true);
+  assert.equal(SlashCommand.isEngines({ source: "plugin", plugin: "mode" }), false);
+  assert.equal(SlashCommand.isEngines({ source: "user" }), false);
+});
+
 test("a command that draws a screen is refused as typed, and bare only when it has no arguments", () => {
   assert.equal(SlashCommand.needsTerminal({ screen: "always" }, "all"), true);
   assert.equal(SlashCommand.needsTerminal({ screen: "bare" }, ""), true);
@@ -128,7 +135,7 @@ test("a command that draws a screen is refused as typed, and bare only when it h
 test("a command whose argument still opens a screen goes to the terminal with it, and one that prints with it runs", () => {
   const screenOf = (name: string): SessionCommand["screen"] =>
     SlashCommand.described([{ name, description: "", source: "builtin" }])[0]?.screen;
-  for (const name of ["add-dir", "cd", "status", "export", "fast", "goal", "autocompact"])
+  for (const name of ["add-dir", "cd", "status", "export", "fast", "goal", "autocompact", "skills", "theme", "copy"])
     assert.equal(screenOf(name), undefined);
   assert.equal(screenOf("effort"), "bare");
   for (const name of ["advisor", "skill-doctor", "sandbox", "auto-mode-setup", "mobile", "pro-trial-expired"])

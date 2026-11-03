@@ -186,7 +186,7 @@ export const $prompt = defineStore(() => {
     if (ours) return sidecar.run(ours, where);
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     const form = commandForms.of(command);
-    if (form && (!known || known.source === "builtin")) return form(key);
+    if (form && (!known || SlashCommand.isEngines(known))) return form(key);
     if (!key) return "failed";
     if (known && SlashCommand.needsTerminal(known, command.args)) return dockIn(key, command);
     if (!(await deliver(key, "command", { ...command }))) return "failed";
