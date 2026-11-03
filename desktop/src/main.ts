@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
@@ -45,6 +45,7 @@ function spawnServer(): ChildProcess {
       ELECTRON_RUN_AS_NODE: "1",
       NITRO_HOST: "localhost",
       NITRO_PORT: new URL(SIDECAR_URL).port || "80",
+      SIDECAR_OWNER_CHECK: join(dirname(SERVER_ENTRY), "..", "native", "Sidecar"),
       SIDECAR_ROOT,
     },
     stdio: "ignore",

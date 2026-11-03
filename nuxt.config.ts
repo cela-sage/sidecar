@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -29,6 +32,16 @@ export default defineNuxtConfig({
   nitro: {
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
     experimental: { websocket: true },
+    hooks: {
+      // The prompt names the program asking, so the helper is built under the app's own name, and a missing compiler fails the build.
+      compiled: ({ options }) => {
+        if (options.dev) return;
+        const folder = join(options.output.dir, "native");
+        mkdirSync(folder, { recursive: true });
+        const source = fileURLToPath(new URL("native/owner-check.swift", import.meta.url));
+        execFileSync("swiftc", ["-O", "-o", join(folder, "Sidecar"), source], { stdio: "inherit" });
+      },
+    },
     // node-pty finds its native binary by a computed path, which the tracer cannot follow.
     externals: {
       traceInclude: ["pty.node", "spawn-helper"].map((file) =>
