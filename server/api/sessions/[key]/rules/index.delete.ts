@@ -1,4 +1,5 @@
 import z from "zod";
+import { Owner } from "~~/server/utils/owner";
 import { OwnPage } from "~~/server/utils/own-page";
 import { Rules } from "~~/server/utils/sessions/rules";
 import { cwdOf } from "~~/server/utils/tree";
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event): Promise<{ at: number; rules: Pe
   const cwd = cwdOf(getRouterParam(event, "key") || "");
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   if (!cwd) throw createError({ statusCode: 404, statusMessage: "This conversation has no folder" });
+  await Owner.confirm(`take the ${body.list} rule ${body.rule} out of your ${body.place} settings`);
   try {
     return { at: Rules.remove({ cwd, ...body }), rules: Rules.of(cwd) };
   } catch {

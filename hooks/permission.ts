@@ -1,5 +1,6 @@
 import type { PermissionRequestDecision } from 'claude-code'
 
+import { ALWAYS_ALLOW } from './always-allow'
 import type { Answers } from './question'
 
 type Rule = NonNullable<Extract<PermissionRequestDecision, { behavior: 'allow' }>['updatedPermissions']>[number]
@@ -15,7 +16,6 @@ export interface Ask {
 }
 
 const ONCE = 'Allow once'
-const ALWAYS = 'Allow always'
 const NO = 'No'
 const BRIEF_MAX = 600
 const SHOWN = ['command', 'file_path', 'notebook_path', 'url', 'path', 'pattern', 'query']
@@ -62,7 +62,7 @@ const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request):
     options: [
       { label: ONCE, description: 'Just this call' },
       ...(permission_suggestions.length
-        ? [{ label: ALWAYS, description: permission_suggestions.map(lineOf).join('. ') }]
+        ? [{ label: ALWAYS_ALLOW, description: permission_suggestions.map(lineOf).join('. ') }]
         : []),
       { label: NO },
     ],
@@ -73,7 +73,7 @@ const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request):
 const decide = ({ permission_suggestions }: Request, answers: Answers): PermissionRequestDecision => {
   const [pick] = Object.values(answers)
   if (pick === ONCE) return { behavior: 'allow' }
-  if (pick === ALWAYS && permission_suggestions?.length) {
+  if (pick === ALWAYS_ALLOW && permission_suggestions?.length) {
     return { behavior: 'allow', updatedPermissions: [...permission_suggestions] }
   }
   return { behavior: 'deny', message: 'Denied from the sidecar' }

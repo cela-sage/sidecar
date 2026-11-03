@@ -1,3 +1,4 @@
+import { ALWAYS_ALLOW } from "../../../hooks/always-allow.ts";
 import * as Events from "../../../lib/sidecar/events.ts";
 import type { QuestionChanged } from "../../../shared/types/events.ts";
 import type { Question } from "../../../shared/types/question.ts";
@@ -76,6 +77,14 @@ const wait = (ref: string, { holdMs = HOLD_MS, signal }: WaitOptions = {}): Prom
     signal?.addEventListener("abort", () => finish(), { once: true });
   });
 
+// Read off the pick and not the card, so a card this server forgot across a restart still asks.
+const lastingIn = (ref: string, answers: QuestionAnswers): string | undefined => {
+  if (!Object.values(answers).includes(ALWAYS_ALLOW)) return undefined;
+  const options = asked.get(ref)?.questions.flatMap((one) => one.options) ?? [];
+  const said = options.find(({ label }) => label === ALWAYS_ALLOW)?.description;
+  return `allow this from now on${said ? `: ${said}` : ""}`;
+};
+
 const give = (ref: string, answers: QuestionAnswers, graceMs = GRACE_MS): Promise<boolean> =>
   new Promise((done) => {
     const waiting = waiters.get(ref);
@@ -96,4 +105,4 @@ const give = (ref: string, answers: QuestionAnswers, graceMs = GRACE_MS): Promis
     });
   });
 
-export const OpenQuestions = { ask, close, give, has, open, release, wait };
+export const OpenQuestions = { ask, close, give, has, lastingIn, open, release, wait };

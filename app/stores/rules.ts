@@ -20,7 +20,8 @@ export const $rules = defineStore(() => {
   };
 
   const refused = (error: unknown): undefined => {
-    chrome.toast(failReason(error) ?? "The rules did not change", "destructive");
+    const reason = failReason(error);
+    chrome.toast(reason ? `${reason}, so the rules did not change` : "The rules did not change", "destructive");
     return undefined;
   };
 

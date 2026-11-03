@@ -1,4 +1,5 @@
 import z from "zod";
+import { Owner } from "~~/server/utils/owner";
 import { OwnPage } from "~~/server/utils/own-page";
 import { Rules } from "~~/server/utils/sessions/rules";
 import { cwdOf } from "~~/server/utils/tree";
@@ -19,6 +20,7 @@ export default defineEventHandler(async (event): Promise<{ rules: PermissionRule
   const problem = RuleSyntax.problemOf(body.rule);
   if (!cwd) throw createError({ statusCode: 404, statusMessage: "This conversation has no folder" });
   if (problem) throw createError({ statusCode: 422, statusMessage: problem });
+  await Owner.confirm(`add the ${body.list} rule ${body.rule} to your ${body.place} settings`);
   try {
     Rules.add({ cwd, ...body });
   } catch {

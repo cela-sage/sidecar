@@ -89,7 +89,7 @@ const change = async (row: ConfigRow, value: ConfigValue): Promise<void> => {
   const reply = await $fetch<ConfigChange>(`/api/sessions/${encodeURIComponent(key.value)}/config`, {
     body: { key: row.key, value },
     method: "POST",
-  }).catch((): ConfigChange => ({ deny: "This conversation did not answer" }));
+  }).catch((error: unknown): ConfigChange => ({ deny: failReason(error) ?? "This conversation did not answer" }));
   if ("deny" in reply) {
     refusal.value = { key: row.key, deny: reply.deny };
     return;

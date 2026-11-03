@@ -21,7 +21,13 @@ const opened = ({ key, ref, questions }: Required<QuestionChanged>): AskedQuesti
   isMissed: false,
 });
 
+interface Answered {
+  taken: boolean;
+  refusal?: string;
+}
+
 export const $questions = defineStore(() => {
+  const chrome = useChrome();
   const open = ref<Record<string, AskedQuestion>>({});
   const askedAt = ref<Record<string, number>>({});
 
@@ -54,14 +60,18 @@ export const $questions = defineStore(() => {
     live.isMissed = false;
     if (live.questions.some((one) => !picks[one.question])) return;
     live.isAnswering = true;
-    const { taken } = await $fetch<{ taken: boolean }>(`/api/questions/${encodeURIComponent(ref)}/answer`, {
+    const reply = await $fetch<Answered>(`/api/questions/${encodeURIComponent(ref)}/answer`, {
       body: { answers: picks },
       method: "POST",
-    }).catch(() => ({ taken: false }));
-    if (!taken) {
-      live.isAnswering = false;
+    }).catch((error: unknown): Answered => ({ taken: false, refusal: failReason(error) }));
+    if (reply.taken) return;
+    live.isAnswering = false;
+    if (!reply.refusal) {
       live.isMissed = true;
+      return;
     }
+    live.picks = {};
+    chrome.toast(`${reply.refusal}, so nothing changed`, "destructive");
   };
 
   return { askedAt, hear, load, open, openIn, pick };
