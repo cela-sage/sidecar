@@ -137,6 +137,7 @@ try {
   await page.send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2, mobile: false });
 
   for (const [round, theme] of (["light", "dark"] as const).entries()) {
+    if (process.env.NOTICES_THEME && process.env.NOTICES_THEME !== theme) continue;
     console.log(`--- ${theme}`);
     const mine = (n: number): string => `${round === 0 ? "a" : "b"}000000${n}`;
     const base = round * 40;
