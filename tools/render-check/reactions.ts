@@ -207,8 +207,8 @@ try {
   await hover(await boxOf(post));
   const labels = await page.run<string[]>(`[...${bar}.querySelectorAll('button')].map((one) => one.getAttribute('aria-label'))`);
   const barBox = await boxOf(bar);
-  check("hovering a post shows the bar: three quick emoji, Add reaction", labels.join("|") === "React with :white_check_mark:|React with :eyes:|React with :+1:|Add reaction", labels.join("|"));
-  check("a thread's bar has no Reply in thread and no More button, as drawn", !labels.includes("More actions") && !labels.includes("Reply in thread"));
+  check("hovering a post shows the bar: three quick emoji, Add reaction and More actions", labels.join("|") === "React with :white_check_mark:|React with :eyes:|React with :+1:|Add reaction|More actions", labels.join("|"));
+  check("a thread's bar has no Reply in thread", !labels.includes("Reply in thread"));
   check("the bar sits inside the thread pane", !!barBox && !!paneBox && barBox.x >= paneBox.x && barBox.x + barBox.w <= paneBox.x + paneBox.w + 0.5, JSON.stringify(barBox));
 
   await click((await pillOf("✅"))?.box);

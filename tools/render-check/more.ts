@@ -23,7 +23,7 @@ interface Point {
 
 const SLUG = "conv";
 const JAGO = "c0ffee01";
-const [AGENT, YOURS, RAISE, ROOT] = ["a1a1a1a1", "b2b2b2b2", "c3c3c3c3", "d4d4d4d4"];
+const [AGENT, YOURS, RAISE, ROOT, REPLY, PANE_RAISE] = ["a1a1a1a1", "b2b2b2b2", "c3c3c3c3", "d4d4d4d4", "e5e5e5e5", "e6e6e6e6"];
 const SCALE = 2;
 const [WIDTH, HEIGHT] = [1280, 900];
 const at = (second: number): string => new Date(Date.UTC(2026, 10, 2, 14, 0, second)).toISOString();
@@ -44,7 +44,8 @@ line({ id: AGENT, at: at(1), by: JAGO, text: "The row menu order is ready for re
 line({ id: YOURS, at: at(2), by: "YOU", text: "Thanks, I will read it tonight." });
 line({ id: RAISE, at: at(3), by: JAGO, text: "@boss Ship the row menu today?", mentions: { keys: [], outside: [], boss: true } });
 line({ id: ROOT, at: at(4), by: JAGO, text: "A post with a thread." });
-line({ id: "e5e5e5e5", at: at(5), by: JAGO, thread: ROOT, text: "A reply in the thread." });
+line({ id: REPLY, at: at(5), by: JAGO, thread: ROOT, text: "A reply in the thread." });
+line({ id: PANE_RAISE, at: at(6), by: JAGO, thread: ROOT, text: "@boss Is the thread fine?", mentions: { keys: [], outside: [], boss: true } });
 for (let n = 0; n < 30; n++) line({ id: `f${String(n).padStart(7, "0")}`, at: at(10 + n), by: JAGO, text: `Filler post ${n + 1}, so the first ones sit above the fold.` });
 
 const chrome = await launchChrome(WIDTH, HEIGHT, 20_000);
@@ -181,8 +182,40 @@ try {
   await page.run(`${store("channel")}.thread = ${JSON.stringify(ROOT)}`);
   await until(() => page.run<boolean>(`!!document.querySelector('[data-region="channel-thread"]')`));
   await sleep(600);
-  const inThread = await page.run<string[]>(`[...document.querySelectorAll('[data-region="channel-thread"] [role="toolbar"] button')].map((one) => one.getAttribute('aria-label'))`);
-  check("a thread's bar has no More actions", !inThread.includes("More actions"), inThread.join("|"));
+  const inPane = (id: string): string => `document.querySelector('[data-region="channel-thread"] [data-post="${id}"]')`;
+  const paneBar = (id: string): Promise<string[]> => page.run(`[...${inPane(id)}.querySelectorAll('[role="toolbar"] button')].map((one) => one.getAttribute('aria-label'))`);
+  const openPaneMore = async (id: string): Promise<void> => {
+    await page.run(`${inPane(id)}.scrollIntoView({ block: 'center' })`);
+    await sleep(300);
+    await hover(await boxOf(inPane(id)));
+    await click(await boxOf(`${inPane(id)}.querySelector('[aria-label="More actions"]')`));
+    await until(() => page.run<boolean>(`!!${menu}`));
+    await sleep(300);
+  };
+  for (const theme of ["light", "dark"]) {
+    await page.run(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+    await sleep(600);
+    for (const id of [ROOT, REPLY, PANE_RAISE]) {
+      const bar = await paneBar(id);
+      check(`${theme}: the thread's bar on ${id} ends with More actions and has no Reply in thread`, bar.at(-1) === "More actions" && !bar.includes("Reply in thread"), bar.join("|"));
+    }
+    await openPaneMore(ROOT);
+    check(`${theme}: the parent in the thread offers its conversation, Copy link and Copy id`, (await names()) === `Open ${agentName}'s conversation | Copy link | Copy id`, await names());
+    await shoot(`more-parent-${theme}`);
+    await key("Escape", 27);
+    await openPaneMore(REPLY);
+    check(`${theme}: a reply in the thread offers its conversation, Copy link and Copy id`, (await names()) === `Open ${agentName}'s conversation | Copy link | Copy id`, await names());
+    await shoot(`more-reply-${theme}`);
+    await clear();
+    await click(await boxOf(`${menu}.querySelector('[data-item="link"]')`));
+    check(`${theme}: Copy link on a reply puts the reply's address on the clipboard`, (await clipboard()) === `${new URL(server.url).origin}/#/channel/${SLUG}/${REPLY}`, await clipboard());
+    await openPaneMore(PANE_RAISE);
+    check(`${theme}: a waiting @boss reply in the thread offers Mark read after the conversation`, (await names()) === `Open ${agentName}'s conversation | Mark read | Copy link | Copy id`, await names());
+    await key("Escape", 27);
+    check(`${theme}: Esc closes the thread's menu alone, and the thread stays`, !(await page.run<boolean>(`!!${menu}`)) && (await page.run<boolean>(`!!document.querySelector('[data-region="channel-thread"]')`)));
+  }
+  await page.run(`document.documentElement.setAttribute('data-theme', 'light')`);
+  await sleep(400);
   await openMore(AGENT);
   await key("Escape", 27);
   check("Esc closes the menu alone, and the thread stays", !(await page.run<boolean>(`!!${menu}`)) && (await page.run<boolean>(`!!document.querySelector('[data-region="channel-thread"]')`)));

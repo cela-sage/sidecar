@@ -8,8 +8,9 @@ const QUICK = [
   { emoji: "👍", code: "+1" },
 ];
 
-const { canReply, isMoreOpen, isPicking, reactions } = defineProps<{
+const { canReply, hasMore = true, isMoreOpen, isPicking, reactions } = defineProps<{
   canReply: boolean;
+  hasMore?: boolean;
   isMoreOpen: boolean;
   isPicking: boolean;
   reactions: ReactionItem[];
@@ -65,7 +66,7 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
       <UiIcon :icon="MessageSquareText" size="sm" />
     </button>
     <button
-      v-if="canReply"
+      v-if="hasMore"
       class="action focusable"
       aria-haspopup="menu"
       aria-label="More actions"
