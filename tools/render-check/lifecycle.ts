@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -59,6 +59,12 @@ interface Running {
   key: string;
 }
 
+interface RegistryRow {
+  pid: number;
+  sessionId: string;
+  messagingSocketPath?: string;
+}
+
 interface Answer<T> {
   ok: boolean;
   status: number;
@@ -74,6 +80,8 @@ interface Expected {
 const SLUG = "lifecycle-check";
 const QUIET_MS = 3000;
 const CACHE_MS = 16_000;
+const FROZEN_MS = 8000;
+const MOD_LIMIT_MS = 60_000;
 const SLEPT_MS = 30_000;
 const SLEPT_EXIT = 3;
 const only = process.argv[2];
@@ -127,7 +135,8 @@ const api = async <T>(path: string, init?: RequestInit): Promise<Answer<T>> => {
 const sessions = async (): Promise<Session[]> => (await api<Session[]>("/api/sessions")).body;
 const channel = async (): Promise<Channel> => (await api<Channel>(`/api/tasks/${SLUG}/channel`)).body;
 const clear = (key: string): Promise<Answer<Moved>> => api<Moved>(`/api/sessions/${key}/clear`, { method: "POST" });
-const stop = (key: string): Promise<Answer<unknown>> => api(`/api/sessions/${key}/kill`, { method: "POST" });
+const stop = (key: string): Promise<Answer<{ key?: string; stopping?: boolean }>> =>
+  api(`/api/sessions/${key}/kill`, { method: "POST" });
 const command = (key: string, name: string, args = ""): Promise<Answer<{ session?: string }>> =>
   api(`/api/sessions/${key}/command`, { method: "POST", body: JSON.stringify({ name, args }) });
 const dockOn = (key: string, typed?: string): Promise<Answer<unknown>> =>
@@ -197,13 +206,50 @@ const clearsRun = (title: string): number =>
 
 const queued = (key: string): number => transcriptOf(key).split('"operation":"enqueue"').length - 1;
 
+const isFramed = (text: string): boolean => text.includes('"Another Claude session sent a message:\\n[[sidecar');
+
+const freeze = async (pid: number, ms: number): Promise<void> => {
+  process.kill(pid, "SIGSTOP");
+  await sleep(ms);
+  process.kill(pid, "SIGCONT");
+};
+
+const inboxOf = (key: string): number | undefined => {
+  const folder = join(server.config, "sessions");
+  const names = readdirSync(folder);
+  for (const name of names.filter((one) => one.endsWith(".json"))) {
+    try {
+      const { pid, sessionId, messagingSocketPath } = JSON.parse(readFileSync(join(folder, name), "utf8")) as RegistryRow;
+      const hasToken = names.some((one) => one.startsWith(`${pid}.`) && one.endsWith(".key"));
+      if (sessionId.startsWith(key) && messagingSocketPath && hasToken && isLive(pid)) return pid;
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
+};
+
+const frozenAtInbox = async (key: string, ms: number): Promise<Promise<void>> => {
+  for (const end = Date.now() + 60_000; Date.now() < end; await sleep(5)) {
+    const pid = inboxOf(key);
+    if (pid) return freeze(pid, ms);
+  }
+  throw new Error(`${key} never opened its inbox`);
+};
+
+const asleepNow = async (key: string): Promise<void> => {
+  await stop(key);
+  check("it stops", await until(async () => !running().length, 30_000), JSON.stringify(running()));
+  await until(async () => (await channel()).members.find((row) => row.key === key)?.presence === "offline", 30_000);
+};
+
 const landedOn = (word: string): string[] =>
   readFileSync(join(sidecar, "events.jsonl"), "utf8")
     .split("\n")
     .filter((line) => line.includes('"message.landed"') && line.includes(word))
     .map((line) => (JSON.parse(line) as { data: { key: string } }).data.key);
 
-const launch = async (title: string): Promise<string> => {
+const begin = async (title: string): Promise<string> => {
   const started = await run(server.claude, ["--bg", "--name", title, "--", "Reply with the single word ok."], {
     cwd: server.cwd,
     env,
@@ -211,6 +257,11 @@ const launch = async (title: string): Promise<string> => {
   });
   const [first] = started.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
   if (!first) throw new Error(`claude --bg printed no key: ${started.stdout}`);
+  return first;
+};
+
+const launch = async (title: string): Promise<string> => {
+  const first = await begin(title);
   const isIdle = async (): Promise<boolean> => (await sessions()).find((one) => one.key === first)?.status === "idle";
   if (!(await until(async () => transcriptOf(first).includes('"type":"assistant"') && (await isIdle()), 60_000)))
     throw new Error(`${first} never answered`);
@@ -620,6 +671,91 @@ try {
     await expectOne("dock page, woken", { conversation: one, since: asleep, lines: [`online:${one.first}`] });
   });
 
+  await scenario("a stop and a wake: a stop on a key a move left", "old-stop", async (one) => {
+    await command(one.first, "branch");
+    check("old key stop: the move lands", await until(async () => hopsFrom(one.first).length === 2, 30_000), hopsFrom(one.first).join(" > "));
+    const live = latest(one.first);
+    await sleep(QUIET_MS);
+    const since = await lastLine();
+    const answer = await stop(one.first);
+    check("old key stop: it answers for the key it moved to", answer.ok && answer.body.key === live, JSON.stringify(answer.body));
+    check("old key stop: the process ends", await until(async () => !running().length, 30_000), JSON.stringify(running()));
+    await sleep(QUIET_MS);
+    const said = linesAfter((await channel()).lines, since).join(" ");
+    check(`old key stop: the channel says only offline:${live}`, said === `offline:${live}`, said);
+  });
+
+  await scenario("a stop and a wake: a stop slower than the limit", "slow-stop", async (one) => {
+    const since = await lastLine();
+    const slow = join(server.home, "slow-stop");
+    writeFileSync(slow, "");
+    const answer = await stop(one.first);
+    rmSync(slow);
+    check("slow stop: it says still stopping, with no refusal", answer.ok && answer.body.stopping === true, JSON.stringify(answer.body));
+    check("slow stop: the process has not ended yet", running().length === 1, JSON.stringify(running()));
+    check("slow stop: the process ends", await until(async () => !running().length, 30_000), JSON.stringify(running()));
+    const isWritten = (lines: Line[]): boolean => linesAfter(lines, since).join(" ") === `offline:${one.first}`;
+    check("slow stop: the channel writes its offline line", await until(async () => isWritten((await channel()).lines), 30_000));
+    await sleep(QUIET_MS);
+    check("slow stop: and only that line", isWritten((await channel()).lines), linesAfter((await channel()).lines, since).join(" "));
+  });
+
+  await scenario("a stop and a wake: an @ wakes a process whose mod is slower than the old limit", "slow-mod", async (one) => {
+    await asleepNow(one.first);
+    const word = "hazel";
+    const posting = say(`@${one.first} ${word} Reply with the single word ok.`);
+    const thawed = await frozenAtInbox(one.first, FROZEN_MS);
+    const reach = await posting;
+    await thawed;
+    check("slow mod: the post reaches it", reach?.notified.includes(one.first) === true, JSON.stringify(reach));
+    check("slow mod: it lands as a sidecar message", await until(async () => landedOn(word).includes(one.first), 30_000), landedOn(word).join(", "));
+    await sleep(QUIET_MS);
+    check("slow mod: no raw frame reached Claude", !isFramed(transcriptOf(one.first)));
+  });
+
+  await scenario("a stop and a wake: a second post during a wake", "second-post", async (one) => {
+    await asleepNow(one.first);
+    const [first, second] = ["rowan", "linden"];
+    const waking = say(`@${one.first} ${first} Reply with the single word ok.`);
+    const thawed = await frozenAtInbox(one.first, FROZEN_MS);
+    const posting = say(`@${one.first} ${second} Reply with the single word ok.`);
+    const [woke, followed] = await Promise.all([waking, posting]);
+    await thawed;
+    check("second post: both reach it", woke?.notified.includes(one.first) === true && followed?.notified.includes(one.first) === true, JSON.stringify([woke, followed]));
+    check("second post: both land as sidecar messages", await until(async () => landedOn(first).length > 0 && landedOn(second).length > 0, 30_000), `${landedOn(first).length} and ${landedOn(second).length}`);
+    await sleep(QUIET_MS);
+    check("second post: no raw frame reached Claude", !isFramed(transcriptOf(one.first)));
+  });
+
+  await scenario("a stop and a wake: a mod that does not report in time is a miss", "no-mod", async (one) => {
+    await asleepNow(one.first);
+    const posting = say(`@${one.first} Reply with the single word ok.`);
+    const thawed = await frozenAtInbox(one.first, MOD_LIMIT_MS + FROZEN_MS);
+    const reach = await posting;
+    check("no mod: the post reports a miss", reach?.missed.includes(one.first) === true && !reach.notified.length, JSON.stringify(reach));
+    await thawed;
+    await sleep(QUIET_MS);
+    check("no mod: no raw frame reached Claude", !isFramed(transcriptOf(one.first)));
+    const word = "tamarack";
+    const after = await say(`@${one.first} ${word} Reply with the single word ok.`);
+    check("no mod: a later post reaches it", after?.notified.includes(one.first) === true, JSON.stringify(after));
+    check("no mod: and lands", await until(async () => landedOn(word).includes(one.first), 30_000), landedOn(word).join(", "));
+  });
+
+  await scenario("a stop and a wake: a process that starts while the server is down", "started-down", async (one) => {
+    await asleepNow(one.first);
+    await server.down();
+    const key = await begin(`[Cela] IC ${SLUG} started-down-second`);
+    check("started down: it answers with no server", await until(async () => transcriptOf(key).includes('"type":"assistant"'), 60_000));
+    await server.up();
+    check("started down: it joins", await until(async () => (await channel()).members.some((row) => row.key === key), 30_000));
+    check("started down: its report comes once the server is back", await until(async () => existsSync(join(sidecar, "commands", `${key}.json`)), 40_000));
+    const word = "juniper";
+    const reach = await say(`@${key} ${word} Reply with the single word ok.`);
+    check("started down: a post reaches it", reach?.notified.includes(key) === true, JSON.stringify(reach));
+    check("started down: and lands", await until(async () => landedOn(word).includes(key), 30_000), landedOn(word).join(", "));
+  });
+
   await scenario("a move during a restart: /branch", "restart-branch", async (one) => {
     const since = await lastLine();
     await duringRestart(one.first, () => command(one.first, "branch"));
@@ -729,7 +865,7 @@ try {
     check("a command on the old key reaches it", (await command(target, "cost")).body?.session === live);
   });
 
-  const framed = transcripts().filter(({ text }) => text.includes('"Another Claude session sent a message:\\n[[sidecar'));
+  const framed = transcripts().filter(({ text }) => isFramed(text));
   check("no message reached Claude before the mod could read it", !framed.length, framed.map(({ name }) => name.slice(0, 8)).join(", "));
   const lost = log().split("\n").filter((line) => line.includes("kept its old key"));
   check("no report found its process gone", !lost.length, lost.join("; "));

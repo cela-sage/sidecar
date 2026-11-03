@@ -43,6 +43,7 @@ const launcher = ({ home, config, model, root }: Stage): string =>
     `export BROWSER="${home}/bin/open"`,
     "export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
     `if [ "$1" = --bg ]; then shift; set -- --bg --plugin-dir "${root}" "$@"; fi`,
+    `if [ "$1" = stop ] && [ -e "${home}/slow-stop" ]; then ( sleep 8; "${binary()}" stop "$2" ) > /dev/null 2>&1 & exit 0; fi`,
     `exec "${binary()}" "$@"`,
   ].join("\n");
 
