@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.122.0
+
+### Changed
+
+- **The dock has a third tool, Claude.** Terminal holds plain shells and never attaches. Claude holds every conversation's tab
+  and attaches the conversation in front, offering Wake when it is offline and Attach when it is online with no tab here. A
+  conversation going online or offline moves no tool, tab or keyboard. `/login` and the other commands that only work in a
+  terminal still attach and open Claude.
+
+### Fixed
+
+- **A finished run no longer looks stuck.** Its screen ended on the program's last line with a blinking cursor, no prompt and
+  keys that went nowhere, so a command that had passed read as a hang. Its last line now says `Process finished with exit code 0`
+  and the cursor goes away, and a rerun brings it back.
+- **A run a signal killed reads as failed.** node-pty reports it with exit code 0, so the tab said passed.
+
 ## 0.121.0
 
 ### Changed
