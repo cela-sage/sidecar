@@ -188,17 +188,4 @@ const open = computed(() => dms.value.find((one) => one.id === channel.pair) ?? 
 .said-text {
   @apply typo-body leading-relaxed text-pretty;
 }
-
-.said .said-text :deep(p),
-.said .said-text :deep(ul),
-.said .said-text :deep(ol),
-.said .said-text :deep(pre),
-.said .said-text :deep(blockquote),
-.said .said-text :deep(table) {
-  @apply mb-2;
-}
-
-.said .said-text :deep(.comark-content > :last-child) {
-  @apply mb-0;
-}
 </style>

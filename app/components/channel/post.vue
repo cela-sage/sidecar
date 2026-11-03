@@ -252,19 +252,6 @@ const pick = (key: MoreItem["key"]): void => {
   @apply typo-body leading-relaxed text-pretty text-fg;
 }
 
-.post .text :deep(p),
-.post .text :deep(ul),
-.post .text :deep(ol),
-.post .text :deep(pre),
-.post .text :deep(blockquote),
-.post .text :deep(table) {
-  @apply mb-2;
-}
-
-.post .text :deep(.comark-content > :last-child) {
-  @apply mb-0;
-}
-
 .pictures {
   @apply w-full;
 }

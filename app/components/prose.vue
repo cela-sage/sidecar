@@ -109,6 +109,11 @@ watch(
   @apply mx-0 mt-0 mb-[1lh];
 }
 
+/* @cela/design makes every p inline with a block ::after, and an inline box ignores the margin above. */
+.prose :deep(p) {
+  @apply block after:content-none;
+}
+
 .prose :deep(li > ul),
 .prose :deep(li > ol) {
   @apply mb-0;
@@ -169,7 +174,7 @@ watch(
 }
 
 .prose :deep(code) {
-  @apply rounded-selector border border-border bg-raised px-1 py-px font-mono typo-caption;
+  @apply font-mono typo-caption text-primary-deep;
 }
 
 /* The bubble is width-capped, so a long line has to scroll here or it drags the layout wider. */
@@ -178,7 +183,7 @@ watch(
 }
 
 .prose :deep(pre code) {
-  @apply border-0 bg-transparent bg-none p-0 whitespace-pre;
+  @apply whitespace-pre text-inherit;
 }
 
 .prose :deep(blockquote) {
@@ -199,11 +204,11 @@ watch(
 
 .prose :deep(th),
 .prose :deep(td) {
-  @apply border-b border-b-border py-1 pr-2.5 pl-0 text-left align-top;
+  @apply border border-border-strong px-2.5 py-1 text-left align-top;
 }
 
 .prose :deep(th) {
-  @apply font-semibold whitespace-nowrap text-subtle;
+  @apply text-center font-normal whitespace-nowrap;
 }
 
 .prose :deep(img) {
