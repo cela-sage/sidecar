@@ -10,9 +10,6 @@ export interface Defaults {
   modelSettings?: unknown;
 }
 
-const restore = (model?: string): void =>
-  SettingsFile.update(userFile(), (settings) => SettingsFile.put(settings, "model", model));
-
 const held = (): Defaults => {
   const { effortLevel, model, modelSettings } = SettingsFile.read(userFile());
   return { effortLevel, model, modelSettings };
@@ -25,4 +22,4 @@ const putBack = ({ effortLevel, model, modelSettings }: Defaults): void =>
     SettingsFile.put(settings, "modelSettings", modelSettings);
   });
 
-export const DefaultModel = { held, putBack, restore };
+export const DefaultModel = { held, putBack };
