@@ -94,7 +94,7 @@ const api = async <T>(path: string, init?: RequestInit): Promise<Answer<T>> => {
 const sessions = async (): Promise<Session[]> => (await api<Session[]>("/api/sessions")).body;
 const channel = async (): Promise<Channel> => (await api<Channel>(`/api/tasks/${SLUG}/channel`)).body;
 const clear = (key: string): Promise<Answer<Moved>> => api<Moved>(`/api/sessions/${key}/clear`, { method: "POST" });
-const stop = (key: string): Promise<unknown> => api(`/api/sessions/${key}/kill`, { method: "POST" });
+const stop = (key: string): Promise<Answer<unknown>> => api(`/api/sessions/${key}/kill`, { method: "POST" });
 const command = (key: string, name: string, args = ""): Promise<Answer<{ session?: string }>> =>
   api(`/api/sessions/${key}/command`, { method: "POST", body: JSON.stringify({ name, args }) });
 const typed = (key: string, line: string): Promise<Answer<unknown>> =>
@@ -223,7 +223,8 @@ const expectOne = async (name: string, { conversation, since, lines }: Expected)
 
 const stoppedClean = async (name: string, key: string): Promise<void> => {
   const since = await lastLine();
-  await stop(key);
+  const answer = await stop(key);
+  check(`${name}: the stop answers`, answer.ok, JSON.stringify(answer.body));
   check(`${name}: it stops`, await until(async () => !running().length, 20_000), JSON.stringify(running()));
   await sleep(QUIET_MS);
   const said = linesAfter((await channel()).lines, since);
