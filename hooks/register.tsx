@@ -228,7 +228,7 @@ export const register: Register = (on, options) => {
       const print = async (rows: string[]): Promise<void> => {
         for (const text of rows) await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
       }
-      const answer = answerOf($, name, args)
+      const answer = answerOf($, { api, name, args })
       const run = async (): Promise<unknown> =>
         answer ? print(Commands.printed(name, args, await answer)) : $.command.run({ command: name, args })
       void (name === 'model' && args ? whilePicking($, api, run) : run())

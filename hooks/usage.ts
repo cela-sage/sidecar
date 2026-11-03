@@ -50,6 +50,12 @@ const spanOf = (ms: number): string => {
 const kilo = (tokens: number): string => (tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : String(tokens))
 
 export const Usage = {
+  autocompact: ({ context, window }: { context: SessionUsage['context']; window?: number }): string => {
+    const threshold = context.breakdown?.autoCompactThreshold
+    const at = threshold ? `, so it compacts at ${kilo(threshold)} of ${kilo(context.window)} tokens` : ''
+    return `Auto-compact window: ${window ? kilo(window) : 'auto'}${at}\nChange it with /autocompact auto or /autocompact <tokens>`
+  },
+
   printed: ({ context, rateLimits, cost }: SessionUsage, now: number): string => {
     const limits = rateLimits.flatMap(({ kind, percentUsed, resetsAt }) => {
       const name = LIMITS[kind]
