@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Presence, PresenceChange, Moved } from "../../../shared/types/session.ts";
 import { TurnBus } from "./busy.ts";
-import { Clears, type FollowInput } from "./clears.ts";
+import { Follows, type FollowInput } from "./follows.ts";
 import { deliver } from "./inbox.ts";
 import { refreshJobs } from "./jobs.ts";
 import { Presences } from "./presence.ts";
@@ -59,14 +59,14 @@ const resume = async (key: string): Promise<PresenceChange> => {
 // A command waits for the turn in flight, so the turn stops first, the way an @name interrupts it.
 const switching = async ({ command, args = "", ...follow }: Switching): Promise<Moved> => {
   const { key } = follow;
-  const inFlight = Clears.going(key);
+  const inFlight = Follows.going(key);
   if (inFlight) return inFlight;
-  const moving = Clears.follow(follow);
+  const moving = Follows.follow(follow);
   void moving.catch(() => undefined);
   await deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
   const sent = await deliver({ key, text: JSON.stringify({ do: "command", name: command, args }), canWake: false });
   if (sent.delivered) return moving;
-  Clears.abandon(key);
+  Follows.abandon(key);
   throw new Refusal("its inbox refused the command");
 };
 

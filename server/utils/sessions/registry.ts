@@ -14,6 +14,7 @@ export interface RegistryEntry {
   statusUpdatedAt?: number;
   waitingFor?: string;
   updatedAt?: number;
+  startedAt?: number;
   messagingSocketPath?: string;
 }
 
@@ -64,6 +65,7 @@ function parse(path: string): RegistryEntry | undefined {
     statusUpdatedAt: num(record.statusUpdatedAt),
     waitingFor: text(record.waitingFor),
     updatedAt: num(record.updatedAt) || num(record.startedAt),
+    startedAt: num(record.startedAt),
     messagingSocketPath: text(record.messagingSocketPath),
   };
 }
@@ -73,19 +75,24 @@ function newest(a: RegistryEntry, b: RegistryEntry): RegistryEntry {
   return (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
 }
 
-export function liveEntries(): RegistryEntry[] {
+// As the processes wrote them, past any hold, since this is how the server sees a process take a new id.
+export function runningEntries(): RegistryEntry[] {
   let names: string[];
   try {
     names = readdirSync(registryHome());
   } catch {
     return [];
   }
+  return names.flatMap((name) => {
+    const found = name.endsWith(".json") ? parse(join(registryHome(), name)) : undefined;
+    return found && isAlive(found.pid) ? [found] : [];
+  });
+}
+
+export function liveEntries(): RegistryEntry[] {
   const held = Moves.holds();
   const byId = new Map<string, RegistryEntry>();
-  for (const name of names) {
-    if (!name.endsWith(".json")) continue;
-    const found = parse(join(registryHome(), name));
-    if (!found || !isAlive(found.pid)) continue;
+  for (const found of runningEntries()) {
     const entry = { ...found, id: held.get(found.pid) ?? found.id };
     const seen = byId.get(entry.id);
     byId.set(entry.id, seen ? newest(seen, entry) : entry);

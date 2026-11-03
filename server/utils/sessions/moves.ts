@@ -1,29 +1,22 @@
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Moved } from "../../../shared/types/session.ts";
 
-export interface Hold {
-  pid: number;
-  id: string;
-}
-
-// Longer than a clear waits for its switch, so a server that died mid-move frees the process soon after.
-const HOLD_MS = 150_000;
-
-const Holding = z.array(z.object({ pid: z.number(), id: z.string(), at: z.number() }));
+const Holding = z.array(z.object({ pid: z.number(), id: z.string(), startedAt: z.number().optional() }));
 const Move = z.object({ from: z.string(), to: z.string() });
 
 type Holding = z.infer<typeof Holding>;
+export type Hold = Holding[number];
 
 const holdsFile = (): string => join(Sidecar.home(), "moving.json");
 const movesFile = (): string => join(Sidecar.home(), "moves.jsonl");
 
 const holding = (): Holding => {
   try {
-    return Holding.parse(JSON.parse(readTextSafe(holdsFile()) ?? "[]")).filter((one) => Date.now() - one.at < HOLD_MS);
+    return Holding.parse(JSON.parse(readTextSafe(holdsFile()) ?? "[]"));
   } catch {
     return [];
   }
@@ -31,14 +24,14 @@ const holding = (): Holding => {
 
 const save = (list: Holding): void => {
   mkdirSync(Sidecar.home(), { recursive: true });
-  writeFileSync(holdsFile(), JSON.stringify(list));
+  writeFileSync(`${holdsFile()}.tmp`, JSON.stringify(list));
+  renameSync(`${holdsFile()}.tmp`, holdsFile());
 };
 
-// While a process switches ids, every reader keeps seeing it under the id it had, until its identity has moved.
+// A process reads under the id the server last followed it to, so no reader ever sees it under a key with no name yet.
 const holds = (): Map<number, string> => new Map(holding().map(({ pid, id }) => [pid, id]));
 
-const hold = ({ pid, id }: Hold): void =>
-  save([...holding().filter((one) => one.pid !== pid), { pid, id, at: Date.now() }]);
+const hold = (one: Hold): void => save([...holding().filter(({ pid }) => pid !== one.pid), one]);
 
 const release = (pid: number): void => save(holding().filter((one) => one.pid !== pid));
 
@@ -73,4 +66,4 @@ const left = (): Set<string> => {
   return keys;
 };
 
-export const Moves = { hold, holds, latest, left, record, release };
+export const Moves = { hold, holding, holds, latest, left, record, release };

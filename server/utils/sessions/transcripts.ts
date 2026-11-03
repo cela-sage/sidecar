@@ -140,6 +140,15 @@ export function customTitleOf({ path, size }: TranscriptRef): string | undefined
   return title;
 }
 
+export function titleBefore({ path, size }: TranscriptRef, other: string): string | undefined {
+  let title: string | undefined;
+  for (const line of splitLines(readRange(path, 0, size)?.text ?? "")) {
+    const named = line.includes('"customTitle"') ? text(record(line)?.customTitle) : undefined;
+    if (named && named !== other) title = named;
+  }
+  return title;
+}
+
 export interface Forkable {
   text: string;
   model?: string;

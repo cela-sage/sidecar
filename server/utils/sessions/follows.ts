@@ -1,4 +1,4 @@
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import * as Events from "../../../lib/sidecar/events.ts";
@@ -6,15 +6,17 @@ import { ArtifactLists } from "../../../lib/sidecar/lists.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Moved } from "../../../shared/types/session.ts";
-import { Channels } from "../channels/index.ts";
+import { Channels, type MoveInput } from "../channels/index.ts";
 import { Faces } from "./faces.ts";
 import { deliver } from "./inbox.ts";
 import { refreshJobs } from "./jobs.ts";
-import { Moves } from "./moves.ts";
+import { Moves, type Hold } from "./moves.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
-import { entryOf, isAlive, sessionIdOf } from "./registry.ts";
+import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
+import { retitle } from "./title.ts";
+import { customTitleOf, hasTurn, titleBefore, transcriptIndex } from "./transcripts.ts";
 
-export type Cause = "clear" | "undo";
+export type Cause = "clear" | "undo" | "move";
 
 export interface FollowInput {
   key: string;
@@ -24,7 +26,10 @@ export interface FollowInput {
 
 interface Watch {
   pid: number;
+  startedAt?: number;
   within: number;
+  since: number;
+  cause: Cause;
   seen: string[];
   stirred: number;
   isAbandoned: boolean;
@@ -37,6 +42,8 @@ interface Going {
 
 const POLL_MS = 50;
 const STILL_MS = 1000;
+const BORN_MS = 2000;
+const WITHIN_MS = 120_000;
 
 const moving = new Map<number, Going>();
 const notes = new Map<number, string>();
@@ -77,11 +84,31 @@ const remark = ({ from, to }: Moved): void => {
   if (existsSync(was)) renameSync(was, join(conversationsHome(), to));
 };
 
-const carry = (seen: string[], cause: Cause): Moved => {
-  const [from = "", ...later] = seen.map(keyOf);
-  const moved = { from, to: later.at(-1) ?? from };
+// A transcript a move creates is born just before the server sees the move, and one it lands on is older than that.
+const wasThere = (key: string, since: number): boolean => {
+  const ref = transcriptIndex().get(key);
+  return !!ref && statSync(ref.path).birthtimeMs < since - BORN_MS;
+};
+
+// A conversation with a name of its own is another agent, and a plain one that was already there is another row.
+const staysApart = ({ from, to }: Moved, since: number): boolean => {
+  if (Moves.left().has(to)) return false;
+  const faces = Faces.all();
+  return faces.has(to) || (!faces.has(from) && wasThere(to, since));
+};
+
+const kindOf = ({ to }: Moved, { cause, since }: Watch): MoveInput["kind"] => {
+  if (cause === "undo" || Moves.left().has(to)) return "unclear";
+  if (wasThere(to, since)) return "move";
+  const ref = transcriptIndex().get(to);
+  return cause === "clear" || !ref || !hasTurn(ref) ? "clear" : "branch";
+};
+
+const carry = (watch: Watch, moved: Moved): void => {
+  const kind = kindOf(moved, watch);
   Faces.carry(moved);
-  let was = from;
+  const [first = "", ...later] = watch.seen.map(keyOf);
+  let was = first;
   for (const to of later) {
     const hop = { from: was, to };
     ArtifactLists.carry(hop);
@@ -89,25 +116,49 @@ const carry = (seen: string[], cause: Cause): Moved => {
     Moves.record(hop);
     was = to;
   }
-  Channels.moved({ ...moved, kind: cause === "clear" ? "clear" : "unclear" });
-  return moved;
+  Channels.moved({ ...moved, kind });
 };
 
-const run = async (watch: Watch, cause: Cause): Promise<Moved> => {
-  const { pid, seen } = watch;
-  try {
-    await followed(watch);
-    return carry(seen, cause);
-  } finally {
-    Moves.release(pid);
-    moving.delete(pid);
-  }
+const titleOf = (key: string): string | undefined => {
+  const ref = transcriptIndex().get(key);
+  return ref && customTitleOf(ref);
+};
+
+// Claude Code renames a branch and writes the mover's title over a conversation it resumes, so each title is put back.
+const titleAfter = async ({ from, to }: Moved, isApart: boolean): Promise<void> => {
+  const was = titleOf(from);
+  const ref = transcriptIndex().get(to);
+  if (!was || !ref) return;
+  const title = isApart ? titleOf(to) === was && titleBefore(ref, was) : Faces.all().has(from) && was;
+  if (title && title !== titleOf(to)) await retitle({ key: to, title });
 };
 
 const told = async (pid: number, { to }: Moved): Promise<void> => {
   const text = notes.get(pid);
   notes.delete(pid);
   if (text) await deliver({ key: to, text: JSON.stringify({ do: "tell", text }), canWake: false });
+};
+
+const run = async (watch: Watch): Promise<Moved> => {
+  const { pid, startedAt, seen, cause, since } = watch;
+  try {
+    await followed(watch);
+    const [from = "", ...later] = seen.map(keyOf);
+    const moved = { from, to: later.at(-1) ?? from };
+    const isApart = cause !== "undo" && staysApart(moved, since);
+    if (!isApart) carry(watch, moved);
+    Moves.hold({ pid, id: seen.at(-1) ?? "", startedAt });
+    moving.delete(pid);
+    await titleAfter(moved, isApart).catch((error: unknown) =>
+      console.error(`[move] ${moved.to} kept the wrong title`, error),
+    );
+    if (isApart) return moved;
+    Events.publish({ topic: "session.moved", key: moved.to, data: moved });
+    await told(pid, moved);
+    return moved;
+  } finally {
+    moving.delete(pid);
+  }
 };
 
 const goingOf = (key: string): Going | undefined =>
@@ -120,22 +171,35 @@ const abandon = (key: string): void => {
   if (one) one.watch.isAbandoned = true;
 };
 
-// Held before the switch, so no reader ever sees the process under a key that has no name, row or channel yet.
-const follow = ({ key, cause, within = 120_000 }: FollowInput): Promise<Moved> => {
+const start = ({ pid, id, startedAt }: Hold, cause: Cause, within = WITHIN_MS): Promise<Moved> => {
+  Moves.hold({ pid, id, startedAt });
+  const now = Date.now();
+  const watch = { pid, startedAt, within, cause, since: now, seen: [id], stirred: now, isAbandoned: false };
+  const move = run(watch);
+  moving.set(pid, { watch, move });
+  return move;
+};
+
+const follow = ({ key, cause, within }: FollowInput): Promise<Moved> => {
   const inFlight = going(key);
   if (inFlight) return inFlight;
   const entry = entryOf(key);
   if (!entry) return Promise.reject(new Refusal("no process holds it"));
-  const { pid, id } = entry;
-  Moves.hold({ pid, id });
-  const watch = { pid, within, seen: [id], stirred: Date.now(), isAbandoned: false };
-  const move = run(watch, cause).then(async (moved) => {
-    Events.publish({ topic: "session.moved", key: moved.to, data: moved });
-    await told(pid, moved);
-    return moved;
-  });
-  moving.set(pid, { watch, move });
-  return move;
+  return start(entry, cause, within);
+};
+
+// A new process is held on its id, a gone one let go, and one on a new id is followed, whichever command moved it.
+const notice = (): void => {
+  const running = runningEntries();
+  const held = new Map(Moves.holding().map((one) => [one.pid, one]));
+  for (const { pid, id, startedAt } of running) {
+    const one = held.get(pid);
+    if (!one || one.startedAt !== startedAt) Moves.hold({ pid, id, startedAt });
+    else if (one.id !== id && !moving.has(pid))
+      void start(one, "move").catch((error: unknown) => console.error(`[move] pid ${pid} kept ${one.id}`, error));
+  }
+  const pids = new Set(running.map(({ pid }) => pid));
+  for (const { pid } of held.values()) if (!pids.has(pid)) Moves.release(pid);
 };
 
 const noteOf = (key: string): string | undefined => {
@@ -171,4 +235,4 @@ const report = (key: string): Promise<Moved> => {
   return follow({ key, cause: "clear" });
 };
 
-export const Clears = { abandon, follow, going, report };
+export const Follows = { abandon, follow, going, notice, report };

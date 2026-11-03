@@ -184,7 +184,7 @@ export const register: Register = (on, options) => {
     }
   })
 
-  // A /clear moves this process to a new session id, so the sidecar holds it before the switch and moves its identity after.
+  // The server follows any move by the pid, and this report earns a clear its note and witnesses a hop shorter than a poll.
   on('session.end', async ($, e, next) => {
     if (e.reason === 'clear')
       await $.http
