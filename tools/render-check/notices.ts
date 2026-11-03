@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -41,6 +41,10 @@ const at = (second: number): string => new Date(Date.UTC(2026, 10, 2, 14, 0, sec
 const rgb = (css: string): string => (css.match(/\d+/g) ?? []).slice(0, 3).join(",");
 const PADDING = Array.from({ length: 50 }, (_, n) => `part-${n}`).join("-");
 const longOf = (theme: string): string => `mkdir -p allowed-${theme} # ${PADDING}`;
+const LONG_OPTIONS = [
+  "Ship the tracing wrapper first and keep the evals harness behind a flag until the prompt registry has migrated every single project",
+  "Hold the whole introduction until the dashboards have an owner and the prompt registry has finished migrating",
+];
 
 const model = await StubModel.start();
 const server = await IsolatedServer.start({ modelUrl: model.url, mode: "default" });
@@ -81,7 +85,9 @@ try {
   const front = async (): Promise<Seen | undefined> => (await seen()).find((one) => one.isFront);
   const ids = (): Promise<string[]> => page.run(`${stackStore}.cards.map((one) => one.id)`);
   const centreOf = (element: string): Promise<Point | undefined> =>
-    page.run(`(() => { const el = ${element}; if (!el) return undefined; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    page.run(`new Promise((resolve) => { const end = performance.now() + 2000; let was = ''; let still = 0; const look = () => { const el = ${element}; if (!el) return resolve(undefined); const r = el.getBoundingClientRect(); const now = [r.x, r.y, r.width, r.height].map(Math.round).join(); still = now === was ? still + 1 : 0; was = now; if (still >= 6 || performance.now() > end) return resolve({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); requestAnimationFrame(look); }; look(); })`);
+  const hear = (post: string): Promise<unknown> =>
+    page.run(`${stackStore}.hear({ data: { slug: ${JSON.stringify(SLUG)}, title: 'Conversation', post: ${JSON.stringify(post)}, from: ${JSON.stringify(JAGO)}, text: 'x' }, at: new Date().toISOString() })`);
   const buttonIn = (card: string, label: string): string =>
     `[...(${card})?.querySelectorAll('button') ?? []].find((one) => one.textContent.trim() === ${JSON.stringify(label)})`;
   const move = async (to: Point, wait = 120): Promise<void> => {
@@ -126,13 +132,25 @@ try {
   };
   const wakes = (kind: string, label: string): Promise<{ first: boolean; later: boolean }> =>
     page.run(`new Promise((resolve) => { const end = performance.now() + 25000; const find = () => [...(document.querySelector('[data-region="notice-card"][data-kind="${kind}"]')?.querySelectorAll('button') ?? [])].find((one) => one.textContent.trim() === ${JSON.stringify(label)}); const look = () => { const one = find(); if (!one) return performance.now() > end ? resolve({ first: false, later: false }) : requestAnimationFrame(look); const first = one.disabled; setTimeout(() => resolve({ first, later: find()?.disabled ?? true }), 650); }; look(); })`);
-  const cliEnv = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(key))), CLAUDE_CONFIG_DIR: server.config, NOTES_ARTIFACTS: join(server.home, "artifacts") };
-  const cli = (args: string[]): Promise<{ ok: boolean; out: string }> =>
-    run(join(server.root, "bin", "sidecar"), args, { env: cliEnv, timeout: 30_000 }).then(
+  const cliEnv = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(key))), CLAUDE_CONFIG_DIR: server.config, NOTES_ARTIFACTS: join(server.home, "artifacts"), SIDECAR_URL: server.loopback };
+  const cliAs = (key: string, args: string[]): Promise<{ ok: boolean; out: string }> =>
+    run(join(server.root, "bin", "sidecar"), args, { env: { ...cliEnv, CLAUDE_CODE_SESSION_ID: `${key}-0000-4000-8000-000000000000` }, timeout: 30_000 }).then(
       ({ stdout }) => ({ ok: true, out: stdout.trim().slice(0, 200) }),
       (error: unknown) => ({ ok: false, out: String(error).slice(0, 300) }),
     );
+  const out = async (): Promise<void> => {
+    await move(away, 150);
+    await move(stepTwo, 450);
+    await isSight("out");
+  };
+  const markAllRead = async (): Promise<void> => {
+    const read = await page.run<string[]>(`${pinia}.get('notices').raises.map((row) => row.id)`);
+    await page.run(`fetch('/api/notices/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: ${JSON.stringify(read)} }) })`);
+    await sleep(500);
+  };
   const away: Point = { x: 400, y: 500 };
+  const resting: Point = { x: WIDTH - 200, y: 150 };
+  const landing: Point = { x: WIDTH - 16 - 190, y: 120 };
   const stepTwo: Point = { x: WIDTH - 20, y: 100 };
   const stepOne: Point = { x: WIDTH - 60, y: 100 };
 
@@ -154,7 +172,7 @@ try {
     await shoot(`edge-${theme}`);
     await move(stepTwo, 450);
     check(`${theme}: step 2 brings out the whole stack, apart, 168 tall each`, (await isSight("out")) && (await seen()).every((one) => one.isApart && one.height === 168), JSON.stringify(await seen()));
-    check(`${theme}: no emoji bar is on a card until a click has stuck the stack`, await page.run<boolean>(`!document.querySelector('[data-region="notice-card"] [role="toolbar"]')`));
+    check(`${theme}: the emoji bar shows at once on the card under the cursor, with no click, and on no other card`, await until(() => page.run<boolean>(`(() => { const shown = [...document.querySelectorAll('[data-region="notice-card"] [role="toolbar"]')].filter((one) => getComputedStyle(one).opacity === '1'); return ${stackStore}.sticky === false && shown.length === 1 && shown[0].closest('[data-region="notice-card"]').matches(':hover'); })()`), 2000));
     await shoot(`zone-${theme}`);
     await move(away, 200);
     check(`${theme}: leaving the zone slides the stack away again`, await isSight("away", 4000), await sight());
@@ -179,8 +197,13 @@ try {
 
     const fresh = mine(5);
     raise(fresh, base + 30, `@boss The ${theme} round has one more question?`);
-    await page.run(`${stackStore}.hear({ data: { slug: ${JSON.stringify(SLUG)}, title: 'Conversation', post: ${JSON.stringify(fresh)}, from: ${JSON.stringify(JAGO)}, text: 'x' }, at: new Date().toISOString() })`);
+    await move(resting, 200);
+    await hear(fresh);
     check(`${theme}: a new raise brings the stack out with itself in front`, (await isSight("out")) && (await front())?.id === `raise:${fresh}`, JSON.stringify(await seen()));
+    await sleep(400);
+    const underCursor = await bar();
+    check(`${theme}: a card that lands under a resting cursor holds the bar with no move`, underCursor?.running === "false" && underCursor.playState === "paused", JSON.stringify(underCursor));
+    await move(away, 300);
     const counting = await bar();
     check(`${theme}: the bar shrinks over a linear 5 seconds, in the violet that runs`, counting?.running === "true" && counting.duration === 5000 && counting.easing === "linear" && rgb(counting.color) === (await colorOf("primary")), JSON.stringify(counting));
     await shoot(`arrival-${theme}`);
@@ -201,6 +224,14 @@ try {
     await until(async () => (await front())?.height === 168, 3000);
     check(`${theme}: a press outside closes the reply and gives the 5 seconds again`, (await front())?.height === 168 && (await bar())?.running === "true", `${JSON.stringify(await front())} ${JSON.stringify(await bar())}`);
     check(`${theme}: when it runs out the stack slides away and every card is still in it`, (await isSight("away", 8000)) && (await ids()).length === 5, `${await sight()} ${(await ids()).length}`);
+
+    await hear(fresh);
+    await move(landing, 0);
+    await sleep(250);
+    const reached = await bar();
+    check(`${theme}: a cursor that reaches a card in its first half second holds the bar`, reached?.running === "false" && reached.playState === "paused", JSON.stringify(reached));
+    await move(away, 300);
+    await isSight("away", 8000);
 
     await move(stepTwo, 450);
     await isSight("out");
@@ -232,18 +263,21 @@ try {
     const pillOf = (): string => `document.querySelector('[data-region="notice-card"][data-card="${reacting}"] .reactions button')`;
     const quick = `document.querySelector('[data-region="notice-card"]:hover [role="toolbar"] [aria-label^="React with"]')`;
     await pressUntil(quick, () => page.run<boolean>(`!!${pillOf()}`));
-    check(`${theme}: a reaction keeps the card for 3 seconds with your pill and a 3 second bar`, (await ids()).includes(reacting) && (await page.run<boolean>(`!!${pillOf()}`)) && (await bar())?.duration === 3000, `${await page.run<boolean>(`!!${pillOf()}`)} ${JSON.stringify(await bar())}`);
-    await shoot(`pill-${theme}`);
+    const kept = await page.run<{ has: boolean; pill: boolean; duration: number; at?: Point }>(`(() => { const card = document.querySelector('[data-card="${reacting}"]'); const pill = card?.querySelector('.reactions button'); const r = pill?.getBoundingClientRect(); const a = card?.querySelector('.drain')?.getAnimations()[0]; return { has: !!card, pill: !!pill, duration: Number(a?.effect?.getTiming().duration ?? 0), at: r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : undefined }; })()`);
+    await click(kept.at);
+    check(`${theme}: a reaction keeps the card for 3 seconds with your pill and a 3 second bar`, kept.has && kept.pill && kept.duration === 3000, JSON.stringify(kept));
     await pressUntil(pillOf(), () => page.run<boolean>(`!${pillOf()}`));
     check(`${theme}: a click on the pill takes the reaction back and the raise stays`, await until(async () => (await ids()).includes(reacting) && (await page.run<boolean>(`!${pillOf()}`)), 6000), JSON.stringify(await ids()));
     await pressUntil(quick, async () => (await page.run<boolean>(`!!${pillOf()}`)) || !(await ids()).includes(reacting));
+    await shoot(`pill-${theme}`);
     check(`${theme}: after its 3 seconds a reacted card goes away and the raise is answered`, await until(async () => !(await ids()).includes(reacting) && !(await page.run<boolean>(`${pinia}.get('notices').raises.some((row) => row.id === 'raise:${reacting.slice(6)}')`)), 8000), JSON.stringify(await ids()));
     await click(away);
 
-    const escalated = await cli(["task", SLUG, "escalate", `Which red, ${theme}?`, "--options", "Crimson,Rose"]);
-    await page.run(`${pinia}.get('notices').load()`);
-    check(`${theme}: an escalation becomes a card in front, 198 tall, ending on its own-words row`, escalated.ok && (await until(() => page.run<boolean>(`!!${cardOf("escalation")}`), 10_000)) && (await front())?.kind === "escalation" && (await page.run<boolean>(`(() => { const card = ${cardOf("escalation")}; return card.offsetHeight === 198 && card.querySelector('.tag').textContent.trim() === 'Escalation' && !!card.querySelector('input[placeholder="Or answer in your own words…"]'); })()`)), escalated.out);
+    const escalated = await cliAs(JAGO, ["task", SLUG, "escalate", `Which red, ${theme}?`, "--options", "Crimson,Rose"]);
+    check(`${theme}: an escalation becomes a card in front, 198 tall, ending on its own-words row, and its bar counts down`, escalated.ok && (await until(() => page.run<boolean>(`!!${cardOf("escalation")}`), 10_000)) && (await front())?.kind === "escalation" && (await page.run<boolean>(`(() => { const card = ${cardOf("escalation")}; return card.offsetHeight === 198 && card.querySelector('.tag').textContent.trim() === 'Escalation' && !!card.querySelector('input[placeholder="Or answer in your own words…"]'); })()`)) && (await bar())?.duration === 5000, escalated.out);
     await shoot(`escalation-${theme}`);
+    check(`${theme}: when its 5 seconds run out the stack slides away, and the escalation still waits in the stack`, (await isSight("away", 9000)) && (await page.run<boolean>(`!!${cardOf("escalation")}`)), `${await sight()}`);
+    await out();
     await sleep(700);
     if (round === 0) await pressUntil(buttonIn(cardOf("escalation"), "Crimson"), () => page.run<boolean>(`!${cardOf("escalation")}`));
     else await page.run(`(() => { const input = ${cardOf("escalation")}.querySelector('input'); input.value = 'Rose, but darker'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()`);
@@ -251,10 +285,11 @@ try {
 
     const colour = round === 0 ? ["Red", "Blue"] : ["Moss", "Plum"];
     const question = `Which colour first, ${theme}?`;
+    await move(away, 300);
     const woken = wakes("question", colour[0] ?? "");
     model.callNext({ name: "AskUserQuestion", input: { questions: [{ question, header: "Colour", options: colour.map((label) => ({ label, description: `The ${label} one` })) }] } });
     await asker.say("ask me one");
-    check(`${theme}: a real AskUserQuestion becomes a card, in front of the mentions, with the stack out and no bar`, (await until(() => page.run<boolean>(`!!${cardOf("question")}`), 30_000)) && (await front())?.kind === "question" && (await sight()) === "out" && (await page.run<boolean>(`!${cardOf("question")}.querySelector('.drain')`)), JSON.stringify(await seen()));
+    check(`${theme}: a real AskUserQuestion becomes a card, in front of the mentions, with the stack out and a bar that counts down`, (await until(() => page.run<boolean>(`!!${cardOf("question")}`), 30_000)) && (await front())?.kind === "question" && (await sight()) === "out" && (await bar())?.duration === 5000, JSON.stringify(await seen()));
     const sleepy = await woken;
     check(`${theme}: its buttons are asleep when it lands and awake 400 ms later`, sleepy.first && !sleepy.later, JSON.stringify(sleepy));
     check(`${theme}: it is 198 tall, has the Open icon and the X, and ends on the free text row`, await page.run<boolean>(`(() => { const card = ${cardOf("question")}; const rows = card.querySelector('.foot').children; const last = rows[rows.length - 1]; return card.offsetHeight === 198 && !!card.querySelector('[data-corner="open"]') && !!card.querySelector('[data-corner="close"]') && !!last.querySelector('input[placeholder="Other, type your own answer"]'); })()`));
@@ -263,6 +298,8 @@ try {
     check(`${theme}: it never shows for the conversation in view`, await until(() => page.run<boolean>(`!${cardOf("question")}`), 10_000));
     await page.go(`/c/${VIEWER}`);
     check(`${theme}: and it is back when you look elsewhere`, await until(() => page.run<boolean>(`!!${cardOf("question")}`), 10_000));
+    check(`${theme}: it counts down, hides with the stack, and still waits in it`, (await isSight("away", 9000)) && (await page.run<boolean>(`!!${cardOf("question")}`)), await sight());
+    await out();
     await sleep(700);
     if (round === 0) {
       await page.run(`(() => { const input = ${cardOf("question")}.querySelector('input'); input.value = 'teal, from my own words'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()`);
@@ -278,6 +315,7 @@ try {
       const asleep = wakes("permission", "Allow once");
       await asker.say("run something long");
       const landed = await until(() => page.run<boolean>(`!!${cardOf("permission")}`), 30_000);
+      await out();
       return { landed, asleep: await asleep };
     })();
     const permission = await page.run<{ tag: string; text: string; hasRow: boolean; hasRead: boolean; height: number }>(`(() => { const card = ${cardOf("permission")}; return { tag: card.querySelector('.tag').textContent.trim(), text: card.querySelector('.text').textContent.replace(card.querySelector('.tag').textContent, '').replace(/\\s+/g, ' ').trim(), hasRow: !!card.querySelector('.other'), hasRead: !!card.querySelector('.read'), height: card.offsetHeight }; })()`);
@@ -297,13 +335,15 @@ try {
       check(`${theme}: No from the card stops it, and the agent hears it`, (await until(() => page.run<boolean>(`!${cardOf("permission")}`), 20_000)) && (await until(async () => asker.transcript().includes("Denied from the sidecar"), 30_000)) && !existsSync(join(server.cwd, `allowed-${theme}`)));
     }
     await until(async () => (await asker.status()) === "idle", 30_000);
-    await until(async () => (await sight()) === "away", 8000);
+    await move(away, 300);
+    check(`${theme}: answering from a card leaves no Open-only card behind, and the stack goes away`,await until(async () => (await sight()) === "away" && (await page.run<boolean>(`!document.querySelector('[data-kind="waits"]')`)), 15_000), JSON.stringify(await seen()));
 
     const method = round === 0 ? "Claude account" : "Console";
     await fetch(`${server.loopback}/api/logins/${asker.key}`, { method: "POST" });
     const asleepLogin = wakes("login", method);
     check(`${theme}: a conversation stopped for want of a login becomes one card, 168 tall, with Claude account and Console and no Open icon`, (await until(() => page.run<boolean>(`!!${cardOf("login")}`), 15_000)) && (await front())?.kind === "login" && (await page.run<boolean>(`(() => { const card = ${cardOf("login")}; return card.offsetHeight === 168 && [...card.querySelectorAll('.choices button')].map((one) => one.textContent.trim()).join('|') === 'Claude account|Console' && !card.querySelector('[data-corner="open"]') && card.querySelector('.name').textContent.trim() === 'Claude Code'; })()`)), JSON.stringify(await seen()));
     check(`${theme}: its buttons are asleep when it lands too`, (await asleepLogin).first && !(await asleepLogin).later);
+    await out();
     await shoot(`login-${theme}`);
     await pressUntil(buttonIn(cardOf("login"), method), () => page.run<boolean>(`${cardOf("login")}.querySelector('[role="status"]')?.textContent.includes('Finish in your browser') ?? false`));
     check(`${theme}: pressing ${method} starts the sign-in and the card waits on the browser with no buttons`, (await page.run<boolean>(`!${cardOf("login")}.querySelector('.choices') && ${cardOf("login")}.querySelector('[role="status"]').textContent.trim() === 'Finish in your browser. This goes when the login lands.'`)) && (await until(async () => existsSync(join(server.home, "opened")), 20_000)), "");
@@ -312,9 +352,80 @@ try {
     check(`${theme}: once the conversation sends its ask again the card goes`, await until(() => page.run<boolean>(`!${cardOf("login")}`), 8000));
     await fetch(`${server.loopback}/api/account/logout`, { method: "POST" });
 
-    const read = await page.run<string[]>(`${pinia}.get('notices').raises.map((row) => row.id)`);
-    await page.run(`fetch('/api/notices/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: ${JSON.stringify(read)} }) })`);
-    await sleep(500);
+    await markAllRead();
+
+    await move(away, 300);
+    const tag = `${theme}-user`;
+    const posts = (): { id: string; text?: string; thread?: string }[] =>
+      readFileSync(channel, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as { id: string; text?: string; thread?: string });
+    const raising = (n: number): string => `@boss ${tag} ${n}: the Langfuse introduction has three open questions, whether traces go to one shared project or one per service, whether the prompt registry migrates first, and who owns the dashboards once the pilot ends, so which one blocks the other two and what do you want to see on the first day`;
+    const options = round === 0 ? [LONG_OPTIONS[0] ?? ""] : LONG_OPTIONS;
+    const asking = `Should the Langfuse introduction ship the tracing wrapper before the evals harness, given that the prompt registry migration has not landed and the dashboards have no owner yet, and what do we tell the pilot team in the meantime about the traces they already send`;
+    const [firstRaise, secondRaise] = [await cliAs(JAGO, ["task", SLUG, "post", raising(1)]), await cliAs(JAGO, ["task", SLUG, "post", raising(2)])];
+    const decision = await cliAs(JAGO, ["task", SLUG, "escalate", asking, ...options.flatMap((one) => ["--options", one])]);
+    check(`${theme}: two real @boss raises and a real escalation reach the stack through the server, the escalation in front with its bar counting`, firstRaise.ok && secondRaise.ok && decision.ok && (await until(async () => (await ids()).length === 3 && (await front())?.kind === "escalation", 15_000)) && (await sight()) === "out" && (await bar())?.duration === 5000, `${firstRaise.out} ${secondRaise.out} ${decision.out} ${JSON.stringify(await seen())}`);
+    const face = await page.run<{ name: string; mark: string }>(`(() => { const card = ${cardOf("escalation")}; return { name: card.querySelector('.name').textContent.trim(), mark: card.querySelector('.top').firstElementChild.textContent.trim() }; })()`);
+    check(`${theme}: the escalation shows its agent's face and name, never the "[" of a raw conversation title`, face.name.length > 0 && !face.name.startsWith("[") && !face.mark.startsWith("["), JSON.stringify(face));
+    await shoot(`user-arrival-${theme}`);
+    check(`${theme}: with nobody hovering, the 5 seconds run out and the whole stack slides away, every card still in it and in the bell`, (await isSight("away", 9000)) && (await ids()).length === 3 && (await page.run<number>(`${pinia}.get('notices').open.length`)) === 3, `${await sight()} ${(await ids()).length}`);
+    await out();
+    check(`${theme}: the zone brings all three back, apart, with no click`, (await sight()) === "out" && (await seen()).length === 3 && (await seen()).every((one) => one.isApart) && (await page.run<boolean>(`${stackStore}.sticky === false`)), JSON.stringify(await seen()));
+    await shoot(`user-zone-${theme}`);
+
+    const cut = await page.run<{ problems: string[]; fadedText: number; fadedOption: number }>(`(() => { const problems = []; const masked = (el) => { const style = getComputedStyle(el); return (style.maskImage || style.webkitMaskImage || 'none') !== 'none'; }; for (const card of document.querySelectorAll('[data-region="notice-card"]')) { const kind = card.dataset.kind; const box = card.getBoundingClientRect(); const text = card.querySelector('.text'); if (text.scrollHeight > text.clientHeight + 1 && !(text.dataset.clipped === 'true' && masked(text))) problems.push(kind + ': text cut with no fade'); for (const label of card.querySelectorAll('.choice .label')) if (label.scrollWidth > label.clientWidth + 1 && !(label.dataset.clipped === 'true' && masked(label))) problems.push(kind + ': option cut with no fade'); const inner = card.querySelector('.inner'); if (inner.scrollHeight > inner.clientHeight + 1) problems.push(kind + ': content taller than the card'); for (const part of card.querySelectorAll('.foot > *, .acts, .reply')) { const r = part.getBoundingClientRect(); if (r.bottom > box.bottom + 1 || r.right > box.right + 1 || r.left < box.left - 1) problems.push(kind + ': ' + part.className + ' outside the card'); } } return { problems, fadedText: document.querySelectorAll('.text[data-clipped="true"]').length, fadedOption: document.querySelectorAll('.label[data-clipped="true"]').length }; })()`);
+    check(`${theme}: long text and long options fade at the edge, nothing runs out of its card, and the fades are really there`, cut.problems.length === 0 && cut.fadedText >= 3 && cut.fadedOption === options.length, JSON.stringify(cut));
+
+    const mentions = (await seen()).filter((one) => one.kind === "mention").map((one) => one.id);
+    const hovers: unknown[] = [];
+    for (const id of mentions) {
+      const card = `document.querySelector('[data-card="${id}"]')`;
+      await move((await centreOf(card)) ?? away, 400);
+      hovers.push(await page.run(`(() => { const card = ${card}; const bar = card?.querySelector('[role="toolbar"]'); if (!bar) return { shown: false, hits: 0 }; const r = bar.getBoundingClientRect(); const spots = [[r.left + 6, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2], [r.left + r.width / 2, r.top + 3]]; return { shown: getComputedStyle(bar).opacity === '1', hits: spots.filter(([x, y]) => bar.contains(document.elementFromPoint(x, y))).length, sticky: ${stackStore}.sticky }; })()`));
+    }
+    check(`${theme}: hovering each mention shows its emoji bar at once, with no click, above every card and clipped by none`, hovers.length === 2 && hovers.every((one) => (one as { shown: boolean; hits: number; sticky: boolean }).shown && (one as { hits: number }).hits === 4 && (one as { sticky: boolean }).sticky === false), JSON.stringify(hovers));
+    await shoot(`user-emoji-${theme}`);
+
+    const [replyA, replyB] = [mentions[0] ?? "", mentions[1] ?? ""];
+    const cardById = (id: string): string => `document.querySelector('[data-card="${id}"]')`;
+    const replyField = `document.querySelector('[data-region="notice-reply"] input')`;
+    const png = `new Promise((resolve) => { const canvas = document.createElement('canvas'); canvas.width = 16; canvas.height = 16; const context = canvas.getContext('2d'); context.fillStyle = '#7c3aed'; context.fillRect(0, 0, 16, 16); canvas.toBlob((blob) => resolve(new File([blob], 'screenshot.png', { type: 'image/png' })), 'image/png'); })`;
+    const pasteInto = (input: string): Promise<unknown> =>
+      page.run(`(async () => { const data = new DataTransfer(); data.items.add(await ${png}); const target = ${input}; target.focus(); target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`);
+    const typeInto = (input: string, words: string): Promise<unknown> =>
+      page.run(`(() => { const input = ${input}; input.value = ${JSON.stringify(words)}; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()`);
+
+    await pressUntil(buttonIn(cardById(replyA), "Reply"), () => page.run<boolean>(`${stackStore}.replying === ${JSON.stringify(replyA)}`));
+    await pasteInto(replyField);
+    const pending = await until(() => page.run<boolean>(`${stackStore}.files.length === 1 && !${stackStore}.isPending`), 10_000);
+    const stored = (await page.run<string[]>(`${stackStore}.files.map((one) => one.path)`))[0] ?? "";
+    check(`${theme}: a screenshot pasted into the reply field is saved and shows as a thumbnail in the field`, pending && existsSync(stored) && (await page.run<boolean>(`!!document.querySelector('[data-region="notice-reply"] .chips img.thumb')`)), stored);
+    await shoot(`user-paste-${theme}`);
+    await typeInto(replyField, `${tag} looks good`);
+    const sent = await until(async () => posts().some((one) => one.text?.includes(`${tag} looks good`)), 10_000);
+    const reply = posts().find((one) => one.text?.includes(`${tag} looks good`));
+    check(`${theme}: the reply reaches the thread with the screenshot's path on an Attached line, and the file is on disk`, sent && reply?.thread === replyA.replace("raise:", "") && reply.text?.includes(`Attached: ${stored}`) === true, JSON.stringify(reply));
+
+    await pressUntil(buttonIn(cardById(replyB), "Reply"), () => page.run<boolean>(`${stackStore}.replying === ${JSON.stringify(replyB)}`));
+    await click(await centreOf(replyField));
+    check(`${theme}: a press inside the reply keeps it open`, await page.run<boolean>(`${stackStore}.replying === ${JSON.stringify(replyB)}`));
+    await click(await centreOf(`${cardOf("escalation")}.querySelector('.name')`));
+    check(`${theme}: a press on another card closes the reply`, await until(() => page.run<boolean>(`${stackStore}.replying === undefined`), 3000));
+    await pressUntil(buttonIn(cardById(replyB), "Reply"), () => page.run<boolean>(`${stackStore}.replying === ${JSON.stringify(replyB)}`));
+    await click(away);
+    check(`${theme}: a press outside the stack closes the reply and its field`, (await until(() => page.run<boolean>(`${stackStore}.replying === undefined`), 3000)) && (await until(() => page.run<boolean>(`!document.querySelector('[data-region="notice-reply"]')`), 3000)), JSON.stringify(await seen()));
+
+    await out();
+    const own = `${cardOf("escalation")}.querySelector('input[placeholder="Or answer in your own words…"]')`;
+    await move((await centreOf(cardOf("escalation"))) ?? away, 300);
+    await pasteInto(own);
+    check(`${theme}: a screenshot pasted into the escalation's own-words row shows as a thumbnail there`, await until(() => page.run<boolean>(`!!${cardOf("escalation")}.querySelector('.other .chips img.thumb')`), 10_000));
+    await typeInto(own, `${tag} go with the first`);
+    const decided = await until(async () => (await run("grep", ["-rl", `${tag} go with the first`, server.config, join(server.home, "artifacts")]).catch(() => ({ stdout: "" }))).stdout.trim().length > 0, 10_000);
+    const files = decided ? (await run("grep", ["-rl", `${tag} go with the first`, server.config, join(server.home, "artifacts")])).stdout.trim().split("\n") : [];
+    const attached = files.map((file) => readFileSync(file, "utf8").match(/Attached: (\/[^\s"\\]+)/)?.[1]).find(Boolean);
+    check(`${theme}: the decision reaches the task with the screenshot's path on an Attached line, and the file is on disk`, decided && !!attached && existsSync(attached), `${files.join(" ")} ${attached}`);
+    check(`${theme}: and the escalation card closes`, await until(() => page.run<boolean>(`!${cardOf("escalation")}`), 10_000));
+    await markAllRead();
   }
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } catch (error) {
