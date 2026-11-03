@@ -15,11 +15,13 @@ const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover
 const isOlder = ref(false);
 const asking = ref<string>();
 
+const running = computed(() => (effort ? SessionModels.levelOn(effort, current) : undefined));
 const name = computed(() => {
   const model = current ? SessionModels.nameOf(current) : "Model";
-  const level = effort ? SessionModels.effortOf(effort)?.name : undefined;
-  return level ? `${model} · ${level}` : model;
+  return running.value ? `${model} · ${running.value.name}` : model;
 });
+const olderName = computed(() => (current && SessionModels.isOlder(current) ? SessionModels.nameOf(current) : ""));
+const rereads = computed(() => hasHistory && SessionModels.rereadsOnLevel(current));
 
 watchEffect(() => {
   if (!popover.value || forms.pickAsked !== sc.sessionKey.value) return;
@@ -51,8 +53,10 @@ const confirm = (): void => {
 };
 
 const pickLevel = (level: string): void => {
+  if (SessionModels.lacks(level, current)) return;
   close();
-  if (level !== effort && sc.sessionKey.value) void prompt.run(sc.sessionKey.value, { name: "effort", args: level });
+  if (level !== running.value?.id && sc.sessionKey.value)
+    void prompt.run(sc.sessionKey.value, { name: "effort", args: level });
 };
 </script>
 
@@ -105,7 +109,6 @@ const pickLevel = (level: string): void => {
         </span>
         <UiIcon v-if="one.id === current" class="check" :icon="Check" size="xs" />
       </button>
-      <span class="rule" aria-hidden="true" />
       <button
         class="older plain-button focusable"
         aria-haspopup="menu"
@@ -115,6 +118,7 @@ const pickLevel = (level: string): void => {
         @click="isOlder = !isOlder"
       >
         <span class="older-label">Older models</span>
+        <span v-if="olderName" class="older-meta">{{ olderName }}</span>
         <UiIcon :icon="ChevronRight" size="xs" />
       </button>
       <div v-if="isOlder" class="submenu" role="menu" aria-label="Older models">
@@ -136,14 +140,18 @@ const pickLevel = (level: string): void => {
         </div>
       </div>
       <span class="rule" aria-hidden="true" />
-      <span class="title level-title">Effort</span>
+      <div class="level-head">
+        <span class="title">Effort</span>
+        <span v-if="!SessionModels.takesEffort(current)" class="mono-meta">not on this model</span>
+      </div>
       <div class="levels" role="radiogroup" aria-label="Effort">
         <button
           v-for="one in SessionModels.efforts"
           :key="one.id"
           class="level plain-button focusable"
-          :aria-checked="one.id === effort"
-          :data-tip="one.tip"
+          :aria-checked="one.id === running?.id"
+          :aria-disabled="SessionModels.lacks(one.id, current)"
+          :data-tip="SessionModels.tipOf(one, current)"
           role="radio"
           type="button"
           @click="pickLevel(one.id)"
@@ -151,6 +159,9 @@ const pickLevel = (level: string): void => {
           {{ one.short }}
         </button>
       </div>
+      <span v-if="rereads" class="rereads" role="note">
+        On this model the next reply re-reads the history, so it is slower and uses more tokens.
+      </span>
     </div>
   </UiPopover>
 </template>
@@ -256,8 +267,16 @@ const pickLevel = (level: string): void => {
   @apply flex h-7.5 items-center justify-between rounded-lg border-0 bg-transparent px-2 text-left typo-caption font-medium text-fg;
 }
 
-.level-title {
-  @apply px-2 pt-1 pb-0.5;
+.older-meta {
+  @apply flex-none font-mono typo-meta text-fg;
+}
+
+.level-head {
+  @apply flex items-center gap-2 px-2 pt-1 pb-0.5;
+}
+
+.rereads {
+  @apply px-2 pb-2 typo-caption text-pretty text-muted;
 }
 
 .levels {
@@ -274,5 +293,9 @@ const pickLevel = (level: string): void => {
 
 .level[aria-checked="true"] {
   @apply bg-raised text-fg shadow-sm;
+}
+
+.level[aria-disabled="true"] {
+  @apply text-muted opacity-45;
 }
 </style>

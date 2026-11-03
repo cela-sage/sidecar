@@ -51,10 +51,45 @@ const EFFORTS: SessionEffort[] = [
   { id: "max", short: "Max", name: "Max", tip: "Max · deepest reasoning, on supported models" },
 ];
 
-const known = new Map([...CURRENT, ...OLDER.flatMap((one) => one.models)].map((one) => [one.id, one.name]));
+const NO_EFFORT = "claude-haiku-4-5";
+const LACKS = { model: "claude-sonnet-4-6", level: "xhigh", runsAs: "high" };
+
+const olderOnes = OLDER.flatMap((one) => one.models);
+const known = new Map([...CURRENT, ...olderOnes].map((one) => [one.id, one.name]));
 
 const nameOf = (id: string): string => known.get(id) ?? id;
 
 const effortOf = (id: string): SessionEffort | undefined => EFFORTS.find((one) => one.id === id);
 
-export const SessionModels = { current: CURRENT, efforts: EFFORTS, effortOf, older: OLDER, nameOf };
+const isOlder = (model?: string): boolean => olderOnes.some((one) => one.id === model);
+
+const takesEffort = (model?: string): boolean => model !== NO_EFFORT;
+
+const lacks = (level: string, model?: string): boolean =>
+  !takesEffort(model) || (model === LACKS.model && level === LACKS.level);
+
+const tipOf = ({ id, tip }: SessionEffort, model?: string): string => {
+  if (!takesEffort(model)) return `${nameOf(NO_EFFORT)} takes no effort`;
+  return lacks(id, model) ? `Runs as High on ${nameOf(LACKS.model)}` : tip;
+};
+
+// Claude Code lowers a level the model lacks without a word, so the pill reads what will run.
+const levelOn = (level: string, model?: string): SessionEffort | undefined =>
+  takesEffort(model) ? effortOf(lacks(level, model) ? LACKS.runsAs : level) : undefined;
+
+// Measured on 2.1.317: Claude Code warns of the re-read on every older model that takes effort, and on no 5.5 or 5.1.
+const rereadsOnLevel = (model?: string): boolean => isOlder(model) && takesEffort(model);
+
+export const SessionModels = {
+  current: CURRENT,
+  efforts: EFFORTS,
+  effortOf,
+  isOlder,
+  lacks,
+  levelOn,
+  nameOf,
+  older: OLDER,
+  rereadsOnLevel,
+  takesEffort,
+  tipOf,
+};

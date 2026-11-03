@@ -5,6 +5,7 @@ import { answerOf } from './answers'
 import { Commands } from './commands'
 import { Control } from './control'
 import { Door } from './door'
+import { answerEffort, heldLevel, letGoOfLevel } from './effort'
 import { registerLogin } from './login'
 import { OWN_FLOW, Permission } from './permission'
 import { Question } from './question'
@@ -58,7 +59,7 @@ const defaultsOf = async ($: EngineInterface, api: string): Promise<Settings | u
   return reply.ok ? (JSON.parse(reply.text) as Settings) : undefined
 }
 
-// Claude Code's /model and /effort save the default and cannot run for one session, so what stood before goes back after.
+// Claude Code's /model saves the default and cannot run for one session, so what stood before goes back after.
 const whilePicking = async <T,>($: EngineInterface, api: string, run: () => Promise<T>): Promise<T> => {
   picking += 1
   heldDefaults ??= await defaultsOf($, api).catch(() => undefined)
@@ -247,9 +248,10 @@ export const register: Register = (on, options) => {
       const print = async (rows: string[]): Promise<void> => {
         for (const text of rows) await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
       }
-      const answer = answerOf($, { api, name, args })
-      const run = async (): Promise<unknown> =>
-        answer ? print(Commands.printed(name, args, await answer)) : $.command.run({ command: name, args })
+      const run = async (): Promise<unknown> => {
+        const said = await answerOf($, { api, name, args })
+        return said ? print(Commands.printed(name, args, said)) : $.command.run({ command: name, args })
+      }
       void (Commands.isPick(name, args) ? whilePicking($, api, run) : run())
         .catch((error: unknown) => print(Commands.notRun(name, args, error)))
         .catch(() => $.ui.toast(`The sidecar could not run /${name}`))
@@ -361,3 +363,17 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 }
+  // A subagent keeps its own level, and a model without effort carries none to rewrite.
+  on('turn.step', async function* ($, e, next) {
+    const level = e.effort && !e.agentId ? await heldLevel($) : undefined
+    yield* next(level ? { ...e, effort: level } : e)
+  })
+
+  // A bare /effort in the terminal draws Claude Code's own dialog, whose pick a held level would silently override.
+  on('command.run', { command: 'effort' }, async ($, e, next) => {
+    const said = await answerEffort($, e.args)
+    if (said) return { text: said }
+    if (!e.args) await letGoOfLevel($)
+    return next(e)
+  })
+

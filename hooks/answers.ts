@@ -1,5 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 
+import { answerEffort } from './effort'
 import { Usage } from './usage'
 
 const USAGE = new Set(['usage', 'cost', 'stats'])
@@ -93,7 +94,8 @@ async function goal($: EngineInterface, api: string): Promise<string> {
 }
 
 // Function declarations, because the mod validator follows $ past an import into nothing else.
-export function answerOf($: EngineInterface, { api, name, args }: AnswerCall): Promise<string> | undefined {
+export function answerOf($: EngineInterface, { api, name, args }: AnswerCall): Promise<string | undefined> | undefined {
+  if (name === 'effort') return answerEffort($, args)
   if (name === 'btw' && args) return side($, args)
   if (name === 'add-dir' && !args) return Promise.resolve('Usage: /add-dir <path>')
   if (name === 'fast' && !args) return fast($)
