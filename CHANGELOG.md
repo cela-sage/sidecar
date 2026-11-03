@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.101.1
+
+### Added
+
+- **Every AskUserQuestion ends on a free text row, as in Claude Code,** in the chat and the door. Enter or Send answers
+  with the typed words, and a multi-select sends them with its picks. A permission prompt shares the card and has none.
+- **`pnpm check:question`** drives a real AskUserQuestion and a real permission prompt on an isolated server, and reads
+  the typed words in the transcript.
+
 ## 0.101.0
 
 ### Added

@@ -1074,8 +1074,9 @@ command or thinking, with a spinner on your message until it answers. Whether it
 mid-turn shows as queued until the queue hands it over, and once handed over it joins the turn already running, so
 the earlier message loses its line and the one answer lands under the last. Beside that it shows a receipt for each workstream it moves, with Undo when it took one out of the inbox. A receipt keeps only the slug and the state change, and reads the workstream's project and title from the catalogue each time it is drawn, so an assign or a rename after the move shows at once, and a workstream that leaves the catalogue keeps the last title it had. Then comes its answer, and the question it asks
 back in amber, with an AskUserQuestion drawn whole: its header, the question, each option with its description,
-and whether it takes one pick or several. Clicking an option answers it, a multi-select collects its picks and
-sends them on Send, and several questions go back together once each has a pick, posted to
+and whether it takes one pick or several. Each question ends on a free text row, as in Claude Code, and a permission
+prompt has none. Clicking an option answers it, Enter or Send answers with the typed words, a multi-select collects its
+picks and any typed words and sends them on Send, and several questions go back together once each has a pick, posted to
 `POST /api/questions/:ref/answer` with the call's tool id and the answers keyed by question text. The door and the
 chat learn the question from `question.changed` into one `$questions` store and draw it with the same
 `QuestionAsk`, so a pick in either closes the other. The mod hands
