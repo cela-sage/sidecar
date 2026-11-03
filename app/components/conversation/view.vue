@@ -3,10 +3,12 @@ import { Terminal } from "@lucide/vue";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { PromptSent } from "~/stores/prompt";
 import type { AskedQuestion } from "~/stores/questions";
+import type { NoteHint } from "~~/shared/utils/channel-note";
 
 type Block =
   | { kind: "said" | "note" | "summary"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
+  | { kind: "channel"; key: string; words: string; hints: NoteHint[] }
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
@@ -27,7 +29,9 @@ const key = computed(() => sc.sessionKey.value ?? "");
 // The turn bus knows a turn is open before its first block lands, which is when Stop matters most.
 const isBusy = computed(() => !presence.isOffline && (!!busy.keys[key.value]?.doing || live.isBusy.value));
 const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
-const name = computed(() => Org.placeOf(tree.value, key.value)?.row.name ?? (session.value ? nameOf(session.value) : ""));
+const name = computed(
+  () => Org.placeOf(tree.value, key.value)?.row.name ?? (session.value ? nameOf(session.value) : ""),
+);
 // A pick stands in until a turn lands after it, which names the model and the level the session really runs, switched, refused or lowered.
 const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
 const model = computed(() => {
@@ -47,6 +51,7 @@ const mode = computed(() => {
 });
 
 const isDetailed = computed(() => chatDetail.detail.value === "detailed");
+const cast = computed(() => ChannelCast.castOf({ slug: "", members: [], removed: [] }, sc.sessions.value));
 
 const blocks = computed<Block[]>(() => {
   const out: Block[] = [];
@@ -64,6 +69,11 @@ const blocks = computed<Block[]>(() => {
     } else if (turn.kind === "printed") {
       if (last?.kind === "ran") last.printed.push(turn.text);
       else out.push({ kind: "ran", key: id, printed: [turn.text] });
+    } else if (turn.via === "channel") {
+      const { words, hints } = ChannelNote.parse(turn.text);
+      const { text, paths, pages } = AttachedFiles.mediaOf(words);
+      out.push({ kind: "channel", key: id, words: text, hints });
+      if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.role === "user") {
       const pasted = PastedImages.sourcesOf(turn.text);
       const attached = AttachedFiles.mediaOf(turn.text);
@@ -123,8 +133,24 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
               <UiIcon :icon="Terminal" size="xs" />typed in your terminal · {{ clock.format(block.turn.at) }}
             </span>
           </div>
+          <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
+            <div class="heard">
+              <Prose :cast="cast" :conversation="key" :value="block.words" />
+              <div v-if="block.hints.length" class="hints">
+                <div v-for="hint in block.hints" :key="hint.label" class="hint">
+                  <span class="hint-label">{{ hint.label }}</span>
+                  <code class="hint-command">{{ hint.command }}</code>
+                </div>
+              </div>
+            </div>
+          </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
-            <ProseMediaSet v-if="block.paths.length" class="pictures" :conversation="key" :paths="block.paths.join('\n')" />
+            <ProseMediaSet
+              v-if="block.paths.length"
+              class="pictures"
+              :conversation="key"
+              :paths="block.paths.join('\n')"
+            />
             <ProsePage v-for="path in block.pages" :key="path" class="pictures" :conversation="key" :path="path" />
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
@@ -205,6 +231,26 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply m-0 max-w-130 rounded-2xl bg-sunken px-3.5 py-2.25 typo-body leading-normal text-pretty whitespace-pre-wrap;
 }
 
+.heard {
+  @apply max-w-130 min-w-0 rounded-2xl bg-sunken px-3.5 py-2.25 text-pretty;
+}
+
+.hints {
+  @apply mt-2 flex flex-col gap-1.5;
+}
+
+.hint {
+  @apply flex min-w-0 flex-col gap-0.5;
+}
+
+.hint-label {
+  @apply typo-meta text-muted;
+}
+
+.hint-command {
+  @apply block overflow-x-auto typo-mono-micro whitespace-pre text-primary-deep;
+}
+
 .pictures {
   @apply w-full;
 }
@@ -236,7 +282,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 .arrow {
   @apply flex-none text-subtle;
 }
-
 
 .queued {
   @apply ml-4 text-muted normal-case;

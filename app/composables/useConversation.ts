@@ -155,8 +155,8 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   }
 
   // The transcript writes a delivery's row only when the running turn next reads it, so the mod's receipt shows it sooner.
-  function receive({ text, at }: { text: string; at: number }): void {
-    const turn: ConversationTurn = { role: "user", text, at };
+  function receive({ text, at, via }: { text: string; at: number; via?: "channel" }): void {
+    const turn: ConversationTurn = { role: "user", text, at, ...(via ? { via } : {}) };
     if (turns.some((row) => row.role === "user" && !row.queued && isReceiptOf(turn, row))) return;
     received.add(turn);
     show(turn);
@@ -164,7 +164,14 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
 
   function takeReceipt(row: ConversationTurn): boolean {
     const receipt = [...received].find((turn) => isReceiptOf(turn, row));
-    return !!receipt && received.delete(receipt);
+    if (!receipt) return false;
+    received.delete(receipt);
+    const at = stream.value.indexOf(receipt);
+    if (at >= 0 && row.via !== receipt.via) {
+      stream.value[at] = row;
+      triggerRef(stream);
+    }
+    return true;
   }
 
   function append(turn: ConversationTurn): void {
@@ -289,7 +296,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   }
 
   useEvents().on("message.landed", ({ data, at }) => {
-    if (data.key === keyOf()) receive({ text: data.text, at: Date.parse(at) });
+    if (data.key === keyOf()) receive({ ...data, at: Date.parse(at) });
   });
 
   onMounted(() => {

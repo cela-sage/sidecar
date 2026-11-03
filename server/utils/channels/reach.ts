@@ -3,6 +3,7 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Role, Who } from "../../../shared/types/task.ts";
+import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Moves } from "../sessions/moves.ts";
 import { isKey } from "../sessions/paths.ts";
@@ -166,12 +167,12 @@ const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
 const note = (input: NoteInput): string => {
   const { kind, slug, handle, text, post, thread } = input;
   const said = handle ? `@${handle} <reply>` : "<reply>";
-  const reply = `Answer in its thread: \`${cli()} task ${slug} post "${said}" --thread ${thread}\``;
+  const reply = { label: "Answer in its thread", command: `${cli()} task ${slug} post "${said}" --thread ${thread}` };
   const read =
     kind === "outside"
-      ? `You get one read of the channel up to this message: \`${cli()} task ${slug} channel --upto ${post}\``
-      : `Read what is new in the channel: \`${cli()} task ${slug} channel --new\``;
-  return `${OPENERS[kind](input)} ${text}\n\n${reply}\n${read}`;
+      ? { label: "You get one read of the channel up to this message", command: `${cli()} task ${slug} channel --upto ${post}` }
+      : { label: "Read what is new in the channel", command: `${cli()} task ${slug} channel --new` };
+  return ChannelNote.format({ words: `${OPENERS[kind](input)} ${text}`, hints: [reply, read] });
 };
 
 export const Reach = { aim, isPrivileged, mentioned, note, resolve, speakerOf };

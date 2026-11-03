@@ -10,6 +10,7 @@ import type {
   RemovedMember,
 } from "../../../shared/types/channel.ts";
 import type { Delivery, LiveSession, Moved } from "../../../shared/types/session.ts";
+import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
@@ -172,7 +173,14 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
         post: saved.id,
         thread: root?.id ?? saved.id,
       });
-      const sent = await deliver({ key, text: note, slug: file.slug, from, isRelay: false });
+      const sent = await deliver({
+        key,
+        text: note,
+        slug: file.slug,
+        from,
+        isRelay: false,
+        fromPlugin: ChannelNote.ORIGIN,
+      });
       return { key, sent };
     }),
   );
@@ -213,7 +221,8 @@ const quoted = (text: string): string => {
   return plain.length > QUOTE_MAX ? `${plain.slice(0, QUOTE_MAX - 1)}…` : plain;
 };
 
-const debounceMs = (): number => z.coerce.number().nonnegative().catch(DEBOUNCE_MS).parse(process.env.SIDECAR_REACTION_DEBOUNCE_MS);
+const debounceMs = (): number =>
+  z.coerce.number().nonnegative().catch(DEBOUNCE_MS).parse(process.env.SIDECAR_REACTION_DEBOUNCE_MS);
 
 // The note marks its moment first, so a take-back while it is on its way never opens the raise.
 const notify = async (slug: string, id: string): Promise<void> => {
@@ -223,7 +232,9 @@ const notify = async (slug: string, id: string): Promise<void> => {
   if (!post || folded.told.has(id) || !folded.answeredBy.has(id)) return;
   ChannelStore.append(slug, { kind: "told", post: id });
   const owed = new Set(folded.owed.filter((one) => one.post === id).map((one) => one.emoji));
-  const stood = (post.reactions ?? []).flatMap(({ emoji, by }) => (by.includes("YOU") && owed.has(emoji) ? [emoji] : []));
+  const stood = (post.reactions ?? []).flatMap(({ emoji, by }) =>
+    by.includes("YOU") && owed.has(emoji) ? [emoji] : [],
+  );
   if (!stood.length) return;
   const verdict = Emoji.verdictOf(stood.findLast((one) => Emoji.verdictOf(one)) ?? "");
   const text = `${stood.join(" ")}${verdict ? ` ${verdict},` : ""} on your post ${id}: "${quoted(post.text)}"`;
@@ -239,6 +250,7 @@ const notify = async (slug: string, id: string): Promise<void> => {
     }),
     slug,
     isRelay: false,
+    fromPlugin: ChannelNote.ORIGIN,
   });
   if (sent.delivered) for (const emoji of stood) ChannelStore.append(slug, { kind: "heard", post: id, emoji });
 };
@@ -266,7 +278,10 @@ const react = async ({ given, author, post: id, emoji: asked, remove = false }: 
   const timer = `${file.slug}/${id}`;
   if (author.who === "YOU" && !remove && !before.answered && posted.answered) {
     const slug = file.slug;
-    const later = setTimeout(() => void notify(slug, id).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)), debounceMs());
+    const later = setTimeout(
+      () => void notify(slug, id).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)),
+      debounceMs(),
+    );
     pending.set(timer, later.unref());
   }
   if (author.who === "YOU" && remove && before.answered && !posted.answered) clearTimeout(pending.get(timer));
@@ -313,7 +328,10 @@ const memberOf = (key: string): string[] =>
 
 const moved = ({ from, to, kind }: MoveInput): void => {
   for (const slug of memberOf(from)) {
-    ChannelStore.append(slug, kind === "branch" || kind === "move" ? { kind, from, to } : { kind, from, to, by: "YOU" });
+    ChannelStore.append(
+      slug,
+      kind === "branch" || kind === "move" ? { kind, from, to } : { kind, from, to, by: "YOU" },
+    );
     ChannelSync.changed(slug);
   }
 };

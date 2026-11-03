@@ -34,6 +34,7 @@ export type SendOptions = {
   slug?: string;
   from?: string;
   isRelay?: boolean;
+  fromPlugin?: string;
 };
 
 export type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" | "dropped-as-repeat" };
@@ -116,7 +117,7 @@ export async function sendToInbox(options: SendOptions): Promise<SendResult> {
 }
 
 const write = (
-  { socketPath, token, text, slug, from, isRelay = true }: SendOptions,
+  { socketPath, token, text, slug, from, isRelay = true, fromPlugin }: SendOptions,
   to?: string,
 ): Promise<SendResult> =>
   new Promise((resolve) => {
@@ -135,7 +136,11 @@ const write = (
     socket.on("error", () => finish(false));
     socket.on("connect", () => {
       const auth = JSON.stringify({ type: "auth", token });
-      const user = JSON.stringify({ type: "user", message: { role: "user", content: marked({ text, slug, from }) } });
+      const user = JSON.stringify({
+        type: "user",
+        ...(fromPlugin ? { from_plugin: fromPlugin } : {}),
+        message: { role: "user", content: marked({ text, slug, from }) },
+      });
       socket.write(`${auth}\n${user}\n`, (error) => {
         socket.end();
         if (!error && from && isRelay) recorded({ from, to, text, slug });

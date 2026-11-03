@@ -116,7 +116,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "message.landed": (data) => {
     const [key, said] = [text(data.key), text(data.text)];
-    return key && said ? { key, text: said } : undefined;
+    return key && said ? { key, text: said, ...(data.via === "channel" ? { via: "channel" as const } : {}) } : undefined;
   },
   "commands.changed": (data) => {
     const key = text(data.key);

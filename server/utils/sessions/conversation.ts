@@ -1,6 +1,7 @@
 import { splitLines } from "../../../lib/text.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
+import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { ToolCalls } from "./calls.ts";
 import { plain } from "./relay.ts";
 import { argOf, readOut } from "./speaker.ts";
@@ -10,6 +11,8 @@ import { readRange, transcriptIndex, type TranscriptGrowth } from "./transcripts
 // Narration and answer share the provider's `text` block, told apart only by position.
 export type TurnKind =
   "thinking" | "narration" | "answer" | "acting" | "note" | "summary" | "command" | "printed" | "drop" | "done" | "stop" | "end";
+
+export type TurnVia = "terminal" | "channel";
 
 export type ConversationTurn = {
   role: "user" | "assistant" | "system";
@@ -32,8 +35,8 @@ export type ConversationTurn = {
   out?: string;
   diff?: ToolDiff;
   failed?: true;
-  /** Typed at the session's own prompt; a message from the sidecar arrives through the inbox and carries none. */
-  via?: "terminal";
+  /** `terminal` typed at the session's own prompt, `channel` a channel's note; a message typed in the sidecar carries none. */
+  via?: TurnVia;
   model?: string;
   effort?: string;
   mode?: string;
@@ -110,7 +113,7 @@ function queuedOf(entry: Record<string, unknown>): ConversationTurn[] {
   return [];
 }
 
-type Spoken = { text: string; at: number; queued?: boolean; joined?: boolean; via?: "terminal" };
+type Spoken = { text: string; at: number; queued?: boolean; joined?: boolean; via?: TurnVia };
 
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
 function spoke({ text, at, queued = false, joined = false, via }: Spoken): ConversationTurn[] {
@@ -147,8 +150,11 @@ const ranIn = (content: unknown, at: number): ConversationTurn[] =>
 const isContext = (entry: Record<string, unknown>): boolean =>
   entry.isMeta === true && (entry.turnCompanion === true || !!entry.sourceToolUseID);
 
-const viaOf = ({ origin }: Record<string, unknown>): "terminal" | undefined =>
-  typeof origin === "object" && !!origin && "kind" in origin && origin.kind === "human" ? "terminal" : undefined;
+const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
+  if (typeof origin !== "object" || !origin) return undefined;
+  if ("kind" in origin && origin.kind === "human") return "terminal";
+  return "plugin" in origin && origin.plugin === ChannelNote.ORIGIN ? "channel" : undefined;
+};
 
 // A turn the harness wrote itself, such as an API error, names no real model.
 const modelOf = (message: Record<string, unknown>): string | undefined =>

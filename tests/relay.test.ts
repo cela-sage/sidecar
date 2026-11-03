@@ -241,6 +241,22 @@ test('a model pick still skips the switch confirm when an effort pick behind it 
   expect(putBack).toEqual(['{"model":"read 1"}', '{"model":"read 1"}'])
 })
 
+test('a delivery tells the sidecar which plugin marked it, so a note shows as a note before its row lands', async ($, on) => {
+  const posted: unknown[] = []
+  on('session.id', () => ({ value: 'abcdef0123456789' }))
+  on('http.fetch', (_, e) => {
+    if (new URL(e.url).pathname.endsWith('/landed')) posted.push(JSON.parse(String(e.init?.body)))
+    return { value: { status: 200, ok: true, headers: {}, text: '{}' } }
+  })
+  on('session.receive', ($, e) => ({ text: e.text }))
+
+  await $.session.receive({ origin: { kind: 'peer', plugin: 'sidecar-channel' }, text: '[[sidecar]]\na note' })
+  await $.session.receive({ origin: { kind: 'peer' }, text: '[[sidecar]]\ntyped' })
+  await new Promise(done => setTimeout(done, 10))
+
+  expect(posted).toEqual([{ text: 'a note', plugin: 'sidecar-channel' }, { text: 'typed' }])
+})
+
 test('what Claude Code says about the save reads as this session only', () => {
   expect(Commands.forThisSession('Set effort level to low (saved as your default for new sessions): Quick, straightforward')).toBe(
     'Effort set to low for this session only',

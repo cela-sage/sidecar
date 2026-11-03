@@ -269,7 +269,8 @@ export const register: Register = (on, options) => {
     }
     if (await receiveReview({ text: body, sessionId: () => $.session.id() })) return { consumed: 'sidecar review action' }
     await update($, relayed, list => [...list, body])
-    void tell($, api, 'landed', { text: body }).catch(() => undefined)
+    const plugin = e.origin.kind === 'peer' ? e.origin.plugin : undefined
+    void tell($, api, 'landed', { text: body, ...(plugin ? { plugin } : {}) }).catch(() => undefined)
     return next({ ...e, text: body })
   })
 
