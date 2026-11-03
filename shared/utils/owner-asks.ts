@@ -47,15 +47,21 @@ const CONFIG: Partial<Record<string, (value: unknown) => string | undefined>> = 
 
 const config = ({ key, value }: ConfigChoice): string | undefined => CONFIG[key]?.(value);
 
-// Read off the pick and not the card, so a card the server forgot across a restart still asks.
-const card = ({ questions, answers }: CardAnswer): string | undefined => {
-  if (!Object.values(answers).includes(ALWAYS_ALLOW)) return undefined;
-  const always = questions.flatMap((one) => one.options).find(({ label }) => label === ALWAYS_ALLOW);
+const pickedAlways = ({ answers }: CardAnswer): boolean => Object.values(answers).includes(ALWAYS_ALLOW);
+
+// A prompt names what the touch approves, so a card with nothing left to name refuses rather than asking blind.
+const isForgotten = (answer: CardAnswer): boolean => pickedAlways(answer) && !answer.questions.length;
+
+const card = (answer: CardAnswer): string | undefined => {
+  if (!pickedAlways(answer)) return undefined;
+  const always = answer.questions.flatMap((one) => one.options).find(({ label }) => label === ALWAYS_ALLOW);
   if (always?.isSessionOnly) return undefined;
-  return always?.reason ?? "allow this from now on";
+  if (always?.reason) return always.reason;
+  const tool = answer.questions.find((one) => one.tool)?.tool;
+  return tool ? `allow ${tool.name}: ${tool.input.slice(0, 120)} from now on` : undefined;
 };
 
 const saying = (lead: string, why: string): string | undefined =>
   why.startsWith("because ") ? `${lead}, ${why}.` : undefined;
 
-export const OwnerAsks = { card, config, ruleAdded, ruleBack, ruleRemoved, saying };
+export const OwnerAsks = { card, config, isForgotten, ruleAdded, ruleBack, ruleRemoved, saying };

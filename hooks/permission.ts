@@ -52,15 +52,15 @@ const lineOf = (one: Rule): string => {
   return `Changes ${where}`
 }
 
-const reasonOf = (one: Rule): string => {
+const reasonOf = ({ tool_name, tool_input }: Request) => (one: Rule): string => {
   const where = WHERE[one.destination]
   if (one.type === 'addRules' && one.behavior === 'allow') {
     const rules = one.rules.map(({ toolName, ruleContent }) => (ruleContent ? `${toolName}(${ruleContent})` : toolName))
     return `add ${rules.join(', ')} to Allow, in ${where}`
   }
   if (one.type === 'setMode') return `switch to ${one.mode} in ${where}`
-  if (one.type === 'addDirectories') return `add ${one.directories.join(', ')} in ${where}`
-  return `change ${where}`
+  if (one.type === 'addDirectories') return `add ${one.directories.join(', ')} to your working folders, in ${where}`
+  return `allow ${tool_name}: ${briefOf(tool_input).slice(0, 120)} from now on`
 }
 
 const staysInSession = ({ destination }: Rule): boolean => destination === 'session' || destination === 'cliArg'
@@ -84,7 +84,7 @@ const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request):
                     description: `${permission_suggestions.map(lineOf).join('. ')}, and asks for your fingerprint`,
                     reason: permission_suggestions
                       .filter(one => !staysInSession(one))
-                      .map(reasonOf)
+                      .map(reasonOf({ tool_name, tool_input }))
                       .join(' and '),
                   }),
             },

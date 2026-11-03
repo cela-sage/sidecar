@@ -11,7 +11,11 @@ export default defineEventHandler(async (event): Promise<{ taken: boolean }> => 
   const ref = getRouterParam(event, "ref") || "";
   const body = Body.safeParse(await readBody(event));
   if (!ref || !body.success) return { taken: false };
-  const reason = OwnerAsks.card({ questions: OpenQuestions.questionsOf(ref), answers: body.data.answers });
+  const answer = { questions: OpenQuestions.questionsOf(ref), answers: body.data.answers };
+  if (OwnerAsks.isForgotten(answer)) {
+    throw createError({ statusCode: 403, statusMessage: "because the sidecar no longer holds this card" });
+  }
+  const reason = OwnerAsks.card(answer);
   if (reason) await Owner.confirm(reason);
   return { taken: await OpenQuestions.give(ref, body.data.answers) };
 });

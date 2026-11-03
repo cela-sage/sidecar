@@ -44,6 +44,18 @@ test('Allow always is marked session only when nothing it writes outlives the se
   expect(always(MODE, RULES)?.isSessionOnly).toBeUndefined()
 })
 
+test('the prompt always names what the touch approves', () => {
+  const reason = (suggestion: NonNullable<Request['permission_suggestions']>[number]) =>
+    Permission.askOf({ ...PUSH, permission_suggestions: [suggestion] }).options.find(one => one.label === 'Allow always')?.reason
+
+  expect(reason({ type: 'addDirectories', directories: ['/work'], destination: 'userSettings' })).toBe(
+    'add /work to your working folders, in your user settings',
+  )
+  expect(reason({ type: 'removeRules', behavior: 'allow', destination: 'userSettings', rules: [{ toolName: 'Bash' }] })).toBe(
+    'allow Bash: git push origin main from now on',
+  )
+})
+
 test('the ask carries the tool and its whole input, where the question line keeps its cut', () => {
   const command = `echo ${'x'.repeat(900)}`
   const long = Permission.askOf({ tool_name: 'Bash', tool_input: { command } })
