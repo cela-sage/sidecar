@@ -45,6 +45,7 @@ const feed: NoticeFeed = {
   ],
   finished: [{ slug: "menu", title: "Menu", from: "[Cela] IC menu build", at: "2026-11-02T11:00:00.000Z" }],
   done: [],
+  read: [],
   earlier: [],
 };
 
@@ -65,6 +66,12 @@ const sessions = [
 
 const open = (over: Partial<NoticeFeed> = {}, busy = {}): ReturnType<typeof Notices.open> =>
   Notices.open({ feed: { ...feed, ...over }, sessions, busy });
+
+test("a raise marked read leaves the bell, and a raise marked done leaves it too", () => {
+  assert.ok(open().some((one) => one.id === "raise:p1"));
+  assert.ok(!open({ read: ["raise:p1"] }).some((one) => one.id === "raise:p1"));
+  assert.ok(!open({ done: ["raise:p1"] }).some((one) => one.id === "raise:p1"));
+});
 
 test("a raise reads in the bell as plain words, without its @boss or its markers", () => {
   const text = "@boss **Close** the tab on `exit`?\n\n- yes\n- no";

@@ -62,7 +62,7 @@ const newestFirst = <T extends { at: string }>(rows: T[]): T[] =>
   rows.toSorted((a, b) => timeOf(b.at) - timeOf(a.at));
 
 const open = ({ feed, sessions, busy }: NoticeInput): NoticeRow[] => {
-  const done = new Set(feed.done);
+  const done = new Set([...feed.done, ...feed.read]);
   const rows: NoticeRow[] = [
     ...feed.raises.map((raise): NoticeRow => ({
       id: raiseId(raise.post),

@@ -1,7 +1,7 @@
 import type { Topics } from "~~/shared/types/events";
 import type { NoticeDoneItem, NoticeFeed, NoticeRow, NoticeTarget } from "~~/shared/types/notices";
 
-const EMPTY: NoticeFeed = { raises: [], asks: [], finished: [], done: [], earlier: [] };
+const EMPTY: NoticeFeed = { raises: [], asks: [], finished: [], done: [], read: [], earlier: [] };
 
 export const $notices = defineStore(() => {
   const sc = useSidecar();
@@ -35,11 +35,22 @@ export const $notices = defineStore(() => {
     });
   };
 
+  const hasRaise = (post: string): boolean => raises.value.some((row) => row.id === Notices.raiseId(post));
+
+  const markRead = async (post: string): Promise<void> => {
+    const id = Notices.raiseId(post);
+    feed.value = { ...feed.value, read: [...feed.value.read, id] };
+    await $fetch("/api/notices/read", { method: "POST", body: { ids: [id] } }).catch((error: unknown) => {
+      chrome.toast(failReason(error) ?? "Could not mark it read", "destructive");
+      void load();
+    });
+  };
+
   const go = (target: NoticeTarget): void => {
     if (target.kind === "conversation") nav.go({ kind: "conversation", key: target.key });
     else if (target.kind === "document") channel.land({ slug: target.slug, tab: "document" });
     else void boss.reach(target.raise, target.raise.at);
   };
 
-  return { done, earlier, go, heard, load, open, raises };
+  return { done, earlier, go, hasRaise, heard, load, markRead, open, raises };
 });

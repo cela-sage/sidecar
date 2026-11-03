@@ -10,6 +10,7 @@ import { TaskFiles, type TaskFile } from "../tasks/file.ts";
 import { TaskHistory } from "../tasks/history.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { NoticeDone } from "./done.ts";
+import { NoticeRead } from "./read.ts";
 
 const EARLIER_MS = 7 * 86_400_000;
 
@@ -95,8 +96,14 @@ const feed = (now = Date.now()): NoticeFeed => {
     asks: Desk.asks(liveFiles),
     finished: finishedOf(liveFiles),
     done: Object.keys(NoticeDone.all()),
+    read: Object.keys(NoticeRead.all()),
     earlier: earlierOf(rooms, now),
   };
+};
+
+const read = (ids: string[]): void => {
+  NoticeRead.mark(ids);
+  Events.publish({ topic: "notices.changed", data: {} });
 };
 
 const done = (items: NoticeDoneItem[]): void => {
@@ -106,4 +113,4 @@ const done = (items: NoticeDoneItem[]): void => {
   Events.publish({ topic: "notices.changed", data: {} });
 };
 
-export const NoticeFeeds = { done, feed };
+export const NoticeFeeds = { done, feed, read };

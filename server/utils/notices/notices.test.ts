@@ -75,6 +75,23 @@ test("Done takes a raise out of the feed, the tree's count and the channel, and 
   assert.ok(NoticeFeeds.feed().earlier.some((one) => one.id === `raise:${post}` && one.how === "done"));
 });
 
+test("Mark read clears a raise's bell row and nothing else: the raise still waits, and a reply still answers it", async () => {
+  const post = await raise("epsilon", "@boss Read me");
+  const count = Channels.summary().epsilon?.raised ?? 0;
+
+  NoticeFeeds.read([`raise:${post}`]);
+
+  const feed = NoticeFeeds.feed();
+  assert.ok(feed.read.includes(`raise:${post}`));
+  assert.ok(feed.raises.some((one) => one.post === post));
+  assert.ok(!feed.earlier.some((one) => one.id === `raise:${post}`));
+  assert.ok(Channels.read("epsilon").raised.includes(post));
+  assert.equal(Channels.summary().epsilon?.raised, count);
+
+  await Channels.post({ given: "epsilon", author: asYou, text: "yes", thread: post });
+  assert.ok(NoticeFeeds.feed().earlier.some((one) => one.id === `raise:${post}` && one.how === "answered"));
+});
+
 test("a reply takes a raise to Earlier as answered", async () => {
   const post = await raise("beta", "@boss Answer me");
   await Channels.post({ given: "beta", author: asYou, text: "yes", thread: post });

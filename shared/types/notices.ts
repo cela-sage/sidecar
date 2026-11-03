@@ -31,6 +31,7 @@ export interface NoticeFeed {
   asks: DeskAsk[];
   finished: NoticeFinished[];
   done: string[];
+  read: string[];
   earlier: NoticeEarlier[];
 }
 
