@@ -95,8 +95,8 @@ const sessions = async (): Promise<Session[]> => (await api<Session[]>("/api/ses
 const channel = async (): Promise<Channel> => (await api<Channel>(`/api/tasks/${SLUG}/channel`)).body;
 const clear = (key: string): Promise<Answer<Moved>> => api<Moved>(`/api/sessions/${key}/clear`, { method: "POST" });
 const stop = (key: string): Promise<unknown> => api(`/api/sessions/${key}/kill`, { method: "POST" });
-const command = (key: string, name: string): Promise<unknown> =>
-  api(`/api/sessions/${key}/command`, { method: "POST", body: JSON.stringify({ name, args: "" }) });
+const command = (key: string, name: string, args = ""): Promise<Answer<{ session?: string }>> =>
+  api(`/api/sessions/${key}/command`, { method: "POST", body: JSON.stringify({ name, args }) });
 const typed = (key: string, line: string): Promise<Answer<unknown>> =>
   api("/api/dock/session", { method: "POST", body: JSON.stringify({ project: "cela", key, cols: 120, rows: 30, typed: line }) });
 
@@ -163,8 +163,7 @@ const landedOn = (word: string): string[] =>
     .filter((line) => line.includes('"message.landed"') && line.includes(word))
     .map((line) => (JSON.parse(line) as { data: { key: string } }).data.key);
 
-const start = async (subject: string): Promise<Conversation> => {
-  const title = `[Cela] IC ${SLUG} ${subject}`;
+const launch = async (title: string): Promise<string> => {
   const started = await run(server.claude, ["--bg", "--name", title, "--", "Reply with the single word ok."], {
     cwd: server.cwd,
     env,
@@ -175,6 +174,14 @@ const start = async (subject: string): Promise<Conversation> => {
   const isIdle = async (): Promise<boolean> => (await sessions()).find((one) => one.key === first)?.status === "idle";
   if (!(await until(async () => transcriptOf(first).includes('"type":"assistant"') && (await isIdle()), 60_000)))
     throw new Error(`${first} never answered`);
+  return first;
+};
+
+const idOf = (key: string): string => transcripts().find(({ name }) => name.startsWith(key))?.name.replace(".jsonl", "") ?? key;
+
+const start = async (subject: string): Promise<Conversation> => {
+  const title = `[Cela] IC ${SLUG} ${subject}`;
+  const first = await launch(title);
   if (!(await until(async () => (await channel()).members.some((one) => one.key === first), 30_000)))
     throw new Error(`${first} never joined #${SLUG}`);
   const face = (await channel()).members.find((one) => one.key === first)?.agent?.name;
@@ -255,6 +262,27 @@ const removeJob = async (job: string): Promise<void> => {
 };
 
 const log = (): string => readFileSync(join(server.home, "server.log"), "utf8");
+
+const branched = async (name: string, one: Conversation, since?: string): Promise<void> => {
+  await sleep(QUIET_MS);
+  const live = latest(one.first);
+  check(`${name}: the server followed it`, live !== one.first && hopsFrom(one.first).length === 2, hopsFrom(one.first).join(" > "));
+  await readFromCli();
+  await expectOne(name, { conversation: one, since, lines: [`branch:${live}`] });
+  check(`${name}: what it knew stays`, transcriptOf(live).includes("Reply with the single word ok."));
+  const next = await command(one.first, "cost");
+  check(`${name}: a command on the old key reaches it`, next.body?.session === live, JSON.stringify(next.body));
+  const word = `${one.first}word`;
+  const reach = await say(`@${one.first} ${word} Reply with the single word ok.`);
+  check(`${name}: an @ to the old key reaches it`, reach?.notified.includes(live) === true && !reach.asleep.length, JSON.stringify(reach));
+  check(`${name}: and lands there`, await until(async () => landedOn(word).includes(live), 15_000), landedOn(word).join(", "));
+  check(`${name}: nothing woke`, running().length === 1, JSON.stringify(running()));
+  await stoppedClean(name, live);
+  const asleep = await lastLine();
+  const back = await say(`@${one.first} Reply with the single word ok.`);
+  check(`${name}: an @ wakes it on its key`, back?.notified.includes(live) === true && !back.missed.length, JSON.stringify(back));
+  await expectOne(`${name}, woken`, { conversation: one, since: asleep, lines: [`online:${live}`] });
+};
 
 const scenario = async (name: string, subject: string, steps: (one: Conversation) => Promise<void>): Promise<void> => {
   if (only && !name.includes(only)) return;
@@ -465,6 +493,95 @@ try {
     await sleep(QUIET_MS);
     const live = await expectOne("undone", { conversation: one, since, lines: [] });
     check("the first key holds it again", live === one.first, live);
+  });
+
+  await scenario("a move: /branch from the sidecar, then a command and an @", "branch", async (one) => {
+    const since = await lastLine();
+    await command(one.first, "branch");
+    await branched("branched", one, since);
+  });
+
+  await scenario("a move: /branch typed in the terminal", "typed-branch", async (one) => {
+    const since = await lastLine();
+    const dock = await typed(one.first, "/branch");
+    check("the dock types it", dock.ok, String(dock.status));
+    await until(async () => running()[0]?.key !== one.first, 20_000);
+    await branched("typed branch", one, since);
+  });
+
+  await scenario("a move: /resume onto a key with its own identity", "resume-from", async (one) => {
+    const other = await start("resume-onto");
+    await stop(other.first);
+    check("the other one is offline", await until(async () => running().length === 1, 20_000), JSON.stringify(running()));
+    await until(async () => (await channel()).members.find((row) => row.key === other.first)?.presence === "offline", 30_000);
+    const since = await lastLine();
+    await command(one.first, "resume", idOf(other.first));
+    await until(async () => running()[0]?.key === other.first, 20_000);
+    await sleep(QUIET_MS);
+    const now = await channel();
+    const nameOf = (key: string): string | undefined => now.members.find((row) => row.key === key)?.agent?.name;
+    const said = linesAfter(now.lines, since).sort();
+    const rows = await sessions();
+    check("nothing merged", !moves().length, JSON.stringify(moves()));
+    check("one process, on that key", running().length === 1 && running()[0]?.key === other.first, JSON.stringify(running()));
+    check("that key has its own name", nameOf(other.first) === other.face, `${other.face} and ${nameOf(other.first)}`);
+    check("the old key keeps its own name", nameOf(one.first) === one.face, `${one.face} and ${nameOf(one.first)}`);
+    check("that key has its own title", rows.find((row) => row.key === other.first)?.name === other.title, rows.find((row) => row.key === other.first)?.name);
+    check("the old key keeps its own title", rows.find((row) => row.key === one.first)?.name === one.title, rows.find((row) => row.key === one.first)?.name);
+    check("one member each", now.members.filter((row) => row.title === one.title || row.title === other.title).length === 2, now.members.map((row) => `${row.key} ${row.title}`).join(", "));
+    check("the old key goes offline and that key comes online", said.join(" ") === `offline:${one.first} online:${other.first}`, said.join(" "));
+    const word = "rowan";
+    const reach = await say(`@${other.first} ${word} Reply with the single word ok.`);
+    check("an @ to that key reaches it", reach?.notified.includes(other.first) === true && !reach.asleep.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(other.first), 15_000), landedOn(word).join(", "));
+    const old = await say(`@${one.first} Reply with the single word ok.`);
+    check("an @ to the old key reports the miss, since its job runs that key now", old?.missed.includes(one.first) === true, JSON.stringify(old));
+    await sleep(QUIET_MS);
+    check("and no fork started", running().length === 1, JSON.stringify(running()));
+    await stop(other.first);
+    check("a stop on that key stops the process", await until(async () => !running().length, 20_000), JSON.stringify(running()));
+  });
+
+  await scenario("a move: /resume onto a conversation with no identity, and onto an id that does not exist", "resume-plain", async (one) => {
+    const plain = await launch(`[Cela] lifecycle plain ${one.first}`);
+    await run(server.claude, ["stop", plain], { cwd: server.cwd, env });
+    check("the plain one is offline", await until(async () => running().length === 1, 20_000), JSON.stringify(running()));
+    const since = await lastLine();
+    await command(one.first, "resume", "00000000-1111-4222-8333-444444444444");
+    await sleep(QUIET_MS);
+    check("an id that does not exist moves nothing", !hopsFrom(one.first)[1] && running()[0]?.key === one.first, JSON.stringify(running()));
+    await command(one.first, "resume", idOf(plain));
+    await until(async () => running()[0]?.key === plain, 20_000);
+    await sleep(QUIET_MS);
+    check("the agent moved there", latest(one.first) === plain, hopsFrom(one.first).join(" > "));
+    await expectOne("onto a plain conversation", { conversation: one, since, lines: [`move:${plain}`] });
+    const word = "tansy";
+    const reach = await say(`@${one.first} ${word} Reply with the single word ok.`);
+    check("an @ to the old key reaches it", reach?.notified.includes(plain) === true && !reach.asleep.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(plain), 15_000), landedOn(word).join(", "));
+  });
+
+  await scenario("a move: plain conversations stay two rows, and a plain /branch is followed", "plain-mover", async (one) => {
+    await stop(one.first);
+    await until(async () => !running().length, 20_000);
+    const titles = [`[Cela] lifecycle mover ${one.first}`, `[Cela] lifecycle target ${one.first}`] as const;
+    const mover = await launch(titles[0]);
+    const target = await launch(titles[1]);
+    await run(server.claude, ["stop", target], { cwd: server.cwd, env });
+    await until(async () => running().length === 1, 20_000);
+    await command(mover, "resume", idOf(target));
+    await until(async () => running()[0]?.key === target, 20_000);
+    await sleep(QUIET_MS);
+    const rows = await sessions();
+    check("nothing merged", !hopsFrom(mover)[1], hopsFrom(mover).join(" > "));
+    check("both rows stay", rows.some((row) => row.key === mover) && rows.some((row) => row.key === target), rows.map((row) => row.key).join(", "));
+    check("the target has its own title", rows.find((row) => row.key === target)?.name === titles[1], rows.find((row) => row.key === target)?.name);
+    await command(target, "branch");
+    await until(async () => running()[0]?.key !== target, 20_000);
+    await sleep(QUIET_MS);
+    const live = latest(target);
+    check("a plain /branch is followed", live !== target && running()[0]?.key === live, `${hopsFrom(target).join(" > ")}, ${JSON.stringify(running())}`);
+    check("a command on the old key reaches it", (await command(target, "cost")).body?.session === live);
   });
 
   const framed = transcripts().filter(({ text }) => text.includes('"Another Claude session sent a message:\\n[[sidecar'));
