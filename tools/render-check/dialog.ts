@@ -216,7 +216,7 @@ try {
   check("/btw opens no screen", !(await sessions()).find((one) => one.key === key)?.waitingFor);
   const queued = await send("passes");
   await sleep(25_000);
-  check("a command behind a running turn has not opened yet", queued === "sent" && !(await isDockOpen()));
+  check("a command behind a running turn has not opened yet", queued === "sent" && !(await isDockOpen()), queued);
   release();
   check("it opens the dock when the turn ends", await dockHolds(key), JSON.stringify(await tabs()));
   check(
