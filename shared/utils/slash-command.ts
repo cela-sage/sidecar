@@ -35,8 +35,6 @@ const ALWAYS = new Set([
   "ide",
   "install-github-app",
   "keybindings",
-  "login",
-  "logout",
   "memory",
   "mobile",
   "permissions",
@@ -99,12 +97,6 @@ const ACCOUNT = new Set(["login", "logout", "design-login"]);
 
 const isAccountWide = (name: string): boolean => ACCOUNT.has(name);
 
-// Claude Code ignores /logout inside a background session, so it runs as its own CLI in a shell.
-const CLI: Partial<Record<string, string[]>> = { logout: ["auth", "logout"] };
-
-const cliOf = ({ name }: Pick<CommandCall, "name">): string[] | undefined =>
-  Object.hasOwn(CLI, name) ? CLI[name] : undefined;
-
 const tagOf = ({ source, plugin }: Pick<SessionCommand, "source" | "plugin">): string | undefined => {
   if (source === "builtin") return undefined;
   return source === "plugin" ? (plugin ?? source) : source;
@@ -158,7 +150,6 @@ const menu = (claude: SessionCommand[]): SessionCommand[] => [
 ];
 
 export const SlashCommand = {
-  cliOf,
   described,
   isAccountWide,
   isName,

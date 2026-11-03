@@ -135,6 +135,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return slug && post && from && said ? { slug, title: text(data.title) || slug, post, from, text: said } : undefined;
   },
   "notices.changed": () => ({}),
+  "account.changed": (data) => {
+    if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };
+    return data.kind === "failed" && text(data.reason) ? { kind: "failed", reason: text(data.reason) } : undefined;
+  },
   "session.spawned": (data) => {
     const [key, by] = [text(data.key), text(data.by)];
     return /^[0-9a-f]{8}$/.test(key) && by ? { key, by } : undefined;

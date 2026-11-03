@@ -1,3 +1,4 @@
+import type { AccountChange } from "./account.ts";
 import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
 import type { Presence, Moved, SessionAgentChange } from "./session.ts";
@@ -24,6 +25,7 @@ export interface Topics {
   "notices.changed": Record<string, never>;
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;
+  "account.changed": AccountChange;
 }
 
 export interface ChannelRaised {

@@ -142,18 +142,17 @@ export const $dock = defineStore(() => {
     if (isClosed && wasShown && next) pick(next);
   };
 
-  const shellIn = (where: DockProject, typed?: string): Promise<DockTab> => {
+  const shellIn = (where: DockProject): Promise<DockTab> => {
     const body = {
       project: where.key,
       ...(where.folder ? { folder: where.folder } : {}),
       ...size.value,
-      ...(typed ? { typed } : {}),
     };
     return $fetch<DockTab>("/api/dock/shell", { method: "POST", body });
   };
 
-  const openShell = async (where: DockProject, typed?: string): Promise<void> => {
-    added(await shellIn(where, typed));
+  const openShell = async (where: DockProject): Promise<void> => {
+    added(await shellIn(where));
   };
 
   const follow = (key: string): Promise<DockTab> => {

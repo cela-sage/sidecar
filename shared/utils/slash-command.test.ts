@@ -108,7 +108,7 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
   assert.deepEqual(
     SlashCommand.described(listed).map(({ name, screen, aliases }) => ({ name, screen, aliases })),
     [
-      { name: "logout", screen: "always", aliases: undefined },
+      { name: "logout", screen: undefined, aliases: undefined },
       { name: "design-login", screen: "always", aliases: undefined },
       { name: "model", screen: "bare", aliases: undefined },
       { name: "compact", screen: undefined, aliases: undefined },
@@ -116,12 +116,6 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
       { name: "status", screen: undefined, aliases: undefined },
     ],
   );
-});
-
-test("only /logout runs as Claude Code's own CLI, since a background session ignores it", () => {
-  assert.deepEqual(SlashCommand.cliOf({ name: "logout" }), ["auth", "logout"]);
-  assert.equal(SlashCommand.cliOf({ name: "login" }), undefined);
-  assert.equal(SlashCommand.cliOf({ name: "toString" }), undefined);
 });
 
 test("a command that draws a screen is refused as typed, and bare only when it has no arguments", () => {
