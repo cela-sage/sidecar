@@ -1401,11 +1401,15 @@ http on the port the request came in on, and `Access-Control-Allow-Origin` echoe
 and on a write. That includes `Origin: null`, because a sandboxed frame on any site sends it, so a page opened from
 `file://` can't post here either.
 
-A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer and the rules and `/config` writes
-refuse a request with no `Origin` as well, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
+A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer, the rules and `/config` writes, and
+`POST /api/sessions/:key/command`, `/model` and `/stop` refuse a request with no `Origin` as well, while the mod's own
+`POST /api/sessions/:key/defaults` stays open, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
 with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control.
 This is a speed bump and no wall, because an agent runs as the same user and curl can send any header, but faking one is a
-deliberate act the classifier can read. `bin/relay` and the channels write to the session's socket with the marker as before.
+deliberate act the classifier can read. `bin/relay` and the channels write to the session's socket with the marker as before,
+and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
+`agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,
+and `relay --new` puts it on a first prompt too. A relay with no sender is you at your terminal, so your words stay as they are.
 
 A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
 `<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts

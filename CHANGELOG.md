@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.116.0
+
+### Changed
+
+- **`POST /command`, `/model` and `/stop` take the page's own `Origin`.** Only the page calls them, so a plain local request
+  gets 403. The mod's `POST /defaults` stays open.
+- **A relay from an agent reads as that agent.** It opens on `<name> <key>:`, or the key alone when the agent has no name, in
+  the transcript and in `relay --new`, and the chat draws it as the agent's and never as yours. A relay from an agent can no
+  longer run as a control, and a relay with no sender stays as you typed it.
+
 ## 0.115.0
 
 ### Changed
