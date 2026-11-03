@@ -1415,7 +1415,8 @@ A change that loosens what can run without asking takes your hand as well: addin
 `/config` setting the default mode to anything but default, plan or dontAsk, turning on auto mode during plan or Dynamic
 workflows, changing `sidecar.url`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
 so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the mod marks
-with `isSessionOnly` and a card the server forgot lacks, so that one asks. These go through `server/utils/owner.ts`, after the
+with `isSessionOnly`. A prompt always names what the touch approves, so Allow always on a card the server no longer holds
+refuses rather than asking blind. These go through `server/utils/owner.ts`, after the
 page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
 so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing

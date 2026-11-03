@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.120.0
+
+### Changed
+
+- **A fingerprint prompt always names what it approves.** A session on an older mod and a suggestion we don't know read as the
+  tool and its input, and Allow always on a card the server no longer holds refuses instead of asking blind. Allow once still
+  works there.
+
 ## 0.119.0
 
 ### Changed
