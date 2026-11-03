@@ -67,6 +67,7 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     agents: ref ? Agents.of(ref) : undefined,
     status,
     ...(isWaiting && entry?.statusUpdatedAt ? { waitingSince: entry.statusUpdatedAt } : {}),
+    ...(entry?.status === "waiting" && entry.waitingFor ? { waitingFor: entry.waitingFor } : {}),
     ...(isWaiting && job?.needs ? { needs: job.needs } : {}),
     gitBranch: identity.gitBranch,
     lastActive: Math.round(Math.max(entry?.updatedAt || 0, ref?.mtimeMs || 0, job?.startedAt || 0)) || undefined,

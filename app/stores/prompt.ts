@@ -74,6 +74,7 @@ export const $prompt = defineStore(() => {
   const chrome = useChrome();
   const sidecar = useSidecarCommand();
   const dock = $dock();
+  const commandScreen = $commandScreen();
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const sent = ref<PromptSent[]>([]);
   const chosen = ref<Partial<Record<string, PromptPick>>>({});
@@ -187,7 +188,9 @@ export const $prompt = defineStore(() => {
     if (!key) return "failed";
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     if (known && SlashCommand.needsTerminal(known, command.args)) return dockIn(key, command);
-    return (await deliver(key, "command", { ...command })) ? "sent" : "failed";
+    if (!(await deliver(key, "command", { ...command }))) return "failed";
+    commandScreen.expect(key, command.name);
+    return "sent";
   };
 
   const switchMode = async ({ id, command }: { id: string; command: string }): Promise<void> => {
@@ -246,6 +249,7 @@ export const $prompt = defineStore(() => {
       chrome.toast(FAILED[reply.reason], "destructive");
       return false;
     }
+    commandScreen.expect(key, "model");
     chosen.value = { ...chosen.value, [key]: { model, at: Date.now() } };
     return true;
   };
