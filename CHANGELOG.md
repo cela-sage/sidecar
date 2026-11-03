@@ -7,6 +7,24 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.110.0
+
+### Added
+
+- **The login card.** A turn that failed with no login held is one card in the notice stack for every conversation it
+  stopped, with Claude account and Console, and a wait on the browser once one is pressed. The mod tells the server
+  through `POST /api/logins/<key>`, and `DELETE` when the ask is answered or the login lands, `GET /api/logins` lists
+  them and `login.changed` carries them whole. The design login has no card, since nothing detects it failing.
+- **A thread's posts have More.** The parent and every reply of a thread pane end their bar with More actions, with Open
+  conversation, Mark read on a waiting post, Copy link and Copy id, and Reply in thread stays out of the pane. The bar
+  takes `hasMore`, which the notice card turns off.
+
+### Changed
+
+- **A pressed X is stored on the server**, in `~/.claude/sidecar/notices-hidden.json` beside `notices-read.json`, with
+  `POST /api/notices/hidden {ids, hidden}` and `hidden` in the feed, so every window agrees. It replaces the 14 days in
+  `localStorage`, which 0.108.0 held under `sc:notice-hidden` and which nothing reads now.
+
 ## 0.108.0
 
 ### Added

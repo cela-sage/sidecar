@@ -339,16 +339,22 @@ When the bar runs out the stack slides away and every card stays in it. Three sm
 back, step 2 for the whole stack and steps 1 and 3 for an edge of it, after 150 ms of dwell, never on a control, never with
 an empty stack and never under a preview's scrim, where a new card waits. A click on a card sticks the stack out until a
 press outside, and only then does a hovered card show the emoji bar. X and Open take a card away and keep it away across a
-reload, in `localStorage` under `sc:notice-hidden` for 14 days, and the raise still waits in the bell until a reply or a
-reaction answers it.
+reload and in every window, because the server keeps the ids in `~/.claude/sidecar/notices-hidden.json` beside
+`notices-read.json` (`POST /api/notices/hidden {ids, hidden}` hides or brings back, and `hidden` is in the feed), and the
+raise still waits in the bell until a reply or a reaction answers it.
 
 What stops an agent is a card too, with no bar and no 5 seconds, in front of the mentions, so a stack that holds one never
 hides. A question from the door is a card with its options as buttons, ending on the free text row of the conversation, and
 several questions come one at a time. A permission prompt shows the tool and its whole input, which the door carries as
 `tool` on the question because the question line cuts at 600 characters, with three lines of it and Read all. Allow once and
 Allow always sleep until a clipped command is read, and No stays live. An escalation or a hire shows its options from
-`GET /api/notices` and decides through the same route as the Document, a plan approval is an Open-only card, and the login
-cards are not built yet. A card never shows for the conversation in view, an answer anywhere takes it away through
+`GET /api/notices` and decides through the same route as the Document, and a plan approval is an Open-only card. A turn that
+failed with no login held is one card for every conversation it stopped: the mod tells the server through
+`POST /api/logins/<key>` on the failure and on every check while it waits, and `DELETE` once the ask is answered or the
+login lands, `GET /api/logins` lists them and `login.changed` carries them whole. Claude account and Console start
+`POST /api/account/login`, the card waits on the browser with no buttons, and it goes when the login lands, because the
+server clears it and the conversations send their ask again. The design login has no card, because nothing detects it
+failing. A card never shows for the conversation in view, an answer anywhere takes it away through
 `question.changed`, a click on its bell row brings it back without switching conversation, and its buttons wake 400 ms after
 it lands or moves.
 
@@ -951,7 +957,8 @@ post tints it like a focused one and shows a bar with three quick emoji (âœ… ðŸ‘
 reaction opens a picker with search, the categories and Frequently used, which counts your own reactions, kept in
 `sc:emoji-used`. A removed agent's reactions stay, grayed. An archived channel shows no bar.
 
-More actions ends the bar in the stream, and a thread's bar has neither it nor Reply in thread. Its menu opens below the
+More actions ends the bar on every post, in the stream and on the parent and each reply of a thread, where Reply in thread is
+left out. Its menu opens below the
 bar: Open the agent's conversation, which a post of yours or of a removed agent does not offer, then Mark read on a
 waiting `@boss` post, then Copy link and Copy id, which shows the post's id and is the one `sidecar task <slug> react`
 takes. Mark read clears the post's bell row and nothing else, so the raise stays red and the tree's count stays, and a
@@ -1099,6 +1106,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `conversation.unseen` | `key`, `endedAt` | the turn bus, when a turn ends, and again without `endedAt` once the turn is looked at | The tree's dot, while `endedAt` is there |
 | `agent.changed`    | `key`, `id`, `state`    | the server, when the mod tells it a specialist's turn started or ended          | The specialist's chip and its lead's mark   |
 | `question.changed` | `key`, `ref`, `questions` | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles | The door and the chat draw the question and its options |
+| `login.changed`    | `keys`, `since`         | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The notice stack's login card |
 | `message.landed`   | `key`, `text`           | the server, when the mod tells it that a session took a sidecar message         | The chat shows the message as landed        |
 | `usage.changed`    | `key`                   | the server, when the usage the mod posts differs from the last it held          | The plan block and the context meter read again |
 | `relay.sent`       | `from`, `to`, `text`, `slug` | `sendToInbox`, for every message whose caller names the conversation sending it | A channel lists the ones between two of its members as DMs |
