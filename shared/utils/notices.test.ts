@@ -76,6 +76,11 @@ test("a raise marked read leaves the bell, and a raise marked done leaves it too
   assert.ok(!open({ done: ["raise:p1"] }).some((one) => one.id === "raise:p1"));
 });
 
+test("a raise id gives its post back, and any other id gives none", () => {
+  assert.equal(Notices.postOf(Notices.raiseId("p1")), "p1");
+  assert.equal(Notices.postOf("ask:alpha:t1"), undefined);
+});
+
 test("a raise reads in the bell as plain words, without its @boss or its markers", () => {
   const text = "@boss **Close** the tab on `exit`?\n\n- yes\n- no";
   const raise = { slug: "terminal", title: "Terminal", post: "p1", from: "aaaa0001", text, at: "2026-11-02T10:00:00.000Z" };

@@ -14,7 +14,10 @@ export interface NoticeInput {
   busy: Record<string, Busy>;
 }
 
-const raiseId = (post: string): string => `raise:${post}`;
+const RAISE = "raise:";
+
+const raiseId = (post: string): string => `${RAISE}${post}`;
+const postOf = (id: string): string | undefined => (id.startsWith(RAISE) ? id.slice(RAISE.length) : undefined);
 const askId = (slug: string, thread: string): string => `ask:${slug}:${thread}`;
 const finishedId = (slug: string, at: string): string => `finished:${slug}:${at}`;
 const promptId = (key: string, since: number): string => `prompt:${key}:${since}`;
@@ -102,4 +105,4 @@ const open = ({ feed, sessions, busy }: NoticeInput): NoticeRow[] => {
 const earlier = ({ feed, sessions }: Pick<NoticeInput, "feed" | "sessions">): NoticeEarlier[] =>
   newestFirst(feed.earlier).map((one) => ({ ...one, who: whoOf(one.who, sessions) }));
 
-export const Notices = { askId, earlier, open, raiseId, raisedText, whereOf, whoOf };
+export const Notices = { askId, earlier, open, postOf, raiseId, raisedText, whereOf, whoOf };

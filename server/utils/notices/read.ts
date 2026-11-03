@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Notices } from "../../../shared/utils/notices.ts";
 
 const Stored = z.record(z.string(), z.number());
 
@@ -25,4 +26,6 @@ const mark = (ids: string[]): void => {
   );
 };
 
-export const NoticeRead = { all, mark };
+const raises = (): Set<string> => new Set(Object.keys(all()).flatMap((id) => Notices.postOf(id) ?? []));
+
+export const NoticeRead = { all, mark, raises };

@@ -4,12 +4,11 @@ import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { NoticeDoneItem } from "../../../shared/types/notices.ts";
+import { Notices } from "../../../shared/utils/notices.ts";
 
 const Entry = z.object({ at: z.number(), who: z.string(), where: z.string(), what: z.string() });
 const Stored = z.record(z.string(), Entry);
 export type DoneEntry = z.infer<typeof Entry>;
-
-const RAISE = "raise:";
 
 const file = (): string => join(Sidecar.home(), "notices-done.json");
 
@@ -28,11 +27,6 @@ const mark = (items: NoticeDoneItem[]): void => {
   writeFileSync(file(), `${JSON.stringify({ ...all(), ...Object.fromEntries(added) }, undefined, 2)}\n`);
 };
 
-const raises = (): Set<string> =>
-  new Set(
-    Object.keys(all())
-      .filter((id) => id.startsWith(RAISE))
-      .map((id) => id.slice(RAISE.length)),
-  );
+const raises = (): Set<string> => new Set(Object.keys(all()).flatMap((id) => Notices.postOf(id) ?? []));
 
 export const NoticeDone = { all, mark, raises };

@@ -105,6 +105,11 @@ const feed = (now = Date.now()): NoticeFeed => {
 
 const read = (ids: string[]): void => {
   NoticeRead.mark(ids);
+  const posts = ids.flatMap((id) => Notices.postOf(id) ?? []);
+  for (const { slug } of TaskFiles.all()) {
+    const folded = ChannelSync.refold(slug);
+    if (posts.some((post) => folded.posts.has(post))) ChannelSync.changed(slug, folded);
+  }
   Events.publish({ topic: "notices.changed", data: {} });
 };
 
