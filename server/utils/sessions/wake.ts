@@ -5,7 +5,7 @@ import z from "zod";
 import { TurnBus } from "./busy.ts";
 import { SessionCommands } from "./commands.ts";
 import { liveSessions } from "./index.ts";
-import { claudeBinary, jobs, sessionEnv } from "./jobs.ts";
+import { claudeBinary, jobs, jobStateOf, refreshJobs, sessionEnv } from "./jobs.ts";
 import { Moves } from "./moves.ts";
 import { entryOf, keyFileOf } from "./registry.ts";
 import { hasTurn, transcriptIndex } from "./transcripts.ts";
@@ -24,9 +24,10 @@ const isReady = (key: string): boolean => {
 
 const jobHolding = (key: string): string | undefined => jobs().find((one) => one.key === key)?.job;
 
-// A cleared agent is still a member and `respawn` brings a job back on its key, so only a key no job holds needs a turn to resume.
+// `respawn` brings a job back on its key whatever it holds, a job now running another key would fork, and any other key needs a turn.
 export const canWake = (key: string): boolean => {
   if (jobHolding(key)) return true;
+  if (jobStateOf(key)) return false;
   const ref = transcriptIndex().get(key);
   return !!ref && hasTurn(ref);
 };
@@ -41,6 +42,7 @@ const modHeard = async (key: string, since: number): Promise<void> => {
 // A job holds its first session id for good, so `--resume` on a job's own conversation forks a new key, and only `respawn` keeps it.
 const resume = async (key: string): Promise<boolean> => {
   if (isReady(key)) return true;
+  await refreshJobs();
   const session = liveSessions({ scope: "live", key }).find((one) => one.key === key);
   if (!session) return false;
   const isAsleep = session.presence === "offline";

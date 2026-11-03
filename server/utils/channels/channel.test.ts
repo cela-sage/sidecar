@@ -188,10 +188,10 @@ test("@name interrupts that member alone, and @all wakes every member online but
 
 test("an @name wakes an offline member and delivers the note, and a wake that fails still reports the miss", async () => {
   const reviewSocket = process.env.WAKE_SOCKET;
-  process.env.CLAUDE_BIN = join(home, "no-claude");
+  process.env.WAKE_FAILS = "1";
   const stuck = await Channels.post({ given: "board", author: asIc, text: `@${DESK} are you there?` });
   assert.deepEqual([stuck.reach.notified, stuck.reach.missed], [[], [DESK]]);
-  process.env.CLAUDE_BIN = FAKE;
+  delete process.env.WAKE_FAILS;
 
   process.env.WAKE_SOCKET = await listen(DESK);
   const woken = await Channels.post({ given: "board", author: asIc, text: `@${nameOf(DESK)} are you there now?` });

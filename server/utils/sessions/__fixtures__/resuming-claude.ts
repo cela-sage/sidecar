@@ -7,6 +7,8 @@ const { WAKE_HOME = "", WAKE_LOG = "", WAKE_PID = "", WAKE_SOCKET = "", WAKE_AGE
 
 if (args[0] === "agents") {
   console.log(WAKE_AGENTS);
+} else if (process.env.WAKE_FAILS) {
+  process.exit(1);
 } else {
   const claudeVars = Object.keys(process.env).filter((name) => name.startsWith("CLAUDE"));
   appendFileSync(WAKE_LOG, `${JSON.stringify({ args, cwd: process.cwd(), claudeVars })}\n`);

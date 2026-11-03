@@ -35,6 +35,7 @@ const run = promisify(execFile);
 
 let cache: { at: number; root: string; jobs: JobEntry[]; view?: Set<string> } | undefined;
 let reading: Promise<JobEntry[]> | undefined;
+let queued: Promise<JobEntry[]> | undefined;
 
 function text(value: unknown): string | undefined {
   return typeof value === "string" && !!value.trim() ? value.trim() : undefined;
@@ -68,6 +69,13 @@ function detailOf(record: Record<string, unknown> | undefined): string | undefin
 // A job's `sessionId` stays its first for good, and a clear moves only `resumeSessionId`, so with no process to ask this is where it is now.
 const currentSession = (state: Record<string, unknown> | undefined, first: string): string =>
   text(state?.resumeSessionId) ?? first;
+
+// A job that resumed another job's conversation shares its key, and only the one with a process can be stopped.
+const oneByKey = (rows: JobEntry[]): JobEntry[] => {
+  const byKey = new Map<string, JobEntry>();
+  for (const row of rows) if (!byKey.get(row.key)?.pid) byKey.set(row.key, row);
+  return [...byKey.values()];
+};
 
 // The installer keeps this symlink current; a Nitro process may not inherit a login shell's PATH.
 export function claudeBinary(): string {
@@ -126,7 +134,7 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
       background: record.kind === "background",
     });
   }
-  return out;
+  return oneByKey(out);
 }
 
 function liveBySession(): Map<string, Record<string, unknown>> {
@@ -189,7 +197,7 @@ function fromDisk(): JobEntry[] {
       startedAt: num(held?.startedAt),
     });
   }
-  return out;
+  return oneByKey(out);
 }
 
 const heldBack = (list: JobEntry[]): JobEntry[] => {
@@ -201,16 +209,26 @@ const heldBack = (list: JobEntry[]): JobEntry[] => {
   });
 };
 
-export async function refreshJobs(): Promise<JobEntry[]> {
+const readJobs = (): Promise<JobEntry[]> => {
   const root = configRoot();
-  reading ??= fromCli()
+  reading = fromCli()
     .then((found) => {
       const list = found ?? fromDisk();
       cache = { at: Date.now(), root, jobs: list, ...(found ? { view: new Set(found.map((one) => one.key)) } : {}) };
       return list;
     })
     .finally(() => (reading = undefined));
-  return heldBack(await reading);
+  return reading;
+};
+
+// A read in flight can predate what the caller just did, such as a stop, so a caller waits for the next read.
+export async function refreshJobs(): Promise<JobEntry[]> {
+  if (!reading) return heldBack(await readJobs());
+  queued ??= reading.then(() => {
+    queued = undefined;
+    return readJobs();
+  });
+  return heldBack(await queued);
 }
 
 export function agentView(): Set<string> | undefined {
@@ -221,7 +239,7 @@ export function agentView(): Set<string> | undefined {
 export function jobs(): JobEntry[] {
   const root = configRoot();
   if (cache?.root !== root) cache = { at: 0, root, jobs: fromDisk() };
-  if (Date.now() - cache.at >= CACHE_MS) void refreshJobs();
+  if (!reading && Date.now() - cache.at >= CACHE_MS) void readJobs();
   return heldBack(cache.jobs);
 }
 
