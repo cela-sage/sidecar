@@ -8,6 +8,19 @@ import { Usage } from '../hooks/usage'
 
 type On = Parameters<TestBody>[1]
 
+const answerStore = (on: On): void => {
+  const stored = new Map<string, unknown>()
+  on('store.get', (_, e) => ({ value: stored.get(e.key) }))
+  on('store.set', (_, e) => {
+    stored.set(e.key, e.value)
+    return { value: undefined }
+  })
+  on('store.delete', (_, e) => {
+    stored.delete(e.key)
+    return { value: undefined }
+  })
+}
+
 const said = '“You need python3 and jq” · in README.md — can we use node?'
 const teammate = 'a real teammate asking for help'
 const framed = (body: string) =>
@@ -174,36 +187,74 @@ test('a pick puts the default back once the switch is done, and a /model typed i
   expect(order).toEqual(['switched', '/api/sessions/abcdef01/defaults {"model":"claude-opus-5-5"}', 'switched'])
 })
 
-test('an effort pick puts both effort keys back, and a /effort that names no level leaves the file to the command', async ($, on) => {
-  const order: string[] = []
+test('an effort pick is held by the mod and runs no /effort, and only what names no level goes to the command', async ($, on) => {
+  const ran: string[] = []
+  answerStore(on)
   on('session.id', () => ({ value: 'abcdef0123456789' }))
   on('command.run', (_, e) => {
-    order.push(`ran ${e.args}`)
+    ran.push(`ran ${e.args}`)
     return { text: '' }
   })
-  on('http.fetch', (_, e) => {
-    if (e.init?.method === 'POST') order.push(`${new URL(e.url).pathname} ${e.init?.body}`)
-    const held = { effortLevel: 'xhigh', modelSettings: { 'claude-opus-5-5': { effortLevel: 'high' } } }
-    return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(held) } }
-  })
+  const session = mock.session(on)
   const send = async (args: string) => {
     await $.session.receive({ origin: { kind: 'peer' }, text: `[[sidecar]]\n${JSON.stringify({ do: 'command', name: 'effort', args })}` })
     await new Promise(done => setTimeout(done, 10))
   }
 
+  await send('status')
   await send('low')
   await send('status')
-  await send('')
+  await send('auto')
+  await send('status')
 
-  expect(order).toEqual([
-    'ran low',
-    '/api/sessions/abcdef01/defaults {"effortLevel":"xhigh","modelSettings":{"claude-opus-5-5":{"effortLevel":"high"}}}',
-    'ran status',
-    'ran ',
-  ])
+  expect(ran).toEqual(['ran status', 'ran status'])
+  const said = JSON.stringify(session.appended())
+  expect(said).toContain('Effort set to low for this session only')
+  expect(said).toContain('Effort level: low, for this session only')
+  expect(said).toContain('Effort back to your default for this session')
 })
 
-test('a model pick still skips the switch confirm when an effort pick behind it ends first', async ($, on) => {
+test('/effort typed in the terminal takes the same path, and a bare one lets go of the level for its dialog', async ($, on) => {
+  const ran: string[] = []
+  answerStore(on)
+  on('session.id', () => ({ value: 'abcdef0123456789' }))
+  on('command.run', (_, e) => {
+    ran.push(`ran ${e.args}`)
+    return { text: 'the engine' }
+  })
+
+  expect(await $.command.run({ command: 'effort', args: 'max' })).toMatchObject({ text: 'Effort set to max for this session only' })
+  expect(await $.command.run({ command: 'effort', args: 'status' })).toMatchObject({ text: 'Effort level: max, for this session only' })
+  await $.command.run({ command: 'effort', args: '' })
+  expect(await $.command.run({ command: 'effort', args: 'status' })).toMatchObject({ text: 'the engine' })
+  expect(ran).toEqual(['ran ', 'ran status'])
+})
+
+test('a config list and a config change reach the engine and tell the answer, with no row and no message', async ($, on) => {
+  const posted: unknown[] = []
+  on('session.id', () => ({ value: 'abcdef0123456789' }))
+  on('config.set', (_, e) => (e.key === 'theme' ? { deny: 'not that one' } : { value: e.value }))
+  on('http.fetch', (_, e) => {
+    posted.push(JSON.parse(String(e.init?.body)))
+    return { value: { status: 200, ok: true, headers: {}, text: '{}' } }
+  })
+  const session = mock.session(on)
+  const send = async (name: string, args: string) => {
+    await $.session.receive({ origin: { kind: 'peer' }, text: `[[sidecar]]\n${JSON.stringify({ do: 'command', name, args })}` })
+    await new Promise(done => setTimeout(done, 10))
+  }
+
+  await send(Commands.CONFIG_SET, 'id-1 {"key":"verbose","value":true}')
+  await send(Commands.CONFIG_SET, 'id-2 {"key":"theme","value":"light"}')
+
+  expect(posted).toEqual([
+    { id: 'id-1', value: true },
+    { id: 'id-2', deny: 'not that one' },
+  ])
+  expect(session.appended()).toEqual([])
+})
+
+test('a model pick still skips the switch confirm when another pick behind it ends first', async ($, on) => {
   const SWITCH = { from_model: 'claude-opus-5-5', to_model: 'claude-sonnet-4-6', source: 'command' }
   const answers: unknown[] = []
   let open = () => {}
@@ -215,7 +266,7 @@ test('a model pick still skips the switch confirm when an effort pick behind it 
   on('session.id', () => ({ value: 'abcdef0123456789' }))
   on('classic.PreModelSwitch', () => ({}))
   on('command.run', async (_, e) => {
-    if (e.command === 'model') {
+    if (e.args === SWITCH.to_model) {
       await held
       answers.push(await $.classic.PreModelSwitch(SWITCH))
     }
@@ -231,8 +282,8 @@ test('a model pick still skips the switch confirm when an effort pick behind it 
     await new Promise(done => setTimeout(done, 10))
   }
 
-  await send('model', 'claude-sonnet-4-6')
-  await send('effort', 'xhigh')
+  await send('model', SWITCH.to_model)
+  await send('model', 'claude-haiku-5-5')
   open()
   await new Promise(done => setTimeout(done, 10))
 
@@ -258,13 +309,6 @@ test('a delivery tells the sidecar which plugin marked it, so a note shows as a 
 })
 
 test('what Claude Code says about the save reads as this session only', () => {
-  expect(Commands.forThisSession('Set effort level to low (saved as your default for new sessions): Quick, straightforward')).toBe(
-    'Effort set to low for this session only',
-  )
-  expect(Commands.forThisSession('<local-command-stdout>Set effort level to max (this session only): Maximum capability</local-command-stdout>')).toBe(
-    '<local-command-stdout>Effort set to max for this session only</local-command-stdout>',
-  )
-  expect(Commands.forThisSession('Effort level set to auto')).toBe('Effort set to auto for this session only')
   expect(Commands.forThisSession('Set model to Sonnet 5.5 and saved as your default for new sessions')).toBe(
     'Set model to Sonnet 5.5 for this session only',
   )
@@ -298,7 +342,7 @@ test('a rule check asks the engine, runs nothing and tells the verdict, with no 
   expect(checked).toMatchObject([{ tool: 'Bash', input: { command: 'git push origin main' } }])
   expect(posted).toEqual([
     {
-      path: '/api/sessions/abcdef01/rules/verdict',
+      path: '/api/sessions/abcdef01/answer',
       body: { id: 'id-1', decision: 'ask', reason: 'not granted', rule: 'Bash(git push:*)' },
     },
   ])

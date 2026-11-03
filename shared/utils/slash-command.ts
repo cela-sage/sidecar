@@ -44,7 +44,7 @@ const ALWAYS = new Set([
   "teleport",
   "workflows",
 ]);
-const BARE = new Set(["config", "mcp", "plugin", "resume"]);
+const BARE = new Set(["mcp", "plugin", "resume"]);
 
 // The engine lists a command under one name only, though it runs by any of these.
 const ALIASES: Partial<Record<string, string[]>> = {

@@ -1,4 +1,4 @@
-import type { CommandInfo } from 'claude-code'
+import type { CommandInfo, ConfigRow } from 'claude-code'
 
 export interface SessionCommand {
   name: string
@@ -20,6 +20,11 @@ export const Commands = {
 
   forThisSession: (text: string): string => text.replace(SAVED_MODEL, ' for this session only'),
 
+  configRows: (rows: ConfigRow[]): Omit<ConfigRow, 'provider'>[] =>
+    rows.map(({ provider: _owner, ...row }) => row),
+
+  CONFIG_LIST: 'sidecar-config-list',
+  CONFIG_SET: 'sidecar-config-set',
   RULE_CHECK: 'sidecar-rule-check',
 
   isPick: (name: string, args: string): boolean => name === 'model' && !!args,

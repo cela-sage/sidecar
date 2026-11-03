@@ -110,7 +110,7 @@ test("the sidecar marks which builtins draw a screen, whatever an older mod said
     [
       { name: "logout", screen: undefined, aliases: undefined },
       { name: "design-login", screen: "always", aliases: undefined },
-      { name: "config", screen: "bare", aliases: ["settings"] },
+      { name: "config", screen: undefined, aliases: ["settings"] },
       { name: "compact", screen: undefined, aliases: undefined },
       { name: "usage", screen: undefined, aliases: ["cost", "stats"] },
       { name: "status", screen: undefined, aliases: undefined },
@@ -151,7 +151,8 @@ test("a command whose argument still opens a screen goes to the terminal with it
     "permissions",
   ])
     assert.equal(screenOf(name), undefined);
-  assert.equal(screenOf("config"), "bare");
+  assert.equal(screenOf("config"), undefined);
+  assert.equal(screenOf("mcp"), "bare");
   for (const name of ["advisor", "skill-doctor", "sandbox", "auto-mode-setup", "mobile", "pro-trial-expired"])
     assert.equal(screenOf(name), "always");
 });

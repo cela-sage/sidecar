@@ -1,12 +1,12 @@
 <script lang="ts" setup>
-const { reason } = defineProps<{ reason: string }>();
+const { isStacked = false, reason } = defineProps<{ isStacked?: boolean; reason: string }>();
 
 const sc = useSidecar();
 const presence = $presence();
 </script>
 
 <template>
-  <div class="offline" role="status">
+  <div class="offline" :data-stacked="isStacked" role="status">
     <span class="reason">{{ reason }}</span>
     <UiButton
       :disabled="presence.isResuming"
@@ -22,6 +22,10 @@ const presence = $presence();
 <style scoped>
 .offline {
   @apply flex items-center justify-between gap-3 p-3.5;
+}
+
+.offline[data-stacked="true"] {
+  @apply flex-col justify-center;
 }
 
 .reason {

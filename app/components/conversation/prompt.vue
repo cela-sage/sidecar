@@ -79,6 +79,7 @@ watch(
         <ComposerAttach @files="uploadAll" />
         <ConversationModel :current="model" :effort="effort" :has-history="hasHistory" />
         <ConversationMode :current="mode" />
+        <ConversationConfig />
         <span class="spacer" />
         <ConversationContext :is-busy="isBusy" />
         <button

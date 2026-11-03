@@ -15,6 +15,7 @@ export const $commandForms = defineStore(() => {
   const chrome = useChrome();
   const account = $account();
   const look = useTheme();
+  const configAsked = ref<string>();
   const contextAsked = ref<string>();
   const pickAsked = ref<string>();
   const rulesAsked = ref<string>();
@@ -102,6 +103,7 @@ export const $commandForms = defineStore(() => {
   const of = ({ name, args }: CommandCall): Form | undefined => {
     if (name === "context") return opening(contextAsked);
     if (name === "permissions" || name === "allowed-tools") return opening(rulesAsked);
+    if ((name === "config" || name === "settings") && !args) return opening(configAsked);
     if ((name === "effort" || name === "model") && !args) return opening(pickAsked);
     if (name === "login") return () => account.login(args);
     if (name === "logout") return () => account.logout();
@@ -113,5 +115,5 @@ export const $commandForms = defineStore(() => {
     return name === "export" && !args ? exportNamed : undefined;
   };
 
-  return { contextAsked, of, pickAsked, rulesAsked };
+  return { configAsked, contextAsked, of, pickAsked, rulesAsked };
 });

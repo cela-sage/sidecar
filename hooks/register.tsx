@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, Settings } from 'claude-code'
+import type { ConfigSetArgs, EngineInterface, Register, Settings } from 'claude-code'
 
 import { answerOf } from './answers'
 import { Commands } from './commands'
@@ -77,7 +77,17 @@ const whilePicking = async <T,>($: EngineInterface, api: string, run: () => Prom
 const tellVerdict = async ($: EngineInterface, api: string, args: string): Promise<void> => {
   const [, id, command = ''] = /^(\S+) ([\s\S]*)$/.exec(args) ?? []
   const verdict = await $.tool.check({ tool: 'Bash', input: { command } }).catch(() => undefined)
-  await tell($, api, 'rules/verdict', { id, ...verdict })
+  await tell($, api, 'answer', { id, ...verdict })
+}
+
+const tellConfig = async ($: EngineInterface, api: string, name: string, args: string): Promise<void> => {
+  const [, id, body = ''] = /^(\S+) ?([\s\S]*)$/.exec(args) ?? []
+  const list = async () => ({ rows: Commands.configRows(await $.config.list()) })
+  const change = () => $.config.set(JSON.parse(body) as ConfigSetArgs)
+  const answer = await (name === Commands.CONFIG_LIST ? list() : change()).catch((error: unknown) => ({
+    deny: error instanceof Error ? error.message : 'It did not change',
+  }))
+  await tell($, api, 'answer', { id, ...answer })
 }
 
 const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
@@ -245,6 +255,10 @@ export const register: Register = (on, options) => {
         void tellVerdict($, api, args).catch(() => undefined)
         return { consumed: 'sidecar rule check' }
       }
+      if (name === Commands.CONFIG_LIST || name === Commands.CONFIG_SET) {
+        void tellConfig($, api, name, args).catch(() => undefined)
+        return { consumed: 'sidecar config' }
+      }
       const print = async (rows: string[]): Promise<void> => {
         for (const text of rows) await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
       }
@@ -349,20 +363,6 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: 'sidecar' }, async ($, e) => ({
-    text: sidecar ? await sidecar.run(e.args, await $.session.id()) :'The sidecar mod is still starting, try again in a moment.',
-  }))
-
-  on('prompt.edit', async ($, e, next) => {
-    const now = await $.clock.now()
-    if (sidecar && now - pointed >= POINT_EVERY_MS) {
-      pointed = now
-      const { point } = sidecar
-      void $.session.id().then(point)
-    }
-    return next(e)
-  })
-}
   // A subagent keeps its own level, and a model without effort carries none to rewrite.
   on('turn.step', async function* ($, e, next) {
     const level = e.effort && !e.agentId ? await heldLevel($) : undefined
@@ -377,3 +377,17 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  on('command.run', { command: 'sidecar' }, async ($, e) => ({
+    text: sidecar ? await sidecar.run(e.args, await $.session.id()) :'The sidecar mod is still starting, try again in a moment.',
+  }))
+
+  on('prompt.edit', async ($, e, next) => {
+    const now = await $.clock.now()
+    if (sidecar && now - pointed >= POINT_EVERY_MS) {
+      pointed = now
+      const { point } = sidecar
+      void $.session.id().then(point)
+    }
+    return next(e)
+  })
+}
