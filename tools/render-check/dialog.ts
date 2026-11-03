@@ -462,7 +462,7 @@ try {
   check("Undo puts it back", await until(async () => heldIn(onlyYou).includes("Bash(git push:*)"), 3000));
   check(
     "adding an Ask and its Undo raise no prompt, and removing it raises one",
-    server.owner.asked().length === 1 && !!server.owner.asked()[0]?.includes("take the ask rule"),
+    server.owner.asked().length === 1 && server.owner.asked()[0] === "remove Bash(git push:*) from Ask, saved for only you",
     server.owner.asked().join(" | "),
   );
   await page.run(`${panel}.querySelector('button[aria-label="Remove"]').click()`);
@@ -475,13 +475,39 @@ try {
   await fill("New rule", "Bash(git fetch:*)");
   await clickIn('button[data-tip="Add · enter"]');
   check(
-    "a cancelled touch on an Allow says so",
-    await until(async () => /You cancelled the fingerprint prompt, so the rules did not change/.test(await toasts()), 5000),
-    await toasts(),
+    "a cancelled touch on an Allow says so under the field",
+    await until(async () => /It isn't saved, because you cancelled Touch ID\./.test(await panelText()), 5000),
+    await panelText(),
   );
   check("and the rule isn't written", !heldIn(onlyYou).includes("git fetch"));
+  check("and stays typed", (await page.run(`${panel}.querySelector('input[aria-label="New rule"]').value`)) === "Bash(git fetch:*)");
+  server.owner.hangs();
+  await clickIn('button[data-tip="Add · enter"]');
+  check("a second Add asks again, and the panel waits", await until(async () => /Waiting for your fingerprint\./.test(await panelText()), 3000), await panelText());
+  check("and Add is off while it waits", await page.run(`${panel}.querySelector('button[data-tip="Add · enter"]').disabled`));
+  check(
+    "a prompt nobody answers says so",
+    await until(async () => /It isn't saved, because nobody answered Touch ID\./.test(await panelText()), 8000),
+    await panelText(),
+  );
+  server.owner.answersAgain();
   server.owner.answers(0);
-  await fill("New rule", "");
+  await clickIn('button[data-tip="Add · enter"]');
+  check("a granted touch saves it", await until(async () => heldIn(onlyYou).includes("Bash(git fetch:*)"), 5000), heldIn(onlyYou));
+  check("and the prompt named it", server.owner.asked().at(-1) === "add Bash(git fetch:*) to Allow, saved for only you", server.owner.asked().at(-1));
+  await page.run(`${panel}.querySelector('button[aria-label="Remove"]').click()`);
+  check("taking out an Allow is one press", await until(async () => !heldIn(onlyYou).includes("Bash(git fetch:*)"), 3000));
+  server.owner.answers(2);
+  await clickIn(".undo");
+  check(
+    "a cancelled Undo on an Allow says it stays removed",
+    await until(async () => /It stays removed, because you cancelled Touch ID\./.test(await panelText()), 5000),
+    await panelText(),
+  );
+  check("and keeps its Undo", /Undo/.test(await panelText()));
+  check("and the prompt said back", server.owner.asked().at(-1) === "put Bash(git fetch:*) back in Allow, saved for only you", server.owner.asked().at(-1));
+  server.owner.answers(0);
+  await until(async () => !/Undo/.test(await panelText()), 7000);
 
   await clickTab("Deny");
   await fill("New rule", "Bash(rm -rf:*)");
@@ -615,11 +641,21 @@ try {
   await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
   check(
     "a cancelled touch on loosening it says so under the row",
-    await until(() => page.run(`/You cancelled the fingerprint prompt\\. It stays as it was/.test(${planRow}.innerText)`), 5000),
+    await until(() => page.run(`/It stays as it was, because you cancelled Touch ID\\./.test(${planRow}.innerText)`), 5000),
     await page.run(`${planRow}.innerText`),
   );
   check("and the setting stays", settings().useAutoModeDuringPlan === false, readFileSync(settingsFile, "utf8"));
+  check("and the prompt named it", server.owner.asked().at(-1) === "turn on Use auto mode during plan", server.owner.asked().at(-1));
   server.owner.answers(0);
+  server.owner.hangs();
+  await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
+  check(
+    "the row waits for the fingerprint",
+    await until(() => page.run(`${planRow}.innerText.includes('Waiting for your fingerprint')`), 3000),
+    await page.run(`${planRow}.innerText`),
+  );
+  await until(() => page.run(`/nobody answered Touch ID/.test(${planRow}.innerText)`), 8000);
+  server.owner.answersAgain();
   await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
   check("a granted touch loosens it", await until(() => Promise.resolve(settings().useAutoModeDuringPlan === true), 5000));
 

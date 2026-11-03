@@ -38,6 +38,7 @@ export interface IsolatedServer {
   root: string;
   owner: {
     answers: (code: number) => void;
+    checkAnswers: (code: number) => void;
     asked: () => string[];
     hangs: () => void;
     answersAgain: () => void;
@@ -109,9 +110,11 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   const ownerAnswer = join(home, "owner-answer");
   const ownerProgram = join(bin, "owner-check");
   const ownerWait = join(home, "owner-wait");
+  const ownerCheck = join(home, "owner-check-answer");
   script(
     "owner-check",
     [
+      `[ "$1" = --check ] && exit "$(cat "${ownerCheck}" 2>/dev/null || echo 0)"`,
       '[ "$1" = --ask ] || exit 0',
       `echo "$2" >> "${ownerAsked}"`,
       `[ -f "${ownerWait}" ] && exec sleep "$(cat "${ownerWait}")"`,
@@ -201,6 +204,7 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
     root: ROOT,
     owner: {
       answers: (code) => writeFileSync(ownerAnswer, String(code)),
+      checkAnswers: (code) => writeFileSync(ownerCheck, String(code)),
       asked: () => (existsSync(ownerAsked) ? readFileSync(ownerAsked, "utf8").split("\n").filter(Boolean) : []),
       hangs: () => writeFileSync(ownerWait, "30"),
       answersAgain: () => rmSync(ownerWait, { force: true }),

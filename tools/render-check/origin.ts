@@ -190,6 +190,30 @@ interface Reply {
   text: string;
 }
 
+const theCheckAtBoot = async (): Promise<void> => {
+  console.log("--- the helper's check at boot");
+  const booted = await IsolatedServer.start();
+  try {
+    const read = async (): Promise<{ state?: string; why?: string }> => (await fetch(`${booted.loopback}/api/owner`)).json() as Promise<{ state?: string; why?: string }>;
+    const status = (): string =>
+      execFileSync(join(booted.root, "bin", "sidecar"), ["status"], {
+        encoding: "utf8",
+        env: { ...process.env, CLAUDE_CONFIG_DIR: booted.config, SIDECAR_URL: booted.url },
+      });
+    check("a helper that can ask reads as ready", await until(async () => (await read()).state === "ready", 5000), JSON.stringify(await read()));
+    check("sidecar status says so", status().includes("the fingerprint prompt can ask"), status());
+    await booted.down();
+    booted.owner.checkAnswers(3);
+    await booted.up();
+    check("a server outside the login session reads as refused", await until(async () => (await read()).state === "refused", 5000), JSON.stringify(await read()));
+    check("sidecar status says why", status().includes("can't reach your login session"), status());
+    check("server.log says why", readFileSync(join(booted.home, "server.log"), "utf8").includes("[owner] a change that needs your fingerprint will be refused, because the sidecar can't reach"));
+    check("the check raised no prompt", !booted.owner.asked().length, booted.owner.asked().join(" | "));
+  } finally {
+    await booted.close();
+  }
+};
+
 const theWritesOnlyThePageMakes = async (): Promise<void> => {
   console.log("--- the writes only the page makes, and whose words a message is");
   const model = await StubModel.start();
@@ -305,9 +329,9 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     const hanging = fromPage(rulesPath, "POST", touchRule);
     await sleep(500);
     const second = await fromPage(configPath, "POST", touchSetting);
-    check("a second prompt is refused while one is open", second.status === 403 && second.text.includes("already open"), second.text);
+    check("a second prompt is refused while one is open", second.status === 403 && second.text.includes("already asking"), second.text);
     const unanswered = await hanging;
-    check("a prompt nobody answers refuses and says so", unanswered.status === 403 && unanswered.text.includes("Nobody answered"), unanswered.text);
+    check("a prompt nobody answers refuses and says so", unanswered.status === 403 && unanswered.text.includes("nobody answered"), unanswered.text);
     check("and nothing is written", !held(localFile).includes("rm -rf"));
     real.owner.answersAgain();
 
@@ -318,14 +342,14 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     check("a request with no Origin and a rule that doesn't parse raise no prompt", real.owner.asked().length === askedBefore);
     const granted = await fromPage(rulesPath, "POST", touchRule);
     check("a granted touch writes the rule", granted.status === 200 && held(localFile).includes("rm -rf"), granted.text);
-    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("allow rule Bash(rm -rf:*)"), real.owner.asked().at(-1));
+    check("and the prompt named it", real.owner.asked().at(-1) === "add Bash(rm -rf:*) to Allow, saved for only you", real.owner.asked().at(-1));
     const grantedSetting = await fromPage(configPath, "POST", touchSetting);
     check(
       "a granted touch writes the setting",
       grantedSetting.status === 200 && (await until(() => Promise.resolve(modeNow() === "acceptEdits"), 5000)),
       grantedSetting.text,
     );
-    check("and the prompt named it", !!real.owner.asked().at(-1)?.includes("permissionMode"), real.owner.asked().at(-1));
+    check("and the prompt named it", real.owner.asked().at(-1) === "make acceptEdits your default permission mode for new sessions", real.owner.asked().at(-1));
 
     real.owner.answers(2);
     const promptsBefore = real.owner.asked().length;
@@ -392,7 +416,11 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
           tool: { name: "Bash", input: "rm x" },
           options: [
             { label: "Allow once" },
-            { label: "Allow always", description: "Allows Bash(rm:*) in your local settings" },
+            {
+              label: "Allow always",
+              description: "Allows Bash(rm:*) in your local settings, and asks for your fingerprint",
+              reason: "add Bash(rm:*) to Allow, in your local settings",
+            },
             { label: "No" },
           ],
         },
@@ -408,7 +436,7 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     await own.run(`${questionStore}.pick({ ref: "gate-always", question: "Allow rm?", answer: "Allow always" })`);
     check(
       "the page says so",
-      await until(() => own.run<boolean>(`document.body.innerText.includes("You cancelled the fingerprint prompt, so nothing changed")`), 5000),
+      await until(() => own.run<boolean>(`${questionStore}.open["gate-always"].refusal === "It isn't saved, because you cancelled Touch ID."`), 5000),
     );
     check(
       "and the card can be answered again",
@@ -417,7 +445,7 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     real.owner.answers(0);
     const takenAlways = await fromPage("/api/questions/gate-always/answer", "POST", always);
     check("a granted touch answers it", takenAlways.text.includes("true"), takenAlways.text);
-    check("and the prompt named the rule", !!real.owner.asked().at(-1)?.includes("Bash(rm:*)"), real.owner.asked().at(-1));
+    check("and the prompt named the rule", real.owner.asked().at(-1) === "add Bash(rm:*) to Allow, in your local settings", real.owner.asked().at(-1));
     check("and the mod reads it", (await polledAlways).includes("Allow always"));
 
     const rowWith = (words: string): string | undefined =>
@@ -716,6 +744,7 @@ try {
   await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...again });
   await press(again);
   check("a press on a web link inside the frame opens it through the app", await until(async () => wasAsked("/api/web"), 5000));
+  await theCheckAtBoot();
   await theWritesOnlyThePageMakes();
 } finally {
   cdp.close();
