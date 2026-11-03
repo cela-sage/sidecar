@@ -9,7 +9,7 @@ import type { Delivery } from "../../../shared/types/session.ts";
 import { SessionCommands } from "./commands.ts";
 import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
-import { marked, recorded } from "./relay.ts";
+import { marked, recorded, signed } from "./relay.ts";
 import { wake } from "./wake.ts";
 
 const HANG_BUDGET_MS = 2000;
@@ -123,19 +123,19 @@ const verdictOf = async ({ transcript, ...said }: Verdict): Promise<SendResult> 
 
 // Nitro auto-imports every server util, so a bare `send` would shadow h3's own response helper.
 export async function sendToInbox(options: SendOptions): Promise<SendResult> {
+  const { text, slug, from, isRelay = true } = options;
   const since = Events.end();
   const to = recipientOf(options.socketPath);
-  const transcript = to && !isControl(options.text) ? markOf(to.id) : undefined;
-  const written = await write(options, to && keyOf(to.id));
+  const said = isRelay ? signed({ text, from }) : text;
+  const transcript = to && !isControl(said) ? markOf(to.id) : undefined;
+  const written = await write({ ...options, text: said });
+  if (written.ok && from && isRelay) recorded({ from, to: to && keyOf(to.id), text, slug });
   if (!written.ok || !to || !transcript) return written;
-  return verdictOf({ key: keyOf(to.id), text: options.text.trim(), since, transcript });
+  return verdictOf({ key: keyOf(to.id), text: said.trim(), since, transcript });
 }
 
 // With no marker the mod leaves a delivery alone, so Claude Code stores it framed as another session's and it never runs as a control.
-const write = (
-  { socketPath, token, text, slug, from, isRelay = true, fromPlugin, isMarked = true }: SendOptions,
-  to?: string,
-): Promise<SendResult> =>
+const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = true }: SendOptions): Promise<SendResult> =>
   new Promise((resolve) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -159,7 +159,6 @@ const write = (
       });
       socket.write(`${auth}\n${user}\n`, (error) => {
         socket.end();
-        if (!error && from && isRelay) recorded({ from, to, text, slug });
         finish(!error);
       });
     });

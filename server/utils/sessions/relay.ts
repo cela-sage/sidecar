@@ -1,4 +1,6 @@
 import * as Events from "../../../lib/sidecar/events.ts";
+import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
+import { Faces } from "./faces.ts";
 
 export interface Envelope {
   text: string;
@@ -15,6 +17,13 @@ const WRAP = /^Another Claude session sent a message:\s*/;
 export const marked = ({ text, slug, from }: Envelope): string => {
   const fields = [...(slug ? [`slug=${slug}`] : []), ...(from ? [`from=${from}`] : [])];
   return `[[${["sidecar", ...fields].join(" ")}]]\n${text}`;
+};
+
+// No sender is the user at his terminal, so his words stay as they are.
+export const signed = ({ text, from }: Pick<Envelope, "text" | "from">): string => {
+  if (!from) return text;
+  const name = Faces.all().get(from)?.name;
+  return SignedRelay.format({ by: name ? `${name} ${from}` : from, words: text });
 };
 
 // The harness records a queued copy and a wrapped one; only normalised do the two compare equal.

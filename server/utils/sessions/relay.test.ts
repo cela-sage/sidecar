@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Relay } from "../../../hooks/relay.ts";
 import * as Events from "../../../lib/sidecar/events.ts";
+import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { sendToInbox } from "./inbox.ts";
-import { marked, plain } from "./relay.ts";
+import { marked, plain, signed } from "./relay.ts";
 
 const WRAP = "Another Claude session sent a message: ";
 const PEER =
@@ -55,6 +56,27 @@ test("an unmarked peer message is left whole, warning and all", () => {
 test("a quoted warning survives, and only the appended one is cut", () => {
   const said = `why does it say ${PEER} here?`;
   assert.equal(plain(WRAP + marked({ text: said }) + PEER), said);
+});
+
+test("a relay opens on its sender's name and key, or the key alone with no name, and with no sender stays whole", () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "relay-")));
+  const was = { ...process.env };
+  process.env.CLAUDE_CONFIG_DIR = home;
+  mkdirSync(join(home, "sidecar"));
+  writeFileSync(
+    join(home, "sidecar", "agents.jsonl"),
+    `${JSON.stringify({ key: "70ef962c", project: "cela", name: "Flo", icon: 1 })}\n`,
+  );
+  try {
+    assert.equal(signed({ text: SAID, from: "70ef962c" }), `Flo 70ef962c:\n${SAID}`);
+    assert.equal(signed({ text: SAID, from: "ab12cd34" }), `ab12cd34:\n${SAID}`);
+    assert.equal(signed({ text: SAID }), SAID);
+    assert.deepEqual(SignedRelay.parse(signed({ text: SAID, from: "70ef962c" })), { by: "Flo 70ef962c", words: SAID });
+    assert.equal(SignedRelay.parse(SAID), undefined);
+    assert.equal(SignedRelay.parse("Jude `19384d90` (DL) in #conversation: a channel note"), undefined);
+  } finally {
+    process.env = was;
+  }
 });
 
 test("a send from a conversation is recorded as a relay to the one it reached, and a send from no one is not", async () => {

@@ -2,6 +2,7 @@ import { splitLines } from "../../../lib/text.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
+import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { ToolCalls } from "./calls.ts";
 import { plain } from "./relay.ts";
 import { argOf, readOut } from "./speaker.ts";
@@ -121,13 +122,15 @@ function spoke({ text, at, queued = false, joined = false, via }: Spoken): Conve
     if (piece.kind === "note") return { role: "system", text: piece.label, at, kind: "note" };
     if (piece.kind === "command") return { role: "system", text: piece.line, at, kind: "command" };
     if (piece.kind === "printed") return { role: "system", text: piece.text, at, kind: "printed" };
+    const said = plain(piece.text);
+    const heard = SignedRelay.parse(said) ? "channel" : via;
     return {
       role: "user",
-      text: plain(piece.text),
+      text: said,
       at,
-      queued: queued || undefined,
+      ...(queued ? { queued: true as const } : {}),
       ...(joined ? { joined: true as const } : {}),
-      ...(via ? { via } : {}),
+      ...(heard ? { via: heard } : {}),
     };
   });
 }

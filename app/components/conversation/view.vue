@@ -4,11 +4,12 @@ import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { PromptSent } from "~/stores/prompt";
 import type { AskedQuestion } from "~/stores/questions";
 import type { NoteHint } from "~~/shared/utils/channel-note";
+import { SignedRelay } from "~~/shared/utils/signed-relay";
 
 type Block =
   | { kind: "said" | "note" | "summary"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
-  | { kind: "channel"; key: string; words: string; hints: NoteHint[] }
+  | { kind: "channel"; key: string; by?: string; words: string; hints: NoteHint[] }
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
@@ -70,9 +71,10 @@ const blocks = computed<Block[]>(() => {
       if (last?.kind === "ran") last.printed.push(turn.text);
       else out.push({ kind: "ran", key: id, printed: [turn.text] });
     } else if (turn.via === "channel") {
-      const { words, hints } = ChannelNote.parse(turn.text);
+      const signed = SignedRelay.parse(turn.text);
+      const { words, hints } = ChannelNote.parse(signed?.words ?? turn.text);
       const { text, paths, pages } = AttachedFiles.mediaOf(words);
-      out.push({ kind: "channel", key: id, words: text, hints });
+      out.push({ kind: "channel", key: id, by: signed?.by, words: text, hints });
       if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.role === "user") {
       const pasted = PastedImages.sourcesOf(turn.text);
@@ -135,6 +137,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
             <div class="heard">
+              <span v-if="block.by" class="typed mono-meta">{{ block.by }}</span>
               <Prose :cast="cast" :conversation="key" :value="block.words" />
               <div v-if="block.hints.length" class="hints">
                 <div v-for="hint in block.hints" :key="hint.label" class="hint">
