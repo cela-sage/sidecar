@@ -35,6 +35,7 @@ export function useLinks(): Links {
   const chrome = useChrome();
   const web = $web();
   const follow = $follow();
+  const task = $task();
   const filesPick = useConversationPick("fl:picks");
   const fileLines = useFileLines();
 
@@ -59,17 +60,20 @@ export function useLinks(): Links {
     if (!owns(raw) || !key) return;
     try {
       if (WEB.test(raw)) {
-        follow.show({ key, slug: (await web.open(raw, { reuse: true })).slug });
+        const opened = await web.open(raw, { reuse: true });
+        task.close();
+        follow.show({ key, slug: opened.slug });
         return;
       }
       const got = await $fetch<FileOpenReply>("/api/files/open", {
         body: { base: base ?? cwd(), path: pathOf(raw), session: key },
         method: "POST",
       });
+      task.close();
       if (got.at === "files") {
         fileLines.value = lines ? { path: got.path, lines } : undefined;
         filesPick.value = got.path;
-        chrome.view.set("files");
+        follow.show({ face: "files", key });
         return;
       }
       sc.sessions.value = sc.sessions.value.map((one) =>
