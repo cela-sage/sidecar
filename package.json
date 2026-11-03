@@ -29,6 +29,7 @@
     "check:dialog": "node tools/render-check/dialog.ts",
     "check:prose": "node tools/render-check/prose.ts",
     "check:question": "node tools/render-check/question.ts",
+    "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

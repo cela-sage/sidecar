@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Types are exported for callers to name, so only a value nothing reads counts as dead.
+  "exclude": ["types", "nsTypes"],
+  // Nuxt auto-imports the Events composable over every `import * as Events`, so knip never sees those uses.
+  "ignoreIssues": { "lib/sidecar/events.ts": ["exports"] },
+  "workspaces": {
+    ".": {
+      // Reached by a glob, a spawn or a read by name, or run by hand, where knip cannot follow.
+      "entry": [
+        "app/components/{artifacts,conversation,files,history,review}/view.vue",
+        "bin/{_sidecar,versions}.ts",
+        "hooks/register.tsx",
+        "lib/sidecar/assets/*.css",
+        "lib/web/page/{agent,framed}.ts",
+        "server/utils/sessions/__fixtures__/{resuming,starting}-claude.ts",
+        "tools/{icons,migrations}/*.ts",
+        "tools/mascot-*.ts",
+        "**/*.test.ts",
+        "tests/**/*.ts"
+      ],
+      // Used by name where knip does not look: the mod loader, <MarkdownDocument>, a CSS @import and nuxi typecheck.
+      "ignoreDependencies": ["claude-code", "@comark/vue", "tailwindcss", "vue-tsc"],
+      "ignoreBinaries": ["swiftc", "osascript", "pkill", "caffeinate", "plutil", "pgrep", "clang", "du"]
+    },
+    "desktop": { "entry": ["src/{main,preload-ui,preload-webview}.ts"] }
+  }
+}
