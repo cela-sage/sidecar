@@ -14,6 +14,7 @@ export interface IsolatedConversation {
 
 export interface IsolatedOptions {
   modelUrl?: string;
+  mode?: string;
 }
 
 export interface IsolatedServer {
@@ -49,7 +50,7 @@ const freePort = (): Promise<number> =>
     });
   });
 
-const start = async ({ modelUrl }: IsolatedOptions = {}): Promise<IsolatedServer> => {
+const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<IsolatedServer> => {
   if (!existsSync(SERVER)) throw new Error(`No build at ${SERVER}. Run pnpm build in this checkout first.`);
   const home = realpathSync(mkdtempSync(join(tmpdir(), "sidecar-isolated-")));
   const config = join(home, ".claude");
@@ -71,7 +72,15 @@ const start = async ({ modelUrl }: IsolatedOptions = {}): Promise<IsolatedServer
     execFileSync(path, ["warm"], { input: "" });
   };
   const attach = `trap 'exit 0' TSTP; printf 'Attaching\\n'; while IFS= read -r line; do printf 'typed:%s\\n' "$line"; done`;
-  const stage = modelUrl && { home, config, cwd, url: `http://localhost:${port}`, model: modelUrl, root: ROOT };
+  const stage = modelUrl && {
+    home,
+    config,
+    cwd,
+    url: `http://localhost:${port}`,
+    model: modelUrl,
+    root: ROOT,
+    ...(mode ? { mode } : {}),
+  };
   if (stage) RealClaude.stage(stage);
   script("claude", stage ? RealClaude.launcher(stage) : `[ "$1" = attach ] || exit 0\n${attach}`);
   script("osascript", `cat "${frontFile}"`);
