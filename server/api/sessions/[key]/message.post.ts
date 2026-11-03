@@ -1,4 +1,5 @@
 import z from "zod";
+import { OwnPage } from "~~/server/utils/own-page";
 import { deliver } from "~~/server/utils/sessions/inbox";
 import type { Delivery } from "~~/shared/types/session";
 import { TaskCaller } from "~~/server/utils/tasks/caller";
@@ -10,8 +11,9 @@ export default defineEventHandler(async (event): Promise<Delivery> => {
   const key = getRouterParam(event, "key") || "";
   const body = Body.safeParse(await readBody(event));
   if (!key || !body.success) return { delivered: false, reason: "refused-by-inbox" };
-  const sent = await deliver({ key, ...body.data });
+  const isPage = OwnPage.is(event);
+  const sent = await deliver({ key, ...body.data, isMarked: isPage });
   const from = TaskCaller.titleByKey(key);
-  if (sent.delivered && from) TaskLane.heard({ caller: { who: "YOU", from }, kind: "message", ...body.data });
+  if (sent.delivered && from && isPage) TaskLane.heard({ caller: { who: "YOU", from }, kind: "message", ...body.data });
   return sent;
 });

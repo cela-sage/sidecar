@@ -1,4 +1,5 @@
 import { readTextSafe } from "~~/lib/files.ts";
+import { OwnPage } from "~~/server/utils/own-page";
 import { artifactsOf, keysWithArtifacts } from "~~/server/utils/sessions/artifact-lists";
 import { sendToInbox } from "~~/server/utils/sessions/inbox";
 import { keyOf } from "~~/server/utils/sessions/paths";
@@ -45,7 +46,13 @@ export default defineEventHandler(async (event): Promise<MessageResponse> => {
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
 
-  const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, text: body.text, slug: body.slug });
+  const result = await sendToInbox({
+    socketPath: entry.messagingSocketPath,
+    token,
+    text: body.text,
+    slug: body.slug,
+    isMarked: OwnPage.is(event),
+  });
   if (!result.ok) return { delivered: false, reason: result.reason };
   return { delivered: true, session: keyOf(entry.id) };
 });

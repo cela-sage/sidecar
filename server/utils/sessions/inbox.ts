@@ -38,6 +38,7 @@ export type SendOptions = {
   from?: string;
   isRelay?: boolean;
   fromPlugin?: string;
+  isMarked?: boolean;
 };
 
 export type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" | "dropped-as-repeat" };
@@ -130,8 +131,9 @@ export async function sendToInbox(options: SendOptions): Promise<SendResult> {
   return verdictOf({ key: keyOf(to.id), text: options.text.trim(), since, transcript });
 }
 
+// With no marker the mod leaves a delivery alone, so Claude Code stores it framed as another session's and it never runs as a control.
 const write = (
-  { socketPath, token, text, slug, from, isRelay = true, fromPlugin }: SendOptions,
+  { socketPath, token, text, slug, from, isRelay = true, fromPlugin, isMarked = true }: SendOptions,
   to?: string,
 ): Promise<SendResult> =>
   new Promise((resolve) => {
@@ -153,7 +155,7 @@ const write = (
       const user = JSON.stringify({
         type: "user",
         ...(fromPlugin ? { from_plugin: fromPlugin } : {}),
-        message: { role: "user", content: marked({ text, slug, from }) },
+        message: { role: "user", content: isMarked ? marked({ text, slug, from }) : text },
       });
       socket.write(`${auth}\n${user}\n`, (error) => {
         socket.end();
