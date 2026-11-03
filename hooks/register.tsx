@@ -30,6 +30,7 @@ type Sidecar = {
 
 // A burst of keys points once, and a keystroke never waits on the network.
 const POINT_EVERY_MS = 2000
+const REPORT_AGAIN_S = 15
 
 let sidecar: Sidecar | undefined
 let door: Door | undefined
@@ -92,6 +93,22 @@ const tellConfig = async ($: EngineInterface, api: string, name: string, args: s
 
 const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
   tell($, api, 'commands', Commands.describe(await $.command.list()))
+
+// The server delivers to a process only once its mod has reported, so a first report the server missed while down goes again.
+const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> => {
+  const id = await $.session.id()
+  const body = JSON.stringify(Commands.describe(await $.command.list()))
+  const send = () =>
+    $.http
+      .fetch(`${api}/api/sessions/${id.slice(0, 8)}/commands`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      })
+      .catch(() => undefined)
+  while (!(await send()))
+    await $.process.run(['sleep', String(REPORT_AGAIN_S)], { timeoutMs: 2000 * REPORT_AGAIN_S }).catch(() => undefined)
+}
 
 const tellUsage = async (
   $: EngineInterface,
@@ -183,7 +200,7 @@ export const register: Register = (on, options) => {
       },
     })
     if (e.isInteractive) {
-      void tellCommands($, api).catch(() => undefined)
+      void reportUntilHeard($, api).catch(() => undefined)
       void tellUsage($, api).catch(() => undefined)
     }
     return next(e)

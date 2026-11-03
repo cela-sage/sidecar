@@ -57,6 +57,12 @@ const latest = (key: string): string => {
   return now;
 };
 
+const before = (key: string): string[] => {
+  const keys = [key];
+  for (const { from, to } of recorded().toReversed()) if (keys.includes(to) && !keys.includes(from)) keys.push(from);
+  return keys;
+};
+
 const left = (): Set<string> => {
   const keys = new Set<string>();
   for (const { from, to } of recorded()) {
@@ -66,4 +72,4 @@ const left = (): Set<string> => {
   return keys;
 };
 
-export const Moves = { hold, holding, holds, latest, left, record, release };
+export const Moves = { before, hold, holding, holds, latest, left, record, release };

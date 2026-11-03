@@ -54,6 +54,7 @@ const OPEN_MS = 2000;
 const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> = {
   "no-live-session": "isn't running and didn't wake, so it never got the message",
   "refused-by-inbox": "refused the message, try again in a moment",
+  "mod-not-ready": "hasn't finished starting, so it never got the message. Try again in a moment",
   "dropped-as-repeat":
     "never read it, since Claude Code dropped it as a repeat of your last message. Change the words and send it again",
 };

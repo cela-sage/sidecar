@@ -16,6 +16,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { logFile, read } from "../../../lib/sidecar/events.ts";
+import { SessionCommands } from "./commands.ts";
 import { deliver } from "./inbox.ts";
 import { Lifecycle } from "./lifecycle.ts";
 import { Moves } from "./moves.ts";
@@ -173,4 +174,24 @@ test("a kept message whose enqueue record comes seconds after it landed, as unde
   answer = landing("late");
   assert.deepEqual(await deliver({ key: "cafe1111", text: "go on" }), { delivered: true, session: "cafe1111" });
   answer = undefined;
+});
+
+test("a process whose mod has not reported gets no frame, and its report under the key it started on counts after a move", async () => {
+  const file = join(home, "sessions", `${process.pid}.json`);
+  const entry = readFileSync(file, "utf8");
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(entry), startedAt: Date.now() }));
+  const stop = JSON.stringify({ do: "stop" });
+  const before = heard.length;
+  assert.deepEqual(await deliver({ key: "cafe1111", text: stop, canWake: false }), {
+    delivered: false,
+    reason: "mod-not-ready",
+  });
+  await sleep(50);
+  assert.equal(heard.length, before);
+  SessionCommands.answer("cafe2222", []);
+  assert.deepEqual(await deliver({ key: "cafe1111", text: stop, canWake: false }), {
+    delivered: true,
+    session: "cafe1111",
+  });
+  writeFileSync(file, entry);
 });

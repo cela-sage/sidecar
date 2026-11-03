@@ -6,6 +6,7 @@ import z from "zod";
 import { isFile, readFrom, readTextSafe } from "../../../lib/files.ts";
 import * as Events from "../../../lib/sidecar/events.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
+import { SessionCommands } from "./commands.ts";
 import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { marked, recorded } from "./relay.ts";
@@ -14,6 +15,8 @@ import { wake } from "./wake.ts";
 const HANG_BUDGET_MS = 2000;
 const VERDICT_POLL_MS = 25;
 const ENQUEUE_GRACE_MS = 5000;
+const MOD_MS = 60_000;
+const MOD_POLL_MS = 100;
 
 interface Mark {
   path: string;
@@ -45,10 +48,21 @@ const woken = async (key: string): Promise<RegistryEntry | undefined> => {
   return (await wake(key)) ? entryOf(key) : undefined;
 };
 
+// The inbox opens before the mod's hooks load, and a frame in that gap reaches Claude as another session's words.
+const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Promise<boolean> => {
+  const within = z.coerce.number().nonnegative().catch(MOD_MS).parse(process.env.SIDECAR_MOD_MS);
+  const isHeard = (): boolean => SessionCommands.heardAt(keyOf(id)) >= startedAt;
+  for (const until = Math.max(startedAt, asked) + within; !isHeard() && Date.now() < until; ) await sleep(MOD_POLL_MS);
+  return isHeard();
+};
+
 // A passive ask, such as the command list or a stop, passes canWake: false so it never starts a process.
 export async function deliver({ key, canWake = true, ...sent }: DeliverOptions): Promise<Delivery> {
-  const entry = entryOf(key) ?? (canWake ? await woken(key) : undefined);
-  if (!entry) return { delivered: false, reason: "no-live-session" };
+  const asked = Date.now();
+  const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
+  if (!found) return { delivered: false, reason: "no-live-session" };
+  if (!(await modHeard(found, asked))) return { delivered: false, reason: "mod-not-ready" };
+  const entry = entryOf(key) ?? found;
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
   const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, ...sent });

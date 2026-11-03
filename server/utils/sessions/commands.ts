@@ -6,9 +6,11 @@ import { readTextSafe } from "../../../lib/files.ts";
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { SessionCommand } from "../../../shared/types/command.ts";
+import type { Moved } from "../../../shared/types/session.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
 import { liveSessions } from "./index.ts";
 import { deliver } from "./inbox.ts";
+import { Moves } from "./moves.ts";
 import { entryOf } from "./registry.ts";
 
 const List = z.array(
@@ -75,6 +77,15 @@ const answer = (key: string, list: SessionCommand[]): void => {
   if (isChanged) Events.publish({ topic: "commands.changed", key, data: { key } });
 };
 
-const answeredAt = (key: string): number => read(fileOf(key))?.at ?? 0;
+// The mod reports only under the key its process started on, so a key the process moved to counts that report.
+const heardAt = (key: string): number => Math.max(...Moves.before(key).map((one) => read(fileOf(one))?.at ?? 0));
 
-export const SessionCommands = { answer, answeredAt, held, List, refresh };
+// A move that keeps two agents apart records no hop, and the process that made it runs its mod already.
+const carryHeard = ({ from, to }: Moved): void => {
+  const at = heardAt(from);
+  if (!at) return;
+  const own = read(fileOf(to));
+  writeFileSync(fileOf(to), JSON.stringify({ ...own, at: Math.max(at, own?.at ?? 0), list: own?.list ?? kept(to) }));
+};
+
+export const SessionCommands = { answer, carryHeard, heardAt, held, List, refresh };

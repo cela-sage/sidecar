@@ -61,6 +61,7 @@ const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> =
   "no-live-session": "This conversation isn't running and didn't wake, so it never got the message",
   "refused-by-inbox": "The conversation refused the message, try again in a moment",
   "dropped-as-repeat": "Claude Code dropped it as a repeat of your last message, so change the words and send it again",
+  "mod-not-ready": "This conversation hasn't finished starting, so it never got the message. Try again in a moment",
 };
 
 const post = (key: string, path: string, body?: Record<string, string>): Promise<Delivery> =>

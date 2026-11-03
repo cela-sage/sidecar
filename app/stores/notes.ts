@@ -9,6 +9,7 @@ export interface DeliverOptions {
 const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> = {
   "no-live-session": "This conversation isn't running and didn't wake, so the notes stay in the tray.",
   "refused-by-inbox": "The conversation refused the notes. They stay in the tray, try again in a moment.",
+  "mod-not-ready": "This conversation hasn't finished starting, so the notes stay in the tray. Try again in a moment.",
   "dropped-as-repeat":
     "Claude Code dropped the notes as a repeat of your last message, so they stay in the tray. Change them and send again.",
 };

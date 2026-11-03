@@ -7,6 +7,7 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Moved } from "../../../shared/types/session.ts";
 import { Channels, type MoveInput } from "../channels/index.ts";
+import { SessionCommands } from "./commands.ts";
 import { Faces } from "./faces.ts";
 import { deliver } from "./inbox.ts";
 import { refreshJobs } from "./jobs.ts";
@@ -139,7 +140,8 @@ const run = async (watch: Watch): Promise<Moved> => {
     const [from = "", ...later] = seen.map(keyOf);
     const moved = { from, to: later.at(-1) ?? from };
     const isApart = cause !== "undo" && staysApart(moved, watch);
-    if (!isApart) carry(watch, moved);
+    if (isApart) SessionCommands.carryHeard(moved);
+    else carry(watch, moved);
     Moves.hold({ pid, id: seen.at(-1) ?? "", startedAt });
     moving.delete(pid);
     await titleAfter(moved, isApart).catch((error: unknown) =>
