@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { BgSession } from "./bg-session.ts";
@@ -10,6 +9,7 @@ import { launchChrome } from "./chrome.ts";
 import { IsolatedServer } from "./isolated-server.ts";
 import { openPage, Report, until, watchFrames } from "./live-page.ts";
 import { Png } from "./png.ts";
+import { RelayBin } from "./relay-bin.ts";
 import { StubModel } from "./stub-model.ts";
 
 const { check } = Report;
@@ -27,7 +27,6 @@ interface Heard {
 
 const JAGO = "c0ffee01";
 const SLUG = "conv";
-const RELAY = process.env.SIDECAR_RELAY_BIN || join(homedir(), "Notes", "bin", "relay");
 
 const attempt = (url: string, init = "{}"): string =>
   `fetch(${url}, ${init}).then(async (r) => { const t = await r.text(); let n; try { n = JSON.parse(t).sessions?.length ?? JSON.parse(t).length; } catch {} return r.status + (n === undefined ? "" : " with " + n + " items"); }).catch((e) => "blocked: " + e.message)`;
@@ -517,27 +516,9 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     const NAMED = "aaaa1111";
     const NAMELESS = "bbbb2222";
     const sidecarHome = join(real.config, "sidecar");
-    const started = join(real.home, "started");
-    const fakes = join(real.home, "relay-bin");
-    const skills = join(real.home, "Notes", ".claude", "skills");
-    for (const folder of [sidecarHome, fakes, skills]) mkdirSync(folder, { recursive: true });
-    symlinkSync(real.root, join(skills, "sidecar"));
+    mkdirSync(sidecarHome, { recursive: true });
     appendFileSync(join(sidecarHome, "agents.jsonl"), `${JSON.stringify({ key: NAMED, project: "cela", name: "Flo", icon: 1 })}\n`);
-    writeFileSync(join(fakes, "claude"), `#!/bin/sh\nfor last; do :; done\nprintf '%s' "$last" > "${started}"\necho 'started 12345678'\n`, {
-      mode: 0o755,
-    });
-    const relayEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("CLAUDE")));
-    const relay = (args: string[], sender?: string): string =>
-      execFileSync(process.execPath, [RELAY, ...args], {
-        encoding: "utf8",
-        env: {
-          ...relayEnv,
-          HOME: real.home,
-          CLAUDE_CONFIG_DIR: real.config,
-          PATH: `${fakes}:${process.env.PATH}`,
-          ...(sender ? { CLAUDE_CODE_SESSION_ID: `${sender}-0000-4000-8000-000000000000` } : {}),
-        },
-      });
+    const { send: relay, started } = RelayBin.on(real);
     const wordsOfRow = (words: string): string | undefined => {
       const row = rowWith(words);
       if (!row) return undefined;
