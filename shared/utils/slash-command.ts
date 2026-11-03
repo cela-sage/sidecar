@@ -20,8 +20,13 @@ const isName = (name: string): boolean => NAME.test(name);
 
 // The engine flags none of these, so they are listed by hand from the commands reference and the engine's `local-jsx` kind.
 const ALWAYS = new Set([
+  "add-dir",
+  "advisor",
   "artifacts",
+  "auto-mode-setup",
+  "btw",
   "bug",
+  "cd",
   "context",
   "copy",
   "design-login",
@@ -35,16 +40,20 @@ const ALWAYS = new Set([
   "login",
   "logout",
   "memory",
+  "mobile",
   "permissions",
   "powerup",
   "privacy-settings",
+  "pro-trial-expired",
   "rate-limit-options",
   "release-notes",
   "remote-env",
   "rewind",
+  "sandbox",
   "scroll-speed",
   "setup-bedrock",
   "setup-vertex",
+  "skill-doctor",
   "skills",
   "status",
   "tasks",
@@ -53,7 +62,7 @@ const ALWAYS = new Set([
   "usage",
   "workflows",
 ]);
-const BARE = new Set(["add-dir", "btw", "cd", "config", "export", "mcp", "model", "plugin", "resume"]);
+const BARE = new Set(["autocompact", "config", "effort", "export", "fast", "goal", "mcp", "model", "plugin", "resume"]);
 
 // The engine lists a command under one name only, though it runs by any of these.
 const ALIASES: Partial<Record<string, string[]>> = {
