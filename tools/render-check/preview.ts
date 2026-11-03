@@ -272,6 +272,7 @@ try {
     await veil(`${theme}: page`, ground);
     const opening = await bigFrame();
     check(`${theme}: before any scroll the frame's document holds the page's heading`, !!opening && opening.y === 0 && opening.text.includes("Preview page heading"), opening ? `${opening.y}, ${opening.text.slice(0, 40)}` : "no frame");
+    await shoot(`page-top-${theme}`);
     const top = opening?.y;
     await wheel({ x: WIDTH / 2, y: HEIGHT / 2 }, 600);
     const scrolled = (await bigFrame())?.y ?? 0;
