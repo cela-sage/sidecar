@@ -72,8 +72,9 @@ through the CLI on the same server: your pill is violet, the tooltip names who r
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
-to an old key, a stop, an undo, a `/branch` from the sidecar or the terminal and a `/resume` onto each kind of key it asserts
-one process, one key, one member and one name for each agent. `pnpm check:lifecycle compact`
+to an old key, a stop, a stop with the dock attached, an undo, a `/branch` from the sidecar or the terminal, a `/resume` onto
+each kind of key and a move while the server is down, it asserts one process, one key, one member and one name for each
+agent. `pnpm check:lifecycle compact`
 runs only the scenarios whose name holds that word.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
@@ -398,8 +399,10 @@ process holds it.
 
 The server follows the process, whichever command moved it, including one Claude Code adds later. Every 250 ms it compares
 the registry with `moving.json`, and a process on a new id with no move in flight is followed as a clear is, with no command
-name in that path, which also catches a move made while the server restarted. The mod's clear report stays, because it sees
-a hop shorter than a poll and it is what earns a clear its note. After a `/branch` the agent keeps its one member, its name
+name in that path, which also catches a move made while the server restarted, and the transcript says what kind of move it
+was, since a branch names the session it forked from and a clear has no turn. The mod's clear report stays, because it sees
+a hop shorter than a poll and it is what earns a clear its note, so a clear made while the server is down gets its line and
+its Undo but no note. After a `/branch` the agent keeps its one member, its name
 and its title, each hop goes in `moves.jsonl`, the old key resolves to the new one, and the channel reads "Eva branched · it
 keeps what it knew, and an @ still reaches it". A move onto a conversation with its own name merges nothing: that key comes
 online with its own name and title, the old key goes offline, and no hop is recorded. A named agent that moves onto a
