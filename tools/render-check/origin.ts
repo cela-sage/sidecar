@@ -287,20 +287,24 @@ try {
     await tab.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
     await tab.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
   };
-  const box = await tab.run<{ x: number; y: number }>(
-    `(() => { const r = ${frames}[0].getBoundingClientRect(); return { x: r.x + 40, y: r.y + 30 }; })()`,
-  );
-  await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box });
-  await press(box);
-  await sleep(300);
-
+  const previewed = `document.querySelector('[data-region="preview-page"] iframe')`;
+  const preview = async (): Promise<{ x: number; y: number }> => {
+    await tab.run(`document.querySelector('[data-region="channel-thread"] [data-region="page-frame"]').click()`);
+    await until(() => tab.run<boolean>(`${previewed}?.parentElement.dataset.loaded === 'true'`), 15_000);
+    await sleep(800);
+    return tab.run(`(() => { const r = ${previewed}.getBoundingClientRect(); return { x: r.x + 40, y: r.y + 30 }; })()`);
+  };
+  const box = await preview();
   const toast = `document.body.innerText.includes("Press Open to follow this link")`;
+  await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y + 60 });
   await press({ x: box.x, y: box.y + 60 });
   check("a press on a local link says to use Open", await until(() => tab.run<boolean>(toast), 5000));
   check("a press on a local link opens nothing", !wasAsked("/api/files/open"));
   await sleep(300);
   check("a press on a local link leaves the frame on its page", !heardFrom("catalogue left"));
 
+  for (const type of ["keyDown", "keyUp"]) await tab.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await sleep(500);
   await tab.run(`document.querySelector('[data-region="channel-thread"] figure.page-frame .bar button').click()`);
   await until(async () => !!heardFrom("pane"), 15_000);
   const pane = heardFrom("pane");
@@ -316,12 +320,8 @@ try {
   await tab.run(`${store("channel")}.thread = '21dce13c'`);
   await until(() => tab.run<boolean>(`${frames}.length > 0 && ${frames}[0].getBoundingClientRect().width > 0`), 10_000);
   await sleep(1500);
-  const again = await tab.run<{ x: number; y: number }>(
-    `(() => { const r = ${frames}[0].getBoundingClientRect(); return { x: r.x + 40, y: r.y + 30 }; })()`,
-  );
+  const again = await preview();
   await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...again });
-  await press(again);
-  await sleep(300);
   await press(again);
   check("a press on a web link inside the frame opens it through the app", await until(async () => wasAsked("/api/web"), 5000));
 } finally {

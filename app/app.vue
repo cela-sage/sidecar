@@ -167,4 +167,5 @@ onMounted(() => {
   <ChromeVeil />
   <ChromeToaster />
   <ChannelNotice />
+  <PreviewOverlay />
 </template>

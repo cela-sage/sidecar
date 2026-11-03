@@ -13,7 +13,7 @@ export interface FramedState {
   zoom: number;
 }
 
-export type FramedSaid = { link: string } | { wheel: number };
+export type FramedSaid = { escape: true } | { link: string } | { wheel: number };
 
 /** A block in the page's own viewport, which the sidecar offsets by where its frame sits. */
 export interface WebHit {

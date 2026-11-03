@@ -15,6 +15,11 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 const canReact = computed(() => !!channel.room && !channel.room.archived);
 const picker = ref<HTMLElement>();
 
+provide(
+  ProseKeys.byline,
+  computed(() => `${item.speaker.name} · ${clockOf(item.at)}`),
+);
+
 const react = (emoji: string): void => {
   picker.value = undefined;
   const own = item.reactions.find((one) => one.emoji === emoji)?.own ?? false;

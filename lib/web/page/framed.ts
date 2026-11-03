@@ -51,6 +51,11 @@ import type { FramedSaid, FramedState } from "./protocol.ts";
     { passive: false },
   );
 
+  // A press inside the frame never reaches the app's own handler, so the preview learns of Esc from here.
+  addEventListener("keydown", (event) => {
+    if (event.key === "Escape") say({ escape: true });
+  });
+
   // Followed in place, a link would navigate the page out of its own frame.
   addEventListener(
     "click",

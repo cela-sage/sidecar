@@ -17,6 +17,8 @@ const BARS = 120;
 const ICONS: Record<ChatMedia["kind"], Component> = { audio: FileAudio, image: FileImage, video: FileVideo };
 
 const links = useLinks();
+const overlay = $previewOverlay();
+const byline = inject(ProseKeys.byline, undefined);
 const player = useTemplateRef<HTMLMediaElement>("player");
 const duration = ref(0);
 const time = ref(0);
@@ -31,6 +33,17 @@ const played = computed(() => Math.round(progress.value * bars.value.length));
 
 const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+const preview = (): void => {
+  const isSvg = FileKind.extensionOf(media.path) === "svg";
+  overlay.open({
+    byline: byline?.value,
+    kind: isSvg ? "svg" : "picture",
+    path: media.path,
+    src: media.src,
+    title: media.path.split("/").at(-1) ?? media.path,
+  });
+};
 
 const toggle = (): void => {
   const element = player.value;
@@ -85,9 +98,9 @@ onMounted(async () => {
   <button
     v-if="media.kind === 'image'"
     class="photo plain-button focusable"
-    data-tip="Open in Files"
+    data-tip="Open the preview"
     type="button"
-    @click="links.open(media.path)"
+    @click="preview"
   >
     <img :alt="media.path" class="image" :src="media.src" />
   </button>

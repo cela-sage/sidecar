@@ -1,0 +1,268 @@
+<script lang="ts" setup>
+import { ExternalLink, Minus, Plus, X } from "@lucide/vue";
+import { useEventListener } from "@vueuse/core";
+import { Zoom } from "~~/shared/utils/zoom";
+
+const overlay = $previewOverlay();
+const links = useLinks();
+const closeButton = useTemplateRef<HTMLButtonElement>("closeButton");
+const zoom = ref(1);
+const isInstant = ref(false);
+
+let returnTo: Element | undefined;
+
+const glance = computed(() => overlay.glance);
+const path = computed(() => (glance.value && "path" in glance.value ? glance.value.path : undefined));
+
+const close = (): void => overlay.close();
+
+const closeNow = (): void => {
+  isInstant.value = true;
+  close();
+};
+
+const openInPane = (): void => {
+  const file = path.value;
+  close();
+  if (file) void links.open(file);
+};
+
+const pinch = (event: WheelEvent): void => {
+  if (!(event.ctrlKey || event.metaKey) || glance.value?.kind !== "diagram") return;
+  event.preventDefault();
+  zoom.value = Zoom.pinch(zoom.value, event.deltaY);
+};
+
+// Claimed before the app's own handler and the thread's, so one press closes the preview and nothing behind it.
+useEventListener(
+  window,
+  "keydown",
+  (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !glance.value) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    closeNow();
+  },
+  { capture: true },
+);
+
+watch(glance, async (now, was) => {
+  zoom.value = 1;
+  if (now && !was) {
+    isInstant.value = false;
+    returnTo = document.activeElement ?? undefined;
+    await nextTick();
+    closeButton.value?.focus();
+    return;
+  }
+  if (now) return;
+  if (returnTo instanceof HTMLElement) returnTo.focus();
+  returnTo = undefined;
+});
+</script>
+
+<template>
+  <div class="host" :data-instant="isInstant">
+    <Transition name="preview">
+      <div
+        v-if="glance"
+        class="overlay"
+        aria-modal="true"
+        data-region="preview"
+        role="dialog"
+        tabindex="-1"
+        :aria-label="glance.title"
+        :data-kind="glance.kind"
+        @click.self="close"
+      >
+        <PreviewOverlayPicture
+          v-if="glance.kind === 'picture' || glance.kind === 'svg'"
+          :key="glance.src"
+          v-model:zoom="zoom"
+          :is-svg="glance.kind === 'svg'"
+          :src="glance.src"
+          :title="glance.title"
+          @dismiss="close"
+        />
+        <div v-else class="stage" data-region="preview-stage" @click.self="close" @wheel="pinch">
+          <PreviewOverlayPage
+            v-if="glance.kind === 'page'"
+            :key="glance.src"
+            v-model:zoom="zoom"
+            :src="glance.src"
+            :title="glance.title"
+            @close="close"
+            @escape="closeNow"
+          />
+          <div v-else-if="glance.kind === 'diagram'" class="diagram item" data-region="preview-diagram">
+            <div class="zoomed" :style="{ zoom }">
+              <ProseDiagram is-large :diagram="glance.diagram" />
+            </div>
+          </div>
+        </div>
+
+        <header class="bar" data-region="preview-bar">
+          <span class="chip">
+            <span class="name">{{ glance.title }}</span>
+            <span v-if="glance.byline" class="by">{{ glance.byline }}</span>
+          </span>
+          <span class="spacer" />
+          <span class="control zoom-group" data-region="preview-zoom" role="group" aria-label="Zoom">
+            <button
+              class="step plain-button focusable"
+              aria-label="Zoom out"
+              data-tip="Zoom out · pinch zooms too"
+              :disabled="Zoom.step(zoom, -1) === zoom"
+              type="button"
+              @click="zoom = Zoom.step(zoom, -1)"
+            >
+              <UiIcon :icon="Minus" size="xs" />
+            </button>
+            <button class="level plain-button focusable" data-tip="Back to fit" type="button" @click="zoom = 1">
+              {{ Math.round(zoom * 100) }}%
+            </button>
+            <button
+              class="step plain-button focusable"
+              aria-label="Zoom in"
+              data-tip="Zoom in · pinch zooms too"
+              :disabled="Zoom.step(zoom, 1) === zoom"
+              type="button"
+              @click="zoom = Zoom.step(zoom, 1)"
+            >
+              <UiIcon :icon="Plus" size="xs" />
+            </button>
+          </span>
+          <button
+            v-if="path"
+            class="control action plain-button focusable"
+            data-region="preview-open"
+            data-tip="Open in Files"
+            type="button"
+            @click="openInPane"
+          >
+            <UiIcon :icon="ExternalLink" size="xs" />Open
+          </button>
+          <button
+            ref="closeButton"
+            class="control icon plain-button focusable"
+            aria-label="Close"
+            data-region="preview-close"
+            data-tip="Close · {esc}"
+            type="button"
+            @click="close"
+          >
+            <UiIcon :icon="X" size="xs" />
+          </button>
+        </header>
+      </div>
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.overlay {
+  @apply fixed inset-0 z-70 overscroll-contain bg-scrim outline-none;
+}
+
+.stage {
+  @apply absolute inset-x-12 top-15 bottom-7 flex items-center justify-center;
+}
+
+.diagram {
+  @apply max-h-full max-w-full overflow-auto rounded-xl bg-sunken shadow-lg;
+}
+
+.bar {
+  @apply pointer-events-none absolute inset-x-3 top-3 z-1 flex items-center gap-2;
+}
+
+.bar > * {
+  @apply pointer-events-auto;
+}
+
+.spacer {
+  @apply flex-1;
+}
+
+.chip {
+  @apply flex h-9 min-w-0 items-center gap-2 rounded-field bg-raised px-3 shadow-md;
+}
+
+.name {
+  @apply min-w-0 truncate typo-caption font-semibold text-fg;
+}
+
+.by {
+  @apply flex-none typo-caption text-muted;
+}
+
+.control {
+  @apply inline-flex h-9 flex-none items-center gap-1.5 rounded-field border-0 bg-raised px-3 typo-caption font-semibold text-fg shadow-md;
+}
+
+.icon {
+  @apply w-9 justify-center px-0;
+}
+
+.zoom-group {
+  @apply gap-0.5 px-1;
+}
+
+.step {
+  @apply inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-fg disabled:opacity-40;
+}
+
+.level {
+  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 font-mono typo-caption text-fg tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover,
+  .icon:hover {
+    @apply bg-sunken;
+  }
+
+  .step:not(:disabled):hover,
+  .level:hover {
+    @apply bg-sunken;
+  }
+}
+
+.preview-enter-active {
+  transition: opacity var(--duration-moderate) var(--ease-out);
+}
+
+.preview-leave-active {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.preview-enter-from,
+.preview-leave-to {
+  @apply opacity-0;
+}
+
+.preview-enter-active :deep(.item) {
+  transition: scale var(--duration-moderate) var(--ease-out);
+}
+
+.preview-leave-active :deep(.item) {
+  transition: scale var(--duration-fast) var(--ease-out);
+}
+
+.preview-enter-from :deep(.item),
+.preview-leave-to :deep(.item) {
+  scale: 0.96;
+}
+
+.host[data-instant="true"] .overlay,
+.host[data-instant="true"] :deep(.item) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-enter-from :deep(.item),
+  .preview-leave-to :deep(.item) {
+    scale: 1;
+  }
+}
+</style>
