@@ -1,5 +1,6 @@
 import type { QuestionChanged } from "~~/shared/types/events";
 import type { Question } from "~~/shared/types/question";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
 
 export interface AskedQuestion {
   key: string;
@@ -9,6 +10,8 @@ export interface AskedQuestion {
   picks: Record<string, string>;
   isAnswering: boolean;
   isMissed: boolean;
+  isAsking?: boolean;
+  refusal?: string;
 }
 
 const opened = ({ key, ref, questions }: Required<QuestionChanged>): AskedQuestion => ({
@@ -27,7 +30,6 @@ interface Answered {
 }
 
 export const $questions = defineStore(() => {
-  const chrome = useChrome();
   const open = ref<Record<string, AskedQuestion>>({});
   const askedAt = ref<Record<string, number>>({});
 
@@ -58,12 +60,17 @@ export const $questions = defineStore(() => {
     const picks = { ...live.picks, [question]: answer };
     live.picks = picks;
     live.isMissed = false;
+    live.refusal = undefined;
     if (live.questions.some((one) => !picks[one.question])) return;
     live.isAnswering = true;
+    live.isAsking = !!OwnerAsks.card({ questions: live.questions, answers: picks });
     const reply = await $fetch<Answered>(`/api/questions/${encodeURIComponent(ref)}/answer`, {
       body: { answers: picks },
       method: "POST",
-    }).catch((error: unknown): Answered => ({ taken: false, refusal: failReason(error) }));
+    }).catch(
+      (error: unknown): Answered => ({ taken: false, refusal: OwnerAsks.saying("It isn't saved", failReason(error) ?? "") }),
+    );
+    live.isAsking = false;
     if (reply.taken) return;
     live.isAnswering = false;
     if (!reply.refusal) {
@@ -71,7 +78,7 @@ export const $questions = defineStore(() => {
       return;
     }
     live.picks = {};
-    chrome.toast(`${reply.refusal}, so nothing changed`, "destructive");
+    live.refusal = reply.refusal;
   };
 
   return { askedAt, hear, load, open, openIn, pick };

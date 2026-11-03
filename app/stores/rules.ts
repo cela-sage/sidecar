@@ -9,8 +9,11 @@ export interface RuleEdit {
 
 const urlOf = (key: string, path = ""): string => `/api/sessions/${encodeURIComponent(key)}/rules${path}`;
 
+const refusalOf = (error: unknown): { refusal: string } => ({
+  refusal: failReason(error) ?? "The rules did not change",
+});
+
 export const $rules = defineStore(() => {
-  const chrome = useChrome();
   const listed = ref<Partial<Record<string, PermissionRule[]>>>({});
 
   const of = (key: string): PermissionRule[] => listed.value[key] ?? [];
@@ -19,28 +22,24 @@ export const $rules = defineStore(() => {
     listed.value = { ...listed.value, [key]: rules };
   };
 
-  const refused = (error: unknown): undefined => {
-    const reason = failReason(error);
-    chrome.toast(reason ? `${reason}, so the rules did not change` : "The rules did not change", "destructive");
-    return undefined;
-  };
-
   const load = async (key: string): Promise<void> => {
     const got = await $fetch<{ rules: PermissionRule[] }>(urlOf(key)).catch(() => undefined);
     if (got) keep(key, got.rules);
   };
 
-  const add = async (key: string, body: RuleEdit): Promise<boolean> => {
-    const got = await $fetch<{ rules: PermissionRule[] }>(urlOf(key), { body, method: "POST" }).catch(refused);
-    if (got) keep(key, got.rules);
-    return !!got;
+  const add = async (key: string, body: RuleEdit): Promise<string | undefined> => {
+    const got = await $fetch<{ rules: PermissionRule[] }>(urlOf(key), { body, method: "POST" }).catch(refusalOf);
+    if ("refusal" in got) return got.refusal;
+    keep(key, got.rules);
+    return undefined;
   };
 
-  const remove = async (key: string, body: RuleEdit): Promise<{ at: number } | undefined> => {
+  const remove = async (key: string, body: RuleEdit): Promise<{ at: number } | { refusal: string }> => {
     const got = await $fetch<{ at: number; rules: PermissionRule[] }>(urlOf(key), { body, method: "DELETE" }).catch(
-      refused,
+      refusalOf,
     );
-    if (got) keep(key, got.rules);
+    if ("refusal" in got) return got;
+    keep(key, got.rules);
     return got;
   };
 

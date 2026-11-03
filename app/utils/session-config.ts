@@ -1,4 +1,5 @@
 import type { ConfigRow, ConfigValue } from "~~/shared/types/config";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
 
 export interface ConfigGroup {
   title: string;
@@ -135,6 +136,8 @@ const resetOf = ({ key, value }: ConfigRow): ConfigValue => WRITES_AS[key] ?? DE
 const needsPanel = (deny: string): boolean => deny.includes("/config panel");
 
 const saying = (deny: string): string => {
+  const refused = OwnerAsks.saying("It stays as it was", deny);
+  if (refused) return refused;
   const said = deny.replace(/\.$/, "");
   return `${said.charAt(0).toUpperCase()}${said.slice(1)}. It stays as it was.`;
 };

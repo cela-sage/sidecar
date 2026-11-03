@@ -2,6 +2,7 @@
 import { Check, ChevronDown, Lock, X } from "@lucide/vue";
 import { watchDebounced } from "@vueuse/core";
 import type { PermissionRule, RuleList, SavePlace } from "~~/shared/types/rules";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { RuleAnswer } from "~/utils/session-rules";
 
 interface Row extends PermissionRule {
@@ -36,6 +37,8 @@ const tested = ref("");
 const answer = ref<RuleAnswer>();
 const removed = ref<Removed[]>([]);
 const added = ref<string>();
+const isAsking = ref(false);
+const refusal = ref<string>();
 let addedTimer: ReturnType<typeof setTimeout> | undefined;
 let landedTimers: ReturnType<typeof setTimeout>[] = [];
 
@@ -51,7 +54,7 @@ const problem = computed(() => (newRule.value ? RuleSyntax.problemOf(newRule.val
 const isClash = computed(
   () => tab.value !== "deny" && all.value.some((one) => one.list === "deny" && one.rule === newRule.value),
 );
-const canAdd = computed(() => !!newRule.value && !problem.value);
+const canAdd = computed(() => !!newRule.value && !problem.value && !isAsking.value);
 
 const idOf = ({ list, place: where, rule }: PermissionRule): string => `${list} ${where} ${rule}`;
 
@@ -82,6 +85,7 @@ const check = async (): Promise<void> => {
 };
 
 watchDebounced(tested, check, { debounce: CHECK_AFTER_MS });
+watch([typed, tab], () => (refusal.value = undefined));
 
 // A running session reads a rule from the file about 2 seconds after the write, and later on a busy machine.
 const checkOnceLanded = (): void => {
@@ -93,11 +97,21 @@ const forget = (id: string): void => {
   removed.value = removed.value.filter((one) => one.id !== id);
 };
 
+const asking = <T,>(asks: string | undefined, write: () => Promise<T>): Promise<T> => {
+  refusal.value = undefined;
+  isAsking.value = !!asks;
+  return write().finally(() => (isAsking.value = false));
+};
+
 const add = async (): Promise<void> => {
   if (!canAdd.value) return;
   const edit = { list: tab.value, place: place.value, rule: newRule.value };
+  const refused = await asking(OwnerAsks.ruleAdded(edit), () => rules.add(key.value, edit));
+  if (refused) {
+    refusal.value = OwnerAsks.saying("It isn't saved", refused) ?? refused;
+    return;
+  }
   forget(idOf(edit));
-  if (!(await rules.add(key.value, edit))) return;
   typed.value = "";
   added.value = idOf(edit);
   clearTimeout(addedTimer);
@@ -106,11 +120,14 @@ const add = async (): Promise<void> => {
 };
 
 const remove = async (row: Row): Promise<void> => {
-  if (row.place === "managed") return;
+  if (row.place === "managed" || isAsking.value) return;
   const index = rows.value.indexOf(row);
   const one = { list: row.list, place: row.place, rule: row.rule };
-  const gone = await rules.remove(key.value, one);
-  if (!gone) return;
+  const gone = await asking(OwnerAsks.ruleRemoved(one), () => rules.remove(key.value, one));
+  if ("refusal" in gone) {
+    refusal.value = OwnerAsks.saying("It isn't removed", gone.refusal) ?? gone.refusal;
+    return;
+  }
   const timer = setTimeout(() => forget(row.id), REMOVED_STANDS_MS);
   removed.value = [...removed.value, { one, id: row.id, index, at: gone.at, timer }];
   checkOnceLanded();
@@ -118,10 +135,15 @@ const remove = async (row: Row): Promise<void> => {
 
 const undo = async (id: string): Promise<void> => {
   const gone = removed.value.find((one) => one.id === id);
-  if (!gone) return;
+  if (!gone || isAsking.value) return;
   clearTimeout(gone.timer);
+  const refused = await asking(OwnerAsks.ruleBack(gone.one), () => rules.add(key.value, { ...gone.one, at: gone.at }));
+  if (refused) {
+    refusal.value = OwnerAsks.saying("It stays removed", refused) ?? refused;
+    gone.timer = setTimeout(() => forget(id), REMOVED_STANDS_MS);
+    return;
+  }
   forget(id);
-  await rules.add(key.value, { ...gone.one, at: gone.at });
   checkOnceLanded();
 };
 
@@ -247,7 +269,9 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </div>
-    <span v-if="problem" class="note" data-tone="error" role="status">{{ problem }}</span>
+    <span v-if="isAsking" class="note" role="status">Waiting for your fingerprint.</span>
+    <span v-else-if="refusal" class="note" data-tone="error" role="status">{{ refusal }}</span>
+    <span v-else-if="problem" class="note" data-tone="error" role="status">{{ problem }}</span>
     <span v-else-if="isClash" class="note" data-tone="warning" role="status">
       Deny holds this one too, and Deny wins, so it never runs.
     </span>

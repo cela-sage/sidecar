@@ -2,6 +2,7 @@ export interface QuestionOption {
   label: string;
   description?: string;
   isSessionOnly?: true;
+  reason?: string;
 }
 
 export interface QuestionTool {

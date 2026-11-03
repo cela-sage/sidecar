@@ -4,6 +4,7 @@ import { OwnPage } from "~~/server/utils/own-page";
 import { Rules } from "~~/server/utils/sessions/rules";
 import { cwdOf } from "~~/server/utils/tree";
 import type { PermissionRule } from "~~/shared/types/rules";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
 
 const Body = z.object({
   list: z.enum(["allow", "ask", "deny"]),
@@ -16,7 +17,8 @@ export default defineEventHandler(async (event): Promise<{ at: number; rules: Pe
   const cwd = cwdOf(getRouterParam(event, "key") || "");
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   if (!cwd) throw createError({ statusCode: 404, statusMessage: "This conversation has no folder" });
-  if (body.list !== "allow") await Owner.confirm(`take the ${body.list} rule ${body.rule} out of your ${body.place} settings`);
+  const reason = OwnerAsks.ruleRemoved(body);
+  if (reason) await Owner.confirm(reason);
   try {
     return { at: Rules.remove({ cwd, ...body }), rules: Rules.of(cwd) };
   } catch {

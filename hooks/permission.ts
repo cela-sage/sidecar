@@ -12,7 +12,7 @@ export interface Ask {
   header: string
   closed: true
   tool: { name: string; input: string }
-  options: { label: string; description?: string; isSessionOnly?: true }[]
+  options: { label: string; description?: string; isSessionOnly?: true; reason?: string }[]
 }
 
 const ONCE = 'Allow once'
@@ -52,6 +52,17 @@ const lineOf = (one: Rule): string => {
   return `Changes ${where}`
 }
 
+const reasonOf = (one: Rule): string => {
+  const where = WHERE[one.destination]
+  if (one.type === 'addRules' && one.behavior === 'allow') {
+    const rules = one.rules.map(({ toolName, ruleContent }) => (ruleContent ? `${toolName}(${ruleContent})` : toolName))
+    return `add ${rules.join(', ')} to Allow, in ${where}`
+  }
+  if (one.type === 'setMode') return `switch to ${one.mode} in ${where}`
+  if (one.type === 'addDirectories') return `add ${one.directories.join(', ')} in ${where}`
+  return `change ${where}`
+}
+
 const staysInSession = ({ destination }: Rule): boolean => destination === 'session' || destination === 'cliArg'
 
 const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request): Ask => {
@@ -67,8 +78,15 @@ const askOf = ({ tool_name, tool_input, permission_suggestions = [] }: Request):
         ? [
             {
               label: ALWAYS_ALLOW,
-              description: permission_suggestions.map(lineOf).join('. '),
-              ...(permission_suggestions.every(staysInSession) ? { isSessionOnly: true as const } : {}),
+              ...(permission_suggestions.every(staysInSession)
+                ? { description: permission_suggestions.map(lineOf).join('. '), isSessionOnly: true as const }
+                : {
+                    description: `${permission_suggestions.map(lineOf).join('. ')}, and asks for your fingerprint`,
+                    reason: permission_suggestions
+                      .filter(one => !staysInSession(one))
+                      .map(reasonOf)
+                      .join(' and '),
+                  }),
             },
           ]
         : []),

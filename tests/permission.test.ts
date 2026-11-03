@@ -21,7 +21,11 @@ test('a prompt reads as a question with the tool, the ask and the rules it would
   expect(question).toBe(QUESTION)
   expect(options).toEqual([
     { label: 'Allow once', description: 'Just this call' },
-    { label: 'Allow always', description: 'Allows Bash(git push:*) in your local settings' },
+    {
+      label: 'Allow always',
+      description: 'Allows Bash(git push:*) in your local settings, and asks for your fingerprint',
+      reason: 'add Bash(git push:*) to Allow, in your local settings',
+    },
     { label: 'No' },
   ])
   expect(Permission.askOf({ tool_name: 'Read', tool_input: { file_path: '/a' } }).options.map(one => one.label)).toEqual([

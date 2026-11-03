@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Layer, useShortcuts } from "@cela/design";
 import { Check, ChevronDown, Lock, Search, X } from "@lucide/vue";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { ConfigChange, ConfigList, ConfigRow, ConfigValue } from "~~/shared/types/config";
 
 type Tab = "all" | "changed";
@@ -25,6 +26,7 @@ const query = ref("");
 const tab = ref<Tab>("all");
 const saved = ref<string>();
 const refusal = ref<Refusal>();
+const asking = ref<string>();
 const typed = ref<Partial<Record<string, string>>>({});
 const searchBox = useTemplateRef<HTMLElement>("searchBox");
 let savedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -86,10 +88,12 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 const change = async (row: ConfigRow, value: ConfigValue): Promise<void> => {
   refusal.value = undefined;
   saved.value = undefined;
+  asking.value = OwnerAsks.config({ key: row.key, value }) ? row.key : undefined;
   const reply = await $fetch<ConfigChange>(`/api/sessions/${encodeURIComponent(key.value)}/config`, {
     body: { key: row.key, value },
     method: "POST",
   }).catch((error: unknown): ConfigChange => ({ deny: failReason(error) ?? "This conversation did not answer" }));
+  asking.value = undefined;
   if ("deny" in reply) {
     refusal.value = { key: row.key, deny: reply.deny };
     return;
@@ -199,7 +203,8 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
                 <span class="label" :data-locked="row.isLocked" :data-tip="row.description ?? row.key">{{
                   row.label
                 }}</span>
-                <span v-if="saved === row.key" class="saved" role="status">Saved</span>
+                <span v-if="asking === row.key" class="saved" role="status">Waiting for your fingerprint</span>
+                <span v-else-if="saved === row.key" class="saved" role="status">Saved</span>
                 <button
                   v-if="row.kind === 'boolean'"
                   class="switch plain-button focusable"

@@ -36,7 +36,8 @@ const isReplying = computed(() => stack.replying === card.id);
 const isRead = computed(() => card.kind === "permission" && !!stack.read[card.ref]);
 const hasReadAll = computed(() => card.kind === "permission" && isClipped.value && !isRead.value);
 const hasOpenIcon = computed(() => isConfirmation.value && card.kind !== "waits" && card.kind !== "login");
-const isMissed = computed(() => (card.kind === "question" || card.kind === "permission") && card.ask.isMissed);
+const askOf = computed(() => (card.kind === "question" || card.kind === "permission" ? card.ask : undefined));
+const isMissed = computed(() => !!askOf.value?.isMissed);
 const lines = computed(() => (card.kind === "permission" || isMissed.value ? 3 : 4));
 const isExpanded = computed(() => !!stack.expanded[card.id]);
 const isExpandable = computed(() => card.kind !== "permission" && (isExpanded.value || isClipped.value));
@@ -82,11 +83,15 @@ const hint = computed(() => {
 
 const status = computed(() => {
   if (card.kind === "login") return logins.isSigning ? SIGNING : logins.failure && `The sign-in failed: ${logins.failure}`;
-  if (isAnswering.value) return "Answering it";
+  if (isAnswering.value) return askOf.value?.isAsking ? "Waiting for your fingerprint." : "Answering it";
+  if (askOf.value?.refusal) return `${askOf.value.refusal} Allow once still works.`;
   return isMissed.value ? MISSED : undefined;
 });
 
-const picked = computed(() => (card.kind === "question" ? card.ask.picks[card.question.question] : undefined));
+const picked = computed(() => {
+  if (card.kind === "question") return card.ask.picks[card.question.question];
+  return card.kind === "permission" ? Object.values(card.ask.picks)[0] : undefined;
+});
 
 const own = computed<ReactionItem[]>(() =>
   card.kind === "mention" && card.emoji
@@ -267,7 +272,7 @@ onBeforeUnmount(() => clearTimeout(wake));
         :choices="choices"
         :hint="hint"
         :is-answering="isAnswering"
-        :is-error="isMissed"
+        :is-error="isMissed || !!askOf?.refusal"
         :is-multi="card.kind === 'question' && !!card.question.multi"
         :is-sleeping="isSleeping"
         :label="card.text"

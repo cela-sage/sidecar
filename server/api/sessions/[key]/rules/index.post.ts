@@ -4,6 +4,7 @@ import { OwnPage } from "~~/server/utils/own-page";
 import { Rules } from "~~/server/utils/sessions/rules";
 import { cwdOf } from "~~/server/utils/tree";
 import type { PermissionRule } from "~~/shared/types/rules";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import { RuleSyntax } from "~~/shared/utils/rule-syntax";
 
 const Body = z.object({
@@ -20,7 +21,8 @@ export default defineEventHandler(async (event): Promise<{ rules: PermissionRule
   const problem = RuleSyntax.problemOf(body.rule);
   if (!cwd) throw createError({ statusCode: 404, statusMessage: "This conversation has no folder" });
   if (problem) throw createError({ statusCode: 422, statusMessage: problem });
-  if (body.list === "allow") await Owner.confirm(`add the allow rule ${body.rule} to your ${body.place} settings`);
+  const reason = typeof body.at === "number" ? OwnerAsks.ruleBack(body) : OwnerAsks.ruleAdded(body);
+  if (reason) await Owner.confirm(reason);
   try {
     Rules.add({ cwd, ...body });
   } catch {

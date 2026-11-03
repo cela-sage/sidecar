@@ -14,8 +14,16 @@ function optionOf(value: unknown): QuestionOption[] {
   const label = textOf(value.label);
   const description = "description" in value ? textOf(value.description) : undefined;
   const isSessionOnly = "isSessionOnly" in value && value.isSessionOnly === true;
+  const reason = "reason" in value ? textOf(value.reason) : undefined;
   return label
-    ? [{ label, ...(description ? { description } : {}), ...(isSessionOnly ? { isSessionOnly: true as const } : {}) }]
+    ? [
+        {
+          label,
+          ...(description ? { description } : {}),
+          ...(isSessionOnly ? { isSessionOnly: true as const } : {}),
+          ...(reason ? { reason } : {}),
+        },
+      ]
     : [];
 }
 
