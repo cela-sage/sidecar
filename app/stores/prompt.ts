@@ -75,13 +75,13 @@ export const $prompt = defineStore(() => {
   const sidecar = useSidecarCommand();
   const dock = $dock();
   const commandScreen = $commandScreen();
+  const commandForms = $commandForms();
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const sent = ref<PromptSent[]>([]);
   const chosen = ref<Partial<Record<string, PromptPick>>>({});
   const moved = ref<Partial<Record<string, PromptMove>>>({});
   const listed = ref<Partial<Record<string, Listed>>>({});
   const focusAsked = ref(0);
-  const contextAsked = ref<string>();
   const isSending = ref(false);
   const wakingKey = ref<string>();
   const isWaking = computed(() => !!wakingKey.value && wakingKey.value === sc.sessionKey.value);
@@ -180,22 +180,14 @@ export const $prompt = defineStore(() => {
     );
   };
 
-  const showContext = async (key: string): Promise<PromptRun> => {
-    if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
-    chrome.view.set("conversation");
-    contextAsked.value = key;
-    return "shown";
-  };
-
   const run = async (key: string | undefined, command: CommandCall, where: SpawnWhere = {}): Promise<PromptRun> => {
     const claude = key ? await loadCommands(key) : [];
     const ours = SlashCommand.sidecarOf(claude, command);
     if (ours) return sidecar.run(ours, where);
-    if (command.name === "login") return $account().login(command.args);
-    if (command.name === "logout") return $account().logout();
-    if (!key) return "failed";
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
-    if (known?.source === "builtin" && known.name === "context") return showContext(key);
+    const form = commandForms.of(command);
+    if (form && (!known || known.source === "builtin")) return form(key);
+    if (!key) return "failed";
     if (known && SlashCommand.needsTerminal(known, command.args)) return dockIn(key, command);
     if (!(await deliver(key, "command", { ...command }))) return "failed";
     commandScreen.expect(key, command.name);
@@ -269,7 +261,6 @@ export const $prompt = defineStore(() => {
     chosen,
     commands,
     commandsOf,
-    contextAsked,
     files,
     focus,
     focusAsked,

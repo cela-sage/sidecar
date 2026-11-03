@@ -3,7 +3,7 @@ const { isBusy } = defineProps<{ isBusy: boolean }>();
 
 const usage = $usage();
 const presence = $presence();
-const prompt = $prompt();
+const forms = $commandForms();
 const sc = useSidecar();
 const popover = useTemplateRef<{ open: () => void }>("popover");
 
@@ -19,8 +19,8 @@ const tip = computed(() =>
 );
 
 watchEffect(() => {
-  if (!popover.value || prompt.contextAsked !== sc.sessionKey.value) return;
-  prompt.contextAsked = undefined;
+  if (!popover.value || forms.contextAsked !== sc.sessionKey.value) return;
+  forms.contextAsked = undefined;
   popover.value.open();
 });
 </script>
