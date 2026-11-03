@@ -109,6 +109,19 @@ useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {
 });
 
 useTaskNotices();
+
+const route = useRoute();
+watch(
+  () => route.hash,
+  (hash) => {
+    const to = ChannelLink.parse(hash);
+    if (!to) return;
+    void navigateTo({ path: route.path, query: route.query, hash: "" }, { replace: true });
+    channel.land(to);
+  },
+  { immediate: true },
+);
+
 const events = useEvents();
 events.on("terminal.changed", ({ data }) => terminal.heard(data));
 events.on("conversation.changed", ({ data }) => {

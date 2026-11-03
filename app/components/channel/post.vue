@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Bell, Check, CornerDownRight } from "@lucide/vue";
+import { Bell, Check, CircleCheck, Copy, CornerDownRight, Link, MessageSquare } from "@lucide/vue";
+import type { MoreItem } from "~/components/channel/more-menu.vue";
 import type { PostItem } from "~/utils/channel-view";
 
 const { isFocused = false, isPane = false, item } = defineProps<{
@@ -10,15 +11,36 @@ const { isFocused = false, isPane = false, item } = defineProps<{
 const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
+const nav = $nav();
+const notices = $notices();
+const boss = $bossNotice();
+const chrome = useChrome();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
 const picker = ref<HTMLElement>();
+const more = ref<HTMLElement>();
 
 provide(
   ProseKeys.byline,
   computed(() => `${item.speaker.name} · ${clockOf(item.at)}`),
 );
+
+const items = computed((): MoreItem[] => {
+  const { name, presence } = item.speaker;
+  const canOpen = item.speaker.kind !== "you" && presence !== "removed";
+  const canRead = item.raise === "waiting" && notices.hasRaise(item.id);
+  return [
+    ...(canOpen
+      ? [{ icon: MessageSquare, key: "open" as const, label: `Open ${name}'s conversation`, tip: `Open ${name}'s conversation in the tree` }]
+      : []),
+    ...(canRead
+      ? [{ icon: CircleCheck, key: "read" as const, label: "Mark read", tip: "Mark read · clears it from your notifications" }]
+      : []),
+    { icon: Link, key: "link", label: "Copy link", tip: "Copy link · {L}" },
+    { icon: Copy, key: "id", label: "Copy id", meta: item.id, tip: "For sidecar task … react, in the CLI" },
+  ];
+});
 
 const react = (emoji: string): void => {
   picker.value = undefined;
@@ -27,7 +49,32 @@ const react = (emoji: string): void => {
 };
 
 const openPicker = (anchor: HTMLElement): void => {
+  more.value = undefined;
   picker.value = picker.value === anchor ? undefined : anchor;
+};
+
+const openMore = (anchor: HTMLElement): void => {
+  picker.value = undefined;
+  more.value = more.value === anchor ? undefined : anchor;
+};
+
+const copy = async (text: string, said: string): Promise<void> => {
+  await navigator.clipboard
+    .writeText(text)
+    .then(() => chrome.toast(said))
+    .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+};
+
+const pick = (key: MoreItem["key"]): void => {
+  more.value = undefined;
+  if (key === "open") nav.go({ kind: "conversation", key: item.speaker.key });
+  else if (key === "id") void copy(item.id, `Copied ${item.id}`);
+  else if (key === "link" && channel.room)
+    void copy(ChannelLink.of({ origin: location.origin, post: item.id, slug: channel.room.slug }), "Copied the link");
+  else if (key === "read") {
+    if (boss.notice?.raise.post === item.id) boss.dismiss();
+    void notices.markRead(item.id);
+  }
 };
 </script>
 
@@ -35,6 +82,7 @@ const openPicker = (anchor: HTMLElement): void => {
   <article
     class="post"
     :data-focused="isFocused"
+    :data-post="item.id"
     :data-pane="isPane"
     :data-presence="item.speaker.presence"
     :data-raise="item.raise"
@@ -104,13 +152,16 @@ const openPicker = (anchor: HTMLElement): void => {
     <ChannelPostBar
       v-if="canReact"
       :can-reply="!isPane"
+      :is-more-open="!!more"
       :is-picking="!!picker"
       :reactions="item.reactions"
       @add="openPicker"
+      @more="openMore"
       @quick="react"
       @reply="emit('thread', item.id)"
     />
     <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
+    <LazyChannelMoreMenu v-if="more" :anchor="more" :items="items" @close="more = undefined" @pick="pick" />
   </article>
 </template>
 

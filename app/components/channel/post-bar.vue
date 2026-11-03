@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MessageSquareText, SmilePlus } from "@lucide/vue";
+import { EllipsisVertical, MessageSquareText, SmilePlus } from "@lucide/vue";
 import type { ReactionItem } from "~/utils/channel-view";
 
 const QUICK = [
@@ -8,18 +8,22 @@ const QUICK = [
   { emoji: "👍", code: "+1" },
 ];
 
-const { canReply, isPicking, reactions } = defineProps<{
+const { canReply, isMoreOpen, isPicking, reactions } = defineProps<{
   canReply: boolean;
+  isMoreOpen: boolean;
   isPicking: boolean;
   reactions: ReactionItem[];
 }>();
-const emit = defineEmits<{ add: [anchor: HTMLElement]; quick: [emoji: string]; reply: [] }>();
+const emit = defineEmits<{ add: [anchor: HTMLElement]; more: [anchor: HTMLElement]; quick: [emoji: string]; reply: [] }>();
+
+const barOf = (event: Event): HTMLElement =>
+  (event.currentTarget as HTMLElement).closest<HTMLElement>("[role=toolbar]") ?? (event.currentTarget as HTMLElement);
 
 const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji === emoji)?.own;
 </script>
 
 <template>
-  <div class="bar" role="toolbar" aria-label="Message actions" :data-open="isPicking">
+  <div class="bar" role="toolbar" aria-label="Message actions" :data-open="isPicking || isMoreOpen">
     <button
       v-for="one in QUICK"
       :key="one.emoji"
@@ -44,7 +48,7 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
       data-tip-side="top"
       :data-on="isPicking"
       type="button"
-      @click="emit('add', ($event.currentTarget as HTMLElement).closest<HTMLElement>('[role=toolbar]') ?? ($event.currentTarget as HTMLElement))"
+      @click="emit('add', barOf($event))"
     >
       <UiIcon :icon="SmilePlus" size="sm" />
     </button>
@@ -59,6 +63,21 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
       @click="emit('reply')"
     >
       <UiIcon :icon="MessageSquareText" size="sm" />
+    </button>
+    <button
+      v-if="canReply"
+      class="action focusable"
+      aria-haspopup="menu"
+      aria-label="More actions"
+      :aria-expanded="isMoreOpen"
+      data-tip="More actions"
+      data-tip-align="center"
+      data-tip-side="top"
+      :data-on="isMoreOpen"
+      type="button"
+      @click="emit('more', barOf($event))"
+    >
+      <UiIcon :icon="EllipsisVertical" size="sm" />
     </button>
   </div>
 </template>
