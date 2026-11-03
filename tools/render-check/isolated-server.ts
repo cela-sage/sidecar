@@ -26,6 +26,7 @@ export interface IsolatedServer {
   claude: string;
   root: string;
   add: (conversation: IsolatedConversation) => void;
+  pidOf: (key: string) => number | undefined;
   stop: (key: string) => void;
   remove: (key: string) => void;
   say: (key: string, text: string) => void;
@@ -171,6 +172,7 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
       writeFileSync(join(jobFolder(key), "state.json"), JSON.stringify({ sessionId: sessionOf(key), state: "working", name, cwd: CWD }));
       say(key, `This is ${name}`);
     },
+    pidOf: (key) => standIns.get(key)?.pid,
     stop: stopStandIn,
     remove: (key) => {
       stopStandIn(key);

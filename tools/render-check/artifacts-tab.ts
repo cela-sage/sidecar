@@ -1,5 +1,4 @@
-import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Cdp } from "./cdp.ts";
@@ -52,8 +51,7 @@ writeFileSync(join(lists, `session-${MARA}`), "mara-one\n");
 server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });
 server.add({ key: MARA, name: "[Cela] IC conv mara-rows" });
 server.add({ key: NELL, name: "[Cela] IC conv nell-idle" });
-const registered = join(server.config, "sessions", `${MARA}.json`);
-writeFileSync(registered, JSON.stringify({ ...JSON.parse(readFileSync(registered, "utf8")), pid: spawnSync(process.execPath, ["-e", ""]).pid }));
+server.stop(MARA);
 await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`);
 const catalogue = (await (await fetch(`${server.loopback}/api/artifacts`)).json()) as { slug: string; path: string }[];
 const pathOf = (slug: string): string => catalogue.find((one) => one.slug === slug)?.path ?? "";

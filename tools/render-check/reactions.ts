@@ -58,9 +58,9 @@ const inbox: string[] = [];
 const socket = join(server.home, "mara.sock");
 const listener = createServer((connection) => connection.on("data", (chunk) => inbox.push(String(chunk))));
 await new Promise<void>((ready) => listener.listen(socket, ready));
-const registered = join(sessions, `${MARA}.json`);
+const registered = join(sessions, `${server.pidOf(MARA)}.json`);
 writeFileSync(registered, JSON.stringify({ ...JSON.parse(readFileSync(registered, "utf8")), messagingSocketPath: socket }));
-writeFileSync(join(sessions, `${process.pid}.token.key`), "t");
+writeFileSync(join(sessions, `${server.pidOf(MARA)}.token.key`), "t");
 const received = (): string[] => inbox.map((raw) => (JSON.parse(raw.split("\n")[1] ?? "{}") as { message?: { content?: string } }).message?.content ?? "");
 const joined = (await (await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`)).json()) as {
   members: { key: string; agent?: { name: string } }[];
@@ -368,11 +368,12 @@ try {
   const catchUp = cli(MARA, "channel", "--new");
   check("and it shows at the author's next read, once, apart from the notes that reached it", /👍 :\+1: on d3d3d3d3/.test(catchUp) && !/on c\dc\dc\dc\d/.test(catchUp) && !/on d3d3d3d3/.test(cli(MARA, "channel", "--new")), catchUp.split("\n").filter((one) => one.includes("d3d3d3d3")).join(" | "));
 
+  const jagoWas = join(sessions, `${server.pidOf(JAGO)}.json`);
   server.stop(JAGO);
   await sleep(500);
   await user(FILL, "👀");
   await sleep(3500);
-  check("a reaction on a post that mentions no one leaves an offline author offline", !existsSync(join(sessions, `${JAGO}.json`)));
+  check("a reaction on a post that mentions no one leaves an offline author offline", !existsSync(jagoWas));
   server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });
   await sleep(500);
   const offline = cli(JAGO, "channel", "--new");
