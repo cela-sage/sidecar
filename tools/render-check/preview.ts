@@ -167,9 +167,9 @@ try {
     const { data } = await page.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
     writeFileSync(join(process.env.PREVIEW_SHOTS, `${name}.png`), Buffer.from(data, "base64"));
   };
-  const frameFacts = (): Promise<{ y: number; zoom: string; h: number }[]> =>
-    inFrames("({ y: scrollY, zoom: document.documentElement.style.zoom, h: innerHeight })");
-  const bigFrame = async (): Promise<{ y: number; zoom: string; h: number } | undefined> => (await frameFacts()).find((one) => one.h > 700);
+  const frameFacts = (): Promise<{ y: number; zoom: string; h: number; text: string }[]> =>
+    inFrames("({ y: scrollY, zoom: document.documentElement.style.zoom, h: innerHeight, text: document.body?.innerText ?? '' })");
+  const bigFrame = async (): Promise<{ y: number; zoom: string; h: number; text: string } | undefined> => (await frameFacts()).find((one) => one.h > 700);
 
   const veil = async (label: string, ground: number[][]): Promise<void> => {
     const seen = await pixels();
@@ -270,7 +270,9 @@ try {
     const framed = await facts();
     check(`${theme}: a click anywhere on a page opens it in a card as wide as 1120`, framed?.kind === "page" && !!framed.card && Math.abs(framed.card.w - 1120) < 2 && framed.hasOpen, JSON.stringify(framed?.card));
     await veil(`${theme}: page`, ground);
-    const top = (await bigFrame())?.y;
+    const opening = await bigFrame();
+    check(`${theme}: before any scroll the frame's document holds the page's heading`, !!opening && opening.y === 0 && opening.text.includes("Preview page heading"), opening ? `${opening.y}, ${opening.text.slice(0, 40)}` : "no frame");
+    const top = opening?.y;
     await wheel({ x: WIDTH / 2, y: HEIGHT / 2 }, 600);
     const scrolled = (await bigFrame())?.y ?? 0;
     check(`${theme}: the page scrolls inside its card`, top === 0 && scrolled > 100, `${top} to ${scrolled}`);
