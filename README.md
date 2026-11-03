@@ -75,7 +75,8 @@ members of a throwaway channel on that private server. They talk to a local stub
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
 to an old key, a stop, a stop with the dock attached, an undo, a `/branch` from the sidecar or the terminal, a `/resume` onto
 each kind of key and a move while the server is down, it asserts one process, one key, one member and one name for each
-agent. `pnpm check:lifecycle compact`
+agent. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
+exit code 3 and a line that says the machine slept and the run proves nothing. `pnpm check:lifecycle compact`
 runs only the scenarios whose name holds that word.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read

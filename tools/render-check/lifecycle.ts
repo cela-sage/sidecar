@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -74,13 +74,46 @@ interface Expected {
 const SLUG = "lifecycle-check";
 const QUIET_MS = 3000;
 const CACHE_MS = 16_000;
+const SLEPT_MS = 30_000;
+const SLEPT_EXIT = 3;
 const only = process.argv[2];
+
+spawn("caffeinate", ["-ims", "-w", String(process.pid)], { stdio: "ignore" }).on("error", () => undefined);
 
 const model = await StubModel.start();
 const server = await IsolatedServer.start({ modelUrl: model.url });
 const chrome = await launchChrome(1280, 900, 20_000);
 const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
 const page = await openPage(cdp);
+
+let closing: Promise<void> | undefined;
+const closeAll = (): Promise<void> => {
+  closing ??= (async () => {
+    cdp.close();
+    chrome.stop();
+    await server.close();
+    model.close();
+  })();
+  return closing;
+};
+
+let slept = 0;
+const provesNothing = (): void => {
+  console.log(`\nTHE MACHINE SLEPT for ${Math.round(slept / 1000)} seconds during this run, so the run proves nothing. Run it again with the machine awake.`);
+  process.exit(SLEPT_EXIT);
+};
+
+// A sleeping machine stops every process but not the clock, so each wait in here would report a failure the product never had.
+let ticked = Date.now();
+const clockWatch = setInterval(() => {
+  const gap = Date.now() - ticked;
+  ticked += gap;
+  if (gap < SLEPT_MS) return;
+  slept = gap;
+  clearInterval(clockWatch);
+  void closeAll().finally(provesNothing);
+}, 1000);
+
 const run = promisify(execFile);
 const sidecar = join(server.config, "sidecar");
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE")));
@@ -701,9 +734,8 @@ try {
   const lost = log().split("\n").filter((line) => line.includes("kept its old key"));
   check("no report found its process gone", !lost.length, lost.join("; "));
 } finally {
-  cdp.close();
-  chrome.stop();
-  await server.close();
-  model.close();
+  clearInterval(clockWatch);
+  await closeAll();
 }
+if (slept) provesNothing();
 Report.finish();
