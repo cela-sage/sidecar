@@ -1,3 +1,4 @@
+import z from "zod";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -130,6 +131,14 @@ const isLaunchdJob = (pid: number): boolean =>
     .stdout.split(/\s+/)
     .includes(`XPC_SERVICE_NAME=${LaunchAgent.label}`);
 
+const fingerprintSaying = async (): Promise<string | undefined> => {
+  const reply = await fetch(`${LOOPBACK}/api/owner`, { signal: AbortSignal.timeout(1000) }).catch(() => undefined);
+  const read = z.object({ state: z.string(), why: z.string().optional() }).safeParse(await reply?.json().catch(() => undefined));
+  if (!read.success) return undefined;
+  if (read.data.why) return `a change that needs your fingerprint will be refused, ${read.data.why}`;
+  return read.data.state === "ready" ? "the fingerprint prompt can ask" : undefined;
+};
+
 async function status(): Promise<number> {
   const [pid] = listeners();
   if (pid && (await isUp())) {
@@ -137,6 +146,8 @@ async function status(): Promise<number> {
       ? "run by launchd in your login session"
       : "started outside launchd, so its shells may not reach your login session; sidecar restart hands it to launchd";
     console.log(`up at ${ADDRESS}, pid ${pid}, ${where}`);
+    const saying = await fingerprintSaying();
+    if (saying) console.log(saying);
     return 0;
   }
   if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
