@@ -97,8 +97,11 @@ const clear = (key: string): Promise<Answer<Moved>> => api<Moved>(`/api/sessions
 const stop = (key: string): Promise<Answer<unknown>> => api(`/api/sessions/${key}/kill`, { method: "POST" });
 const command = (key: string, name: string, args = ""): Promise<Answer<{ session?: string }>> =>
   api(`/api/sessions/${key}/command`, { method: "POST", body: JSON.stringify({ name, args }) });
-const typed = (key: string, line: string): Promise<Answer<unknown>> =>
-  api("/api/dock/session", { method: "POST", body: JSON.stringify({ project: "cela", key, cols: 120, rows: 30, typed: line }) });
+const dockOn = (key: string, typed?: string): Promise<Answer<unknown>> =>
+  api("/api/dock/session", { method: "POST", body: JSON.stringify({ project: "cela", key, cols: 120, rows: 30, ...(typed ? { typed } : {}) }) });
+
+const tabsOn = async (key: string): Promise<number> =>
+  (await api<{ key?: string }[]>("/api/dock")).body.filter((one) => one.key === key).length;
 
 const closeTabs = async (): Promise<void> => {
   for (const { id } of (await api<{ id: string }[]>("/api/dock")).body) await api(`/api/dock/${id}/close`, { method: "POST" });
@@ -231,6 +234,14 @@ const stoppedClean = async (name: string, key: string): Promise<void> => {
   check(`${name}: a stop says only offline:${key}`, said.join(" ") === `offline:${key}`, said.join(" ") || "nothing");
 };
 
+const stoppedThenWoken = async (name: string, one: Conversation, live: string): Promise<void> => {
+  await stoppedClean(name, live);
+  const asleep = await lastLine();
+  const back = await say(`@${one.first} Reply with the single word ok.`);
+  check(`${name}: an @ wakes it on its key`, back?.notified.includes(live) === true && !back.missed.length, JSON.stringify(back));
+  await expectOne(`${name}, woken`, { conversation: one, since: asleep, lines: [`online:${live}`] });
+};
+
 const jobRows = async (): Promise<{ id: string; pid?: number }[]> => {
   const { stdout } = await run(server.claude, ["agents", "--json", "--all"], { cwd: server.cwd, env });
   return JSON.parse(stdout) as { id: string; pid?: number }[];
@@ -282,11 +293,35 @@ const branched = async (name: string, one: Conversation, since?: string): Promis
   check(`${name}: an @ to the old key reaches it`, reach?.notified.includes(live) === true && !reach.asleep.length, JSON.stringify(reach));
   check(`${name}: and lands there`, await until(async () => landedOn(word).includes(live), 15_000), landedOn(word).join(", "));
   check(`${name}: nothing woke`, running().length === 1, JSON.stringify(running()));
-  await stoppedClean(name, live);
-  const asleep = await lastLine();
-  const back = await say(`@${one.first} Reply with the single word ok.`);
-  check(`${name}: an @ wakes it on its key`, back?.notified.includes(live) === true && !back.missed.length, JSON.stringify(back));
-  await expectOne(`${name}, woken`, { conversation: one, since: asleep, lines: [`online:${live}`] });
+  await stoppedThenWoken(name, one, live);
+};
+
+const duringRestart = async (key: string, move: () => Promise<unknown>): Promise<void> => {
+  const release = model.hold();
+  await command(key, "compact");
+  check("the queue is held", await until(async () => model.held() > 0, 20_000));
+  await move();
+  await server.down();
+  release();
+  check("it moved while the server was down", await until(async () => running()[0]?.key !== key, 30_000), JSON.stringify(running()));
+  await sleep(QUIET_MS);
+  await server.up();
+  await sleep(QUIET_MS);
+};
+
+const stayedApart = async (one: Conversation, other: Conversation, since?: string): Promise<void> => {
+  const now = await channel();
+  const nameOf = (key: string): string | undefined => now.members.find((row) => row.key === key)?.agent?.name;
+  const rows = await sessions();
+  check("nothing merged", !hopsFrom(one.first)[1] && !hopsFrom(other.first)[1], hopsFrom(one.first).join(" > "));
+  check("one process, on that key", running().length === 1 && running()[0]?.key === other.first, JSON.stringify(running()));
+  check("that key has its own name", nameOf(other.first) === other.face, `${other.face} and ${nameOf(other.first)}`);
+  check("the old key keeps its own name", nameOf(one.first) === one.face, `${one.face} and ${nameOf(one.first)}`);
+  check("that key has its own title", rows.find((row) => row.key === other.first)?.name === other.title, rows.find((row) => row.key === other.first)?.name);
+  check("the old key keeps its own title", rows.find((row) => row.key === one.first)?.name === one.title, rows.find((row) => row.key === one.first)?.name);
+  check("one member each", now.members.filter((row) => row.title === one.title || row.title === other.title).length === 2, now.members.map((row) => `${row.key} ${row.title}`).join(", "));
+  const said = linesAfter(now.lines, since).sort().join(" ");
+  check("the old key goes offline and that key comes online", said === `offline:${one.first} online:${other.first}`, said);
 };
 
 const scenario = async (name: string, subject: string, steps: (one: Conversation) => Promise<void>): Promise<void> => {
@@ -360,7 +395,7 @@ try {
     await say(`@${one.first} Reply with the single word ok.`);
     check("the turn is in flight", await until(async () => model.held() > 0, 20_000));
     const before = queued(one.first);
-    const dock = await typed(one.first, "/clear");
+    const dock = await dockOn(one.first, "/clear");
     check("the dock types it", dock.ok, String(dock.status));
     check("the typed clear waits in the queue", await until(async () => queued(one.first) > before, 20_000), String(queued(one.first)));
     const moved = await clear(one.first);
@@ -504,15 +539,95 @@ try {
     const since = await lastLine();
     await command(one.first, "branch");
     await branched("branched", one, since);
+    const before = await lastLine();
+    const was = latest(one.first);
+    await command(was, "branch");
+    await until(async () => running()[0]?.key !== was, 20_000);
+    await sleep(QUIET_MS);
+    await expectOne("branched again", { conversation: one, since: before, lines: [`branch:${latest(one.first)}`] });
   });
 
   await scenario("a move: /branch typed in the terminal", "typed-branch", async (one) => {
     const since = await lastLine();
-    const dock = await typed(one.first, "/branch");
+    const dock = await dockOn(one.first, "/branch");
     check("the dock types it", dock.ok, String(dock.status));
     await until(async () => running()[0]?.key !== one.first, 20_000);
-    await closeTabs();
     await branched("typed branch", one, since);
+    await closeTabs();
+  });
+
+  await scenario("a stop with a dock tab attached", "dock-tab", async (one) => {
+    const dock = await dockOn(one.first);
+    check("the dock attaches it", dock.ok && (await until(async () => (await tabsOn(one.first)) === 1)), String(dock.status));
+    await sleep(QUIET_MS);
+    await stoppedClean("dock tab", one.first);
+    await sleep(CACHE_MS);
+    check("dock tab: nothing brings it back", !running().length, JSON.stringify(running()));
+    check("dock tab: the tab lets go", !(await tabsOn(one.first)), String(await tabsOn(one.first)));
+    const asleep = await lastLine();
+    const back = await say(`@${one.first} Reply with the single word ok.`);
+    check("dock tab: an @ wakes it on its key", back?.notified.includes(one.first) === true && !back.missed.length, JSON.stringify(back));
+    await expectOne("dock tab, woken", { conversation: one, since: asleep, lines: [`online:${one.first}`] });
+    await closeTabs();
+  });
+
+  await scenario("a stop with the dock following in a page", "dock-page", async (one) => {
+    await page.openDocked(server.url, `/c/${one.first}`);
+    check("the page's dock attaches it", await until(async () => (await tabsOn(one.first)) === 1, 30_000));
+    await sleep(QUIET_MS);
+    await stoppedClean("dock page", one.first);
+    await sleep(CACHE_MS);
+    check("dock page: nothing brings it back", !running().length, JSON.stringify(running()));
+    const asleep = await lastLine();
+    await page.run(`localStorage.setItem('sc:dock-open', 'false')`);
+    await page.send("Page.navigate", { url: "about:blank" });
+    await closeTabs();
+    const back = await say(`@${one.first} Reply with the single word ok.`);
+    check("dock page: an @ wakes it on its key", back?.notified.includes(one.first) === true && !back.missed.length, JSON.stringify(back));
+    await expectOne("dock page, woken", { conversation: one, since: asleep, lines: [`online:${one.first}`] });
+  });
+
+  await scenario("a move during a restart: /branch", "restart-branch", async (one) => {
+    const since = await lastLine();
+    await duringRestart(one.first, () => command(one.first, "branch"));
+    await branched("restart branch", one, since);
+  });
+
+  await scenario("a move during a restart: a plain /branch", "restart-plain", async (one) => {
+    await stop(one.first);
+    await until(async () => !running().length, 20_000);
+    const plain = await launch(`lifecycle restart ${one.first}`);
+    await duringRestart(plain, () => command(plain, "branch"));
+    const live = latest(plain);
+    check("restart plain: a plain /branch is followed", live !== plain && running()[0]?.key === live, `${hopsFrom(plain).join(" > ")}, ${JSON.stringify(running())}`);
+    check("restart plain: a command on the old key reaches it", (await command(plain, "cost")).body?.session === live);
+  });
+
+  await scenario("a move during a restart: /clear", "restart-clear", async (one) => {
+    const since = await lastLine();
+    await duringRestart(one.first, () => command(one.first, "clear"));
+    const live = latest(one.first);
+    check("restart clear: the server followed it", live !== one.first && hopsFrom(one.first).length === 2, hopsFrom(one.first).join(" > "));
+    await expectOne("restart clear", { conversation: one, since, lines: [`clear:${live}`] });
+    check("restart clear: a command on the old key reaches it", (await command(one.first, "cost")).body?.session === live);
+    const back = await api<Moved>(`/api/sessions/${live}/unclear`, { method: "POST", body: JSON.stringify({ back: one.first }) });
+    check("restart clear: the undo moves back", back.body.to === one.first, JSON.stringify(back.body));
+    await sleep(QUIET_MS);
+    check("restart clear: the first key holds it again", (await expectOne("restart clear undone", { conversation: one, since, lines: [] })) === one.first);
+  });
+
+  await scenario("a move during a restart: /resume onto a key with its own identity", "restart-resume", async (one) => {
+    const other = await start("restart-onto");
+    await stop(other.first);
+    check("the other one is offline", await until(async () => running().length === 1, 20_000), JSON.stringify(running()));
+    await until(async () => (await channel()).members.find((row) => row.key === other.first)?.presence === "offline", 30_000);
+    const since = await lastLine();
+    await duringRestart(one.first, () => command(one.first, "resume", idOf(other.first)));
+    await stayedApart(one, other, since);
+    const word = "alder";
+    const reach = await say(`@${other.first} ${word} Reply with the single word ok.`);
+    check("an @ to that key reaches it", reach?.notified.includes(other.first) === true && !reach.asleep.length, JSON.stringify(reach));
+    check("and lands there", await until(async () => landedOn(word).includes(other.first), 15_000), landedOn(word).join(", "));
   });
 
   await scenario("a move: /resume onto a key with its own identity", "resume-from", async (one) => {
@@ -524,18 +639,7 @@ try {
     await command(one.first, "resume", idOf(other.first));
     await until(async () => running()[0]?.key === other.first, 20_000);
     await sleep(QUIET_MS);
-    const now = await channel();
-    const nameOf = (key: string): string | undefined => now.members.find((row) => row.key === key)?.agent?.name;
-    const said = linesAfter(now.lines, since).sort();
-    const rows = await sessions();
-    check("nothing merged", !hopsFrom(one.first)[1] && !hopsFrom(other.first)[1], hopsFrom(one.first).join(" > "));
-    check("one process, on that key", running().length === 1 && running()[0]?.key === other.first, JSON.stringify(running()));
-    check("that key has its own name", nameOf(other.first) === other.face, `${other.face} and ${nameOf(other.first)}`);
-    check("the old key keeps its own name", nameOf(one.first) === one.face, `${one.face} and ${nameOf(one.first)}`);
-    check("that key has its own title", rows.find((row) => row.key === other.first)?.name === other.title, rows.find((row) => row.key === other.first)?.name);
-    check("the old key keeps its own title", rows.find((row) => row.key === one.first)?.name === one.title, rows.find((row) => row.key === one.first)?.name);
-    check("one member each", now.members.filter((row) => row.title === one.title || row.title === other.title).length === 2, now.members.map((row) => `${row.key} ${row.title}`).join(", "));
-    check("the old key goes offline and that key comes online", said.join(" ") === `offline:${one.first} online:${other.first}`, said.join(" "));
+    await stayedApart(one, other, since);
     const word = "rowan";
     const reach = await say(`@${other.first} ${word} Reply with the single word ok.`);
     check("an @ to that key reaches it", reach?.notified.includes(other.first) === true && !reach.asleep.length, JSON.stringify(reach));
