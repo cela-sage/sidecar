@@ -40,7 +40,7 @@ sidecar run <project> [add|remove]  # a project's run configurations, and the on
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 sidecar setup [desktop|web]  # choose how it runs and set it up; prompts on first run
 sidecar publish <topic> <json>  # append an event every open sidecar hears
-sidecar status      # whether it is up, where, and whether launchd runs it in your login session
+sidecar status      # whether it is up, where, whether launchd runs it in your login session, and whether the fingerprint prompt can ask
 sidecar start       # build it, then hand it to launchd in your login session, waiting until it answers
 sidecar stop        # wherever it was started from, a terminal's pnpm dev included, and keep it down
 sidecar restart     # build beside the running one, then swap them, which is how a change to the sidecar goes live
@@ -1419,10 +1419,12 @@ with `isSessionOnly` and a card the server forgot lacks, so that one asks. These
 page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
 so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing
-the prompt, and anything else, a missing helper or 60 seconds with no answer refuses too, and the page says which. One prompt
-opens at a time. Allow once stays one press. `SIDECAR_OWNER_CHECK` names the program and `SIDECAR_OWNER_MS` the wait, and the
+the prompt, and anything else, a missing helper or 60 seconds with no answer refuses too, and the page says which. What asks
+and the prompt's words live in `shared/utils/owner-asks.ts`, and the refusals in `server/utils/owner.ts`. One prompt opens at
+a time. Allow once stays one press. `SIDECAR_OWNER_CHECK` names the program and `SIDECAR_OWNER_MS` the wait, and the
 isolated server points the first at a fake, so no check needs a finger. `Sidecar --check` says whether it could ask, with no
-prompt. This guards the routes and not the files, because an agent runs as the same user and can edit a settings file or
+prompt, and the server runs it once at boot and writes the answer to `server.log`, `GET /api/owner` and `sidecar status`,
+because a server in a Background session would refuse every touch. This guards the routes and not the files, because an agent runs as the same user and can edit a settings file or
 replace the helper, which is an act the classifier can read.
 
 A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an

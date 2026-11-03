@@ -12,6 +12,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **Turning on Dynamic workflows asks for the fingerprint too.** Turning it off stays one press.
+- **The server checks at boot that the fingerprint prompt can ask.** It raises no prompt, and it writes the answer to
+  `server.log` and `sidecar status`, so a server outside your login session shows before your first touch.
+- **The fingerprint speaks in the drawn words.** The prompt names the rule or the mode, the panel and the row say Waiting for
+  your fingerprint while it is up, and a refusal says It isn't saved, It isn't removed, It stays removed or It stays as it
+  was, under the field, under the row or on the card. A refused rule stays typed, and Undo holds while the prompt is up.
 
 ## 0.118.0
 
