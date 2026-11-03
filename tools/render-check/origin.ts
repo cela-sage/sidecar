@@ -402,7 +402,24 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     check("with no prompt", real.owner.asked().length === askedBeforeCard, real.owner.asked().join(" | "));
     check("and the mod reads it", (await polledSession).includes("Allow always"));
     const forgotten = await fromPage("/api/questions/gate-forgotten/answer", "POST", { answers: { "Allow it?": "Allow always" } });
-    check("Allow always on a card the server forgot still asks", forgotten.status === 403 && forgotten.text.includes("cancelled"), forgotten.text);
+    check("Allow always on a card the server no longer holds refuses", forgotten.status === 403 && forgotten.text.includes("no longer holds"), forgotten.text);
+    check("and raises no blind prompt", real.owner.asked().length === askedBeforeCard, real.owner.asked().join(" | "));
+    const fromOlderMod = "Allow Bash: rm y?";
+    await outside("/api/questions/gate-older", "POST", {
+      key,
+      questions: [
+        {
+          question: fromOlderMod,
+          closed: true,
+          tool: { name: "Bash", input: "rm y" },
+          options: [{ label: "Allow once" }, { label: "Allow always", description: "Allows Bash(rm y) in your local settings" }, { label: "No" }],
+        },
+      ],
+    });
+    const older = await fromPage("/api/questions/gate-older/answer", "POST", { answers: { [fromOlderMod]: "Allow always" } });
+    check("a card from an older mod still asks", older.status === 403 && older.text.includes("cancelled"), older.text);
+    check("and the prompt names the tool", real.owner.asked().at(-1) === "allow Bash: rm y from now on", real.owner.asked().at(-1));
+    await outside("/api/questions/gate-older", "DELETE", {});
     real.owner.answers(0);
 
     const always = { answers: { "Allow rm?": "Allow always" } };
