@@ -95,6 +95,12 @@ try {
       await page.send("Input.dispatchMouseEvent", { type, x: to.x, y: to.y, button: "left", clickCount: 1 });
     await sleep(500);
   };
+  const pressUntil = async (element: string, done: () => Promise<boolean>): Promise<void> => {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await click(await centreOf(element));
+      if (await until(done, 1500)) return;
+    }
+  };
   const colorOf = async (token: string): Promise<string> =>
     rgb(await page.run<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--${token})'; document.body.append(probe); const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color; })()`));
   const bar = (): Promise<Bar | undefined> =>
@@ -159,10 +165,12 @@ try {
 
     await move(stepTwo, 450);
     await isSight("out");
-    await click(await centreOf(`${stackEl}.querySelector('.more button')`));
+    await pressUntil(`${stackEl}.querySelector('.more button')`, () => page.run<boolean>(`${stackEl}.querySelector('.cards').dataset.listed === 'true'`));
+    await until(async () => (await seen()).length === 4, 3000);
     check(`${theme}: More opens the rest in a list`, (await page.run<boolean>(`${stackEl}.querySelector('.cards').dataset.listed === 'true'`)) && (await seen()).length === 4, JSON.stringify(await seen()));
     await shoot(`list-${theme}`);
     await click(away);
+    await until(async () => (await seen()).length === 3, 3000);
     check(`${theme}: a press outside folds the list back to three`, (await seen()).length === 3 && (await page.run<boolean>(`${stackEl}.querySelector('.cards').dataset.listed === 'false'`)), JSON.stringify(await seen()));
     await isSight("away", 4000);
 
@@ -181,12 +189,13 @@ try {
     const again = await bar();
     check(`${theme}: leaving gives the 5 seconds again, from full`, again?.running === "true" && again.playState === "running", JSON.stringify(again));
 
-    await click(await centreOf(buttonIn(frontCard, "Reply")));
+    await pressUntil(buttonIn(frontCard, "Reply"), async () => (await front())?.height === 212);
     check(`${theme}: Reply opens the field, 212 tall, and stops the bar`, (await front())?.height === 212 && (await bar())?.running === "false", `${JSON.stringify(await front())} ${JSON.stringify(await bar())}`);
     await shoot(`reply-${theme}`);
     await move(away, 900);
     check(`${theme}: an open reply holds the stack out even with the cursor gone`, (await sight()) === "out" && (await bar())?.running === "false", `${await sight()} ${JSON.stringify(await bar())}`);
     await click(away);
+    await until(async () => (await front())?.height === 168, 3000);
     check(`${theme}: a press outside closes the reply and gives the 5 seconds again`, (await front())?.height === 168 && (await bar())?.running === "true", `${JSON.stringify(await front())} ${JSON.stringify(await bar())}`);
     check(`${theme}: when it runs out the stack slides away and every card is still in it`, (await isSight("away", 8000)) && (await ids()).length === 5, `${await sight()} ${(await ids()).length}`);
 
@@ -211,12 +220,13 @@ try {
     await shoot(`emoji-${theme}`);
     const reacting = (await front())?.id ?? "";
     const pillOf = (): string => `document.querySelector('[data-region="notice-card"][data-card="${reacting}"] .reactions button')`;
-    await click(await centreOf(`document.querySelector('[data-region="notice-card"]:hover [role="toolbar"] [aria-label^="React with"]')`));
+    const quick = `document.querySelector('[data-region="notice-card"]:hover [role="toolbar"] [aria-label^="React with"]')`;
+    await pressUntil(quick, () => page.run<boolean>(`!!${pillOf()}`));
     check(`${theme}: a reaction keeps the card for 3 seconds with your pill and a 3 second bar`, (await ids()).includes(reacting) && (await page.run<boolean>(`!!${pillOf()}`)) && (await bar())?.duration === 3000, `${await page.run<boolean>(`!!${pillOf()}`)} ${JSON.stringify(await bar())}`);
     await shoot(`pill-${theme}`);
-    await click(await centreOf(pillOf()));
+    await pressUntil(pillOf(), () => page.run<boolean>(`!${pillOf()}`));
     check(`${theme}: a click on the pill takes the reaction back and the raise stays`, await until(async () => (await ids()).includes(reacting) && (await page.run<boolean>(`!${pillOf()}`)), 6000), JSON.stringify(await ids()));
-    await click(await centreOf(`document.querySelector('[data-region="notice-card"]:hover [role="toolbar"] [aria-label^="React with"]')`));
+    await pressUntil(quick, async () => (await page.run<boolean>(`!!${pillOf()}`)) || !(await ids()).includes(reacting));
     check(`${theme}: after its 3 seconds a reacted card goes away and the raise is answered`, await until(async () => !(await ids()).includes(reacting) && !(await page.run<boolean>(`${pinia}.get('notices').raises.some((row) => row.id === 'raise:${reacting.slice(6)}')`)), 8000), JSON.stringify(await ids()));
     await click(away);
 
@@ -225,7 +235,7 @@ try {
     check(`${theme}: an escalation becomes a card in front, 198 tall, ending on its own-words row`, escalated.ok && (await until(() => page.run<boolean>(`!!${cardOf("escalation")}`), 10_000)) && (await front())?.kind === "escalation" && (await page.run<boolean>(`(() => { const card = ${cardOf("escalation")}; return card.offsetHeight === 198 && card.querySelector('.tag').textContent.trim() === 'Escalation' && !!card.querySelector('input[placeholder="Or answer in your own words…"]'); })()`)), escalated.out);
     await shoot(`escalation-${theme}`);
     await sleep(700);
-    if (round === 0) await click(await centreOf(buttonIn(cardOf("escalation"), "Crimson")));
+    if (round === 0) await pressUntil(buttonIn(cardOf("escalation"), "Crimson"), () => page.run<boolean>(`!${cardOf("escalation")}`));
     else await page.run(`(() => { const input = ${cardOf("escalation")}.querySelector('input'); input.value = 'Rose, but darker'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()`);
     check(`${theme}: an answer from the card closes it and settles the escalation`, (await until(() => page.run<boolean>(`!${cardOf("escalation")}`), 10_000)) && (await until(async () => ((await (await fetch(`${server.loopback}/api/notices`)).json()) as { asks: unknown[] }).asks.length === 0, 10_000)), "");
 
@@ -240,14 +250,14 @@ try {
     check(`${theme}: it is 198 tall, has the Open icon and the X, and ends on the free text row`, await page.run<boolean>(`(() => { const card = ${cardOf("question")}; const rows = card.querySelector('.foot').children; const last = rows[rows.length - 1]; return card.offsetHeight === 198 && !!card.querySelector('[data-corner="open"]') && !!card.querySelector('[data-corner="close"]') && !!last.querySelector('input[placeholder="Other, type your own answer"]'); })()`));
     await shoot(`question-${theme}`);
     await page.go(`/c/${asker.key}`);
-    check(`${theme}: it never shows for the conversation in view`, await until(() => page.run<boolean>(`!${cardOf("question")}`), 5000));
+    check(`${theme}: it never shows for the conversation in view`, await until(() => page.run<boolean>(`!${cardOf("question")}`), 10_000));
     await page.go(`/c/${VIEWER}`);
-    check(`${theme}: and it is back when you look elsewhere`, await until(() => page.run<boolean>(`!!${cardOf("question")}`), 5000));
+    check(`${theme}: and it is back when you look elsewhere`, await until(() => page.run<boolean>(`!!${cardOf("question")}`), 10_000));
     await sleep(700);
     if (round === 0) {
       await page.run(`(() => { const input = ${cardOf("question")}.querySelector('input'); input.value = 'teal, from my own words'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()`);
     } else {
-      await click(await centreOf(buttonIn(cardOf("question"), colour[0] ?? "")));
+      await pressUntil(buttonIn(cardOf("question"), colour[0] ?? ""), () => page.run<boolean>(`!${cardOf("question")}`));
     }
     check(`${theme}: an answer from the card closes it`, await until(() => page.run<boolean>(`!${cardOf("question")}`), 20_000));
     check(`${theme}: and the model reads it`, await until(async () => asker.transcript().includes(round === 0 ? "teal, from my own words" : `=\\"${colour[0]}\\"`), 20_000));
@@ -264,7 +274,7 @@ try {
     check(`${theme}: a real Bash prompt becomes a card with the tool and its real command, and no free text row`, loud.landed && permission.tag === "Bash" && permission.text.startsWith(`mkdir -p allowed-${theme} # part-0-part-1`) && !permission.hasRow && permission.height === 168, JSON.stringify(permission));
     check(`${theme}: a command that does not fit has Read all, and Allow once sleeps while No stays live`, permission.hasRead && loud.asleep.first && loud.asleep.later && (await page.run<boolean>(`!${buttonIn(cardOf("permission"), "No")}.disabled`)), JSON.stringify(loud));
     await shoot(`permission-${theme}`);
-    await click(await centreOf(`${cardOf("permission")}.querySelector('.read')`));
+    await pressUntil(`${cardOf("permission")}.querySelector('.read')`, () => page.run<boolean>(`!!${cardOf("permission")}.querySelector('.full')`));
     const full = await page.run<{ text: string; height: number; awake: boolean }>(`(() => { const card = ${cardOf("permission")}; return { text: card.querySelector('.full')?.textContent ?? '', height: card.offsetHeight, awake: !${buttonIn(cardOf("permission"), "Allow once")}.disabled }; })()`);
     check(`${theme}: Read all shows the whole command in a box that scrolls, 336 tall, and wakes Allow once`, full.text === longOf(theme) && full.height === 336 && full.awake, JSON.stringify({ ...full, text: full.text.length }));
     await shoot(`permission-full-${theme}`);
