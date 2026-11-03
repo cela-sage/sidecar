@@ -63,6 +63,13 @@ const send = (name: string, args = ""): Promise<string> =>
   page.run(
     `${stores}.find((one) => one.switchMode).run(location.pathname.split('/')[2], ${JSON.stringify({ name, args })})`,
   );
+const shot = async (name: string): Promise<void> => {
+  const folder = process.env.DIALOG_SHOTS;
+  if (!folder) return;
+  await sleep(300);
+  const { data } = await page.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(folder, `${name}.png`), Buffer.from(data, "base64"));
+};
 const say = (key: string, text: string): Promise<Response> =>
   fetch(`${server.loopback}/api/sessions/${key}/message`, {
     method: "POST",
@@ -338,16 +345,55 @@ try {
     await pill(),
   );
   await closeDock();
-  await send("effort", "low");
-  check("/effort on an older model opens its own confirm in the dock", await dockHolds(key));
   check(
-    "the terminal draws that confirm",
-    await until(async () => /Change effort level/.test(await screen()), 15_000),
-    (await screen()).slice(-160),
+    "/effort on an older model with a warm cache asks nothing",
+    await printsNext("effort", "low", /Effort set to low for this session only/),
   );
-  await pressEsc();
+  check("and opens no screen", await until(hasNoScreen, 3000));
+  check("no confirm reaches the transcript", !/Change effort level/.test(transcript(key)));
+  check("the next turn on it runs at that level", (await turnRow("low on sonnet 4.6")).includes('"effort":"low"'));
+  check(
+    "/effort status says the level held",
+    await printsNext("effort", "status", /Effort level: low, for this session only/),
+  );
+  check("the level never touches the file", await defaultStays(), readFileSync(settingsFile, "utf8"));
+  await send("effort");
+  await until(() => page.run(`!!${levels}`), 5000);
+  check(
+    "XHigh is dim on Sonnet 4.6",
+    await page.run(`${levels}.querySelector('[data-tip="Runs as High on Sonnet 4.6"]')?.ariaDisabled === 'true'`),
+  );
+  check(
+    "the line says the next reply re-reads",
+    await page.run(`/re-reads the history/.test(document.querySelector('[role="note"]')?.textContent ?? '')`),
+  );
+  check(
+    "Older models names the one in use",
+    await page.run(`document.querySelector('.older-meta')?.textContent === 'Sonnet 4.6'`),
+  );
+  await shot("pill-warm-light");
+  await escape();
+  await fetch(`${server.loopback}/api/sessions/${key}/kill`, { method: "POST" });
+  await until(async () => (await sessions()).find((one) => one.key === key)?.status !== "idle", 10_000);
+  await sleep(1500);
+  await fetch(`${server.loopback}/api/sessions/${key}/resume`, { method: "POST" });
   await isIdle();
-  await closeDock();
+  await sleep(2000);
+  check("the level survives a resume", (await turnRow("after the resume")).includes('"effort":"low"'));
+  await printsNext("effort", "auto", /Effort back to your default for this session/);
+  check("/effort auto lets go of it", !(await turnRow("after auto")).includes('"effort":"low"'));
+  await printsNext("model", "claude-haiku-4-5", /Haiku 4\.5/);
+  await isIdle();
+  check("Haiku 4.5 runs with no effort", !(await turnRow("on haiku 4.5")).includes('"effort":"'));
+  check("its pill names the model alone", await until(async () => (await pill()) === "Haiku 4.5", 5000), await pill());
+  await send("effort");
+  await until(() => page.run(`!!${levels}`), 5000);
+  check(
+    "every level is dim on it",
+    await page.run(`[...${levels}.querySelectorAll('[role="radio"]')].every((one) => one.ariaDisabled === 'true')`),
+  );
+  await shot("pill-haiku-light");
+  await escape();
   await send("model", "claude-opus-5-5");
   await isIdle();
   check("the model pick leaves the default too", await defaultStays(), readFileSync(settingsFile, "utf8"));
@@ -500,6 +546,175 @@ try {
     ),
   );
   await pressEsc();
+  await closeDock();
+
+  const config = `document.querySelector('[role="dialog"][aria-label="Config"]')`;
+  const configText = (): Promise<string> => page.run(`${config}?.innerText ?? ''`);
+  const rowOf = (label: string): string =>
+    `[...${config}.querySelectorAll('.row')].find((one) => one.querySelector('.label')?.textContent === ${JSON.stringify(label)})`;
+  const settings = (): Record<string, unknown> =>
+    JSON.parse(readFileSync(settingsFile, "utf8")) as Record<string, unknown>;
+  const typeInto = (selector: string, text: string): Promise<unknown> =>
+    page.run(`(() => {
+      const field = ${selector};
+      field.focus();
+      field.value = ${JSON.stringify(text)};
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+  const search = `${config}.querySelector('input[type="search"]')`;
+
+  check("a bare /config opens the screen", (await send("config")) === "shown");
+  check("it opens no terminal", !(await isDockOpen()) && !(await tabs()).length);
+  check(
+    "it draws Claude Code's own rows, by group",
+    await until(
+      async () => /MODEL AND PERMISSIONS/i.test(await configText()) && /Verbose output/.test(await configText()),
+      8000,
+    ),
+    (await configText()).slice(0, 200),
+  );
+  check("it says these change your defaults", /These change your defaults/.test(await configText()));
+  const total: number = await page.run(`${config}.querySelectorAll('.row').length`);
+  check("every listed row is drawn", total >= 30, String(total));
+  await shot("config-list-light");
+  check(
+    "the switch stands where the row does",
+    await page.run(`${rowOf("Verbose output")}.querySelector('[role="switch"]').ariaChecked === 'false'`),
+  );
+  await page.run(`${rowOf("Verbose output")}.querySelector('[role="switch"]').click()`);
+  check(
+    "a switch saves at once",
+    await until(() => Promise.resolve(settings().verbose === true), 5000),
+    readFileSync(settingsFile, "utf8"),
+  );
+  check("and says so", await until(() => page.run(`${rowOf("Verbose output")}.innerText.includes('Saved')`), 3000));
+
+  await page.run(`${rowOf("Time format")}.querySelector('.choice').click()`);
+  await until(() => page.run(`!!document.querySelector('[role="menu"][aria-label="Time format"]')`), 3000);
+  await shot("config-choice-light");
+  await page.run(
+    `[...document.querySelectorAll('[role="menu"][aria-label="Time format"] [role="menuitemradio"]')].find((one) => one.textContent.trim() === '24-hour').click()`,
+  );
+  check(
+    "a pick shows the new value",
+    await until(
+      () => page.run(`${rowOf("Time format")}.querySelector('.choice').textContent.includes('24-hour')`),
+      5000,
+    ),
+  );
+  check(
+    "the menu closes",
+    await until(() => page.run(`!document.querySelector('[role="menu"][aria-label="Time format"]')`), 2000),
+  );
+
+  await typeInto(`${rowOf("Language")}.querySelector('input')`, "Italiano");
+  await page.run(
+    `${rowOf("Language")}.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`,
+  );
+  check(
+    "enter saves a field",
+    await until(() => Promise.resolve(settings().language === "Italiano"), 5000),
+    readFileSync(settingsFile, "utf8"),
+  );
+
+  const guarded = rowOf("Continue automatically at usage limit");
+  await page.run(`${guarded}.querySelector('[role="switch"]').click()`);
+  check(
+    "a guarded row turns off here",
+    await until(() => Promise.resolve(settings().autoContinueAtUsageLimit === false), 5000),
+    readFileSync(settingsFile, "utf8"),
+  );
+  await page.run(`${guarded}.querySelector('[role="switch"]').click()`);
+  check(
+    "and turning it on says only Claude Code's panel can, and offers it",
+    await until(
+      () => page.run(`/its own panel/.test(${guarded}.innerText) && /Open .config/.test(${guarded}.innerText)`),
+      5000,
+    ),
+    await page.run(`${guarded}.innerText`),
+  );
+  check("the row stays as it was", settings().autoContinueAtUsageLimit === false);
+  await shot("config-refused-light");
+  check(
+    "a locked row draws its lock",
+    await page.run(`!!${rowOf("Thinking mode")}.querySelector('[aria-label="Locked"]')`),
+  );
+  await page.run(`${rowOf("Thinking mode")}.querySelector('[role="switch"]').click()`);
+  await sleep(500);
+  check(
+    "and a press on it changes nothing",
+    await page.run(`!/stays as it was/.test(${rowOf("Thinking mode")}.innerText)`),
+  );
+
+  await page.run(
+    `[...${config}.querySelectorAll('[role="tab"]')].find((one) => one.textContent.includes('Changed')).click()`,
+  );
+  const changed: string[] = await page.run(`[...${config}.querySelectorAll('.label')].map((one) => one.textContent)`);
+  check(
+    "Changed holds the rows set here, against the defaults a fresh folder lists",
+    ["Language", "Time format", "Verbose output"].every((one) => changed.includes(one)) && !changed.includes("Theme"),
+    changed.join(", "),
+  );
+  check("Model is not among them, because it reads the running session", !changed.includes("Model"));
+  await send("theme", "dark");
+  await shot("config-changed-dark");
+  await send("theme", "light");
+  await page.run(`${rowOf("Verbose output")}.querySelector('.reset').click()`);
+  check(
+    "a row goes back to its default",
+    await until(() => Promise.resolve(settings().verbose === false), 5000),
+    readFileSync(settingsFile, "utf8"),
+  );
+  check("and leaves Changed", await until(async () => !/Verbose output/.test(await configText()), 3000));
+  await page.run(`${rowOf("Language")}.querySelector('.reset').click()`);
+  check(
+    "Language goes back with no language written",
+    await until(() => Promise.resolve(!settings().language), 5000),
+    readFileSync(settingsFile, "utf8"),
+  );
+  await page.run(
+    `[...${config}.querySelectorAll('[role="tab"]')].find((one) => one.textContent.includes('All')).click()`,
+  );
+
+  await typeInto(search, "mode");
+  check(
+    "the search reads the label and the key",
+    (await until(
+      async () => / of \d+/.test(await page.run(`${config}.querySelector('.count')?.textContent ?? ''`)),
+      3000,
+    )) &&
+      /Default permission mode/.test(await configText()) &&
+      !/Verbose output/.test(await configText()),
+  );
+  await typeInto(search, "vimm");
+  check("nothing matching says so", await until(async () => /No setting matches vimm/.test(await configText()), 3000));
+  await typeInto(search, "");
+
+  await page.run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+  check("esc closes it", await until(() => page.run(`!${config}`), 3000));
+  check(
+    "/settings opens the same screen",
+    (await send("settings")) === "shown" && (await until(() => page.run(`!!${config}`), 3000)),
+  );
+  await page.run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+  check(
+    "/config key=value still runs in the session",
+    (await send("config", "verbose=true")) === "sent" &&
+      (await until(() => Promise.resolve(settings().verbose === true), 8000)),
+    readFileSync(settingsFile, "utf8"),
+  );
+  check("and needs no screen", await until(hasNoScreen, 5000));
+
+  await fetch(`${server.loopback}/api/sessions/${key}/kill`, { method: "POST" });
+  await until(() => page.run(`${stores}.find((one) => one.resume)?.isOffline === true`), 15_000);
+  await send("config");
+  check(
+    "offline it says so, and offers Resume",
+    (await until(async () => /Offline, so it can't read your config/.test(await configText()), 5000)) &&
+      /Resume/.test(await configText()),
+  );
+  await send("theme", "dark");
+  await shot("config-offline-dark");
 } catch (error) {
   check("the check ran to its end", false, String(error));
 } finally {
