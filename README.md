@@ -1412,8 +1412,8 @@ and a relay from another conversation opens on its name and key, as `Jude 19384d
 and `relay --new` puts it on a first prompt too. A relay with no sender is you at your terminal, so your words stay as they are.
 
 A change that loosens what can run without asking takes your hand as well: adding an Allow, removing a Deny or an Ask,
-`/config` setting the default mode to anything but default, plan or dontAsk, turning on auto mode during plan, changing
-`sidecar.url`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
+`/config` setting the default mode to anything but default, plan or dontAsk, turning on auto mode during plan or Dynamic
+workflows, changing `sidecar.url`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
 so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the mod marks
 with `isSessionOnly` and a card the server forgot lacks, so that one asks. These go through `server/utils/owner.ts`, after the
 page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
