@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -89,7 +89,23 @@ const pressEsc = (): Promise<unknown> =>
 const dockHolds = (key: string): Promise<boolean> =>
   until(async () => (await isDockOpen()) && (await tabs()).some((one) => one.key === key), 15_000);
 
+const seed = async (): Promise<void> => {
+  const { stdout } = await run(server.claude, ["--version"], { cwd: server.cwd, env });
+  const [version] = stdout.split(" ");
+  for (const folder of ["cache", "skills/probe"]) mkdirSync(join(server.config, folder), { recursive: true });
+  writeFileSync(
+    join(server.config, "cache", "changelog.md"),
+    `# Changelog\n\n## ${version}\n\n- The note for this version\n\n## 0.0.1\n\n- An older note\n`,
+  );
+  writeFileSync(join(server.config, "CLAUDE.md"), "A rule for the check.\n");
+  writeFileSync(
+    join(server.config, "skills", "probe", "SKILL.md"),
+    "---\nname: probe\ndescription: A skill for the check.\n---\nDo nothing.\n",
+  );
+};
+
 try {
+  await seed();
   const key = await start();
   await page.openDocked(server.url, `/c/${key}`);
   await until(() => page.run(`!!${stores}.find((one) => one.switchMode)`));
@@ -194,8 +210,45 @@ try {
     return until(async () => said.test(transcript(key).slice(from)), 15_000);
   };
 
-  check("/release-notes prints", await printsNext("release-notes", "", /Every version: https/));
-  check("/memory prints", await printsNext("memory", "", /memory files are loaded|: \S*CLAUDE\.md/));
+  const faceIs = (face: string): Promise<boolean> =>
+    until(
+      () => page.run(`document.querySelector('[data-region="conversation-stage"]')?.dataset.face === '${face}'`),
+      10_000,
+    );
+
+  check("/artifacts opens the Artifacts tab", (await send("artifacts")) === "shown" && (await faceIs("artifacts")));
+  check("/diff opens Review", (await send("diff")) === "shown" && (await faceIs("review")));
+  const theme = (): Promise<string> => page.run(`document.documentElement.dataset.theme`);
+  const themeBefore = await theme();
+  check("/theme switches the theme", (await send("theme")) === "shown" && (await theme()) !== themeBefore);
+  check("/theme dark sets it", (await send("theme", "dark")) === "shown" && (await theme()) === "dark");
+  check("/theme with anything else refuses", (await send("theme", "blue")) === "failed");
+  await send("theme", themeBefore === "dark" ? "dark" : "light");
+  const prompt = `${stores}.find((one) => one.switchMode)`;
+  await page.run(`${prompt}.text = '/help'; ${prompt}.send()`);
+  check(
+    "/help opens the slash menu, after its own send clears the draft",
+    await until(async () => (await faceIs("conversation")) && (await page.run(`${prompt}.text`)) === "/", 5000),
+    await page.run(`${prompt}.text`),
+  );
+  await page.run(`${prompt}.text = ''`);
+  await page.run(
+    `navigator.clipboard.writeText = (text) => { window.copied = text; return Promise.resolve(); }; undefined`,
+  );
+  check("/copy runs in the page", (await send("copy")) === "shown");
+  check(
+    "it copies the last answer",
+    (await page.run(`window.copied`)) === "ok",
+    await page.run(`String(window.copied)`),
+  );
+  check("/copy with a bad number refuses", (await send("copy", "x")) === "failed");
+  check("/skills lists a skill", await printsNext("skills", "", /probe \(/));
+  check(
+    "/release-notes prints this version's notes",
+    await printsNext("release-notes", "", /The note for this version/),
+  );
+  check("and leaves the older ones out", !transcript(key).includes("An older note"));
+  check("/memory prints the files in use", await printsNext("memory", "", /: \S*CLAUDE\.md/));
   check("/keybindings prints its file", await printsNext("keybindings", "", /Keyboard shortcuts: /));
   check(
     "/keybindings makes the file",
