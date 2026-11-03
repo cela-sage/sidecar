@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -56,6 +65,43 @@ test("no default before the pick means no default after it", () => {
   DefaultModel.restore();
   assert.equal(JSON.parse(readFileSync(live, "utf8")).model, undefined);
   assert.equal(JSON.parse(readFileSync(live, "utf8")).modelSettings.model, "nested stays");
+});
+
+test("a pick puts back the model and the effort together, saved per model or not, and other keys stay", () => {
+  const before = {
+    effortLevel: "xhigh",
+    model: "opus",
+    modelSettings: { "claude-opus-5-5": { effortLevel: "xhigh" } },
+  };
+  writeFileSync(
+    live,
+    JSON.stringify({
+      hooks: {},
+      effortLevel: "low",
+      model: "sonnet",
+      modelSettings: { "claude-opus-5-5": { effortLevel: "low" } },
+    }),
+  );
+  DefaultModel.putBack(before);
+  assert.deepEqual(JSON.parse(readFileSync(live, "utf8")), { hooks: {}, ...before });
+});
+
+test("what a pick has to put back is read from the file, and only those keys", () => {
+  writeFileSync(live, SAVED);
+  assert.deepEqual(DefaultModel.held(), {
+    effortLevel: undefined,
+    model: "claude-sonnet-5-5",
+    modelSettings: { model: "nested stays" },
+  });
+});
+
+test("nothing saved before the pick means nothing saved after it", () => {
+  writeFileSync(
+    live,
+    JSON.stringify({ hooks: {}, model: "opus", modelSettings: { "claude-opus-5-5": { effortLevel: "low" } } }),
+  );
+  DefaultModel.putBack({});
+  assert.deepEqual(JSON.parse(readFileSync(live, "utf8")), { hooks: {} });
 });
 
 test("a file it cannot read is left alone", () => {
