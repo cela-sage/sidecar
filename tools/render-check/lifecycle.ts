@@ -610,6 +610,7 @@ try {
     check("restart clear: the server followed it", live !== one.first && hopsFrom(one.first).length === 2, hopsFrom(one.first).join(" > "));
     await expectOne("restart clear", { conversation: one, since, lines: [`clear:${live}`] });
     check("restart clear: a command on the old key reaches it", (await command(one.first, "cost")).body?.session === live);
+    check("restart clear: no note, since its report could not land", !transcriptOf(live).includes("cleared this conversation's context"));
     const back = await api<Moved>(`/api/sessions/${live}/unclear`, { method: "POST", body: JSON.stringify({ back: one.first }) });
     check("restart clear: the undo moves back", back.body.to === one.first, JSON.stringify(back.body));
     await sleep(QUIET_MS);
