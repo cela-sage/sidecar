@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.118.0
+
+### Changed
+
+- **The fingerprint asks only when a change loosens what can run without asking.** That is adding an Allow, removing a Deny or
+  an Ask, a looser default mode, turning on auto mode during plan, changing `sidecar.url`, and an Allow always that writes a
+  lasting rule. Anything else stays one press, including Undo when what it puts back tightens, and an Allow always that only
+  lasts the session.
+
+### Removed
+
+- **`POST /api/sessions/:key/default-model`.** Nothing called it, and it wrote the model key with no check.
+
 ## 0.117.0
 
 ### Changed
