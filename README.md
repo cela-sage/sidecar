@@ -548,19 +548,42 @@ the cost first, and Switch sends it. Claude Code's own confirm stays shut, becau
 `PreModelSwitch` hook while a run the sidecar asked for is going, a typed `/model <name>` in the prompt included. A
 `/model` typed in the terminal still gets the confirm, and a settings hook that asks or blocks still wins. `/model`
 always saves the model as the default for new sessions, and Claude Code has no way to run it for one session, so a pick
-in the sidecar reads the default first and, once the switch is done, puts it back through
-`POST /api/sessions/:key/default-model`. That write changes only the `model` key and lands on the file a symlinked
+in the sidecar reads the default from the file first, through `GET /api/sessions/:key/defaults`, since Claude Code's own read can miss a put back, and once the switch is done puts it back through
+`POST /api/sessions/:key/defaults`. That write changes only the `model`, `effortLevel` and `modelSettings` keys, all three on every pick because Claude Code's next write brings back what its cache still holds, and lands on the file a symlinked
 `settings.json` points at, so the link stays, and the row says the switch is for this session only. A Fable pick that needs credit consent opens that dialog in the terminal first, which no hook can
 answer. The picker shows the pick until the next turn lands,
-which names the model the session really runs. The permission mode picker beside it shows the session's mode,
+which names the model the session really runs.
+
+The same pill holds the effort, as a segment under the models: `Opus 5.5 · Extra high`. A click, or `/effort` or
+`/model` typed bare, opens it. A level picked there or typed as `/effort max` runs Claude Code's own `/effort` for this
+session only. `/effort` saves the level for new sessions as `modelSettings.<model>.effortLevel` beside the top-level
+`effortLevel`, except for `max`, so a pick puts them back the way a model pick does, and the chat says
+`Effort set to max for this session only`. The pill reads the
+`effort` field of the newest turn, which is the level after Claude Code lowers one the model lacks. Sonnet 4.6 runs XHigh
+as High, and Haiku 4.5 takes no effort, so its pill shows the model alone. On an older model with a warm cache `/effort`
+asks its own `Change effort level?`, which no hook answers, so that one opens in the dock.
+
+The permission mode picker beside it shows the session's mode,
 Default, Accept edits, Plan, Auto or Bypass permissions, read from the newest row the person's side wrote in the
 transcript, so a change made in the terminal shows from the next prompt or tool result. Picking Plan runs `/plan` in
 the session through `POST /api/sessions/:key/command`, the one switch Claude Code gives a running conversation, and the
 picker shows Plan until the next turn lands, which names the mode the session really runs, since `/plan` writes none
 of its own. Claude Code has no way to change to any other mode from outside its terminal (a `set_permission_mode` control request sent to
 the session's socket is ignored), so those picks say so and offer Attach, where ⇧⇥ cycles it; Bypass permissions adds
-that Claude Code offers it only to a session started with it. The prompt keeps
-clear of the door unless the terminal dock is open under it, and each conversation keeps its own draft.
+that Claude Code offers it only to a session started with it.
+
+The mode picker's last row, Rules, and `/permissions` open the same panel, with Allow, Ask and Deny as tabs over
+`GET /api/sessions/:key/rules`. Each rule says where it is saved: Only you is `.claude/settings.local.json`, Project is
+`.claude/settings.json`, both in the session's current folder, All projects is the user `settings.json`, and Managed is
+Claude Code's `managed-settings.json`, which has a lock and no X. A new rule saves to Only you unless you pick another
+place, and the server writes it through a symlink with an atomic rename, so every other key keeps its place. X takes a
+rule out at once with an Undo for 5 seconds. A running session picks up a rule from the file within about 2 seconds, so
+nothing restarts. Would this run? sits on top and asks the session itself through `$.tool.check`, which runs nothing,
+opens no dialog and calls no model. It names the rule that answered, the server finds the file that holds it, and a
+command no rule answers says the mode decides. A session started before 0.109.0 prints a not-run row instead, since its
+mod doesn't know the check, and the panel says to resume it.
+
+The prompt keeps clear of the door unless the terminal dock is open under it, and each conversation keeps its own draft.
 
 A message that opens with `/` and a name is a command, and the session runs it as the terminal would, a skill
 included: `/compact`, `/effort status`, `/mode:ic new nav`. It goes through `POST /api/sessions/:key/command` as
@@ -605,11 +628,11 @@ to one agent, and run in the channel's first online member. Nothing is typed whi
 question or a permission, since an Enter there picks the first option and could approve a tool use you never saw:
 the route answers 409 with that reason, and the dock checks again right before it types. A dialog of the
 command's own left open, such as a login you detached from, still takes the keys, and Esc in the dock clears it.
-`/config`, `/model`, `/effort`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none
+`/config`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none
 of these, so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a
 session on an older mod reads too. A hand-kept list misses a command, and a screen opened in a background session holds
 every later message until someone presses Esc there, so when a command sent from the sidecar leaves its session at
-`dialog open`, the dock opens on that session whatever the command was, and a toast says why. `pnpm check:dialog` proves
+`dialog open` for 2 seconds, the dock opens on that session whatever the command was, and a toast says why. A command that only prints reads as a dialog while it mounts, which is why one look isn't enough. `pnpm check:dialog` proves
 both through real conversations. The chat draws a command as Claude Code does, `❯ /compact` with what the command
 printed under it, and a name the session does not have prints the reason under it. A command sent mid-turn waits
 for the turn to end, and a conversation started before 0.48.0 has to be restarted before it runs one, since its
