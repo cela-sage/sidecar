@@ -75,9 +75,9 @@ test('/usage and /btw answer in the conversation with no screen, and a bare /btw
   }))
   on('clock.now', () => ({ value: Date.parse('2029-12-31T22:00:00Z') }))
   on('model.fork', () => ({ value: { isAnswered: true, text: 'because of the cache' } }))
-  on('session.append', (_, e) => {
+  on('session.append', (_, e, next) => {
     for (const block of e.message.content) if (block.type === 'text') rows.push(block.text)
-    return { uuid: 'row' }
+    return next(e)
   })
   const send = async (action: object) => {
     await $.session.receive({ origin: { kind: 'peer' }, text: `[[sidecar]]\n${JSON.stringify(action)}` })
