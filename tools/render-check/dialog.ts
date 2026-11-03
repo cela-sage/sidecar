@@ -1,0 +1,158 @@
+import { execFile } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { promisify } from "node:util";
+import { Cdp } from "./cdp.ts";
+import { launchChrome } from "./chrome.ts";
+import { IsolatedServer } from "./isolated-server.ts";
+import { openPage, Report, until } from "./live-page.ts";
+import { StubModel } from "./stub-model.ts";
+
+const { check } = Report;
+
+interface Session {
+  key: string;
+  status?: string;
+  waitingFor?: string;
+}
+
+interface Tab {
+  id: string;
+  key?: string;
+}
+
+const model = await StubModel.start();
+const server = await IsolatedServer.start({ modelUrl: model.url });
+const chrome = await launchChrome(1280, 900, 20_000);
+const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
+const page = await openPage(cdp);
+const run = promisify(execFile);
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE")));
+
+const sessions = async (): Promise<Session[]> =>
+  (await fetch(`${server.loopback}/api/sessions`)).json() as Promise<Session[]>;
+const tabs = async (): Promise<Tab[]> => (await fetch(`${server.loopback}/api/dock`)).json() as Promise<Tab[]>;
+
+const start = async (): Promise<string> => {
+  const started = await run(server.claude, ["--bg", "--name", "[Cela] IC dialog", "--", "Reply with ok."], {
+    cwd: server.cwd,
+    env,
+    timeout: 60_000,
+  });
+  const [key] = started.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
+  if (!key) throw new Error(`claude --bg printed no key: ${started.stdout}`);
+  if (!(await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 60_000)))
+    throw new Error(`${key} never answered`);
+  return key;
+};
+
+const transcript = (key: string): string => {
+  const dir = join(server.config, "projects");
+  return readdirSync(dir)
+    .flatMap((slug) =>
+      readdirSync(join(dir, slug))
+        .filter((name) => name.startsWith(key))
+        .map((name) => readFileSync(join(dir, slug, name), "utf8")),
+    )
+    .join("");
+};
+
+const stores = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()]`;
+const send = (name: string, args = ""): Promise<string> =>
+  page.run(
+    `${stores}.find((one) => one.switchMode).run(location.pathname.split('/')[2], ${JSON.stringify({ name, args })})`,
+  );
+const say = (key: string, text: string): Promise<Response> =>
+  fetch(`${server.loopback}/api/sessions/${key}/message`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+const screen = (): Promise<string> =>
+  page.run(`document.querySelector('[data-region="dock"] .xterm-rows')?.textContent ?? ''`);
+const isDockOpen = (): Promise<boolean> => page.run(`${stores}.find((one) => one.openShell).isOpen`);
+const toasts = (): Promise<string> => page.run(`document.body.innerText`);
+
+const closeDock = async (): Promise<void> => {
+  await page.run(`${stores}.find((one) => one.openShell).isOpen = false`);
+  for (const tab of await tabs()) await fetch(`${server.loopback}/api/dock/${tab.id}/close`, { method: "POST" });
+};
+
+const pressEsc = (): Promise<unknown> =>
+  page.run(`new Promise((done) => {
+    const tab = ${stores}.find((one) => one.openShell).tabs[0];
+    const socket = new WebSocket(location.origin.replace('http', 'ws') + '/api/dock/' + tab.id);
+    socket.onopen = () => { socket.send(JSON.stringify({ kind: 'input', data: '\\u001b' })); setTimeout(() => { socket.close(); done(true); }, 500); };
+  })`);
+
+const dockHolds = (key: string): Promise<boolean> =>
+  until(async () => (await isDockOpen()) && (await tabs()).some((one) => one.key === key), 15_000);
+
+try {
+  const key = await start();
+  await page.openDocked(server.url, `/c/${key}`);
+  await until(() => page.run(`!!${stores}.find((one) => one.switchMode)`));
+  await until(async () => (await tabs()).length > 0, 10_000);
+  await closeDock();
+
+  const listed = await send("effort");
+  check("/effort goes to the dock by the list", listed === "docked", listed);
+  check("the dock opens on that session", await dockHolds(key), JSON.stringify(await tabs()));
+  check(
+    "the terminal draws /effort's own screen",
+    await until(async () => /Esc to cancel/.test(await screen()), 15_000),
+    (await screen()).slice(-160),
+  );
+  await say(key, "second message");
+  await sleep(5000);
+  check("a message waits behind the screen", !transcript(key).includes("second message"));
+  await pressEsc();
+  check(
+    "one Esc in the dock lets it through",
+    await until(async () => transcript(key).includes("second message"), 20_000),
+    (await sessions()).find((one) => one.key === key)?.status,
+  );
+  await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 20_000);
+  await closeDock();
+
+  const offList = await send("passes");
+  check("/passes is on no list, so it goes to the session", offList === "sent", offList);
+  check(
+    "it leaves the session at dialog open",
+    await until(async () => (await sessions()).find((one) => one.key === key)?.waitingFor === "dialog open", 10_000),
+  );
+  check("the net opens the dock on that session", await dockHolds(key), JSON.stringify(await tabs()));
+  check(
+    "the terminal draws its screen",
+    await until(async () => /Esc to cancel/.test(await screen()), 15_000),
+    (await screen()).slice(-160),
+  );
+  check("a toast says why the dock opened", /\/passes opened a screen/.test(await toasts()));
+  await pressEsc();
+  await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 20_000);
+  await closeDock();
+
+  const printed = await send("color", "blue");
+  check("/color blue goes to the session", printed === "sent", printed);
+  await sleep(8000);
+  check("a command that only prints leaves the dock shut", !(await isDockOpen()) && !(await tabs()).length);
+
+  const release = model.hold();
+  await say(key, "a long turn");
+  await until(async () => model.held() > 0, 20_000);
+  const queued = await send("passes");
+  await sleep(25_000);
+  check("a command behind a running turn has not opened yet", queued === "sent" && !(await isDockOpen()));
+  release();
+  check("it opens the dock when the turn ends", await dockHolds(key), JSON.stringify(await tabs()));
+  await pressEsc();
+} catch (error) {
+  check("the check ran to its end", false, String(error));
+} finally {
+  cdp.close();
+  chrome.stop();
+  await server.close();
+  model.close();
+}
+Report.finish();
