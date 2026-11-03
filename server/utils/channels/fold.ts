@@ -172,6 +172,16 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     rekey(folded, { from, to });
     folded.lines.push({ kind: "clear", id: entry.id, at: entry.at, key: to, ...by(entry.by) });
   },
+  branch: (folded, { id, at, from, to }) => {
+    if (!folded.joined.has(from)) return;
+    rekey(folded, { from, to });
+    folded.lines.push({ kind: "branch", id, at, key: to });
+  },
+  move: (folded, { id, at, from, to }) => {
+    if (!folded.joined.has(from)) return;
+    rekey(folded, { from, to });
+    folded.lines.push({ kind: "move", id, at, key: to });
+  },
   unclear: (folded, { from, to }) => {
     if (!folded.joined.has(from)) return;
     const undone = folded.lines.findLastIndex((one) => one.kind === "clear" && one.key === from);

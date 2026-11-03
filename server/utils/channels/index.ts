@@ -34,7 +34,7 @@ export interface PostInput {
 }
 
 export interface MoveInput extends Moved {
-  kind: "clear" | "unclear";
+  kind: "clear" | "unclear" | "branch" | "move";
 }
 
 export interface TakeInput {
@@ -313,7 +313,7 @@ const memberOf = (key: string): string[] =>
 
 const moved = ({ from, to, kind }: MoveInput): void => {
   for (const slug of memberOf(from)) {
-    ChannelStore.append(slug, { kind, from, to, by: "YOU" });
+    ChannelStore.append(slug, kind === "branch" || kind === "move" ? { kind, from, to } : { kind, from, to, by: "YOU" });
     ChannelSync.changed(slug);
   }
 };

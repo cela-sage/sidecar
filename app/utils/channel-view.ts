@@ -218,6 +218,16 @@ const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said
     text: `${capital(by ? who(cast, by) : "someone")} cleared ${speaker(cast, key).name}'s context`,
     meta: "· it remembers nothing from before",
   }),
+  branch: ({ key }, cast) => ({
+    keys: [key],
+    text: `${speaker(cast, key).name} branched`,
+    meta: "· it keeps what it knew, and an @ still reaches it",
+  }),
+  move: ({ key }, cast) => ({
+    keys: [key],
+    text: `${speaker(cast, key).name} moved to another conversation`,
+    meta: "· it keeps its name, and an @ still reaches it",
+  }),
   archive: ({ by }, cast, title) => ({
     keys: agents(by),
     text: by ? `${capital(who(cast, by))} archived ${title}` : `${title} was archived`,
