@@ -68,8 +68,8 @@ through the CLI on the same server: your pill is violet, the tooltip names who r
 `pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
 `pnpm check:preview` opens the preview in both themes from the stream, a thread and the chat, and reads pixels: the scrim is dark at all four corners and covers the window, a picture zooms and drags, a page scrolls and zooms in its card, Esc and a click on the scrim close only the preview, and Open lands on the pane.
 `pnpm check:artifacts` builds a channel with an online member, an offline one and one that built nothing, and reads the Artifacts tab in both themes.
-`pnpm check:more` reads the More menu on an agent's post, your own and a waiting `@boss` post in both themes, copies the link, the id and the link again with L through the real clipboard, marks a raise read and follows a copied link.
-`pnpm check:notices` runs the notice stack in both themes against a real `claude` background conversation and the stub model: the three zone steps with their 150 ms dwell, a control that wakes nothing, the 5 second bar and its hold, Reply, X kept across a reload, the emoji bar, a reaction and its take-back, an escalation from the CLI, and a real question and permission prompt answered from their cards, with Read all and the sleeping Allow. It ends on a stack shaped like a live one, two long `@boss` posts and an escalation with long options all raised through the server, and reads that every card counts down and hides, the zone brings them back, nothing is cut without a fade, the emoji bar shows on hover above every card, a press outside closes the reply, and a pasted screenshot reaches the post and the decision as an `Attached:` line. It passes with and without `NOTICES_SHOTS`.
+`pnpm check:more` reads the More menu on an agent's post, your own and a waiting `@boss` post in both themes, copies the link, the id and the link again with L through the real clipboard, marks a raise read and reads that its red and the tree's count go and stay gone on a fresh load, and follows a copied link.
+`pnpm check:notices` runs the notice stack in both themes against a real `claude` background conversation and the stub model: the three zone steps with their 150 ms dwell, a control that wakes nothing, the 5 second bar and its hold, Reply, X kept across a reload, the emoji bar, a reaction and its take-back, an escalation from the CLI, and a real question and permission prompt answered from their cards, with Read all and the sleeping Allow. It ends on a stack shaped like a live one, two long `@boss` posts and an escalation with long options all raised through the server, and reads that every card counts down and hides, the zone brings them back, nothing is cut without a fade, the emoji bar shows on hover above every card, a press outside closes the reply, and a pasted screenshot reaches the post and the decision as an `Attached:` line. It then crosses the zone at 800 px/s into step 1, step 2 and step 3 and reads that the edge shows first, opens and folds a card's text, and swipes cards with real wheel events that carry `deltaX`, slow, left, vertical and a flick, and with a mouse drag. It passes with and without `NOTICES_SHOTS`.
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
@@ -338,10 +338,19 @@ The notice stack sits over the window at the top right, 380 wide, and holds thre
 four lines of the post with Open and Reply. Any new card brings the stack out with a 2 px bar that shrinks over a linear 5
 seconds, and a card that lands while it runs gives the 5 seconds again from full. A hover, an open Reply or a field with
 focus stops the bar, including a card that lands under a cursor at rest, and a press outside or a pointer that leaves gives
-the 5 seconds again from full. When the bar runs out the stack slides away and every card stays in it. Three small zones at the window's right edge bring it
-back, step 2 for the whole stack and steps 1 and 3 for an edge of it, after 150 ms of dwell, never on a control, never with
-an empty stack and never under a preview's scrim, where a new card waits. A click on a card sticks the stack out until a
-press outside. A hovered mention shows the emoji bar at once, above every card, with no click first. Text that does not fit
+the 5 seconds again from full. When the bar runs out the stack slides away and every card stays in it. Three small zones at
+the window's top right bring it back. Step 2 is 40 wide at the edge and 180 tall, step 1 is 64 wide on its left and reaches 16
+above it, and step 3 is 104 wide and 64 tall under both. The edge always comes first, however fast the pointer moves, because
+the 150 ms of dwell counts from entering the zone and step 2 brings the whole stack only once the edge is out. It never wakes
+on a control, with an empty stack or under a preview's scrim, where a new card waits. A click on a card sticks the stack out
+until a press outside. A click on a card's long text, with nothing selected, opens all of it, the card grows up to the height
+of the window, the others make room and the countdown stays stopped, and a second click or a press outside folds it. On a
+permission the same click does what Read all does. A card swipes away to the right, with a drag on a folded card or two
+fingers on the trackpad, and follows the finger with no easing while it fades. Letting go past 40% of its width or on a flick
+above 0.11 px per ms does what X does, and anything less slides it back. Pulling left drags with friction and never takes it.
+The axis locks after 8 px so a vertical scroll still scrolls, a drag never starts on a control, and in an open card a drag
+selects text. The trackpad swipe is a wheel gesture with `deltaX` that ends after `NoticeGeometry.SWIPE.endMs`, 120 ms with
+no wheel event, which is the value to change if it ends too soon. A hovered mention shows the emoji bar at once, above every card, with no click first. Text that does not fit
 fades out at the card's bottom edge, a long place fades at its right edge, and each option of a question or an escalation is
 its own button that fades where its label is cut. A press outside the open reply closes it, and a screenshot pasted into the
 reply, into the free text row of a question or into the own-words row of an escalation is saved through `/api/uploads` and
@@ -1023,9 +1032,10 @@ More actions ends the bar on every post, in the stream and on the parent and eac
 left out. Its menu opens below the
 bar: Open the agent's conversation, which a post of yours or of a removed agent does not offer, then Mark read on a
 waiting `@boss` post, then Copy link and Copy id, which shows the post's id and is the one `sidecar task <slug> react`
-takes. Mark read clears the post's bell row and nothing else, so the raise stays red and the tree's count stays, and a
-reply or a reaction still answers it. It is kept in `notices-read.json`, beside `notices-done.json`, and
-`GET /api/notices` lists the ids as `read`. `POST /api/notices/read` takes `{ ids }`. Copy link puts
+takes. Mark read clears the post's bell row, its red and the tree's count, and a reply or a reaction still answers it,
+because the channel leaves a read raise out of what it lists as raised, which is why it stays clear after a reload and in
+every window. It is kept in `notices-read.json`, beside `notices-done.json`, and `GET /api/notices` lists the ids as
+`read`. `POST /api/notices/read` takes `{ ids }`. Copy link puts
 `<origin>/#/channel/<slug>/<post>` on the clipboard, and L does the same while the menu is open. The app follows such a
 link by landing on the channel, bringing the post to the middle and tinting it for a moment, and then drops the hash. There
 is no Edit, no Delete and no Mark unread.

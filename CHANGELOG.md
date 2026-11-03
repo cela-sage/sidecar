@@ -7,6 +7,26 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.114.0
+
+### Added
+
+- **A swipe takes a card away.** A drag on a folded card, or two fingers on the trackpad, moves the card to the right with the
+  finger and fades it. Letting go past 40% of its width or on a flick above 0.11 px per ms does what X does, stored on the
+  server with the others closing the gap, and less slides it back. Pulling left drags with friction. A vertical scroll still
+  scrolls, because the axis locks after 8 px, and in an open card a drag selects text. The trackpad gesture ends after
+  `NoticeGeometry.SWIPE.endMs`, 120 ms with no wheel event, which is a guess to change once it has been tried.
+- **A click on a card's long text opens it.** With nothing selected, the card grows up to the height of the window and the
+  others make room, and a second click or a press outside folds it. On a permission the click does what Read all does.
+
+### Changed
+
+- **The edge of the stack always comes first.** The 150 ms of dwell counts from entering the zone, and step 2 brings the whole
+  stack only once the edge is out, so a pointer that crosses the zone at 800 px/s shows the edge before the stack. Step 1 is
+  64 wide, up from 40, and step 3 is 104 wide and 64 tall, up from 80 and 40.
+- **Mark read clears the post's red and the tree's count**, where it used to clear only the bell row. The channel leaves a read
+  raise out of what it lists as raised, so it stays clear after a reload and in every window, and a reply still answers it.
+
 ## 0.113.1
 
 ### Fixed
