@@ -1,21 +1,9 @@
 <script lang="ts" setup>
 import { useEventListener } from "@vueuse/core";
-import type { FrameAnchor, FrameHit, FrameMark, ViewBox, ViewRect } from "~/types/frame";
-import type { FindTarget } from "~/stores/find";
+import type { WebviewTag } from "~/composables/useWebviewShell";
+import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { ProxyPlace } from "~~/lib/web/host";
-import type { CommentOffer } from "~/composables/useChrome";
-import type { PopupOpen } from "~/utils/shell";
-import {
-  type AgentMessage,
-  CHANNEL,
-  type Envelope,
-  type FindKey,
-  type SidecarMessage,
-  TOP_EDGE,
-  type WebHit,
-  type WebKey,
-  type WebSelection,
-} from "~~/lib/web/page/protocol";
+import { type AgentMessage, CHANNEL, type Envelope } from "~~/lib/web/page/protocol";
 import type { WebArrival, WebServeReply } from "~~/shared/types/web";
 
 const {
@@ -54,20 +42,9 @@ const SANDBOX = [
   "allow-top-navigation-to-custom-protocols",
 ].join(" ");
 
-interface WebviewTag extends HTMLElement {
-  findInPage(text: string, options: { findNext: boolean; forward: boolean }): number;
-  send(channel: string, ...args: unknown[]): void;
-  stopFindInPage(action: "clearSelection" | "keepSelection"): void;
-}
-interface FoundInPage {
-  result: { activeMatchOrdinal: number; matches: number; requestId: number };
-}
-
-const chrome = useChrome();
 const web = $web();
 const find = $find();
 const artifact = $artifact();
-const shown = useFaceShown();
 const look = useTheme();
 const shellApi = sidecarShell();
 // The desktop shell renders the artifact as a real top-level page in a webview; without it the proxy frame is the light option.
@@ -79,59 +56,11 @@ const place = ref<ProxyPlace>();
 // The frame moves between the artifact's hosts as it goes from site to site, and a message only reaches the one it is on.
 const on = ref<string>();
 const src = ref<string>();
-const popup = ref<PopupOpen>();
+const { closePopup, onFound, placePopup, popup } = useWebviewShell({ shellApi, view });
 let started = 0;
-let sought = 0;
-
-const SEEK: Record<FindKey, () => boolean> = {
-  find: () => find.open(),
-  "find-next": () => find.step(1),
-  "find-previous": () => find.step(-1),
-};
-
-// The proxy frame is left to Chrome's own find, which already searches inside it.
-if (shellApi) {
-  const offOpen = shellApi.onPopupOpen((open) => (popup.value = open));
-  const offClosed = shellApi.onPopupClosed((id) => {
-    if (popup.value?.id === id) popup.value = undefined;
-  });
-  const target: FindTarget = {
-    clear: () => view.value?.stopFindInPage("clearSelection"),
-    focus: () => view.value?.focus(),
-    search: (query, { forward, fresh }) => {
-      if (view.value) sought = view.value.findInPage(query, { findNext: fresh, forward });
-    },
-    stop: () => view.value?.stopFindInPage("keepSelection"),
-  };
-  let detach: (() => void) | undefined;
-  watch(
-    shown,
-    (on) => {
-      detach?.();
-      detach = on ? find.attach(target) : undefined;
-    },
-    { immediate: true },
-  );
-  onUnmounted(() => {
-    offOpen();
-    offClosed();
-    detach?.();
-  });
-}
 
 function onTarget({ url }: { url: string }): void {
   artifact.link = url || undefined;
-}
-
-function onFound({ result }: FoundInPage): void {
-  if (result.requestId === sought) find.result = { active: result.activeMatchOrdinal, matches: result.matches };
-}
-
-function placePopup(rect: ViewRect): void {
-  if (popup.value && shellApi) shellApi.placePopup(popup.value.id, rect);
-}
-function closePopup(): void {
-  if (popup.value && shellApi) shellApi.closePopup(popup.value.id);
 }
 
 const rect = (): DOMRect | undefined => (frame.value ?? view.value)?.getBoundingClientRect();
@@ -165,62 +94,26 @@ function isOurs(origin: string): boolean {
   return !!at && URL.canParse(origin) && new URL(origin).port === String(at.port) && !!Web.upstream(origin, at.base);
 }
 
-function post(message: SidecarMessage): void {
-  const envelope = { ...message, channel: CHANNEL } satisfies Envelope<SidecarMessage>;
-  if (shell) view.value?.send(IPC, envelope);
-  else if (on.value) frame.value?.contentWindow?.postMessage(envelope, on.value);
+function realUrl(raw: string): string | undefined {
+  if (shell) return raw;
+  return (place.value && Web.upstream(raw, place.value.base))?.href;
 }
 
-// The page scrolls itself, so the frame's own box is all of it that can be on screen; grown, nothing floats over it.
-function clipOf(box: DOMRect): ViewBox {
-  return {
-    bottom: Math.min(box.bottom, window.innerHeight),
-    left: box.left,
-    right: box.right,
-    top: artifact.isFull ? box.top : Math.max(box.top, chrome.frame.insets.value.top),
-  };
-}
-
-function hitOf(hit: WebHit): FrameHit | undefined {
-  const box = rect();
-  if (!box) return undefined;
-  return {
-    ...hit,
-    clip: clipOf(box),
-    page: web.page && Web.addressOf(web.page.url),
-    viewLeft: box.left + hit.left,
-    viewTop: box.top + hit.top,
-  };
-}
-
-let offered: CommentOffer | undefined;
-
-function onSelect(selection?: WebSelection): void {
-  const box = rect();
-  const hit = selection && hitOf(selection.hit);
-  const clip = box && clipOf(box);
-  const end = selection &&
-    box && {
-      bottom: selection.end.bottom + box.top,
-      left: selection.end.left + box.left,
-      right: selection.end.right + box.left,
-      top: selection.end.top + box.top,
-    };
-  chrome.comment.withdraw(offered);
-  offered = undefined;
-  if (!selection || !hit || !end || !clip || end.bottom < clip.top || end.top > clip.bottom) return;
-  offered = { end, spot: spotOf({ hit, owner: { canAsk, slug }, quote: selection.quote }) };
-  chrome.comment.offer(offered);
-}
-
-// The down page says so while it parses, which lands before the agent is ready and before the load.
-function greet(): void {
-  if (web.state === "starting") web.state = "live";
-  post({ type: "hello" });
-  post({ type: "arm", armed: chrome.comment.armed.value });
-  post({ type: "theme", theme: look.theme.value });
-  post({ type: "wide", wide: chrome.comment.wide.value });
-}
+const { greet, receive } = useWebAgent({
+  deliver: (envelope) => {
+    if (shell) view.value?.send(IPC, envelope);
+    else if (on.value) frame.value?.contentWindow?.postMessage(envelope, on.value);
+  },
+  events: {
+    anchors: (anchors) => emit("anchors", anchors),
+    marks: (marks) => emit("marks", marks),
+    page: (how) => emit("page", how),
+  },
+  locate: (to) => (shell ? to : place.value && Web.proxied(to, place.value)),
+  owner: () => ({ canAsk, slug }),
+  realUrl,
+  rect,
+});
 
 function onLoad(): void {
   if (!place.value) return;
@@ -246,84 +139,6 @@ function onFail(event: { errorCode: number; isMainFrame: boolean }): void {
   web.isBusy = false;
 }
 
-function onKey(key: WebKey): void {
-  if (key === "find" || key === "find-next" || key === "find-previous") SEEK[key]();
-  else if (key === "comment") {
-    if (chrome.comment.openOffer()) return;
-    if (chrome.comment.armed.value) chrome.comment.disarm();
-    else chrome.comment.arm();
-  } else if (key === "escape" && !chrome.dismiss()) artifact.isFull = false;
-  else if (key === "hold") chrome.comment.arm(true);
-  else if (key === "wide" || key === "narrow") chrome.comment.widen(key === "wide");
-  else if (key === "release") chrome.comment.release();
-  else if (key === "reload") web.reload();
-  else if (key === "remove") web.removeAimed();
-  else if (key === "undo") web.undoRemove();
-  else if (key === "full") artifact.toggleFull();
-  else if (key === "back") web.step(-1);
-  else if (key === "forward") web.step(1);
-  else if (key === "address") web.askAddress();
-}
-
-function onLayout(message: Extract<AgentMessage, { type: "layout" }>): void {
-  emit("marks", message.marks);
-  emit("anchors", message.anchors);
-  // A layout sent before the site heard the clear still carries the old pick, so it only moves a pick still held.
-  const picked = chrome.comment.pick.value && message.picked && hitOf(message.picked);
-  if (picked) chrome.comment.select(picked);
-  if (chrome.comment.spot.value) return;
-  const hot = message.hot && hitOf(message.hot);
-  if (hot) chrome.comment.light(ringOf(hot));
-  else if (!picked) chrome.comment.light(undefined);
-}
-
-function realUrl(raw: string): string | undefined {
-  if (shell) return raw;
-  return (place.value && Web.upstream(raw, place.value.base))?.href;
-}
-
-function receive(message: Envelope<AgentMessage>): void {
-  switch (message.type) {
-    case "busy":
-      web.isBusy = message.busy;
-      return;
-    case "down":
-      web.state = "down";
-      web.isBusy = false;
-      return;
-    case "key":
-      onKey(message.key);
-      return;
-    case "layout":
-      onLayout(message);
-      return;
-    case "link":
-      artifact.link = message.url && realUrl(message.url);
-      return;
-    case "top":
-      artifact.isNearTop = message.near && (rect()?.top ?? TOP_EDGE) < TOP_EDGE;
-      return;
-    case "page": {
-      const address = realUrl(message.page.url);
-      if (!address) return;
-      web.page = { icon: message.page.icon, title: message.page.title, url: address };
-      emit("page", message.how);
-      return;
-    }
-    case "pick": {
-      if (chrome.comment.spot.value) return;
-      const hit = hitOf(message.hit);
-      if (hit) chrome.comment.compose(hit, { canAsk, slug });
-      return;
-    }
-    case "ready":
-      greet();
-      return;
-    case "select":
-      onSelect(message.selection);
-  }
-}
-
 // The webview carries the agent's messages over its host channel, since a real page cannot postMessage the sidecar window.
 function onIpc(event: { args: unknown[]; channel: string }): void {
   if (event.channel !== IPC) return;
@@ -340,22 +155,6 @@ useEventListener(window, "message", (event: MessageEvent<Partial<Envelope<AgentM
 
 useBrowserKeys();
 
-watch(chrome.comment.armed, (armed) => post({ type: "arm", armed }));
-watch(look.theme, (theme) => post({ type: "theme", theme }));
-watch(chrome.comment.wide, (wide) => post({ type: "wide", wide }));
-watch(chrome.comment.pick, (hit) => {
-  if (!hit) post({ type: "clear" });
-});
-watch(
-  () => web.stepping,
-  (asked) => {
-    if (!asked) return;
-    const to = shell ? asked.to : place.value && Web.proxied(asked.to, place.value);
-    if (!to) return;
-    web.stepping = undefined;
-    post({ type: "step", by: asked.by, to });
-  },
-);
 watch(
   () => web.edition,
   () => void start(),
