@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.107.2
+
+### Fixed
+
+- **A move made while the server is down reads as what it was.** The server told a new conversation from an old one by the
+  transcript's age, so after a restart a `/branch` or a `/clear` read "moved to another conversation", and a plain `/branch`
+  left its old key with no process. The kind now comes off the transcript: a branch names the session it forked from, and a
+  clear has no turn.
+
+### Added
+
+- **`pnpm check:lifecycle`** runs a stop with a dock tab attached, a stop with the dock following in a page, and a `/branch`,
+  a plain `/branch`, a `/clear` and a `/resume` while the server is down.
+
 ## 0.107.1
 
 ### Fixed
