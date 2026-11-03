@@ -73,10 +73,10 @@ const shot = async (name: string): Promise<void> => {
 const say = (key: string, text: string): Promise<Response> =>
   fetch(`${server.loopback}/api/sessions/${key}/message`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: server.url },
     body: JSON.stringify({ text }),
   });
-const screen = (): Promise<string> =>
+const screen =(): Promise<string> =>
   page.run(`document.querySelector('[data-region="dock"] .xterm-rows')?.textContent ?? ''`);
 const isDockOpen = (): Promise<boolean> => page.run(`${stores}.find((one) => one.openShell).isOpen`);
 const toasts = (): Promise<string> => page.run(`document.body.innerText`);

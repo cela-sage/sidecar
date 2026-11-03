@@ -37,7 +37,7 @@ const start = async (server: IsolatedServer, name: string): Promise<BgSession> =
     say: (text) =>
       fetch(`${server.loopback}/api/sessions/${key}/message`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: server.url },
         body: JSON.stringify({ text }),
       }),
     transcript: () => {

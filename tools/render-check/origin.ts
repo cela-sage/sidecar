@@ -1,12 +1,14 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { BgSession } from "./bg-session.ts";
 import { Cdp } from "./cdp.ts";
 import { launchChrome } from "./chrome.ts";
 import { IsolatedServer } from "./isolated-server.ts";
 import { openPage, Report, until, watchFrames } from "./live-page.ts";
 import { Png } from "./png.ts";
+import { StubModel } from "./stub-model.ts";
 
 const { check } = Report;
 
@@ -180,6 +182,152 @@ const statusOf = (url: string): number | undefined => {
 };
 const wasAsked = (part: string): boolean => [...urls.values()].some((url) => url.includes(part));
 
+interface Reply {
+  status: number;
+  text: string;
+}
+
+const theWritesOnlyThePageMakes = async (): Promise<void> => {
+  console.log("--- the writes only the page makes, and whose words a message is");
+  const model = await StubModel.start();
+  const real = await IsolatedServer.start({ modelUrl: model.url, mode: "default" });
+  try {
+    const session = await BgSession.start(real, `[Cela] IC ${SLUG} gate`);
+    const { key } = session;
+    const userFile = join(real.config, "settings.json");
+    const localFile = join(real.cwd, ".claude", "settings.local.json");
+    const held = (file: string): string => (existsSync(file) ? readFileSync(file, "utf8") : "");
+    const own = await openPage(cdp);
+    await own.openDocked(real.url, `/c/${key}`);
+    await until(() => own.run<boolean>(`document.readyState === "complete"`));
+    const fromPage = (path: string, method: string, body: object): Promise<Reply> =>
+      own.run<Reply>(
+        `fetch(${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { "content-type": "application/json" }, body: ${JSON.stringify(JSON.stringify(body))} }).then(async (r) => ({ status: r.status, text: await r.text() }))`,
+      );
+    const outside = async (path: string, method: string, body: object, headers: Record<string, string> = {}): Promise<Reply> => {
+      const reply = await fetch(`${real.loopback}${path}`, {
+        method,
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      });
+      return { status: reply.status, text: await reply.text() };
+    };
+    const card = (ref: string): Promise<Reply> =>
+      outside(`/api/questions/${ref}`, "POST", {
+        key,
+        questions: [{ question: "Allow it?", header: "Bash", options: [{ label: "Allow once" }, { label: "No" }] }],
+      });
+    const modPolls = async (ref: string): Promise<string> => (await fetch(`${real.loopback}/api/questions/${ref}/answer`)).text();
+    const answers = { answers: { "Allow it?": "Allow once" } };
+    const isOpen = async (ref: string): Promise<boolean> =>
+      ((await (await fetch(`${real.loopback}/api/questions`)).json()) as { ref: string }[]).some((one) => one.ref === ref);
+
+    check("the mod still opens a card with no Origin", (await card("gate-card")).status === 200);
+    const polled = modPolls("gate-card");
+    check("a card's answer with no Origin is refused", (await outside("/api/questions/gate-card/answer", "POST", answers)).status === 403);
+    check(
+      "a card's answer with a foreign Origin is refused",
+      (await outside("/api/questions/gate-card/answer", "POST", answers, { origin: "https://evil.example" })).status === 403,
+    );
+    check("and the card stays open", await isOpen("gate-card"));
+    const answered = await fromPage("/api/questions/gate-card/answer", "POST", answers);
+    check("the page's own answer is taken", answered.status === 200 && answered.text.includes("true"), answered.text);
+    check("and the mod still reads it with no Origin", (await polled).includes("Allow once"));
+    await card("gate-fake");
+    const polledFake = modPolls("gate-fake");
+    const faked = await outside("/api/questions/gate-fake/answer", "POST", answers, { origin: real.url });
+    check("a faked Origin gets through, which is the deliberate act this leaves", faked.text.includes("true"), faked.text);
+    await polledFake;
+
+    const rule = { list: "allow", place: "local", rule: "Bash(git status:*)" };
+    const rulesPath = `/api/sessions/${key}/rules`;
+    check("a rule with no Origin is refused", (await outside(rulesPath, "POST", rule)).status === 403);
+    check("and nothing is written", !held(localFile).includes("git status"), held(localFile));
+    const added = await fromPage(rulesPath, "POST", rule);
+    check("the page's own rule is written", added.status === 200 && held(localFile).includes("git status"), added.text);
+    check("taking a rule out with no Origin is refused", (await outside(rulesPath, "DELETE", rule)).status === 403);
+    check("and it stays", held(localFile).includes("git status"));
+    const gone = await fromPage(rulesPath, "DELETE", rule);
+    check("the page's own removal lands", gone.status === 200 && !held(localFile).includes("git status"), gone.text);
+
+    const setting = { key: "verbose", value: true };
+    const configPath = `/api/sessions/${key}/config`;
+    check("a config write with no Origin is refused", (await outside(configPath, "POST", setting)).status === 403);
+    check("and nothing is written", !held(userFile).includes('"verbose"'));
+    const written = await fromPage(configPath, "POST", setting);
+    check(
+      "the page's own config write lands",
+      written.status === 200 && (await until(() => Promise.resolve(held(userFile).includes('"verbose"')), 5000)),
+      written.text,
+    );
+    check(
+      "a read of the rules and the config needs no Origin",
+      (await fetch(`${real.loopback}${rulesPath}`)).ok && (await fetch(`${real.loopback}${configPath}`)).ok,
+    );
+
+    const rowWith = (words: string): string | undefined =>
+      session
+        .transcript()
+        .split("\n")
+        .filter((row) => row.includes(words) && row.includes('"type":"user"'))
+        .at(-1);
+    const landed = (words: string): Promise<boolean> =>
+      until(async () => !!rowWith(words) && (await session.status()) === "idle", 20_000);
+    const FRAME = "Another Claude session sent a message";
+    const messagePath = `/api/sessions/${key}/message`;
+    const sent = await outside(messagePath, "POST", { text: "words from outside" });
+    check("a message with no Origin is still delivered", sent.status === 200 && sent.text.includes('"delivered":true'), sent.text);
+    check(
+      "its row is framed as another session's, never the user's words",
+      (await landed("words from outside")) && !!rowWith("words from outside")?.includes(FRAME),
+      rowWith("words from outside")?.slice(0, 400),
+    );
+    const typed = await fromPage(messagePath, "POST", { text: "words from the page" });
+    check("the page's own message is delivered", typed.text.includes('"delivered":true'), typed.text);
+    check(
+      "its row reads as the user's words",
+      (await landed("words from the page")) && !rowWith("words from the page")?.includes(FRAME),
+      rowWith("words from the page")?.slice(0, 400),
+    );
+    const control = await outside(messagePath, "POST", { text: '{"do":"stop"}' });
+    const CONTROL = String.raw`\"do\":\"stop\"`;
+    check(
+      "a control sent with no Origin lands as words and never runs",
+      control.text.includes('"delivered":true') && (await landed(CONTROL)) && !!rowWith(CONTROL)?.includes(FRAME),
+      rowWith(CONTROL)?.slice(0, 400),
+    );
+
+    mkdirSync(join(real.config, "artifacts"), { recursive: true });
+    writeFileSync(join(real.config, "artifacts", `session-${key}`), "gate-page\n");
+    const commented = await outside("/api/sessions/message", "POST", { slug: "gate-page", kind: "approval", text: "approved from outside" });
+    check("an artifact's approval with no Origin is still delivered", commented.text.includes('"delivered":true'), commented.text);
+    check(
+      "its row is framed too",
+      (await landed("approved from outside")) && !!rowWith("approved from outside")?.includes(FRAME),
+      rowWith("approved from outside")?.slice(0, 400),
+    );
+    const noted = await fromPage("/api/sessions/message", "POST", { slug: "gate-page", kind: "comment", text: "commented from the page" });
+    check("the page's own comment is delivered", noted.text.includes('"delivered":true'), noted.text);
+    check(
+      "and reads as the user's words",
+      (await landed("commented from the page")) && !rowWith("commented from the page")?.includes(FRAME),
+      rowWith("commented from the page")?.slice(0, 400),
+    );
+
+    const posted = await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "an agent's post from the CLI" }),
+    });
+    check("an agent's CLI post with no Origin keeps working", posted.ok, String(posted.status));
+    const told = await outside(`/api/sessions/${key}/command`, "POST", { name: "status", args: "" });
+    check("a command with no Origin keeps working", told.text.includes('"delivered":true'), told.text);
+  } finally {
+    await real.close();
+    model.close();
+  }
+};
+
 try {
   const tab = await openPage(cdp);
   await tab.send("Network.enable");
@@ -328,6 +476,7 @@ try {
   await tab.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...again });
   await press(again);
   check("a press on a web link inside the frame opens it through the app", await until(async () => wasAsked("/api/web"), 5000));
+  await theWritesOnlyThePageMakes();
 } finally {
   cdp.close();
   chrome.stop();
