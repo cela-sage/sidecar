@@ -7,6 +7,21 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.120.1
+
+### Added
+
+- **`pnpm check:dead` fails on an unused file, export or dependency.** It runs knip through `pnpm dlx`, so the lockfile and
+  Nuxt's peers stay as they were, in about two seconds. A file that only a glob, a spawn or a read by name reaches needs an
+  entry in `knip.jsonc`, and exported types are left out because options types are exported on purpose.
+
+### Removed
+
+- **102 lines of dead code, with no change in behaviour.** The text and file helpers nothing called, the `Models` type
+  aliases, four unused types, an unused runtime array behind `RunSource` and `app/utils/highlight.ts`, which only repeated an
+  auto-import Nuxt already resolves to `shared/utils/highlight.ts`. Thirteen exports that only their own file used are no
+  longer exported.
+
 ## 0.120.0
 
 ### Changed

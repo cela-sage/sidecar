@@ -1456,6 +1456,9 @@ The app is `pnpm dev`, `pnpm typecheck`, `pnpm test` and `pnpm build`. The mod i
 `claude plugin validate` on the repo root and `claude plugin test` on a copy of the mod alone, since the
 test runner takes every `*.test.ts` under its folder.
 
+`pnpm check:dead` runs knip in about two seconds and fails on a file, an export or a dependency nothing reaches. A file that
+only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, because knip cannot follow those.
+
 Removing a conversation in the sidecar also runs `mode forget` when the [mode](https://github.com/cela-sage/Mode)
 plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.
 
