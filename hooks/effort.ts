@@ -1,4 +1,6 @@
-import type { EngineInterface } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
+
+type On = Parameters<Register>[0]
 
 const LEVEL = /^(low|medium|high|xhigh|max)$/
 
@@ -9,12 +11,12 @@ const isLevel = (value: unknown): value is EffortLevel => typeof value === 'stri
 const keyOf = (id: string): string => `effort:${id}`
 
 // Function declarations, because the mod validator follows $ past an import into nothing else.
-export async function heldLevel($: EngineInterface): Promise<EffortLevel | undefined> {
+async function heldLevel($: EngineInterface): Promise<EffortLevel | undefined> {
   const held = await $.store.get(keyOf(await $.session.id()))
   return isLevel(held) ? held : undefined
 }
 
-export async function letGoOfLevel($: EngineInterface): Promise<void> {
+async function letGoOfLevel($: EngineInterface): Promise<void> {
   await $.store.delete(keyOf(await $.session.id()))
 }
 
@@ -30,4 +32,20 @@ export async function answerEffort($: EngineInterface, args: string): Promise<st
   }
   const held = args === 'status' ? await heldLevel($) : undefined
   return held ? `Effort level: ${held}, for this session only` : undefined
+}
+
+export const registerEffort = (on: On): void => {
+  // A subagent keeps its own level, and a model without effort carries none to rewrite.
+  on('turn.step', async function* ($, e, next) {
+    const level = e.effort && !e.agentId ? await heldLevel($) : undefined
+    yield* next(level ? { ...e, effort: level } : e)
+  })
+
+  // A bare /effort in the terminal draws Claude Code's own dialog, whose pick a held level would silently override.
+  on('command.run', { command: 'effort' }, async ($, e, next) => {
+    const said = await answerEffort($, e.args)
+    if (said) return { text: said }
+    if (!e.args) await letGoOfLevel($)
+    return next(e)
+  })
 }

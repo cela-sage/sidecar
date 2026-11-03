@@ -1,0 +1,63 @@
+import type { EngineInterface, Register } from 'claude-code'
+
+import { Door } from './door'
+import { OWN_FLOW, Permission } from './permission'
+import { Question } from './question'
+
+type On = Parameters<Register>[0]
+
+let door: Door | undefined
+
+export function openDoor($: EngineInterface, api: string): void {
+  door = Door.create(api, {
+    id: () => $.session.id(),
+    fetch: (url, init) => $.http.fetch(url, init),
+    rest: async ms => void (await $.process.run(['sleep', String(ms / 1000)], { timeoutMs: 2 * ms })),
+  })
+}
+
+export const registerAsks = (on: On): void => {
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
+    if (!e.tool_use_id || !door) return next(e)
+    const opened = await door.open({ ref: e.tool_use_id, questions: e.questions, signal: next.signal })
+    const raced = await Question.race(next(e), opened.port)
+    opened.close()
+    if (raced.from === 'dialog') return raced.result
+    if (raced.from === 'gone') return { deny: 'The question was dismissed.' }
+    return { result: { questions: e.questions, answers: raced.answers } }
+  })
+
+  // The engine runs this beside the terminal's dialog and ignores it once the dialog is answered, so it only waits.
+  on('classic.PermissionRequest', async ($, e, next) => {
+    if (!door || OWN_FLOW.has(e.tool_name)) return next(e)
+    const beneath = await next(e)
+    if (beneath.decision) return beneath
+    const answered = new AbortController()
+    next.signal.addEventListener('abort', () => answered.abort(), { once: true })
+    const forget = Permission.wait(e, () => answered.abort())
+    const opened = await door.open({
+      ref: `permission-${crypto.randomUUID()}`,
+      questions: [Permission.askOf(e)],
+      signal: answered.signal,
+    })
+    const answers = await Question.hear(opened.port)
+    opened.close()
+    forget()
+    return answers ? { decision: Permission.decide(e, answers) } : beneath
+  })
+
+  on('classic.PostToolUse', async ($, e, next) => {
+    Permission.ran(e)
+    return next(e)
+  })
+
+  on('classic.PostToolUseFailure', async ($, e, next) => {
+    Permission.ran(e)
+    return next(e)
+  })
+
+  on('classic.Stop', async ($, e, next) => {
+    Permission.turnEnded()
+    return next(e)
+  })
+}
