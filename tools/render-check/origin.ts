@@ -1,5 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { BgSession } from "./bg-session.ts";
@@ -25,6 +27,7 @@ interface Heard {
 
 const JAGO = "c0ffee01";
 const SLUG = "conv";
+const RELAY = process.env.SIDECAR_RELAY_BIN || join(homedir(), "Notes", "bin", "relay");
 
 const attempt = (url: string, init = "{}"): string =>
   `fetch(${url}, ${init}).then(async (r) => { const t = await r.text(); let n; try { n = JSON.parse(t).sessions?.length ?? JSON.parse(t).length; } catch {} return r.status + (n === undefined ? "" : " with " + n + " items"); }).catch((e) => "blocked: " + e.message)`;
@@ -314,14 +317,99 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
       rowWith("commented from the page")?.slice(0, 400),
     );
 
+    const NAMED = "aaaa1111";
+    const NAMELESS = "bbbb2222";
+    const sidecarHome = join(real.config, "sidecar");
+    const started = join(real.home, "started");
+    const fakes = join(real.home, "relay-bin");
+    const skills = join(real.home, "Notes", ".claude", "skills");
+    for (const folder of [sidecarHome, fakes, skills]) mkdirSync(folder, { recursive: true });
+    symlinkSync(real.root, join(skills, "sidecar"));
+    appendFileSync(join(sidecarHome, "agents.jsonl"), `${JSON.stringify({ key: NAMED, project: "cela", name: "Flo", icon: 1 })}\n`);
+    writeFileSync(join(fakes, "claude"), `#!/bin/sh\nfor last; do :; done\nprintf '%s' "$last" > "${started}"\necho 'started 12345678'\n`, {
+      mode: 0o755,
+    });
+    const relayEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("CLAUDE")));
+    const relay = (args: string[], sender?: string): string =>
+      execFileSync(process.execPath, [RELAY, ...args], {
+        encoding: "utf8",
+        env: {
+          ...relayEnv,
+          HOME: real.home,
+          CLAUDE_CONFIG_DIR: real.config,
+          PATH: `${fakes}:${process.env.PATH}`,
+          ...(sender ? { CLAUDE_CODE_SESSION_ID: `${sender}-0000-4000-8000-000000000000` } : {}),
+        },
+      });
+    const wordsOfRow = (words: string): string | undefined => {
+      const row = rowWith(words);
+      if (!row) return undefined;
+      const { content } = (JSON.parse(row) as { message: { content: string | { text?: string }[] } }).message;
+      return typeof content === "string" ? content : content.map(({ text = "" }) => text).join("");
+    };
+    const chatTurn = async (words: string) => {
+      const { turns } = (await (await fetch(`${real.loopback}/api/sessions/${key}/conversation`)).json()) as {
+        turns: { text: string; via?: string }[];
+      };
+      return turns.find((one) => one.text.includes(words));
+    };
+    const relayed = async (sender: string | undefined, words: string, row: string): Promise<void> => {
+      relay([key, words], sender);
+      check(`the row reads ${JSON.stringify(row)}`, (await landed(words)) && wordsOfRow(words) === row, wordsOfRow(words));
+      check("and carries no frame", !rowWith(words)?.includes(FRAME));
+    };
+    await relayed(NAMED, "a relay from a named agent", `Flo ${NAMED}:\na relay from a named agent`);
+    check("the chat holds it as the agent's", (await chatTurn("a relay from a named agent"))?.via === "channel");
+    check(
+      "and the page shows who wrote it",
+      await until(() =>
+        own.run<boolean>(
+          `[...document.querySelectorAll('[data-from="channel"] .typed')].some((one) => one.textContent.includes("Flo ${NAMED}"))`,
+        ),
+      ),
+    );
+    const recorded = readFileSync(join(sidecarHome, "events.jsonl"), "utf8")
+      .split("\n")
+      .filter((line) => line.includes('"relay.sent"'))
+      .map((line) => (JSON.parse(line) as { data: { from: string; text: string } }).data);
+    check(
+      "the task history gets the sender apart from the bare words",
+      recorded.some((one) => one.from === NAMED && one.text === "a relay from a named agent"),
+      JSON.stringify(recorded),
+    );
+    await relayed(NAMELESS, "a relay from a nameless agent", `${NAMELESS}:\na relay from a nameless agent`);
+    await relayed(undefined, "a relay from no session", "a relay from no session");
+    check("a relay from no session stays in the chat as it was", !(await chatTurn("a relay from no session"))?.via);
+    relay(["--new", "a handover from an agent"], NAMED);
+    check("relay --new from a session opens on the sender", readFileSync(started, "utf8") === `Flo ${NAMED}:\na handover from an agent`);
+    relay(["--new", "a handover from the user"]);
+    check("relay --new from no session stays as it is", readFileSync(started, "utf8") === "a handover from the user");
+
     const posted = await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text: "an agent's post from the CLI" }),
     });
     check("an agent's CLI post with no Origin keeps working", posted.ok, String(posted.status));
-    const told = await outside(`/api/sessions/${key}/command`, "POST", { name: "status", args: "" });
-    check("a command with no Origin keeps working", told.text.includes('"delivered":true'), told.text);
+    const controls = [
+      ["command", { name: "status", args: "" }],
+      ["model", { model: "claude-sonnet-5" }],
+      ["stop", {}],
+    ] as const;
+    for (const [route, body] of controls) {
+      const path = `/api/sessions/${key}/${route}`;
+      check(`POST /${route} with no Origin is refused`, (await outside(path, "POST", body)).status === 403);
+      check(
+        `POST /${route} with a foreign Origin is refused`,
+        (await outside(path, "POST", body, { origin: "https://evil.example" })).status === 403,
+      );
+      const taken = await fromPage(path, "POST", body);
+      check(`the page's own POST /${route} is delivered`, taken.text.includes('"delivered":true'), taken.text);
+    }
+    check(
+      "the mod's POST /defaults still works with no Origin",
+      (await outside(`/api/sessions/${key}/defaults`, "POST", { model: "claude-sonnet-5" })).status === 200,
+    );
   } finally {
     await real.close();
     model.close();
