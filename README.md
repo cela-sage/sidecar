@@ -1411,6 +1411,17 @@ and a relay from another conversation opens on its name and key, as `Jude 19384d
 `agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,
 and `relay --new` puts it on a first prompt too. A relay with no sender is you at your terminal, so your words stay as they are.
 
+A lasting change takes your hand as well. `POST` and `DELETE` on the rules, `POST` on `/config` and Allow always on a
+permission card go through `server/utils/owner.ts`, after the page check and after the body validates, so a plain request or
+a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
+so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
+doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing
+the prompt, and anything else, a missing helper or 60 seconds with no answer refuses too, and the page says which. One prompt
+opens at a time. Allow once stays one press. `SIDECAR_OWNER_CHECK` names the program and `SIDECAR_OWNER_MS` the wait, and the
+isolated server points the first at a fake, so no check needs a finger. `Sidecar --check` says whether it could ask, with no
+prompt. This guards the routes and not the files, because an agent runs as the same user and can edit a settings file or
+replace the helper, which is an act the classifier can read.
+
 A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
 `<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts
 because a site the proxy opened sits under the sidecar's own name. `server/middleware/host.ts` refuses a `Host` outside

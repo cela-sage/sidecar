@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.117.0
+
+### Changed
+
+- **A lasting change asks for your fingerprint, with your password as the fallback.** Adding or removing a rule, changing
+  `/config` and Allow always on a permission card each raise the prompt, naming the change, and Undo on a removed rule asks
+  again. A refused or cancelled prompt, no login session or a missing helper writes nothing and says so on the screen. Allow
+  once stays one press. `nuxt build` now needs `swiftc`.
+
 ## 0.116.0
 
 ### Changed
