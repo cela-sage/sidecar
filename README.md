@@ -69,6 +69,7 @@ through the CLI on the same server: your pill is violet, the tooltip names who r
 `pnpm check:preview` opens the preview in both themes from the stream, a thread and the chat, and reads pixels: the scrim is dark at all four corners and covers the window, a picture zooms and drags, a page scrolls and zooms in its card, Esc and a click on the scrim close only the preview, and Open lands on the pane.
 `pnpm check:artifacts` builds a channel with an online member, an offline one and one that built nothing, and reads the Artifacts tab in both themes.
 `pnpm check:more` reads the More menu on an agent's post, your own and a waiting `@boss` post in both themes, copies the link, the id and the link again with L through the real clipboard, marks a raise read and follows a copied link.
+`pnpm check:notices` runs the notice stack in both themes against a real `claude` background conversation and the stub model: the three zone steps with their 150 ms dwell, a control that wakes nothing, the 5 second bar and its hold, Reply, X kept across a reload, the emoji bar, a reaction and its take-back, an escalation from the CLI, and a real question and permission prompt answered from their cards, with Read all and the sleeping Allow.
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
@@ -322,14 +323,34 @@ sessions stay. The server stays up, and an @ or Resume brings a conversation bac
 
 The bell beside More counts and lists only what waits on you, newest first: an unanswered `@boss` raise, an open escalation
 or hire, a conversation on a question or a permission prompt, and a temporary workstream that is finished. A click goes to
-the place, a raise to its notice with Reply, an escalation, a hire or a finished workstream to its Document, and a prompt to
-its conversation, and a row leaves by itself once settled. A raise's row reads as plain words, without its markers. `GET /api/notices` answers the list and the bell follows the bus,
+the place, a raise to its card in the stack, an escalation or a hire or a prompt to its card too, and a finished workstream to
+its Document, and a row leaves by itself once settled. A raise's row reads as plain words, without its markers. `GET /api/notices` answers the list and the bell follows the bus,
 with no poll of its own. Done, on a row's hover, keeps it out without answering through `POST /api/notices/done`, which
 stores it in `~/.claude/sidecar/notices-done.json`, so the desktop app and Chrome
 agree. Done on a raise also clears its red mark in the tree and tells its author nothing, and a reply you send later still
 reaches them. Clear all raises does that to every open raise and leaves the rest, because hiding an escalation would hide a
 blocked agent. Earlier, below the open rows, shows read only what was answered, decided, archived or marked done in the
 last 7 days.
+
+The notice stack sits over the window at the top right, 380 wide, and holds three kinds of card. A raise is a mention card,
+four lines of the post with Open and Reply. A new one brings the stack out with a 2 px bar that shrinks over a linear 5
+seconds, a hover or an open Reply stops it, and a press outside or a pointer that leaves gives the 5 seconds again from full.
+When the bar runs out the stack slides away and every card stays in it. Three small zones at the window's right edge bring it
+back, step 2 for the whole stack and steps 1 and 3 for an edge of it, after 150 ms of dwell, never on a control, never with
+an empty stack and never under a preview's scrim, where a new card waits. A click on a card sticks the stack out until a
+press outside, and only then does a hovered card show the emoji bar. X and Open take a card away and keep it away across a
+reload, in `localStorage` under `sc:notice-hidden` for 14 days, and the raise still waits in the bell until a reply or a
+reaction answers it.
+
+What stops an agent is a card too, with no bar and no 5 seconds, in front of the mentions, so a stack that holds one never
+hides. A question from the door is a card with its options as buttons, ending on the free text row of the conversation, and
+several questions come one at a time. A permission prompt shows the tool and its whole input, which the door carries as
+`tool` on the question because the question line cuts at 600 characters, with three lines of it and Read all. Allow once and
+Allow always sleep until a clipped command is read, and No stays live. An escalation or a hire shows its options from
+`GET /api/notices` and decides through the same route as the Document, a plan approval is an Open-only card, and the login
+cards are not built yet. A card never shows for the conversation in view, an answer anywhere takes it away through
+`question.changed`, a click on its bell row brings it back without switching conversation, and its buttons wake 400 ms after
+it lands or moves.
 
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp

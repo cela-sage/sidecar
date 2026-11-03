@@ -7,6 +7,28 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.108.0
+
+### Added
+
+- **The notice stack.** The raises to you are a stack of cards over the window, three at a time with a More for the rest, and
+  what stops an agent is a card in it as well: a question, a permission prompt, an escalation or a hire, and a plan waiting
+  on you as an Open-only card. A mention has a 5 second bar that a hover or an open Reply stops, and three zones at the
+  window's right edge bring a hidden stack back. A question card ends on the free text row. A permission card shows the tool
+  and its whole input with Read all, and Allow sleeps until a clipped command is read. X and Open are stored, so a reload
+  does not bring a card back. Login cards wait for the login command.
+- **`pnpm check:notices`** runs it in both themes with a real question and a real permission prompt answered from their cards.
+
+### Changed
+
+- **The door carries the tool.** A permission question has `tool: { name, input }`, where `input` is the whole input and
+  the question line keeps its 600 character cut. `GET /api/notices` asks carry their `options`.
+- **A click on a confirmation's bell row brings its card back.** It no longer switches conversation.
+
+### Removed
+
+- The one-notice `ChannelNotice` and `$bossNotice`, which the stack replaces.
+
 ## 0.107.2
 
 ### Fixed
