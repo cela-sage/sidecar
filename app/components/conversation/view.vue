@@ -126,7 +126,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
             <p v-if="block.line" class="line"><span class="arrow" aria-hidden="true">❯</span>{{ block.line }}</p>
-            <pre v-for="(text, at) in block.printed" :key="at" class="printed">{{ text }}</pre>
+            <ConversationPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
           </div>
           <p v-else-if="block.kind === 'note'" class="note mono-meta">{{ block.turn.text }}</p>
           <ConversationSummary
@@ -233,9 +233,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply flex-none text-subtle;
 }
 
-.printed {
-  @apply m-0 ml-4 font-mono whitespace-pre-wrap text-muted;
-}
 
 .queued {
   @apply ml-4 text-muted normal-case;
