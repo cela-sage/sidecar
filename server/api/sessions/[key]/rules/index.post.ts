@@ -1,4 +1,5 @@
 import z from "zod";
+import { OwnPage } from "~~/server/utils/own-page";
 import { Rules } from "~~/server/utils/sessions/rules";
 import { cwdOf } from "~~/server/utils/tree";
 import type { PermissionRule } from "~~/shared/types/rules";
@@ -12,6 +13,7 @@ const Body = z.object({
 });
 
 export default defineEventHandler(async (event): Promise<{ rules: PermissionRule[] }> => {
+  OwnPage.demand(event);
   const cwd = cwdOf(getRouterParam(event, "key") || "");
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   const problem = RuleSyntax.problemOf(body.rule);

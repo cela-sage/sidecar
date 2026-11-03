@@ -49,6 +49,13 @@ test("no Origin is allowed unless a browser says the request is from another sit
   assert.equal(OwnHost.allows({ host, site: "cross-site" }), false);
 });
 
+test("only the page's own Origin counts as the page, and no Origin never does", () => {
+  assert.equal(OwnHost.isPage({ host, origin: "http://sidecar.localhost:4747" }), true);
+  assert.equal(OwnHost.isPage({ host }), false);
+  assert.equal(OwnHost.isPage({ host, origin: "https://evil.example" }), false);
+  assert.equal(OwnHost.isPage({ host, origin: "null" }), false);
+});
+
 test("a name rebound to this machine is not one of the sidecar's hosts", () => {
   for (const own of [host, "localhost:4747", "stream-ab12cd34.sidecar.localhost:4747", "127.0.0.1:4747", "[::1]:4747"])
     assert.equal(OwnHost.isHost(own), true, own);

@@ -1,4 +1,5 @@
 import z from "zod";
+import { OwnPage } from "~~/server/utils/own-page";
 import { Config } from "~~/server/utils/sessions/config";
 import type { ConfigChange } from "~~/shared/types/config";
 
@@ -8,6 +9,7 @@ const Body = z.object({
 });
 
 export default defineEventHandler(async (event): Promise<ConfigChange> => {
+  OwnPage.demand(event);
   const change = await readValidatedBody(event, (raw) => Body.parse(raw));
   return Config.set(getRouterParam(event, "key") || "", change);
 });

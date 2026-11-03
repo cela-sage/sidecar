@@ -28,4 +28,7 @@ const isOrigin = ({ host, origin }: { host: string; origin: string }): boolean =
 const allows = ({ host, origin, site }: OwnHostRequest): boolean =>
   origin ? isOrigin({ host, origin }) : !site || site === "same-origin" || site === "none";
 
-export const OwnHost = { allows, isHost, isOrigin };
+// A browser sends its Origin on every write and the CLI and the agents send none, so faking this takes a deliberate header.
+const isPage = ({ host, origin }: Omit<OwnHostRequest, "site">): boolean => !!origin && isOrigin({ host, origin });
+
+export const OwnHost = { allows, isHost, isOrigin, isPage };
