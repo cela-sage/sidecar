@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.122.3
+
+### Changed
+
+- **A conversation's version store packs itself.** New stores are made with an empty git template, which leaves out about 60 KB of
+  sample hooks each, and with `gc.auto` at 256, so git packs a store once a few hundred loose objects pile up. The default of
+  6700 never fired: the biggest of 174 stores held 4,390.
+
+### Added
+
+- **`tools/migrations/pack-version-stores.ts` packs the stores made before.** Run it once with `node` (`--dry` shows the plan):
+  on a copy of the 174 stores it took 218 MB to 83 MB in 43 seconds. It runs fsck on each store before and after, compares
+  the commit count, HEAD and object count, and leaves a store that fails alone.
+
 ## 0.122.2
 
 ### Fixed
