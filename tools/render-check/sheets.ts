@@ -273,6 +273,7 @@ try {
   await cli("mcp", "add", "--scope", "user", "--transport", "http", "oauthy", oauth.url);
   const withServers = await BgSession.start(real, "[Cela] IC conv mcp");
   await cli("mcp", "add", "--scope", "user", "--transport", "http", "lateone", oauth.url.replace("/mcp", "/plain"));
+  await sleep(8000);
   await own.go(`/c/${withServers.key}`);
   await sleep(1500);
   check("it opens on the conversation with servers", await opens("/mcp", "MCP servers"));
@@ -302,11 +303,26 @@ try {
 
   await flip("MCP servers", "oauthy");
   check("the switch disables it for this project", await until(async () => (await rowText("MCP servers", "oauthy")).includes("Off in this project"), 30_000), await rowText("MCP servers", "oauthy"));
-  await flip("MCP servers", "oauthy");
-  check("and enables it again", await until(async () => !(await rowText("MCP servers", "oauthy")).includes("Off in this project"), 30_000), await rowText("MCP servers", "oauthy"));
+  const offKey = await own.run<boolean>(`!!${rowEl("MCP servers", "oauthy")}.querySelector('[role="switch"][aria-checked="false"]')`);
+  check("its switch reads off and it keeps its row", offKey, await rowText("MCP servers", "oauthy"));
   await closeBy("MCP servers");
   await closed("MCP servers");
-  check("the mcp route refuses no Origin", (await post(`/api/sessions/${withServers.key}/mcp`, { act: "login", server: "oauthy" })) === 403);
+  await opens("/mcp", "MCP servers");
+  check("and it still reads off when the sheet opens again", await until(async () => (await rowText("MCP servers", "oauthy")).includes("Off in this project"), 30_000), await textOf("MCP servers"));
+  await flip("MCP servers", "oauthy");
+  check("and enables it again", await until(async () => (await rowText("MCP servers", "oauthy")).includes("Connected"), 30_000), await rowText("MCP servers", "oauthy"));
+  await closeBy("MCP servers");
+  await closed("MCP servers");
+  const justStarted = await BgSession.start(real, "[Cela] IC conv mcp fresh");
+  await own.go(`/c/${justStarted.key}`);
+  await until(() => own.run<boolean>(`!!${stores}.find((one) => one.switchMode)`));
+  await opens("/mcp", "MCP servers");
+  check("a server still connecting when the sheet opens reads Connected once it has, with no reopening", await until(async () => (await rowText("MCP servers", "lateone")).includes("Connected"), 30_000), await rowText("MCP servers", "lateone"));
+  await closeBy("MCP servers");
+  await closed("MCP servers");
+  await own.go(`/c/${withServers.key}`);
+  await sleep(1500);
+  check("the mcp route refuses no Origin",(await post(`/api/sessions/${withServers.key}/mcp`, { act: "login", server: "oauthy" })) === 403);
 
   console.log("--- /hooks");
   check("/hooks opens", await opens("/hooks", "Hooks"));
