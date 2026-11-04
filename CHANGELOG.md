@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.133.1
+
+### Fixed
+
+- **`/feedback` answers when its process has already ended.** A write to a process that had gone raised `EPIPE` on its stdin, which nothing listened for, so it was an unhandled error in the server rather than an answer on the page. It now says Claude Code did not answer.
+
 ## 0.133.0
 
 ### Added
