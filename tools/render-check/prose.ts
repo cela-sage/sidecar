@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { BgSession } from "./bg-session.ts";
@@ -56,6 +56,10 @@ const kept = "box";
 const TYPED = "typed `literal` and **stars**";
 const NOTE = "Please **look** at `check:notices` first.";
 const SHOTS = process.env.PROSE_SHOTS;
+const LONG = `https://prometheus.example.com/query?${"g0.expr%3Dsum%28rate%28x%5B5m%5D%29%29%26".repeat(20)}`.slice(0, 600);
+const WIDE_KEY = "c0ffee09";
+const NARROW = 800;
+const mark = (name: string): string => `${name}ROW ${LONG}`;
 
 const model = await StubModel.start();
 const server = await IsolatedServer.start({ modelUrl: model.url, mode: "default" });
@@ -168,6 +172,42 @@ try {
     rowsWith("mid-turn").some((row) => originOf(row).plugin === "sidecar-channel"),
   );
   await post(ANSWER);
+
+  server.add({ key: WIDE_KEY, name: `[Cela] IC ${SLUG} overflow-work` });
+  const entry = (type: "user" | "assistant", content: unknown, second: number): string =>
+    `${JSON.stringify({ type, cwd: "/tmp/isolated", timestamp: new Date(Date.UTC(2026, 10, 4, 9, 0, second)).toISOString(), message: { role: type, content } })}\n`;
+  const answerWithLong = [mark("ANSWER"), "", `- ${mark("LIST")}`, "", "| name | link |", "|---|---|", `| row | ${mark("CELL")} |`, "", "```", mark("CODE"), "```"].join("\n");
+  appendFileSync(
+    join(server.config, "projects", "-tmp-isolated", `${WIDE_KEY}-0000-4000-8000-000000000000.jsonl`),
+    [
+      entry("user", `<command-name>/fork</command-name>\n<command-message>fork</command-message>\n<command-args>${mark("CMD")}</command-args>`, 1),
+      entry("user", `<local-command-stdout>${mark("PRINT")}</local-command-stdout>`, 2),
+      entry("user", mark("BUBBLE"), 3),
+      entry("assistant", [{ type: "text", text: answerWithLong }], 4),
+    ].join(""),
+  );
+  const postIn = async (text: string, thread?: string): Promise<string> => {
+    const sent = await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: server.loopback },
+      body: JSON.stringify({ text, ...(thread ? { thread } : {}) }),
+    });
+    return ((await sent.json()) as { id?: string; post?: { id?: string } }).id ?? "";
+  };
+  const longRoot = await postIn(mark("POST"));
+  await postIn(mark("THREAD"), longRoot);
+
+  const sideways = (selector: string, match: string, from = "el.parentElement", upTo = ""): string => `(() => {
+    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((one) => one.textContent.includes(${JSON.stringify(match)}));
+    if (!el) return 'missing';
+    for (let n = ${from}; n && n !== document.documentElement; n = n.parentElement) {
+      if (n.scrollWidth <= n.clientWidth + 1) { if (${JSON.stringify(upTo)} && n.matches(${JSON.stringify(upTo)})) break; continue; }
+      const edge = n.getBoundingClientRect().right;
+      const past = [...n.querySelectorAll('*')].filter((one) => one.getBoundingClientRect().right > edge + 1).slice(0, 3).map((one) => one.tagName.toLowerCase() + '.' + String(one.className).slice(0, 30));
+      return (n.tagName.toLowerCase() + '.' + n.className).slice(0, 60) + ' ' + n.scrollWidth + '>' + n.clientWidth + ' past: ' + past.join(' ');
+    }
+    return '';
+  })()`;
 
   for (const theme of ["light", "dark"] as const) {
     console.log(`--- ${theme}`);
@@ -423,6 +463,45 @@ try {
         posted.codes.length > 4 &&
         posted.codes.every((one) => one.border === "0px" && one.background === "rgba(0, 0, 0, 0)"),
     );
+
+    const channelStore = `document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.get('channel')`;
+    for (const width of [WIDTH, NARROW]) {
+      const at = width === WIDTH ? "" : ` at ${width} px`;
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height: HEIGHT, deviceScaleFactor: SCALE, mobile: false });
+      await page.send("Page.navigate", { url: `${server.url}/c/${WIDE_KEY}` });
+      await until(() => page.run<boolean>(`!!document.querySelector('.said td')`), 20_000);
+      await sleep(800);
+      const rows: [string, string, string, string?][] = [
+        ["a command row", ".ran .line", "CMDROW"],
+        ["what a command printed", ".ran .printed", "PRINTROW"],
+        ["a bubble", ".you .bubble", "BUBBLEROW"],
+        ["an answer", ".said p", "ANSWERROW"],
+        ["a list", ".said li", "LISTROW"],
+        ["a table cell", ".said td", "CELLROW", "el.closest('table').parentElement"],
+        ["a code block", ".said figure.code pre", "CODEROW", "el.closest('figure').parentElement"],
+      ];
+      for (const [name, selector, match, from] of rows) {
+        const where = await page.run<string>(sideways(selector, match, from));
+        check(`${theme}: ${name} with a 600 character link never scrolls the chat sideways${at}`, where === "", where);
+      }
+      const inside = await page.run<{ cell: number; table: number; code: string }>(
+        `(() => { const scrolls = (el) => !!el && el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX); const within = (selector, match) => [...document.querySelectorAll(selector)].find((one) => one.textContent.includes(match)); const cell = within('.said td', 'CELLROW'); const code = within('.said figure.code pre', 'CODEROW'); return { cell: cell.getBoundingClientRect().right - cell.closest('table').getBoundingClientRect().right, table: cell.closest('table').scrollWidth - cell.closest('table').clientWidth, code: String(scrolls(code) || scrolls(code?.parentElement)) }; })()`,
+      );
+      check(`${theme}: a long cell wraps inside its table, and the code block keeps scrolling inside itself${at}`, inside.cell <= 1 && inside.table <= 1 && inside.code === "true", JSON.stringify(inside));
+      check(`${theme}: and the page does not scroll sideways${at}`, await page.run<boolean>(`document.documentElement.scrollWidth <= window.innerWidth`));
+
+      await page.send("Page.navigate", { url: `${server.url}/#/channel/${SLUG}` });
+      await until(() => page.run<boolean>(`!![...document.querySelectorAll('article.post .text')].find((one) => one.textContent.includes('POSTROW'))`), 20_000);
+      await sleep(600);
+      const postWhere = await page.run<string>(sideways("article.post .text", "POSTROW"));
+      check(`${theme}: a channel post with a 600 character link never scrolls the channel sideways${at}`, postWhere === "", postWhere);
+      await page.run(`${channelStore}.thread = ${JSON.stringify(longRoot)}`);
+      await until(() => page.run<boolean>(`!![...document.querySelectorAll('[data-region="channel-thread"] article.post .text')].find((one) => one.textContent.includes('THREADROW'))`), 15_000);
+      await sleep(600);
+      const threadWhere = await page.run<string>(sideways('[data-region="channel-thread"] article.post .text', "THREADROW", "el.parentElement", "aside.thread"));
+      check(`${theme}: and neither does a thread${at}`, threadWhere === "", threadWhere);
+      await page.run(`${channelStore}.thread = undefined`);
+    }
   }
 } catch (error) {
   check("the check ran to its end", false, String(error));
