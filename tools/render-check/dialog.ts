@@ -15,6 +15,9 @@ interface Session {
   key: string;
   status?: string;
   waitingFor?: string;
+  presence?: string;
+  lane?: { name: string };
+  detail?: string;
 }
 
 interface Tab {
@@ -76,7 +79,7 @@ const say = (key: string, text: string): Promise<Response> =>
     headers: { "content-type": "application/json", origin: server.url },
     body: JSON.stringify({ text }),
   });
-const screen =(): Promise<string> =>
+const screen = (): Promise<string> =>
   page.run(`document.querySelector('[data-region="dock"] .xterm-rows')?.textContent ?? ''`);
 const isDockOpen = (): Promise<boolean> => page.run(`${stores}.find((one) => one.openShell).isOpen`);
 const toasts = (): Promise<string> => page.run(`document.body.innerText`);
@@ -462,7 +465,8 @@ try {
   check("Undo puts it back", await until(async () => heldIn(onlyYou).includes("Bash(git push:*)"), 3000));
   check(
     "adding an Ask and its Undo raise no prompt, and removing it raises one",
-    server.owner.asked().length === 1 && server.owner.asked()[0] === "remove Bash(git push:*) from Ask, saved for only you",
+    server.owner.asked().length === 1 &&
+      server.owner.asked()[0] === "remove Bash(git push:*) from Ask, saved for only you",
     server.owner.asked().join(" | "),
   );
   await page.run(`${panel}.querySelector('button[aria-label="Remove"]').click()`);
@@ -480,11 +484,21 @@ try {
     await panelText(),
   );
   check("and the rule isn't written", !heldIn(onlyYou).includes("git fetch"));
-  check("and stays typed", (await page.run(`${panel}.querySelector('input[aria-label="New rule"]').value`)) === "Bash(git fetch:*)");
+  check(
+    "and stays typed",
+    (await page.run(`${panel}.querySelector('input[aria-label="New rule"]').value`)) === "Bash(git fetch:*)",
+  );
   server.owner.hangs();
   await clickIn('button[data-tip="Add · enter"]');
-  check("a second Add asks again, and the panel waits", await until(async () => /Waiting for your fingerprint\./.test(await panelText()), 3000), await panelText());
-  check("and Add is off while it waits", await page.run(`${panel}.querySelector('button[data-tip="Add · enter"]').disabled`));
+  check(
+    "a second Add asks again, and the panel waits",
+    await until(async () => /Waiting for your fingerprint\./.test(await panelText()), 3000),
+    await panelText(),
+  );
+  check(
+    "and Add is off while it waits",
+    await page.run(`${panel}.querySelector('button[data-tip="Add · enter"]').disabled`),
+  );
   check(
     "a prompt nobody answers says so",
     await until(async () => /It isn't saved, because nobody answered Touch ID\./.test(await panelText()), 8000),
@@ -493,10 +507,21 @@ try {
   server.owner.answersAgain();
   server.owner.answers(0);
   await clickIn('button[data-tip="Add · enter"]');
-  check("a granted touch saves it", await until(async () => heldIn(onlyYou).includes("Bash(git fetch:*)"), 5000), heldIn(onlyYou));
-  check("and the prompt named it", server.owner.asked().at(-1) === "add Bash(git fetch:*) to Allow, saved for only you", server.owner.asked().at(-1));
+  check(
+    "a granted touch saves it",
+    await until(async () => heldIn(onlyYou).includes("Bash(git fetch:*)"), 5000),
+    heldIn(onlyYou),
+  );
+  check(
+    "and the prompt named it",
+    server.owner.asked().at(-1) === "add Bash(git fetch:*) to Allow, saved for only you",
+    server.owner.asked().at(-1),
+  );
   await page.run(`${panel}.querySelector('button[aria-label="Remove"]').click()`);
-  check("taking out an Allow is one press", await until(async () => !heldIn(onlyYou).includes("Bash(git fetch:*)"), 3000));
+  check(
+    "taking out an Allow is one press",
+    await until(async () => !heldIn(onlyYou).includes("Bash(git fetch:*)"), 3000),
+  );
   server.owner.answers(2);
   await clickIn(".undo");
   check(
@@ -505,7 +530,11 @@ try {
     await panelText(),
   );
   check("and keeps its Undo", /Undo/.test(await panelText()));
-  check("and the prompt said back", server.owner.asked().at(-1) === "put Bash(git fetch:*) back in Allow, saved for only you", server.owner.asked().at(-1));
+  check(
+    "and the prompt said back",
+    server.owner.asked().at(-1) === "put Bash(git fetch:*) back in Allow, saved for only you",
+    server.owner.asked().at(-1),
+  );
   server.owner.answers(0);
   await until(async () => !/Undo/.test(await panelText()), 7000);
 
@@ -635,17 +664,27 @@ try {
   const planRow = rowOf("Use auto mode during plan");
   const promptsBefore = server.owner.asked().length;
   await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
-  check("tightening a row is one press", await until(() => Promise.resolve(settings().useAutoModeDuringPlan === false), 5000));
+  check(
+    "tightening a row is one press",
+    await until(() => Promise.resolve(settings().useAutoModeDuringPlan === false), 5000),
+  );
   check("and raises no prompt", server.owner.asked().length === promptsBefore, server.owner.asked().join(" | "));
   server.owner.answers(2);
   await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
   check(
     "a cancelled touch on loosening it says so under the row",
-    await until(() => page.run(`/It stays as it was, because you cancelled Touch ID\\./.test(${planRow}.innerText)`), 5000),
+    await until(
+      () => page.run(`/It stays as it was, because you cancelled Touch ID\\./.test(${planRow}.innerText)`),
+      5000,
+    ),
     await page.run(`${planRow}.innerText`),
   );
   check("and the setting stays", settings().useAutoModeDuringPlan === false, readFileSync(settingsFile, "utf8"));
-  check("and the prompt named it", server.owner.asked().at(-1) === "turn on Use auto mode during plan", server.owner.asked().at(-1));
+  check(
+    "and the prompt named it",
+    server.owner.asked().at(-1) === "turn on Use auto mode during plan",
+    server.owner.asked().at(-1),
+  );
   server.owner.answers(0);
   server.owner.hangs();
   await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
@@ -657,7 +696,10 @@ try {
   await until(() => page.run(`/nobody answered Touch ID/.test(${planRow}.innerText)`), 8000);
   server.owner.answersAgain();
   await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
-  check("a granted touch loosens it", await until(() => Promise.resolve(settings().useAutoModeDuringPlan === true), 5000));
+  check(
+    "a granted touch loosens it",
+    await until(() => Promise.resolve(settings().useAutoModeDuringPlan === true), 5000),
+  );
 
   await page.run(`${rowOf("Time format")}.querySelector('.choice').click()`);
   await until(() => page.run(`!!document.querySelector('[role="menu"][aria-label="Time format"]')`), 3000);
@@ -791,6 +833,33 @@ try {
   );
   await send("theme", "dark");
   await shot("config-offline-dark");
+
+  console.log("--- a message after /stop");
+  const stopped = await start();
+  const stoppedRow = async (): Promise<Session | undefined> => (await sessions()).find((one) => one.key === stopped);
+  await fetch(`${server.loopback}/api/sessions/${stopped}/command`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: server.url },
+    body: JSON.stringify({ name: "stop", args: "" }),
+  });
+  check("/stop takes it offline", await until(async () => (await stoppedRow())?.presence === "offline", 30_000));
+  await say(stopped, "back again");
+  check(
+    "a message brings it back",
+    await until(
+      async () => (await stoppedRow())?.presence === "online" && transcript(stopped).includes("back again"),
+      60_000,
+    ),
+    JSON.stringify(await stoppedRow()),
+  );
+  check(
+    "and it reads neither done nor stopped once it is back",
+    await until(async () => {
+      const row = await stoppedRow();
+      return row?.lane?.name !== "done" && row?.detail !== "stopped from session";
+    }, 6000),
+    JSON.stringify(await stoppedRow()),
+  );
 } catch (error) {
   check("the check ran to its end", false, String(error));
 } finally {
