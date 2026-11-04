@@ -98,8 +98,12 @@ try {
       const box = frame.querySelector('h2').getBoundingClientRect();
       return { x: box.left + 20, y: box.top + box.height / 2 };
     })()`);
+  // A headless page that paints no frame never moves a transition, so the check reads where it ends.
   const shown = (): Promise<string> =>
-    page.run<string>(`[...${REPLY}.querySelectorAll('.fold-handle')].filter((one) => getComputedStyle(one).opacity === '1').map((one) => one.getAttribute('aria-label')).join()`);
+    page.run<string>(`[...${REPLY}.querySelectorAll('.fold-handle')].filter((one) => {
+      one.getAnimations().forEach((animation) => animation.finish());
+      return getComputedStyle(one).opacity === '1';
+    }).map((one) => one.getAttribute('aria-label')).join()`);
   let nudge = 0;
   const isShown = await until(async () => {
     const at = await pointerOf();
