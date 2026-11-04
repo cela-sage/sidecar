@@ -841,7 +841,9 @@ a command.
 `/plugin` runs `claude plugin` on the server, with `--json` for every change, in the conversation's folder. Installed lists what
 you have, Discover what the marketplaces offer, and a press on an installed row says what it adds and what it costs. Install asks
 for whom, Update and Uninstall sit on the row, and a plugin from `~/.claude/skills/` has only its switch, because the CLI refuses
-the rest. A change reaches new sessions, and Reload runs `/reload-plugins` to bring it into this one.
+the rest. A change reaches new sessions, and Reload runs `/reload-plugins` to bring it into this one. Install and Enable open what
+can run, so they ask for your fingerprint with a prompt that names the plugin, and a cancel changes nothing, while Update, Disable,
+Uninstall and Reload are one press.
 
 `/mcp` joins `claude mcp list` with the tools this session really has, so a server added after it started reads Not in this
 session and a problem comes first. Reconnect, Disable and Enable run `/mcp` in the session, and Log in calls the server's
@@ -1506,7 +1508,7 @@ and `relay --new` puts it on a first prompt too. A relay with no sender is you a
 
 A change that loosens what can run without asking takes your hand as well: adding an Allow, removing a Deny or an Ask,
 `/config` setting the default mode to anything but default, plan or dontAsk, turning on auto mode during plan or Dynamic
-workflows, changing `sidecar.url`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
+workflows, changing `sidecar.url`, Install and Enable on `/plugin`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
 so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the mod marks
 with `isSessionOnly`. A prompt always names what the touch approves, so Allow always on a card the server no longer holds
 refuses rather than asking blind. These go through `server/utils/owner.ts`, after the

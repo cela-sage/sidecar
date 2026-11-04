@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.127.2
+
+### Changed
+
+- **Install and Enable on `/plugin` ask for your fingerprint.** The prompt names the plugin, and a cancel changes nothing. Update, Disable, Uninstall and Reload stay one press.
+
+### Fixed
+
+- A plugin id that opens with a dash is refused, so it can't reach `claude plugin` as a flag.
+
 ## 0.127.1
 
 ### Fixed
