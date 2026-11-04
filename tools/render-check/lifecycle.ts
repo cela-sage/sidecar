@@ -80,6 +80,7 @@ interface Expected {
 const SLUG = "lifecycle-check";
 const QUIET_MS = 3000;
 const CACHE_MS = 16_000;
+const FRESH_ATTACH_MS = 10_000;
 const FROZEN_MS = 8000;
 const MOD_LIMIT_MS = 60_000;
 const SLEPT_MS = 30_000;
@@ -660,7 +661,7 @@ try {
 
   await scenario("a stop with the dock following in a page", "dock-page", async (one) => {
     await page.openDocked(server.url, `/c/${one.first}`);
-    check("the page's dock attaches it", await until(async () => (await tabsOn(one.first)) === 1, 30_000));
+    check("the page's dock attaches it", await until(async () => (await tabsOn(one.first)) === 1, FRESH_ATTACH_MS));
     await sleep(QUIET_MS);
     await stoppedClean("dock page", one.first);
     await sleep(CACHE_MS);

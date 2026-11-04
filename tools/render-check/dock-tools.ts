@@ -18,6 +18,10 @@ interface Tab {
 
 const A = { key: "aaaaaaa1", name: "Isolated one" };
 const B = { key: "bbbbbbb2", name: "Isolated two" };
+const C = { key: "ccccccc3", name: "Isolated three" };
+// The server reads the job list every 15 seconds on a poll, so a wait of one poll past that leaves the next read about 10 seconds off.
+const JOB_LIST_MS = 20_000;
+const FRESH_ATTACH_MS = 8000;
 // The page polls every 5 seconds, so this is long enough for it to have seen a presence change.
 const PAGE_SEES_IT_MS = 6500;
 const COOKIE_LENGTH = 1292;
@@ -177,6 +181,15 @@ try {
   check("a move in Claude attaches the conversation in front", await has(`${A.key} ${B.key} shell`), await keys());
   await page.go(`/c/${B.key}`);
   check("a move lets the window's own tab go and keeps a command's", await has(`${B.key} shell`), await keys());
+
+  await sleep(JOB_LIST_MS);
+  server.add(C);
+  await page.go(`/c/${C.key}`);
+  const attachesFresh = await until(async () => (await keys()).includes(C.key), FRESH_ATTACH_MS);
+  check("a conversation that just started attaches, before the job list reads it", attachesFresh, await keys());
+  server.stop(C.key);
+  await page.go(`/c/${B.key}`);
+  await has(`${B.key} shell`);
 
   await press("Terminal");
   await until(async () => (await tool()) === "terminal");
