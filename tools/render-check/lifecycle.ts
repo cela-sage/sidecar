@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { Cdp } from "./cdp.ts";
 import { launchChrome } from "./chrome.ts";
 import { IsolatedServer } from "./isolated-server.ts";
+import { LifecycleCli } from "./lifecycle-cli.ts";
 import { openPage, Report, until } from "./live-page.ts";
 import { StubModel } from "./stub-model.ts";
 
@@ -57,6 +58,7 @@ interface Reach {
 interface Running {
   pid: number;
   key: string;
+  id: string;
 }
 
 interface RegistryRow {
@@ -190,7 +192,7 @@ const running = (): Running[] =>
     .filter((name) => name.endsWith(".json"))
     .map((name) => JSON.parse(readFileSync(join(server.config, "sessions", name), "utf8")) as { pid: number; sessionId: string })
     .filter(({ pid }) => isLive(pid))
-    .map(({ pid, sessionId }) => ({ pid, key: sessionId.slice(0, 8) }));
+    .map(({ pid, sessionId }) => ({ pid, key: sessionId.slice(0, 8), id: sessionId }));
 
 const transcripts = (): { name: string; text: string }[] => {
   const projects = join(server.config, "projects");
@@ -868,6 +870,8 @@ try {
     check("a plain /branch is followed", live !== target && running()[0]?.key === live, `${hopsFrom(target).join(" > ")}, ${JSON.stringify(running())}`);
     check("a command on the old key reaches it", (await command(target, "cost")).body?.session === live);
   });
+
+  await LifecycleCli.run({ server, slug: SLUG, quietMs: QUIET_MS, scenario, api, clear, stop, running, latest, hopsFrom, idOf, launch, lastLine, expectOne });
 
   const framed = transcripts().filter(({ text }) => isFramed(text));
   check("no message reached Claude before the mod could read it", !framed.length, framed.map(({ name }) => name.slice(0, 8)).join(", "));
