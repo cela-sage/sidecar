@@ -14,6 +14,7 @@ import type {
   WorkflowList,
   WorkflowRun,
 } from "../../../shared/types/background.ts";
+import type { RunningKind, RunningRow } from "../../../shared/types/turn.ts";
 import { cwdOf } from "../tree/index.ts";
 import { Asked } from "./asked.ts";
 import { jobStateOf } from "./jobs.ts";
@@ -229,6 +230,28 @@ const earlierOf = (key: string): WorkflowRun[] => {
     .slice(0, EARLIER_MAX);
 };
 
+const runningRow = (one: Fan, kind: RunningKind, canStop: boolean): RunningRow => ({
+  id: one.id,
+  kind,
+  name: one.label,
+  canStop,
+  ...(one.startedAt ? { startedAt: one.startedAt } : {}),
+});
+
+// A workflow agent has no id TaskStop takes, so its row stops nothing and its workflow stops from /workflows.
+const runningOf = (key: string): RunningRow[] => {
+  const job = jobOf(key);
+  const halted = stopped.get(key);
+  const live = (job.fan ?? []).filter((one) => !one.doneAt && !halted?.has(one.id));
+  const isFlowing = live.some((one) => one.kind === "workflow") && !!job.inFlight?.kinds?.includes("local_workflow");
+  const flow = isFlowing ? liveAgents(job, earlierOf(key)).filter((one) => !one.doneAt) : [];
+  return [
+    ...live.filter((one) => one.kind === "agent").map((one) => runningRow(one, "agent", true)),
+    ...flow.map((one) => runningRow(one, "agent", false)),
+    ...live.filter((one) => one.kind === "shell").map((one) => runningRow(one, "shell", true)),
+  ];
+};
+
 const workflowsOf = (key: string): WorkflowList => {
   const earlier = earlierOf(key);
   return { live: liveOf(key, earlier), earlier };
@@ -249,4 +272,4 @@ const stop = async (key: string, id: string): Promise<StopDone> => {
   return answer;
 };
 
-export const Background = { heard, stop, tasksOf, workflowsOf };
+export const Background = { heard, runningOf, stop, tasksOf, workflowsOf };
