@@ -19,6 +19,7 @@ export interface StubModel {
   held: () => number;
   hold: () => () => void;
   read: () => string[][];
+  requests: () => string[];
   close: () => void;
 }
 
@@ -99,6 +100,7 @@ const start = async (): Promise<StubModel> => {
   let waiting = 0;
   const calls: ToolCall[] = [];
   const asked: string[][] = [];
+  const requests: string[] = [];
   let reply = REPLY;
   let blocks: ((asked: Classified) => boolean) | undefined;
   const classified: Classified[] = [];
@@ -118,6 +120,7 @@ const start = async (): Promise<StubModel> => {
       return json(200, message(body.model ?? "stub", text));
     }
     asked.push(textsOf(body));
+    requests.push(JSON.stringify(body));
     const model = body.model ?? "stub";
     waiting += 1;
     await gate;
@@ -149,6 +152,7 @@ const start = async (): Promise<StubModel> => {
       };
     },
     read: () => asked,
+    requests: () => requests,
     close: () => {
       server.closeAllConnections();
       server.close();

@@ -30,7 +30,6 @@ const HEARD_MS = 40_000
 
 let sidecar: Sidecar | undefined
 let pointed = 0
-let rule: string | undefined
 
 // The server delivers to a process only once its mod has reported, so a first report the server missed while down goes again.
 const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> => {
@@ -147,15 +146,6 @@ export const register: Register = (on, options) => {
       void $.session.id().then(id => hear('message', e.text, id))
     }
     return next(e)
-  })
-
-  on('prompt.compose', async ($, e, next) => {
-    const composed = await next(e)
-    rule ??= (await $.fs.read(`${$.plugin.root}/rules/sidecar.md`).catch(() => ''))
-      .trim()
-      .replaceAll('{{cli}}', `${$.plugin.root}/bin/sidecar`)
-    if (!rule) return composed
-    return { sections: [...composed.sections, { id: 'sidecar:rule', text: rule, scope: 'session' }] }
   })
 
   registerAsks(on, api)

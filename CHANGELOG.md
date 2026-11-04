@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.131.0
+
+### Fixed
+
+- **A role session gets the sidecar's rule.** The rule was a section the mod added to the system prompt, and `--agent` replaces that prompt, so the Assistant, a Domain Lead, a Solution Lead and an Individual Contributor never read it. It now comes from `hooks/rule.sh`, a `SessionStart` hook that needs no Node, as text in the first message. Every session gets one copy at its start, after a `/clear` and after a `/compact`, and a resume adds one only to a transcript that holds none, so a conversation from before this release gets it at its next wake. A conversation running when this lands never holds two copies: a plain one keeps its system prompt copy until its next compact or clear, which leaves it with none until its process restarts, and a role one has none until then, as before. The rule names `sidecar` bare, because the plugin's `bin/` is on the Bash tool's `PATH`.
+
 ## 0.130.0
 
 ### Added

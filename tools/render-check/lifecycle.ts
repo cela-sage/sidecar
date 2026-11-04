@@ -257,8 +257,8 @@ const landedOn = (word: string): string[] =>
     .filter((line) => line.includes('"message.landed"') && line.includes(word))
     .map((line) => (JSON.parse(line) as { data: { key: string } }).data.key);
 
-const begin = async (title: string): Promise<string> => {
-  const started = await run(server.claude, ["--bg", "--name", title, "--", "Reply with the single word ok."], {
+const begin = async (title: string, flags: string[] = []): Promise<string> => {
+  const started = await run(server.claude, ["--bg", ...flags, "--name", title, "--", "Reply with the single word ok."], {
     cwd: server.cwd,
     env: { ...env, NOTES_ARTIFACTS: join(server.home, "artifacts") },
     timeout: 60_000,
@@ -268,8 +268,8 @@ const begin = async (title: string): Promise<string> => {
   return first;
 };
 
-const launch = async (title: string): Promise<string> => {
-  const first = await begin(title);
+const launch = async (title: string, flags: string[] = []): Promise<string> => {
+  const first = await begin(title, flags);
   const isIdle = async (): Promise<boolean> => (await sessions()).find((one) => one.key === first)?.status === "idle";
   if (!(await until(async () => transcriptOf(first).includes('"type":"assistant"') && (await isIdle()), 60_000)))
     throw new Error(`${first} never answered`);
@@ -430,6 +430,27 @@ writeFileSync(
   join(server.home, "artifacts", `${SLUG}.md`),
   `<!-- artifact\nslug:    ${SLUG}\ntitle:   Lifecycle check\nkind:    permanent\nupdated: 2026-11-02\nproject: cela\nstate:   running\n-->\n# Lifecycle check\n`,
 );
+
+const RULE_OPENS = "The sidecar is installed";
+const RULE_ENDS = "renders under the paragraph that names it";
+const ROLE = "LIFECYCLE ROLE";
+
+const timesIn = (text: string, word: string): number => text.split(word).length - 1;
+
+const lastAsked = (since: number): { system: string; messages: string } | undefined => {
+  const asked = model.requests().slice(since).map((one) => JSON.parse(one) as { system?: unknown; messages?: unknown });
+  const main = asked.filter((one) => JSON.stringify(one.system ?? "").includes(ROLE)).at(-1);
+  return main && { system: JSON.stringify(main.system ?? ""), messages: JSON.stringify(main.messages ?? "") };
+};
+
+const oneCopy = async (name: string, since: number, ask: () => Promise<unknown>): Promise<string> => {
+  await ask();
+  check(`${name}: the session asked the model`, await until(async () => !!lastAsked(since), 30_000));
+  const asked = lastAsked(since);
+  check(`${name}: not in the system prompt`, !asked?.system.includes(RULE_OPENS));
+  check(`${name}: one whole copy in its messages`, asked ? timesIn(asked.messages, RULE_OPENS) === 1 && timesIn(asked.messages, RULE_ENDS) === 1 : false, asked && `${timesIn(asked.messages, RULE_OPENS)} and ${timesIn(asked.messages, RULE_ENDS)}`);
+  return asked?.messages ?? "";
+};
 
 try {
   await scenario("two clears while a /compact holds the queue", "compact", async (one) => {
@@ -877,6 +898,50 @@ try {
   const rig = LifecycleCli.rigOf(cliContext);
   await LifecycleCli.run(cliContext, rig);
   await LifecycleLane.run(cliContext, rig);
+
+  await scenario("the rule: a role session gets one copy at its start, after a clear, a compact and a wake", "rule", async (one) => {
+    check("a plain session has it in its messages", transcriptOf(one.first).includes(RULE_OPENS));
+    await stop(one.first);
+    await until(async () => !running().length, 20_000);
+    mkdirSync(join(server.config, "agents"), { recursive: true });
+    writeFileSync(join(server.config, "agents", "lifecycle-role.md"), `---\nname: lifecycle-role\ndescription: a role\n---\n${ROLE}\n`);
+    const nudge = async (key: string): Promise<void> => {
+      await api(`/api/sessions/${key}/message`, { method: "POST", body: JSON.stringify({ text: `Reply with ok ${Date.now()}.` }) });
+    };
+
+    model.callNext({ name: "Bash", input: { command: "command -v sidecar", description: "find the CLI" } });
+    let since = model.requests().length;
+    let key = "";
+    const started = await oneCopy("at the start", since, async () => {
+      key = await launch("[Cela] DL lifecycle role", ["--agent", "lifecycle-role", "--allowedTools", "Bash(command -v sidecar)"]);
+    });
+    const [, found = ""] = /"tool_result".{0,200}?"content":"?(.{0,300})/.exec(started) ?? [];
+    check("the bare sidecar resolves to this plugin inside a --bg --agent session", found.startsWith(join(server.root, "bin", "sidecar")), found);
+
+    since = model.requests().length;
+    const moved = await clear(key);
+    key = moved.body.to;
+    await oneCopy("after a real /clear", since, () => nudge(key));
+
+    since = model.requests().length;
+    await command(key, "compact");
+    check("the compact ran", await until(async () => transcriptOf(key).includes('"isCompactSummary":true'), 30_000));
+    await sleep(QUIET_MS);
+    since = model.requests().length;
+    await oneCopy("after a real /compact", since, () => nudge(key));
+
+    await stop(key);
+    await until(async () => !running().length, 20_000);
+    since = model.requests().length;
+    await oneCopy("after a wake", since, () => nudge(key));
+
+    await stop(key);
+    await until(async () => !running().length, 20_000);
+    const file = join(server.config, "projects", readdirSync(join(server.config, "projects")).find((one) => existsSync(join(server.config, "projects", one, `${idOf(key)}.jsonl`))) ?? "", `${idOf(key)}.jsonl`);
+    writeFileSync(file, readFileSync(file, "utf8").split("\n").filter((row) => !row.includes(RULE_OPENS)).join("\n"));
+    since = model.requests().length;
+    await oneCopy("a conversation from before the hook, at its next wake", since, () => nudge(key));
+  });
 
   const framed = transcripts().filter(({ text }) => isFramed(text));
   check("no message reached Claude before the mod could read it", !framed.length, framed.map(({ name }) => name.slice(0, 8)).join(", "));
