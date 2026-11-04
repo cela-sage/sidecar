@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentTurn, RunningTurn } from '../../types'
-import { tellBlocked } from '../blocked'
+import { settleBlocked } from '../blocked'
 import { Seen } from '../seen'
 import { flushShells } from '../shell'
 import { Actions } from './actions'
@@ -87,7 +87,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     if (!e.agentId && e.reason === 'answer' && e.answer.trim()) void quietly(sessionId.then(id => answered(id, e.answer)))
     const done = await next(e)
     if (!agentId) void quietly(flushShells($, api))
-    if (!agentId) void quietly(tellBlocked($, api, { kind: 'settled' }))
+    if (!agentId) void quietly(settleBlocked($, api))
     return done
   })
 

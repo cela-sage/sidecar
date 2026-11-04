@@ -43,6 +43,7 @@ declare module 'claude-code' {
       typed: string[]
       running: RunningTurn
       shells: ShellQueue
+      retrying: boolean
     }
   }
 }
