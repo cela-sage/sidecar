@@ -1468,6 +1468,9 @@ test runner takes every `*.test.ts` under its folder.
 `pnpm check:dead` runs knip in about two seconds and fails on a file, an export or a dependency nothing reaches. A file that
 only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, because knip cannot follow those.
 
+`pnpm check:sheet` runs a build on an isolated server in headless Chrome and draws a live page in the sheet, the sheet growing
+and shrinking, and a comment from arm to the tray, in about 15 seconds. Run `pnpm build` first.
+
 Removing a conversation in the sidecar also runs `mode forget` when the [mode](https://github.com/cela-sage/Mode)
 plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.
 
