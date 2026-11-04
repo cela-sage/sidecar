@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 export interface ToolCall {
   name: string;
   input: object;
+  when?: (asked: string) => boolean;
 }
 
 export interface Classified {
@@ -147,7 +148,9 @@ const start = async (): Promise<StubModel> => {
     await gate;
     waiting -= 1;
     if (res.destroyed) return undefined;
-    const call = body.stream && body.tools?.some((one) => one.name === calls[0]?.name) ? calls.shift() : undefined;
+    const raw = JSON.stringify(body);
+    const nextUp = calls.findIndex(({ name, when }) => body.tools?.some((one) => one.name === name) && (!when || when(raw)));
+    const [call] = body.stream && nextUp >= 0 ? calls.splice(nextUp, 1) : [];
     if (call) return calling(res, model, call);
     return body.stream ? stream(res, model, reply) : json(200, message(model, reply));
   });

@@ -43,6 +43,7 @@
     "check:leaks": "node tools/render-check/leaks.ts",
     "check:names": "node tools/names.ts",
     "check:idle": "node tools/render-check/idle.ts",
+    "check:install": "node tools/render-check/install.ts",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "postinstall": "nuxt prepare"
   },

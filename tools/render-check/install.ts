@@ -1,0 +1,323 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { Names } from "../names.ts";
+import { IsolatedServer } from "./isolated-server.ts";
+import { InstallStage, type InstallStage as Stage } from "./install-stage.ts";
+import { Leftovers } from "./leftovers.ts";
+import { Report, until } from "./live-page.ts";
+import { RenderQueue } from "./queue.ts";
+import { StubModel } from "./stub-model.ts";
+
+const { check } = Report;
+const { root: ROOT } = InstallStage;
+const ROLES = ["domain-lead", "solution-lead", "individual-contributor", "executive-assistant"];
+const FIRST = "first-project";
+const MAX_TARBALL_BYTES = 100 * 1024 * 1024;
+
+const rolesAreGeneric = (): void => {
+  for (const role of ROLES) {
+    const file = join(ROOT, "agents", `${role}.md`);
+    const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+    check(`the plugin carries the ${role} role`, !!text);
+    const personal = [...Names.in(text), ...(text.match(/\/Users\/|~\/Notes|on-demand\//g) ?? [])];
+    check(`the ${role} role names no person, employer or personal path`, !personal.length, personal.join(", "));
+  }
+};
+
+const packaged = (): string | undefined => {
+  const built = spawnSync(process.execPath, [join(ROOT, "tools", "package.ts")], { cwd: ROOT, encoding: "utf8" });
+  const tarball = built.stdout.trim().split("\n").at(-1) ?? "";
+  const isBuilt = built.status === 0 && existsSync(tarball);
+  check("the package builds", isBuilt, isBuilt ? tarball : `${built.stdout}${built.stderr}`.slice(0, 300));
+  return isBuilt ? tarball : undefined;
+};
+
+const walk = (folder: string): string[] =>
+  readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(folder, entry.name);
+    return entry.isDirectory() ? walk(path) : [path];
+  });
+
+// Node's own binary holds its authors' names and paths, and it is the one file this package did not write.
+const scanned = (root: string): { names: string[]; paths: string[] } => {
+  const files = walk(root).filter((file) => file !== join(root, "node"));
+  const names = Names.scan(root, files.map((file) => file.slice(root.length + 1)));
+  const paths = files.flatMap((file) => {
+    const body = readFileSync(file);
+    return !body.includes(0) && body.toString("utf8").includes("/Users/") ? [file.slice(root.length + 1)] : [];
+  });
+  return { names: names.map(({ file, line, word }) => `${file}:${line} ${word}`), paths };
+};
+
+const packageHolds = (tarball: string): void => {
+  check("the package stays small enough to download on a call", statSync(tarball).size < MAX_TARBALL_BYTES, `${Math.round(statSync(tarball).size / 1024 / 1024)} MB`);
+  const unpacked = mkdtempSync(join(tmpdir(), "sidecar-package-"));
+  execFileSync("tar", ["-xzf", tarball, "-C", unpacked]);
+  const root = join(unpacked, "sidecar");
+  for (const part of ["LICENSE", "node", "bin/sidecar", "agents/domain-lead.md", "rules/sidecar.md", "hooks/register.tsx", ".output/server/index.mjs"])
+    check(`the package holds ${part}`, existsSync(join(root, part)));
+  const license = existsSync(join(root, "LICENSE")) ? readFileSync(join(root, "LICENSE"), "utf8") : "";
+  check("its LICENSE reserves every right", /all rights reserved/i.test(license));
+  check("it ships no source maps", !walk(root).some((file) => file.endsWith(".map")));
+  check("it ships no desktop app", !existsSync(join(root, "desktop")));
+  const { names, paths } = scanned(root);
+  check("it names nobody outside LICENSE and plugin.json", !names.length, names.slice(0, 8).join("; "));
+  check("it holds no path under /Users", !paths.length, paths.slice(0, 8).join("; "));
+  rmSync(unpacked, { recursive: true, force: true });
+};
+
+const installCommand = (): string => join(ROOT, "tools", "install.sh");
+
+const installs = (stage: Stage): void => {
+  check("the stage has no Node on PATH", stage.sh("command -v node").code !== 0);
+  const { code, out } = stage.run("/bin/sh", [installCommand()]);
+  check("the install command works from nothing", code === 0, code === 0 ? "" : out.slice(-600));
+  check("it says what it installs", [".sidecar/app", ".claude/skills/sidecar", "LaunchAgent", "sidecar uninstall"].every((part) => out.includes(part)), out.slice(0, 400));
+  check("it tells them to run claude in their folder once", out.includes(stage.project) && /run `?claude`?/i.test(out));
+  check("it logged in to gh itself, so it logged out again", !stage.gh.isLoggedIn() && stage.gh.calls().includes("auth logout"), stage.gh.calls());
+  const link = join(stage.config, "skills", "sidecar");
+  check("the plugin is linked to the app", existsSync(link) && lstatSync(link).isSymbolicLink() && readlinkSync(link) === stage.app);
+  const plugins = stage.run(join(stage.home, ".local", "bin", "claude"), ["plugin", "list", "--json"]);
+  check("Claude Code lists the plugin", plugins.out.includes("sidecar@skills-dir"), plugins.out.slice(0, 200));
+  const status = stage.run(stage.sidecar, ["status"]);
+  check("the server came up through launchd, with no Node on PATH", status.code === 0, status.out.slice(0, 300));
+};
+
+const api = async <T>(stage: Stage, path: string, init?: RequestInit): Promise<T> => {
+  const reply = await fetch(`${stage.loopback}${path}`, {
+    ...init,
+    headers: { "content-type": "application/json", origin: stage.loopback },
+  });
+  return (await reply.json()) as T;
+};
+
+const firstProject = async (stage: Stage): Promise<void> => {
+  const projects = await api<{ key: string; folder: string }[]>(stage, "/api/projects");
+  check("the only project is the folder the install ran in", projects.length === 1 && projects[0]?.folder === stage.project, JSON.stringify(projects).slice(0, 200));
+  const config = join(stage.config, "sidecar", "config.json");
+  const kept = readFileSync(config, "utf8");
+  writeFileSync(config, "{ not json");
+  const status = stage.run(stage.sidecar, ["status"]);
+  check("a broken config says so in sidecar status", status.out.includes(config), status.out.slice(0, 300));
+  writeFileSync(config, kept);
+};
+
+interface Entry {
+  kind: string;
+  text?: string;
+  who?: string;
+  verdict?: string;
+}
+
+const historyOf = (stage: Stage, slug: string): Entry[] => {
+  const file = join(stage.config, "sidecar", "history", `${slug}.jsonl`);
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Entry);
+};
+
+const put = (stage: Stage, slug: string, project: string): Promise<{ starts?: boolean }> =>
+  api(stage, `/api/tasks/${slug}`, { method: "PATCH", body: JSON.stringify({ project }) });
+
+const LEAD = "You are the Domain Lead";
+const IC = "You are the Individual Contributor";
+
+const leadSettles = async (stage: Stage, model: StubModel): Promise<void> => {
+  const started = Date.now();
+  const created = stage.run(stage.sidecar, ["task", "new", "First question"]);
+  const slug = created.out.trim().split("\n").at(-1)?.trim() ?? "";
+  check("a stranger can open a workstream", created.code === 0 && !!slug, created.out.slice(0, 200));
+
+  const projects = await api<{ key: string }[]>(stage, "/api/projects");
+  const key = projects[0]?.key ?? "";
+  await put(stage, slug, key);
+  const refused = await until(async () => JSON.stringify(historyOf(stage, slug)).includes("trust"), 40_000);
+  check("a lead refused for an untrusted folder says so in the workstream's history", refused, JSON.stringify(historyOf(stage, slug)).slice(-300));
+
+  stage.trust(stage.project);
+  const icTitle = `[${key}] IC ${slug} first`;
+  model.callNext({
+    name: "Bash",
+    when: (asked) => asked.includes(LEAD),
+    input: { command: "command -v sidecar", description: "where the bare sidecar comes from" },
+  });
+  model.callNext({
+    name: "Bash",
+    when: (asked) => asked.includes(LEAD),
+    input: {
+      command: `sidecar relay --new --agent individual-contributor --name "${icTitle}" "Pick the first icon for ${slug}."`,
+      description: "start the Individual Contributor",
+    },
+  });
+  model.callNext({
+    name: "Bash",
+    when: (asked) => asked.includes(IC),
+    input: {
+      command: `sidecar task ${slug} escalate "Which icon?" --options "Round" --options "Square"`,
+      description: "ask the lead",
+    },
+  });
+  await put(stage, slug, key);
+  const asked = await until(async () => historyOf(stage, slug).some((one) => one.kind === "escalation" || one.kind === "ask"), 90_000);
+  check("the lead started an Individual Contributor, who escalated", asked, JSON.stringify(historyOf(stage, slug)).slice(-400));
+
+  const requests = model.requests();
+  const leads = requests.filter((one) => one.includes(LEAD));
+  check("the lead runs on the plugin's role file", leads.length > 0);
+  check("the lead read the sidecar's rule", leads.some((one) => one.includes("The sidecar is installed")));
+  const resolved = leads.some((one) => one.includes(join(stage.app, "bin", "sidecar")));
+  check("the bare sidecar resolves to the app inside a --bg --agent session", resolved);
+
+  model.callNext({
+    name: "Bash",
+    when: (one) => one.includes(LEAD),
+    input: { command: `sidecar task ${slug} judge "Square reads better" --pick 2 --settle`, description: "settle it" },
+  });
+  stage.run(stage.sidecar, ["relay", `[${key}] DL`, `Your Individual Contributor asked about ${slug}.`]);
+  const settled = await until(async () => historyOf(stage, slug).some((one) => one.kind === "judge" || one.kind === "decide"), 90_000);
+  check("the lead settled the first question", settled, JSON.stringify(historyOf(stage, slug)).slice(-300));
+  console.log(`      from a workstream to a settled question in ${Math.round((Date.now() - started) / 1000)} s`);
+};
+
+const lanesWork = (stage: Stage): void => {
+  const artifacts = join(stage.config, "sidecar", "artifacts");
+  mkdirSync(artifacts, { recursive: true });
+  const stamped = join(artifacts, "by-hand.md");
+  writeFileSync(stamped, "# By hand\n");
+  const stamp = stage.run(stage.sidecar, ["stamp", "by-hand", "--title", "By hand", "--state", "unassigned"]);
+  check("sidecar stamp writes the stamp the lane reads", stamp.code === 0 && readFileSync(stamped, "utf8").includes("state:"), stamp.out.slice(0, 200));
+  const title = stage.run(stage.sidecar, ["title", "--help"]);
+  check("sidecar title exists", title.code === 0, title.out.slice(0, 200));
+  const relay = stage.run(stage.sidecar, ["relay"]);
+  check("sidecar relay lists conversations", relay.code === 0, relay.out.slice(0, 200));
+};
+
+const blocked = (stage: Stage): void => {
+  writeFileSync(stage.managed, JSON.stringify({ allowManagedModsOnly: true }));
+  const setup = stage.run(stage.sidecar, ["setup", "web"]);
+  check("a mod an admin blocks says so at setup", /admin|managed/i.test(setup.out) && setup.out.includes("allowManagedModsOnly"), setup.out.slice(0, 400));
+  rmSync(stage.managed, { force: true });
+};
+
+const NEXT_VERSION = "9.9.9";
+
+const nextRelease = (tarball: string, home: string): string => {
+  const folder = join(home, "next-release");
+  mkdirSync(folder, { recursive: true });
+  execFileSync("tar", ["-xzf", tarball, "-C", folder]);
+  const manifest = join(folder, "sidecar", ".claude-plugin", "plugin.json");
+  const plugin = JSON.parse(readFileSync(manifest, "utf8")) as Record<string, unknown>;
+  writeFileSync(manifest, JSON.stringify({ ...plugin, version: NEXT_VERSION }));
+  const next = join(home, "next.tgz");
+  execFileSync("tar", ["-czf", next, "-C", folder, "sidecar"]);
+  return next;
+};
+
+const updates = (stage: Stage, tarball: string): void => {
+  const kept = join(stage.config, "sidecar", "artifacts", "keep-me.md");
+  writeFileSync(kept, "# Keep me\n");
+  const config = readFileSync(join(stage.config, "sidecar", "config.json"), "utf8");
+  stage.publish(nextRelease(tarball, stage.home));
+  stage.gh.isInstalled(true);
+  stage.gh.login();
+  const { code, out } = stage.run("/bin/sh", [installCommand()]);
+  check("the same command updates", code === 0, code === 0 ? "" : out.slice(-500));
+  const plugin = JSON.parse(readFileSync(join(stage.app, ".claude-plugin", "plugin.json"), "utf8")) as { version?: string };
+  check("the new version is in place", plugin.version === NEXT_VERSION, plugin.version);
+  check("the data stayed", existsSync(kept) && readFileSync(join(stage.config, "sidecar", "config.json"), "utf8") === config);
+  check("a login it found stays logged in", stage.gh.isLoggedIn() && !stage.gh.calls().split("\n").slice(-4).join("\n").includes("auth logout"));
+  check("the server is up on the new version", stage.run(stage.sidecar, ["status"]).code === 0);
+};
+
+const answering = (stage: Stage, word: string): { code: number; out: string } => {
+  const typed = `sleep 2; printf '${word}\\n'; sleep 3`;
+  return stage.sh(`(${typed}) | script -q /dev/null "${stage.sidecar}" uninstall`);
+};
+
+const uninstalls = (stage: Stage): void => {
+  const data = join(stage.config, "sidecar");
+  const silent = stage.run(stage.sidecar, ["uninstall"]);
+  check("with nobody to ask, it keeps the data", existsSync(data) && silent.code === 0, silent.out.slice(0, 200));
+  check("it took the app out", !existsSync(stage.app));
+  check("it took the plugin link out", !existsSync(join(stage.config, "skills", "sidecar")));
+  check("it took the command out", !existsSync(stage.sidecar));
+  check("it took the LaunchAgent out", !existsSync(join(stage.home, "Library", "LaunchAgents", "local.sidecar.server.plist")));
+  check("the server is down", !existsSync(join(stage.home, ".launchd-pid")));
+};
+
+const uninstallAsks = (stage: Stage, tarball: string): void => {
+  stage.publish(tarball);
+  stage.gh.login();
+  stage.run("/bin/sh", [installCommand()]);
+  const data = join(stage.config, "sidecar");
+  const no = answering(stage, "n");
+  check("uninstall asks, and the question names the projects", no.out.includes(FIRST) && no.out.includes(data), no.out.slice(0, 300));
+  check("a no keeps the data", existsSync(data));
+  stage.publish(tarball);
+  stage.run("/bin/sh", [installCommand()]);
+  answering(stage, "y");
+  check("a yes takes the data too", !existsSync(data));
+  check("nothing is left in ~/.sidecar", !existsSync(join(stage.home, ".sidecar")));
+};
+
+interface RealMac {
+  files: Record<string, number>;
+  listener: string;
+}
+
+const REAL = [
+  join(homedir(), ".claude", "sidecar", "config.json"),
+  join(homedir(), "Library", "LaunchAgents", "local.sidecar.server.plist"),
+];
+
+const realMac = (): RealMac => ({
+  files: Object.fromEntries(REAL.map((file) => [file, existsSync(file) ? statSync(file).mtimeMs : 0])),
+  listener: spawnSync("lsof", ["-nP", "-iTCP:4747", "-sTCP:LISTEN", "-t"], { encoding: "utf8" }).stdout.trim(),
+});
+
+rolesAreGeneric();
+const names = Names.scan(ROOT, Names.tracked(ROOT));
+check("the tree names nobody outside LICENSE and plugin.json", !names.length, names.slice(0, 5).map(({ file, line, word }) => `${file}:${line} ${word}`).join("; "));
+
+const tarball = packaged();
+if (!tarball) Report.finish();
+
+packageHolds(tarball);
+
+const before = realMac();
+const leave = await RenderQueue.take();
+const model = await StubModel.start();
+model.classifyWith(() => false);
+const stage = InstallStage.start({ modelUrl: model.url, port: await IsolatedServer.freePort() });
+const release = Leftovers.guard(stage.close);
+
+stage.publish(tarball);
+installs(stage);
+await firstProject(stage);
+lanesWork(stage);
+await leadSettles(stage, model);
+blocked(stage);
+updates(stage, tarball);
+uninstalls(stage);
+uninstallAsks(stage, tarball);
+
+stage.close();
+release();
+model.close();
+leave();
+
+const after = realMac();
+check("the real Mac did not move", JSON.stringify(before) === JSON.stringify(after), JSON.stringify(after).slice(0, 200));
+Report.finish();
