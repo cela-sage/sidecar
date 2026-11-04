@@ -1,14 +1,5 @@
-import { Commands } from "../lib/sidecar/commands.ts";
 import * as Events from "../lib/sidecar/events.ts";
-import { CheckCommand } from "./check.ts";
-import { DesktopApp } from "./desktop-app.ts";
-import { OpenCommand } from "./open.ts";
-import { PublishCommand } from "./publish.ts";
-import { RunCommand } from "./run.ts";
 import { Server } from "./server.ts";
-import { SetupCommand } from "./setup.ts";
-import { TaskCommand } from "./task.ts";
-import { TerminalCommand } from "./terminal.ts";
 
 type Command =
   | "open"
@@ -69,21 +60,21 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
 It serves ${ADDRESS} (SIDECAR_URL overrides it) and logs to ${Server.log}.`;
 
 const COMMANDS = {
-  open: () => OpenCommand.run(process.argv.slice(3)),
-  comments: async () => Commands.comments(process.argv.slice(3)),
-  check: () => CheckCommand.run(process.argv.slice(3)),
-  task: () => TaskCommand.run(process.argv.slice(3), Server.loopback),
-  run: async () => RunCommand.run(process.argv.slice(3)),
-  terminal: () => TerminalCommand.run(Server.loopback),
-  publish: async () => PublishCommand.run(process.argv.slice(3)),
+  open: async () => (await import("./open.ts")).OpenCommand.run(process.argv.slice(3)),
+  comments: async () => (await import("../lib/sidecar/commands.ts")).Commands.comments(process.argv.slice(3)),
+  check: async () => (await import("./check.ts")).CheckCommand.run(process.argv.slice(3)),
+  task: async () => (await import("./task.ts")).TaskCommand.run(process.argv.slice(3), Server.loopback),
+  run: async () => (await import("./run.ts")).RunCommand.run(process.argv.slice(3)),
+  terminal: async () => (await import("./terminal.ts")).TerminalCommand.run(Server.loopback),
+  publish: async () => (await import("./publish.ts")).PublishCommand.run(process.argv.slice(3)),
   status: Server.status,
   start: Server.start,
   stop: Server.stop,
   restart: Server.restart,
-  update: SetupCommand.update,
-  setup: SetupCommand.setup,
-  uninstall: DesktopApp.uninstall,
-  import: async () => DesktopApp.importCookies(),
+  update: async () => (await import("./setup.ts")).SetupCommand.update(),
+  setup: async () => (await import("./setup.ts")).SetupCommand.setup(),
+  uninstall: async () => (await import("./desktop-app.ts")).DesktopApp.uninstall(),
+  import: async () => (await import("./desktop-app.ts")).DesktopApp.importCookies(),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<Command, () => Promise<number>>;
 
