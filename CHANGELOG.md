@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.128.1
+
+### Fixed
+
+- **A server you turned off sits last in `/mcp`,** as its design draws it, where it sat above the connected ones.
+
 ## 0.128.0
 
 ### Added

@@ -851,7 +851,7 @@ can run, so they ask for your fingerprint with a prompt that names the plugin, a
 Uninstall and Reload are one press.
 
 `/mcp` joins `claude mcp list` with the tools this session really has, so a server added after it started reads Not in this
-session and a problem comes first. Reconnect, Disable and Enable run `/mcp` in the session, and Log in calls the server's
+session, a problem comes first and one you turned off comes last. Reconnect, Disable and Enable run `/mcp` in the session, and Log in calls the server's
 `authenticate` tool and opens the page it returns, so the tools switch when the browser lands, with no restart.
 
 `/hooks` reads the hooks in the three settings files for the conversation's folder and changes nothing.
