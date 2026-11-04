@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.138.0
+
+### Changed
+
+- **A comment ending in a question mark makes Ask the main button.** In the comment popover the field decides which button leads. Ending in `?` fills Ask and the well says Claude answers next to what you picked and the session isn't told, and anything else keeps Add to tray as the main button with the well saying what Claude will be told. The two buttons never swap places.
+
 ## 0.137.0
 
 ### Changed
