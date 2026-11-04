@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.127.0
+
+### Added
+
+- **The command sheets.** `/plugin`, `/mcp`, `/hooks`, `/workflows`, `/tasks`, and `/bug` or `/feedback` open a dialog in the sidecar instead of the terminal. Install, update, uninstall and reload a plugin, see what it adds and costs, log in to or reconnect an MCP server, read your hooks, watch and stop a workflow or a background task, and send feedback.
+
+### Changed
+
+- `/config` shares its dialog with these sheets, which now comes in and leaves with the motion its design drew.
+- `Asked.session` takes one options object, with a wait a caller can set.
+
 ## 0.126.0
 
 ### Changed

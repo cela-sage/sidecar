@@ -832,6 +832,34 @@ rule, and auto mode checks again, so a row leaves only when the command runs, on
 that is offline first, a removed conversation's row keeps only its X, and both take only the sidecar's own page. `pnpm check:blocked`
 drives all of it with a stub as the classifier, so what the real one does with an approval is still unmeasured.
 
+### The command sheets
+
+`/plugin`, `/mcp`, `/hooks`, `/workflows`, `/tasks` and `/bug` or `/feedback` each open a dialog over the conversation, the one
+`/config` uses, so none of them sends you to the terminal. A typed `/plugin marketplace add x` or `/mcp reconnect x` still runs as
+a command.
+
+`/plugin` runs `claude plugin` on the server, with `--json` for every change, in the conversation's folder. Installed lists what
+you have, Discover what the marketplaces offer, and a press on an installed row says what it adds and what it costs. Install asks
+for whom, Update and Uninstall sit on the row, and a plugin from `~/.claude/skills/` has only its switch, because the CLI refuses
+the rest. A change reaches new sessions, and Reload runs `/reload-plugins` to bring it into this one.
+
+`/mcp` joins `claude mcp list` with the tools this session really has, so a server added after it started reads Not in this
+session and a problem comes first. Reconnect, Disable and Enable run `/mcp` in the session, and Log in calls the server's
+`authenticate` tool and opens the page it returns, so the tools switch when the browser lands, with no restart.
+
+`/hooks` reads the hooks in the three settings files for the conversation's folder and changes nothing.
+
+`/workflows` and `/tasks` read the `fan` in the job's `state.json`, which is live but holds no description, workflow name or task
+id. The mod reports those from the Stop hook. So during a turn a task shows its command, and its Stop works because `fan` has its
+id, while a workflow reads A workflow with a dim Stop until the Stop hook names it. Stop calls `TaskStop` as a control at
+`session.receive`. Past workflows come from the run files of every conversation in the project.
+
+`/feedback` starts a headless `claude --safe-mode` on the server and sends it `submit_feedback`, so Claude Code's own credentials
+carry it and the report holds your words and no transcript. `pnpm check:sheets` drives all of it on an isolated server with a stub
+model and a fake OAuth server, where Claude Code refuses the report, so the send itself has never run.
+
+Every write takes only the sidecar's own page, and no sheet needs a restart.
+
 ### Running a command from the chat
 
 A press of Run on a shell block in an answer, or a `!` at the start of the prompt, opens a live terminal at the end of the
