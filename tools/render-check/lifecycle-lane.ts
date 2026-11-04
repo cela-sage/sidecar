@@ -182,6 +182,7 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     const during = make(`lane-${tag}-during`);
     const gone = make(`lane-${tag}-gone`);
     await server.down();
+    let isBack = false;
     try {
       const moving = watched(cli({ session: id, slug: waits, args: ["state", "waiting", "--reason", "the server is down"] }));
       const reading = watched(cli({ session: id, slug: waits }));
@@ -192,19 +193,20 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
       const old = await oldBuild();
       const gaveUp = await cli({ session: id, slug: gone, args: ["done"], waitMs: 1000 });
       check(`${name}: a 200 page from the old build is no answer`, gaveUp.code === 1 && gaveUp.err.includes("runs an older build") && stateOf(gone) === "running", `${gaveUp.code} ${gaveUp.out}${gaveUp.err}`);
-      const decide = watched(cli({ session: id, slug: during, args: ["state", "waiting", "--reason", "a release"] }));
+      const sent = watched(cli({ session: id, slug: during, args: ["state", "waiting", "--reason", "a release"] }));
       await sleep(1500);
       check(`${name}: it asks only its own route`, old.asked.length > 0 && old.asked.every((one) => one.startsWith("POST /api/cli/lane/")), [...new Set(old.asked)].join(", "));
       await old.close();
       await server.up();
-      const [moved, read, later] = await Promise.all([moving.promise, reading.promise, decide.promise]);
+      isBack = true;
+      const [moved, read, later] = await Promise.all([moving.promise, reading.promise, sent.promise]);
       check(`${name}: the state lands once the server answers`, moved.out === `${waits} is waiting\n` && history(waits).filter((line) => line.kind === "state").length === 1, `${moved.code} ${moved.out}${moved.err}`);
       check(`${name}: once, and as the agent`, isAgent(waits, "state", one.title), whoDid(waits, "state"));
       check(`${name}: the read answers once it is back`, read.code === 0 && read.out.startsWith(`Lane ${waits}  cela · `), `${read.code} ${read.err}`);
       check(`${name}: the one sent during the release lands too`, later.code === 0 && isAgent(during, "state", one.title), `${later.out}${later.err}`);
       noServerCode(name);
     } finally {
-      await server.up();
+      if (!isBack) await server.up();
     }
   });
 

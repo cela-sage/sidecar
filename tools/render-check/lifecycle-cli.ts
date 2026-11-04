@@ -141,8 +141,8 @@ const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
       asked,
       close: () =>
         new Promise((done) => {
-          stub.closeAllConnections();
           stub.close(() => done());
+          stub.closeIdleConnections();
         }),
     };
   };
