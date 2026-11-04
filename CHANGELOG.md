@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.127.1
+
+### Fixed
+
+- **A disabled MCP server keeps its row.** `/mcp` lost a server you switched off, or read the sheet as empty when it was your only one, because `claude mcp list` marks one with a sign the sheet didn't read. The sheet now takes the state from that list, and a server still connecting after a session starts no longer stays Not in this session.
+
 ## 0.127.0
 
 ### Added
