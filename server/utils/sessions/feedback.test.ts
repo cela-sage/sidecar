@@ -43,3 +43,9 @@ test("a process that ends without answering says so", async () => {
   chmodSync(fake, 0o755);
   assert.deepEqual(await Feedback.send("words"), { deny: "Claude Code did not answer" });
 });
+
+test("a process that ends before it reads a long message says so too", async () => {
+  writeFileSync(fake, "#!/bin/sh\nexit 0\n");
+  chmodSync(fake, 0o755);
+  assert.deepEqual(await Feedback.send("words ".repeat(1_000_000)), { deny: "Claude Code did not answer" });
+});

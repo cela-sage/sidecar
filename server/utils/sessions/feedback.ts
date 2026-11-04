@@ -64,6 +64,8 @@ const send = (text: string): Promise<FeedbackDone> =>
     const timer = setTimeout(() => finish({ deny: NO_ANSWER }), ANSWER_MS);
     child.on("error", (error) => finish({ deny: error.message }));
     child.on("close", () => finish({ deny: NO_ANSWER }));
+    // A write to a process that already ended raises EPIPE, which unheard would throw past the route, and its close answers for it.
+    child.stdin.on("error", () => undefined);
     createInterface({ input: child.stdout }).on("line", (line) => {
       const done = doneOf(line);
       if (done) finish(done);
