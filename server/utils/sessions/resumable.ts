@@ -14,6 +14,7 @@ import { cwdOf } from "../tree/index.ts";
 import { liveSessions, realName } from "./index.ts";
 import { Moves } from "./moves.ts";
 import { cwdFromSlug } from "./slug.ts";
+import { OwnPage } from "../own-page.ts";
 import { isTurn, readRecords, saidBy, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
 
 export interface ResumableQuery {
@@ -46,6 +47,7 @@ interface Match {
 
 const HEAD_BYTES = 8 * 1024;
 const TAIL_BYTES = 64 * 1024;
+const TAIL_GROWS = 4;
 const PAGE = 50;
 const PROMPTS_KEPT = 12;
 const PROMPT_CHARS = 400;
@@ -62,10 +64,28 @@ const text = (value: unknown): string | undefined => {
   return said || undefined;
 };
 
+const isHeadless = (records: Record<string, unknown>[]): boolean =>
+  records.some((one) => String(one.entrypoint).startsWith("sdk-"));
+
+// A row holding a whole request can outgrow the tail, and in a short conversation it sits after the only turn.
+const recordsOf = (path: string, size: number): Record<string, unknown>[] => {
+  const head = readRecords(path, "head", HEAD_BYTES);
+  for (let bytes = TAIL_BYTES; ; bytes *= TAIL_GROWS) {
+    const records = [...head, ...readRecords(path, "tail", bytes)];
+    if (bytes >= size || isHeadless(records) || records.some(isTurn)) return records;
+  }
+};
+
+const pluginOf = ({ origin }: Record<string, unknown>): unknown =>
+  typeof origin === "object" && origin && "plugin" in origin ? origin.plugin : undefined;
+
+// The page's words reach Claude Code as a peer's, which it stores as meta, and they are still what he asked.
+const isPrompt = (one: Record<string, unknown>): boolean =>
+  one.type === "user" && (isTurn(one) || pluginOf(one) === OwnPage.ORIGIN);
+
 const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | undefined => {
-  const records = [...readRecords(path, "head", HEAD_BYTES), ...readRecords(path, "tail", TAIL_BYTES)];
-  const isHeadless = records.some((one) => String(one.entrypoint).startsWith("sdk-"));
-  if (isHeadless || !records.some(isTurn)) return undefined;
+  const records = recordsOf(path, size);
+  if (isHeadless(records) || !records.some(isTurn)) return undefined;
   let custom: string | undefined;
   let agent: string | undefined;
   let ai: string | undefined;
@@ -81,7 +101,7 @@ const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | u
     if (one.isSidechain === true) continue;
     branch = text(one.gitBranch) ?? branch;
     folder ??= text(one.cwd);
-    if (isTurn(one) && one.type === "user") prompts.add(saidBy(one).slice(0, PROMPT_CHARS));
+    if (isPrompt(one)) prompts.add(saidBy(one).slice(0, PROMPT_CHARS));
   }
   const kept = [...prompts].filter((one) => !one.startsWith("<")).slice(-PROMPTS_KEPT);
   const named = [custom, agent, ai].map((one) => realName(one, key, id)).find(Boolean);
