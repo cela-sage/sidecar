@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -35,12 +35,19 @@ const stage = ({ config, cwd, url, mode = "dontAsk" }: Stage): void => {
   );
 };
 
+// A run started from a Claude Code session inherits that session's plugin bin, and a bare sidecar there would reach the real server.
+const pathWithoutSidecar = (): string =>
+  (process.env.PATH ?? "")
+    .split(":")
+    .filter((folder) => !existsSync(join(folder, "sidecar")))
+    .join(":");
+
 // The server strips CLAUDE_* from what it starts and the mod writes under $HOME, so both are set here or a run leaks into the real folder.
 const launcher = ({ home, config, model, root }: Stage): string =>
   [
     '[ "$1" = warm ] && exit 0',
     `export HOME="${home}" CLAUDE_CONFIG_DIR="${config}" ANTHROPIC_BASE_URL="${model}" ANTHROPIC_AUTH_TOKEN=sandbox`,
-    `export BROWSER="${home}/bin/open" PATH="${home}/bin:$PATH"`,
+    `export BROWSER="${home}/bin/open" PATH="${home}/bin:${pathWithoutSidecar()}"`,
     "export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
     `if [ "$1" = --bg ]; then shift; set -- --bg --plugin-dir "${root}" "$@"; fi`,
     `if [ "$1" = stop ] && [ -e "${home}/slow-stop" ]; then ( sleep 8; "${binary()}" stop "$2" ) > /dev/null 2>&1 & exit 0; fi`,
