@@ -24,6 +24,7 @@ interface Press {
 interface Gesture {
   x: number;
   y: number;
+  last: number;
   axis?: Axis;
   end?: ReturnType<typeof setTimeout>;
 }
@@ -101,11 +102,22 @@ export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe) =
     if (swiping) release();
   };
 
+  // A long frame queues wheel events behind the timer, and input runs before the next frame's callbacks, so silence is judged there.
+  const quiet = (gesture: Gesture): void => {
+    requestAnimationFrame(() => {
+      if (wheel !== gesture) return;
+      const wait = SWIPE.endMs - (performance.now() - gesture.last);
+      if (wait > 0) gesture.end = setTimeout(() => quiet(gesture), wait);
+      else endWheel();
+    });
+  };
+
   const turn = (event: WheelEvent): void => {
     if (!isOn() || isLeaving.value || event.ctrlKey || event.deltaMode !== 0) return;
-    const gesture = (wheel ??= { x: 0, y: 0 });
+    const gesture = (wheel ??= { x: 0, y: 0, last: 0 });
+    gesture.last = performance.now();
     clearTimeout(gesture.end);
-    gesture.end = setTimeout(endWheel, SWIPE.endMs);
+    gesture.end = setTimeout(() => quiet(gesture), SWIPE.endMs);
     gesture.x -= event.deltaX;
     gesture.y += event.deltaY;
     if (!gesture.axis && Math.max(Math.abs(gesture.x), Math.abs(gesture.y)) >= SWIPE.lock) {
