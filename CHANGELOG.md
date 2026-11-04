@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.122.4
+
+### Fixed
+
+- **Claude attaches a conversation that just started.** A live background conversation read as having no job until the next read
+  of the job list, up to 15 seconds later, so the row sat in No project and Claude said it had no background job. After 0.122.0 it
+  could stay on the Attach button for good. The server now finds a live conversation's job on disk at once.
+
 ## 0.122.3
 
 ### Changed
