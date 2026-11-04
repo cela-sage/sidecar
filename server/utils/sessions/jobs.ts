@@ -164,6 +164,31 @@ function liveBySession(): Map<string, Record<string, unknown>> {
 
 /* The CLI derives the lane from more than the file holds, so a job read straight off disk can
    disagree with what `claude agents` shows. Such a row is marked derived rather than passed off. */
+const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): JobEntry | undefined => {
+  if (!isKey(name)) return undefined;
+  const record = jobStateOf(name);
+  if (!record) return undefined;
+  const first = text(record.sessionId);
+  if (!first || !isSessionId(first) || keyOf(first) !== name) return undefined;
+  const id = currentSession(record, first);
+  if (!isSessionId(id)) return undefined;
+  const held = live.get(id);
+  const pid = num(held?.pid);
+  return {
+    key: keyOf(id),
+    job: name,
+    id,
+    cwd: text(record.cwd),
+    name: text(record.name),
+    detail: detailOf(record),
+    lane: { name: lane(record.state), derived: true },
+    pid: pid && isAlive(pid) ? pid : undefined,
+    status: pid && isAlive(pid) ? statusOf(held?.status) : undefined,
+    needs: text(record.needs),
+    startedAt: num(held?.startedAt),
+  };
+};
+
 function fromDisk(): JobEntry[] {
   let names: string[];
   try {
@@ -172,33 +197,15 @@ function fromDisk(): JobEntry[] {
     return [];
   }
   const live = liveBySession();
-  const out: JobEntry[] = [];
-  for (const name of names) {
-    if (!isKey(name)) continue;
-    const record = jobStateOf(name);
-    if (!record) continue;
-    const first = text(record.sessionId);
-    if (!first || !isSessionId(first) || keyOf(first) !== name) continue;
-    const id = currentSession(record, first);
-    if (!isSessionId(id)) continue;
-    const held = live.get(id);
-    const pid = num(held?.pid);
-    out.push({
-      key: keyOf(id),
-      job: name,
-      id,
-      cwd: text(record.cwd),
-      name: text(record.name),
-      detail: detailOf(record),
-      lane: { name: lane(record.state), derived: true },
-      pid: pid && isAlive(pid) ? pid : undefined,
-      status: pid && isAlive(pid) ? statusOf(held?.status) : undefined,
-      needs: text(record.needs),
-      startedAt: num(held?.startedAt),
-    });
-  }
-  return oneByKey(out);
+  return oneByKey(names.flatMap((name) => entryOnDisk(name, live) ?? []));
 }
+
+// A job that started since the last CLI read is on disk before the list holds it, and reads as having no job until then.
+export const jobOnDisk = (key: string): JobEntry | undefined => {
+  if (!jobStateOf(key)) return undefined;
+  const found = entryOnDisk(key, liveBySession());
+  return found?.key === key ? found : undefined;
+};
 
 const heldBack = (list: JobEntry[]): JobEntry[] => {
   const held = Moves.holds();

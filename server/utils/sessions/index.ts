@@ -6,7 +6,7 @@ import { Agents } from "./agents.ts";
 import { artifactsOf, keysWithArtifacts } from "./artifact-lists.ts";
 import { sessionColor } from "./identity.ts";
 import { Faces } from "./faces.ts";
-import { agentView, jobs, type JobEntry } from "./jobs.ts";
+import { agentView, jobOnDisk, jobs, type JobEntry } from "./jobs.ts";
 import { Moves } from "./moves.ts";
 import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
@@ -105,7 +105,8 @@ export function liveSessions({ scope = "all", key }: SessionsQuery = {}): LiveSe
   const out: LiveSession[] = [];
   for (const one of keys) {
     if (left.has(one) && !entries.has(one)) continue;
-    const sources = { entry: entries.get(one), job: running.get(one), ref: transcripts.get(one), view };
+    const job = running.get(one) ?? (entries.has(one) ? jobOnDisk(one) : undefined);
+    const sources = { entry: entries.get(one), job, ref: transcripts.get(one), view };
     const session = build(one, { ...sources, agent: faces.get(one) });
     if (session) out.push(withFace(session));
   }
