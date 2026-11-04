@@ -219,6 +219,7 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
       const ended = Date.now();
       const isIdle = await until(async () => running().some((row) => row.key === key && row.status === "idle"), 10_000);
       check(`${name}: and ends at once, with nothing waiting on the server`, isIdle, `${Date.now() - ended} ms`);
+      await sleep(3000);
       check(`${name}: nothing is written while it is down`, !turns().length, JSON.stringify(turns()));
     } finally {
       await server.up();
