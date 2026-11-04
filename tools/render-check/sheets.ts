@@ -215,8 +215,16 @@ try {
   check("and offers Reload, with no Update or Uninstall", folderText.includes("Reload") && !/Update(?! or)/.test(folderText.replace("no Update or Uninstall", "")));
   await flip("Plugins", "beta");
   check("its switch turns it off through the CLI", await until(async () => (await cli("plugin", "list", "--json")).includes('"id": "beta@skills-dir"') && (await isOn("Plugins", "beta")) === "false"), await isOn("Plugins", "beta"));
+  check("and Disable raises no prompt", !real.owner.asked().length, real.owner.asked().join(" | "));
+  real.owner.answers(2);
   await flip("Plugins", "beta");
-  await until(async () => (await isOn("Plugins", "beta")) === "true");
+  check("Enable asks for the fingerprint, naming the plugin", await until(async () => real.owner.asked().at(-1) === "turn on beta@skills-dir, in All projects"), real.owner.asked().join(" | "));
+  check("and a cancel says it stays off", await until(async () => (await rowText("Plugins", "beta")).includes("It stays off, because you cancelled Touch ID.")), await rowText("Plugins", "beta"));
+  check("and nothing changed", (await isOn("Plugins", "beta")) === "false" && /"id": "beta@skills-dir"[\s\S]*?"enabled": false/.test(await cli("plugin", "list", "--json")));
+  real.owner.answers(0);
+  await flip("Plugins", "beta");
+  check("the fingerprint turns it on", await until(async () => (await isOn("Plugins", "beta")) === "true"), await rowText("Plugins", "beta"));
+  check("and the refusal goes", !(await rowText("Plugins", "beta")).includes("It stays off"), await rowText("Plugins", "beta"));
 
   await tab("Plugins", "Discover");
   await sleep(200);
@@ -228,11 +236,24 @@ try {
   await until(() => own.run<boolean>(`!!document.querySelector('[aria-label="Where it installs"]')`));
   const where = await own.run<string>(`document.querySelector('[aria-label="Where it installs"]')?.textContent ?? ""`);
   check("Install asks for whom, by the terminal's three scopes", ["All projects", "--scope user", "This project, shared", "--scope project", "This project, only you", "--scope local"].every((one) => where.includes(one)), where);
-  await own.run(`[...document.querySelectorAll('[aria-label="Where it installs"] [role="menuitem"]')][0].click()`);
+  const pickAll = (): Promise<unknown> => own.run(`[...document.querySelectorAll('[aria-label="Where it installs"] [role="menuitem"]')][0].click()`);
+  real.owner.answers(2);
+  await pickAll();
+  check("Install asks for the fingerprint, naming the plugin and for whom", await until(async () => real.owner.asked().at(-1) === "install alpha@localmarket, in All projects"), real.owner.asked().join(" | "));
+  check("a cancel says it isn't installed", await until(async () => (await rowText("Plugins", "alpha")).includes("It isn't installed, because you cancelled Touch ID.")), await rowText("Plugins", "alpha"));
+  check("and nothing is installed", !(await cli("plugin", "list", "--json")).includes("alpha@localmarket"));
+  real.owner.answers(0);
+  real.owner.hangs();
+  await press("Plugins", "alpha", "Install");
+  await until(() => own.run<boolean>(`!!document.querySelector('[aria-label="Where it installs"]')`));
+  await pickAll();
+  check("while the prompt is up the row says so", await until(async () => (await rowText("Plugins", "alpha")).includes("Waiting for your fingerprint")), await rowText("Plugins", "alpha"));
+  real.owner.answersAgain();
   check("the row lands in Installed, marked, and says what Reload does", await until(async () => (await rowText("Plugins", "alpha")).includes("It loads in new sessions, and Reload brings it into this one."), 60_000), await rowText("Plugins", "alpha"));
   check("the CLI has it for the user", /"id": "alpha@localmarket"[\s\S]*?"scope": "user"/.test(await cli("plugin", "list", "--json")));
   check("it sits at the top of the list", await own.run<boolean>(`[...${sheet("Plugins")}.querySelectorAll(".row .name")][0].textContent === "alpha"`));
 
+  const askedAtInstall = real.owner.asked().length;
   const toolsBefore = model.read().length;
   await press("Plugins", "alpha", "Reload");
   check("Reload runs /reload-plugins in this conversation", await until(() => Promise.resolve(one.transcript().includes("reload-plugins"))));
@@ -254,6 +275,7 @@ try {
   await press("Plugins", "alpha", "Uninstall");
   check("the second Uninstall takes it out through the CLI", await until(async () => !(await cli("plugin", "list", "--json")).includes("alpha@localmarket"), 60_000));
   check("and the row says a reload stops it", await until(async () => (await rowText("Plugins", "alpha")).includes("a reload stops it")));
+  check("Reload, Update and Uninstall raised no prompt", real.owner.asked().length === askedAtInstall, real.owner.asked().join(" | "));
 
   await searchFor("Plugins", "nothingmatchesthis");
   check("a search that matches nothing says so", await until(async () => (await textOf("Plugins")).includes("No plugin matches nothingmatchesthis")));
@@ -262,6 +284,10 @@ try {
   check("it closes", await closed("Plugins"));
   check("the install routes refuse no Origin and another Origin", (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "alpha@localmarket", scope: "user" })) === 403 && (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "alpha@localmarket", scope: "user" }, "http://evil.example")) === 403);
   check("and a flag can't pass as an id", (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "--evil@x", scope: "user" }, real.url)) >= 400);
+  check("none of those three raised a prompt", real.owner.asked().length === askedAtInstall, real.owner.asked().join(" | "));
+  real.owner.answers(2);
+  check("a caller faking the page's Origin still meets the fingerprint", (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "alpha@localmarket", scope: "user" }, real.url)) === 403 && real.owner.asked().at(-1) === "install alpha@localmarket, in All projects" && !(await cli("plugin", "list", "--json")).includes("alpha@localmarket"));
+  real.owner.answers(0);
 
   console.log("--- /mcp");
   check("/mcp opens the sheet", await opens("/mcp", "MCP servers"));
