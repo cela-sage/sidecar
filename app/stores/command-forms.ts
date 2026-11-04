@@ -5,6 +5,14 @@ import type { PromptRun } from "./prompt";
 
 type Form = (key: string | undefined) => Promise<PromptRun>;
 
+export type SheetScreen = "plugin" | "mcp" | "hooks" | "workflows" | "tasks" | "feedback";
+
+export interface SheetAsk {
+  key: string;
+  screen: SheetScreen;
+  text: string;
+}
+
 const THEMES = new Set(["dark", "light"]);
 
 const exportName = (now: Date): string => `conversation-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.txt`;
@@ -19,6 +27,7 @@ export const $commandForms = defineStore(() => {
   const contextAsked = ref<string>();
   const pickAsked = ref<string>();
   const rulesAsked = ref<string>();
+  const sheetAsked = ref<SheetAsk>();
 
   const show = async (key: string, face: Face): Promise<void> => {
     if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
@@ -31,6 +40,15 @@ export const $commandForms = defineStore(() => {
       if (!key) return "failed";
       await show(key, "conversation");
       asked.value = key;
+      return "shown";
+    };
+
+  const openingSheet =
+    (screen: SheetScreen, text = ""): Form =>
+    async (key) => {
+      if (!key) return "failed";
+      await show(key, "conversation");
+      sheetAsked.value = { key, screen, text };
       return "shown";
     };
 
@@ -105,6 +123,10 @@ export const $commandForms = defineStore(() => {
     if (name === "permissions" || name === "allowed-tools") return opening(rulesAsked);
     if ((name === "config" || name === "settings") && !args) return opening(configAsked);
     if ((name === "effort" || name === "model") && !args) return opening(pickAsked);
+    if ((name === "plugin" || name === "mcp") && !args) return openingSheet(name);
+    if (name === "hooks" || name === "workflows") return openingSheet(name);
+    if (name === "tasks" || name === "bashes") return openingSheet("tasks");
+    if (name === "feedback" || name === "bug") return openingSheet("feedback", args);
     if (name === "login") return () => account.login(args);
     if (name === "logout") return () => account.logout();
     if (name === "artifacts") return showFace("artifacts");
@@ -115,5 +137,5 @@ export const $commandForms = defineStore(() => {
     return name === "export" && !args ? exportNamed : undefined;
   };
 
-  return { configAsked, contextAsked, of, pickAsked, rulesAsked };
+  return { configAsked, contextAsked, of, pickAsked, rulesAsked, sheetAsked };
 });

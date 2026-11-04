@@ -22,10 +22,7 @@ const isName = (name: string): boolean => NAME.test(name);
 const ALWAYS = new Set([
   "advisor",
   "auto-mode-setup",
-  "bug",
   "design-login",
-  "feedback",
-  "hooks",
   "ide",
   "install-github-app",
   "mobile",
@@ -40,11 +37,9 @@ const ALWAYS = new Set([
   "setup-bedrock",
   "setup-vertex",
   "skill-doctor",
-  "tasks",
   "teleport",
-  "workflows",
 ]);
-const BARE = new Set(["mcp", "plugin", "resume"]);
+const BARE = new Set(["resume"]);
 
 // The engine lists a command under one name only, though it runs by any of these.
 const ALIASES: Partial<Record<string, string[]>> = {

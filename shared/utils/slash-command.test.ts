@@ -152,7 +152,9 @@ test("a command whose argument still opens a screen goes to the terminal with it
   ])
     assert.equal(screenOf(name), undefined);
   assert.equal(screenOf("config"), undefined);
-  assert.equal(screenOf("mcp"), "bare");
+  assert.equal(screenOf("resume"), "bare");
+  for (const name of ["plugin", "mcp", "hooks", "workflows", "tasks", "bug", "feedback"])
+    assert.equal(screenOf(name), undefined);
   for (const name of ["advisor", "skill-doctor", "sandbox", "auto-mode-setup", "mobile", "pro-trial-expired"])
     assert.equal(screenOf(name), "always");
 });

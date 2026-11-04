@@ -87,6 +87,7 @@ watch(
         <ConversationModel :current="model" :effort="effort" :has-history="hasHistory" />
         <ConversationMode :current="mode" />
         <ConversationConfig />
+        <ConversationSheet />
         <span class="spacer" />
         <ConversationContext :is-busy="isBusy" />
         <button
