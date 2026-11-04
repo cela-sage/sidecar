@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { configRoot } from "../../../lib/sidecar/paths.ts";
+import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Project, Role } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { claudeBinary, sessionEnv } from "./jobs.ts";
@@ -35,10 +35,11 @@ const run = promisify(execFile);
 
 const agentOf = (role: Role): string => SidecarConfig.read().agents?.[role] || AGENTS[role];
 
-const fileOf = (role: Role): string | undefined => {
-  const path = join(configRoot(), "agents", `${agentOf(role)}.md`);
-  return existsSync(path) ? path : undefined;
-};
+// The same order Claude Code resolves --agent in, so a file of the user's own wins over the plugin's.
+const fileOf = (role: Role): string | undefined =>
+  [configRoot(), Sidecar.root()]
+    .map((folder) => join(folder, "agents", `${agentOf(role)}.md`))
+    .find((path) => existsSync(path));
 
 const leadOf = (project: Project): { key: string; name: string } | undefined => {
   const [entry] = liveEntries()
@@ -52,6 +53,7 @@ const leadOf = (project: Project): { key: string; name: string } | undefined => 
 
 // The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
 const launch = async ({ agent, cwd, prompt, by, name, model, effort }: Launch): Promise<Launched> => {
+  if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   const args = [
     "--bg",
     ...(agent ? ["--agent", agent] : []),

@@ -459,6 +459,11 @@ const hearersOf = ({ caller, kind, slug }: Heard): TaskFile[] => {
   return TaskFiles.all().filter((one) => Titles.belongsTo(title, one.slug));
 };
 
+const noLead = ({ slug, why }: { slug: string; why: string }): void => {
+  const file = TaskFiles.all().find((one) => one.slug === slug);
+  if (file) record(file, { at: now(), who: "YOU", kind: "no-lead", why });
+};
+
 const heard = (given: Heard): TaskFile[] => {
   const { caller, kind, text } = given;
   if (!caller.from || !text.trim()) return [];
@@ -499,6 +504,7 @@ export const TaskLane = {
   judge,
   read,
   leadsOf,
+  noLead,
   remove,
   describe,
   rename,
