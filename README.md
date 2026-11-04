@@ -46,7 +46,7 @@ sidecar stop        # wherever it was started from, a terminal's pnpm dev includ
 sidecar restart     # build beside the running one, then swap them, which is how a change to the sidecar goes live
 sidecar update      # pull the latest sidecar on the branch and rebuild your surface, leaving a running app open
 sidecar import      # re-read Chrome's cookies into the desktop app, with the app closed
-sidecar uninstall   # remove the desktop app and all its data, back to a clean slate
+sidecar uninstall   # remove the desktop app and its data, and ask before deleting the config that holds your projects
 ```
 
 It runs from a production build in `.output`, because `nuxt dev` holds about 2.5 GB more for its
@@ -1322,7 +1322,7 @@ waiting workstream says what it waits on, nothing for you to do, and a resumed o
 The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 `{ key, name, token, folder, image?, icon? }`, where `token` is the bracketed prefix its conversations' titles
 carry, `image` a path to a picture the tree shows for it through `GET /api/projects/:key/image`, and `icon` an
-emoji shown when there is no image. With no list there are no projects.
+emoji shown when there is no image. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `sidecar status` and any command that reads the list say which, and a write refuses to replace a broken file.
 
 ## Desktop or web
 

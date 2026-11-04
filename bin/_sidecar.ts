@@ -55,7 +55,7 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
   restart     build it beside the running one, then swap them, which is how a change to the sidecar goes live
   update      pull the latest sidecar on the current branch and rebuild your surface, leaving a running app open
   import      re-read Chrome's cookies into the desktop app (close the app first)
-  uninstall   remove the desktop app and all its data, back to a clean slate
+  uninstall   remove the desktop app and its data, and ask before deleting the config that holds your projects
 
 It serves ${ADDRESS} (SIDECAR_URL overrides it) and logs to ${Server.log}.`;
 
