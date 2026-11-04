@@ -129,7 +129,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **`sidecar task <slug> decide --told "<his words>"` lets an agent record what the user told it.** It settles the thread the way his own decide does, but the history, the card and the step file it under the agent's name as `Sol, on the user's word`, so it never reads as him typing it. A conversation of his own is refused, and the one that asked hears who recorded his words.
+- **`sidecar task <slug> decide --told "<your words>"` lets an agent record what you told it.** It settles the thread the way your own decide does, but the history, the card and the step file it under the agent's name as `Sol, on your word`, so it never reads as you typing it. A conversation of your own is refused, and the one that asked hears who recorded your words.
 
 ## 0.129.1
 
@@ -832,7 +832,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **Every reaction from you reaches the agent whose post it is on, at once and once.** It arrives as `the user reacted in
+- **Every reaction from you reaches the agent whose post it is on, at once and once.** It arrives as `The user reacted in
 #<slug>: 👍 on your post <id>: "<text>"`, on a raise or not, like a reply. Before, only ✅ and ❌ on a raise reached it, and
   a 👍 on a raise reached no one and left it red. Only a yes or no on a waiting raise wakes an offline agent, and any other
   reaction leaves it offline, so a 👀 costs no budget. An agent a note did not reach reads it at its next `channel` read.
@@ -1413,14 +1413,14 @@ prompt"` while the prompt shows.
   `@Luca` for a removed member of the channel reached a live Luca elsewhere. It now resolves to the removed member and
   is refused with the reason, in the post route, the composer's marks and part 10's commands alike.
 - **A name two agents outside the channel share is refused with both,** each with its key and project, as "@twin names
-  Twin `dd000008` in meta and Twin `dd000009` in Homeco, outside #board, so @ the key of the one you mean".
+  Twin `dd000008` in meta and Twin `dd000009` in Home, outside #board, so @ the key of the one you mean".
 
 ## 0.77.6
 
 ### Fixed
 
 - **The removed-member test in `channel.test.ts` no longer fails about one run in 190.** Its member drew a random
-  name, which is unique in its project only, so when NELL in AC drew the same one, `@<name>` rightly reached NELL as
+  name, which is unique in its project only, so when NELL in Acme drew the same one, `@<name>` rightly reached NELL as
   an outside read instead of being refused. The member now has a fixed name that no draw gives. The app is unchanged.
 
 ## 0.77.5
@@ -2550,7 +2550,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 ### Changed
 
-- **Cela shows its blob and solo the portfolio's icon** in the tree by default.
+- **Two projects show their own icon** in the tree by default.
 
 ## 0.34.0
 

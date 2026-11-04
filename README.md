@@ -113,13 +113,14 @@ finds an Apple Development identity in your keychain and signs with it, because 
 then names the certificate. Without one the app is signed ad hoc, and macOS asks again after each build.
 Without the desktop app, launchd runs the login shell directly and the prompts name `node`.
 
-| It resolves                                       | In this order                                                           |
-| ------------------------------------------------- | ----------------------------------------------------------------------- |
-| Where artifacts live                              | `NOTES_ARTIFACTS`, then `~/.claude/sidecar/artifacts`                   |
-| Who a comment is from                             | The `user` key in `~/.claude/sidecar/config.json`, defaulting to "User" |
-| What runs a notebook                              | `SIDECAR_PYTHON`, then the venv `~/.claude/sidecar/python`              |
-| When an unheard specialist's open turn reads idle | `SIDECAR_SPECIALIST_STALE_MS`, then ten minutes with no write           |
-| What a workstream's on                            | `projects` in `~/.claude/sidecar/config.json`, then the five lanes      |
+| It resolves            | In this order                                                           |
+| ---------------------- | ----------------------------------------------------------------------- |
+| Where artifacts live   | `NOTES_ARTIFACTS`, then `~/.claude/sidecar/artifacts`                   |
+| Who a comment is from  | The `user` key in `~/.claude/sidecar/config.json`, defaulting to "User" |
+| What the CLI and an agent's notes call you | The same key, defaulting to "the user", except the review notes in `hooks/review/ledger.ts`, which always say "the user" |
+| What runs a notebook   | `SIDECAR_PYTHON`, then the venv `~/.claude/sidecar/python`              |
+| When an unheard specialist's open turn reads idle | `SIDECAR_SPECIALIST_STALE_MS`, then ten minutes with no write |
+| What a workstream's on | `projects` in `~/.claude/sidecar/config.json`                           |
 
 ## Artifacts and their comments
 
@@ -204,7 +205,7 @@ running, blocked, waiting, finished and archived, and a workstream is unassigned
 Archived is your mark alone: an Individual Contributor's work ends in finished, and only you archive it. A workstream picked
 in the tree opens its channel in the main panel in place of the conversation, and the channel's Document tab holds the sheet, which shows where the workstream is in its
 life, its four parts, and the conversations on it: a conversation is the workstream's when its title has a role token and the workstream's slug, as
-`[Cela] IC sidecar-task-board follower` does, or the ticket a Acme workstream is named after, and it lists with
+`[Cela] IC sidecar-task-board follower` does, or the ticket a workstream is named after, and it lists with
 the state `claude agents` gives it and the subagents running inside it. A comment on the document goes to the
 conversation the stamp's `lead` names, else the first Individual Contributor on it. The selected Individual Contributor row, that one
 unless you click another, has a message field that sends what you write through `/api/sessions/:key/message`,
@@ -1050,7 +1051,7 @@ Contributors and the Domain Lead call so the logic that comments the board and n
 ```sh
 sidecar task new "Hook that blocks committing settings.local.json"  # an unassigned task with the four parts; prints its slug
 sidecar task <slug>                                   # its state, what waits on a decision, your decisions, the history
-sidecar task <slug> state waiting --on "Globex" --reason "they confirm they have the signed form"
+sidecar task <slug> state waiting --on "the accountant" --reason "they confirm they have the invoice"
 sidecar task <slug> assign cela
 sidecar task <slug> rename "Right-click menu on the Tasks tree"  # a new title, the same slug
 sidecar task <slug> describe "The org tree: who shows where and in what order"  # its one line; --clear takes it away
@@ -1073,10 +1074,10 @@ conversation's title: a role token makes it that role, and no token makes it you
 Assistant included, is refused and the question stays open, while your terminal, a conversation with no role and the page
 decide, and so does `/sidecar task <slug> decide` typed at an agent's own prompt, because the mod marks what you typed with
 `SIDECAR_TYPED`. An agent you told your answer files it with `decide --told "<your words>"`, which settles the thread the
-way a decide does and is kept in your decisions, but is filed under the agent's own name as `Sol, on the user's word` in the
+way a decide does and is kept in your decisions, but is filed under the agent's own name as `Sol, on your word` in the
 history, on the card and on the step, so it never reads as you typing it. Your words, or an option's number, are the
-decision, a conversation of yours is refused with `you are the user`, and the conversation that asked hears
-`the user's decision, as Sol recorded his words`. A done, or a `state archived`, from a role conversation moves the workstream
+decision, a conversation of yours is refused with `you are <your name>`, and the conversation that asked hears
+`<Your name>'s decision, as Sol recorded your words`. A done, or a `state archived`, from a role conversation moves the workstream
 to finished, which waits on your mark, and a done typed at your own terminal, from the strip's Archived step or from
 the tree row's menu is your mark: the workstream is archived and the history files it as your decision, the way a
 decide does. A lead's done on a workstream you already archived leaves it archived, a lead's escalation leaves it archived, and a
@@ -1115,7 +1116,7 @@ importing `Spawns` from `server/utils/sessions/spawns.ts` and calling `Spawns.re
 A guest is the one member a title does not put there. An `invite` line names who invited it, and from then on it
 gets what a member gets, an @ and `@all` reach it, it posts and mentions members and its presence lines show, while
 it keeps its own title, its row in the tree and its own workstream. Only an `uninvite` line takes it out, since a
-member that joined by its title stays until its conversation is removed, and `uninvite` refuses such a member. the user
+member that joined by its title stays until its conversation is removed, and `uninvite` refuses such a member. The user
 and the Assistant invite from the sidecar, and the channel's Domain Lead from the CLI, which refuses anyone else.
 
 The first time a conversation shows up online with a title, or its first join line, draws its name and its icon, at
@@ -1183,7 +1184,7 @@ reacts, with no shortcode. A repeat writes no line, and `--remove` writes the `u
 post can be reacted to by a member, you and the Assistant, and never in an archived channel. 🙋 is how an agent takes a post:
 a second agent that adds it is told who took it first. A reaction notifies only when it is on a post that mentions you, which
 is a waiting `@boss` post. Any emoji of yours on one clears it and takes it out of the bell at once, and one note follows 3
-seconds after the first reaction, `SIDECAR_REACTION_DEBOUNCE_MS` in the server, as `the user answered your @boss in #<slug>: 👍 yes,
+seconds after the first reaction, `SIDECAR_REACTION_DEBOUNCE_MS` in the server, as `The user answered your @boss in #<slug>: 👍 yes,
 on your post <id>: "<text>"`. It carries what stands at that moment, so a ✅ swapped to a ❌ inside the 3 seconds sends one no,
 and ✅ and 👍 say yes, ❌ and 👎 say no, and any other emoji says only itself. It wakes an offline author, since the agent waits
 on the answer. A later reaction or take-back sends nothing, and a take-back after the note never opens the raise, but taking
@@ -1259,7 +1260,7 @@ in flight, and a refused post keeps its text and its files. In the stream and th
 sidecar's uploads leaves the post's text for the picture the conversation draws, served by `/uploads/<slug>/<name>`
 with its path opening in Files. An agent's `Attached:` image, `.svg` or `.html` draws too, and so does an image path
 alone on a line, served by that agent's own conversation, which is the one that can vouch for a path outside the
-uploads. the user's files outside the uploads and any other file keep their line.
+uploads. The user's files outside the uploads and any other file keep their line.
 
 DMs lists the relays between two of the channel's agents, newest first, and opens one beside the list. You can read
 every one, and neither agent is told.
@@ -1321,8 +1322,7 @@ waiting workstream says what it waits on, nothing for you to do, and a resumed o
 The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 `{ key, name, token, folder, image?, icon? }`, where `token` is the bracketed prefix its conversations' titles
 carry, `image` a path to a picture the tree shows for it through `GET /api/projects/:key/image`, and `icon` an
-emoji shown when there is no image. Without one they are Acme with its app icon, Cela with its blob,
-solo with the portfolio's icon, and Home and meta with an emoji each, under `~/Notes`.
+emoji shown when there is no image. With no list there are no projects.
 
 ## Desktop or web
 
@@ -1671,6 +1671,8 @@ The app is `pnpm dev`, `pnpm typecheck`, `pnpm test` and `pnpm build`. The mod i
 `claude plugin validate` on the repo root and `claude plugin test` on a copy of the mod alone, since the
 test runner takes every `*.test.ts` under its folder.
 
+`pnpm check:names` scans every tracked file for a client, a ticket, a person or a private path and fails on any hit, with the words stored as hashes so the check holds none of them.
+
 `pnpm check:dead` runs knip in about two seconds and fails on a file, an export or a dependency nothing reaches. A file that
 only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, because knip cannot follow those.
 
@@ -1727,7 +1729,7 @@ it is, and a delete is refused whether the branch is loose, packed or both. The 
 the script reaches the shared checkout only when `install.ts` runs again, and until it does `--check` says the guard is
 not installed, because it compares the copy with the script byte for byte.
 
-Removing a conversation in the sidecar also runs `mode forget` when the [mode](https://github.com/cela-sage/Mode)
+Removing a conversation in the sidecar also runs `mode forget` when the Mode
 plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.
 
 ## Licence
