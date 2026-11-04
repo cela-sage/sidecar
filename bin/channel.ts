@@ -1,15 +1,12 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import z from "zod";
 import { Refusal } from "../lib/sidecar/refusal.ts";
-import { Resolve } from "../lib/sidecar/resolve.ts";
-import type { ChannelLine, ChannelPost, ChannelReaction } from "../shared/types/channel.ts";
-import type { AgentFace } from "../shared/types/session.ts";
+import type { ChannelLine, ChannelPost, ChannelReaction, Taken } from "../shared/types/channel.ts";
 import { Emoji } from "../shared/utils/emoji.ts";
 import { Plain } from "../shared/utils/plain.ts";
-import { Channels, type Taken } from "../server/utils/channels/index.ts";
-import type { Author } from "../server/utils/channels/reach.ts";
-import { Faces } from "../server/utils/sessions/faces.ts";
-import { TaskCaller } from "../server/utils/tasks/caller.ts";
-import { TaskNotice } from "../server/utils/tasks/notice.ts";
 import { clock } from "./clock.ts";
+import { ServerCall } from "./server-call.ts";
 
 export interface ChannelRun {
   slug: string;
@@ -18,18 +15,40 @@ export interface ChannelRun {
   address: string;
 }
 
+interface Ask<T> {
+  run: ChannelRun;
+  verb: string;
+  fields: object;
+  reply: z.ZodType<T>;
+  isOnce?: boolean;
+}
+
+type Names = Record<string, string>;
+
 const REACTION_QUOTE = 100;
+
+const Names = z.record(z.string(), z.string());
+const Posted = z.object({ slug: z.string(), post: z.custom<ChannelPost>(), names: Names });
+const Reacted = z.object({ slug: z.string(), changed: z.boolean(), first: z.string().optional(), names: Names });
+const Read = z.object({ taken: z.custom<Taken>(), names: Names });
+const Guested = z.object({ slug: z.string(), name: z.string() });
 
 type Line<K extends ChannelLine["kind"]> = Extract<ChannelLine, { kind: K }>;
 
-const authorOf = (): Author => {
-  const { who, key } = TaskCaller.of(process.env.CLAUDE_CODE_SESSION_ID);
-  return { by: who === "YOU" || !key ? "YOU" : key, who };
-};
+// The server's working directory is not this one, so a relative path has to arrive whole.
+const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug) ? resolve(slug) : slug);
 
-const reached = ({ id, reach }: ChannelPost, slug: string): string => {
-  const faces = Faces.all();
-  const names = (list: string[]): string => list.map((key) => faces.get(key)?.name ?? `\`${key}\``).join(", ");
+const ask = <T>({ run: { slug, address }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
+  ServerCall.post({
+    address,
+    path: `/api/cli/channel/${verb}`,
+    body: { given: givenOf(slug), session: process.env.CLAUDE_CODE_SESSION_ID ?? "", ...fields },
+    reply,
+    ...(isOnce ? { isOnce } : {}),
+  });
+
+const reached = ({ id, reach }: ChannelPost, slug: string, faces: Names): string => {
+  const names = (list: string[]): string => list.map((key) => faces[key] ?? `\`${key}\``).join(", ");
   const asleep = new Set(reach.asleep);
   const split = (keys: string[]): { slept: string[]; awake: string[] } => ({
     slept: keys.filter((key) => asleep.has(key)),
@@ -55,23 +74,15 @@ const reached = ({ id, reach }: ChannelPost, slug: string): string => {
   return `posted ${id} in #${slug}, ${said.length ? said.join("; ") : "and it notified no one, since it has no @"}`;
 };
 
-const nameOf = (given: string): string => Resolve.slug(Resolve.path(given));
-
-const post = async ({ slug: given, words, values, address }: ChannelRun): Promise<number> => {
-  const slug = nameOf(given);
-  const posted = await Channels.post({
-    given,
-    author: authorOf(),
+const post = async (run: ChannelRun): Promise<number> => {
+  const { words, values } = run;
+  const fields = {
     text: words.join(" "),
     ...(values.thread ? { thread: values.thread } : {}),
     ...(values.broadcast ? { broadcast: true } : {}),
-  });
-  if (posted.reach.boss)
-    await TaskNotice.raise({
-      address,
-      notice: { title: `#${slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) },
-    });
-  console.log(reached(posted, slug));
+  };
+  const done = await ask({ run, verb: "post", fields, reply: Posted, isOnce: true });
+  console.log(reached(done.post, done.slug, done.names));
   return 0;
 };
 
@@ -104,60 +115,54 @@ const lineOf = <K extends ChannelLine["kind"]>(kind: K, line: Line<K>, who: (key
   `  ${clock(line.at).padEnd(13)} ${LINES[kind](line, who)}`;
 
 const whoOf =
-  ({ members, removed }: Taken, faces: Map<string, AgentFace>) =>
+  ({ members, removed }: Taken, names: Names) =>
   (key: string): string => {
     if (key === "YOU") return "the user";
     const gone = removed.find((one) => one.key === key);
     const role = (members.find((one) => one.key === key) ?? gone)?.role;
     if (role === "EA") return "the Assistant";
-    return [faces.get(key)?.name ?? key, role, gone ? "(removed)" : ""].filter(Boolean).join(" ");
+    return [names[key] ?? key, role, gone ? "(removed)" : ""].filter(Boolean).join(" ");
   };
 
 const guest =
   (verb: "invite" | "uninvite") =>
-  async ({ slug: given, words }: ChannelRun): Promise<number> => {
-    const [named = ""] = words;
-    const slug = nameOf(given);
-    const key = Channels.keyOf({ given, named });
-    const done = await Channels[verb]({ given, key, author: authorOf() });
+  async (run: ChannelRun): Promise<number> => {
+    const [named = ""] = run.words;
+    const done = await ask({ run, verb, fields: { named }, reply: Guested });
     console.log(
       verb === "invite"
-        ? `${done.name} is a guest of #${slug}: an @ reaches it, and it keeps its own workstream`
-        : `${done.name} left #${slug}, so an @ no longer reaches it`,
+        ? `${done.name} is a guest of #${done.slug}: an @ reaches it, and it keeps its own workstream`
+        : `${done.name} left #${done.slug}, so an @ no longer reaches it`,
     );
     return 0;
   };
 
-const react = async ({ slug: given, words, values }: ChannelRun): Promise<number> => {
-  const [post = "", emoji = ""] = words;
+const react = async (run: ChannelRun): Promise<number> => {
+  const [post = "", emoji = ""] = run.words;
   if (!post || !emoji) throw new Refusal("react needs the post and the emoji: react <id> :eyes:", 2);
-  const slug = nameOf(given);
-  const remove = !!values.remove;
-  const done = await Channels.react({ given, author: authorOf(), post, emoji, remove });
+  const remove = !!run.values.remove;
+  const fields = { post, emoji, ...(remove ? { remove } : {}) };
+  const done = await ask({ run, verb: "react", fields, reply: Reacted });
   const shown = Emoji.parse(emoji) ?? emoji;
   const code = Emoji.codeOf(shown);
   const what = code ? `${shown} :${code}:` : shown;
-  const faces = Faces.all();
-  const first = done.first && (done.first === "YOU" ? "the user" : `${faces.get(done.first)?.name ?? "someone"} \`${done.first}\``);
+  const first = done.first && (done.first === "YOU" ? "the user" : `${done.names[done.first] ?? "someone"} \`${done.first}\``);
   const taken = first ? `, and ${first} took it first, so check with them before you start` : "";
   if (!done.changed)
     console.log(`${remove ? `you had no ${what} on` : `you already reacted ${what} to`} ${post}, so nothing changed${taken}`);
-  else console.log(`${remove ? `took back ${what} from` : `reacted ${what} to`} ${post} in #${slug}${taken}`);
+  else console.log(`${remove ? `took back ${what} from` : `reacted ${what} to`} ${post} in #${done.slug}${taken}`);
   return 0;
 };
 
-const channel = async ({ slug, values }: ChannelRun): Promise<number> => {
-  const taken = Channels.take({
-    given: slug,
-    reader: authorOf(),
-    ...(values.upto ? { upto: values.upto } : {}),
-    ...(values.new ? { fresh: true } : {}),
-  });
+const channel = async (run: ChannelRun): Promise<number> => {
+  const { values } = run;
+  const fields = { ...(values.upto ? { upto: values.upto } : {}), ...(values.new ? { fresh: true } : {}) };
+  const { taken, names } = await ask({ run, verb: "read", fields, reply: Read });
   if (values.json) {
     console.log(JSON.stringify(taken, null, 2));
     return 0;
   }
-  const who = whoOf(taken, Faces.all());
+  const who = whoOf(taken, names);
   const crew = taken.members.map(
     ({ key, role, presence, agent }) =>
       `${agent?.name ?? key} ${role} ${key}${presence === "offline" ? " (offline)" : ""}`,

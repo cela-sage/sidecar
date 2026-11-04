@@ -83,7 +83,7 @@ const cli = (key: string, ...args: string[]): string => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(name)));
   return execFileSync(join(ROOT, "bin", "sidecar"), ["task", SLUG, ...args], {
     encoding: "utf8",
-    env: { ...env, CLAUDE_CONFIG_DIR: server.config, CLAUDE_CODE_SESSION_ID: sessionOf(key), NOTES_ARTIFACTS: join(server.home, "artifacts") },
+    env: { ...env, CLAUDE_CONFIG_DIR: server.config, CLAUDE_CODE_SESSION_ID: sessionOf(key), NOTES_ARTIFACTS: join(server.home, "artifacts"), SIDECAR_URL: server.loopback },
   }).trim();
 };
 
@@ -336,7 +336,7 @@ try {
   check("a take-back after the note never opens the raise", !(await raised()).includes(RAISE) && (await page.run<string>(`${post}.dataset.raise`)) !== "waiting");
 
   const user = (post: string, emoji: string, remove = false): Promise<Response> =>
-    fetch(`${server.loopback}/api/tasks/${SLUG}/react`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ post, emoji, ...(remove ? { remove } : {}) }) });
+    fetch(`${server.loopback}/api/tasks/${SLUG}/react`, { method: "POST", headers: { "content-type": "application/json", origin: server.loopback }, body: JSON.stringify({ post, emoji, ...(remove ? { remove } : {}) }) });
   const notesOn = (post: string): string[] => received().filter((one) => one.includes(`on your post ${post}`));
   const arrived = received().length;
   const began = Date.now();
