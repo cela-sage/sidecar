@@ -8,18 +8,19 @@ import { Report, until } from "./live-page.ts";
 
 const { check } = Report;
 
-interface Said {
+export interface Said {
   code: number;
   out: string;
   err: string;
   ms: number;
 }
 
-interface Call {
+export interface Call {
   session?: string;
-  args: string[];
+  args?: string[];
   slug?: string;
   waitMs?: number;
+  input?: string;
 }
 
 interface Stored {
@@ -57,11 +58,13 @@ export interface CliContext {
   api: <T>(path: string, init?: RequestInit) => Promise<Answer<T>>;
   clear: (key: string) => Promise<Answer<{ from: string; to: string }>>;
   stop: (key: string) => Promise<Answer<unknown>>;
-  running: () => { key: string; id: string }[];
+  running: () => { key: string; id: string; status?: string }[];
   latest: (key: string) => string;
   hopsFrom: (key: string) => string[];
   idOf: (key: string) => string;
   launch: (title: string) => Promise<string>;
+  begin: (title: string) => Promise<string>;
+  transcriptOf: (key: string) => string;
   lastLine: () => Promise<string | undefined>;
   expectOne: (name: string, expected: Expected) => Promise<string>;
 }
@@ -72,17 +75,27 @@ const watched = <T>(promise: Promise<T>): { promise: Promise<T>; isDone: () => b
   return { promise, isDone: () => done };
 };
 
-const run = async (context: CliContext): Promise<void> => {
-  const { server, slug: SLUG, scenario, api, clear, stop, running, latest, hopsFrom, idOf, launch, lastLine, expectOne, quietMs } = context;
+export interface OldBuild {
+  asked: string[];
+  close: () => Promise<void>;
+}
+
+export interface CliRig {
+  cli: (call: Call) => Promise<Said>;
+  noServerCode: (name: string) => void;
+  oldBuild: () => Promise<OldBuild>;
+  watched: typeof watched;
+}
+
+const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
   const imports = join(server.home, "server-imports");
   const hook = join(server.root, "tools", "render-check", "server-imports.ts");
-  const channelFile = join(server.config, "sidecar", "channels", `${SLUG}.jsonl`);
   const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(name)));
 
-  const cli = ({ session, args, slug = SLUG, waitMs }: Call): Promise<Said> =>
+  const cli = ({ session, args = [], slug = SLUG, waitMs, input = "" }: Call): Promise<Said> =>
     new Promise((done) => {
       const began = Date.now();
-      execFile(
+      const child = execFile(
         join(server.root, "bin", "sidecar"),
         ["task", slug, ...args],
         {
@@ -104,18 +117,8 @@ const run = async (context: CliContext): Promise<void> => {
         },
         (error, out, err) => done({ code: error ? Number(error.code) : 0, out, err, ms: Date.now() - began }),
       );
+      child.stdin?.end(input);
     });
-
-  const entries = (): Stored[] =>
-    readFileSync(channelFile, "utf8")
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as Stored);
-
-  const stored = (word: string): Stored[] => entries().filter((one) => one.kind === "post" && one.text.includes(word));
-
-  const faceOf = async (key: string): Promise<string> =>
-    (await api<{ key: string; agent?: { name: string } }[]>("/api/sessions")).body.find((one) => one.key === key)?.agent?.name ?? key;
 
   const noServerCode = (name: string): void => {
     const loaded = existsSync(imports) ? readFileSync(imports, "utf8").trim().split("\n") : [];
@@ -123,9 +126,7 @@ const run = async (context: CliContext): Promise<void> => {
     rmSync(imports, { force: true });
   };
 
-  const isPosted = (said: Said, tail: string): boolean => new RegExp(`^posted [0-9a-f]{8} in #${SLUG}, ${tail}\n$`).test(said.out);
-
-  const oldBuild = async (): Promise<{ asked: string[]; close: () => Promise<void> }> => {
+  const oldBuild = async (): Promise<OldBuild> => {
     const asked: string[] = [];
     const stub = createServer((req, reply) => {
       asked.push(`${req.method} ${req.url}`);
@@ -143,6 +144,26 @@ const run = async (context: CliContext): Promise<void> => {
         }),
     };
   };
+
+  return { cli, noServerCode, oldBuild, watched };
+};
+
+const run = async (context: CliContext, { cli, noServerCode, oldBuild }: CliRig): Promise<void> => {
+  const { server, slug: SLUG, scenario, api, clear, stop, running, latest, hopsFrom, idOf, launch, lastLine, expectOne, quietMs } = context;
+  const channelFile = join(server.config, "sidecar", "channels", `${SLUG}.jsonl`);
+
+  const entries = (): Stored[] =>
+    readFileSync(channelFile, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Stored);
+
+  const stored = (word: string): Stored[] => entries().filter((one) => one.kind === "post" && one.text.includes(word));
+
+  const faceOf = async (key: string): Promise<string> =>
+    (await api<{ key: string; agent?: { name: string } }[]>("/api/sessions")).body.find((one) => one.key === key)?.agent?.name ?? key;
+
+  const isPosted = (said: Said, tail: string): boolean => new RegExp(`^posted [0-9a-f]{8} in #${SLUG}, ${tail}\n$`).test(said.out);
 
   await scenario("the CLI: an agent's post and read right after a clear, before the server followed it", "cli-rejoin", async (one) => {
     const name = "cli rejoin";
@@ -367,4 +388,4 @@ const run = async (context: CliContext): Promise<void> => {
   });
 };
 
-export const LifecycleCli = { run };
+export const LifecycleCli = { rigOf, run };
