@@ -1566,6 +1566,18 @@ and shrinking, and a comment from arm to the tray, in about 15 seconds. Run `pnp
 `pnpm check:door` does the same for the ask door: the pill and its backlog count, the panel with its greeting, prompts and
 context, the assistant picker, and Esc and Alt+Enter, in about 30 seconds.
 
+A check that starts an isolated server cleans up after itself on every way out: `close()`, a throw, an exit, SIGTERM,
+SIGINT and SIGHUP stop the run's Claude Code daemon and every child it has, and only then remove its folder. A run that
+SIGKILL ends cannot, so the next check to start sweeps what a dead run left (`tools/render-check/leftovers.ts`): daemons
+and their children, `sidecar-isolated-*` folders and `sidecar-render-check-*` Chrome profiles. A run writes an
+`owner.json` with its pid and that pid's start time, and its folder is dead once that process is. A folder from an older
+commit has no owner, so it counts as dead only when its `server.log` has been quiet for 30 minutes. The sweep stops a
+daemon by its own pid and never the real one, whose `--json-path` is `~/.claude/daemon.json`, and it never runs
+`claude daemon stop --any`. `node tools/render-check/sweep.ts --dry` prints what a sweep would do without doing it.
+`pnpm check:leaks` runs two live runs and a stand-in for the real daemon, ends one run with SIGTERM, one with a throw and
+one with SIGKILL, and reads that the next start leaves no process and no folder while the live run and the stand-in
+survive, in about 25 seconds.
+
 Each conversation's version history is a git repo in `~/.claude/sidecar/versions/<key>/tree`, made with an empty
 template and `gc.auto` at 256, so git packs it by itself once a few hundred loose objects pile up. A store made
 before 0.122.3 still holds its loose objects and git's sample hooks, and
