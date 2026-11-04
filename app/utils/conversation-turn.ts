@@ -9,6 +9,9 @@ const Kind = z.enum([
   "summary",
   "command",
   "printed",
+  "shell-input",
+  "shell-ran",
+  "shell-output",
   "drop",
   "done",
   "stop",
@@ -49,6 +52,16 @@ const Turn = z.object({
   effort: z.string().min(1).optional().catch(undefined),
   mode: z.string().min(1).optional().catch(undefined),
   sizes: z.object({ before: z.number(), after: z.number() }).optional().catch(undefined),
+  shell: z
+    .object({
+      stderr: z.string().optional().catch(undefined),
+      exit: z.number().optional().catch(undefined),
+      saved: z.object({ path: z.string(), size: z.string() }).optional().catch(undefined),
+      ms: z.number().optional().catch(undefined),
+      isQuiet: z.boolean().optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
 });
 
 export type ConversationTurn = z.infer<typeof Turn>;

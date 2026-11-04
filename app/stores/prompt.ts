@@ -75,9 +75,13 @@ const compose = ({ text, files, blocks }: Draft): string =>
     files.map((one) => one.path),
   );
 
+const bangOf = ({ text, files, blocks }: Draft): string | undefined =>
+  files.length || blocks.length ? undefined : ShellBlock.bangOf(text);
+
 export const $prompt = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
+  const shell = $shell();
   const sidecar = useSidecarCommand();
   const dock = $dock();
   const commandScreen = $commandScreen();
@@ -110,6 +114,7 @@ export const $prompt = defineStore(() => {
   const files = computed(() => held.value?.files ?? []);
   const blocks = computed(() => held.value?.blocks ?? []);
   const isEmpty = computed(() => !text.value.trim() && !files.value.length && !blocks.value.length);
+  const isBang = computed(() => !!held.value && !!bangOf(held.value));
 
   const focus = (): void => {
     chrome.view.set("conversation");
@@ -217,6 +222,14 @@ export const $prompt = defineStore(() => {
     const draft = front();
     if (!key || !draft || isEmpty.value || isSending.value) return;
     const said = compose(draft);
+    const bang = bangOf(draft);
+    if (bang) {
+      isSending.value = true;
+      const isStarted = await shell.run({ key, command: bang });
+      isSending.value = false;
+      if (isStarted) drafts.value = { ...drafts.value, [key]: { text: "", files: [], blocks: [] } };
+      return;
+    }
     const command = SlashCommand.parse(said);
     isSending.value = true;
     const ran = command
@@ -274,6 +287,7 @@ export const $prompt = defineStore(() => {
     focus,
     focusAsked,
     heard,
+    isBang,
     isEmpty,
     isSending,
     isWaking,

@@ -15,6 +15,7 @@ const {
 } = defineProps<{ filename?: string; isOpen?: boolean; language?: string; meta?: string }>();
 const slots = useSlots();
 const isFramed = inject(ProseKeys.framed, false);
+const canRun = inject(ProseKeys.canRun, false);
 const chrome = useChrome();
 const links = useLinks();
 
@@ -27,7 +28,6 @@ const text = computed(() => {
   const children = node?.children;
   return Array.isArray(children) ? children.filter((one) => typeof one === "string").join("") : "";
 });
-const command = computed(() => SuggestedCommand.of(text.value));
 const html = ref<string>();
 const diagram = shallowRef<DrawnDiagram>();
 const showsSource = ref(false);
@@ -38,6 +38,7 @@ const caption = computed(() => {
   const lines: [number, number] | undefined = from ? [Number(from), Number(to || from)] : undefined;
   return { path, lines, range: lines ? `:${lines[0]}–${lines[1]}` : "" };
 });
+const isShell = computed(() => canRun && !caption.value && ShellBlock.isShell(language, text.value));
 
 const open = (): void => {
   const at = caption.value;
@@ -79,7 +80,8 @@ watch(
 </script>
 
 <template>
-  <figure v-if="isFramed || diagram" class="code">
+  <ProseShell v-if="isShell" :is-open="isOpen" :language="language" :text="text" />
+  <figure v-else-if="isFramed || diagram" class="code">
     <figcaption class="bar">
       <button v-if="caption" class="file plain-button focusable" data-tip="Open in Files" type="button" @click="open">
         <UiIcon class="file-icon" :icon="FileText" size="xs" />
@@ -87,7 +89,6 @@ watch(
         <span class="file-range">{{ caption.range }}</span>
       </button>
       <span v-else class="language">{{ language }}</span>
-      <ProseRun v-if="command" :command="command" />
       <UiIconButton
         v-if="diagram"
         :aria-label="showsSource ? 'Show the diagram' : 'Show the source'"

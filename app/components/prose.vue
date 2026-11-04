@@ -29,6 +29,7 @@ const COMPONENTS = {
 import type { Cast } from "~/utils/channel-cast";
 
 const {
+  canRun = false,
   cast,
   conversation,
   filesOf,
@@ -36,6 +37,7 @@ const {
   lineRefsOf,
   value,
 } = defineProps<{
+  canRun?: boolean;
   cast?: Cast;
   conversation?: string;
   filesOf?: string;
@@ -56,6 +58,7 @@ const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : [
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 
 if (conversation) provide(ProseKeys.conversation, conversation);
+provide(ProseKeys.canRun, canRun);
 if (files) provide(ProseKeys.files, files);
 if (cast) provide(ProseKeys.cast, computed<Cast>(() => cast ?? new Map()));
 provide(ProseKeys.framed, framed);
@@ -68,7 +71,8 @@ watch(
     const marked = cast ? MentionRefs.withMentions(parsed.nodes) : parsed.nodes;
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
-    const nodes = conversation ? SuggestedCommand.withRefs(FileRefs.withRefs(media)) : media;
+    const referenced = conversation ? FileRefs.withRefs(media) : media;
+    const nodes = canRun ? SuggestedCommand.withRefs(referenced) : referenced;
     tree.value = { ...parsed, nodes: lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes };
   },
   { immediate: true },

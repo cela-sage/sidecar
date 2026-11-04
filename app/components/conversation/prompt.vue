@@ -25,6 +25,10 @@ const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void }>("input");
 
 const canStop = computed(() => isBusy && prompt.isEmpty);
+const folder = computed(() => {
+  const cwd = sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.cwd;
+  return cwd ? SessionRules.folderOf(cwd) : "this conversation's folder";
+});
 
 const candidates = computed(() => (sc.sessionKey.value ? Org.mentionable(tree.value, sc.sessionKey.value) : []));
 
@@ -75,6 +79,9 @@ watch(
         @remove="prompt.unattach"
         @send="send"
       />
+      <span v-if="prompt.isBang" class="bang" role="status">
+        Opens a terminal in the chat, in {{ folder }}, and the model answers when it ends.
+      </span>
       <div class="bar">
         <ComposerAttach @files="uploadAll" />
         <ConversationModel :current="model" :effort="effort" :has-history="hasHistory" />
@@ -125,6 +132,10 @@ watch(
 
 .box:focus-within {
   @apply border-fg;
+}
+
+.bang {
+  @apply typo-meta text-pretty text-muted;
 }
 
 .bar {

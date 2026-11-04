@@ -1,5 +1,7 @@
 import type { AskedQuestion } from "~/stores/questions";
 import type { ConversationTurn } from "~/utils/conversation-turn";
+import type { ShellShown } from "~/utils/shell-shown";
+import type { ShellRun } from "~~/shared/types/shell";
 import type { NoteHint } from "~~/shared/utils/channel-note";
 import { SignedRelay } from "~~/shared/utils/signed-relay";
 
@@ -10,22 +12,55 @@ export type ConversationBlock =
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
-  | { kind: "tools"; key: string; turns: ConversationTurn[] };
+  | { kind: "tools"; key: string; turns: ConversationTurn[] }
+  | { kind: "shell"; key: string; shown?: ShellShown; run?: ShellRun };
 
 export interface BlocksOf {
   key: string;
   stream: ConversationTurn[];
   isDetailed: boolean;
   open: Partial<Record<string, AskedQuestion>>;
+  runs: ShellRun[];
+  inBlocks: string[];
 }
 
-const of = ({ key, stream, isDetailed, open }: BlocksOf): ConversationBlock[] => {
+const isOver = ({ state }: ShellRun): boolean => state === "missed" || state === "restarted";
+
+const openShell = (out: ConversationBlock[]): ShellShown | undefined => {
+  const block = out.findLast((one) => one.kind === "shell" && !!one.shown && !one.shown.output);
+  return block?.kind === "shell" ? block.shown : undefined;
+};
+
+const shellOf = (out: ConversationBlock[], turn: ConversationTurn, id: string): void => {
+  if (turn.kind === "shell-input") {
+    out.push({ kind: "shell", key: id, shown: { command: turn.text } });
+    return;
+  }
+  const open = openShell(out);
+  if (turn.kind === "shell-ran") {
+    if (open) Object.assign(open, { id: turn.text, ms: turn.shell?.ms, isQuiet: !!turn.shell?.isQuiet });
+    return;
+  }
+  const { stderr = "", exit, saved } = turn.shell ?? {};
+  const output = { stdout: turn.text, stderr, exit, saved };
+  if (open) open.output = output;
+  else out.push({ kind: "shell", key: id, shown: { output } });
+};
+
+const of = ({ key, stream, isDetailed, open, runs, inBlocks }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
+  const over = runs.filter(isOver);
   for (const [at, turn] of stream.entries()) {
     if (!isDetailed && isRun(turn)) continue;
     const id = `${turn.at}-${at}`;
+    while (over[0] && over[0].startedAt < turn.at) {
+      const run = over.shift();
+      if (run) out.push({ kind: "shell", key: run.id, run });
+    }
     const last = out.at(-1);
-    if (turn.kind === "acting") {
+    if (turn.kind === "shell-input" || turn.kind === "shell-ran" || turn.kind === "shell-output") {
+      shellOf(out, turn, id);
+    } else if (turn.kind === "acting") {
       const ask = turn.tool === "AskUserQuestion" && turn.ref ? open[turn.ref] : undefined;
       if (ask) out.push({ kind: "asking", key: id, ask });
       else if (last?.kind === "tools") last.turns.push(turn);
@@ -56,7 +91,20 @@ const of = ({ key, stream, isDetailed, open }: BlocksOf): ConversationBlock[] =>
   for (const ask of Object.values(open)) {
     if (ask?.key === key && !claimed.has(ask.ref)) out.push({ kind: "asking", key: ask.ref, ask });
   }
+  const landed = new Set(out.flatMap((block) => (block.kind === "shell" && block.shown?.id ? [block.shown.id] : [])));
+  for (const run of [...over, ...runs.filter((one) => !isOver(one))]) {
+    const isDrawnInItsBlock = run.state === "waiting" && inBlocks.includes(run.id);
+    if (!landed.has(run.id) && !isDrawnInItsBlock) out.push({ kind: "shell", key: run.id, run });
+  }
   return out;
 };
 
-export const ConversationBlocks = { of };
+const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
+  const ends = new Map<string, ShellShown>();
+  for (const block of blocks) {
+    if (block.kind === "shell" && block.shown?.command && block.shown.output) ends.set(block.shown.command, block.shown);
+  }
+  return ends;
+};
+
+export const ConversationBlocks = { endsOf, of };

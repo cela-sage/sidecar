@@ -1,9 +1,13 @@
 <script lang="ts" setup>
 import { Terminal } from "@lucide/vue";
+import { useResizeObserver } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationBlock } from "~/utils/conversation-blocks";
 
+const SHELL_PANE_INSET = 30;
+
 const sc = useSidecar();
+const shell = $shell();
 const chatDetail = useChatDetail();
 const prompt = $prompt();
 const usage = $usage();
@@ -48,8 +52,35 @@ const blocks = computed(() =>
     stream: live.stream.value,
     isDetailed: isDetailed.value,
     open: questions.open,
+    runs: shell.of(key.value),
+    inBlocks: shell.inBlocks,
   }),
 );
+provide(
+  ProseKeys.shellEnds,
+  computed(() => ConversationBlocks.endsOf(blocks.value)),
+);
+
+const scroller = useTemplateRef<HTMLElement>("scroller");
+const column = useTemplateRef<HTMLElement>("column");
+
+watch(
+  key,
+  (now) => {
+    if (now) void shell.load(now);
+  },
+  { immediate: true },
+);
+
+// The list grows upward in a reversed scroller, so its end is at 0.
+watch(
+  () => shell.jumps,
+  () => scroller.value?.scrollTo({ top: 0 }),
+);
+
+useResizeObserver(column, ([entry]) => {
+  if (entry) shell.width = entry.contentRect.width - SHELL_PANE_INSET;
+});
 
 const isAsking = computed(() => blocks.value.some((block) => block.kind === "asking"));
 
@@ -73,8 +104,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 <template>
   <section class="conversation" data-region="conversation">
-    <div class="scroll">
-      <div class="column">
+    <div ref="scroller" class="scroll">
+      <div ref="column" class="column">
         <UiStateMessage v-if="!blocks.length && !pending.length" class="empty"
           >Nothing has been said in this conversation yet.</UiStateMessage
         >
@@ -124,7 +155,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :conversation="key"
             :label="Usage.compacted(block.turn, clock, usage.front?.compactions)"
           />
-          <Prose v-else-if="block.kind === 'said'" class="said" :conversation="key" :value="block.turn.text" />
+          <Prose v-else-if="block.kind === 'said'" can-run class="said" :conversation="key" :value="block.turn.text" />
+          <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
           <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
           <ConversationTools
             v-else-if="block.kind === 'tools'"
