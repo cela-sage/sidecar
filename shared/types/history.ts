@@ -19,7 +19,15 @@ export type HistoryEntry =
   | (Said & { kind: "content"; parts: string[] })
   | (Said & { kind: "ask"; thread: string; ask: AskKind; text: string; options: string[]; move?: Move })
   | (Said & { kind: "judge"; thread: string; text: string; pick?: number; settled?: true; move?: Move })
-  | (Said & { kind: "decide"; thread: string; ask: AskKind; text: string; option?: number; move?: Move })
+  | (Said & {
+      kind: "decide";
+      thread: string;
+      ask: AskKind;
+      text: string;
+      option?: number;
+      move?: Move;
+      recordedBy?: string;
+    })
   | (Said & { kind: "rename"; was: string; now: string })
   | (Said & { kind: "describe"; was?: string; now?: string })
   | (Said & { kind: "kind"; now: WorkstreamKind })

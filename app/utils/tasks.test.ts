@@ -86,6 +86,14 @@ test("the history folds runs, puts the divider under what the Domain Lead read, 
       .join(" ");
   assert.equal(steps("running", story), "In progress:running Blocked, settled by you:decided Archived:future");
 
+  const told: HistoryEntry[] = [
+    { at: "2026-10-27T10:05:00Z", who: "DL", from: lead, kind: "ask", thread: "1", ask: "escalation", text: "Which model?", options: ["Sonnet"], move: { was: "running", now: "blocked" } },
+    { at: "2026-10-27T10:20:00Z", who: "DL", from: lead, kind: "decide", thread: "1", ask: "escalation", text: "Sonnet", option: 1, recordedBy: "Sol", move: { was: "blocked", now: "running" } },
+  ];
+  assert.deepEqual(Timeline.story(told, "running"), { settledBy: "DL", recordedBy: "Sol" });
+  assert.equal(steps("running", Timeline.story(told, "running")), "In progress:running Blocked, settled by Sol, on the user's word:decided Archived:future");
+  assert.deepEqual(Timeline.rows(told, { decisionsOnly: true }).map((row) => `${row.lead}${row.text}`), ["Sol, on the user's word: Sonnet"]);
+
   const waited: HistoryEntry[] = [
     { at: "2026-10-26T16:40:00Z", who: "IC", kind: "state", move: { was: "running", now: "waiting" }, on: "Globex", reason: "they confirm" },
     { at: "2026-10-27T16:40:00Z", who: "IC", kind: "state", move: { was: "waiting", now: "running" } },

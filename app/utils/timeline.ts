@@ -18,6 +18,7 @@ export interface TimelineRow {
 
 export interface TaskStory {
   settledBy?: Who;
+  recordedBy?: string;
   waiting?: { on?: string; reason?: string; since: string };
   resumed?: { on?: string; at: string; waited: string };
   finished?: { at: string };
@@ -106,7 +107,10 @@ const story = (entries: HistoryEntry[], state: TaskState): TaskStory => {
   if (state !== "running") return {};
   if (last.move.was === "waiting" && waited)
     return { resumed: { ...(on ? { on } : {}), at: last.entry.at, waited: span(waited.at, last.entry.at) } };
-  if (last.move.was === "blocked" && last.entry.kind === "decide") return { settledBy: last.entry.who };
+  if (last.move.was === "blocked" && last.entry.kind === "decide") {
+    const { who, recordedBy } = last.entry;
+    return { settledBy: who, ...(recordedBy ? { recordedBy } : {}) };
+  }
   return {};
 };
 

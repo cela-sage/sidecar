@@ -191,14 +191,17 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     return 0;
   },
   decide: async (run) => {
-    const { thread } = run.values;
+    const { thread, told } = run.values;
     const fields = {
       answer: run.words.join(" "),
       ...(thread ? { thread } : {}),
+      ...(told ? { told } : {}),
       ...(process.env.SIDECAR_TYPED ? { typed: true } : {}),
     };
     const decided: LaneDecided = await ask({ run, verb: "decide", fields, reply: Decided });
-    console.log(`settled: ${decided.text}\n${decided.file.slug} is ${decided.file.task.state}, and ${toldOf(decided)}`);
+    console.log(
+      `${told ? "settled on the user's word" : "settled"}: ${decided.text}\n${decided.file.slug} is ${decided.file.task.state}, and ${toldOf(decided)}`,
+    );
     return 0;
   },
   done: async (run) => {

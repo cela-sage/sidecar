@@ -17,6 +17,7 @@ const Schema = z.object({
       text: z.string(),
       option: z.number().int().positive().optional(),
       at: z.string(),
+      recordedBy: z.string().optional(),
     })
     .optional(),
 }) satisfies z.ZodType<TaskAsk>;

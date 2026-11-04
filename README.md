@@ -967,6 +967,7 @@ sidecar task <slug> hire "a tester, to drive the CLI, Sonnet xhigh"
 sidecar task <slug> judge "Yours, it sets the budget of every task" --pick 1
 sidecar task <slug> judge "The transcripts settle it" --pick 1 --settle  # within the Domain Lead's reach
 sidecar task <slug> decide 1                          # or decide "your own words"; --thread <n> names one
+sidecar task <slug> decide --told "his own words"     # an agent files what you told it, on your word
 sidecar task <slug> done                              # a lead's: finished, waiting on your mark; at your own terminal: archived
 ```
 
@@ -978,7 +979,11 @@ marker. A hire is the same thread with Approve and Refuse, and blocks nothing. W
 conversation's title: a role token makes it that role, and no token makes it you. A decide is yours alone, so an agent, the
 Assistant included, is refused and the question stays open, while your terminal, a conversation with no role and the page
 decide, and so does `/sidecar task <slug> decide` typed at an agent's own prompt, because the mod marks what you typed with
-`SIDECAR_TYPED`. A done, or a `state archived`, from a role conversation moves the workstream
+`SIDECAR_TYPED`. An agent you told your answer files it with `decide --told "<your words>"`, which settles the thread the
+way a decide does and is kept in your decisions, but is filed under the agent's own name as `Sol, on the user's word` in the
+history, on the card and on the step, so it never reads as you typing it. Your words, or an option's number, are the
+decision, a conversation of yours is refused with `you are the user`, and the conversation that asked hears
+`the user's decision, as Sol recorded his words`. A done, or a `state archived`, from a role conversation moves the workstream
 to finished, which waits on your mark, and a done typed at your own terminal, from the strip's Archived step or from
 the tree row's menu is your mark: the workstream is archived and the history files it as your decision, the way a
 decide does. A lead's done on a workstream you already archived leaves it archived, a lead's escalation leaves it archived, and a

@@ -7,6 +7,12 @@ const emit = defineEmits<{ history: [] }>();
 
 const decision = computed(() => thread.ask?.decision);
 const byYou = computed(() => decision.value?.who === "YOU");
+const recorder = computed(() => decision.value?.recordedBy);
+const settledBy = computed(() => {
+  if (recorder.value) return `Settled by ${recorder.value}, on the user's word`;
+  return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
+});
+const isHistoric = computed(() => byYou.value || !!recorder.value);
 const at = computed(() =>
   decision.value ? new Date(decision.value.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
 );
@@ -15,11 +21,11 @@ const at = computed(() =>
 <template>
   <div v-if="decision" class="row" role="status" data-region="task-settled">
     <UiIcon class="check" :icon="Check" size="xs" />
-    <span class="who">{{ byYou ? "Settled by you" : "Settled by the Domain Lead" }}</span>
-    <span class="when mono-meta">{{ at }}{{ byYou ? "" : " · within its reach" }}</span>
+    <span class="who">{{ settledBy }}</span>
+    <span class="when mono-meta">{{ at }}{{ isHistoric ? "" : " · within its reach" }}</span>
     <span class="said">{{ decision.text }}</span>
     <button class="link plain-button focusable" type="button" @click="emit('history')">
-      {{ byYou ? "See it in the history" : "Read it" }}
+      {{ isHistoric ? "See it in the history" : "Read it" }}
     </button>
   </div>
 </template>

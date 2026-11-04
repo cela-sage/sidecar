@@ -15,6 +15,12 @@ const ask = computed(() => thread.ask);
 const decision = computed(() => ask.value?.decision);
 const isAsking = computed(() => !decision.value);
 const byYou = computed(() => decision.value?.who === "YOU");
+const recorder = computed(() => decision.value?.recordedBy);
+const isUsers = computed(() => byYou.value || !!recorder.value);
+const settledBy = computed(() => {
+  if (recorder.value) return `Settled by ${recorder.value}, on the user's word`;
+  return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
+});
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
 const pick = computed(() => ask.value?.verdict?.pick);
 
@@ -33,9 +39,7 @@ const speaker = (title?: string): { badge: string; token?: string; rest: string 
 const asker = computed(() => speaker(ask.value?.from));
 const judge = computed(() => speaker(ask.value?.verdict?.from ?? "[DL] the Domain Lead"));
 const asked = computed(() =>
-  isAsking.value
-    ? `needs input · ${relativeAge(thread.at, now.value.getTime())}`
-    : `asked at ${clock(thread.at)}`,
+  isAsking.value ? `needs input · ${relativeAge(thread.at, now.value.getTime())}` : `asked at ${clock(thread.at)}`,
 );
 const later = computed(() => (decision.value ? Timeline.span(thread.at, decision.value.at) : ""));
 
@@ -64,10 +68,7 @@ function sendWords(): void {
       <span class="meta mono-meta">{{ clock(thread.at) }} · notified you</span>
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
-      <span v-else class="settled"
-        ><UiIcon :icon="Check" size="xs" />{{ byYou ? "Settled by you" : "Settled by the Domain Lead" }} ·
-        {{ clock(decision?.at) }}</span
-      >
+      <span v-else class="settled"><UiIcon :icon="Check" size="xs" />{{ settledBy }} · {{ clock(decision?.at) }}</span>
     </header>
 
     <div class="body">
@@ -97,7 +98,7 @@ function sendWords(): void {
               ><span v-if="judge.token && judge.token !== 'DL'" class="token">[{{ judge.token }}]</span>
               {{ judge.rest }}</span
             >
-            <span class="state mono-meta">{{ decision && !byYou ? "settled it" : "judged it yours" }}</span>
+            <span class="state mono-meta">{{ decision && !isUsers ? "settled it" : "judged it yours" }}</span>
           </span>
           <span class="text">{{ ask.verdict.text }}</span>
         </div>
@@ -142,10 +143,14 @@ function sendWords(): void {
 
       <template v-else-if="decision">
         <div class="say">
-          <span class="badge" data-you="true">{{ byYou ? "YOU" : "DL" }}</span>
+          <span class="badge" data-you="true">{{
+            recorder ? speaker(decision.from).badge : byYou ? "YOU" : "DL"
+          }}</span>
           <div class="lines">
             <span class="by">
-              <span class="title">{{ byYou ? "You decided" : "The Domain Lead settled it" }}</span>
+              <span class="title">{{
+                recorder ? `${recorder}, on the user's word` : byYou ? "You decided" : "The Domain Lead settled it"
+              }}</span>
               <span class="state mono-meta">{{ clock(decision.at) }} · {{ later }} later</span>
             </span>
             <span class="text">{{ decision.text }}</span>
@@ -154,7 +159,7 @@ function sendWords(): void {
         <p class="kept">
           <UiIcon :icon="History" size="xs" />
           {{
-            byYou
+            isUsers
               ? "Sent to the conversation that asked and kept in your decisions, so nobody asks it again."
               : "Sent to the conversation that asked and kept in the workstream's history."
           }}

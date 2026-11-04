@@ -8,7 +8,9 @@ import type {
   LaneJudged,
   LaneShown,
 } from "../../../lib/sidecar/lane.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { AskKind, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
+import { Faces } from "../sessions/faces.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
 import { TaskFiles } from "./file.ts";
 import { TaskLane, type Decided } from "./lane.ts";
@@ -44,6 +46,7 @@ export interface DecideAsked extends OnTask {
   answer: string;
   thread?: string;
   typed?: boolean;
+  told?: string;
 }
 
 export interface CreateAsked extends Asked {
@@ -125,11 +128,24 @@ const judge = async ({ verdict, pick, thread, settle, ...asked }: JudgeAsked): P
   return { file, ...(decided ? { settled: await settledOf(decided, target.caller.key) } : {}) };
 };
 
+// An agent that was told the user's answer files his words under its own name, so the record never reads as him typing.
+const toldBy = ({ who, from, key }: Caller, answer: string): string => {
+  if (who === "YOU") throw new Refusal("you are the user, so decide without --told", 2);
+  if (!from) throw new Refusal("--told is for an agent's conversation, which has a title", 2);
+  if (answer.trim()) throw new Refusal('give his words once, as decide --told "<his words>"', 2);
+  return (key && Faces.all().get(key)?.name) || "An agent";
+};
+
 // the user typed /sidecar at this prompt, so the conversation it ran in does not make the decision the agent's.
-const decide = async ({ answer, thread, typed, ...asked }: DecideAsked): Promise<LaneDecided> => {
+const decide = async ({ answer, thread, typed, told, ...asked }: DecideAsked): Promise<LaneDecided> => {
   const { given, caller } = targetOf(asked);
+  const more = thread ? { thread } : {};
+  if (told) {
+    const recordedBy = toldBy(typed ? { ...caller, who: "YOU" } : caller, answer);
+    return settledOf(TaskLane.decide({ given, caller, answer: told, recordedBy, ...more }));
+  }
   const decider: Caller = typed ? { ...caller, who: "YOU" } : caller;
-  return settledOf(TaskLane.decide({ given, caller: decider, answer, ...(thread ? { thread } : {}) }));
+  return settledOf(TaskLane.decide({ given, caller: decider, answer, ...more }));
 };
 
 const create = async ({ title, description, kind: asked, session }: CreateAsked): Promise<LaneCreated> => ({
@@ -145,4 +161,18 @@ const heard = async ({ kind: asked, text, session }: HeardAsked): Promise<LaneHe
   slugs: TaskLane.heard({ caller: TaskCaller.of(session), kind: asked, text }).map((one) => one.slug),
 });
 
-export const LaneCli = { Asked, OnTask, assign, create, decide, describe, escalate, heard, judge, kind, rename, show, state };
+export const LaneCli = {
+  Asked,
+  OnTask,
+  assign,
+  create,
+  decide,
+  describe,
+  escalate,
+  heard,
+  judge,
+  kind,
+  rename,
+  show,
+  state,
+};

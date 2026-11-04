@@ -11,6 +11,7 @@ interface Line {
   who: string;
   from?: string;
   text?: string;
+  recordedBy?: string;
   move?: { was: string; now: string };
 }
 
@@ -90,7 +91,8 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     const asAgent = idOf(one.first);
     const stranger = "ffffffff-0000-4000-8000-000000000000";
     const unknownWords = "the sidecar knows no conversation ffffffff, so it did nothing rather than act as the user";
-    const decideWords = "only the user decides, so this stays open. A Domain Lead settles what is within its reach with judge --settle";
+    const decideWords =
+      'only the user decides, so this stays open. If he told you his answer, record his words with decide --told "<his words>". A Domain Lead settles what is within its reach with judge --settle';
     const fresh = (word: string): string => make(`lane-${tag}-${word}`);
 
     const byAgent = fresh("by-agent");
@@ -132,6 +134,18 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     await cli({ session: asAgent, slug: toDecideThree, args: ["escalate", "Which one?", "--options", "first", "--options", "second"] });
     const typedDecides = await cli({ session: asAgent, slug: toDecideThree, args: ["decide", "1"], isTyped: true });
     check(`${name}: and so can /sidecar typed at the agent's own prompt`, typedDecides.code === 0 && history(toDecideThree).at(-1)?.who === "YOU", `${typedDecides.out}${typedDecides.err}`);
+
+    const toDecideFour = fresh("to-decide-four");
+    await cli({ session: asAgent, slug: toDecideFour, args: ["escalate", "Which one?", "--options", "first", "--options", "second"] });
+    const userTold = await cli({ session: idOf(plain), slug: toDecideFour, args: ["decide", "--told", "second"] });
+    check(`${name}: his own conversation is refused --told, since it is him`, refused(userTold, "you are the user, so decide without --told") && stateOf(toDecideFour) === "blocked", `${userTold.code} ${userTold.out}${userTold.err}`);
+    const told = await cli({ session: asAgent, slug: toDecideFour, args: ["decide", "--told", "2"] });
+    const toldEntry = history(toDecideFour).findLast((line) => line.kind === "decide");
+    check(
+      `${name}: an agent files what the user told it, under its own name and on his word`,
+      told.code === 0 && told.out.startsWith("settled on the user's word: second\n") && toldEntry?.who === "IC" && toldEntry.from === one.title && !!toldEntry.recordedBy && stateOf(toDecideFour) === "running",
+      `${told.out}${told.err} ${JSON.stringify(toldEntry)}`,
+    );
 
     const marked = make(`lane-${tag}-marked`, { state: "archived" });
     const reopened = await cli({ session: asAgent, slug: marked, args: ["state", "running"] });

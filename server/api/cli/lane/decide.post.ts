@@ -7,6 +7,7 @@ const Body = LaneCli.OnTask.extend({
   answer: z.string(),
   thread: z.string().optional(),
   typed: z.boolean().optional(),
+  told: z.string().optional(),
 });
 
 export default defineEventHandler(async (event): Promise<LaneDecided> => {

@@ -29,6 +29,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              conversation that asked hears it; judge --settle alone settles the standing verdict
   decide <n|"words"> [--thread <n>]
                              settle it, and the conversation that asked hears the decision
+  decide --told "<his words>" [--thread <n>]
+                             an agent files what the user told it as his answer, under its own name on the user's word;
+                             his words, or an option's number, are the decision
   done                       an Individual Contributor's work on a temporary workstream is finished and waits on the user's
                              mark; only the user's own terminal, the status strip or the tree row's menu archives it; it
                              refuses on a permanent workstream, which never closes
@@ -56,7 +59,7 @@ export interface Run {
 }
 
 export type Values = Partial<
-  Record<"reason" | "on" | "quote" | "pick" | "thread" | "heard" | "upto" | "description", string>
+  Record<"reason" | "on" | "quote" | "pick" | "thread" | "heard" | "upto" | "description" | "told", string>
 > & {
   options?: string[];
   json?: boolean;
@@ -78,6 +81,7 @@ const OPTIONS = {
   heard: { type: "string" },
   upto: { type: "string" },
   description: { type: "string" },
+  told: { type: "string" },
   json: { type: "boolean" },
   settle: { type: "boolean" },
   new: { type: "boolean" },

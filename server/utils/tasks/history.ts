@@ -43,6 +43,7 @@ const Entry = z.discriminatedUnion("kind", [
     text: z.string(),
     option: z.number().optional(),
     move: Move.optional(),
+    recordedBy: z.string().optional(),
   }),
   z.object({ ...Said, kind: z.literal("rename"), was: z.string(), now: z.string() }),
   z.object({ ...Said, kind: z.literal("describe"), was: z.string().optional(), now: z.string().optional() }),

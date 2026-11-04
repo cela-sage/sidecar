@@ -70,8 +70,8 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text,
     chips: [...(pick ? [`picked option ${pick}`] : []), ...(settled ? ["settled"] : []), ...moved(move)],
   }),
-  decide: ({ move, text, who }) => ({
-    lead: who === "YOU" ? "You decided: " : "Settled it: ",
+  decide: ({ move, text, who, recordedBy }) => ({
+    lead: recordedBy ? `${recordedBy}, on the user's word: ` : who === "YOU" ? "You decided: " : "Settled it: ",
     text,
     chips: ["decision", ...moved(move)],
   }),
@@ -94,7 +94,9 @@ const lineOf = <K extends HistoryKind>(kind: K, entry: EntryOf[K]): Line => LINE
 
 const of = (entry: HistoryEntry): HistoryLine => ({
   ...lineOf(entry.kind, entry),
-  isDecision: (entry.kind === "decide" && entry.who === "YOU") || (entry.kind === "state" && isMark(entry)),
+  isDecision:
+    (entry.kind === "decide" && (entry.who === "YOU" || !!entry.recordedBy)) ||
+    (entry.kind === "state" && isMark(entry)),
 });
 
 export const HistoryLines = { of };

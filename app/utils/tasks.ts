@@ -78,7 +78,13 @@ const tintOf = (key: string | undefined, keys: string[]): string => {
   return at < 0 ? "slate" : (TINTS[at % TINTS.length] ?? "slate");
 };
 
-const stepsOf = (state: TaskState, { resumed, settledBy, waiting }: TaskStory = {}): TaskStep[] => {
+const settledLabel = ({ settledBy, recordedBy }: TaskStory): string => {
+  if (recordedBy) return `Blocked, settled by ${recordedBy}, on the user's word`;
+  return settledBy === "YOU" ? "Blocked, settled by you" : "Blocked, settled by the Domain Lead";
+};
+
+const stepsOf = (state: TaskState, story: TaskStory = {}): TaskStep[] => {
+  const { resumed, settledBy, waiting } = story;
   const at = PATH.indexOf(state);
   const reached = at < 0 ? PATH.length : at;
   const steps: Omit<TaskStep, "joint">[] = PATH.map((one, i) => ({
@@ -95,7 +101,7 @@ const stepsOf = (state: TaskState, { resumed, settledBy, waiting }: TaskStory = 
     });
   if (settledBy)
     steps.push({
-      label: settledBy === "YOU" ? "Blocked, settled by you" : "Blocked, settled by the Domain Lead",
+      label: settledLabel(story),
       kind: "decided",
       tip: "An escalation stopped it, and the decision is in the history",
     });

@@ -71,6 +71,7 @@ export interface DecideInput {
   caller: Caller;
   answer: string;
   thread?: string;
+  recordedBy?: string;
 }
 
 export interface Asked {
@@ -159,7 +160,8 @@ const descriptionOf = (text: string): string => {
   const max = Workstreams.DESCRIPTION_MAX;
   if (line.includes("\n") || line.includes("-->"))
     throw new Refusal("a description is one line, and holds no -->, since the stamp is a comment", 2);
-  if (line.length > max) throw new Refusal(`a description is at most ${max} characters, and this runs ${line.length}`, 2);
+  if (line.length > max)
+    throw new Refusal(`a description is at most ${max} characters, and this runs ${line.length}`, 2);
   return line;
 };
 
@@ -305,7 +307,10 @@ const pending = (threads: Thread[], n?: string): AskThread => {
   if (!hit)
     throw new Refusal(n ? `no escalation or hire #${n} on this task` : "nothing on this task waits on a decision", 2);
   if (hit.status === "resolved")
-    throw new Refusal(`#${n} is settled already${hit.ask.decision?.who === "DL" ? " by the Domain Lead" : ""}`, 2);
+    throw new Refusal(
+      `#${n} is settled already${hit.ask.decision?.recordedBy ? " on the user's word" : hit.ask.decision?.who === "DL" ? " by the Domain Lead" : ""}`,
+      2,
+    );
   return hit;
 };
 
@@ -378,9 +383,12 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
   return { file, decided: { file, question, ask, text } };
 };
 
-const decide = ({ given, caller, answer, thread: n }: DecideInput): Decided => {
-  if (caller.who !== "YOU")
-    throw new Refusal("only the user decides, so this stays open. A Domain Lead settles what is within its reach with judge --settle", 2);
+const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): Decided => {
+  if (caller.who !== "YOU" && !recordedBy)
+    throw new Refusal(
+      'only the user decides, so this stays open. If he told you his answer, record his words with decide --told "<his words>". A Domain Lead settles what is within its reach with judge --settle',
+      2,
+    );
   if (!answer.trim()) throw new Refusal("decide needs an option's number or your own words", 2);
   const opened = TaskFiles.open(given);
   const doc = Threads.read(opened.path);
@@ -388,8 +396,18 @@ const decide = ({ given, caller, answer, thread: n }: DecideInput): Decided => {
   const question = String(thread.body ?? "");
   const { text, option } = answerOf(thread.ask, question, answer);
   const at = now();
-  const ask: TaskAsk = { ...thread.ask, decision: { ...saidBy(caller), text, ...(option ? { option } : {}), at } };
-  const threads = replace(doc.threads, { ...thread, ask, status: "resolved", resolvedBy: "user", updated: at });
+  const marked = recordedBy ? { recordedBy } : {};
+  const ask: TaskAsk = {
+    ...thread.ask,
+    decision: { ...saidBy(caller), text, ...(option ? { option } : {}), ...marked, at },
+  };
+  const threads = replace(doc.threads, {
+    ...thread,
+    ask,
+    status: "resolved",
+    resolvedBy: recordedBy ? "claude" : "user",
+    updated: at,
+  });
   Threads.write(opened.path, { ...doc, updated: at, threads });
   const { file, move: moved } = unblocked(opened, threads, thread);
   TaskHistory.append(file.slug, {
@@ -399,9 +417,13 @@ const decide = ({ given, caller, answer, thread: n }: DecideInput): Decided => {
     ask: thread.ask.kind,
     text,
     ...(option ? { option } : {}),
+    ...marked,
     ...(moved ? { move: moved } : {}),
   });
-  Events.publish({ topic: "task.decided", data: { slug: file.slug, thread: String(thread.id), text, who: caller.who } });
+  Events.publish({
+    topic: "task.decided",
+    data: { slug: file.slug, thread: String(thread.id), text, who: caller.who },
+  });
   return { file, question, ask, text };
 };
 
@@ -409,7 +431,12 @@ const tell = async ({ file, question, ask, text }: Decided, from?: string): Prom
   const key = ask.from ? TaskCaller.keyByTitle(ask.from) : undefined;
   if (!key) return false;
   const what = ask.kind === "hire" ? "the hire" : "your escalation";
-  const by = ask.decision?.who === "DL" ? "The Domain Lead settled it" : "My decision";
+  const { recordedBy, who } = ask.decision ?? {};
+  const by = recordedBy
+    ? `the user's decision, as ${recordedBy} recorded his words`
+    : who === "DL"
+      ? "The Domain Lead settled it"
+      : "My decision";
   const sent = await deliver({ key, text: `On ${what} in ${file.slug}, "${question}". ${by}: ${text}`, from });
   return sent.delivered;
 };

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Stamp } from "../../../lib/sidecar/stamp.ts";
+import { Threads } from "../../../lib/sidecar/threads.ts";
 import { HistoryLines } from "../../../shared/utils/history.ts";
 import { TaskHistory } from "./history.ts";
 import { TaskLane } from "./lane.ts";
@@ -124,6 +125,40 @@ test("only the user decides, and his own conversation's decide is his in the his
   assert.equal(entry.from, own.from);
 });
 
+test("an agent files what the user told it as his decision, under its own name on his word, and it settles the thread once", () => {
+  const path = task("told", "running");
+  TaskLane.escalate({ given: "told", caller: lead, kind: "escalation", text: "Which icon?", options: ["In", "Out"] });
+  const decided = TaskLane.decide({ given: "told", caller: lead, answer: "2", recordedBy: "Sol" });
+  assert.equal(decided.text, "Out");
+  assert.equal(stateOf(path), "running");
+  assert.deepEqual([decided.ask.decision?.who, decided.ask.decision?.recordedBy], ["IC", "Sol"]);
+  assert.equal(Threads.read(path).threads[0]?.ask?.decision?.recordedBy, "Sol");
+
+  const [entry] = TaskHistory.read("told").filter((one) => one.kind === "decide");
+  assert.ok(entry);
+  assert.deepEqual(HistoryLines.of(entry), {
+    lead: "Sol, on the user's word: ",
+    text: "Out",
+    chips: ["decision", "blocked to running"],
+    isDecision: true,
+  });
+  assert.equal(entry.who, "IC");
+  assert.throws(
+    () => TaskLane.decide({ given: "told", caller: lead, answer: "1", thread: "1", recordedBy: "Sol" }),
+    /settled already on the user's word/,
+  );
+});
+
+test("an agent without the user's words is refused, and the refusal names the way to record them", () => {
+  task("untold", "running");
+  TaskLane.escalate({ given: "untold", caller: lead, kind: "escalation", text: "Which icon?", options: ["In"] });
+  assert.throws(() => TaskLane.decide({ given: "untold", caller: lead, answer: "1" }), /decide --told/);
+  assert.throws(
+    () => TaskLane.decide({ given: "untold", caller: lead, answer: " ", recordedBy: "Sol" }),
+    /decide needs an option's number or your own words/,
+  );
+});
+
 test("a lead asking for archived files the workstream finished, only the user archives it, and a lead never undoes it", () => {
   const path = task("check", "running");
   TaskLane.state({ given: "check", caller: lead, state: "archived" });
@@ -207,7 +242,8 @@ test("a rename rewrites the stamp title and the heading, keeps the slug, and lan
 test("a description is one line in the stamp, keeps through other writes, clears, and each change is one history line", () => {
   const path = task("line", "running");
   const line = "The org tree: who shows where, in what order, with what mark";
-  const describe = (description: string): void => void TaskLane.describe({ given: "line", caller: { who: "YOU" }, description });
+  const describe = (description: string): void =>
+    void TaskLane.describe({ given: "line", caller: { who: "YOU" }, description });
 
   describe(line);
   assert.match(readFileSync(path, "utf8"), new RegExp(`title: {3}Board\\ndescription: ${line}\\nupdated: `));
@@ -234,7 +270,11 @@ test("a description is one line in the stamp, keeps through other writes, clears
 });
 
 test("task new takes a description, and the writer leaves a block in Mode's layout unchurned but for what it was told", () => {
-  const { slug } = TaskLane.create({ title: "Described from birth", description: "One line from the start", caller: { who: "YOU" } });
+  const { slug } = TaskLane.create({
+    title: "Described from birth",
+    description: "One line from the start",
+    caller: { who: "YOU" },
+  });
   assert.equal(TaskLane.read({ given: slug, caller: lead }).file.description, "One line from the start");
   assert.equal(TaskHistory.read(slug).filter((one) => one.kind === "describe").length, 1);
 
@@ -257,13 +297,17 @@ test("task new takes a description, and the writer leaves a block in Mode's layo
 test("done refuses on a permanent workstream and says why, files a temporary one, and each kind change is one history line", () => {
   const path = task("org", "running");
   const user = { who: "YOU" as const };
-  const setKind = (kind: "permanent" | "temporary"): void => void TaskLane.setKind({ given: "org", caller: user, kind });
+  const setKind = (kind: "permanent" | "temporary"): void =>
+    void TaskLane.setKind({ given: "org", caller: user, kind });
 
   setKind("permanent");
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, "permanent");
   assert.equal(TaskLane.read({ given: "org", caller: lead }).file.task.kind, "permanent");
 
-  assert.throws(() => TaskLane.state({ given: "org", caller: lead, state: "archived" }), /org is permanent, so it never closes/);
+  assert.throws(
+    () => TaskLane.state({ given: "org", caller: lead, state: "archived" }),
+    /org is permanent, so it never closes/,
+  );
   assert.equal(stateOf(path), "running");
   for (const state of ["finished", "archived"] as const)
     assert.throws(() => TaskLane.state({ given: "org", caller: { who: "YOU" }, state }), /never closes/);

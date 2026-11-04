@@ -31,6 +31,7 @@ export interface AskDecision {
   text: string;
   option?: number;
   at: string;
+  recordedBy?: string;
 }
 
 export interface TaskAsk {
