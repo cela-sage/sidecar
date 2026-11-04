@@ -1,7 +1,13 @@
+<script lang="ts">
+import type { RuleList } from "~~/shared/types/rules";
+
+export type RulesTab = RuleList | "blocked";
+</script>
+
 <script lang="ts" setup>
 import { Check, ChevronDown, Lock, X } from "@lucide/vue";
 import { watchDebounced } from "@vueuse/core";
-import type { PermissionRule, RuleList, SavePlace } from "~~/shared/types/rules";
+import type { PermissionRule, SavePlace } from "~~/shared/types/rules";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { RuleAnswer } from "~/utils/session-rules";
 
@@ -18,7 +24,7 @@ interface Removed {
   timer: ReturnType<typeof setTimeout>;
 }
 
-const { mode } = defineProps<{ mode?: string }>();
+const { mode, opensOn = "allow" } = defineProps<{ mode?: string; opensOn?: RulesTab }>();
 
 const REMOVED_STANDS_MS = 5000;
 const ADDED_STANDS_MS = 1600;
@@ -28,8 +34,10 @@ const CHECK_AFTER_MS = 300;
 const sc = useSidecar();
 const rules = $rules();
 const presence = $presence();
+const blocked = $blocked();
 
-const tab = ref<RuleList>("allow");
+const tab = ref<RulesTab>(opensOn);
+const isBlockedTab = computed(() => tab.value === "blocked");
 const typed = ref("");
 const place = ref<SavePlace>("local");
 const isPlacing = ref(false);
@@ -105,6 +113,7 @@ const asking = <T,>(asks: string | undefined, write: () => Promise<T>): Promise<
 
 const add = async (): Promise<void> => {
   if (!canAdd.value) return;
+  if (tab.value === "blocked") return;
   const edit = { list: tab.value, place: place.value, rule: newRule.value };
   const refused = await asking(OwnerAsks.ruleAdded(edit), () => rules.add(key.value, edit));
   if (refused) {
@@ -163,11 +172,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="rules" role="dialog" aria-label="Rules" @click="isPlacing = false">
     <div class="head">
-      <span class="title">Rules</span>
-      <span class="mono-meta">every session here</span>
+      <span class="title">{{ isBlockedTab ? "Permissions" : "Rules" }}</span>
+      <span class="mono-meta">{{ isBlockedTab ? "every session" : "every session here" }}</span>
     </div>
 
-    <div class="tester">
+    <div v-if="!isBlockedTab" class="tester">
       <span class="tester-title">Would this run?</span>
       <UiTextInput
         v-model="tested"
@@ -184,6 +193,16 @@ onBeforeUnmount(() => {
 
     <div class="tabs" role="tablist" aria-label="What a rule does">
       <button
+        class="tab plain-button focusable"
+        :aria-selected="isBlockedTab"
+        data-tip="What auto mode refused, in every session"
+        role="tab"
+        type="button"
+        @click="tab = 'blocked'"
+      >
+        Recently blocked<span class="count">{{ blocked.rows.length }}</span>
+      </button>
+      <button
         v-for="one in SessionRules.lists"
         :key="one.id"
         class="tab plain-button focusable"
@@ -197,8 +216,9 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <p v-if="!all.length && !rows.length" class="empty">No rules, so {{ modeName }} answers every prompt.</p>
-    <p v-else-if="!rows.length" class="empty">No rules in {{ SessionRules.nameOfList(tab) }}.</p>
+    <ConversationBlocked v-if="isBlockedTab" />
+    <p v-else-if="!all.length && !rows.length" class="empty">No rules, so {{ modeName }} answers every prompt.</p>
+    <p v-else-if="!rows.length && tab !== 'blocked'" class="empty">No rules in {{ SessionRules.nameOfList(tab) }}.</p>
     <TransitionGroup v-else :key="tab" class="rows" name="row" tag="div">
       <div v-for="row in rows" :key="row.id" class="row" :data-added="row.id === added" :data-gone="row.isGone">
         <template v-if="row.isGone">
@@ -227,7 +247,7 @@ onBeforeUnmount(() => {
       </div>
     </TransitionGroup>
 
-    <div class="adding">
+    <div v-if="!isBlockedTab" class="adding">
       <UiTextInput
         v-model="typed"
         aria-label="New rule"
@@ -322,11 +342,11 @@ onBeforeUnmount(() => {
 }
 
 .tabs {
-  @apply grid grid-cols-3 gap-0.5 rounded-lg bg-sunken p-0.5;
+  @apply grid grid-cols-[auto_repeat(3,1fr)] gap-0.5 rounded-lg bg-sunken p-0.5;
 }
 
 .tab {
-  @apply inline-flex h-6.5 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent typo-caption font-semibold text-muted;
+  @apply inline-flex h-6.5 items-center px-2.25 justify-center gap-1.5 rounded-md border-0 bg-transparent typo-caption font-semibold text-muted;
 }
 
 .tab[aria-selected="true"] {

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Check, ChevronDown, ChevronRight } from "@lucide/vue";
+import type { RulesTab } from "~/components/conversation/rules.vue";
 import type { SessionMode } from "~/utils/session-modes";
 
 const { current } = defineProps<{ current?: string }>();
@@ -9,10 +10,12 @@ const prompt = $prompt();
 const terminal = $terminal();
 const presence = $presence();
 const rules = $rules();
+const blocked = $blocked();
 const forms = $commandForms();
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const panel = useTemplateRef<{ open: () => void }>("panel");
 const asking = ref<string>();
+const opensOn = ref<RulesTab>();
 
 const name = computed(() => (current ? SessionModes.nameOf(current) : "Mode"));
 const ruleCount = computed(() => rules.of(sc.sessionKey.value ?? "").length);
@@ -20,9 +23,11 @@ const ruleCount = computed(() => rules.of(sc.sessionKey.value ?? "").length);
 const opened = (): void => {
   asking.value = undefined;
   if (sc.sessionKey.value) void rules.load(sc.sessionKey.value);
+  void blocked.load();
 };
 
-const openRules = (): void => {
+const openOn = (tab: RulesTab): void => {
+  opensOn.value = tab;
   popover.value?.close();
   panel.value?.open();
 };
@@ -30,6 +35,7 @@ const openRules = (): void => {
 watchEffect(() => {
   if (!panel.value || forms.rulesAsked !== sc.sessionKey.value) return;
   forms.rulesAsked = undefined;
+  opensOn.value = blocked.rows.length ? "blocked" : "allow";
   panel.value.open();
 });
 
@@ -116,7 +122,17 @@ const attach = (): void => {
       </div>
       <div v-if="!asking" class="foot">
         <span class="rule" aria-hidden="true" />
-        <button class="rules-row plain-button focusable" data-tip="/permissions" type="button" @click="openRules">
+        <button
+          class="rules-row plain-button focusable"
+          data-tip="What auto mode refused, in every session"
+          type="button"
+          @click="openOn('blocked')"
+        >
+          <span class="rules-label">Recently blocked</span>
+          <span class="rules-count">{{ blocked.rows.length }}</span>
+          <UiIcon :icon="ChevronRight" size="xs" />
+        </button>
+        <button class="rules-row plain-button focusable" data-tip="/permissions" type="button" @click="openOn('allow')">
           <span class="rules-label">Rules</span>
           <span class="rules-count">{{ ruleCount }}</span>
           <UiIcon :icon="ChevronRight" size="xs" />
@@ -125,7 +141,7 @@ const attach = (): void => {
     </UiPopover>
     <UiPopover ref="panel" :estimated-height="480" placement="top" width="w-115">
       <template #trigger><span class="anchor" aria-hidden="true" /></template>
-      <ConversationRules :mode="current" />
+      <ConversationRules :mode="current" :opens-on="opensOn" />
     </UiPopover>
   </div>
 </template>
