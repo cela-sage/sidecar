@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.132.0
+
+### Added
+
+- **A conversation that stopped on a connection error gets Continue.** The chat's last row shows Claude Code's own words with a
+  Continue that sends `continue` as if you typed it, and one card in the stack and one entry in the bell say how many stopped,
+  across every project, with **Continue all N**. Each press checks every conversation again and sends only to the ones still
+  stopped, and nothing continues on its own. A rate limit, a login failure, no credit, a refusal, a prompt that is too long and a
+  missing model read gray with a line on what helps and no press. New: `GET /api/stopped`, `POST /api/stopped/continue` (the
+  sidecar's own page only), a `fault` kind and field on a conversation turn, and `pnpm check:stopped`.
+
 ## 0.131.0
 
 ### Fixed

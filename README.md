@@ -825,6 +825,27 @@ A browser lets any site post JSON or open a websocket to `localhost`, and these 
 one of them refuses an origin that is not the sidecar's own. The websocket replays the tab's last 256 KB first,
 and closing it leaves the shell running.
 
+### Stopped on a connection error
+
+A turn that ends on `API Error: Can't reach the API server`, a sleeping computer, a dropped response, a 5xx or a 529 leaves the
+conversation stopped, and Claude Code sends nothing on its own after that. The parser now keeps the error row as a `fault` turn
+with Claude Code's own words and a cause read off the row's `error` and `apiError` fields, so the chat shows it on a warning tint
+with a cloud-off icon, and **Continue** on the last row only, which sends the word `continue` as if you typed it. A later row takes
+the button away and the old one goes gray. The press goes through the sidecar's own page only. While Claude Code is still retrying,
+about 3 minutes by default, the conversation reads as working and nothing shows.
+
+Only `apiError: connection_failed` or `error: server_error` get Continue. A rate limit, a login failure, no credit, a refused
+ask, a prompt that is too long or a missing model read gray with one line on what helps, because Continue would fail the same way.
+`error: unknown` stays out with no matching on its text, which means the rare connection error written that way gets no press.
+
+`GET /api/stopped` lists every online conversation whose job is blocked, that is not working, with a connection error as the last
+row and nothing queued behind it, across every project. One card in the stack and one entry in the bell say how many stopped, name
+each conversation and carry **Continue all N**. `POST /api/stopped/continue` takes `{ keys }`, checks each one again, and sends
+only to the ones that still qualify, answering a row per key: sent, or `working`, `offline`, `moved` or `failed`. The card then
+reads `Sent continue to 2 of 4`, goes after 3 seconds, and when one didn't arrive it stays with only that one and `Continue 1`.
+Nothing continues on its own. `pnpm check:stopped` drops a stub model's connection for three real conversations and reads the
+chat, the card, the bell and the press, including one that finds a conversation working again and one stopped on a rate limit.
+
 ### Recently blocked
 
 The first tab of the rules panel, and a row above Rules in the Mode pick, lists what auto mode refused in every session, newest
