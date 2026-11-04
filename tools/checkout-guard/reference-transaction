@@ -16,10 +16,25 @@ refuse() {
   exit 1
 }
 
+isnull() {
+  case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac
+}
+
+current=$(git rev-parse --verify -q "$guarded" 2>/dev/null)
+
 while read -r old new ref; do
   [ "$ref" = "$guarded" ] || continue
+  if isnull "$new"; then
+    [ -n "$current" ] || continue
+    # pack-refs deletes the loose copy of a branch that packed-refs already holds, which leaves the branch where it is.
+    # A real delete rewrites packed-refs, so it holds the lock, and one made without an old value names none.
+    if ! isnull "$old" && [ ! -e "$common/packed-refs.lock" ] && grep -q "^$old $guarded\$" "$common/packed-refs" 2>/dev/null; then
+      continue
+    fi
+    refuse "it would delete the branch"
+  fi
   [ "$old" = "$new" ] && continue
-  case "$new" in *[!0]*) ;; *) refuse "it would delete the branch" ;; esac
+  [ "$new" = "$current" ] && continue
   case "$old" in
     *[!0]*) git merge-base --is-ancestor "$old" "$new" 2>/dev/null || refuse "that is not a fast-forward" ;;
   esac

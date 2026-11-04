@@ -1706,6 +1706,10 @@ what origin has: `node tools/checkout-guard/install.ts --repo ~/Notes/projects/C
 Git runs the hook before any update of the branch the shared checkout stands on, from the checkout or from any linked
 worktree, and refuses a commit, an amend, a reset or rebase to anywhere origin does not have, a rewrite of origin and a
 delete, so a `git merge --ff-only origin/main` is the one way in. Other branches are free, so worktrees work as before.
+Git's own `pack-refs` and `gc` pass, because pruning the loose copy of a branch that `packed-refs` holds leaves it where
+it is, and a delete is refused whether the branch is loose, packed or both. The installed hook is a copy, so a change to
+the script reaches the shared checkout only when `install.ts` runs again, and until it does `--check` says the guard is
+not installed, because it compares the copy with the script byte for byte.
 
 Removing a conversation in the sidecar also runs `mode forget` when the [mode](https://github.com/cela-sage/Mode)
 plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.

@@ -94,6 +94,28 @@ test("other branches and linked worktrees are free, and the guard names the main
   assert.equal(git(linked, "rev-parse", "--abbrev-ref", "HEAD"), "feature");
 });
 
+test("git's own pack-refs and gc pass, and a real delete of the branch is still refused", () => {
+  const before = git(shared, "rev-parse", "main");
+  git(shared, "pack-refs", "--all", "--no-prune");
+  const both = tries(shared, "update-ref", "-d", "refs/heads/main", before);
+  assert.equal(both.ok, false, "a delete is refused when the branch is loose and packed");
+  assert.match(both.said, /would delete the branch/);
+
+  assert.ok(tries(shared, "pack-refs", "--all", "--prune").ok, "pack-refs prunes the loose branch");
+  assert.ok(tries(shared, "gc", "-q").ok, "gc, which packs refs, passes");
+  assert.equal(git(shared, "rev-parse", "main"), before);
+
+  const bare = tries(shared, "update-ref", "-d", "refs/heads/main");
+  assert.equal(bare.ok, false, "a delete is refused when the branch is only packed");
+  assert.match(bare.said, /would delete the branch/);
+  assert.equal(
+    tries(shared, "update-ref", "-d", "refs/heads/main", before).ok,
+    false,
+    "and when it names the old value",
+  );
+  assert.equal(git(shared, "rev-parse", "main"), before, "the branch never moved");
+});
+
 test("the installer checks, refuses another hook, and removes only its own", () => {
   assert.equal(guard("--check").status, 0);
   assert.equal(guard("--remove").status, 0);
