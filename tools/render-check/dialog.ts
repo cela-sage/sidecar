@@ -685,6 +685,8 @@ try {
     await until(() => Promise.resolve(settings().useAutoModeDuringPlan === false), 5000),
   );
   check("and raises no prompt", server.owner.asked().length === promptsBefore, server.owner.asked().join(" | "));
+  // The file changes before the reply lands, and until then the switch still reads on, so a press would tighten it again.
+  check("and the row hears it", await until(() => page.run(`${planRow}.innerText.includes('Saved')`), 3000));
   server.owner.answers(2);
   await page.run(`${planRow}.querySelector('[role="switch"]').click()`);
   check(
