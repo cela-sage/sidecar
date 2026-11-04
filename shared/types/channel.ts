@@ -122,8 +122,8 @@ export interface Guested {
   name: string;
 }
 
-export const OpenIn = ["chat", "tasks", "workflows", "card", "post", "escalation"] as const;
-export type OpenIn = (typeof OpenIn)[number];
+const OpenIn = ["chat", "tasks", "workflows", "card", "post", "escalation"] as const;
+type OpenIn = (typeof OpenIn)[number];
 
 export interface OpenWork {
   what: string;
