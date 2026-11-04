@@ -541,9 +541,8 @@ pixels in both themes.
 
 A fence named as `ts [src/menu.ts:3-9]`, or
 with the path bare after the language, gets a caption that opens Files at those lines with them selected, and
-every fence a Copy. A fence whose first line starts with `! `, Claude Code's mark for a command you run yourself,
-and an inline code span that does, get a Run beside it, which opens the dock on Run and runs the command without
-its `!` in a new run tab, as described under Run configurations. An image, video or audio file named by its path in backticks stays a link to Files in the
+every fence a Copy. A fence tagged sh, bash, zsh or shell, or whose text starts with `!`, and an inline code span that
+starts with `! `, get a Run in an answer, as described under Running a command from the chat. An image, video or audio file named by its path in backticks stays a link to Files in the
 sentence and renders under its paragraph in the order named, the picture on the canvas, the video with its own
 glass controls, the audio with a waveform decoded from the file, each with the path and its type and size, and a
 path that is not on disk draws nothing, which `GET /api/sessions/:key/files/stat` answers with a 200 either
@@ -818,6 +817,30 @@ WS   /api/dock/<id>     up: {"kind":"input","data":"…"} | {"kind":"resize","co
 A browser lets any site post JSON or open a websocket to `localhost`, and these type into live shells, so every
 one of them refuses an origin that is not the sidecar's own. The websocket replays the tab's last 256 KB first,
 and closing it leaves the shell running.
+
+### Running a command from the chat
+
+A press of Run on a shell block in an answer, or a `!` at the start of the prompt, opens a live terminal at the end of the
+chat, with a real pty in the conversation's current folder. It starts at 6 rows, grows to 24 and then scrolls inside. Your keys
+stay in the prompt until you click it, a click outside gives them back, and until that click a mouse move or the wheel sends
+nothing while the terminal's automatic replies still pass. When it ends its text and exit code reach the conversation in the
+rows Claude Code's own `!` writes, and the model answers at once, or at its next turn when `respondToBashCommands` is off. A
+press during a turn waits for the turn to end and can be cancelled, and Stop kills everything on its terminal and writes 130
+with no turn.
+
+What you type never reaches the model. The server freezes the text at the first byte that carries text, which leaves out
+replies, mouse reports, arrows, Tab, a bare Enter and ctrl-c, so the model gets what printed before it, the exit code and
+`[The user typed into this command, so the rest of its output is held back.]`, and the rest stays in the page until you reload.
+The text comes from a headless terminal reading the normal buffer, so a full-screen program leaves only what printed around it.
+Past `bashOutputMaxChars` the model gets the first 2000 characters and a path in the conversation's `tool-results` folder. The
+tab stays out of the dock and `events.jsonl`, and `shell-runs.json` in the sidecar's home holds the command and the state and
+never the output, so a row can say the sidecar restarted while it ran.
+
+The whole command is always in front of you. A shell block wraps instead of scrolling, a block past 12 rows sleeps until you
+read it, a block holding a character you can't see marks it and has no Run, a fence still arriving has no Run, and a command your
+Deny holds says so and reads Run anyway, from `$.tool.check`, which runs nothing. A channel post, a quote of a file, a tool's
+output and anything an agent relayed get no Run. `pnpm check:shell` drives all of it on an isolated server with a stub model,
+and pastes a secret through a reader that echoes it, then reads the model's requests, the transcript and the event log for it.
 
 ### Run configurations
 

@@ -7,6 +7,26 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.123.0
+
+### Added
+
+- **Run a command from the chat.** A shell block in an answer gets Run, and a `!` at the start of the prompt does the same. It
+  opens a live terminal in the chat, in the conversation's folder, so a login can ask and you can paste. When it ends its text
+  and exit code go to the conversation in the rows Claude Code's `!` writes, and the model answers, per `respondToBashCommands`.
+  A press during a turn waits and can be cancelled, and Stop kills everything on the terminal and writes 130 with no turn.
+- **What you type stays out of the model.** The text freezes at the first byte you type that carries text, so the model gets what
+  printed before it, the exit code and a line saying the rest is held back. `pnpm check:shell` pastes a secret through a reader
+  that echoes it and reads the model's requests for it.
+- **A shell block shows all of what runs.** It wraps, sleeps past 12 rows until you read it, marks a character you can't see and
+  offers no Run, and says when your Deny holds the command, which turns the button into Run anyway.
+- **A `!` from the terminal or the dock draws as this row** in the chat, where it used to show its literal tags.
+
+### Changed
+
+- **Run in the dock is gone from the chat.** A command from a chat runs in the chat. `POST /api/runs` now takes only the sidecar's
+  own page, and `@xterm/headless` joins the server's dependencies.
+
 ## 0.122.4
 
 ### Fixed
