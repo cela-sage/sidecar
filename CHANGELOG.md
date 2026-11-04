@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.141.1
+
+### Fixed
+
+- **A quiet page no longer redraws the tree every 5 seconds for a list that did not change.** The tree's poll of the catalogue assigned the answer even when it was identical, which took a large tree's main thread to 39% on a quiet channel, and it now takes 8%. `pnpm check:idle` holds that line on a tree of real size.
+- **`sidecar start`, `stop`, `restart`, `update`, `setup` and `uninstall` print the usage and do nothing on `--help` or an argument they do not know.** They used to ignore it and run, so `sidecar restart --help` really restarted the server.
+
 ## 0.141.0
 
 ### Fixed
