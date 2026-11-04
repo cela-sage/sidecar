@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.128.2
+
+### Fixed
+
+- **A conversation a message brings back after `/stop` no longer reads done.** The list reads the jobs again once it is up, where it held the stopped state for up to 15 seconds and drew a running turn as idle.
+
 ## 0.128.1
 
 ### Fixed
