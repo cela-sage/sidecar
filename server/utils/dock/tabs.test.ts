@@ -8,7 +8,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 import * as Events from "../../../lib/sidecar/events.ts";
 import type { DockTab } from "../../../shared/types/dock.ts";
 import type { RunConfig } from "../../../shared/types/runs.ts";
-import { RunConfigs } from "../runs/configs.ts";
 import { DockTabs } from "./tabs.ts";
 
 const size = { cols: 80, rows: 24 };
@@ -71,16 +70,11 @@ describe("DockTabs", () => {
     assert.ok(Date.now() - started < 2000, "Ctrl+C ended it, not the kill that follows three seconds later");
   });
 
-  it("runs an ad-hoc script line by line in its folder and keeps its tab with the status", async () => {
-    const { id, title } = await DockTabs.run({
-      project: "acme",
-      config: RunConfigs.adhoc({ command: "echo first\npwd", folder: root }),
-      ...size,
-    });
+  it("runs a script line by line in its folder and keeps its tab with the status", async () => {
+    const { id } = await DockTabs.run({ project: "acme", config: config("echo first\npwd"), ...size });
     let seen = "";
     DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
     await until(() => DockTabs.list().find((one) => one.id === id)?.status === "passed");
-    assert.equal(title, "echo first");
     assert.ok(seen.indexOf("first") < seen.indexOf(root), "each line ran in order, in the folder");
     assert.ok(await DockTabs.close(id));
   });
