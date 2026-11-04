@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -133,6 +133,32 @@ test("git sees the late-touched file as modified rather than added", () => {
 
     const listed = JSON.parse(run(["list", DELTA_KEY, "--path", "/tmp/delta/drifted.ts"]));
     assert.equal(listed.files[0].baseline, "unknown");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a version store has no sample hooks, and git packs it on its own once loose objects pile up", () => {
+  const root = mkdtempSync(join(tmpdir(), "sidecar-pack-"));
+  try {
+    cpSync(RECEIPTS_DIR, root, { recursive: true });
+    execFileSync(process.execPath, ["--experimental-strip-types", BIN, "build", DELTA_KEY], {
+      env: { ...process.env, CLAUDE_CONFIG_DIR: root },
+    });
+    const tree = join(root, "sidecar", "versions", DELTA_KEY, "tree");
+    const git = (...args: string[]): string => execFileSync("git", args, { cwd: tree, encoding: "utf8" });
+    assert.equal(existsSync(join(tree, ".git", "hooks")), false);
+    assert.equal(git("config", "--get", "gc.auto").trim(), "256");
+    assert.equal(git("config", "--get", "gc.autoDetach").trim(), "false");
+
+    // git estimates the loose count from the objects filed under objects/17, so write until two sit there.
+    const under17 = join(tree, ".git", "objects", "17");
+    for (let at = 0; !existsSync(under17) || readdirSync(under17).length < 2; at += 1)
+      execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: tree, input: `filler ${at}\n` });
+    assert.doesNotMatch(git("count-objects", "-v"), /^count: 0$/m);
+    git("commit", "-q", "--allow-empty", "-m", "one more");
+    assert.match(git("count-objects", "-v"), /^count: 0$/m);
+    assert.doesNotMatch(git("count-objects", "-v"), /^packs: 0$/m);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

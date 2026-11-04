@@ -107,10 +107,13 @@ function withLock<T>(key: string, run: () => T): T {
 function init(key: string): void {
   rmSync(storeDir(key), { recursive: true, force: true });
   mkdirSync(treeDir(key), { recursive: true });
-  git(key, ["init", "-q", "-b", "main"]);
+  git(key, ["init", "-q", "-b", "main", "--template="]);
   git(key, ["config", "user.name", "sidecar"]);
   git(key, ["config", "user.email", "sidecar@local"]);
   git(key, ["config", "core.autocrlf", "false"]);
+  // 256 is the lowest gc.auto git honours, so a store packs at a few hundred loose objects, not 6700.
+  git(key, ["config", "gc.auto", "256"]);
+  git(key, ["config", "gc.autoDetach", "false"]);
 }
 
 function commit(key: string, { message, by, at }: { message: string; by: string; at: number }): void {
