@@ -6,6 +6,8 @@ import type { SheetTab } from "./tabs.vue";
 const { conversation, words = "" } = defineProps<{ conversation: string; words?: string }>();
 const emit = defineEmits<{ close: [] }>();
 
+type DeepCut = "stopped" | "died";
+
 const TYPING_MS = 120;
 const MORE_WITHIN_PX = 240;
 const TICK_MS = 1000;
@@ -18,7 +20,7 @@ const rows = ref<ResumableRow[]>([]);
 const scope = ref<ResumeScope>("project");
 const query = ref(words);
 const isMoreLoading = ref(false);
-const deep = ref<{ words: string; found: number; isDone: boolean; isStopped?: boolean; startedAt: number }>();
+const deep = ref<{ words: string; found: number; isDone: boolean; cut?: DeepCut; startedAt: number }>();
 const elapsed = ref(0);
 const box = useTemplateRef<HTMLElement>("box");
 const field = useTemplateRef<{ focus: () => void }>("field");
@@ -84,7 +86,7 @@ const readEveryWord = (): void => {
     if (deep.value) deep.value.found += 1;
   });
   source.addEventListener("done", finish);
-  source.addEventListener("error", finish);
+  source.addEventListener("error", () => cutShort("died"));
 };
 
 const finish = (): void => {
@@ -92,14 +94,24 @@ const finish = (): void => {
   if (deep.value) deep.value.isDone = true;
 };
 
-const stop = (): void => {
+const cutShort = (cut: DeepCut): void => {
   finish();
-  if (deep.value) deep.value.isStopped = true;
+  if (deep.value) deep.value.cut = cut;
 };
+
+const stop = (): void => cutShort("stopped");
+
+const nothingFound = computed(() => {
+  if (deep.value?.cut === "stopped") return "You stopped it before it found any.";
+  if (deep.value?.cut === "died") return "It stopped early, before it found any.";
+  return `Nothing in ${where.value} holds it.`;
+});
 
 const deepNote = computed(() => {
   if (isReading.value) return `Reading every word · ${elapsed.value} s`;
-  if (deep.value?.isStopped) return `Stopped, with ${deep.value.found} so far.`;
+  if (deep.value && !deep.value.found) return undefined;
+  if (deep.value?.cut === "stopped") return `Stopped, with ${deep.value.found} so far.`;
+  if (deep.value?.cut === "died") return `It stopped early, with ${deep.value.found} so far.`;
   if (deep.value) return `${deep.value.found} of ${scopeCount.value} conversations hold it.`;
   if (!typed.value || !list.value) return undefined;
   return rows.value.length
@@ -150,9 +162,7 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
     <ConversationSheetNote v-else-if="!rows.length && !deep">
       Nothing in the titles, branches, folders or prompts of {{ where }}.
     </ConversationSheetNote>
-    <ConversationSheetNote v-else-if="!rows.length && deep?.isDone"
-      >Nothing in {{ where }} holds it.</ConversationSheetNote
-    >
+    <ConversationSheetNote v-else-if="!rows.length && deep?.isDone">{{ nothingFound }}</ConversationSheetNote>
     <ConversationSheetBody v-else @scroll.passive="onScroll">
       <div ref="box" @keydown.down.prevent="moveFocus(1, $event)" @keydown.up.prevent="moveFocus(-1, $event)">
         <ConversationSheetResumeRow

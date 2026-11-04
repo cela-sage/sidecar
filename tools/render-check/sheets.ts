@@ -1199,11 +1199,48 @@ try {
   check("the search is running", !!grepsBefore || /Reading every word/.test(await textOf("Resume")));
   await pressFoot("Stop");
   check(
-    "Stop says what it kept",
-    await until(async () => /Stopped, with \d+ so far\./.test(await textOf("Resume"))),
+    "Stop before it finds any says only that",
+    await until(async () => (await textOf("Resume")).includes("You stopped it before it found any.")),
+    await textOf("Resume"),
+  );
+  check(
+    "and never claims nothing holds it, or counts to none",
+    !/holds it|so far/.test(await textOf("Resume")),
     await textOf("Resume"),
   );
   rmSync(join(real.home, "bin", "grep"));
+
+  const searchDies = (when: "open" | "row"): Promise<unknown> =>
+    own.run(
+      `(() => { const Real = window.EventSource; window.EventSource = class extends Real { constructor(url) { super(url); window.EventSource = Real; this.addEventListener(${js(when)}, () => this.dispatchEvent(new Event("error")), { once: true }); } }; })()`,
+    );
+  const searchOver = async (words: string): Promise<void> => {
+    await typeIn(words);
+    await until(async () => (await textOf("Resume")).includes("Search every word"));
+    await pressFoot("Search every word");
+  };
+  await searchOver("xylophone-in-no-transcript");
+  check(
+    "a search that finds none says nothing holds it",
+    await until(async () => (await textOf("Resume")).includes("Nothing in this project holds it."), 30_000),
+    await textOf("Resume"),
+  );
+  check("and counts nothing under it", !/\bof \d+ conversations hold it/.test(await textOf("Resume")), await textOf("Resume"));
+  await searchDies("open");
+  await searchOver("xylophone-dies-first");
+  check(
+    "a search that dies before it finds any says so",
+    await until(async () => (await textOf("Resume")).includes("It stopped early, before it found any.")),
+    await textOf("Resume"),
+  );
+  await searchDies("row");
+  await searchOver("xylophone1");
+  check(
+    "a search that dies partway says what it kept",
+    await until(async () => /It stopped early, with \d+ so far\./.test(await textOf("Resume"))),
+    await textOf("Resume"),
+  );
+  check("and never counts it as what holds the word", !/conversations hold it/.test(await textOf("Resume")), await textOf("Resume"));
 
   await typeIn("");
   await until(async () => (await namesNow()).includes("Invoice cleanup"));
