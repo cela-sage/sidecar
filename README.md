@@ -1461,7 +1461,8 @@ the sidecar's origin, and `pnpm check:origin` prints that as a note.
 ## Develop
 
 The app is `pnpm dev`, `pnpm typecheck`, `pnpm test` and `pnpm build`. The mod is one hooks module,
-`hooks/register.tsx`, with the review logic in `hooks/review/`, checked with `pnpm test:mod`, which runs
+`hooks/register.tsx`, with the review logic in `hooks/review/` and one file per other domain beside it
+(`pick.ts`, `delivery.ts`, `asks.ts`, `effort.ts`, `report-usage.ts`), checked with `pnpm test:mod`, which runs
 `claude plugin validate` on the repo root and `claude plugin test` on a copy of the mod alone, since the
 test runner takes every `*.test.ts` under its folder.
 

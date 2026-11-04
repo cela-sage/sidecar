@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.122.1
+
+### Added
+
+- **`pnpm check:sheet` and `pnpm check:door` draw the screens that broke most.** The first opens a live web frame, the sheet
+  (grow, tuck, peek, Esc, F) and the comment flow, the second the ask door's pill, panel, greeting, context and backlog.
+  Each takes about thirty seconds and fails when its screen breaks: three deliberate breaks gave three failures in the first
+  and five gave five in the second.
+
+### Changed
+
+- **Six busy files are split by domain, with no change in behaviour.** `bin/_sidecar.ts` (450 to 96 lines),
+  `hooks/register.tsx` (427 to 174), `useChrome.ts` (476 to 194), `web/frame.vue` (471 to 270), `artifact/sheet.vue` (422 to
+  277) and `chrome/ask-door.vue` (694 to 283) each keep their name and what they export. `review/view.vue` stays whole,
+  because its parts share one state. Files over 300 lines that changed more than fifteen times in 30 days: 24 before, 18 now.
+
 ## 0.122.0
 
 ### Changed
