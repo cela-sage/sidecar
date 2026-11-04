@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Report, until } from "./live-page.ts";
+import { RenderQueue } from "./queue.ts";
 
 const { check } = Report;
 
@@ -72,7 +73,10 @@ const listening = async (url: string): Promise<boolean> =>
   !!(await fetch(`${url}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined))?.ok;
 
 const launch = async (): Promise<Run> => {
-  const child = spawn(process.execPath, ["--experimental-strip-types", RUN], { stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(process.execPath, ["--experimental-strip-types", RUN], {
+    stdio: ["pipe", "pipe", "pipe"],
+    env: { ...process.env, [RenderQueue.heldKey]: "1" },
+  });
   let errors = "";
   child.stderr?.on("data", (chunk: Buffer) => void (errors += chunk.toString()));
   const ended = new Promise<number | undefined>((done) => child.once("exit", (code) => done(code ?? undefined)));
@@ -165,6 +169,7 @@ const runs: Run[] = [];
 const spawned: ChildProcess[] = [];
 const made: string[] = [];
 const realBefore = realDaemons();
+const leave = await RenderQueue.take();
 
 try {
   console.log("--- a live control run, a stand-in for the real daemon and what an old run leaves");
@@ -276,5 +281,6 @@ try {
     rmSync(run.home, { recursive: true, force: true });
   }
   for (const path of made) rmSync(path, { recursive: true, force: true });
+  leave();
 }
 Report.finish();

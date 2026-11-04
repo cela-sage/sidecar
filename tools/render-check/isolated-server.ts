@@ -17,6 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Leftovers } from "./leftovers.ts";
+import { RenderQueue } from "./queue.ts";
 import { RealClaude } from "./real-claude.ts";
 
 export interface IsolatedConversation {
@@ -73,6 +74,7 @@ const freePort = (): Promise<number> =>
 
 const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<IsolatedServer> => {
   if (!existsSync(SERVER)) throw new Error(`No build at ${SERVER}. Run pnpm build in this checkout first.`);
+  const leave = await RenderQueue.take();
   Leftovers.sweepOnce();
   const home = realpathSync(mkdtempSync(join(tmpdir(), "sidecar-isolated-")));
   Leftovers.mark(home);
@@ -219,6 +221,7 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   } catch (error) {
     shutdown();
     release();
+    leave();
     throw error;
   }
   return {
@@ -261,6 +264,7 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
       await down();
       shutdown();
       release();
+      leave();
     },
   };
 };

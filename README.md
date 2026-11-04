@@ -1597,6 +1597,16 @@ daemon by its own pid and never the real one, whose `--json-path` is `~/.claude/
 one with SIGKILL, and reads that the next start leaves no process and no folder while the live run and the stand-in
 survive, in about 25 seconds.
 
+At most two checks run an isolated server at a time on the machine, across every worktree, because the real-session
+checks at once pushed the load past 100 and failed each other. `IsolatedServer.start()` takes a turn first
+(`tools/render-check/queue.ts`), and the rest print `render queue: waiting for a turn, all 2 are taken by ...` and retry
+until one is free, so every timeout in a check counts from when its turn began. All the servers one check starts share its
+one turn, and `close()`, an exit, SIGTERM, SIGINT and SIGHUP give it back. `check:leaks` takes one turn itself and starts its
+runs with `SIDECAR_RENDER_QUEUE_HELD=1`, which makes them take none, because it needs four at once. A check that SIGKILL ends cannot, so a waiting
+check gives the turn of a holder whose process is gone to the next one, and no order among those waiting is promised.
+The turns are files in `/tmp/sidecar-render-queue-<uid>`, and `SIDECAR_RENDER_QUEUE` points them somewhere else.
+`pnpm test` starts five checks at once against its own folder and kills one holder.
+
 Each conversation's version history is a git repo in `~/.claude/sidecar/versions/<key>/tree`, made with an empty
 template and `gc.auto` at 256, so git packs it by itself once a few hundred loose objects pile up. A store made
 before 0.122.3 still holds its loose objects and git's sample hooks, and
