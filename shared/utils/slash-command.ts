@@ -39,7 +39,6 @@ const ALWAYS = new Set([
   "skill-doctor",
   "teleport",
 ]);
-const BARE = new Set(["resume"]);
 
 // The engine lists a command under one name only, though it runs by any of these.
 const ALIASES: Partial<Record<string, string[]>> = {
@@ -51,10 +50,7 @@ const ALIASES: Partial<Record<string, string[]>> = {
   usage: ["cost", "stats"],
 };
 
-const screenOf = (name: string): SessionCommand["screen"] => {
-  if (ALWAYS.has(name)) return "always";
-  return BARE.has(name) ? "bare" : undefined;
-};
+const screenOf = (name: string): SessionCommand["screen"] => (ALWAYS.has(name) ? "always" : undefined);
 
 // Stamped here rather than by the mod, so a session started on an older mod reads the same list as a new one.
 const described = (list: SessionCommand[]): SessionCommand[] =>
@@ -71,8 +67,7 @@ const described = (list: SessionCommand[]): SessionCommand[] =>
     };
   });
 
-const needsTerminal = ({ screen }: Pick<SessionCommand, "screen">, args: string): boolean =>
-  screen === "always" || (screen === "bare" && !args);
+const needsTerminal = ({ screen }: Pick<SessionCommand, "screen">): boolean => screen === "always";
 
 // A login is the machine's, not one conversation's, so any conversation can run it.
 const ACCOUNT = new Set(["login", "logout", "design-login"]);

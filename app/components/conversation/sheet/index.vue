@@ -24,5 +24,11 @@ const close = (): void => {
     <ConversationSheetWorkflows v-else-if="screen === 'workflows'" :conversation="conversation" @close="close" />
     <ConversationSheetTasks v-else-if="screen === 'tasks'" :conversation="conversation" @close="close" />
     <ConversationSheetFeedback v-else-if="screen === 'feedback'" :text="forms.sheetAsked?.text" @close="close" />
+    <ConversationSheetResume
+      v-else-if="screen === 'resume'"
+      :conversation="conversation"
+      :words="forms.sheetAsked?.text"
+      @close="close"
+    />
   </template>
 </template>

@@ -1,11 +1,12 @@
 import type { ConversationSlice } from "~~/server/utils/sessions/conversation";
+import type { ResumableRow } from "~~/shared/types/resumable";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Face } from "~/composables/useChrome";
 import type { PromptRun } from "./prompt";
 
 type Form = (key: string | undefined) => Promise<PromptRun>;
 
-export type SheetScreen = "plugin" | "mcp" | "hooks" | "workflows" | "tasks" | "feedback";
+export type SheetScreen = "plugin" | "mcp" | "hooks" | "workflows" | "tasks" | "feedback" | "resume";
 
 export interface SheetAsk {
   key: string;
@@ -49,6 +50,27 @@ export const $commandForms = defineStore(() => {
       if (!key) return "failed";
       await show(key, "conversation");
       sheetAsked.value = { key, screen, text };
+      return "shown";
+    };
+
+  // The one you are in keeps running, because a pick opens the other beside it rather than switching this process.
+  const openPast = async (row: ResumableRow, how: "open" | "read" | "resume"): Promise<void> => {
+    await navigateTo(`/c/${row.key}`);
+    chrome.view.set("conversation");
+    if (how === "resume") void $presence().resume(row.key);
+  };
+
+  const resumeNamed =
+    (words: string): Form =>
+    async (key) => {
+      if (!key) return "failed";
+      const found = words
+        ? await $fetch<ResumableRow | undefined>(`/api/sessions/${encodeURIComponent(key)}/resumable/exact`, {
+            query: { words },
+          }).catch(() => undefined)
+        : undefined;
+      if (!found) return openingSheet("resume", words)(key);
+      if (found.presence !== "here") await openPast(found, found.presence === "asleep" ? "resume" : "open");
       return "shown";
     };
 
@@ -127,6 +149,7 @@ export const $commandForms = defineStore(() => {
     if (name === "hooks" || name === "workflows") return openingSheet(name);
     if (name === "tasks" || name === "bashes") return openingSheet("tasks");
     if (name === "feedback" || name === "bug") return openingSheet("feedback", args);
+    if (name === "resume" || name === "continue") return resumeNamed(args);
     if (name === "login") return () => account.login(args);
     if (name === "logout") return () => account.logout();
     if (name === "artifacts") return showFace("artifacts");
@@ -137,5 +160,5 @@ export const $commandForms = defineStore(() => {
     return name === "export" && !args ? exportNamed : undefined;
   };
 
-  return { configAsked, contextAsked, of, pickAsked, rulesAsked, sheetAsked };
+  return { configAsked, contextAsked, of, openPast, pickAsked, rulesAsked, sheetAsked };
 });

@@ -1,7 +1,7 @@
 export type CommandSource = "builtin" | "plugin" | "user" | "mcp" | "sidecar";
 
 // `always` draws a screen only the terminal can show, `bare` does so only when typed without arguments.
-export type CommandScreen = "always" | "bare";
+export type CommandScreen = "always";
 
 export interface SessionCommand {
   name: string;

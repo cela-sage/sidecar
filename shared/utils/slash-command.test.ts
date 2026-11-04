@@ -126,10 +126,8 @@ test("a plugin Claude Code ships counts as Claude Code's own, and anyone else's 
 });
 
 test("a command that draws a screen is refused as typed, and bare only when it has no arguments", () => {
-  assert.equal(SlashCommand.needsTerminal({ screen: "always" }, "all"), true);
-  assert.equal(SlashCommand.needsTerminal({ screen: "bare" }, ""), true);
-  assert.equal(SlashCommand.needsTerminal({ screen: "bare" }, "theme=dark"), false);
-  assert.equal(SlashCommand.needsTerminal({}, ""), false);
+  assert.equal(SlashCommand.needsTerminal({ screen: "always" }), true);
+  assert.equal(SlashCommand.needsTerminal({}), false);
 });
 
 test("a command whose argument still opens a screen goes to the terminal with it, and one that prints with it runs", () => {
@@ -152,7 +150,7 @@ test("a command whose argument still opens a screen goes to the terminal with it
   ])
     assert.equal(screenOf(name), undefined);
   assert.equal(screenOf("config"), undefined);
-  assert.equal(screenOf("resume"), "bare");
+  assert.equal(screenOf("resume"), undefined);
   for (const name of ["plugin", "mcp", "hooks", "workflows", "tasks", "bug", "feedback"])
     assert.equal(screenOf(name), undefined);
   for (const name of ["advisor", "skill-doctor", "sandbox", "auto-mode-setup", "mobile", "pro-trial-expired"])

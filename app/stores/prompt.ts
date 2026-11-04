@@ -200,7 +200,7 @@ export const $prompt = defineStore(() => {
     const form = commandForms.of(command);
     if (form && (!known || SlashCommand.isEngines(known))) return form(key);
     if (!key) return "failed";
-    if (known && SlashCommand.needsTerminal(known, command.args)) return dockIn(key, command);
+    if (known && SlashCommand.needsTerminal(known)) return dockIn(key, command);
     if (!(await deliver(key, "command", { ...command }))) return "failed";
     commandScreen.expect(key, command.name);
     if (command.name === "effort" && SessionModels.effortOf(command.args))

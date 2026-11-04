@@ -19,7 +19,7 @@ const List = z.array(
     description: z.string(),
     source: z.enum(["builtin", "plugin", "user", "mcp"]),
     plugin: z.string().optional(),
-    screen: z.enum(["always", "bare"]).optional(),
+    screen: z.enum(["always"]).optional(),
     aliases: z.array(z.string()).optional(),
   }),
 ) satisfies z.ZodType<SessionCommand[]>;
