@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -924,6 +924,413 @@ try {
     "the session never went to a dialog",
     (await sessionsOf()).find((row) => row.key === tasksKey)?.waitingFor !== "dialog open",
   );
+
+  console.log("--- /resume");
+  const projectsDir = join(real.config, "projects");
+  const slugOf = (folder: string): string => folder.replace(/[^a-zA-Z0-9]/g, "-");
+  const uuid = (at: number): string => `${String(at).padStart(8, "a")}-1111-4111-8111-111111111111`;
+  const rowsOf = (id: string, folder: string, prompts: string[], extra: object[], base: object): string =>
+    [
+      ...prompts.flatMap((content, at) => [
+        {
+          type: "user",
+          uuid: `${id}u${at}`,
+          sessionId: id,
+          cwd: folder,
+          isSidechain: false,
+          message: { role: "user", content },
+          ...base,
+        },
+        {
+          type: "assistant",
+          uuid: `${id}a${at}`,
+          sessionId: id,
+          cwd: folder,
+          isSidechain: false,
+          message: {
+            role: "assistant",
+            model: "claude-opus-5-5",
+            content: [{ type: "text", text: `the answer holds xylophone${at}` }],
+          },
+          ...base,
+        },
+      ]),
+      ...extra,
+    ]
+      .map((one) => JSON.stringify(one))
+      .join("\n");
+  interface Seeded {
+    at: number;
+    folder?: string;
+    prompts?: string[];
+    extra?: object[];
+    branch?: string;
+    entrypoint?: string;
+    agoMs?: number;
+    raw?: string;
+  }
+  const seed = ({
+    at,
+    folder = real.cwd,
+    prompts = ["a prompt"],
+    extra = [],
+    branch = "main",
+    entrypoint = "cli",
+    agoMs = 60_000,
+    raw,
+  }: Seeded): string => {
+    const id = uuid(at);
+    const dir = join(projectsDir, slugOf(folder));
+    mkdirSync(dir, { recursive: true });
+    const path = join(dir, `${id}.jsonl`);
+    writeFileSync(
+      path,
+      `${raw ?? rowsOf(id, folder, prompts, extra, { gitBranch: branch, entrypoint, timestamp: new Date().toISOString() })}\n`,
+    );
+    const then = new Date(Date.now() - agoMs);
+    utimesSync(path, then, then);
+    return id.slice(0, 8);
+  };
+  const elsewhere = join(real.home, "elsewhere");
+  mkdirSync(elsewhere, { recursive: true });
+  const named = seed({
+    at: 1,
+    prompts: ["fix the login redirect", "tidy the words"],
+    extra: [
+      { type: "custom-title", customTitle: "Invoice cleanup" },
+      { type: "ai-title", aiTitle: "Not this one" },
+    ],
+    agoMs: 120_000,
+  });
+  const modelTitled = seed({
+    at: 2,
+    prompts: ["the pelican prompt"],
+    extra: [
+      { type: "ai-title", aiTitle: "The model's title" },
+      { type: "last-prompt", lastPrompt: "the pelican prompt" },
+    ],
+    branch: "feature/pay",
+    agoMs: 180_000,
+  });
+  seed({
+    at: 3,
+    prompts: ["first words here", "the last prompt wins"],
+    extra: [{ type: "last-prompt", lastPrompt: "the last prompt wins" }],
+    agoMs: 240_000,
+  });
+  const inOther = seed({
+    at: 4,
+    folder: elsewhere,
+    prompts: ["a prompt from elsewhere"],
+    extra: [{ type: "custom-title", customTitle: "Over in another project" }],
+    agoMs: 300_000,
+  });
+  seed({ at: 5, prompts: ["headless words"], entrypoint: "sdk-cli", agoMs: 60_000 });
+  seed({ at: 8, prompts: ["words from an sdk"], entrypoint: "sdk-ts", agoMs: 60_000 });
+  seed({
+    at: 6,
+    raw: JSON.stringify({
+      type: "user",
+      uuid: "x",
+      sessionId: uuid(6),
+      cwd: real.cwd,
+      isSidechain: false,
+      message: { role: "user", content: "<command-name>/resume</command-name>" },
+    }),
+    agoMs: 60_000,
+  });
+  for (let at = 0; at < 55; at += 1)
+    seed({
+      at: 100 + at,
+      prompts: [`filler ${at}`],
+      extra: [{ type: "custom-title", customTitle: `Filler ${at}` }],
+      agoMs: 3_600_000 + at * 1000,
+    });
+
+  const asleep = await BgSession.start(real, "[Cela] IC conv asleep one");
+  await fetch(`${real.loopback}/api/sessions/${asleep.key}/kill`, { method: "POST", headers: { origin: real.url } });
+  const stillOn = await BgSession.start(real, "[Cela] IC conv still online");
+  const here = await BgSession.start(real, "[Cela] IC conv resume here");
+  await own.go(`/c/${here.key}`);
+  await sleep(1500);
+
+  check("/resume opens the sheet, with no terminal", await opens("/resume", "Resume"));
+  check(
+    "/continue opens the same sheet",
+    await closeBy("Resume")
+      .then(() => closed("Resume"))
+      .then(() => opens("/continue", "Resume")),
+  );
+  check(
+    "it says it reads, then lists newest first",
+    await until(async () => (await textOf("Resume")).includes("Invoice cleanup"), 30_000),
+    (await textOf("Resume")).slice(0, 200),
+  );
+  const namesNow = (): Promise<string[]> =>
+    own.run<string[]>(`[...${sheet("Resume")}.querySelectorAll(".row .name")].map((one) => one.textContent)`);
+  const first = await namesNow();
+  check(
+    "the conversation you are in says so",
+    (await rowText("Resume", "[Cela] IC conv resume here")).includes("This conversation"),
+    js(first.slice(0, 5)),
+  );
+  check("one that is online says so", (await rowText("Resume", "[Cela] IC conv still online")).includes("Online"));
+  check(
+    "the newest comes first",
+    first.indexOf("Invoice cleanup") < first.indexOf("The model's title") &&
+      first.indexOf("The model's title") < first.indexOf("the last prompt wins"),
+    js(first.slice(0, 8)),
+  );
+  check("the name wins over the model's title", first.includes("Invoice cleanup") && !first.includes("Not this one"));
+  check(
+    "the model's title wins over the last prompt",
+    first.includes("The model's title") && !first.includes("the pelican prompt"),
+  );
+  check(
+    "otherwise the last prompt, never the first",
+    first.includes("the last prompt wins") && !first.includes("first words here"),
+  );
+  check(
+    "a -p or sdk conversation never lists",
+    !first.includes("headless words") && !first.includes("words from an sdk"),
+  );
+  check("one that only ran /resume stays out", !first.some((one) => one.includes("/resume")));
+  const invoice = await rowText("Resume", "Invoice cleanup");
+  check("a row has age, branch and size", /2 min ago · main · \d+ B|2 min ago · main · \d+ KB/.test(invoice), invoice);
+  check("another project is not in this one", !first.includes("Over in another project"));
+  const tabCounts = (): Promise<string> =>
+    own.run<string>(`${sheet("Resume")}.querySelector('[role="tablist"]').textContent`);
+  check(
+    "the tabs count each scope",
+    /This project\s*\d+/.test(await tabCounts()) && /All projects\s*\d+/.test(await tabCounts()),
+    await tabCounts(),
+  );
+
+  const bodyEl = `${sheet("Resume")}.querySelector(".body")`;
+  const rowCount = (): Promise<number> => own.run<number>(`${sheet("Resume")}.querySelectorAll(".row").length`);
+  check("it loads 50 first", (await rowCount()) === 50, String(await rowCount()));
+  await own.run(`(() => { const body = ${bodyEl}; body.scrollTop = body.scrollHeight; })()`);
+  check("and more as you scroll", await until(async () => (await rowCount()) > 50), String(await rowCount()));
+
+  const typeIn = (words: string): Promise<unknown> =>
+    own.run(
+      `(() => { const input = ${sheet("Resume")}.querySelector('input[type="search"]'); input.value = ${js(words)}; input.dispatchEvent(new Event("input", { bubbles: true })); })()`,
+    );
+  const hasOnly = async (name: string): Promise<boolean> => {
+    const names = await namesNow();
+    return names.length === 1 && names[0] === name;
+  };
+  await typeIn("Invoice");
+  check("a title filters as you type", await until(() => hasOnly("Invoice cleanup")), js(await namesNow()));
+  check(
+    "and the foot offers every word",
+    (await textOf("Resume")).includes("Titles, branches, folders and prompts so far.") &&
+      (await textOf("Resume")).includes("Search every word"),
+  );
+  await typeIn("feature/pay");
+  check("a branch filters too", await until(() => hasOnly("The model's title")), js(await namesNow()));
+  await typeIn("login redirect");
+  check(
+    "the first prompt filters, which the terminal's does not",
+    await until(() => hasOnly("Invoice cleanup")),
+    js(await namesNow()),
+  );
+  check(
+    "and the hit shows its line, with the word marked",
+    (await own.run<string>(`${rowEl("Resume", "Invoice cleanup")}.querySelector("mark")?.textContent ?? ""`)) ===
+      "login redirect",
+  );
+  await typeIn("nothing has this");
+  check(
+    "nothing there says so",
+    await until(async () =>
+      (await textOf("Resume")).includes("Nothing in the titles, branches, folders or prompts of this project."),
+    ),
+    await textOf("Resume"),
+  );
+  check(
+    "and says every word takes a few seconds",
+    /Every word of \d+ conversations takes a few seconds\./.test(await textOf("Resume")),
+  );
+  await typeIn("xylophone1");
+  await sleep(500);
+  check(
+    "a word only the model said is not in the quick search",
+    await until(async () => (await textOf("Resume")).includes("Nothing in the titles")),
+  );
+  const pressFoot = (label: string): Promise<boolean> =>
+    own.run<boolean>(
+      `(() => { const button = [...${sheet("Resume")}.querySelectorAll(".deep button")].find((one) => one.textContent.trim() === ${js(label)}); button?.click(); return !!button; })()`,
+    );
+  check("Search every word is a press", await pressFoot("Search every word"));
+  check(
+    "and finds it with the word marked",
+    await until(
+      () => own.run<boolean>(`${sheet("Resume")}.querySelector(".row mark")?.textContent === "xylophone1"`),
+      30_000,
+    ),
+    await textOf("Resume"),
+  );
+  check(
+    "and counts what holds it",
+    await until(async () => /2 of \d+ conversations hold it\./.test(await textOf("Resume")), 30_000),
+    await textOf("Resume"),
+  );
+  check(
+    "and its line reads as words, not as the file",
+    (await textOf("Resume")).includes("the answer holds xylophone1") && !(await textOf("Resume")).includes('"content"'),
+    await textOf("Resume"),
+  );
+
+  writeFileSync(join(real.home, "bin", "grep"), '#!/bin/sh\nsleep 1\nexec /usr/bin/grep "$@"\n', { mode: 0o755 });
+  await typeIn("xylophone0");
+  await until(async () => (await textOf("Resume")).includes("Search every word"));
+  await pressFoot("Search every word");
+  check(
+    "while it reads it says so, with Stop",
+    await until(
+      async () =>
+        /Reading every word · \d+ s/.test(await textOf("Resume")) && (await textOf("Resume")).includes("Stop"),
+    ),
+    await textOf("Resume"),
+  );
+  const grepsBefore = (await run("pgrep", ["-f", "grep -a -i -F -m 1"]).catch(() => ({ stdout: "" }))).stdout.trim();
+  check("the search is running", !!grepsBefore || /Reading every word/.test(await textOf("Resume")));
+  await pressFoot("Stop");
+  check(
+    "Stop says what it kept",
+    await until(async () => /Stopped, with \d+ so far\./.test(await textOf("Resume"))),
+    await textOf("Resume"),
+  );
+  rmSync(join(real.home, "bin", "grep"));
+
+  await typeIn("");
+  await until(async () => (await namesNow()).includes("Invoice cleanup"));
+  await own.run(
+    `[...${sheet("Resume")}.querySelectorAll('[role="tab"]')].find((one) => one.textContent.includes("All projects")).click()`,
+  );
+  check(
+    "All projects lists the other project",
+    await until(async () => (await namesNow()).includes("Over in another project")),
+    js((await namesNow()).slice(0, 6)),
+  );
+  check(
+    "and its row adds its folder",
+    (await rowText("Resume", "Over in another project")).includes("elsewhere"),
+    await rowText("Resume", "Over in another project"),
+  );
+  await own.run(
+    `[...${sheet("Resume")}.querySelectorAll('[role="tab"]')].find((one) => one.textContent.includes("This project")).click()`,
+  );
+  await until(async () => !(await namesNow()).includes("Over in another project"));
+
+  const pathKey = (): Promise<string> => own.run<string>("location.pathname.split('/')[2]");
+  const onlineRowEl = rowEl("Resume", "[Cela] IC conv still online");
+  await own.run(`${onlineRowEl}.click()`);
+  check(
+    "a press on an online row goes to it",
+    await until(async () => (await pathKey()) === stillOn.key),
+    await pathKey(),
+  );
+  check("and the sheet closes", await closed("Resume"));
+  const presenceOf = async (key: string): Promise<string | undefined> =>
+    ((await (await fetch(`${real.loopback}/api/sessions`)).json()) as { key: string; presence?: string }[]).find(
+      (one) => one.key === key,
+    )?.presence;
+  check("the one you were in keeps running", (await presenceOf(here.key)) === "online");
+
+  await own.go(`/c/${here.key}`);
+  await sleep(800);
+  await opens("/resume", "Resume");
+  await until(async () => (await namesNow()).includes("[Cela] IC conv asleep one"), 30_000);
+  check(
+    "an asleep row offers Read and Resume, and an online one Open",
+    await own.run<boolean>(
+      `(() => { const asleep = [...${rowEl("Resume", "[Cela] IC conv asleep one")}.querySelectorAll("button")].map((one) => one.textContent.trim()).join(); const online = [...${rowEl("Resume", "[Cela] IC conv still online")}.querySelectorAll("button")].map((one) => one.textContent.trim()).join(); return asleep === "Read,Resume" && online === "Open"; })()`,
+    ),
+  );
+  await own.run(`${rowEl("Resume", "[Cela] IC conv asleep one")}.focus()`);
+  await own.run(
+    `${rowEl("Resume", "[Cela] IC conv asleep one")}.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }))`,
+  );
+  check("Space reads it", await until(async () => (await pathKey()) === asleep.key), await pathKey());
+  await sleep(2000);
+  check("and leaves it asleep", (await presenceOf(asleep.key)) === "offline", await presenceOf(asleep.key));
+  check(
+    "with the Resume bar it already has",
+    await own.run<boolean>(
+      `[...document.querySelectorAll(".presence button")].some((one) => one.textContent.trim() === "Resume")`,
+    ),
+  );
+
+  await own.go(`/c/${here.key}`);
+  await sleep(800);
+  await opens("/resume", "Resume");
+  await until(async () => (await namesNow()).includes("[Cela] IC conv asleep one"), 30_000);
+  await own.run(`${rowEl("Resume", "[Cela] IC conv asleep one")}.click()`);
+  check(
+    "a press on an asleep row opens it",
+    await until(async () => (await pathKey()) === asleep.key),
+    await pathKey(),
+  );
+  check(
+    "and wakes it",
+    await until(async () => (await presenceOf(asleep.key)) === "online", 60_000),
+    await presenceOf(asleep.key),
+  );
+  check("and the one you were in keeps running", (await presenceOf(here.key)) === "online");
+
+  await own.go(`/c/${here.key}`);
+  await sleep(800);
+  const moved = readdirSync(join(projectsDir, slugOf(real.cwd))).find((one) => one.startsWith(stillOn.key));
+  const stillOnText = readFileSync(join(projectsDir, slugOf(real.cwd), moved ?? ""), "utf8");
+  const copyId = uuid(7);
+  const copyDir = join(projectsDir, slugOf(elsewhere));
+  writeFileSync(
+    join(copyDir, `${copyId}.jsonl`),
+    `${stillOnText.replaceAll(moved?.replace(".jsonl", "") ?? "", copyId).replaceAll(real.cwd, elsewhere)}\n${js({ type: "custom-title", customTitle: "Copied over there", sessionId: copyId })}\n`,
+  );
+  const config = JSON.parse(readFileSync(join(real.config, ".claude.json"), "utf8")) as {
+    projects: Record<string, object>;
+  };
+  config.projects[elsewhere] = { hasTrustDialogAccepted: true };
+  writeFileSync(join(real.config, ".claude.json"), js(config));
+  await send("/resume Copied over there");
+  check(
+    "/resume with an exact title goes straight to it",
+    await until(async () => (await pathKey()) === copyId.slice(0, 8), 30_000),
+    await pathKey(),
+  );
+  check(
+    "and wakes it from another project, with no cd",
+    await until(async () => (await presenceOf(copyId.slice(0, 8))) === "online", 60_000),
+    await presenceOf(copyId.slice(0, 8)),
+  );
+
+  await own.go(`/c/${here.key}`);
+  await sleep(800);
+  await send("/resume Invoice");
+  check(
+    "a part of a title opens the sheet searched",
+    (await until(() => own.run<boolean>(`!!${sheet("Resume")}`))) && (await until(() => hasOnly("Invoice cleanup"))),
+    js(await namesNow()),
+  );
+  check(
+    "with those words in the field",
+    (await own.run<string>(`${sheet("Resume")}.querySelector('input[type="search"]').value`)) === "Invoice",
+  );
+  await own.run(
+    `${sheet("Resume")}.querySelector('input[type="search"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))`,
+  );
+  check(
+    "Enter in the field moves to the first row",
+    await until(() => own.run<boolean>(`document.activeElement?.classList.contains("past") === true`)),
+  );
+  await closeBy("Resume");
+  await closed("Resume");
+  void named;
+  void modelTitled;
+  void inOther;
 } finally {
   oauth?.close();
   letAgentGo?.();
