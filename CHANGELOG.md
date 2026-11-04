@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.130.0
+
+### Added
+
+- **`sidecar task <slug> decide --told "<his words>"` lets an agent record what the user told it.** It settles the thread the way his own decide does, but the history, the card and the step file it under the agent's name as `Sol, on the user's word`, so it never reads as him typing it. A conversation of his own is refused, and the one that asked hears who recorded his words.
+
 ## 0.129.1
 
 ### Fixed
