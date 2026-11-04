@@ -864,11 +864,6 @@ and its screen, marked passed, stopped or failed. No prompt comes back and keys 
 screen, or its last 15 lines when none does, and Send to Claude adds them to the prompt of the conversation in
 front as a block labelled with the run.
 
-The Run on a command Claude suggests with a leading `! ` starts one more run tab every time you press it, focused and
-named by the command's first words, past a leading `cd` and any flag. It runs in the folder of the conversation
-unless the command moves itself with `cd`, and a fence with several `!` lines runs them in order as one script. It
-is no configuration, so nothing is saved to `runs.json` and Restart does not know it.
-
 Ask the Assistant for one opens the door with a draft for the project, and the Assistant writes the
 configuration with the CLI, which keeps it in `~/.claude/sidecar/runs.json` by project and tells every open
 sidecar through `runs.changed`:

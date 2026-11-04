@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.123.1
+
+### Removed
+
+- **`POST /api/runs/:project` takes only a run configuration.** The branch that ran any command it was sent is gone, with
+  `RunConfigs.adhoc`, because nothing in the app has used it since a chat's Run moved into the chat in 0.123.0.
+
 ## 0.123.0
 
 ### Added
