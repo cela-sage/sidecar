@@ -170,13 +170,13 @@ function modelOf(entry: Record<string, unknown>): string | undefined {
   return model === "<synthetic>" ? undefined : model;
 }
 
-function saidBy(entry: Record<string, unknown>): string {
+export function saidBy(entry: Record<string, unknown>): string {
   const { content } = (entry.message ?? {}) as Record<string, unknown>;
   if (typeof content === "string") return content;
   return Array.isArray(content) ? String((content[0] as Record<string, unknown> | undefined)?.text ?? "") : "";
 }
 
-const isTurn = (entry: Record<string, unknown>): boolean => {
+export const isTurn = (entry: Record<string, unknown>): boolean => {
   if (entry.isSidechain === true) return false;
   if (entry.type === "assistant") return !!modelOf(entry);
   return entry.type === "user" && entry.isMeta !== true && !!saidBy(entry).trim() && !/^<(command-name|local-command-)/.test(saidBy(entry));

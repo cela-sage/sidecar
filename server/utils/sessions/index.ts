@@ -21,7 +21,7 @@ import {
 } from "./transcripts.ts";
 
 // The rejected build rendered a bare hex id as a title; a name that IS the id is not a name.
-function realName(candidate: string | undefined, key: string, id: string): string | undefined {
+export function realName(candidate: string | undefined, key: string, id: string): string | undefined {
   if (!candidate) return undefined;
   const trimmed = candidate.trim();
   if (!trimmed || trimmed === key || trimmed === id || /^[0-9a-f]{8}$/.test(trimmed)) return undefined;
