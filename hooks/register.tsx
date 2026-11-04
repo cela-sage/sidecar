@@ -25,6 +25,8 @@ type Sidecar = {
 // A burst of keys points once, and a keystroke never waits on the network.
 const POINT_EVERY_MS = 2000
 const REPORT_AGAIN_S = 15
+// Past the 30 s the CLI waits for a server that is down, and no turn or prompt ever awaits it.
+const HEARD_MS = 40_000
 
 let sidecar: Sidecar | undefined
 let pointed = 0
@@ -73,7 +75,7 @@ export const register: Register = (on, options) => {
       },
       // The session id is what the CLI reads inside a session, so /sidecar <args> is exactly `sidecar <args>` run here.
       run: async (args, id) => {
-        const argv = ['env', `SIDECAR_URL=${url}`, `CLAUDE_CODE_SESSION_ID=${id}`, cli, ...args.split(/\s+/).filter(Boolean)]
+        const argv = ['env', `SIDECAR_URL=${url}`, `CLAUDE_CODE_SESSION_ID=${id}`, 'SIDECAR_TYPED=1', cli, ...args.split(/\s+/).filter(Boolean)]
         const ran = await $.process.run(argv, { timeoutMs: 120_000 }).catch(() => undefined)
         if (!ran) return `The sidecar CLI did not run: ${cli}`
         return [ran.stdout, ran.stderr].map(text => text.trim()).filter(Boolean).join('\n')
@@ -82,7 +84,7 @@ export const register: Register = (on, options) => {
         $.process
           .run(['env', `SIDECAR_URL=${url}`, `CLAUDE_CODE_SESSION_ID=${id}`, cli, 'task', '--heard', kind], {
             stdin: text,
-            timeoutMs: 20_000,
+            timeoutMs: HEARD_MS,
           })
           .catch(() => undefined),
       turned: async (turn, id) => {

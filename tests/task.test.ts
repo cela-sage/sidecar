@@ -30,3 +30,44 @@ test("a main-loop answer and what the user types reach the task history, and a s
     { argv: ['task', '--heard', 'message'], stdin: 'call it task, not board' },
   ])
 })
+
+test('a --heard that never answers holds up neither the turn nor the prompt, and it outlives the wait for a server that is down', async ($, on) => {
+  mock.env(on, { HOME: '/home' })
+  const limits: (number | undefined)[] = []
+  on('session.id', () => ({ value: 'aaaaaaaa-1111-2222-3333-444444444444' }))
+  on('command.register', () => ({ value: { command: 'sidecar' } }))
+  on('process.run', async ($, e) => {
+    if (!e.argv.includes('--heard')) return { value: ran }
+    limits.push(e.init?.timeoutMs)
+    return new Promise(() => undefined)
+  })
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('turn.complete', ($, e) => ({ text: e.answer }))
+  on('prompt.submit', ($, e) => ({ text: e.text }))
+
+  await $.session.start({ cwd: '/r', surface: null, isInteractive: false })
+  await $.turn.complete({ durationMs: 1, isAborted: false, turnId: 't', answer: 'Finished.', reason: 'answer' })
+  await $.prompt.submit({ text: 'and now this', origin: { kind: 'composer' }, wait: false })
+  await new Promise(done => setTimeout(done, 50))
+
+  expect(limits.length).toBe(2)
+  expect(limits.every(limit => (limit ?? 0) > 30_000)).toBe(true)
+})
+
+test('what the user types as /sidecar says it was typed, so a decide at an agent\'s prompt stays his', async ($, on) => {
+  mock.env(on, { HOME: '/home' })
+  const runs: (readonly string[])[] = []
+  on('session.id', () => ({ value: 'aaaaaaaa-1111-2222-3333-444444444444' }))
+  on('command.register', () => ({ value: { command: 'sidecar' } }))
+  on('process.run', ($, e) => {
+    runs.push(e.argv)
+    return { value: ran }
+  })
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/r', surface: null, isInteractive: false })
+  await $.command.run({ command: 'sidecar', args: 'task board decide 1' })
+
+  const typed = runs.find(argv => argv.includes('decide'))
+  expect(typed?.includes('SIDECAR_TYPED=1')).toBe(true)
+})
