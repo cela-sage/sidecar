@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { BgSession } from "./bg-session.ts";
@@ -247,6 +247,35 @@ try {
   await settled();
   check("and draws the same row with no block", await until(() => rowHas("from-the-prompt", "Exit 0")));
 
+  console.log("--- a block that opens on !, and a span");
+  await fence("! echo bang-one\n! echo bang-two", "", "bang-one");
+  check("a block with no tag gets Run when it opens on !", await own.run<boolean>(`!!${blockOf("bang-one")}?.querySelector(".run")`));
+  check("and shows the ! as written", await own.run<boolean>(`${blockOf("bang-one")}?.textContent.includes("! echo bang-one")`));
+  check("its tip names the command without it", (await own.run<string>(`${blockOf("bang-one")}?.querySelector(".run")?.dataset.tip`)).startsWith("Opens a terminal here for echo bang-one"));
+  await press("bang-one");
+  check("it runs without the marks, as one script", await landed("<bash-input>echo bang-one\necho bang-two</bash-input>"));
+  check("and both lines print", await landed("<bash-stdout>bang-one\nbang-two</bash-stdout>"));
+  await settled();
+  model.answer("Try `! echo inline-one` now.");
+  await say("a span");
+  await until(() => own.run<boolean>(`!!document.querySelector(".said .command [aria-label=Run]")`), 30_000);
+  await settled();
+  await own.run(`document.querySelector(".said .command [aria-label=Run]")?.click()`);
+  check("a span that starts with ! runs too", await landed("<bash-stdout>inline-one</bash-stdout>"));
+  await settled();
+
+  console.log("--- a ! from the terminal");
+  const projects = join(real.config, "projects");
+  const [transcriptPath = ""] = readdirSync(projects).flatMap((slug) =>
+    readdirSync(join(projects, slug)).filter((file) => file.startsWith(key) && file.endsWith(".jsonl")).map((file) => join(projects, slug, file)),
+  );
+  const terminalRow = (content: string): string =>
+    `${JSON.stringify({ type: "user", cwd: real.cwd, timestamp: new Date().toISOString(), message: { role: "user", content } })}\n`;
+  appendFileSync(transcriptPath, terminalRow("<bash-input>ls /no/such/path</bash-input>"));
+  appendFileSync(transcriptPath, terminalRow("<bash-stdout></bash-stdout><bash-stderr>ls: /no/such/path: No such file or directory</bash-stderr>"));
+  check("it draws this row and never its tags", await until(() => rowHas("/no/such/path", "No such file or directory")));
+  check("and says where it came from, with no exit code", (await inRow("/no/such/path", ".status")) === "From the terminal");
+
   console.log("--- a reload while it runs");
   await fence("sleep 4; echo after-reload", "sh", "after-reload");
   await press("after-reload");
@@ -274,6 +303,8 @@ try {
   check("which holds all of it", readFileSync(savedAt, "utf8").trimEnd().endsWith("20000"));
   await settled();
   check("the row names the size and the file", await until(() => rowHas("seq 1 20000", "so this is the first part and the rest is in a file.")));
+  const opened = await fromPage("/api/files/open", { base: real.cwd, path: savedAt, session: key });
+  check("and Open reaches the file", /"at":"(files|artifact|preview|window)"/.test(opened), opened.slice(0, 160));
 
   console.log("--- respondToBashCommands off");
   await fence("echo quiet-one", "sh");
