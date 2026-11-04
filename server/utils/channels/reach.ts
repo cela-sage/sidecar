@@ -8,6 +8,7 @@ import { Handles } from "../../../shared/utils/handles.ts";
 import { Moves } from "../sessions/moves.ts";
 import { isKey } from "../sessions/paths.ts";
 import type { PostMentions } from "./store.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 
 export interface Author {
   by: string;
@@ -149,7 +150,7 @@ const aim = (input: AimInput): PostMentions => {
 };
 
 const speakerOf = ({ by, role, name }: Speaker): string => {
-  if (by === "YOU") return "the user";
+  if (by === "YOU") return SidecarConfig.user();
   if (role === "EA") return "the Assistant";
   const who = name ? `${name} \`${by}\`` : `\`${by}\``;
   return role ? `${who} (${role})` : who;
@@ -160,7 +161,7 @@ const cli = (): string => join(Sidecar.root(), "bin", "sidecar");
 const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
   member: ({ speaker, slug }) => `${speaker} in #${slug}:`,
   outside: ({ speaker, slug }) => `${speaker} mentioned you in #${slug}, a channel you are not in:`,
-  answer: ({ slug }) => `the user answered your @boss in #${slug}:`,
+  answer: ({ slug }) => `${SidecarConfig.userAtStart()} answered your @boss in #${slug}:`,
 };
 
 // A reply with no @ notifies no one, so the hint names the agent that asked.

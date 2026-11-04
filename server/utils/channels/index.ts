@@ -265,7 +265,7 @@ const firstTaker = (post: ChannelPost, key: string): string | undefined => {
   return first === key ? undefined : first;
 };
 
-// Only the user's first reaction on a waiting raise starts the note, since he is the one mentioned and the one the agent waits on.
+// Only the user's first reaction on a waiting raise starts the note, since they are the one mentioned and the one the agent waits on.
 const CONFIRMS = "✅";
 
 const react = async ({

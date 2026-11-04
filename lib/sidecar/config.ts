@@ -33,4 +33,8 @@ const write = (patch: Settings): void => {
   writeFileSync(file(), `${JSON.stringify({ ...read(), ...patch }, null, 2)}\n`);
 };
 
-export const SidecarConfig = { file, read, write };
+const user = (): string => read().user?.trim() || "the user";
+
+const userAtStart = (): string => user().replace(/^./, (first) => first.toUpperCase());
+
+export const SidecarConfig = { file, read, user, userAtStart, write };

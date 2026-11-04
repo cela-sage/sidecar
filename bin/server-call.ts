@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Refusal } from "../lib/sidecar/refusal.ts";
+import { SidecarConfig } from "../lib/sidecar/config.ts";
 
 export interface ServerAsk<T> {
   address: string;
@@ -40,7 +41,7 @@ const GAVE_UP: Record<Waiting, (address: string, seconds: number) => string> = {
   down: (address, seconds) =>
     `the sidecar did not answer at ${address} for ${seconds} s, so nothing happened. sidecar status says why, and sidecar start brings it up`,
   old: (address) =>
-    `the sidecar at ${address} runs an older build than this CLI, so nothing happened. The release that moved this CLI has not restarted it yet, so try again in a minute and tell the user if it lasts`,
+    `the sidecar at ${address} runs an older build than this CLI, so nothing happened. The release that moved this CLI has not restarted it yet, so try again in a minute and tell ${SidecarConfig.user()} if it lasts`,
 };
 
 const neverSent = (error: unknown): boolean =>

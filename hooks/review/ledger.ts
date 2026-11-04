@@ -230,7 +230,7 @@ export const Ledger = {
     await mutate(port, current => ({ ...current, files: without(current.files, paths) }))
     if (undone.length > 0) {
       await port.tell(
-        `the user rejected your changes in the sidecar review, so these files are back to how they were before you touched them: ${undone.join(', ')}. Re-read a file before editing it again.`,
+        `The user rejected your changes in the sidecar review, so these files are back to how they were before you touched them: ${undone.join(', ')}. Re-read a file before editing it again.`,
       )
     }
   },
@@ -256,7 +256,7 @@ export const Ledger = {
     if (isAccept) return
     const which = picked.length > 0 ? spanOf(picked) : `the removed original ${spanOf(old)}`
     await port.tell(
-      `the user rejected ${which} of ${shown} in the sidecar review, and the file has the original there again. Re-read it before editing it again.`,
+      `The user rejected ${which} of ${shown} in the sidecar review, and the file has the original there again. Re-read it before editing it again.`,
     )
   },
 
@@ -298,7 +298,7 @@ export const Ledger = {
     }))
     if (!step.disk.length) return
     await port.tell(
-      `the user ${way === 'undo' ? 'undid' : 'redid'} ${step.label} in the sidecar review, which rewrote ${step.disk.map(sides => shown(sides.path)).join(', ')} on disk. Re-read a file before editing it again.`,
+      `The user ${way === 'undo' ? 'undid' : 'redid'} ${step.label} in the sidecar review, which rewrote ${step.disk.map(sides => shown(sides.path)).join(', ')} on disk. Re-read a file before editing it again.`,
     )
   },
 }

@@ -79,7 +79,7 @@ const tintOf = (key: string | undefined, keys: string[]): string => {
 };
 
 const settledLabel = ({ settledBy, recordedBy }: TaskStory): string => {
-  if (recordedBy) return `Blocked, settled by ${recordedBy}, on the user's word`;
+  if (recordedBy) return `Blocked, settled by ${recordedBy}, on your word`;
   return settledBy === "YOU" ? "Blocked, settled by you" : "Blocked, settled by the Domain Lead";
 };
 

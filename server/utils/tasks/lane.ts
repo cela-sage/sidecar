@@ -18,6 +18,7 @@ import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { removeSession } from "../sessions/removal.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 
 export interface StateInput {
   given: string;
@@ -118,7 +119,7 @@ const move = (file: TaskFile, now: TaskState): { file: TaskFile; move?: Move } =
   return { file: TaskFiles.restamp(file, { ...file.task, state: now }), move: { was, now } };
 };
 
-// Archived is the user's mark, so a lead asking for it files the workstream finished and never undoes a mark he gave.
+// Archived is the user's mark, so a lead asking for it files the workstream finished and never undoes a mark they gave.
 const reached = (was: TaskState, asked: TaskState, caller: Caller): TaskState => {
   if (!Workstreams.isArchived(asked) || caller.who === "YOU") return asked;
   return Workstreams.isArchived(was) ? was : "finished";
@@ -139,7 +140,7 @@ const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFil
     );
   const was = file.task.state;
   if (Workstreams.isArchived(was) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
-    throw new Refusal(`${file.slug} is archived, which is the user's mark, so only he moves it back`, 2);
+    throw new Refusal(`${file.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`, 2);
   const now = reached(was, asked, caller);
   if (was === now && !reason) return file;
   const task = { ...file.task, state: now, ...(now === "unassigned" ? { project: undefined } : {}) };
@@ -308,7 +309,7 @@ const pending = (threads: Thread[], n?: string): AskThread => {
     throw new Refusal(n ? `no escalation or hire #${n} on this task` : "nothing on this task waits on a decision", 2);
   if (hit.status === "resolved")
     throw new Refusal(
-      `#${n} is settled already${hit.ask.decision?.recordedBy ? " on the user's word" : hit.ask.decision?.who === "DL" ? " by the Domain Lead" : ""}`,
+      `#${n} is settled already${hit.ask.decision?.recordedBy ? ` on ${SidecarConfig.user()}'s word` : hit.ask.decision?.who === "DL" ? " by the Domain Lead" : ""}`,
       2,
     );
   return hit;
@@ -386,7 +387,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
 const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): Decided => {
   if (caller.who !== "YOU" && !recordedBy)
     throw new Refusal(
-      'only the user decides, so this stays open. If he told you his answer, record his words with decide --told "<his words>". A Domain Lead settles what is within its reach with judge --settle',
+      `only ${SidecarConfig.user()} decides, so this stays open. If they told you their answer, record their words with decide --told "<their words>". A Domain Lead settles what is within its reach with judge --settle`,
       2,
     );
   if (!answer.trim()) throw new Refusal("decide needs an option's number or your own words", 2);
@@ -436,7 +437,7 @@ const tell = async (
   const what = ask.kind === "hire" ? "the hire" : "your escalation";
   const { recordedBy, who } = ask.decision ?? {};
   const by = recordedBy
-    ? `the user's decision, as ${recordedBy} recorded his words`
+    ? `${SidecarConfig.userAtStart()}'s decision, as ${recordedBy} recorded their words`
     : who === "DL"
       ? "The Domain Lead settled it"
       : "My decision";

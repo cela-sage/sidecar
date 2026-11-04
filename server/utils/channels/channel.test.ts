@@ -23,15 +23,27 @@ const was = { ...process.env };
 const heard = new Map<string, string[]>();
 const servers: Server[] = [];
 const task = join(home, "sidecar", "artifacts", "board.md");
+mkdirSync(join(home, "sidecar"), { recursive: true });
+writeFileSync(
+  join(home, "sidecar", "config.json"),
+  JSON.stringify({
+    projects: [
+      { key: "cela", name: "Cela", token: "Cela", folder: home },
+      { key: "ac", name: "Acme", token: "Acme", folder: home },
+      { key: "meta", name: "meta", token: "meta", folder: home },
+      { key: "trips", name: "Trips", token: "Trips", folder: home },
+    ],
+  }),
+);
 
 const ALIVE = {
   dd000001: "[Cela] DL plan",
   dd000002: "[Cela] SL board design",
   dd000003: "[Cela] IC board lane",
-  dd000005: "[AC] IC rebase ac-ui",
+  dd000005: "[Acme] IC rebase acme-ui",
   dd000006: "[meta] EA triage",
   dd000008: "[meta] IC tidy rules",
-  dd000009: "[Homeco] IC trip plan",
+  dd000009: "[Trips] IC trip plan",
 };
 const [DL, SL, LANE, DESK, NELL, EA, REVIEW, RULES, TRIP] = [
   "dd000001",
@@ -49,7 +61,7 @@ const FACES = [
   { key: DESK, project: "cela", name: "Desk", icon: 1 },
   { key: NELL, project: "ac", name: "Desk", icon: 2 },
   { key: RULES, project: "meta", name: "Twin", icon: 3 },
-  { key: TRIP, project: "homeco", name: "Twin", icon: 4 },
+  { key: TRIP, project: "trips", name: "Twin", icon: 4 },
 ];
 const FAKE = join(dirname(fileURLToPath(import.meta.url)), "..", "sessions", "__fixtures__", "resuming-claude.ts");
 
@@ -207,7 +219,7 @@ test("an @name wakes an offline member and delivers the note, and a wake that fa
   process.env.WAKE_SOCKET = reviewSocket;
 });
 
-test("@boss raises it to the user until he answers in its thread, and his answer reaches the author", async () => {
+test("@boss raises it to the user until they answer in its thread, and their answer reaches the author", async () => {
   const since = Events.end();
   const ask = await Channels.post({ given: "board", author: asIc, text: "@boss fold done tasks or show them?" });
   assert.deepEqual(Channels.read("board").raised, [ask.id]);
@@ -225,7 +237,7 @@ test("@boss raises it to the user until he answers in its thread, and his answer
     thread: ask.id,
   });
   assert.deepEqual(answer.reach.notified, [LANE]);
-  assert.match((await got(LANE))[0] ?? "", /the user answered your @boss in #board: Fold them like the tree/);
+  assert.match((await got(LANE))[0] ?? "", /The user answered your @boss in #board: Fold them like the tree/);
   const channel = Channels.read("board");
   assert.deepEqual([channel.raised, channel.threads[ask.id]?.length], [[], 2]);
 });
@@ -267,7 +279,7 @@ test("an agent can @ only members, and the user's @ of an outsider gives it one 
     /not in #board, and an agent can @ only the channel's members/,
   );
   await assert.rejects(Channels.post({ given: "board", author: asYou, text: "@ffff0000 hello" }), /no conversation/);
-  const asked = await Channels.post({ given: "board", author: asYou, text: `@${NELL} does ac-ui take this order?` });
+  const asked = await Channels.post({ given: "board", author: asYou, text: `@${NELL} does acme-ui take this order?` });
   assert.match(
     (await got(NELL))[0] ?? "",
     new RegExp(`one read of the channel up to this message: .*--upto ${asked.id}`),
@@ -305,7 +317,7 @@ test("a guest gets what a member gets and keeps its own workstream, and only an 
   assert.deepEqual(await Channels.invite({ given: "board", key: NELL, author: asDl }), { key: NELL, name: "Desk" });
   await assert.rejects(Channels.invite({ given: "board", key: NELL, author: asYou }), /Desk is already in #board/);
   const guest = Channels.read("board").members.find((one) => one.key === NELL);
-  assert.deepEqual([guest?.guest, guest?.title], [true, "[AC] IC rebase ac-ui"]);
+  assert.deepEqual([guest?.guest, guest?.title], [true, "[Acme] IC rebase acme-ui"]);
 
   const asked = await Channels.post({ given: "board", author: asIc, text: `@${NELL} same menu order?` });
   assert.deepEqual(asked.reach.notified, [NELL]);
@@ -343,7 +355,7 @@ test("a mention in backticks or before a slash is only the word, @ALL reaches in
 test("a name two agents outside the channel share is refused, naming both with their keys", async () => {
   await assert.rejects(
     Channels.post({ given: "board", author: asYou, text: "@twin which plan is yours?" }),
-    new RegExp(`@twin names Twin \`${RULES}\` in meta and Twin \`${TRIP}\` in Homeco, outside #board, so @ the key`),
+    new RegExp(`@twin names Twin \`${RULES}\` in meta and Twin \`${TRIP}\` in Trips, outside #board, so @ the key`),
   );
   const keyed = await Channels.post({ given: "board", author: asYou, text: `@${TRIP} which plan is yours?` });
   assert.deepEqual(keyed.reach.notified, [TRIP]);
@@ -360,12 +372,12 @@ test("two agents in one project never share a name, and a drawn pair reads back 
     keys.map((key) => Faces.all().get(key)),
     drawn,
   );
-  assert.deepEqual(Faces.draw({ key: keys[0] ?? "", project: "AC" }), drawn[0]);
+  assert.deepEqual(Faces.draw({ key: keys[0] ?? "", project: "Acme" }), drawn[0]);
 });
 
 test("a relay between two members folds in once as a DM, a relay with an outsider never does, and both survive the log", async () => {
   await deliver({ key: SL, text: "row menu is yours after Reveal", from: DL });
-  await deliver({ key: NELL, text: "same order in ac-ui?", from: DL });
+  await deliver({ key: NELL, text: "same order in acme-ui?", from: DL });
   const dms = (): unknown =>
     Channels.read("board").dms.map(({ pair, messages }) => [pair, messages.map(({ text }) => text)]);
   assert.deepEqual(dms(), [[[DL, SL], ["row menu is yours after Reveal"]]]);
@@ -440,7 +452,7 @@ test("any reaction from the user clears a waiting raise at once, and one note fo
   assert.equal(NoticeFeeds.feed().raises.some((one) => one.post === party), false);
   await sleep(PAUSE_MS);
   const [note = "", ...extra] = await got(LANE);
-  assert.match(note, /the user answered your @boss in #board: 🎉 on your post/);
+  assert.match(note, /The user answered your @boss in #board: 🎉 on your post/);
   assert.match(note, /ship the row menu today\?/);
   assert.deepEqual(extra, []);
   await react(party, "✅");
@@ -480,7 +492,7 @@ test("any reaction from the user clears a waiting raise at once, and one note fo
   await react(seen, "👀");
   assert.deepEqual(raised(), []);
   await sleep(PAUSE_MS);
-  assert.match((await got(LANE))[0] ?? "", /the user answered your @boss in #board: 👀 on your post/);
+  assert.match((await got(LANE))[0] ?? "", /The user answered your @boss in #board: 👀 on your post/);
 
   const read = await raise("@boss and the menu order?");
   await react(read, "👎");
@@ -538,8 +550,8 @@ test("a reaction leaves an offline author offline and shows at its next read, wh
   assert.deepEqual(resumed(), before);
   await until(() => resumed().length > before.length);
   assert.deepEqual(resumed(), [...before, DESK]);
-  await until(() => !!heard.get(DESK)?.some((raw) => raw.includes("the user answered your @boss")));
-  assert.match((await got(DESK)).at(-1) ?? "", /the user answered your @boss in #board: 👍 yes/);
+  await until(() => !!heard.get(DESK)?.some((raw) => raw.includes("The user answered your @boss")));
+  assert.match((await got(DESK)).at(-1) ?? "", /The user answered your @boss in #board: 👍 yes/);
   process.env.WAKE_SOCKET = reviewSocket;
 });
 

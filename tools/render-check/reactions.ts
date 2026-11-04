@@ -335,19 +335,19 @@ try {
   await click((await pillOf("🎉"))?.box);
   check("a take-back after the note never opens the raise", !(await raised()).includes(RAISE) && (await page.run<string>(`${post}.dataset.raise`)) !== "waiting");
 
-  const user = (post: string, emoji: string, remove = false): Promise<Response> =>
+  const owner = (post: string, emoji: string, remove = false): Promise<Response> =>
     fetch(`${server.loopback}/api/tasks/${SLUG}/react`, { method: "POST", headers: { "content-type": "application/json", origin: server.loopback }, body: JSON.stringify({ post, emoji, ...(remove ? { remove } : {}) }) });
   const notesOn = (post: string): string[] => received().filter((one) => one.includes(`on your post ${post}`));
   const arrived = received().length;
   const began = Date.now();
-  await Promise.all([user(ONE, "👍"), user(FLAP, "👍"), user(SWAP, "✅"), user(OOPS, "👍"), user(EYES, "👀"), user(TAKE, "👍")]);
+  await Promise.all([owner(ONE, "👍"), owner(FLAP, "👍"), owner(SWAP, "✅"), owner(OOPS, "👍"), owner(EYES, "👀"), owner(TAKE, "👍")]);
   await sleep(600);
-  await Promise.all([user(SWAP, "❌"), user(SWAP, "✅", true), user(OOPS, "👍", true)]);
+  await Promise.all([owner(SWAP, "❌"), owner(SWAP, "✅", true), owner(OOPS, "👍", true)]);
   const waitingNow = await raised();
   check("a reaction clears a waiting raise at once, a 👀 too, and a take-back inside the 3 seconds puts it back", [ONE, FLAP, SWAP, EYES].every((one) => !waitingNow.includes(one)) && waitingNow.includes(OOPS), waitingNow.join(" "));
   check("no note has gone before the 3 seconds", received().length === arrived, String(received().length - arrived));
   await sleep(Math.max(0, 5500 - (Date.now() - began)));
-  await user(ONE, "👍", true);
+  await owner(ONE, "👍", true);
   const swapped = notesOn(SWAP);
   check("a 👍 sends one note after 3 seconds", notesOn(ONE).length === 1 && /👍 yes, on your post c1c1c1c1/.test(notesOn(ONE)[0] ?? ""), notesOn(ONE).length + " notes");
   check("a ✅ swapped to a ❌ inside 3 seconds sends one note, and it says no", swapped.length === 1 && /❌ no, on your post/.test(swapped[0] ?? "") && !/✅/.test(swapped[0] ?? ""), `${swapped.length} notes`);
@@ -355,13 +355,13 @@ try {
   check("a take-back inside the 3 seconds sends none", notesOn(OOPS).length === 0);
   check("a take-back after the note sends none and the raise stays clear", notesOn(ONE).length === 1 && !(await raised()).includes(ONE));
   await sleep(500);
-  await user(FLAP, "👍", true);
+  await owner(FLAP, "👍", true);
   await sleep(1500);
-  await user(FLAP, "👍");
+  await owner(FLAP, "👍");
   await sleep(2000);
-  await user(FLAP, "👍", true);
+  await owner(FLAP, "👍", true);
   await sleep(1500);
-  await user(FLAP, "👍");
+  await owner(FLAP, "👍");
   await sleep(3500);
   check("a 👍 off and on across 10 seconds sends one note, and the raise stays clear", notesOn(FLAP).length === 1 && !(await raised()).includes(FLAP), `${notesOn(FLAP).length} notes`);
   check("a 👍 on a post that mentions no one sends none", notesOn(TAKE).length === 0);
@@ -371,7 +371,7 @@ try {
   const jagoWas = join(sessions, `${server.pidOf(JAGO)}.json`);
   server.stop(JAGO);
   await sleep(500);
-  await user(FILL, "👀");
+  await owner(FILL, "👀");
   await sleep(3500);
   check("a reaction on a post that mentions no one leaves an offline author offline", !existsSync(jagoWas));
   server.add({ key: JAGO, name: "[Cela] IC conv jago-work" });

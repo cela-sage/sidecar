@@ -15,6 +15,10 @@ process.env.CLAUDE_CONFIG_DIR = home;
 process.env.CLAUDE_BIN = join(home, "no-such-claude");
 const artifacts = join(home, "sidecar", "artifacts");
 mkdirSync(artifacts, { recursive: true });
+writeFileSync(
+  join(home, "sidecar", "config.json"),
+  JSON.stringify({ projects: [{ key: "cela", name: "Cela", token: "Cela", folder: home }] }),
+);
 
 const task = (slug: string, state: string): string => {
   const path = join(artifacts, `${slug}.md`);
@@ -107,7 +111,7 @@ test("a judge with --settle unblocks the task as the Domain Lead's decision, and
   );
 });
 
-test("only the user decides, and his own conversation's decide is his in the history and on the thread, under its title", () => {
+test("only the user decides, and their own conversation's decide is their in the history and on the thread, under its title", () => {
   task("desk", "running");
   TaskLane.escalate({
     given: "desk",
@@ -125,7 +129,7 @@ test("only the user decides, and his own conversation's decide is his in the his
   assert.equal(entry.from, own.from);
 });
 
-test("an agent files what the user told it as his decision, under its own name on his word, and it settles the thread once", () => {
+test("an agent files what the user told it as their decision, under its own name on their word, and it settles the thread once", () => {
   const path = task("told", "running");
   TaskLane.escalate({ given: "told", caller: lead, kind: "escalation", text: "Which icon?", options: ["In", "Out"] });
   const decided = TaskLane.decide({ given: "told", caller: lead, answer: "2", recordedBy: "Sol" });
@@ -137,7 +141,7 @@ test("an agent files what the user told it as his decision, under its own name o
   const [entry] = TaskHistory.read("told").filter((one) => one.kind === "decide");
   assert.ok(entry);
   assert.deepEqual(HistoryLines.of(entry), {
-    lead: "Sol, on the user's word: ",
+    lead: "Sol, on your word: ",
     text: "Out",
     chips: ["decision", "blocked to running"],
     isDecision: true,
@@ -202,19 +206,19 @@ test("a new task is an unassigned .md with the four parts, and Undo after a drop
 test("waiting needs a reason, a task on no project cannot run, and an Individual Contributor's turn or a message sent from the task joins its history", () => {
   task("invoice", "running");
   assert.throws(() => TaskLane.state({ given: "invoice", caller: lead, state: "waiting" }), /--reason/);
-  TaskLane.state({ given: "invoice", caller: lead, state: "waiting", reason: "they confirm receipt", on: "Globex" });
+  TaskLane.state({ given: "invoice", caller: lead, state: "waiting", reason: "they confirm receipt", on: "the accountant" });
   TaskLane.state({ given: "invoice", caller: lead, state: "unassigned" });
   assert.throws(() => TaskLane.state({ given: "invoice", caller: lead, state: "running" }), /no project/);
 
   assert.deepEqual(
     TaskLane.heard({
-      caller: { who: "IC", from: "[Solo] IC invoice follow-up" },
+      caller: { who: "IC", from: "[Me] IC invoice follow-up" },
       kind: "turn",
       text: "Sent it.",
     }).map((one) => one.slug),
     ["invoice"],
   );
-  assert.deepEqual(TaskLane.heard({ caller: { who: "YOU", from: "[solo] invoice" }, kind: "turn", text: "x" }), []);
+  assert.deepEqual(TaskLane.heard({ caller: { who: "YOU", from: "[me] invoice" }, kind: "turn", text: "x" }), []);
   const toAssistant = { caller: { who: "YOU" as const, from: "[meta] EA daily triage" }, kind: "message" as const };
   assert.deepEqual(TaskLane.heard({ ...toAssistant, text: "Where does it stand?" }), []);
   assert.deepEqual(
@@ -296,9 +300,9 @@ test("task new takes a description, and the writer leaves a block in Mode's layo
 
 test("done refuses on a permanent workstream and says why, files a temporary one, and each kind change is one history line", () => {
   const path = task("org", "running");
-  const user = { who: "YOU" as const };
+  const owner = { who: "YOU" as const };
   const setKind = (kind: "permanent" | "temporary"): void =>
-    void TaskLane.setKind({ given: "org", caller: user, kind });
+    void TaskLane.setKind({ given: "org", caller: owner, kind });
 
   setKind("permanent");
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, "permanent");
@@ -327,10 +331,10 @@ test("done refuses on a permanent workstream and says why, files a temporary one
     ["Made it permanent.", "Made it temporary."],
   );
 
-  TaskLane.state({ given: "org", caller: user, state: "archived" });
+  TaskLane.state({ given: "org", caller: owner, state: "archived" });
   assert.equal(stateOf(path), "archived");
 
-  const { slug } = TaskLane.create({ title: "Standing lane", kind: "permanent", caller: user });
+  const { slug } = TaskLane.create({ title: "Standing lane", kind: "permanent", caller: owner });
   assert.equal(TaskLane.read({ given: slug, caller: lead }).file.task.kind, "permanent");
   assert.deepEqual(TaskHistory.read(slug).filter((one) => one.kind === "kind").length, 1);
 });

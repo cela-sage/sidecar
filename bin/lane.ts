@@ -10,6 +10,7 @@ import { Workstreams } from "../shared/utils/workstream.ts";
 import { clock } from "./clock.ts";
 import { ServerCall } from "./server-call.ts";
 import type { Run, Values } from "./task.ts";
+import { SidecarConfig } from "../lib/sidecar/config.ts";
 
 interface Ask<T> {
   run: Run;
@@ -91,7 +92,7 @@ const printed = ({ file, entries, asks }: LaneShown): string => {
     ...(open.length
       ? ["", "Waits on a decision", ...open.flatMap(askLines), `  sidecar task ${file.slug} decide <n|"words">`]
       : []),
-    ...(decisions.length ? ["", "the user's decisions", ...decisions.map(lineOf)] : []),
+    ...(decisions.length ? ["", `${SidecarConfig.userAtStart()}'s decisions`, ...decisions.map(lineOf)] : []),
     "",
     shown.length ? `History, newest first, ${shown.length} entries` : "No history yet.",
     ...shown.slice(-20).reverse().map(lineOf),
@@ -127,12 +128,12 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
   const { file, n, decisions, raised }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
   const where =
     raised === "page"
-      ? "the open sidecar notified the user"
-      : `notified the user on the Mac, whose click opens Script Editor rather than ${file.slug} in the sidecar`;
+      ? `the open sidecar notified ${SidecarConfig.user()}`
+      : `notified ${SidecarConfig.user()} on the Mac, whose click opens Script Editor rather than ${file.slug} in the sidecar`;
   console.log(
     [
       `#${n} is on ${file.slug}, ${file.task.state}, and ${where}.`,
-      ...(decisions.length ? ["the user already decided, on this task:", ...decisions.map(lineOf)] : []),
+      ...(decisions.length ? [`${SidecarConfig.userAtStart()} already decided, on this task:`, ...decisions.map(lineOf)] : []),
       `It settles with sidecar task ${file.slug} decide <n|"words">, and you hear the decision.`,
     ].join("\n"),
   );
@@ -186,7 +187,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     console.log(
       settled
         ? `settled as the Domain Lead's: ${settled.text}\n${file.slug} is ${file.task.state}, and ${toldOf(settled)}`
-        : `your verdict is on ${file.slug}, which still waits on the user`,
+        : `your verdict is on ${file.slug}, which still waits on ${SidecarConfig.user()}`,
     );
     return 0;
   },
@@ -200,7 +201,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     };
     const decided: LaneDecided = await ask({ run, verb: "decide", fields, reply: Decided });
     console.log(
-      `${told ? "settled on the user's word" : "settled"}: ${decided.text}\n${decided.file.slug} is ${decided.file.task.state}, and ${toldOf(decided)}`,
+      `${told ? `settled on ${SidecarConfig.user()}'s word` : "settled"}: ${decided.text}\n${decided.file.slug} is ${decided.file.task.state}, and ${toldOf(decided)}`,
     );
     return 0;
   },
@@ -209,7 +210,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     console.log(
       Workstreams.isArchived(file.task.state)
         ? `${file.slug} is archived`
-        : `${file.slug} is finished, and waits on the user's mark`,
+        : `${file.slug} is finished, and waits on ${SidecarConfig.user()}'s mark`,
     );
     return 0;
   },

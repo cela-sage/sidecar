@@ -71,7 +71,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     chips: [...(pick ? [`picked option ${pick}`] : []), ...(settled ? ["settled"] : []), ...moved(move)],
   }),
   decide: ({ move, text, who, recordedBy }) => ({
-    lead: recordedBy ? `${recordedBy}, on the user's word: ` : who === "YOU" ? "You decided: " : "Settled it: ",
+    lead: recordedBy ? `${recordedBy}, on your word: ` : who === "YOU" ? "You decided: " : "Settled it: ",
     text,
     chips: ["decision", ...moved(move)],
   }),

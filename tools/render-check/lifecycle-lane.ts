@@ -92,7 +92,7 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     const stranger = "ffffffff-0000-4000-8000-000000000000";
     const unknownWords = "the sidecar knows no conversation ffffffff, so it did nothing rather than act as the user";
     const decideWords =
-      'only the user decides, so this stays open. If he told you his answer, record his words with decide --told "<his words>". A Domain Lead settles what is within its reach with judge --settle';
+      'only the user decides, so this stays open. If they told you their answer, record their words with decide --told "<their words>". A Domain Lead settles what is within its reach with judge --settle';
     const fresh = (word: string): string => make(`lane-${tag}-${word}`);
 
     const byAgent = fresh("by-agent");
@@ -101,7 +101,7 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
 
     const byTerminal = fresh("by-terminal");
     await cli({ slug: byTerminal, args: ["done"] });
-    check(`${name}: a done at the user's own terminal is his mark`, stateOf(byTerminal) === "archived" && history(byTerminal).at(-1)?.who === "YOU", `${stateOf(byTerminal)} ${whoDid(byTerminal, "state")}`);
+    check(`${name}: a done at the user's own terminal is their mark`, stateOf(byTerminal) === "archived" && history(byTerminal).at(-1)?.who === "YOU", `${stateOf(byTerminal)} ${whoDid(byTerminal, "state")}`);
 
     const plain = await launch(`lifecycle plain ${tag}`);
     const byPlain = fresh("by-plain");
@@ -123,8 +123,8 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     const strangerDecides = await cli({ session: stranger, slug: toDecide, args: ["decide", "1"] });
     check(`${name}: nor a session nothing knows`, refused(strangerDecides, unknownWords), `${strangerDecides.code} ${strangerDecides.out}${strangerDecides.err}`);
     check(`${name}: so it is still open and blocked`, stateOf(toDecide) === "blocked" && !history(toDecide).some((line) => line.kind === "decide"), `${stateOf(toDecide)} ${whoDid(toDecide, "decide")}`);
-    const userDecides = await cli({ slug: toDecide, args: ["decide", "1", "--thread", "1"] });
-    check(`${name}: the user's terminal can`, userDecides.code === 0 && userDecides.out.startsWith("settled: first\n") && history(toDecide).at(-1)?.who === "YOU", `${userDecides.out}${userDecides.err}`);
+    const terminalDecides = await cli({ slug: toDecide, args: ["decide", "1", "--thread", "1"] });
+    check(`${name}: the user's terminal can`, terminalDecides.code === 0 && terminalDecides.out.startsWith("settled: first\n") && history(toDecide).at(-1)?.who === "YOU", `${terminalDecides.out}${terminalDecides.err}`);
     const toDecideTwo = fresh("to-decide-two");
     await cli({ session: asAgent, slug: toDecideTwo, args: ["escalate", "Which one?", "--options", "first", "--options", "second"] });
     const plainDecides = await cli({ session: idOf(plain), slug: toDecideTwo, args: ["decide", "2"] });
@@ -137,19 +137,19 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
 
     const toDecideFour = fresh("to-decide-four");
     await cli({ session: asAgent, slug: toDecideFour, args: ["escalate", "Which one?", "--options", "first", "--options", "second"] });
-    const userTold = await cli({ session: idOf(plain), slug: toDecideFour, args: ["decide", "--told", "second"] });
-    check(`${name}: his own conversation is refused --told, since it is him`, refused(userTold, "you are the user, so decide without --told") && stateOf(toDecideFour) === "blocked", `${userTold.code} ${userTold.out}${userTold.err}`);
+    const ownTold = await cli({ session: idOf(plain), slug: toDecideFour, args: ["decide", "--told", "second"] });
+    check(`${name}: their own conversation is refused --told, since it is them`, refused(ownTold, "you are the user, so decide without --told") && stateOf(toDecideFour) === "blocked", `${ownTold.code} ${ownTold.out}${ownTold.err}`);
     const told = await cli({ session: asAgent, slug: toDecideFour, args: ["decide", "--told", "2"] });
     const toldEntry = history(toDecideFour).findLast((line) => line.kind === "decide");
     check(
-      `${name}: an agent files what the user told it, under its own name and on his word`,
+      `${name}: an agent files what the user told it, under its own name and on their word`,
       told.code === 0 && told.out.startsWith("settled on the user's word: second\n") && toldEntry?.who === "IC" && toldEntry.from === one.title && !!toldEntry.recordedBy && stateOf(toDecideFour) === "running",
       `${told.out}${told.err} ${JSON.stringify(toldEntry)}`,
     );
 
     const marked = make(`lane-${tag}-marked`, { state: "archived" });
     const reopened = await cli({ session: asAgent, slug: marked, args: ["state", "running"] });
-    check(`${name}: an agent cannot move an archived workstream back`, refused(reopened, `${marked} is archived, which is the user's mark, so only he moves it back`) && stateOf(marked) === "archived", `${reopened.code} ${reopened.out}${reopened.err} ${stateOf(marked)}`);
+    check(`${name}: an agent cannot move an archived workstream back`, refused(reopened, `${marked} is archived, which is the user's mark, so only they move it back`) && stateOf(marked) === "archived", `${reopened.code} ${reopened.out}${reopened.err} ${stateOf(marked)}`);
     const reopenedByUser = await cli({ slug: marked, args: ["state", "running"] });
     check(`${name}: the user can`, reopenedByUser.code === 0 && stateOf(marked) === "running", `${reopenedByUser.out}${reopenedByUser.err}`);
 
@@ -274,7 +274,7 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     await words("not a kind", { slug, args: ["kind", bad] }, { code: 2, err: "kind is permanent or temporary\n" });
 
     const fresh = make(`lane-${tag}-unassigned`, { state: "unassigned", project: "" });
-    await words("no such project", { slug: fresh, args: ["assign", bad] }, { code: 2, err: `no project '${bad}'. One of: acme, cela, home, solo, meta\n` });
+    await words("no such project", { slug: fresh, args: ["assign", bad] }, { code: 2, err: `no project '${bad}'. One of: acme, cela, home, me, meta\n` });
     await words("an assign", { slug: fresh, args: ["assign", "cela"] }, { out: `${fresh} is on cela, assigned\n` });
 
     await words("an escalation with no question", { session: id, slug, args: ["escalate"] }, { code: 2, err: "escalate needs the question in quotes\n" });
@@ -298,7 +298,7 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     await words("a decide told the one who asked", { slug, args: ["decide", "1"] }, { out: `settled: Approved: a tester, to drive the CLI, Sonnet xhigh\n${slug} is running, and told ${one.title}\n` });
 
     const read = await cli({ slug });
-    check(`${name}: where it stands, with its history`, read.out.startsWith(`A new title  cela · running\n\nUser's decisions\n`) && read.out.includes("\nHistory, newest first, "), read.out);
+    check(`${name}: where it stands, with its history`, read.out.startsWith(`A new title  cela · running\n\nThe user's decisions\n`) && read.out.includes("\nHistory, newest first, "), read.out);
     const json = JSON.parse((await cli({ slug, args: ["--json"] })).out) as Record<string, unknown>;
     check(`${name}: --json is the task, its history and its asks`, ["path", "slug", "title", "task", "entries", "asks"].every((field) => field in json) && !("file" in json), Object.keys(json).join());
     await words("a task that is not there", { slug: "nothing-like-this" }, { code: 1, err: "no artifact matching 'nothing-like-this'\n" });

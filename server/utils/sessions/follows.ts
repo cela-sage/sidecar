@@ -16,6 +16,7 @@ import { conversationsHome, keyOf } from "./paths.ts";
 import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
 import { retitle } from "./title.ts";
 import { customTitleOf, forkedFromOf, hasTurn, titleBefore, transcriptIndex } from "./transcripts.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 
 export type Cause = "clear" | "undo" | "move";
 
@@ -209,9 +210,9 @@ const noteOf = (key: string): string | undefined => {
     title ? `titled "${title}"` : "",
     slugs.length ? `a member of ${slugs.map((one) => `#${one}`).join(", ")}` : "",
   ];
-  const read = `Before you act on the user's next message, read where your workstream stands with \`${cli} task ${slug}\` and its channel with \`${cli} task ${slug} channel\`.`;
+  const read = `Before you act on ${SidecarConfig.user()}'s next message, read where your workstream stands with \`${cli} task ${slug}\` and its channel with \`${cli} task ${slug} channel\`.`;
   return [
-    "the user cleared this conversation's context from the sidecar, so what you knew before is gone.",
+    `${SidecarConfig.userAtStart()} cleared this conversation's context from the sidecar, so what you knew before is gone.`,
     `${who.filter(Boolean).join(", ")}.`,
     ...(slugs.length ? [read] : []),
   ].join(" ");

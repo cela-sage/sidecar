@@ -414,7 +414,7 @@ try {
     await markAllRead();
 
     await move(away, 300);
-    const tag = `${theme}-user`;
+    const tag = `${theme}-owner`;
     const posts = (): { id: string; text?: string; thread?: string }[] =>
       readFileSync(channel, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as { id: string; text?: string; thread?: string });
     const raising = (n: number): string => `@boss ${tag} ${n}: the Langfuse introduction has three open questions, whether traces go to one shared project or one per service, whether the prompt registry migrates first, and who owns the dashboards once the pilot ends, so which one blocks the other two and what do you want to see on the first day`;
@@ -425,11 +425,11 @@ try {
     check(`${theme}: two real @boss raises and a real escalation reach the stack through the server, the escalation in front with its bar counting`, firstRaise.ok && secondRaise.ok && decision.ok && (await until(async () => (await ids()).length === 3 && (await front())?.kind === "escalation", 15_000)) && (await sight()) === "out" && (await bar())?.duration === 5000, `${firstRaise.out} ${secondRaise.out} ${decision.out} ${JSON.stringify(await seen())}`);
     const face = await page.run<{ name: string; mark: string }>(`(() => { const card = ${cardOf("escalation")}; return { name: card.querySelector('.name').textContent.trim(), mark: card.querySelector('.top').firstElementChild.textContent.trim() }; })()`);
     check(`${theme}: the escalation shows its agent's face and name, never the "[" of a raw conversation title`, face.name.length > 0 && !face.name.startsWith("[") && !face.mark.startsWith("["), JSON.stringify(face));
-    await shoot(`user-arrival-${theme}`);
+    await shoot(`owner-arrival-${theme}`);
     check(`${theme}: with nobody hovering, the 5 seconds run out and the whole stack slides away, every card still in it and in the bell`, (await isSight("away", 9000)) && (await ids()).length === 3 && (await page.run<number>(`${pinia}.get('notices').open.length`)) === 3, `${await sight()} ${(await ids()).length}`);
     await out();
     check(`${theme}: the zone brings all three back, apart, with no click`, (await sight()) === "out" && (await seen()).length === 3 && (await seen()).every((one) => one.isApart) && (await page.run<boolean>(`${stackStore}.sticky === false`)), JSON.stringify(await seen()));
-    await shoot(`user-zone-${theme}`);
+    await shoot(`owner-zone-${theme}`);
 
     const cut = await page.run<{ problems: string[]; fadedText: number; fadedOption: number }>(`(() => { const problems = []; const masked = (el) => { const style = getComputedStyle(el); return (style.maskImage || style.webkitMaskImage || 'none') !== 'none'; }; for (const card of document.querySelectorAll('[data-region="notice-card"]')) { const kind = card.dataset.kind; const box = card.getBoundingClientRect(); const text = card.querySelector('.text'); if (text.scrollHeight > text.clientHeight + 1 && !(text.dataset.clipped === 'true' && masked(text))) problems.push(kind + ': text cut with no fade'); for (const label of card.querySelectorAll('.choice .label')) if (label.scrollWidth > label.clientWidth + 1 && !(label.dataset.clipped === 'true' && masked(label))) problems.push(kind + ': option cut with no fade'); const inner = card.querySelector('.inner'); if (inner.scrollHeight > inner.clientHeight + 1) problems.push(kind + ': content taller than the card'); for (const part of card.querySelectorAll('.foot > *, .acts, .reply')) { const r = part.getBoundingClientRect(); if (r.bottom > box.bottom + 1 || r.right > box.right + 1 || r.left < box.left - 1) problems.push(kind + ': ' + part.className + ' outside the card'); } } return { problems, fadedText: document.querySelectorAll('.text[data-clipped="true"]').length, fadedOption: document.querySelectorAll('.label[data-clipped="true"]').length }; })()`);
     check(`${theme}: long text and long options fade at the edge, nothing runs out of its card, and the fades are really there`, cut.problems.length === 0 && cut.fadedText >= 3 && cut.fadedOption === options.length, JSON.stringify(cut));
@@ -442,7 +442,7 @@ try {
       hovers.push(await page.run(`(() => { const card = ${card}; const bar = card?.querySelector('[role="toolbar"]'); if (!bar) return { shown: false, hits: 0 }; const r = bar.getBoundingClientRect(); const spots = [[r.left + 6, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2], [r.left + r.width / 2, r.top + 3]]; return { shown: getComputedStyle(bar).opacity === '1', hits: spots.filter(([x, y]) => bar.contains(document.elementFromPoint(x, y))).length, sticky: ${stackStore}.sticky }; })()`));
     }
     check(`${theme}: hovering each mention shows its emoji bar at once, with no click, above every card and clipped by none`, hovers.length === 2 && hovers.every((one) => (one as { shown: boolean; hits: number; sticky: boolean }).shown && (one as { hits: number }).hits === 4 && (one as { sticky: boolean }).sticky === false), JSON.stringify(hovers));
-    await shoot(`user-emoji-${theme}`);
+    await shoot(`owner-emoji-${theme}`);
 
     const [replyA, replyB] = [mentions[0] ?? "", mentions[1] ?? ""];
     const cardById = (id: string): string => `document.querySelector('[data-card="${id}"]')`;
@@ -458,7 +458,7 @@ try {
     const pending = await until(() => page.run<boolean>(`${stackStore}.files.length === 1 && !${stackStore}.isPending`), 10_000);
     const stored = (await page.run<string[]>(`${stackStore}.files.map((one) => one.path)`))[0] ?? "";
     check(`${theme}: a screenshot pasted into the reply field is saved and shows as a thumbnail in the field`, pending && existsSync(stored) && (await page.run<boolean>(`!!document.querySelector('[data-region="notice-reply"] .chips img.thumb')`)), stored);
-    await shoot(`user-paste-${theme}`);
+    await shoot(`owner-paste-${theme}`);
     await typeInto(replyField, `${tag} looks good`);
     const sent = await until(async () => posts().some((one) => one.text?.includes(`${tag} looks good`)), 10_000);
     const reply = posts().find((one) => one.text?.includes(`${tag} looks good`));

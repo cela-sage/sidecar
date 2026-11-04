@@ -19,7 +19,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   kind permanent|temporary   a permanent workstream abstracts a part of the project and never closes; a temporary one,
                              the default, is a spinoff that closes when it ships
   escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
-                             ask the user: a red thread on the task, blocked, and a notification on his Mac;
+                             ask the user: a red thread on the task, blocked, and a notification on their Mac;
                              each of several --options is one option whatever its commas, a,b splits only one-word
                              options, and one value holding a comma and a space is refused
   hire "<who, why, tier>"    propose a specialist, which the user approves or refuses like an escalation
@@ -29,9 +29,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              conversation that asked hears it; judge --settle alone settles the standing verdict
   decide <n|"words"> [--thread <n>]
                              settle it, and the conversation that asked hears the decision
-  decide --told "<his words>" [--thread <n>]
-                             an agent files what the user told it as his answer, under its own name on the user's word;
-                             his words, or an option's number, are the decision
+  decide --told "<their words>" [--thread <n>]
+                             an agent files what the user told it as their answer, under its own name on the user's word;
+                             their words, or an option's number, are the decision
   done                       an Individual Contributor's work on a temporary workstream is finished and waits on the user's
                              mark; only the user's own terminal, the status strip or the tree row's menu archives it; it
                              refuses on a permanent workstream, which never closes

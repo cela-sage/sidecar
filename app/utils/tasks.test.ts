@@ -91,14 +91,14 @@ test("the history folds runs, puts the divider under what the Domain Lead read, 
     { at: "2026-10-27T10:20:00Z", who: "DL", from: lead, kind: "decide", thread: "1", ask: "escalation", text: "Sonnet", option: 1, recordedBy: "Sol", move: { was: "blocked", now: "running" } },
   ];
   assert.deepEqual(Timeline.story(told, "running"), { settledBy: "DL", recordedBy: "Sol" });
-  assert.equal(steps("running", Timeline.story(told, "running")), "In progress:running Blocked, settled by Sol, on the user's word:decided Archived:future");
-  assert.deepEqual(Timeline.rows(told, { decisionsOnly: true }).map((row) => `${row.lead}${row.text}`), ["Sol, on the user's word: Sonnet"]);
+  assert.equal(steps("running", Timeline.story(told, "running")), "In progress:running Blocked, settled by Sol, on your word:decided Archived:future");
+  assert.deepEqual(Timeline.rows(told, { decisionsOnly: true }).map((row) => `${row.lead}${row.text}`), ["Sol, on your word: Sonnet"]);
 
   const waited: HistoryEntry[] = [
-    { at: "2026-10-26T16:40:00Z", who: "IC", kind: "state", move: { was: "running", now: "waiting" }, on: "Globex", reason: "they confirm" },
+    { at: "2026-10-26T16:40:00Z", who: "IC", kind: "state", move: { was: "running", now: "waiting" }, on: "the accountant", reason: "they confirm" },
     { at: "2026-10-27T16:40:00Z", who: "IC", kind: "state", move: { was: "waiting", now: "running" } },
   ];
-  assert.equal(steps("waiting", Timeline.story(waited.slice(0, 1), "waiting")), "In progress:past Waiting on Globex:waiting Archived:future");
+  assert.equal(steps("waiting", Timeline.story(waited.slice(0, 1), "waiting")), "In progress:past Waiting on the accountant:waiting Archived:future");
   assert.equal(steps("running", Timeline.story(waited, "running")), "Waited 1 day:past In progress:running Archived:future");
 });
 
@@ -156,7 +156,7 @@ test("a dragged order puts projects and workstreams where you left them, a new o
   const input = {
     projects: [
       { key: "cela", name: "Cela", token: "Cela", folder: "/tmp/cela" },
-      { key: "ac", name: "Acme", token: "AC", folder: "/tmp/ac" },
+      { key: "ac", name: "Acme", token: "Acme", folder: "/tmp/ac" },
       { key: "sage", name: "Sage", token: "Sage", folder: "/tmp/sage" },
     ],
     sessions: [],
@@ -181,14 +181,14 @@ test("a conversation points at its own project's conversations alone, and one ou
   const tree = Org.treeOf({
     projects: [
       { key: "cela", name: "Cela", token: "Cela", folder: "/tmp/cela" },
-      { key: "ac", name: "Acme", token: "AC", folder: "/tmp/ac" },
+      { key: "ac", name: "Acme", token: "Acme", folder: "/tmp/ac" },
     ],
     sessions: [
       session({ key: "dlcela", name: "[Cela] DL sidecar plan" }),
       session({ key: "icboard", name: "[Cela] IC board build" }),
       session({ key: "chatcela", name: "[Cela] zoom the sidecar" }),
-      session({ key: "dlother", name: "[AC] DL db plan" }),
-      session({ key: "chatother", name: "[AC] PR-506 db" }),
+      session({ key: "dlother", name: "[Acme] DL db plan" }),
+      session({ key: "chatother", name: "[Acme] ACME-506 db" }),
       session({ key: "assistant", name: "[meta] EA triage" }),
     ],
     tasks: [board],

@@ -54,7 +54,7 @@ test('a --heard that never answers holds up neither the turn nor the prompt, and
   expect(limits.every(limit => (limit ?? 0) > 30_000)).toBe(true)
 })
 
-test('what the user types as /sidecar says it was typed, so a decide at an agent\'s prompt stays his', async ($, on) => {
+test('what the user types as /sidecar says it was typed, so a decide at an agent\'s prompt stays their', async ($, on) => {
   mock.env(on, { HOME: '/home' })
   const runs: (readonly string[])[] = []
   on('session.id', () => ({ value: 'aaaaaaaa-1111-2222-3333-444444444444' }))

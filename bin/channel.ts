@@ -5,6 +5,7 @@ import { Emoji } from "../shared/utils/emoji.ts";
 import { Plain } from "../shared/utils/plain.ts";
 import { clock } from "./clock.ts";
 import { ServerCall } from "./server-call.ts";
+import { SidecarConfig } from "../lib/sidecar/config.ts";
 
 export interface ChannelRun {
   slug: string;
@@ -67,7 +68,7 @@ const reached = ({ id, reach }: ChannelPost, slug: string, faces: Names): string
     ...(reach.outside.length
       ? [`${names(reach.outside.map((one) => one.key))} outside the channel gets one read`]
       : []),
-    ...(reach.boss ? ["raised it to the user, who answers in its thread"] : []),
+    ...(reach.boss ? [`raised it to ${SidecarConfig.user()}, who answers in its thread`] : []),
   ];
   return `posted ${id} in #${slug}, ${said.length ? said.join("; ") : "and it notified no one, since it has no @"}`;
 };
@@ -90,7 +91,7 @@ const reactedWith = (reactions: ChannelReaction[] | undefined, who: (key: string
 
 const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) => string) => string } = {
   post: ({ id, by, text, thread, broadcast, reach, answered, reactions }, who) => {
-    const raised = reach.boss ? (answered ? "  (@boss, answered)" : "  (@boss, waits on the user)") : "";
+    const raised = reach.boss ? (answered ? "  (@boss, answered)" : `  (@boss, waits on ${SidecarConfig.user()})`) : "";
     const loud = broadcast ? "  (also sent to the channel)" : "";
     return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}${reactedWith(reactions, who)}`;
   },
@@ -116,7 +117,7 @@ const lineOf = <K extends ChannelLine["kind"]>(kind: K, line: Line<K>, who: (key
 const whoOf =
   ({ members, removed }: Taken, names: Names) =>
   (key: string): string => {
-    if (key === "YOU") return "the user";
+    if (key === "YOU") return SidecarConfig.user();
     const gone = removed.find((one) => one.key === key);
     const role = (members.find((one) => one.key === key) ?? gone)?.role;
     if (role === "EA") return "the Assistant";
@@ -168,7 +169,7 @@ const react = async (run: ChannelRun): Promise<number> => {
   const code = Emoji.codeOf(shown);
   const what = code ? `${shown} :${code}:` : shown;
   const first =
-    done.first && (done.first === "YOU" ? "the user" : `${done.names[done.first] ?? "someone"} \`${done.first}\``);
+    done.first && (done.first === "YOU" ? SidecarConfig.user() : `${done.names[done.first] ?? "someone"} \`${done.first}\``);
   const taken = first ? `, and ${first} took it first, so check with them before you start` : "";
   if (!done.changed)
     console.log(
@@ -202,7 +203,7 @@ const channel = async (run: ChannelRun): Promise<number> => {
       ...(taken.reactions.length
         ? [
             "",
-            "the user reacted to your posts since you last read:",
+            `${SidecarConfig.userAtStart()} reacted to your posts since you last read:`,
             ...taken.reactions.map(
               ({ post, emoji, code, text }) =>
                 `  ${emoji}${code ? ` :${code}:` : ""} on ${post}: ${Plain.of(text).slice(0, REACTION_QUOTE)}`,

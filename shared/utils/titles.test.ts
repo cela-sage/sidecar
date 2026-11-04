@@ -9,9 +9,9 @@ test("a role title belongs to the task its slug or its ticket names, and an own 
   };
   assert.equal(owns("[Cela] IC sidecar-task-board follower", "sidecar-task-board"), true);
   assert.equal(owns("[Cela] SL sidecar-task-board design", "sidecar-task-board"), true);
-  assert.equal(owns("[AC] PR-222 IC rebase", "pr-222"), true);
+  assert.equal(owns("[Acme] ACME-222 IC rebase", "acme-222"), true);
   assert.equal(owns("[Cela] IC sidecar-task-board follower", "follower"), false);
-  assert.equal(owns("[AC] PR-506 Database migration", "pr-506"), false);
+  assert.equal(owns("[Acme] ACME-506 Database migration", "acme-506"), false);
   assert.equal(Titles.parse("no brackets here"), undefined);
   assert.equal(Titles.parse("[Cela] IC sidecar-task-board DL handoff")?.role, "IC");
 });
@@ -20,13 +20,13 @@ test("a conversation dropped on a task becomes its Individual Contributor, keepi
   const lead = (was: string, token = "Cela"): string => Titles.asLead({ was, token, slug: "sidecar-tasks-face" });
   assert.equal(lead("[Cela] sidecar macOS zoom"), "[Cela] IC sidecar-tasks-face sidecar macOS zoom");
   assert.equal(
-    lead("[AC] Oct 5 PR-222 rebase and ac-ui bump", "AC"),
-    "[AC] Oct 5 PR-222 IC sidecar-tasks-face rebase and ac-ui bump",
+    lead("[Acme] Oct 5 ACME-222 rebase and acme-ui bump", "Acme"),
+    "[Acme] Oct 5 ACME-222 IC sidecar-tasks-face rebase and acme-ui bump",
   );
-  assert.equal(lead("[AC] PR-222 rebase and ac-ui bump"), "[Cela] IC sidecar-tasks-face rebase and ac-ui bump");
+  assert.equal(lead("[Acme] ACME-222 rebase and acme-ui bump"), "[Cela] IC sidecar-tasks-face rebase and acme-ui bump");
   assert.equal(
-    lead("Sep 30 — Sample deadline", "solo"),
-    "[solo] Sep 30 IC sidecar-tasks-face Sample deadline",
+    lead("Sep 30 — Sample deadline", "me"),
+    "[me] Sep 30 IC sidecar-tasks-face Sample deadline",
   );
   assert.equal(lead("[Ops] SL rollout-plan review"), "[Cela] IC sidecar-tasks-face review");
   assert.equal(lead("[Ops] DL rollout-plan review"), "[Cela] IC sidecar-tasks-face rollout-plan review");
@@ -50,9 +50,9 @@ test("a Solution Lead takes the same title, with its own role", () => {
 });
 
 test("a conversation dropped on a project takes its token, losing a role it had and a ticket from elsewhere", () => {
-  const into = (was: string, token = "AC"): string => Titles.inProject({ was, token });
-  assert.equal(into("[Cela] dark mode island visibility"), "[AC] dark mode island visibility");
-  assert.equal(into("[AC] Oct 5 PR-222 rebase and ac-ui bump"), "[AC] Oct 5 PR-222 rebase and ac-ui bump");
-  assert.equal(into("Sep 30 — Sample deadline", "solo"), "[solo] Sep 30 Sample deadline");
-  assert.equal(into("[Ops] IC rollout-plan review"), "[AC] review");
+  const into = (was: string, token = "Acme"): string => Titles.inProject({ was, token });
+  assert.equal(into("[Cela] dark mode island visibility"), "[Acme] dark mode island visibility");
+  assert.equal(into("[Acme] Oct 5 ACME-222 rebase and acme-ui bump"), "[Acme] Oct 5 ACME-222 rebase and acme-ui bump");
+  assert.equal(into("Sep 30 — Sample deadline", "me"), "[me] Sep 30 Sample deadline");
+  assert.equal(into("[Ops] IC rollout-plan review"), "[Acme] review");
 });

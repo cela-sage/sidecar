@@ -192,7 +192,7 @@ test("an agent's attached svg and page draw in its post, since its conversation 
 });
 
 test("a mention reads as who it reaches: a member by name, an outside agent by key, @all and @boss by tone, no one by nothing", () => {
-  const cast = ChannelCast.castOf(channelOf(), [outsider("bbbbbbb1", "Nell", "AC")]);
+  const cast = ChannelCast.castOf(channelOf(), [outsider("bbbbbbb1", "Nell", "Acme")]);
   assert.deepEqual(
     ["juno", "bbbbbbb1", "all", "boss", "nobody"].map((word) => {
       const mark = ChannelCast.markOf(word, cast);
@@ -221,7 +221,7 @@ test("a DM's preview in the list reads as plain words", () => {
 });
 
 test("a command aims at the first agent it @names, member or outside, and keeps the rest of its words", () => {
-  const cast = ChannelCast.castOf(channelOf(), [outsider("bbbbbbb1", "Nell", "AC")]);
+  const cast = ChannelCast.castOf(channelOf(), [outsider("bbbbbbb1", "Nell", "Acme")]);
   assert.deepEqual(ChannelCast.aimOf("@Juno focus on the tests", cast), {
     key: "aaaaaaa2",
     name: "Juno",
@@ -251,7 +251,7 @@ test("a removed agent keeps its name and face on its posts, leaves the crew and 
       { kind: "uninvite", id: "k5", at: at(6), key: "aaaaaaa4", by: "YOU" },
     ],
   });
-  const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb3", "Lou", "AC")]);
+  const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb3", "Lou", "Acme")]);
   const stream = ChannelView.streamOf(channel, cast, { now: new Date(at(9)) });
   const [kickoff] = posts(stream);
   assert.deepEqual(
@@ -289,7 +289,7 @@ test("the picker offers members by name with what they do, the offline ones last
     ],
     raised: ["p1"],
   });
-  const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb1", "Nell", "AC"), outsider("bbbbbbb2", "Pip", "AC")]);
+  const cast = ChannelCast.castOf(channel, [outsider("bbbbbbb1", "Nell", "Acme"), outsider("bbbbbbb2", "Pip", "Acme")]);
   const offer = ChannelPicker.offer({ channel, cast, query: "", busy: new Set(["aaaaaaa3"]) });
   assert.deepEqual(
     offer.map((one) => [one.section, one.handle, one.note]),
@@ -303,7 +303,7 @@ test("the picker offers members by name with what they do, the offline ones last
       ["out", "@bbbbbbb2", "one read"],
     ],
   );
-  assert.equal(offer.at(-2)?.work, "nell work · AC");
+  assert.equal(offer.at(-2)?.work, "nell work · Acme");
   assert.deepEqual(
     ChannelPicker.offer({ channel, cast, query: "ju", busy: new Set() }).map((one) => one.handle),
     ["@Juno"],

@@ -9,7 +9,7 @@ const decision = computed(() => thread.ask?.decision);
 const byYou = computed(() => decision.value?.who === "YOU");
 const recorder = computed(() => decision.value?.recordedBy);
 const settledBy = computed(() => {
-  if (recorder.value) return `Settled by ${recorder.value}, on the user's word`;
+  if (recorder.value) return `Settled by ${recorder.value}, on your word`;
   return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
 });
 const isHistoric = computed(() => byYou.value || !!recorder.value);

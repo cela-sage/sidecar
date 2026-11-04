@@ -142,14 +142,14 @@ test("what settled reads newest first, with the agent's name where the conversat
       ...feed,
       earlier: [
         { id: "a", at: "2026-11-02T08:00:00.000Z", how: "answered", who: "aaaa0001", where: "#terminal", what: "Old" },
-        { id: "b", at: "2026-11-02T09:00:00.000Z", how: "done", who: "the user's note", where: "#menu", what: "New" },
+        { id: "b", at: "2026-11-02T09:00:00.000Z", how: "done", who: "The user's note", where: "#menu", what: "New" },
       ],
     },
   });
   assert.deepEqual(
     earlier.map(({ id, who }) => [id, who]),
     [
-      ["b", "the user's note"],
+      ["b", "The user's note"],
       ["a", "Ivy"],
     ],
   );

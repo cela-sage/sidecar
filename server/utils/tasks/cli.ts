@@ -8,6 +8,7 @@ import type {
   LaneJudged,
   LaneShown,
 } from "../../../lib/sidecar/lane.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { AskKind, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
 import { Faces } from "../sessions/faces.ts";
@@ -128,15 +129,15 @@ const judge = async ({ verdict, pick, thread, settle, ...asked }: JudgeAsked): P
   return { file, ...(decided ? { settled: await settledOf(decided, target.caller.key) } : {}) };
 };
 
-// An agent that was told the user's answer files his words under its own name, so the record never reads as him typing.
+// An agent that was told the user's answer files their words under its own name, so the record never reads as them typing.
 const toldBy = ({ who, from, key }: Caller, answer: string): string => {
-  if (who === "YOU") throw new Refusal("you are the user, so decide without --told", 2);
+  if (who === "YOU") throw new Refusal(`you are ${SidecarConfig.user()}, so decide without --told`, 2);
   if (!from) throw new Refusal("--told is for an agent's conversation, which has a title", 2);
-  if (answer.trim()) throw new Refusal('give his words once, as decide --told "<his words>"', 2);
+  if (answer.trim()) throw new Refusal('give their words once, as decide --told "<their words>"', 2);
   return (key && Faces.all().get(key)?.name) || "An agent";
 };
 
-// the user typed /sidecar at this prompt, so the conversation it ran in does not make the decision the agent's.
+// The user typed /sidecar at this prompt, so the conversation it ran in does not make the decision the agent's.
 const decide = async ({ answer, thread, typed, told, ...asked }: DecideAsked): Promise<LaneDecided> => {
   const { given, caller } = targetOf(asked);
   const more = thread ? { thread } : {};

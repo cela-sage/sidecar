@@ -16,9 +16,9 @@ const decision = computed(() => ask.value?.decision);
 const isAsking = computed(() => !decision.value);
 const byYou = computed(() => decision.value?.who === "YOU");
 const recorder = computed(() => decision.value?.recordedBy);
-const isUsers = computed(() => byYou.value || !!recorder.value);
+const isTheUsers = computed(() => byYou.value || !!recorder.value);
 const settledBy = computed(() => {
-  if (recorder.value) return `Settled by ${recorder.value}, on the user's word`;
+  if (recorder.value) return `Settled by ${recorder.value}, on your word`;
   return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
 });
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
@@ -98,7 +98,7 @@ function sendWords(): void {
               ><span v-if="judge.token && judge.token !== 'DL'" class="token">[{{ judge.token }}]</span>
               {{ judge.rest }}</span
             >
-            <span class="state mono-meta">{{ decision && !isUsers ? "settled it" : "judged it yours" }}</span>
+            <span class="state mono-meta">{{ decision && !isTheUsers ? "settled it" : "judged it yours" }}</span>
           </span>
           <span class="text">{{ ask.verdict.text }}</span>
         </div>
@@ -149,7 +149,7 @@ function sendWords(): void {
           <div class="lines">
             <span class="by">
               <span class="title">{{
-                recorder ? `${recorder}, on the user's word` : byYou ? "You decided" : "The Domain Lead settled it"
+                recorder ? `${recorder}, on your word` : byYou ? "You decided" : "The Domain Lead settled it"
               }}</span>
               <span class="state mono-meta">{{ clock(decision.at) }} · {{ later }} later</span>
             </span>
@@ -159,7 +159,7 @@ function sendWords(): void {
         <p class="kept">
           <UiIcon :icon="History" size="xs" />
           {{
-            isUsers
+            isTheUsers
               ? "Sent to the conversation that asked and kept in your decisions, so nobody asks it again."
               : "Sent to the conversation that asked and kept in the workstream's history."
           }}

@@ -137,7 +137,7 @@ test("post, react and channel ask the server under the session and print what th
   );
 });
 
-test("the user's own terminal sends an empty session, which is a field the server demands", async () => {
+test("The user's own terminal sends an empty session, which is a field the server demands", async () => {
   await withStub(
     ({ path }, reply) => json(reply, 200, REPLIES[path] ?? {}),
     async ({ address, asked }) => {
