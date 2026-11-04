@@ -10,8 +10,8 @@ export const $blocked = defineStore(() => {
     if (got) rows.value = got;
   };
 
-  const act = async ({ id }: BlockedRow, verb: "approve" | "retry"): Promise<void> => {
-    const sent = await $fetch<Delivery>(`/api/blocked/${encodeURIComponent(id)}/${verb}`, { method: "POST" }).catch(
+  const approve = async ({ id }: BlockedRow): Promise<void> => {
+    const sent = await $fetch<Delivery>(`/api/blocked/${encodeURIComponent(id)}/approve`, { method: "POST" }).catch(
       (error: unknown) => {
         chrome.toast(failReason(error) ?? "It did not reach the conversation", "destructive");
         return undefined;
@@ -28,11 +28,5 @@ export const $blocked = defineStore(() => {
     await load();
   };
 
-  return {
-    approve: (row: BlockedRow) => act(row, "approve"),
-    dismiss,
-    load,
-    retry: (row: BlockedRow) => act(row, "retry"),
-    rows,
-  };
+  return { approve, dismiss, load, rows };
 });

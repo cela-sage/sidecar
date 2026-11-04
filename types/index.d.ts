@@ -44,6 +44,7 @@ declare module "claude-code" {
       running: RunningTurn;
       shells: ShellQueue;
       retrying: boolean;
+      approved: string[];
       blocks: { inRow: number; total: number };
     };
   }

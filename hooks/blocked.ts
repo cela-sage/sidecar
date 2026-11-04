@@ -1,6 +1,7 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface } from "claude-code";
 
+import type { RunningTurn } from "../types";
 import { tell } from "./tell";
 
 export type BlockedNews =
@@ -10,6 +11,9 @@ export type BlockedNews =
 const DENIED = "Permission for this action was denied";
 
 const retrying = atom({ plugin: "sidecar", key: "retrying" } as const, false);
+const approved = atom({ plugin: "sidecar", key: "approved" } as const, [] as string[]);
+// The validator reads an atom only in the file that declares it, so this repeats the one the review hooks write.
+const runningTurn = atom({ plugin: "sidecar", key: "running" } as const, {} as RunningTurn);
 const blocks = atom({ plugin: "sidecar", key: "blocks" } as const, { inRow: 0, total: 0 });
 const IN_A_ROW = 3;
 const IN_ALL = 20;
@@ -43,13 +47,26 @@ export async function fallbackLine($: EngineInterface): Promise<string | undefin
   return total + 1 >= IN_ALL ? `Auto mode blocked ${total + 1} in this session, ${FALLS_BACK}` : undefined;
 }
 
-export async function retryBlocked($: EngineInterface, words: string): Promise<void> {
+async function startRetry($: EngineInterface, api: string, words: string): Promise<void> {
   await update($, retrying, () => true);
+  await tell($, api, "blocked/state", { words, state: "retrying" });
   void $.prompt.submit({ text: words, asUser: true });
 }
 
+export async function retryBlocked($: EngineInterface, api: string, words: string): Promise<void> {
+  if (!(await read($, runningTurn)).turnId) return startRetry($, api, words);
+  await update($, approved, (held) => [...held, words]);
+  await tell($, api, "blocked/state", { words, state: "approved" });
+  if (!(await read($, runningTurn)).turnId) await settleBlocked($, api);
+}
+
 export async function settleBlocked($: EngineInterface, api: string): Promise<void> {
-  if (!(await read($, retrying))) return;
-  await update($, retrying, () => false);
-  await tell($, api, "blocked/settled", {});
+  if (await read($, retrying)) {
+    await update($, retrying, () => false);
+    await tell($, api, "blocked/settled", {});
+  }
+  const [next] = await read($, approved);
+  if (!next) return;
+  await update($, approved, (held) => held.slice(1));
+  await startRetry($, api, next);
 }

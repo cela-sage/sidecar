@@ -5,7 +5,7 @@ import type { NoticeRow } from "../../shared/types/notices.ts";
 import type { LiveSession } from "../../shared/types/session.ts";
 import type { StoppedRow } from "../../shared/types/stopped.ts";
 import type { AskedQuestion } from "../stores/questions.ts";
-import { NoticeCards, type CardsInput, type StoppedBatch, type StoppedCard } from "./notice-cards.ts";
+import { NoticeCards, type CardsInput, type StackCard, type StoppedBatch, type StoppedCard } from "./notice-cards.ts";
 
 const session = (key: string, name: string): LiveSession => ({
   id: key,
@@ -211,7 +211,7 @@ test("a conversation that waits with no open question is an Open-only card, and 
   );
 });
 
-test("only a recent block that nobody answered rises as a card", () => {
+test("a recent block rises as a card, and the card says where its retry stands", () => {
   const row = {
     id: "a",
     key: "k",
@@ -221,14 +221,21 @@ test("only a recent block that nobody answered rises as a card", () => {
     at: Date.now(),
     state: "blocked" as const,
   };
-  const built = (blocked: BlockedRow[]): string[] =>
-    NoticeCards.cardsOf({ rows: [], asks: [], asked: [], blocked, sessions: [], projectOf: () => undefined }).map(
-      (one) => one.kind,
-    );
-  assert.deepEqual(built([row]), ["blocked"]);
-  assert.deepEqual(built([{ ...row, state: "refused" }]), ["blocked"]);
-  assert.deepEqual(built([{ ...row, state: "approved" }]), []);
-  assert.deepEqual(built([{ ...row, state: "retrying" }]), []);
+  const built = (blocked: BlockedRow[]): StackCard[] =>
+    NoticeCards.cardsOf({ rows: [], asks: [], asked: [], blocked, sessions: [], projectOf: () => undefined });
+  const lineOf = (state: BlockedRow["state"]): string | undefined => {
+    const [card] = built([{ ...row, state }]);
+    return card && NoticeCards.lineOf(card);
+  };
+  assert.deepEqual(
+    built([row]).map((one) => one.kind),
+    ["blocked"],
+  );
+  assert.equal(lineOf("blocked"), "Auto mode: [Remote Repoint]. Approving adds no rule.");
+  assert.equal(lineOf("approved"), "Approved. It retries when this turn ends, and auto mode checks it again.");
+  assert.equal(lineOf("retrying"), "A turn started there, and auto mode checks it again.");
+  assert.equal(lineOf("refused"), "Auto mode refused it again, so it stays in Recently blocked.");
+  assert.equal(lineOf("letgo"), "The model didn't retry it, so it stays in Recently blocked.");
   assert.deepEqual(built([{ ...row, isGone: true }]), []);
   assert.deepEqual(built([{ ...row, at: Date.now() - 2 * 60 * 60 * 1000 }]), []);
 });

@@ -1,4 +1,4 @@
-import type { BlockedRow } from "../../shared/types/blocked.ts";
+import type { BlockedRow, BlockedState } from "../../shared/types/blocked.ts";
 import type { DeskAsk } from "../../shared/types/desk.ts";
 import type { NoticeRaise, NoticeRow } from "../../shared/types/notices.ts";
 import type { Question, QuestionOption, QuestionTool } from "../../shared/types/question.ts";
@@ -82,6 +82,12 @@ export type StackCard =
 const EXPLAINS_MS = 5000;
 const BLOCK_RAISED_MS = 60 * 60 * 1000;
 const MISSED = "It didn't reach the question, so pick again or open the conversation.";
+const BLOCK_LINES: Partial<Record<BlockedState, string>> = {
+  approved: "Approved. It retries when this turn ends, and auto mode checks it again.",
+  retrying: "A turn started there, and auto mode checks it again.",
+  refused: "Auto mode refused it again, so it stays in Recently blocked.",
+  letgo: "The model didn't retry it, so it stays in Recently blocked.",
+};
 
 export interface Choice {
   label: string;
@@ -183,14 +189,10 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
 
 // A block more than an hour old is for the list, or the first load after a release would raise a month of them.
 const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
-  const isOpen = row.state === "blocked" || row.state === "refused";
-  if (!isOpen || row.isGone || Date.now() - row.at > BLOCK_RAISED_MS) return [];
+  if (row.isGone || Date.now() - row.at > BLOCK_RAISED_MS) return [];
   const speaker = speakerOf(context.sessions, row.key);
   const session = context.sessions.find((one) => one.key === row.key);
-  const line =
-    row.state === "refused"
-      ? "Auto mode refused it again, so it stays in Recently blocked."
-      : `Auto mode: ${row.reason}. Approving adds no rule.`;
+  const line = BLOCK_LINES[row.state] ?? `Auto mode: ${row.reason}. Approving adds no rule.`;
   return [
     {
       id: `blocked:${row.id}:${row.at}`,

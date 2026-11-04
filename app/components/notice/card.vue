@@ -2,6 +2,7 @@
 import { ArrowUpRight, CloudOff, KeyRound, X } from "@lucide/vue";
 import { useResizeObserver } from "@vueuse/core";
 import type { LoginMethod } from "~~/shared/types/account";
+import { isApproving } from "~~/shared/types/blocked";
 import type { ReactionItem } from "~/utils/channel-view";
 import type { Choice, StackCard } from "~/utils/notice-cards";
 import type { Slot } from "~/utils/notice-geometry";
@@ -11,8 +12,7 @@ const WIDTH = 380;
 const KEPT_SPAN = "3s";
 const COUNT_SPAN = "5s";
 const NO_TIP = "Stops it, and the agent hears no";
-const APPROVE_TIP = "The model reads it at its next turn, and auto mode checks it again";
-const RETRY_TIP = "Starts a turn now, and auto mode checks it again";
+const APPROVE_TIP = "Retries it now, or when its turn ends, and auto mode checks it again";
 const OTHER = "Other, type your own answer";
 const OWN_WORDS = "Or answer in your own words…";
 const SIGNING = "Finish in your browser. This goes when the login lands.";
@@ -86,10 +86,9 @@ const choices = computed<Choice[]>(() => {
       isAsleep: hasReadAll.value && one.label.startsWith("Allow"),
     }));
   if (card.kind === "blocked")
-    return [
-      { label: "Approve", tip: APPROVE_TIP, isInk: true, isAsleep: hasReadAll.value },
-      { label: "Retry now", tip: RETRY_TIP, isAsleep: hasReadAll.value },
-    ];
+    return isApproving(card.row.state)
+      ? []
+      : [{ label: "Approve", tip: APPROVE_TIP, isInk: true, isAsleep: hasReadAll.value }];
   if (card.kind === "escalation") return card.options.map((label) => ({ label }));
   if (card.kind === "stopped")
     return card.pressable.length
@@ -124,7 +123,7 @@ const isKept = computed(() => card.kind === "mention" && !!card.emoji);
 
 const pick = (label: string): void => {
   if (card.kind === "blocked") {
-    void (label === "Approve" ? blocked.approve(card.row) : blocked.retry(card.row));
+    void blocked.approve(card.row);
     return;
   }
   if (card.kind === "question" || card.kind === "permission") void stack.answer(card, label);

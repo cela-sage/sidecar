@@ -88,25 +88,23 @@ const ran = (key: string, command: string): void => {
 const moved = (id: string, state: BlockedState): void =>
   save(stored().map((row) => (row.id === id ? { ...row, state } : row)));
 
+// The row moves before the send, because the conversation answers with where its retry stands, and that answer must land last.
 const approve = async (id: string): Promise<Delivery> => {
   const row = stored().find((one) => one.id === id);
   if (!row) return { delivered: false, reason: "refused-by-inbox" };
-  const text = JSON.stringify({ do: "tell", text: BlockedWords.grant(row.command) });
-  const sent = await deliver({ key: Moves.latest(row.key), text });
-  if (sent.delivered) moved(id, "approved");
-  return sent;
-};
-
-const retry = async (id: string): Promise<Delivery> => {
-  const row = stored().find((one) => one.id === id);
-  if (!row) return { delivered: false, reason: "refused-by-inbox" };
+  moved(id, "retrying");
   const text = JSON.stringify({ do: "command", name: RETRY, args: BlockedWords.grant(row.command) });
   const sent = await deliver({ key: Moves.latest(row.key), text });
-  if (sent.delivered) moved(id, "retrying");
+  if (!sent.delivered) moved(id, row.state);
   return sent;
 };
 
 const dismiss = (id: string): void => save(stored().filter((row) => row.id !== id));
+
+const follow = (key: string, words: string, state: "approved" | "retrying"): void => {
+  const command = BlockedWords.commandOf(words);
+  if (command) moved(idOf(key, command), state);
+};
 
 // A retry the model let go leaves no block and no run, so the turn's end is what stops it reading as still retrying.
 const settled = (key: string): void => {
@@ -115,9 +113,9 @@ const settled = (key: string): void => {
   if (!rows.some((row) => row.state === "retrying" && Moves.latest(row.key) === latest)) return;
   save(
     rows.map((row) =>
-      row.state === "retrying" && Moves.latest(row.key) === latest ? { ...row, state: "approved" } : row,
+      row.state === "retrying" && Moves.latest(row.key) === latest ? { ...row, state: "letgo" } : row,
     ),
   );
 };
 
-export const Blocked = { approve, dismiss, heard, list, ran, retry, settled };
+export const Blocked = { approve, dismiss, follow, heard, list, ran, settled };

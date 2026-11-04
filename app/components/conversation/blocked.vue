@@ -1,16 +1,14 @@
 <script lang="ts" setup>
 import { X } from "@lucide/vue";
-import type { BlockedRow, BlockedState } from "~~/shared/types/blocked";
+import { type BlockedRow, type BlockedState, isApproving } from "~~/shared/types/blocked";
 
 const RECENT_MS = 60_000;
-const TIP = {
-  approve: "The model reads it at its next turn, and auto mode checks it again",
-  retry: "Starts a turn now, and auto mode checks it again",
-};
+const TIP = "Retries it now, or when its turn ends, and auto mode checks it again";
 const NOTE: Partial<Record<BlockedState, string>> = {
-  approved: "The model reads it at its next turn, and auto mode checks it again.",
+  approved: "It retries when this turn ends, and auto mode checks it again.",
   retrying: "A turn started there, and auto mode checks it again.",
   refused: "Auto mode refused it again, so it stays here.",
+  letgo: "The model didn't retry it, so it stays here.",
 };
 
 const blocked = $blocked();
@@ -58,21 +56,16 @@ onMounted(() => void blocked.load());
           <span class="reason" :class="{ shimmer: row.state === 'retrying' }">{{ whyOf(row) }}</span>
           <span class="where"> · {{ whereOf(row) }}</span>
         </span>
-        <template v-if="!row.isGone && row.state !== 'retrying'">
-          <UiButton
-            v-if="row.state !== 'approved'"
-            class="act"
-            :data-tip="TIP.approve"
-            size="xs"
-            variant="primary"
-            @click="blocked.approve(row)"
-          >
-            Approve
-          </UiButton>
-          <UiButton class="act" :data-tip="TIP.retry" size="xs" variant="outline" @click="blocked.retry(row)">
-            Retry now
-          </UiButton>
-        </template>
+        <UiButton
+          v-if="!row.isGone && !isApproving(row.state)"
+          class="act"
+          :data-tip="TIP"
+          size="xs"
+          variant="primary"
+          @click="blocked.approve(row)"
+        >
+          Approve
+        </UiButton>
         <button
           aria-label="Dismiss"
           class="x plain-button focusable"
@@ -111,6 +104,7 @@ onMounted(() => void blocked.load());
 }
 
 .row[data-state="refused"],
+.row[data-state="letgo"],
 .row[data-gone="true"] {
   @apply bg-sunken;
 }
@@ -188,10 +182,11 @@ onMounted(() => void blocked.load());
 .row:focus-within .act,
 .row:hover .x,
 .row:focus-within .x,
-.row[data-state="approved"] .act,
 .row[data-state="approved"] .x,
 .row[data-state="refused"] .act,
 .row[data-state="refused"] .x,
+.row[data-state="letgo"] .act,
+.row[data-state="letgo"] .x,
 .row[data-gone="true"] .x {
   @apply inline-flex;
 }

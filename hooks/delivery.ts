@@ -74,7 +74,7 @@ export const registerDelivery = (on: On, api: string): void => {
         return { consumed: 'sidecar task stop' }
       }
       if (name === Commands.BLOCKED_RETRY) {
-        void retryBlocked($, args).catch(() => undefined)
+        void retryBlocked($, api, args).catch(() => undefined)
         return { consumed: 'sidecar blocked retry' }
       }
       if (name === Commands.SHELL_READY || name === Commands.SHELL_LAND) {
