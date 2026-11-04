@@ -63,7 +63,6 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
       const [id, project, title, key, config, window] = [one.id, one.project, one.title, one.key, one.config, one.window].map(text);
       const kind = oneOf(DockKind, one.kind);
       const status = oneOf(RunStatus, one.status);
-      const failing = Array.isArray(one.failing) ? one.failing.map(text) : undefined;
       if (!id || !project || !kind) return [];
       return [
         {
@@ -75,7 +74,6 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
           ...(window ? { window } : {}),
           ...(config ? { config } : {}),
           ...(status ? { status } : {}),
-          ...(failing ? { failing } : {}),
         },
       ];
     });

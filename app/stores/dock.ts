@@ -122,7 +122,17 @@ export const $dock = defineStore(() => {
     hold(await $fetch<DockTab[]>("/api/dock").catch(() => all.value));
   };
 
-  const heard = (next: { tabs: DockTab[] }): void => hold(next.tabs);
+  // A prompt can echo a pasted secret, so a failed run's lines stay out of the event log and come from the server.
+  const heard = (next: { tabs: DockTab[] }): void => {
+    const known = new Map(all.value.map((one) => [one.id, one]));
+    const wasFailed = (one: DockTab): boolean => known.get(one.id)?.status === "failed";
+    hold(
+      next.tabs.map((one) =>
+        one.status === "failed" && wasFailed(one) ? { ...one, failing: known.get(one.id)?.failing } : one,
+      ),
+    );
+    if (next.tabs.some((one) => one.status === "failed" && !wasFailed(one))) void load();
+  };
 
   const move = (tab: DockTab, to: number): void => {
     const shown = tabsOf(tab.project, toolOf(tab)).map((one) => one.id);
