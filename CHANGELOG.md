@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.135.2
+
+### Fixed
+
+- **Every conversation reads the whole rule again.** `rules/sidecar.md` had grown to 10,173 characters, and past 10,000 Claude Code gives the model a path to the hook's output and only its first 2,000 characters. It is 9,294 now, with no verb lost, and a test fails past 9,500, so a line added there may need another taken out.
+
 ## 0.135.1
 
 ### Fixed
