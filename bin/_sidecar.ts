@@ -5,6 +5,9 @@ type Command =
   | "open"
   | "comments"
   | "task"
+  | "relay"
+  | "stamp"
+  | "title"
   | "check"
   | "run"
   | "terminal"
@@ -36,6 +39,12 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
               a task's lane: a new unassigned task, where it stands, its state and project, an escalation
               or a hire that notifies you, a verdict or a decision, every one kept in its history, and
               its channel, read and posted to by its crew. sidecar task alone lists the verbs
+  relay [<key|name> "<text>" | --new "<text>" [--name t] [--cwd d] [--agent a]]
+              list the live conversations, message one, or start one in the background
+  stamp <slug> [--title t] [--project p] [--state s] [--lead key]
+              write the stamp a workstream's lane reads, at the top of its .md
+  title --project <project> [--role EA|DL|SL|IC] [--task <slug>] "<subject>"
+              name this conversation in the shape the tree reads
   run <project> [add "<name>" "<command>" [--folder <dir>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open sidecar picks up
@@ -64,6 +73,9 @@ const COMMANDS = {
   comments: async () => (await import("../lib/sidecar/commands.ts")).Commands.comments(process.argv.slice(3)),
   check: async () => (await import("./check.ts")).CheckCommand.run(process.argv.slice(3)),
   task: async () => (await import("./task.ts")).TaskCommand.run(process.argv.slice(3), Server.loopback),
+  relay: async () => (await import("./relay.ts")).RelayCommand.run(process.argv.slice(3)),
+  stamp: async () => (await import("./stamp.ts")).StampCommand.run(process.argv.slice(3)),
+  title: async () => (await import("./title.ts")).TitleCommand.run(process.argv.slice(3), Server.loopback),
   run: async () => (await import("./run.ts")).RunCommand.run(process.argv.slice(3)),
   terminal: async () => (await import("./terminal.ts")).TerminalCommand.run(Server.loopback),
   publish: async () => (await import("./publish.ts")).PublishCommand.run(process.argv.slice(3)),
