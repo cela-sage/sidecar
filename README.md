@@ -1601,8 +1601,8 @@ Each conversation's version history is a git repo in `~/.claude/sidecar/versions
 template and `gc.auto` at 256, so git packs it by itself once a few hundred loose objects pile up. A store made
 before 0.122.3 still holds its loose objects and git's sample hooks, and
 `node tools/migrations/pack-version-stores.ts` packs every one of them once. It runs fsck on a store before it
-touches it and again after, compares the commit count, HEAD and object count, leaves a store that fails alone and
-exits 1. `--dry` shows the plan and `--home` points it at another sidecar folder.
+touches it and again after, compares the commit count, HEAD, object count and how many of the hashes in its
+`index.json` the store still holds, leaves a store that fails alone and exits 1. `--dry` shows the plan and `--home` points it at another sidecar folder.
 
 The shared checkout, the one every agent's CLI runs from, can be guarded so its branch only moves by a fast-forward to
 what origin has: `node tools/checkout-guard/install.ts --repo ~/Notes/projects/Cela/sidecar` copies
