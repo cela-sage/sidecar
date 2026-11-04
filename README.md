@@ -835,9 +835,9 @@ the artifact, and ⌃R stays the shell's history search inside the terminal.
 
 Each run is a tab in the dock's Run tool, one per configuration, running `$SHELL -l -c "<command>"` in the repo's
 folder. Restart waits for the old run to end, so a dev server's port is free again, and keeps the tab, which starts
-clean. Stop sends Ctrl+C to the run's process group and kills it after three seconds. A run that ends keeps its tab
+clean. Stop sends Ctrl+C to the run's process group, and after three seconds kills everything still on its terminal. A run that ends keeps its tab
 and its screen, marked passed, stopped or failed. No prompt comes back and keys go nowhere, so its last line says
-`Process finished with exit code 0`, or the signal that killed it, which counts as failed, and the cursor goes away. A failed one shows the lines that name the failure under its
+`Process finished with exit code 0`, or the signal that killed it, which counts as failed, and the cursor goes away. A failed one's lines stay out of `events.jsonl`, because a prompt can echo a pasted secret. It shows the lines that name the failure under its
 screen, or its last 15 lines when none does, and Send to Claude adds them to the prompt of the conversation in
 front as a block labelled with the run.
 

@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.122.2
+
+### Fixed
+
+- **Stop ends a run that ignores it.** A command that ignored INT, TERM and HUP stayed alive, its tab stayed running, and closing
+  the tab left it behind. After three seconds Stop now kills everything still on the run's terminal.
+- **A failed run's lines stay out of `events.jsonl`.** A prompt that echoes a pasted cookie put it in the log in plain text when
+  the command then failed. `dock.changed` no longer carries those lines, and the page reads them from the server.
+
 ## 0.122.1
 
 ### Added
