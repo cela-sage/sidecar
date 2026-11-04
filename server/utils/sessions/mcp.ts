@@ -20,7 +20,7 @@ const ACTS_MS = 60_000;
 const ROW = /^(.+?): (.+?)(?: \(\w+\))? - (\S+) ?(.*)$/;
 const MARKS: Partial<Record<string, McpState>> = { "✔": "on", "!": "auth", "⊘": "off" };
 const LOGIN_TOOL = /__(authenticate|complete_authentication)$/;
-const ORDER: Record<McpState, number> = { failed: 0, auth: 1, notin: 2, off: 3, on: 4 };
+const ORDER: Record<McpState, number> = { failed: 0, auth: 1, notin: 2, on: 3, off: 4 };
 
 const Tools = z.object({ tools: z.array(z.string()) });
 const Done: z.ZodType<McpDone> = z.object({
