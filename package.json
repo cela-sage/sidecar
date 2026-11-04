@@ -23,6 +23,7 @@
     "check:stopped": "node tools/render-check/stopped.ts",
     "check:offline": "node tools/render-check/offline.ts",
     "check:sheets": "node tools/render-check/sheets.ts",
+    "check:turn": "node tools/render-check/turn.ts",
     "check:shell": "node tools/render-check/shell.ts",
     "check:thread": "node tools/render-check/thread.ts",
     "check:reactions": "node tools/render-check/reactions.ts",
