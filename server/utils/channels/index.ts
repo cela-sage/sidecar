@@ -266,7 +266,16 @@ const firstTaker = (post: ChannelPost, key: string): string | undefined => {
 };
 
 // Only the user's first reaction on a waiting raise starts the note, since he is the one mentioned and the one the agent waits on.
-const react = async ({ given, author, post: id, emoji: asked, remove = false, isFromPage = false }: ReactInput): Promise<Reacted> => {
+const CONFIRMS = "✅";
+
+const react = async ({
+  given,
+  author,
+  post: id,
+  emoji: asked,
+  remove = false,
+  isFromPage = false,
+}: ReactInput): Promise<Reacted> => {
   const emoji = emojiOf(asked);
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (folded.archived) throw new Refusal(`#${file.slug} is archived, so its channel is read only`, 2);
@@ -284,12 +293,17 @@ const react = async ({ given, author, post: id, emoji: asked, remove = false, is
   if (author.who === "YOU" && !remove && !before.answered && posted.answered) {
     const slug = file.slug;
     const later = setTimeout(
-      () => void notify({ slug, id, isFromPage }).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)),
+      () =>
+        void notify({ slug, id, isFromPage }).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)),
       debounceMs(),
     );
     pending.set(timer, later.unref());
   }
   if (author.who === "YOU" && remove && before.answered && !posted.answered) clearTimeout(pending.get(timer));
+  if (isFromPage && author.who === "YOU" && !remove && emoji === CONFIRMS && before.finished && before.by !== author.by)
+    void ChannelOffline.confirm({ given: file.slug, author, key: before.by }).catch((error: unknown) =>
+      ChannelOffline.refuse(before.by, error instanceof Error ? error.message : String(error)),
+    );
   ChannelSync.changed(file.slug);
   const settled = ChannelSync.refold(file.slug).posts.get(id) ?? posted;
   return { post: settled, changed: true, ...(first ? { first } : {}) };

@@ -3,8 +3,9 @@ import { statSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { Confirmed, OpenWork } from "../../../shared/types/channel.ts";
+import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
+import { Notices } from "../../../shared/utils/notices.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Desk } from "../desk/index.ts";
 import { DockTabs } from "../dock/tabs.ts";
@@ -18,6 +19,7 @@ import { Lifecycle } from "../sessions/lifecycle.ts";
 import { OpenQuestions } from "../sessions/questions.ts";
 import { transcriptIndex } from "../sessions/transcripts.ts";
 import { ShellRuns } from "../shell/runs.ts";
+import { NoticeFeeds } from "../notices/index.ts";
 import { TaskHistory } from "../tasks/history.ts";
 import { Terminal } from "../terminal.ts";
 import { ChannelFold } from "./fold.ts";
@@ -41,6 +43,8 @@ const run = promisify(execFile);
 
 const holds = new Map<string, ConfirmInput>();
 const kept = new Map<string, string>();
+const going = new Set<string>();
+const refusals = new Map<string, OpenWork[]>();
 let watcher: ReturnType<typeof setInterval> | undefined;
 
 const nameOf = (key: string): string => (key === "YOU" ? "the user" : (Faces.all().get(key)?.name ?? key));
@@ -121,6 +125,13 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
       });
     },
   );
+  if (done.length) {
+    const raised = ChannelFold.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
+      const one = ChannelSync.refold(file.slug).posts.get(post);
+      return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];
+    });
+    if (raised.length) NoticeFeeds.read(raised);
+  }
   ChannelSync.changed(file.slug);
   if (!done.length) kept.set(key, "Claude Code did not accept the stop, so it stays online");
 };
@@ -151,10 +162,14 @@ const letGo = async (input: ConfirmInput, mark: Mark | undefined): Promise<void>
   await stopped(input);
 };
 
-const goes = (input: ConfirmInput, mark: Mark | undefined): void =>
-  void letGo(input, mark).catch((error: unknown) =>
-    kept.set(input.key, `${error instanceof Error ? error.message : String(error)}, so it wasn't stopped`),
-  );
+const goes = (input: ConfirmInput, mark: Mark | undefined): void => {
+  going.add(input.key);
+  void letGo(input, mark)
+    .catch((error: unknown) =>
+      kept.set(input.key, `${error instanceof Error ? error.message : String(error)}, so it wasn't stopped`),
+    )
+    .finally(() => going.delete(input.key));
+};
 
 const send = async (input: ConfirmInput): Promise<Mark | undefined | false> => {
   const { given, author, key } = input;
@@ -222,7 +237,11 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   const last = [...folded.posts.values()].findLast((one) => one.by === key);
   if (!last?.finished) throw new Refusal(`${name}'s last post in #${file.slug} is not a finished report`, 2);
   const open = openOf(key, synced);
-  if (open.length) return refusedOpen(key, open);
+  refusals.delete(key);
+  if (open.length) {
+    refusals.set(key, open);
+    return refusedOpen(key, open);
+  }
   if (await isAttached(key)) {
     holds.set(key, input);
     watch();
@@ -237,9 +256,13 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
 
 const keep = (key: string): boolean => holds.delete(key);
 
-const states = (): { held: string[]; kept: Record<string, string> } => ({
+const refuse = (key: string, reason: string): void => void kept.set(key, reason);
+
+const states = (): OfflineStates => ({
+  going: [...going],
   held: [...holds.keys()],
   kept: Object.fromEntries(kept),
+  refused: Object.fromEntries(refusals),
 });
 
-export const ChannelOffline = { confirm, keep, states };
+export const ChannelOffline = { confirm, keep, refuse, states };

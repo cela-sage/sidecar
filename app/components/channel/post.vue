@@ -3,7 +3,11 @@ import { Bell, Check, CircleCheck, Copy, CornerDownRight, Link, MessageSquare } 
 import type { MoreItem } from "~/components/channel/more-menu.vue";
 import type { PostItem } from "~/utils/channel-view";
 
-const { isFocused = false, isPane = false, item } = defineProps<{
+const {
+  isFocused = false,
+  isPane = false,
+  item,
+} = defineProps<{
   isFocused?: boolean;
   isPane?: boolean;
   item: PostItem;
@@ -31,10 +35,24 @@ const items = computed((): MoreItem[] => {
   const canRead = item.raise === "waiting" && notices.hasRaise(item.id);
   return [
     ...(canOpen
-      ? [{ icon: MessageSquare, key: "open" as const, label: `Open ${name}'s conversation`, tip: `Open ${name}'s conversation in the tree` }]
+      ? [
+          {
+            icon: MessageSquare,
+            key: "open" as const,
+            label: `Open ${name}'s conversation`,
+            tip: `Open ${name}'s conversation in the tree`,
+          },
+        ]
       : []),
     ...(canRead
-      ? [{ icon: CircleCheck, key: "read" as const, label: "Mark read", tip: "Mark read · clears it from your notifications" }]
+      ? [
+          {
+            icon: CircleCheck,
+            key: "read" as const,
+            label: "Mark read",
+            tip: "Mark read · clears it from your notifications",
+          },
+        ]
       : []),
     { icon: Link, key: "link", label: "Copy link", tip: "Copy link · {L}" },
     { icon: Copy, key: "id", label: "Copy id", meta: item.id, tip: "For sidecar task … react, in the CLI" },
@@ -104,7 +122,12 @@ const pick = (key: MoreItem["key"]): void => {
         ><span class="reply-to-text">{{ item.replyTo.text }}</span>
       </button>
       <Prose v-if="item.text" class="text" :cast="channel.cast" :files-of="files" is-framed :value="item.text" />
-      <ProseMediaSet v-if="item.pictures.length" class="pictures" :conversation="files" :paths="item.pictures.join('\n')" />
+      <ProseMediaSet
+        v-if="item.pictures.length"
+        class="pictures"
+        :conversation="files"
+        :paths="item.pictures.join('\n')"
+      />
       <ProsePage v-for="path in item.pages" :key="path" class="pictures" :conversation="files" :path="path" />
       <ChannelReactions
         :is-locked="!canReact"
@@ -112,8 +135,11 @@ const pick = (key: MoreItem["key"]): void => {
         @add="openPicker"
         @toggle="react($event.emoji)"
       />
+      <ChannelFinished v-if="item.isFinished" :item="item" />
       <p v-if="item.reach" class="reach"><UiIcon :icon="Bell" size="xs" />{{ item.reach }}</p>
-      <p v-if="item.isBroadcast && isPane" class="reach"><UiIcon :icon="CornerDownRight" size="xs" />Also sent to the channel</p>
+      <p v-if="item.isBroadcast && isPane" class="reach">
+        <UiIcon :icon="CornerDownRight" size="xs" />Also sent to the channel
+      </p>
       <div v-for="one in item.outside" :key="one.key" class="token">
         <span class="token-title">{{ one.name }} gets one read, and picks what to spend it on</span>
         <div class="choices">

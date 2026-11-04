@@ -1,6 +1,12 @@
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Threads } from "../../../lib/sidecar/threads.ts";
-import type { NoticeDoneItem, NoticeEarlier, NoticeFeed, NoticeFinished, NoticeRaise } from "../../../shared/types/notices.ts";
+import type {
+  NoticeDoneItem,
+  NoticeEarlier,
+  NoticeFeed,
+  NoticeFinished,
+  NoticeRaise,
+} from "../../../shared/types/notices.ts";
 import { Notices } from "../../../shared/utils/notices.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { ChannelFold, type Folded } from "../channels/fold.ts";
@@ -29,7 +35,19 @@ const movedTo = (slug: string, now: "finished" | "archived"): { at?: string; fro
 const raisesOf = ({ file: { slug, title }, folded }: Room): NoticeRaise[] =>
   ChannelFold.raisedOf(folded).flatMap((post) => {
     const one = folded.posts.get(post);
-    return one ? [{ slug, title, post, from: one.by, text: one.text, at: one.at }] : [];
+    return one
+      ? [
+          {
+            slug,
+            title,
+            post,
+            from: one.by,
+            text: one.text,
+            at: one.at,
+            ...(one.finished ? { finished: true as const } : {}),
+          },
+        ]
+      : [];
   });
 
 const finishedOf = (files: TaskFile[]): NoticeFinished[] =>
@@ -82,9 +100,12 @@ const archivedOf = ({ slug, title, task }: TaskFile): NoticeEarlier[] => {
 
 const earlierOf = (rooms: Room[], now: number): NoticeEarlier[] => {
   const settled = rooms.flatMap((room) => [...answeredOf(room), ...decidedOf(room.file), ...archivedOf(room.file)]);
-  const marked = Object.entries(NoticeDone.all()).map(
-    ([id, { at, ...line }]): NoticeEarlier => ({ id, at: new Date(at).toISOString(), how: "done", ...line }),
-  );
+  const marked = Object.entries(NoticeDone.all()).map(([id, { at, ...line }]): NoticeEarlier => ({
+    id,
+    at: new Date(at).toISOString(),
+    how: "done",
+    ...line,
+  }));
   const newest = new Map([...settled, ...marked].map((one) => [one.id, one]));
   return [...newest.values()].filter((one) => Date.parse(one.at) >= now - EARLIER_MS);
 };

@@ -3,6 +3,7 @@ import type { ChannelRaised } from "./events.ts";
 
 export interface NoticeRaise extends ChannelRaised {
   at: string;
+  finished?: true;
 }
 
 export interface NoticeFinished {

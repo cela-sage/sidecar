@@ -59,8 +59,29 @@ const outsider = (key: string, name: string, token: string): LiveSession => ({
 
 const posts = (items: ChannelItem[]): PostItem[] => items.flatMap((one) => (one.kind === "post" ? [one] : []));
 
+test("a finished report is the agent's last report only until it posts again, in the channel or a thread", () => {
+  const report = post("p2", "aaaaaaa3", "all done", { finished: true });
+  const lines = (...rest: ChannelPost[]): Channel =>
+    channelOf({ lines: [post("p1", "aaaaaaa3", "working"), report, ...rest] });
+  const flags = (channel: Channel): [boolean, boolean][] =>
+    posts(ChannelView.streamOf(channel, ChannelCast.castOf(channel, [])))
+      .filter((one) => one.id === "p2")
+      .map((one) => [one.isFinished, one.isLastReport]);
+  assert.deepEqual(flags(lines()), [[true, true]]);
+  assert.deepEqual(flags(lines(post("p3", "aaaaaaa2", "someone else"))), [[true, true]]);
+  assert.deepEqual(flags(lines(post("p4", "aaaaaaa3", "one more thing"))), [[true, false]]);
+  const threaded = channelOf({
+    lines: [post("p1", "aaaaaaa3", "working"), report],
+    threads: { p1: [post("p5", "aaaaaaa3", "also", { thread: "p1" })] },
+  });
+  assert.deepEqual(flags(threaded), [[true, false]]);
+});
+
 test("the topic is the workstream's description, and its title alone without one", () => {
-  assert.equal(ChannelView.topicOf({ title: "AI Platform", description: "The bets for the quarter" }), "The bets for the quarter");
+  assert.equal(
+    ChannelView.topicOf({ title: "AI Platform", description: "The bets for the quarter" }),
+    "The bets for the quarter",
+  );
   assert.equal(ChannelView.topicOf({ title: "AI Platform" }), "AI Platform");
 });
 
@@ -162,7 +183,9 @@ test("a saved image leaves a post's text for a picture, and a reply to a picture
 
 test("an agent's attached svg and page draw in its post, since its conversation serves them, and the user's stay lines", () => {
   const drawn = ["/tmp/chart.svg", "/tmp/report.html"].map(AttachedFiles.line).join("\n");
-  const channel = channelOf({ lines: [post("p1", "aaaaaaa2", `see\n\n${drawn}`), post("p2", "YOU", `see\n\n${drawn}`)] });
+  const channel = channelOf({
+    lines: [post("p1", "aaaaaaa2", `see\n\n${drawn}`), post("p2", "YOU", `see\n\n${drawn}`)],
+  });
   const [agent, you] = posts(ChannelView.streamOf(channel, ChannelCast.castOf(channel, [])));
   assert.deepEqual([agent?.text, agent?.pictures, agent?.pages], ["see", ["/tmp/chart.svg"], ["/tmp/report.html"]]);
   assert.deepEqual([you?.text, you?.pictures, you?.pages], [`see\n\n${drawn}`, [], []]);
@@ -187,7 +210,12 @@ test("a mention reads as who it reaches: a member by name, an outside agent by k
 
 test("a DM's preview in the list reads as plain words", () => {
   const channel = channelOf({
-    dms: [{ pair: ["aaaaaaa1", "aaaaaaa2"], messages: [{ at: at(1), from: "aaaaaaa1", to: "aaaaaaa2", text: "**ship** `it`" }] }],
+    dms: [
+      {
+        pair: ["aaaaaaa1", "aaaaaaa2"],
+        messages: [{ at: at(1), from: "aaaaaaa1", to: "aaaaaaa2", text: "**ship** `it`" }],
+      },
+    ],
   });
   assert.equal(ChannelView.dmsOf(channel, ChannelCast.castOf(channel, []))[0]?.last, "ship it");
 });
@@ -294,7 +322,12 @@ test("a post lists each emoji with its count, names who reacted, marks yours, an
       { emoji: "🫩", by: ["bbbbbbb1"] },
     ],
   });
-  const gone = { key: "bbbbbbb1", role: "IC" as const, title: "[Cela] IC board-labels gone rows", agent: { name: "Gone", icon: 5 } };
+  const gone = {
+    key: "bbbbbbb1",
+    role: "IC" as const,
+    title: "[Cela] IC board-labels gone rows",
+    agent: { name: "Gone", icon: 5 },
+  };
   const channel = channelOf({ lines: [reacted], removed: [gone] });
   const [item] = posts(ChannelView.streamOf(channel, ChannelCast.castOf(channel, [])));
   assert.deepEqual(item?.reactions, [

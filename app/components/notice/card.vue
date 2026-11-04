@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUpRight, CloudOff, KeyRound, X } from "@lucide/vue";
+import { ArrowUpRight, CloudOff, KeyRound, Power, X } from "@lucide/vue";
 import { useResizeObserver } from "@vueuse/core";
 import type { LoginMethod } from "~~/shared/types/account";
 import { isApproving } from "~~/shared/types/blocked";
@@ -27,6 +27,7 @@ const { card, isApart, isFront, seat } = defineProps<{
 const stack = $noticeStack();
 const logins = $logins();
 const blocked = $blocked();
+const offline = $offline();
 
 const root = useTemplateRef<HTMLElement>("root");
 const text = useTemplateRef<HTMLElement>("text");
@@ -40,6 +41,19 @@ let wake: ReturnType<typeof setTimeout> | undefined;
 
 const isConfirmation = computed(() => NoticeGeometry.isConfirmation(card.kind));
 const isReplying = computed(() => stack.replying === card.id);
+const report = computed(() => (card.kind === "mention" && card.raise.finished ? card.raise : undefined));
+const offlineLine = computed(() => {
+  const from = report.value?.from;
+  if (!from) return undefined;
+  const { going, kept, refused } = offline.states;
+  if (going.includes(from)) return "Going offline";
+  const first = refused[from]?.[0];
+  if (first) return `${card.name} stays online, because ${first.what}. Nothing was stopped`;
+  return kept[from];
+});
+const canTakeOffline = computed(
+  () => card.kind === "mention" && !!report.value && card.speaker?.presence === "online" && !offlineLine.value,
+);
 const isGated = computed(() => card.kind === "permission" || card.kind === "blocked");
 const isRead = computed(() => (card.kind === "permission" || card.kind === "blocked") && !!stack.read[card.ref]);
 const hasReadAll = computed(() => isGated.value && isClipped.value && !isRead.value);
@@ -179,6 +193,7 @@ watch(
 onMounted(() => {
   measure();
   measureWhere();
+  if (report.value) void offline.sync(report.value.slug);
 });
 
 watch(isReplying, (on) => {
@@ -251,7 +266,7 @@ onBeforeUnmount(() => clearTimeout(wake));
             :style="{ '--lines': lines }"
             @click="expand"
           >
-            <span v-if="card.kind === 'mention'" class="boss">@boss</span>
+            <span v-if="card.kind === 'mention'" class="boss">{{ report ? "Finished" : "@boss" }}</span>
             <span v-else-if="card.kind !== 'login'" class="tag">{{ card.tag }}</span>
             <template v-if="!isRead">{{ card.text }}</template>
           </p>
@@ -307,7 +322,17 @@ onBeforeUnmount(() => clearTimeout(wake));
         <div v-else-if="isKept" class="kept">
           <ChannelReactions :reactions="own" @toggle="stack.unreact(card)" />
         </div>
-        <div v-else class="acts">
+        <div v-else-if="offlineLine" class="acts" data-going="true">
+          <p class="goes">{{ offlineLine }}</p>
+          <UiButton
+            :data-tip="`Opens the channel on ${card.name}'s thread`"
+            size="sm"
+            variant="outline"
+            @click="stack.open(card)"
+            >Open</UiButton
+          >
+        </div>
+        <div v-else class="acts" :data-three="canTakeOffline">
           <UiButton
             :data-tip="`Opens the channel on ${card.name}'s thread`"
             size="sm"
@@ -322,6 +347,16 @@ onBeforeUnmount(() => clearTimeout(wake));
             @click="stack.reply(card)"
             >Reply</UiButton
           >
+          <UiButton
+            v-if="canTakeOffline && report"
+            class="offline"
+            data-tip="Takes it offline once nothing is open on it. It hears your confirmation as its last turn"
+            size="sm"
+            variant="outline"
+            @click="offline.press(report.slug, report.from)"
+          >
+            <UiIcon :icon="Power" size="xs" />Take offline
+          </UiButton>
         </div>
       </template>
       <NoticeChoices
@@ -514,6 +549,14 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 .acts {
   @apply grid flex-none grid-cols-2 gap-2;
+}
+
+.acts[data-three="true"] .offline {
+  grid-column: span 2;
+}
+
+.acts[data-going="true"] .goes {
+  @apply m-0 flex items-center;
 }
 
 .reply {

@@ -122,13 +122,17 @@ export interface Guested {
   name: string;
 }
 
-const OpenIn = ["chat", "tasks", "workflows", "card", "post", "escalation"] as const;
-type OpenIn = (typeof OpenIn)[number];
-
 export interface OpenWork {
   what: string;
-  opens: OpenIn;
+  opens: "chat" | "tasks" | "workflows" | "card" | "post" | "escalation";
   ref?: string;
+}
+
+export interface OfflineStates {
+  going: string[];
+  held: string[];
+  kept: Record<string, string>;
+  refused: Record<string, OpenWork[]>;
 }
 
 export type Confirmed =

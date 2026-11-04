@@ -50,6 +50,8 @@ export interface PostItem {
   thread?: ThreadSummary;
   replyTo?: { id: string; text: string };
   isBroadcast: boolean;
+  isFinished: boolean;
+  isLastReport: boolean;
 }
 
 export interface SystemItem {
@@ -124,7 +126,11 @@ const reachOf = (post: ChannelPost, cast: Cast, picked: string[]): string | unde
   const { all, boss, notified, missed, repeated, outside } = post.reach;
   if (boss) return undefined;
   const away = new Set([...picked, ...outside.map((one) => one.key)]);
-  const named = (keys: string[]): string => namesOf(cast, keys.filter((key) => !away.has(key)));
+  const named = (keys: string[]): string =>
+    namesOf(
+      cast,
+      keys.filter((key) => !away.has(key)),
+    );
   const reached = all ? "Notified everyone" : named(notified) && `Notified ${named(notified)}`;
   const lost = named(missed) && `missed ${named(missed)}`;
   const dropped = named(repeated) && `dropped for ${named(repeated)} as a repeat`;
@@ -146,6 +152,11 @@ const reactionsOf = (post: ChannelPost, cast: Cast): ReactionItem[] =>
     const gone = by.every((key) => speaker(cast, key).presence === "removed");
     return { emoji, ...(code ? { code } : {}), count: by.length, own, names, gone };
   });
+
+const lastPostOf = (channel: Channel, by: string): string | undefined =>
+  [...channel.lines, ...Object.values(channel.threads).flat()]
+    .filter((one): one is ChannelPost => one.kind === "post" && one.by === by)
+    .reduce<ChannelPost | undefined>((last, one) => (!last || one.at >= last.at ? one : last), undefined)?.id;
 
 const postOf = (post: ChannelPost, context: Context, picked: string[] = []): PostItem => {
   const { channel, cast, raised } = context;
@@ -171,6 +182,8 @@ const postOf = (post: ChannelPost, context: Context, picked: string[] = []): Pos
       ...(one.read ? { read: one.read } : {}),
     })),
     isBroadcast: !!post.broadcast,
+    isFinished: !!post.finished,
+    isLastReport: !!post.finished && lastPostOf(channel, post.by) === post.id,
     ...(post.answered ? { answered: post.answered } : {}),
     ...(reach ? { reach } : {}),
     ...(replies.length ? { thread: summaryOf(replies, context) } : {}),
