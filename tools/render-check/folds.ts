@@ -36,6 +36,30 @@ const HEAD = `[...document.querySelectorAll('.you[data-fold="head"]')].find((one
 const TURN_STUB = `[...document.querySelectorAll('.fold-stub[data-fold="turn"]')].find((one) => one.textContent.includes(${JSON.stringify(ASK)}))`;
 
 const SAIDS = `document.querySelectorAll('.said').length`;
+const PEAK = `window.__peak = 0; new MutationObserver(() => { window.__peak = Math.max(window.__peak, document.querySelectorAll('.said').length); }).observe(document, { childList: true, subtree: true });`;
+const HOLD_MS = 5000;
+
+let gated: { page: LivePage; how: "fail" | "hold" } | undefined;
+let paused = 0;
+cdp.on("Fetch.requestPaused", ({ requestId }) => {
+  if (!gated) return;
+  const { page, how } = gated;
+  paused += 1;
+  const answered =
+    how === "fail"
+      ? page.send("Fetch.failRequest", { requestId, errorReason: "Failed" })
+      : sleep(HOLD_MS).then(() => page.send("Fetch.continueRequest", { requestId }));
+  void answered.catch(() => undefined);
+});
+const gate = (page: LivePage, how: "fail" | "hold"): Promise<unknown> => {
+  gated = { page, how };
+  paused = 0;
+  return page.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/sessions/folds*" }] });
+};
+const freshPage = async (): Promise<LivePage> => {
+  const { browserContextId } = await cdp.send<{ browserContextId: string }>("Target.createBrowserContext", {});
+  return openPage(cdp, browserContextId);
+};
 
 const frames = (page: LivePage): Promise<number> => page.run<number>(`${REPLY}?.querySelectorAll('.fold-frame').length ?? 0`);
 const stubs = (page: LivePage): Promise<number> => page.run<number>(`${REPLY}?.querySelectorAll('.fold-stub').length ?? 0`);
@@ -114,15 +138,35 @@ try {
   const folded = await heldFolds();
   check("the server keeps all four folds of the conversation", folded[session.key]?.length === 4, JSON.stringify(folded));
 
+  await page.run(`window.__old = true`);
   await page.send("Page.reload");
+  await until(() => page.run<boolean>(`!window.__old`), 20_000);
   check("after a reload the turn is still hidden, because the server keeps it", await waitFor(page, TURN_STUB));
   const isShut = (await page.run<number>(SAIDS)) === replies - 1;
-  check("and nothing of the reply drew open first", isShut, isShut ? "" : await digest(page));
+  check("and the reply to it is not on the page", isShut, isShut ? "" : await digest(page));
 
-  const { browserContextId } = await cdp.send<{ browserContextId: string }>("Target.createBrowserContext", {});
-  const other = await openPage(cdp, browserContextId);
+  const other = await freshPage();
   await other.openDocked(server.url, `/c/${session.key}`);
   check("a browser that never hid anything draws the same stub", await waitFor(other, TURN_STUB));
+
+  const slow = await freshPage();
+  await slow.send("Page.addScriptToEvaluateOnNewDocument", { source: PEAK });
+  await gate(slow, "hold");
+  await slow.openDocked(server.url, `/c/${session.key}`);
+  await until(async () => paused > 0, 20_000);
+  await sleep(HOLD_MS / 2);
+  const withheld = await slow.run<number>(`document.querySelectorAll('.said, .you').length`);
+  check("while the folds are on their way the chat draws no block", withheld === 0, `${withheld} blocks, ${paused} requests held`);
+  const isLanded = await waitFor(slow, `${TURN_STUB} && ${SAIDS} === ${replies - 1}`);
+  const peak = await slow.run<number>(`window.__peak`);
+  check("once they land the turn is hidden, and the reply to it never drew open on the way", isLanded && peak === replies - 1, `peak ${peak} of ${replies}`);
+  await slow.send("Fetch.disable");
+
+  const failing = await freshPage();
+  await gate(failing, "fail");
+  await failing.openDocked(server.url, `/c/${session.key}`);
+  const isOpen = await waitFor(failing, `${SAIDS} === ${replies} && !document.querySelector('.fold-stub')`);
+  check("when the folds cannot be fetched the chat still draws, with every block open", isOpen && paused > 0, isOpen ? `${paused} failed` : await digest(failing));
 
   await page.run(`${TURN_STUB}.click()`);
   check(
