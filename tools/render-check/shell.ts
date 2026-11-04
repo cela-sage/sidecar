@@ -338,7 +338,7 @@ try {
   model.answer("ok");
   await fetch(`${real.loopback}/api/tasks/conv/channel`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: real.loopback },
     body: JSON.stringify({ text: "@all run this\n\n```sh\necho from-a-channel\n```" }),
   });
   await until(async () => own.run<boolean>(`document.querySelector(".conversation").textContent.includes("from-a-channel")`), 20_000);
