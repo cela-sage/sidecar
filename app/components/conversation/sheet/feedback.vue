@@ -1,0 +1,94 @@
+<script lang="ts" setup>
+import type { FeedbackDone } from "~~/shared/types/feedback";
+
+const { text = "" } = defineProps<{ text?: string }>();
+const emit = defineEmits<{ close: [] }>();
+
+const draft = ref(text);
+const isSending = ref(false);
+const sent = ref<string>();
+const failure = ref<string>();
+
+const send = async (): Promise<void> => {
+  if (isSending.value || !draft.value.trim()) return;
+  isSending.value = true;
+  failure.value = undefined;
+  const done = await $fetch<FeedbackDone>("/api/feedback", { body: { text: draft.value }, method: "POST" }).catch(
+    (error: unknown): FeedbackDone => ({ deny: failReason(error) ?? "The sidecar did not answer" }),
+  );
+  isSending.value = false;
+  sent.value = done.id;
+  failure.value = done.deny;
+};
+</script>
+
+<template>
+  <ConversationSheetFrame is-short meta="goes to Anthropic" title="Feedback" @close="emit('close')">
+    <div v-if="sent" class="sent" role="status">
+      <span class="sent-title">Sent to Anthropic</span>
+      <span class="sent-id">Feedback ID {{ sent }}</span>
+    </div>
+    <form v-else class="form" @submit.prevent="send">
+      <UiTextarea
+        v-model="draft"
+        aria-label="Your feedback"
+        autofocus
+        class="words"
+        placeholder="What happened, or what you would like"
+        @keydown.enter.meta.prevent="send"
+      />
+      <div class="foot">
+        <span class="said" :data-failed="!!failure" role="status">
+          {{
+            failure
+              ? `It did not send, so your words are still here. ${failure}`
+              : "This goes to Anthropic, so leave out anything private."
+          }}
+        </span>
+        <UiButton
+          data-tip="Send · ⌘ enter"
+          :disabled="isSending || !draft.trim()"
+          size="sm"
+          type="submit"
+          variant="primary"
+        >
+          {{ isSending ? "Sending" : "Send" }}
+        </UiButton>
+      </div>
+    </form>
+  </ConversationSheetFrame>
+</template>
+
+<style scoped>
+.form {
+  @apply flex min-h-0 flex-1 flex-col gap-2.5 px-4 pt-3.5 pb-4;
+}
+
+.words {
+  @apply min-h-0 flex-1;
+}
+
+.foot {
+  @apply flex flex-none items-center gap-2.5;
+}
+
+.said {
+  @apply min-w-0 flex-1 typo-caption text-pretty text-muted;
+}
+
+.said[data-failed="true"] {
+  @apply text-error;
+}
+
+.sent {
+  @apply flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center;
+}
+
+.sent-title {
+  @apply typo-body font-bold;
+}
+
+.sent-id {
+  @apply font-mono typo-meta text-muted;
+}
+</style>
