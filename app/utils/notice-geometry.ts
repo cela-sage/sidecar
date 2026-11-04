@@ -1,4 +1,4 @@
-export type CardKind = "mention" | "question" | "permission" | "escalation" | "waits" | "login";
+export type CardKind = "mention" | "question" | "permission" | "blocked" | "escalation" | "waits" | "login";
 
 export interface Pointer {
   x: number;
@@ -16,6 +16,7 @@ export interface Shape {
   isFull: boolean;
   isReplying: boolean;
   grow: number;
+  lineChars?: number;
 }
 
 export interface Sample {
@@ -40,7 +41,8 @@ const SHOWN = 3;
 const BEHIND = { drop: 8, shrink: 0.04 };
 const ZONE = { edge: 40, tall: 180, rise: 16, side: 64, under: 64 };
 const SWIPE = { lock: 8, share: 0.4, flick: 0.11, endMs: 120, friction: 0.25, window: 100, fade: 0.85 };
-const CONTROL = "button, a, input, textarea, select, summary, [role=button], [role=tab], [role=menuitem], [contenteditable=true]";
+const CONTROL =
+  "button, a, input, textarea, select, summary, [role=button], [role=tab], [role=menuitem], [contenteditable=true]";
 
 const STACK = { width: 380, right: 16, below: 44 };
 
@@ -49,9 +51,16 @@ const isConfirmation = (kind: CardKind): boolean => kind !== "mention";
 const isInStack = ({ x, y }: Pointer, { width }: Viewport, height: number): boolean =>
   x >= width - STACK.width - STACK.right && y >= TOP && y <= TOP + height + STACK.below;
 
-const baseOf = ({ kind, options, isFull, isReplying }: Shape): number => {
+const LINE = { oneRow: 60, one: 30, two: 46 };
+
+const lineRoom = (chars = 0): number => {
+  if (!chars) return 0;
+  return chars > LINE.oneRow ? LINE.two : LINE.one;
+};
+
+const baseOf = ({ kind, options, isFull, isReplying, lineChars }: Shape): number => {
   if (kind === "mention") return isReplying ? 212 : 168;
-  if (kind === "permission") return isFull ? 336 : 168;
+  if (kind === "permission" || kind === "blocked") return isFull ? 336 : 168 + lineRoom(lineChars);
   if (kind === "waits" || kind === "login") return 168;
   return options === 4 ? 234 : 198;
 };
@@ -89,7 +98,10 @@ const layout = (shapes: Shape[], isApart: boolean): { slots: Slot[]; height: num
 
 const ordered = <T extends { kind: CardKind; at: string }>(cards: T[]): T[] => {
   const newest = (a: T, b: T): number => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0);
-  const [confirmations, mentions] = [cards.filter((one) => isConfirmation(one.kind)), cards.filter((one) => !isConfirmation(one.kind))];
+  const [confirmations, mentions] = [
+    cards.filter((one) => isConfirmation(one.kind)),
+    cards.filter((one) => !isConfirmation(one.kind)),
+  ];
   return [...confirmations.sort(newest), ...mentions.sort(newest)];
 };
 
@@ -102,7 +114,17 @@ const stepOf = ({ x, y }: Pointer, { width }: Viewport): Step | undefined => {
   return undefined;
 };
 
-const wakeAt = ({ point, win, sight, stackHeight }: { point: Pointer; win: Viewport; sight: Sight; stackHeight: number }): Wake | undefined => {
+const wakeAt = ({
+  point,
+  win,
+  sight,
+  stackHeight,
+}: {
+  point: Pointer;
+  win: Viewport;
+  sight: Sight;
+  stackHeight: number;
+}): Wake | undefined => {
   const step = stepOf(point, win);
   if (sight !== "edge") return step ? "edge" : undefined;
   const onEdge = win.width - point.x <= ZONE.edge && point.y >= TOP && point.y < TOP + stackHeight;

@@ -9,6 +9,7 @@ const {
   isError = false,
   isMulti = false,
   isSleeping = false,
+  isWarning = false,
   label,
   picked,
   status,
@@ -19,6 +20,7 @@ const {
   isError?: boolean;
   isMulti?: boolean;
   isSleeping?: boolean;
+  isWarning?: boolean;
   label: string;
   picked?: string;
   status?: string;
@@ -49,7 +51,11 @@ const paste = (event: ClipboardEvent): void => {
 };
 
 useResizeObserver(group, measure);
-watch(() => choices, () => void nextTick(measure), { deep: true });
+watch(
+  () => choices,
+  () => void nextTick(measure),
+  { deep: true },
+);
 onMounted(measure);
 
 const isOn = (one: Choice): boolean => (isMulti ? chosen.value.includes(one.label) : picked === one.label);
@@ -65,15 +71,28 @@ const send = (): void => {
   const labels = choices.map((one) => one.label).filter((one) => chosen.value.includes(one));
   const said = [...labels, ...(typed.value ? [typed.value] : [])].join(", ");
   if (!said && !files.value.length) return;
-  emit("send", AttachedFiles.append(said, files.value.map((one) => one.path)));
+  emit(
+    "send",
+    AttachedFiles.append(
+      said,
+      files.value.map((one) => one.path),
+    ),
+  );
   clear();
 };
 </script>
 
 <template>
   <div class="foot">
-    <span v-if="status" class="status" :data-error="isError" role="status">{{ status }}</span>
-    <div v-if="choices.length" ref="group" class="choices" role="group" :aria-label="label" :style="{ '--columns': columns }">
+    <span v-if="status" class="status" :data-error="isError" :data-warning="isWarning" role="status">{{ status }}</span>
+    <div
+      v-if="choices.length"
+      ref="group"
+      class="choices"
+      role="group"
+      :aria-label="label"
+      :style="{ '--columns': columns }"
+    >
       <UiButton
         v-for="one in choices"
         :key="one.label"
@@ -122,6 +141,10 @@ const send = (): void => {
 
 .status[data-error="true"] {
   @apply text-error;
+}
+
+.status[data-warning="true"] {
+  @apply text-warning;
 }
 
 .choices {

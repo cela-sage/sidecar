@@ -1,3 +1,4 @@
+import type { BlockedRow } from "../../shared/types/blocked.ts";
 import type { DeskAsk } from "../../shared/types/desk.ts";
 import type { NoticeRaise, NoticeRow } from "../../shared/types/notices.ts";
 import type { Question, QuestionOption, QuestionTool } from "../../shared/types/question.ts";
@@ -27,12 +28,29 @@ interface Asking extends Base {
 
 export type QuestionCard = Asking & { kind: "question" };
 export type PermissionCard = Asking & { kind: "permission"; tool: QuestionTool; options: QuestionOption[] };
-export type EscalationCard = Base & { kind: "escalation"; slug: string; thread: string; tag: string; options: string[] };
+export type BlockedCard = Base & {
+  kind: "blocked";
+  ref: string;
+  key: string;
+  tag: string;
+  line: string;
+  row: BlockedRow;
+};
+export type EscalationCard = Base & {
+  kind: "escalation";
+  slug: string;
+  thread: string;
+  tag: string;
+  options: string[];
+};
 export type WaitsCard = Base & { kind: "waits"; key: string; tag: string };
 export type LoginCard = Base & { kind: "login" };
-export type StackCard = MentionCard | QuestionCard | PermissionCard | EscalationCard | WaitsCard | LoginCard;
+export type StackCard =
+  MentionCard | QuestionCard | PermissionCard | BlockedCard | EscalationCard | WaitsCard | LoginCard;
 
 const EXPLAINS_MS = 5000;
+const BLOCK_RAISED_MS = 60 * 60 * 1000;
+const MISSED = "It didn't reach the question, so pick again or open the conversation.";
 
 export interface Choice {
   label: string;
@@ -51,6 +69,7 @@ export interface CardsInput {
   asks: DeskAsk[];
   asked: AskedQuestion[];
   askedAt?: Record<string, number>;
+  blocked?: BlockedRow[];
   login?: { keys: string[]; since?: number };
   sessions: LiveSession[];
   projectOf: (home: Home) => string | undefined;
@@ -66,7 +85,8 @@ const speakerByTitle = (sessions: LiveSession[], from = "", slug = ""): Speaker 
   if (session) return speakerOf(sessions, session.key, slug);
   const parsed = Titles.parse(from);
   const after = parsed?.role ? parsed.words.slice(parsed.words.indexOf(parsed.role) + 1) : (parsed?.words ?? []);
-  const name = (parsed?.role === "IC" || parsed?.role === "SL" ? after.slice(1) : after).join(" ") || from || "An agent";
+  const name =
+    (parsed?.role === "IC" || parsed?.role === "SL" ? after.slice(1) : after).join(" ") || from || "An agent";
   return { key: from, kind: "agent", name, work: "", isMember: false, presence: "offline" };
 };
 
@@ -90,7 +110,11 @@ const stepOf = (ask: AskedQuestion): { question: Question; tag: string } | undef
   const at = ask.questions.findIndex((one) => !ask.picks[one.question]);
   const question = ask.questions[at < 0 ? ask.questions.length - 1 : at];
   if (!question) return undefined;
-  const parts = [question.header, ask.questions.length > 1 ? `${Math.max(at, 0) + 1} of ${ask.questions.length}` : "", question.multi ? "pick any" : ""];
+  const parts = [
+    question.header,
+    ask.questions.length > 1 ? `${Math.max(at, 0) + 1} of ${ask.questions.length}` : "",
+    question.multi ? "pick any" : "",
+  ];
   return { question, tag: parts.filter(Boolean).join(" · ") };
 };
 
@@ -100,10 +124,57 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
   const session = context.sessions.find((one) => one.key === ask.key);
   const speaker = speakerOf(context.sessions, ask.key);
   const { question } = step;
-  const base = { id: `question:${ask.ref}`, at: ask.at, name: speaker.name, speaker, where: sessionWhere(session, context), ref: ask.ref, key: ask.key, ask, question };
+  const base = {
+    id: `question:${ask.ref}`,
+    at: ask.at,
+    name: speaker.name,
+    speaker,
+    where: sessionWhere(session, context),
+    ref: ask.ref,
+    key: ask.key,
+    ask,
+    question,
+  };
   if (question.tool)
-    return [{ ...base, kind: "permission", tag: question.tool.name, text: question.tool.input, tool: question.tool, options: question.options }];
+    return [
+      {
+        ...base,
+        kind: "permission",
+        tag: question.tool.name,
+        text: question.tool.input,
+        tool: question.tool,
+        options: question.options,
+      },
+    ];
   return [{ ...base, kind: "question", tag: step.tag, text: question.question }];
+};
+
+// A block more than an hour old is for the list, or the first load after a release would raise a month of them.
+const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
+  const isOpen = row.state === "blocked" || row.state === "refused";
+  if (!isOpen || row.isGone || Date.now() - row.at > BLOCK_RAISED_MS) return [];
+  const speaker = speakerOf(context.sessions, row.key);
+  const session = context.sessions.find((one) => one.key === row.key);
+  const line =
+    row.state === "refused"
+      ? "Auto mode refused it again, so it stays in Recently blocked."
+      : `Auto mode: ${row.reason}. Approving adds no rule.`;
+  return [
+    {
+      id: `blocked:${row.id}:${row.at}`,
+      kind: "blocked",
+      ref: `blocked:${row.id}`,
+      at: new Date(row.at).toISOString(),
+      name: speaker.name,
+      speaker,
+      where: sessionWhere(session, context),
+      key: row.key,
+      tag: row.tool ?? "Bash",
+      text: row.command,
+      line,
+      row,
+    },
+  ];
 };
 
 const decisionOf = (row: NoticeRow, asks: DeskAsk[], { sessions, projectOf }: Context): EscalationCard[] => {
@@ -113,7 +184,21 @@ const decisionOf = (row: NoticeRow, asks: DeskAsk[], { sessions, projectOf }: Co
   const where = whereOf(projectOf({ slug: ask.slug }), `#${ask.slug}`);
   const tag = ask.kind === "hire" ? "Hire" : "Escalation";
   const { slug, thread, options, question: text } = ask;
-  return [{ id: row.id, kind: "escalation", at: ask.at, name: speaker.name, speaker, where, tag, text, slug, thread, options }];
+  return [
+    {
+      id: row.id,
+      kind: "escalation",
+      at: ask.at,
+      name: speaker.name,
+      speaker,
+      where,
+      tag,
+      text,
+      slug,
+      thread,
+      options,
+    },
+  ];
 };
 
 const waitsOf = (row: NoticeRow, context: Context): WaitsCard[] => {
@@ -135,14 +220,33 @@ const loginOf = ({ keys, since }: NonNullable<CardsInput["login"]>): LoginCard[]
   const stopped = many ? `${keys.length} conversations stopped` : "1 conversation stopped";
   const text = `Not logged in, so ${stopped}. ${many ? "They send their ask" : "It sends its ask"} again when the login lands.`;
   const at = new Date(since ?? 0).toISOString();
-  return [{ id: `login:${since ?? 0}`, kind: "login", at, name: "Claude Code", where: many ? `${keys.length} conversations` : "1 conversation", text }];
+  return [
+    {
+      id: `login:${since ?? 0}`,
+      kind: "login",
+      at,
+      name: "Claude Code",
+      where: many ? `${keys.length} conversations` : "1 conversation",
+      text,
+    },
+  ];
 };
 
-const cardsOf = ({ rows, asks, asked, askedAt = {}, login, sessions, projectOf }: CardsInput): StackCard[] => {
+const cardsOf = ({
+  rows,
+  asks,
+  asked,
+  askedAt = {},
+  blocked = [],
+  login,
+  sessions,
+  projectOf,
+}: CardsInput): StackCard[] => {
   const context = { sessions, projectOf };
   const asking = new Set(asked.map((one) => one.key));
   const isExplained = ({ target, at }: NoticeRow): boolean =>
-    target.kind === "conversation" && (asking.has(target.key) || (askedAt[target.key] ?? 0) >= Date.parse(at) - EXPLAINS_MS);
+    target.kind === "conversation" &&
+    (asking.has(target.key) || (askedAt[target.key] ?? 0) >= Date.parse(at) - EXPLAINS_MS);
   return [
     ...rows.flatMap((row): StackCard[] => {
       if (row.kind === "raise") return mentionOf(row, context);
@@ -150,8 +254,18 @@ const cardsOf = ({ rows, asks, asked, askedAt = {}, login, sessions, projectOf }
       return row.kind === "prompt" && !isExplained(row) ? waitsOf(row, context) : [];
     }),
     ...asked.flatMap((ask) => askedOf(ask, context)),
+    ...blocked.flatMap((row) => blockedOf(row, context)),
     ...(login ? loginOf(login) : []),
   ];
 };
 
-export const NoticeCards = { cardsOf };
+const lineOf = (card: StackCard): string | undefined => {
+  if (card.kind === "blocked") return card.line;
+  if (card.kind !== "permission" && card.kind !== "question") return undefined;
+  const { isAnswering, isAsking, isMissed, refusal } = card.ask;
+  if (isAnswering) return isAsking ? "Waiting for your fingerprint." : "Answering it";
+  if (refusal) return `${refusal} Allow once still works.`;
+  return isMissed ? MISSED : card.question.line;
+};
+
+export const NoticeCards = { cardsOf, lineOf };

@@ -11,15 +11,22 @@ const WIDTH = 380;
 const KEPT_SPAN = "3s";
 const COUNT_SPAN = "5s";
 const NO_TIP = "Stops it, and the agent hears no";
+const APPROVE_TIP = "The model reads it at its next turn, and auto mode checks it again";
+const RETRY_TIP = "Starts a turn now, and auto mode checks it again";
 const OTHER = "Other, type your own answer";
 const OWN_WORDS = "Or answer in your own words…";
-const MISSED = "It didn't reach the question, so pick again or open the conversation.";
 const SIGNING = "Finish in your browser. This goes when the login lands.";
 const METHODS: Record<string, LoginMethod> = { "Claude account": "claudeai", Console: "console" };
 
-const { card, isApart, isFront, seat } = defineProps<{ card: StackCard; isApart: boolean; isFront: boolean; seat: Slot }>();
+const { card, isApart, isFront, seat } = defineProps<{
+  card: StackCard;
+  isApart: boolean;
+  isFront: boolean;
+  seat: Slot;
+}>();
 const stack = $noticeStack();
 const logins = $logins();
+const blocked = $blocked();
 
 const root = useTemplateRef<HTMLElement>("root");
 const text = useTemplateRef<HTMLElement>("text");
@@ -33,14 +40,15 @@ let wake: ReturnType<typeof setTimeout> | undefined;
 
 const isConfirmation = computed(() => NoticeGeometry.isConfirmation(card.kind));
 const isReplying = computed(() => stack.replying === card.id);
-const isRead = computed(() => card.kind === "permission" && !!stack.read[card.ref]);
-const hasReadAll = computed(() => card.kind === "permission" && isClipped.value && !isRead.value);
+const isGated = computed(() => card.kind === "permission" || card.kind === "blocked");
+const isRead = computed(() => (card.kind === "permission" || card.kind === "blocked") && !!stack.read[card.ref]);
+const hasReadAll = computed(() => isGated.value && isClipped.value && !isRead.value);
 const hasOpenIcon = computed(() => isConfirmation.value && card.kind !== "waits" && card.kind !== "login");
 const askOf = computed(() => (card.kind === "question" || card.kind === "permission" ? card.ask : undefined));
 const isMissed = computed(() => !!askOf.value?.isMissed);
-const lines = computed(() => (card.kind === "permission" || isMissed.value ? 3 : 4));
+const lines = computed(() => (isGated.value || isMissed.value ? 3 : 4));
 const isExpanded = computed(() => !!stack.expanded[card.id]);
-const isExpandable = computed(() => card.kind !== "permission" && (isExpanded.value || isClipped.value));
+const isExpandable = computed(() => !isGated.value && (isExpanded.value || isClipped.value));
 const isOpen = computed(() => isExpanded.value || isReplying.value || isRead.value);
 
 const swipe = useCardSwipe(root, {
@@ -56,21 +64,26 @@ const isAnswering = computed(() => {
 const closeTip = computed(() => {
   if (card.kind === "mention") return "Dismiss · it stays in the bell until you answer";
   if (card.kind === "login") return "Hide · the conversations stay stopped until you sign in";
+  if (card.kind === "blocked") return "Hide · it stays in Recently blocked";
   return card.kind === "escalation"
     ? "Hide · it still waits in the bell"
     : "Hide · it still waits in the bell, and the agent stays stopped";
 });
 
 const choices = computed<Choice[]>(() => {
-  if (card.kind === "question")
-    return card.question.options.map((one) => ({ label: one.label, tip: one.description }));
+  if (card.kind === "question") return card.question.options.map((one) => ({ label: one.label, tip: one.description }));
   if (card.kind === "permission")
     return card.options.map((one, at) => ({
       label: one.label,
       tip: one.description ?? (one.label === "No" ? NO_TIP : undefined),
-      isInk: at === 0,
+      isInk: at === 0 && !card.question.line,
       isAsleep: hasReadAll.value && one.label.startsWith("Allow"),
     }));
+  if (card.kind === "blocked")
+    return [
+      { label: "Approve", tip: APPROVE_TIP, isInk: true, isAsleep: hasReadAll.value },
+      { label: "Retry now", tip: RETRY_TIP, isAsleep: hasReadAll.value },
+    ];
   if (card.kind === "escalation") return card.options.map((label) => ({ label }));
   if (card.kind === "login") return logins.isSigning ? [] : Object.keys(METHODS).map((label) => ({ label }));
   return [{ label: "Open", isInk: true }];
@@ -82,10 +95,9 @@ const hint = computed(() => {
 });
 
 const status = computed(() => {
-  if (card.kind === "login") return logins.isSigning ? SIGNING : logins.failure && `The sign-in failed: ${logins.failure}`;
-  if (isAnswering.value) return askOf.value?.isAsking ? "Waiting for your fingerprint." : "Answering it";
-  if (askOf.value?.refusal) return `${askOf.value.refusal} Allow once still works.`;
-  return isMissed.value ? MISSED : undefined;
+  if (card.kind === "login")
+    return logins.isSigning ? SIGNING : logins.failure && `The sign-in failed: ${logins.failure}`;
+  return card.kind === "escalation" && isAnswering.value ? "Answering it" : NoticeCards.lineOf(card);
 });
 
 const picked = computed(() => {
@@ -94,15 +106,17 @@ const picked = computed(() => {
 });
 
 const own = computed<ReactionItem[]>(() =>
-  card.kind === "mention" && card.emoji
-    ? [{ emoji: card.emoji, count: 1, own: true, names: "You", gone: false }]
-    : [],
+  card.kind === "mention" && card.emoji ? [{ emoji: card.emoji, count: 1, own: true, names: "You", gone: false }] : [],
 );
 
 const hasBar = computed(() => isFront && (stack.hasBar || (card.kind === "mention" && !!card.emoji)));
 const isKept = computed(() => card.kind === "mention" && !!card.emoji);
 
 const pick = (label: string): void => {
+  if (card.kind === "blocked") {
+    void (label === "Approve" ? blocked.approve(card.row) : blocked.retry(card.row));
+    return;
+  }
   if (card.kind === "question" || card.kind === "permission") void stack.answer(card, label);
   else if (card.kind === "escalation") void stack.decide(card, { option: card.options.indexOf(label) + 1 });
   else if (card.kind === "login") void logins.signIn(METHODS[label] ?? "claudeai");
@@ -131,7 +145,7 @@ const measure = (): void => {
 
 const expand = (): void => {
   if (swipe.isSwipe() || window.getSelection()?.toString()) return;
-  if (card.kind === "permission") {
+  if (card.kind === "permission" || card.kind === "blocked") {
     if (hasReadAll.value) stack.readAll(card);
     return;
   }
@@ -144,8 +158,14 @@ const measureWhere = (): void => {
 
 useResizeObserver(text, measure);
 useResizeObserver(where, measureWhere);
-watch(() => card.text, () => void nextTick(measure));
-watch(() => card.where, () => void nextTick(measureWhere));
+watch(
+  () => card.text,
+  () => void nextTick(measure),
+);
+watch(
+  () => card.where,
+  () => void nextTick(measureWhere),
+);
 onMounted(() => {
   measure();
   measureWhere();
@@ -200,7 +220,13 @@ onBeforeUnmount(() => clearTimeout(wake));
         <div class="words">
           <div class="who" :data-icons="hasOpenIcon">
             <span class="name">{{ card.name }}</span>
-            <span ref="where" class="where" :data-clipped="isWhereClipped" :data-tip="isWhereClipped ? card.where : undefined">{{ card.where }}</span>
+            <span
+              ref="where"
+              class="where"
+              :data-clipped="isWhereClipped"
+              :data-tip="isWhereClipped ? card.where : undefined"
+              >{{ card.where }}</span
+            >
             <time class="at" :datetime="card.at">{{ clockOf(card.at) }}</time>
           </div>
           <p
@@ -208,7 +234,7 @@ onBeforeUnmount(() => clearTimeout(wake));
             class="text"
             :data-clipped="isClipped && !isExpanded"
             :data-expandable="isExpandable || hasReadAll"
-            :data-mono="card.kind === 'permission'"
+            :data-mono="isGated"
             :data-open="isExpanded"
             :style="{ '--lines': lines }"
             @click="expand"
@@ -218,7 +244,7 @@ onBeforeUnmount(() => clearTimeout(wake));
             <template v-if="!isRead">{{ card.text }}</template>
           </p>
           <button
-            v-if="card.kind === 'permission' && hasReadAll"
+            v-if="(card.kind === 'permission' || card.kind === 'blocked') && hasReadAll"
             class="read plain-button focusable"
             data-tip="Read all of it"
             type="button"
@@ -229,7 +255,9 @@ onBeforeUnmount(() => clearTimeout(wake));
         </div>
       </div>
 
-      <div v-if="isRead" class="full" role="group" aria-label="All of what it approves" tabindex="0">{{ card.text }}</div>
+      <div v-if="isRead" class="full" role="group" aria-label="All of what it approves" tabindex="0">
+        {{ card.text }}
+      </div>
 
       <template v-if="card.kind === 'mention'">
         <div v-if="isReplying" class="reply" data-region="notice-reply">
@@ -259,10 +287,18 @@ onBeforeUnmount(() => clearTimeout(wake));
           <ChannelReactions :reactions="own" @toggle="stack.unreact(card)" />
         </div>
         <div v-else class="acts">
-          <UiButton :data-tip="`Opens the channel on ${card.name}'s thread`" size="sm" variant="outline" @click="stack.open(card)"
+          <UiButton
+            :data-tip="`Opens the channel on ${card.name}'s thread`"
+            size="sm"
+            variant="outline"
+            @click="stack.open(card)"
             >Open</UiButton
           >
-          <UiButton :data-tip="`Reply here, in ${card.name}'s thread`" size="sm" variant="outline" @click="stack.reply(card)"
+          <UiButton
+            :data-tip="`Reply here, in ${card.name}'s thread`"
+            size="sm"
+            variant="outline"
+            @click="stack.reply(card)"
             >Reply</UiButton
           >
         </div>
@@ -272,9 +308,10 @@ onBeforeUnmount(() => clearTimeout(wake));
         :choices="choices"
         :hint="hint"
         :is-answering="isAnswering"
-        :is-error="isMissed || !!askOf?.refusal"
+        :is-error="isMissed"
         :is-multi="card.kind === 'question' && !!card.question.multi"
         :is-sleeping="isSleeping"
+        :is-warning="card.kind === 'permission' && !isAnswering && !askOf?.refusal && !!card.question.line"
         :label="card.text"
         :picked="picked"
         :status="status"

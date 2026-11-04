@@ -25,7 +25,13 @@ test("an opened card grows by what its text needs, never past the window, and th
   assert.equal(room(-5), 0);
   assert.equal(NoticeGeometry.heightOf({ ...mention, grow: 90 }), 258);
   const { slots } = NoticeGeometry.layout([{ ...mention, grow: 90 }, mention], true);
-  assert.deepEqual(slots.map((one) => [one.top, one.height]), [[0, 258], [266, 168]]);
+  assert.deepEqual(
+    slots.map((one) => [one.top, one.height]),
+    [
+      [0, 258],
+      [266, 168],
+    ],
+  );
 });
 
 test("a swipe follows the finger to the right, drags with friction to the left, and fades with the distance", () => {
@@ -48,7 +54,12 @@ test("letting go past 40% of the width or on a flick above 0.11 px per ms takes 
 });
 
 test("the velocity is read over the last 100 ms of the gesture", () => {
-  const samples = [{ at: 0, x: 0 }, { at: 400, x: 300 }, { at: 450, x: 310 }, { at: 500, x: 320 }];
+  const samples = [
+    { at: 0, x: 0 },
+    { at: 400, x: 300 },
+    { at: 450, x: 310 },
+    { at: 500, x: 320 },
+  ];
   assert.equal(NoticeGeometry.velocityOf(samples), 20 / 100);
   assert.equal(NoticeGeometry.velocityOf([{ at: 0, x: 10 }]), 0);
   assert.equal(NoticeGeometry.velocityOf([]), 0);
@@ -56,15 +67,31 @@ test("the velocity is read over the last 100 ms of the gesture", () => {
 
 test("stacked, every card takes the front card's height and the ones behind drop 8 and shrink by 0.04", () => {
   const { slots, height } = NoticeGeometry.layout([ask(2), mention, mention], false);
-  assert.deepEqual(slots.map((one) => one.height), [198, 198, 198]);
-  assert.deepEqual(slots.map((one) => one.top), [0, 8, 16]);
-  assert.deepEqual(slots.map((one) => one.scale), [1, 0.96, 0.92]);
+  assert.deepEqual(
+    slots.map((one) => one.height),
+    [198, 198, 198],
+  );
+  assert.deepEqual(
+    slots.map((one) => one.top),
+    [0, 8, 16],
+  );
+  assert.deepEqual(
+    slots.map((one) => one.scale),
+    [1, 0.96, 0.92],
+  );
   assert.equal(height, 198 + 16);
 });
 
 test("apart, each card keeps its own height with 8 between them", () => {
   const { slots, height } = NoticeGeometry.layout([ask(4), perm, mention], true);
-  assert.deepEqual(slots.map((one) => [one.top, one.height]), [[0, 234], [242, 168], [418, 168]]);
+  assert.deepEqual(
+    slots.map((one) => [one.top, one.height]),
+    [
+      [0, 234],
+      [242, 168],
+      [418, 168],
+    ],
+  );
   assert.equal(height, 234 + 8 + 168 + 8 + 168);
   assert.deepEqual(NoticeGeometry.layout([], true), { slots: [], height: 0 });
 });
@@ -76,7 +103,10 @@ test("confirmations come before mentions, and each group is newest first", () =>
     { id: "m-new", kind: "mention" as const, at: "2026-11-03T10:05:00Z" },
     { id: "p-new", kind: "permission" as const, at: "2026-11-03T10:03:00Z" },
   ];
-  assert.deepEqual(NoticeGeometry.ordered(list).map((one) => one.id), ["p-new", "q-old", "m-new", "m-old"]);
+  assert.deepEqual(
+    NoticeGeometry.ordered(list).map((one) => one.id),
+    ["p-new", "q-old", "m-new", "m-old"],
+  );
 });
 
 test("step 2 is 40 wide at the right edge under the top bar and 180 tall", () => {
@@ -128,4 +158,11 @@ test("the edge itself wakes the whole stack, down to where three cards reach pas
   assert.equal(NoticeGeometry.wakeAt({ ...edge, point: at(10, 300) }), "whole");
   assert.equal(NoticeGeometry.wakeAt({ ...edge, point: at(10, 460) }), undefined);
   assert.equal(NoticeGeometry.wakeAt({ ...edge, sight: "away", point: at(10, 300) }), undefined);
+});
+
+test("a line on a permission or a block makes the card as tall as the frames draw it", () => {
+  const permission: Shape = { kind: "permission", options: 0, isFull: false, isReplying: false, grow: 0 };
+  assert.equal(NoticeGeometry.heightOf(permission), 168);
+  assert.equal(NoticeGeometry.heightOf({ ...permission, lineChars: 51 }), 198);
+  assert.equal(NoticeGeometry.heightOf({ ...permission, kind: "blocked", lineChars: 91 }), 214);
 });

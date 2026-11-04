@@ -2,7 +2,15 @@ import { useDocumentVisibility, useWindowSize } from "@vueuse/core";
 import type { ChannelRaised, SidecarEvent } from "~~/shared/types/events";
 import { Notices } from "~~/shared/utils/notices";
 import type { Answer } from "~/stores/task";
-import type { EscalationCard, Home, MentionCard, PermissionCard, QuestionCard, StackCard } from "~/utils/notice-cards";
+import type {
+  BlockedCard,
+  EscalationCard,
+  Home,
+  MentionCard,
+  PermissionCard,
+  QuestionCard,
+  StackCard,
+} from "~/utils/notice-cards";
 import type { Shape, Sight, Wake } from "~/utils/notice-geometry";
 
 const COUNT_MS = 5000;
@@ -39,6 +47,7 @@ export const $noticeStack = defineStore(() => {
   const isSending = ref(false);
   const isTyping = ref(false);
   const attached = useAttached();
+  const blocked = $blocked();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let counter: ReturnType<typeof setTimeout> | undefined;
 
@@ -53,6 +62,7 @@ export const $noticeStack = defineStore(() => {
       asks: notices.asks,
       asked: Object.values(questions.open),
       askedAt: questions.askedAt,
+      blocked: blocked.rows,
       login: { keys: logins.keys, since: logins.since },
       sessions: sc.sessions.value,
       projectOf,
@@ -60,7 +70,7 @@ export const $noticeStack = defineStore(() => {
   );
 
   const isViewed = (card: StackCard): boolean => {
-    if (card.kind === "mention" || card.kind === "login") return false;
+    if (card.kind === "mention" || card.kind === "login" || card.kind === "blocked") return false;
     if (card.kind === "escalation") return task.slug === card.slug && channel.tab === "document";
     return !task.slug && sc.sessionKey.value === card.key;
   };
@@ -71,16 +81,21 @@ export const $noticeStack = defineStore(() => {
     return NoticeGeometry.ordered([...shown.map((one) => kept.value[one.id] ?? one), ...answered]);
   });
 
-  const confirmations = computed(() => cards.value.filter((one) => NoticeGeometry.isConfirmation(one.kind)).map((one) => one.id));
+  const confirmations = computed(() =>
+    cards.value.filter((one) => NoticeGeometry.isConfirmation(one.kind)).map((one) => one.id),
+  );
   const isScrimmed = computed(() => !!preview.glance);
   const hasOpen = computed(() => Object.keys(expanded.value).length > 0);
-  const isApart = computed(() => hovered.value || sticky.value || isListed.value || hasOpen.value || zone.value === "whole");
+  const isApart = computed(
+    () => hovered.value || sticky.value || isListed.value || hasOpen.value || zone.value === "whole",
+  );
   const shown = computed(() => (isListed.value ? cards.value : cards.value.slice(0, NoticeGeometry.SHOWN)));
   const left = computed(() => Math.max(cards.value.length - NoticeGeometry.SHOWN, 0));
 
   const sight = computed<Sight>(() => {
     if (isScrimmed.value || !cards.value.length) return "away";
-    if (sticky.value || arrived.value || replying.value || hasOpen.value || isTyping.value || zone.value === "whole") return "out";
+    if (sticky.value || arrived.value || replying.value || hasOpen.value || isTyping.value || zone.value === "whole")
+      return "out";
     return zone.value === "edge" ? "edge" : "away";
   });
 
@@ -99,13 +114,18 @@ export const $noticeStack = defineStore(() => {
   const shapeOf = (card: StackCard): Shape => {
     const shape: Shape = {
       kind: card.kind,
-      options: card.kind === "question" ? card.question.options.length : card.kind === "escalation" ? card.options.length : 0,
-      isFull: card.kind === "permission" && !!read.value[card.ref],
+      options:
+        card.kind === "question" ? card.question.options.length : card.kind === "escalation" ? card.options.length : 0,
+      isFull: (card.kind === "permission" || card.kind === "blocked") && !!read.value[card.ref],
+      lineChars: card.kind === "permission" || card.kind === "blocked" ? NoticeCards.lineOf(card)?.length : undefined,
       isReplying: replying.value === card.id,
       grow: 0,
     };
     const room = expanded.value[card.id] ? (rooms.value[card.id] ?? 0) : 0;
-    return { ...shape, grow: NoticeGeometry.growOf({ shape, room, limit: win.height.value - NoticeGeometry.TOP - MARGIN }) };
+    return {
+      ...shape,
+      grow: NoticeGeometry.growOf({ shape, room, limit: win.height.value - NoticeGeometry.TOP - MARGIN }),
+    };
   };
 
   const layout = computed(() => NoticeGeometry.layout(shown.value.map(shapeOf), isApart.value));
@@ -181,8 +201,17 @@ export const $noticeStack = defineStore(() => {
   const send = async (): Promise<void> => {
     const card = cards.value.find((one) => one.id === replying.value);
     const typed = draft.value.trim();
-    if (card?.kind !== "mention" || isSending.value || attached.isPending.value || (!typed && !attached.files.value.length)) return;
-    const text = AttachedFiles.append(typed, attached.files.value.map((one) => one.path));
+    if (
+      card?.kind !== "mention" ||
+      isSending.value ||
+      attached.isPending.value ||
+      (!typed && !attached.files.value.length)
+    )
+      return;
+    const text = AttachedFiles.append(
+      typed,
+      attached.files.value.map((one) => one.path),
+    );
     const { slug, post, from } = card.raise;
     isSending.value = true;
     const sent = await channel.send({ slug, text, thread: post }).catch((error: unknown) => {
@@ -194,7 +223,9 @@ export const $noticeStack = defineStore(() => {
     closeReply();
     void notices.load();
     chrome.notify({
-      text: sent.reach.notified.includes(from) ? `Replied in ${card.name}'s thread. ${card.name} picked it up` : `Replied in ${card.name}'s thread`,
+      text: sent.reach.notified.includes(from)
+        ? `Replied in ${card.name}'s thread. ${card.name} picked it up`
+        : `Replied in ${card.name}'s thread`,
       action: "Open",
       tip: "Open the thread",
       open: () => channel.land({ slug, thread: post }),
@@ -209,7 +240,10 @@ export const $noticeStack = defineStore(() => {
 
   const react = async (card: MentionCard, emoji: string): Promise<void> => {
     const { slug, post } = card.raise;
-    const done = await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, { method: "POST", body: { post, emoji } }).then(
+    const done = await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
+      method: "POST",
+      body: { post, emoji },
+    }).then(
       () => true,
       (error: unknown) => {
         chrome.toast(failReason(error) ?? "Could not react", "destructive");
@@ -218,7 +252,10 @@ export const $noticeStack = defineStore(() => {
     );
     if (!done) return;
     kept.value = { ...kept.value, [card.id]: { ...card, emoji } };
-    timers.set(card.id, setTimeout(() => drop(card.id), KEPT_MS));
+    timers.set(
+      card.id,
+      setTimeout(() => drop(card.id), KEPT_MS),
+    );
     void notices.load();
   };
 
@@ -246,7 +283,7 @@ export const $noticeStack = defineStore(() => {
     void notices.load();
   };
 
-  const readAll = (card: PermissionCard): void => {
+  const readAll = (card: PermissionCard | BlockedCard): void => {
     read.value = { ...read.value, [card.ref]: true };
   };
 
@@ -299,7 +336,8 @@ export const $noticeStack = defineStore(() => {
   watch(cards, (now) => {
     if (replying.value && !now.some((one) => one.id === replying.value)) closeReply();
     const gone = Object.keys(expanded.value).filter((id) => !now.some((one) => one.id === id));
-    if (gone.length) expanded.value = Object.fromEntries(Object.entries(expanded.value).filter(([id]) => !gone.includes(id)));
+    if (gone.length)
+      expanded.value = Object.fromEntries(Object.entries(expanded.value).filter(([id]) => !gone.includes(id)));
     if (now.length) return;
     arrived.value = false;
     sticky.value = false;
