@@ -1,16 +1,25 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { loadavg } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Leftovers } from "./leftovers.ts";
 
-const TURNS = 2;
+const TURNS = 4;
 const IDENTITY_MS = 5_000;
 const TELL_MS = 60_000;
 const PREFIX = "render queue:";
 const HELD_KEY = "SIDECAR_RENDER_QUEUE_HELD";
 
-const folder = (): string => process.env.SIDECAR_RENDER_QUEUE || `/tmp/sidecar-render-queue-${process.getuid?.() ?? 0}`;
+// The turn count is in the folder name, so raising it never meets turn files made for another count.
+const folder = (): string =>
+  process.env.SIDECAR_RENDER_QUEUE || `/tmp/sidecar-render-queue-${process.getuid?.() ?? 0}-${TURNS}`;
+
+const limit = (): number => Number(process.env.SIDECAR_RENDER_LOAD_LIMIT ?? 30);
+
+const load = (): number => loadavg()[0] ?? 0;
+
+const calm = (): boolean => load() <= limit();
 
 // Empty when ps cannot run or the process is gone, and neither proves that a pid was reused.
 const startedAt = (pid: number): string => {
@@ -88,16 +97,19 @@ const wait = async (): Promise<void> => {
   const me = `${process.pid}~${encodeURIComponent(started)}`;
   const began = Date.now();
   let [nextIdentity, nextTell] = [0, 0];
-  let held = grab(dir, me);
+  let held = calm() ? grab(dir, me) : undefined;
   while (!held) {
     const now = Date.now();
     reap(dir, now >= nextIdentity);
     if (now >= nextIdentity) nextIdentity = now + IDENTITY_MS;
-    held = grab(dir, me);
+    held = calm() ? grab(dir, me) : undefined;
     if (held) break;
     if (now >= nextTell) {
       nextTell = now + TELL_MS;
-      console.log(`${PREFIX} waiting for a turn, all ${TURNS} are taken by ${holders(dir)}`);
+      const reason = calm()
+        ? `all ${TURNS} are taken by ${holders(dir)}`
+        : `the one minute load is ${Math.round(load())}, above ${limit()}`;
+      console.log(`${PREFIX} waiting for a turn, ${reason}`);
     }
     await sleep(200 + Math.random() * 200);
   }
@@ -135,4 +147,4 @@ const take = async (): Promise<() => void> => {
   };
 };
 
-export const RenderQueue = { heldKey: HELD_KEY, take };
+export const RenderQueue = { heldKey: HELD_KEY, turns: TURNS, take };
