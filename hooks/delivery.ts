@@ -9,6 +9,7 @@ import { whilePicking } from './pick'
 import { Relay } from './relay'
 import { tellUsage } from './report-usage'
 import { receiveReview, stopTurn } from './review/hooks'
+import { actOnMcp, stopTask, tellMcpTools } from './sheets'
 import { landShell, readyShell } from './shell'
 import { tell } from './tell'
 
@@ -63,6 +64,14 @@ export const registerDelivery = (on: On, api: string): void => {
       if (name === Commands.CONFIG_LIST || name === Commands.CONFIG_SET) {
         void tellConfig($, api, name, args).catch(() => undefined)
         return { consumed: 'sidecar config' }
+      }
+      if (name === Commands.MCP_TOOLS || name === Commands.MCP_ACT) {
+        void (name === Commands.MCP_TOOLS ? tellMcpTools($, api, args) : actOnMcp($, api, args)).catch(() => undefined)
+        return { consumed: 'sidecar mcp' }
+      }
+      if (name === Commands.TASK_STOP) {
+        void stopTask($, api, args).catch(() => undefined)
+        return { consumed: 'sidecar task stop' }
       }
       if (name === Commands.BLOCKED_RETRY) {
         void retryBlocked($, args).catch(() => undefined)

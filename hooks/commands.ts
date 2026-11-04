@@ -23,6 +23,9 @@ export const Commands = {
   configRows: (rows: ConfigRow[]): Omit<ConfigRow, 'provider'>[] =>
     rows.map(({ provider: _owner, ...row }) => row),
 
+  MCP_ACT: 'sidecar-mcp-act',
+  MCP_TOOLS: 'sidecar-mcp-tools',
+  TASK_STOP: 'sidecar-task-stop',
   CONFIG_LIST: 'sidecar-config-list',
   CONFIG_SET: 'sidecar-config-set',
   BLOCKED_RETRY: 'sidecar-blocked-retry',

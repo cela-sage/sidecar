@@ -4,6 +4,7 @@ import { tellBlocked } from './blocked'
 import { Door } from './door'
 import { OWN_FLOW, Permission } from './permission'
 import { Question } from './question'
+import { tell } from './tell'
 
 type On = Parameters<Register>[0]
 
@@ -66,6 +67,7 @@ export const registerAsks = (on: On, api: string): void => {
 
   on('classic.Stop', async ($, e, next) => {
     Permission.turnEnded()
+    void tell($, api, 'background', { tasks: e.background_tasks ?? [] }).catch(() => undefined)
     return next(e)
   })
 }
