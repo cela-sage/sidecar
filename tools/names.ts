@@ -37,6 +37,8 @@ const ANY_CASE = new Set([
   "108cf8e7a6697c34",
   "f9ed472a8e50e6bf",
   "1693d5f6bdf3efe3",
+  "ffc2fda784879828",
+  "cbe370481704cef0",
 ]);
 const EXACT_CASE = new Set(["6b619fd26b0ed290", "9f2a9c895df3495a"]);
 const TICKET = /\b(?:AI|XO)-\d{2,}\b/g;

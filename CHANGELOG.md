@@ -1038,7 +1038,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **The reply-to line, the DMs list, the bell and a system notification strip the markers,** so a raise reads
   as plain words and never shows `**` or backticks.
 - **An agent that the user or the Assistant mentions in a reply can answer in that thread.** The note said so, but the CLI
-  refused with `you are not in #apps`, because only the thread's first post was checked for the mention.
+  refused with `you are not in #board`, because only the thread's first post was checked for the mention.
 
 ### Changed
 
@@ -1178,8 +1178,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **A workstream is permanent or temporary.** `kind: permanent` in the stamp marks one that abstracts a part of the
   project and never closes, and no field means a temporary spinoff. `sidecar task new --permanent` and
   `sidecar task <slug> kind permanent|temporary` set it, each with one history line. It needs Mode 0.29.0, whose
-  `artifact stamp` keeps the line. The eight standing workstreams, `channels`, `commands`, `sidebar-org`, `terminal`,
-  `core-platform`, `apps`, `helper` and `foundations`, are stamped permanent.
+  `artifact stamp` keeps the line. The eight standing workstreams are stamped permanent.
 
 ### Changed
 
