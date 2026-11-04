@@ -532,7 +532,7 @@ Anything in the chat hides with one click. With the pointer over a paragraph, a 
 shows in the left margin with a line down everything one click hides, and a heading hides its section, down to the next
 heading of its level or higher. The same over your message hides the whole turn, and in Detailed a run of tool calls
 hides as one. A hidden block becomes a one-line stub with its first words and a count (`paragraph · 37 words`,
-`list · 2 items`, `code · 4 lines`, `section · 2 blocks`, `tools · 3 calls`, `turn · 7 blocks · 10:42`), and a click on
+`list · 2 items`, `code · 4 lines`, `section · 2 blocks`, `tools · 3 calls`, `turn · 10:42`, or plain `turn` for a relay), and a click on
 the stub opens the block in place. A turn that holds a question or a permission prompt has no handle and never folds,
 since it waits on you. The hidden blocks are kept per conversation in `~/.claude/sidecar/folds.json`, so a reload, the
 desktop app and Chrome agree, and the chat draws nothing until they have loaded, so a hidden block never flashes open.

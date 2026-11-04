@@ -32,7 +32,7 @@ const asking: ConversationBlock = {
 const shownOf = (blocks: ConversationBlock[], hidden: string[]): ReturnType<typeof ConversationFolds.of> =>
   ConversationFolds.of({ blocks, hidden: new Set(hidden), results: new Map(), clock });
 
-test("a hidden turn is one stub with your words, its block count and its time, and a hidden tool group names its calls", () => {
+test("a hidden turn is one stub with your words and its time, and a hidden tool group names its calls", () => {
   const blocks = [you(36_000_000, "Review the row menu"), said(36_000_001), tools(36_000_002), you(40_000_000, "Thanks")];
   const [stub, next, ...rest] = shownOf(blocks, ["turn/36000000-0"]);
   assert.deepEqual(stub, {
@@ -42,10 +42,14 @@ test("a hidden turn is one stub with your words, its block count and its time, a
     of: "turn",
     lead: "Review the row menu",
     words: "",
-    meta: "turn · 2 blocks · 10:00",
+    meta: "turn · 10:00",
   });
   assert.equal(next?.kind === "you" && next.fold, "turn/40000000-0");
   assert.deepEqual(rest, []);
+
+  const relay: ConversationBlock = { kind: "channel", key: "5-0", words: "Please look", hints: [] };
+  const [relayStub] = shownOf([relay, said(6)], ["turn/5-0"]);
+  assert.equal(relayStub?.kind === "fold" && relayStub.meta, "turn");
 
   const [, , hiddenTools] = shownOf(blocks, ["tools/36000002-2"]);
   assert.deepEqual(hiddenTools, {

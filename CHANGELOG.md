@@ -17,7 +17,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Anything in the chat hides with one click and comes back with one.** A paragraph, a list, a code block, a heading with its section, a run of tool calls in Detailed or a whole turn folds into a one-line stub that says what it hides, such as `list · 2 items` or `turn · 7 blocks · 10:42`, and a click on the stub opens it in place. The handle shows in the left margin while the pointer is over the block, and a turn waiting on a question never gets one. The folds are kept per conversation in `~/.claude/sidecar/folds.json`, so a reload, the desktop app and Chrome agree. `check:folds` reads it through a real answer, a reload and a second browser profile.
+- **Anything in the chat hides with one click and comes back with one.** A paragraph, a list, a code block, a heading with its section, a run of tool calls in Detailed or a whole turn folds into a one-line stub that says what it hides, such as `list · 2 items` or `turn · 10:42`, and a click on the stub opens it in place. The handle shows in the left margin while the pointer is over the block, and a turn waiting on a question never gets one. The folds are kept per conversation in `~/.claude/sidecar/folds.json`, so a reload, the desktop app and Chrome agree. `check:folds` reads it through a real answer, a reload and a second browser profile.
 
 ## 0.132.0
 

@@ -107,9 +107,9 @@ try {
 
   await page.run(`${HEAD}.querySelector('.fold-handle').click()`);
   const isTurnFolded = await waitFor(page, `${TURN_STUB} && ${SAIDS} === ${replies - 1}`);
-  check("the whole turn folds into one stub with your words and its blocks", isTurnFolded, isTurnFolded ? "" : await digest(page));
+  check("the whole turn folds into one stub with your words", isTurnFolded, isTurnFolded ? "" : await digest(page));
   const turnStub = await page.run<string>(`${TURN_STUB}?.innerText.replace(/\\s+/g, ' ') ?? ''`);
-  check("its stub says turn · 1 block", turnStub.includes(ASK) && turnStub.includes("turn · 1 block"), turnStub);
+  check("its stub says turn and its time, and counts nothing", turnStub.includes(ASK) && /turn · \d\d:\d\d/.test(turnStub) && !turnStub.includes("block"), turnStub);
 
   const folded = await heldFolds();
   check("the server keeps all four folds of the conversation", folded[session.key]?.length === 4, JSON.stringify(folded));

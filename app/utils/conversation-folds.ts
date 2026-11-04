@@ -58,7 +58,7 @@ const of = ({ blocks, hidden, results, clock }: ShownOf): ShownBlock[] => {
     if (!hidden.has(id)) return [{ ...head, fold: id }, ...inside(rest)];
     const [lead, when] =
       head.kind === "you" ? [head.text, [clock.format(head.turn.at)]] : [head.kind === "channel" ? head.words : "", []];
-    const meta = ["turn", ProseFolds.count(rest.length, "block"), ...when].join(" · ");
+    const meta = ["turn", ...when].join(" · ");
     return [{ kind: "fold", key: `fold-${id}`, id, of: "turn", lead: lead.replace(/\s+/g, " ").trim(), words: "", meta }];
   });
 };
