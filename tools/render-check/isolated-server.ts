@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { Leftovers } from "./leftovers.ts";
 import { RealClaude } from "./real-claude.ts";
 
 export interface IsolatedConversation {
@@ -72,7 +73,9 @@ const freePort = (): Promise<number> =>
 
 const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<IsolatedServer> => {
   if (!existsSync(SERVER)) throw new Error(`No build at ${SERVER}. Run pnpm build in this checkout first.`);
+  Leftovers.sweepOnce();
   const home = realpathSync(mkdtempSync(join(tmpdir(), "sidecar-isolated-")));
+  Leftovers.mark(home);
   const config = join(home, ".claude");
   const cwd = modelUrl ? join(home, "work") : CWD;
   const bin = join(home, "bin");
@@ -83,7 +86,8 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   const registry = (pid: number): string => join(config, "sessions", `${pid}.json`);
   const jobFolder = (key: string): string => join(config, "jobs", key);
   const transcript = (key: string): string => join(config, "projects", SLUG, `${sessionOf(key)}.jsonl`);
-  for (const folder of [bin, cwd, join(config, "sessions"), join(config, "projects", SLUG)]) mkdirSync(folder, { recursive: true });
+  for (const folder of [bin, cwd, join(config, "sessions"), join(config, "projects", SLUG)])
+    mkdirSync(folder, { recursive: true });
   writeFileSync(frontFile, "");
 
   // macOS can hold the first exec of a new script for 3 seconds, so that wait happens once, before anything is timed.
@@ -130,9 +134,11 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   let child: ChildProcess | undefined;
 
   const answers = async (): Promise<boolean> =>
-    !!(await fetch(`http://localhost:${port}/manifest.webmanifest`, { signal: AbortSignal.timeout(1000) }).catch(
-      () => undefined,
-    ))?.ok;
+    !!(
+      await fetch(`http://localhost:${port}/manifest.webmanifest`, { signal: AbortSignal.timeout(1000) }).catch(
+        () => undefined,
+      )
+    )?.ok;
 
   const up = async (): Promise<void> => {
     const started = spawn(process.execPath, [SERVER], {
@@ -177,7 +183,10 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
     const { pid } = standIn;
     if (!pid) throw new Error(`No stand-in process for ${key}`);
     standIns.set(key, standIn);
-    writeFileSync(registry(pid), JSON.stringify({ pid, sessionId: sessionOf(key), name, cwd: CWD, status: "idle", updatedAt: Date.now() }));
+    writeFileSync(
+      registry(pid),
+      JSON.stringify({ pid, sessionId: sessionOf(key), name, cwd: CWD, status: "idle", updatedAt: Date.now() }),
+    );
   };
 
   const stopStandIn = (key: string): void => {
@@ -194,7 +203,24 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
       `${JSON.stringify({ type: "user", cwd: CWD, timestamp: new Date().toISOString(), message: { role: "user", content: text } })}\n`,
     );
 
-  await up();
+  let isClosed = false;
+  const shutdown = (): void => {
+    if (isClosed) return;
+    isClosed = true;
+    child?.kill("SIGKILL");
+    for (const key of [...standIns.keys()]) stopStandIn(key);
+    if (modelUrl) Leftovers.stop(home);
+    Leftovers.removeWhenGone(home);
+  };
+  const release = Leftovers.guard(shutdown);
+
+  try {
+    await up();
+  } catch (error) {
+    shutdown();
+    release();
+    throw error;
+  }
   return {
     url: `http://sidecar.localhost:${port}`,
     loopback: `http://localhost:${port}`,
@@ -209,12 +235,16 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
       asked: () => (existsSync(ownerAsked) ? readFileSync(ownerAsked, "utf8").split("\n").filter(Boolean) : []),
       hangs: () => writeFileSync(ownerWait, "30"),
       answersAgain: () => rmSync(ownerWait, { force: true }),
-      isMissing: (isMissing) => (isMissing ? renameSync(ownerProgram, `${ownerProgram}.off`) : renameSync(`${ownerProgram}.off`, ownerProgram)),
+      isMissing: (isMissing) =>
+        isMissing ? renameSync(ownerProgram, `${ownerProgram}.off`) : renameSync(`${ownerProgram}.off`, ownerProgram),
     },
     add: ({ key, name }) => {
       addStandIn(key, name);
       mkdirSync(jobFolder(key), { recursive: true });
-      writeFileSync(join(jobFolder(key), "state.json"), JSON.stringify({ sessionId: sessionOf(key), state: "working", name, cwd: CWD }));
+      writeFileSync(
+        join(jobFolder(key), "state.json"),
+        JSON.stringify({ sessionId: sessionOf(key), state: "working", name, cwd: CWD }),
+      );
       say(key, `This is ${name}`);
     },
     pidOf: (key) => standIns.get(key)?.pid,
@@ -229,9 +259,8 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
     down,
     close: async () => {
       await down();
-      for (const key of [...standIns.keys()]) stopStandIn(key);
-      if (modelUrl) spawnSync(join(bin, "claude"), ["daemon", "stop", "--any"], { stdio: "ignore", timeout: 15_000 });
-      rmSync(home, { recursive: true, force: true });
+      shutdown();
+      release();
     },
   };
 };

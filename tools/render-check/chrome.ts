@@ -1,7 +1,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Leftovers } from "./leftovers.ts";
 
 const CANDIDATES: string[] = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -35,7 +36,9 @@ export function launchChrome(width: number, height: number, timeoutMs: number): 
     );
   }
 
+  Leftovers.sweepOnce();
   const profile = mkdtempSync(join(tmpdir(), "sidecar-render-check-"));
+  Leftovers.mark(profile);
   const child: ChildProcess = spawn(
     binary,
     [
@@ -57,18 +60,19 @@ export function launchChrome(width: number, height: number, timeoutMs: number): 
     { stdio: ["ignore", "pipe", "pipe"] },
   );
 
+  let isStopped = false;
   const stop = (): void => {
+    if (isStopped) return;
+    isStopped = true;
     try {
       child.kill("SIGKILL");
     } catch {
       // already gone
     }
-    try {
-      rmSync(profile, { recursive: true, force: true });
-    } catch {
-      // a leftover temp profile is harmless
-    }
+    Leftovers.removeWhenGone(profile);
+    release();
   };
+  const release = Leftovers.guard(stop);
 
   return new Promise<ChromeHandle>((resolve, reject) => {
     let stderr = "";
