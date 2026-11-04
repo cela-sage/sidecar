@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.128.3
+
+### Fixed
+
+- **Stopping, waking and removing a conversation take only the sidecar's own page.** `POST /api/sessions/<key>/kill`,
+  `POST /api/sessions/<key>/resume`, `DELETE /api/sessions/<key>` and `POST /api/sessions/stop-all` answered any local
+  process, so a script with no Origin could stop a session or every agent. They answer 403 now, like the routes that write as
+  the user. The mod and the hooks call none of them, and a script that used them has to send the page's Origin or go through a
+  verb.
+
 ## 0.128.2
 
 ### Fixed

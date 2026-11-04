@@ -415,7 +415,8 @@ offline, on the row's menu and on the menu behind the ellipsis beside the conver
 `POST /api/sessions/<key>/kill`, which is Remove's first half: `claude stop`, with the transcript, the job and the
 title staying. Resume, in the same two menus and beside the Offline note at the right of the faces, runs
 `POST /api/sessions/<key>/resume`, the wake below without a message, answering once the inbox is up. Both answer
-`{ key, presence }`, or 409 with a reason when the state already holds. A stop on a key a move left stops the process where
+`{ key, presence }`, or 409 with a reason when the state already holds. Both, Remove's `DELETE /api/sessions/<key>` and
+`POST /api/sessions/stop-all` take only the sidecar's own page, so a process that sends no Origin is refused with 403. A stop on a key a move left stops the process where
 it went. A stop Claude Code accepted that has not ended after 5 seconds answers `stopping: true`, which the page says as still
 stopping, and the channel writes its offline line when the process ends. The routes and the CLI keep the verbs kill and
 resume while every word you read says offline and online. A kill or a wake announces itself as `conversation.changed`
