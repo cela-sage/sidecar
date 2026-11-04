@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.125.1
+
+### Fixed
+
+- **A slow trackpad swipe no longer drops mid-way on a busy machine.** The end of a wheel gesture, 120 ms with no event, was
+  judged by a timer that a long frame could fire before the wheel events it had queued, so a swipe that was still moving let
+  go and slid back. It is now judged one frame later, after the queued input has run. `check:notices` failed on this under
+  load, 5 checks around the slow swipe and the stack going away, and it waits for a card to settle now instead of sleeping.
+
 ## 0.125.0
 
 ### Added

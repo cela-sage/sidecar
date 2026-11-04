@@ -352,7 +352,8 @@ fingers on the trackpad, and follows the finger with no easing while it fades. L
 above 0.11 px per ms does what X does, and anything less slides it back. Pulling left drags with friction and never takes it.
 The axis locks after 8 px so a vertical scroll still scrolls, a drag never starts on a control, and in an open card a drag
 selects text. The trackpad swipe is a wheel gesture with `deltaX` that ends after `NoticeGeometry.SWIPE.endMs`, 120 ms with
-no wheel event, which is the value to change if it ends too soon. A hovered mention shows the emoji bar at once, above every card, with no click first. Text that does not fit
+no wheel event, judged one frame later so a frame that ran long and queued wheel events behind the timer does not read as the
+finger lifting. That value is the one to change if it ends too soon. A hovered mention shows the emoji bar at once, above every card, with no click first. Text that does not fit
 fades out at the card's bottom edge, a long place fades at its right edge, and each option of a question or an escalation is
 its own button that fades where its label is cut. A press outside the open reply closes it, and a screenshot pasted into the
 reply, into the free text row of a question or into the own-words row of an escalation is saved through `/api/uploads` and
