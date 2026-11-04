@@ -12,7 +12,7 @@ export const expandHome = (path: string): string =>
 
 const resolveRoot = (start: string): string => {
   for (let dir = start; ; dir = dirname(dir)) {
-    if (existsSync(join(dir, "nuxt.config.ts"))) return dir;
+    if (existsSync(join(dir, ".claude-plugin", "plugin.json"))) return dir;
     if (dirname(dir) === dir)
       throw new Error(`sidecar root not found above ${start}. Set SIDECAR_ROOT to the checkout.`);
   }

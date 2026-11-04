@@ -16,7 +16,7 @@
         "server/utils/sessions/__fixtures__/{resuming,starting}-claude.ts",
         "tools/{icons,migrations}/*.ts",
         "tools/checkout-guard/install.ts",
-        "tools/render-check/{leak-run,server-imports,sweep}.ts",
+        "tools/render-check/{install-launchd,leak-run,server-imports,sweep}.ts",
         "tools/mascot-*.ts",
         "**/*.test.ts",
         "tests/**/*.ts"

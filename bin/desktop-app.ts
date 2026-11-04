@@ -2,12 +2,9 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { createInterface } from "node:readline/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { SidecarConfig } from "../lib/sidecar/config.ts";
 import { Desktop } from "../lib/sidecar/desktop.ts";
-import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Quit } from "../shared/utils/quit.ts";
 import { Server } from "./server.ts";
 
@@ -103,36 +100,8 @@ function importCookies(): number {
     : 1;
 }
 
-const answer = async (question: string): Promise<string> => {
-  if (!process.stdin.isTTY) return "";
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  const said = await prompt.question(question).catch(() => "");
-  prompt.close();
-  return said;
-};
-
-// The config is the only place a user's projects live, so it goes only on a yes, and a run with nobody to ask keeps it.
-const removeConfig = async (): Promise<void> => {
-  const file = SidecarConfig.file();
-  if (!existsSync(file)) return;
-  const names = (SidecarConfig.read().projects ?? []).map(({ name }) => name);
-  const holds = names.length ? `your settings and your ${names.length} projects, ${names.join(", ")}, which nothing else keeps` : "your settings";
-  const said = await answer(`Delete ${file} too? It holds ${holds}. [y/N] `);
-  if (!/^y(es)?$/i.test(said.trim())) return console.log(`kept ${file}`);
-  rmSync(file, { force: true });
-  console.log(`deleted ${file}`);
-};
-
-// Everything setup and start install, so a fresh setup starts clean.
-async function uninstall(): Promise<number> {
-  const had = isInstalled();
-  await LaunchAgent.remove();
+const remove = (): void => {
   for (const path of [DESKTOP_APP, APP_DATA]) rmSync(path, { force: true, recursive: true });
-  await removeConfig();
-  console.log(
-    had ? "removed the desktop app, the LaunchAgent and their data" : "removed the LaunchAgent and the sidecar's data",
-  );
-  return 0;
-}
+};
 
-export const DesktopApp = { path: DESKTOP_APP, isInstalled, install, quit, importCookies, uninstall };
+export const DesktopApp = { path: DESKTOP_APP, isInstalled, install, quit, importCookies, remove };

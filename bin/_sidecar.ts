@@ -18,6 +18,7 @@ type Command =
   | "restart"
   | "update"
   | "setup"
+  | "install"
   | "uninstall"
   | "import"
   | "help";
@@ -64,7 +65,7 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
   restart     build it beside the running one, then swap them, which is how a change to the sidecar goes live
   update      pull the latest sidecar on the current branch and rebuild your surface, leaving a running app open
   import      re-read Chrome's cookies into the desktop app (close the app first)
-  uninstall   remove the desktop app and its data, and ask before deleting the config that holds your projects
+  uninstall   remove what the install put down, and ask before deleting the folder that holds your projects and documents
 
 It serves ${ADDRESS} (SIDECAR_URL overrides it) and logs to ${Server.log}.`;
 
@@ -85,7 +86,8 @@ const COMMANDS = {
   restart: Server.restart,
   update: async () => (await import("./setup.ts")).SetupCommand.update(),
   setup: async () => (await import("./setup.ts")).SetupCommand.setup(),
-  uninstall: async () => (await import("./desktop-app.ts")).DesktopApp.uninstall(),
+  install: async () => (await import("./install.ts")).InstallCommand.run(),
+  uninstall: async () => (await import("./uninstall.ts")).UninstallCommand.run(),
   import: async () => (await import("./desktop-app.ts")).DesktopApp.importCookies(),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<Command, () => Promise<number>>;

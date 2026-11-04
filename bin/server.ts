@@ -35,17 +35,21 @@ const HELD = join(Sidecar.home(), "server.held");
 // The manifest's name is what tells the sidecar apart from anything else that took the port.
 const NAME = "Sidecar";
 const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run ${ROOT}/bin/sidecar start there once`;
+const PACKAGED_NODE = join(ROOT, "node");
+const isPackage = existsSync(PACKAGED_NODE);
 
 // The login shell sets PATH and picks node at each start, and the plist on disk carries only what the server reads.
+const programOf = (): string[] => {
+  if (isPackage) return [PACKAGED_NODE, SERVER];
+  const launcher = Desktop.launcher.program(Desktop.app());
+  const shell = process.env.SHELL || "/bin/zsh";
+  return existsSync(launcher) ? [launcher, "node", SERVER] : [shell, "-ilc", 'exec "$@"', "sidecar", "node", SERVER];
+};
+
 const job = (): LaunchJob => {
   const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
   const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  const launcher = Desktop.launcher.program(Desktop.app());
-  const shell = process.env.SHELL || "/bin/zsh";
-  const program = existsSync(launcher)
-    ? [launcher, "node", SERVER]
-    : [shell, "-ilc", 'exec "$@"', "sidecar", "node", SERVER];
-  return { program, root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
+  return { program: programOf(), root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
 };
 
 const hold = (): void => {
@@ -163,7 +167,7 @@ async function status(): Promise<number> {
 }
 
 // Beside the build the server reads as it runs. Never blocking, because the lock's holder has to keep showing it is alive.
-const build = (): Promise<boolean> =>
+const compile = (): Promise<boolean> =>
   new Promise((done) => {
     mkdirSync(Sidecar.home(), { recursive: true });
     const log = openSync(BUILD_LOG, "w");
@@ -184,10 +188,17 @@ const swap = (): void => {
 };
 
 const canBuild = (): boolean => {
-  if (!existsSync(NUXT)) console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
+  if (!isPackage && !existsSync(NUXT)) console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
   else if (!canHandOff()) console.error(OUTSIDE);
   else return true;
   return false;
+};
+
+// A package carries its build, so a start has nothing to build and nothing to swap.
+const build = async (): Promise<boolean> => isPackage || compile();
+
+const swapIn = (): void => {
+  if (!isPackage) swap();
 };
 
 // launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
@@ -235,7 +246,7 @@ async function start(): Promise<number> {
     console.error(`the build failed; the log is ${BUILD_LOG}`);
     return 1;
   }
-  swap();
+  swapIn();
   return launch();
 }
 
@@ -268,7 +279,7 @@ const restart = async (): Promise<number> => {
     return 1;
   }
   if ((await stop()) !== 0) return 1;
-  swap();
+  swapIn();
   return launch();
 };
 
@@ -286,6 +297,7 @@ const oneAtATime = (run: () => Promise<number>): Promise<number> =>
 
 export const Server = {
   address: ADDRESS,
+  isPackage,
   isUp,
   log: LOG,
   loopback: LOOPBACK,
