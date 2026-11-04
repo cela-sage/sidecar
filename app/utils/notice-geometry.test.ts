@@ -18,6 +18,15 @@ test("a card is 168 tall, 212 with its reply open, and a question is 198, or 234
   assert.equal(NoticeGeometry.heightOf({ ...perm, isFull: true }), 336);
 });
 
+test("a stopped card is 168 for one conversation, a row each for several, four rows and a more line past that", () => {
+  const stopped = (rows: number, isFull = false): Shape => ({ ...mention, kind: "stopped", options: rows, isFull });
+  assert.equal(NoticeGeometry.heightOf(stopped(1)), 168);
+  assert.equal(NoticeGeometry.heightOf(stopped(3)), 168 + 3 * 26);
+  assert.equal(NoticeGeometry.heightOf(stopped(4)), 168 + 4 * 26);
+  assert.equal(NoticeGeometry.heightOf(stopped(7)), 168 + 5 * 26);
+  assert.equal(NoticeGeometry.heightOf(stopped(7, true)), 168 + 7 * 26);
+});
+
 test("an opened card grows by what its text needs, never past the window, and the others make room", () => {
   const room = (extra: number) => NoticeGeometry.growOf({ shape: mention, room: extra, limit: 700 });
   assert.equal(room(90), 90);

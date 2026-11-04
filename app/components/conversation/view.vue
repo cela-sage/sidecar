@@ -145,7 +145,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <ProsePage v-for="path in block.pages" :key="path" class="pictures" :conversation="key" :path="path" />
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
-            <p v-if="block.line" class="line"><span class="arrow" aria-hidden="true">❯</span><span class="words">{{ block.line }}</span></p>
+            <p v-if="block.line" class="line">
+              <span class="arrow" aria-hidden="true">❯</span><span class="words">{{ block.line }}</span>
+            </p>
             <ConversationPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
           </div>
           <p v-else-if="block.kind === 'note'" class="note mono-meta">{{ block.turn.text }}</p>
@@ -154,6 +156,12 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :at="block.turn.at"
             :conversation="key"
             :label="Usage.compacted(block.turn, clock, usage.front?.compactions)"
+          />
+          <ConversationStopped
+            v-else-if="block.kind === 'fault'"
+            :conversation="key"
+            :is-last="block === blocks.at(-1)"
+            :turn="block.turn"
           />
           <Prose v-else-if="block.kind === 'said'" can-run class="said" :conversation="key" :value="block.turn.text" />
           <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
@@ -167,7 +175,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         </template>
         <template v-for="one in pending" :key="one.at">
           <div v-if="SlashCommand.parse(one.text)" class="ran" data-pending="true">
-            <p class="line"><span class="arrow" aria-hidden="true">❯</span><span class="words">{{ one.text }}</span></p>
+            <p class="line">
+              <span class="arrow" aria-hidden="true">❯</span><span class="words">{{ one.text }}</span>
+            </p>
             <span class="queued mono-meta">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
           <div v-else class="you" data-pending="true">

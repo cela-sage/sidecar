@@ -3,13 +3,20 @@ import { Bell, Check } from "@lucide/vue";
 import type { NoticeRow } from "~~/shared/types/notices";
 
 const notices = $notices();
+const stack = $noticeStack();
 const popover = useTemplateRef<{ close: () => void }>("popover");
 
-const count = computed(() => notices.open.length);
+const stopped = computed(() => stack.stoppedCard);
+const count = computed(() => notices.open.length + (stopped.value ? 1 : 0));
 
 const go = (row: NoticeRow): void => {
   popover.value?.close();
   notices.go(row);
+};
+
+const goStopped = (key: string): void => {
+  popover.value?.close();
+  stack.openLine(key);
 };
 </script>
 
@@ -44,6 +51,33 @@ const go = (row: NoticeRow): void => {
       <div class="scroll">
         <p v-if="!count" class="empty">Nothing waits on you</p>
         <ul v-else class="rows">
+          <li v-if="stopped" class="row stopped" data-kind="stopped">
+            <div class="open">
+              <span class="line">
+                <span class="who">{{ stopped.name }}</span>
+                <span class="where">{{ stopped.where }}</span>
+              </span>
+              <span class="what">{{ stopped.text }}</span>
+              <ul class="lines">
+                <li v-for="line in stopped.lines" :key="line.key" class="past-line">
+                  <button class="to" type="button" @click="goStopped(line.key)">
+                    <span class="who">{{ line.name }}</span>
+                    <span class="where">{{ line.where }}</span>
+                  </button>
+                  <span class="how">{{ line.note ?? (stopped.isMixed ? line.cause : "") }}</span>
+                </li>
+              </ul>
+              <UiButton
+                v-if="stopped.pressable.length"
+                data-tip="Sends continue, as if you typed it"
+                :disabled="stopped.isSending"
+                size="xs"
+                @click="stack.continueAll(stopped)"
+                >{{ stopped.act }}</UiButton
+              >
+              <span v-if="stopped.status" class="what">{{ stopped.status }}</span>
+            </div>
+          </li>
           <li v-for="row in notices.open" :key="row.id" class="row" :data-kind="row.kind">
             <button class="open" type="button" @click="go(row)">
               <span class="line">
@@ -86,7 +120,7 @@ const go = (row: NoticeRow): void => {
 }
 
 .count {
-  @apply typo-mono-pico bg-error text-error-content pointer-events-none absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full px-1 text-center;
+  @apply pointer-events-none absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full bg-error px-1 text-center typo-mono-pico text-error-content;
 }
 
 .panel {
@@ -106,7 +140,7 @@ const go = (row: NoticeRow): void => {
 }
 
 .empty {
-  @apply typo-caption text-muted px-2.5 py-3;
+  @apply px-2.5 py-3 typo-caption text-muted;
 }
 
 .rows {
@@ -114,7 +148,7 @@ const go = (row: NoticeRow): void => {
 }
 
 .row {
-  @apply hover:bg-sunken relative flex items-start gap-1 rounded-sm;
+  @apply relative flex items-start gap-1 rounded-sm hover:bg-sunken;
 }
 
 .open {
@@ -131,7 +165,7 @@ const go = (row: NoticeRow): void => {
 }
 
 .line {
-  @apply typo-caption flex min-w-0 items-baseline gap-1.5;
+  @apply flex min-w-0 items-baseline gap-1.5 typo-caption;
 }
 
 .who {
@@ -140,11 +174,27 @@ const go = (row: NoticeRow): void => {
 
 .where,
 .how {
-  @apply text-muted flex-none;
+  @apply flex-none text-muted;
 }
 
 .what {
-  @apply typo-caption text-muted line-clamp-2 break-words;
+  @apply line-clamp-2 typo-caption break-words text-muted;
+}
+
+.lines {
+  @apply flex flex-col gap-0.5;
+}
+
+.past-line {
+  @apply flex items-baseline justify-between gap-2;
+}
+
+.to {
+  @apply flex min-w-0 items-baseline gap-1.5 text-left typo-caption;
+}
+
+.row.stopped .open {
+  @apply items-start gap-1;
 }
 
 .earlier {
@@ -152,7 +202,7 @@ const go = (row: NoticeRow): void => {
 }
 
 .label {
-  @apply typo-caption text-muted px-2.5 font-bold;
+  @apply px-2.5 typo-caption font-bold text-muted;
 }
 
 .past {

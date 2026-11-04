@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { NoticeRow } from "../../shared/types/notices.ts";
 import type { LiveSession } from "../../shared/types/session.ts";
+import type { StoppedRow } from "../../shared/types/stopped.ts";
 import type { AskedQuestion } from "../stores/questions.ts";
-import { NoticeCards } from "./notice-cards.ts";
+import { NoticeCards, type CardsInput, type StoppedBatch, type StoppedCard } from "./notice-cards.ts";
 
 const session = (key: string, name: string): LiveSession => ({
   id: key,
@@ -230,4 +231,82 @@ test("only a recent block that nobody answered rises as a card", () => {
   assert.deepEqual(built([{ ...row, state: "retrying" }]), []);
   assert.deepEqual(built([{ ...row, isGone: true }]), []);
   assert.deepEqual(built([{ ...row, at: Date.now() - 2 * 60 * 60 * 1000 }]), []);
+});
+
+const ENOTFOUND = "API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND)";
+const SLEEP = "API Error: Your computer went to sleep mid-response. The response above may be incomplete.";
+const stoppedRow = (key: string, words = ENOTFOUND, at = 1000): StoppedRow => ({ key, at, words });
+const stoppedCard = (stopped: NonNullable<CardsInput["stopped"]>) =>
+  NoticeCards.cardsOf({ rows: [], asks: [], asked: [], stopped, sessions, projectOf }).filter(
+    (one): one is StoppedCard => one.kind === "stopped",
+  );
+
+test("one conversation that stopped is a normal card with its own face, and none is no card", () => {
+  assert.deepEqual(stoppedCard({ rows: [] }), []);
+  const [card] = stoppedCard({ rows: [stoppedRow("aaaa0001")] });
+  assert.equal(card?.name, "palette tokens");
+  assert.equal(card?.text, "Can't reach the API server — check your internet or DNS (ENOTFOUND)");
+  assert.equal(card?.act, "Continue");
+  assert.equal(card?.speaker?.key, "aaaa0001");
+});
+
+test("several are one card named for Claude Code, with the cause once when they share it", () => {
+  const [card] = stoppedCard({ rows: [stoppedRow("aaaa0001"), stoppedRow("bbbb0002")] });
+  assert.equal(card?.name, "Claude Code");
+  assert.equal(card?.where, "2 conversations");
+  assert.equal(card?.act, "Continue all 2");
+  assert.equal(card?.isMixed, false);
+  assert.equal(card?.text, "Can't reach the API server — check your internet or DNS (ENOTFOUND)");
+});
+
+test("different causes say so, and each row carries its own", () => {
+  const [card] = stoppedCard({ rows: [stoppedRow("aaaa0001"), stoppedRow("bbbb0002", SLEEP)] });
+  assert.equal(card?.text, "2 conversations stopped, for different causes");
+  assert.equal(card?.isMixed, true);
+  assert.deepEqual(
+    card?.lines.map((one) => one.cause),
+    ["Can't reach the API server — check your internet or DNS (ENOTFOUND)", "Your computer went to sleep mid-response"],
+  );
+});
+
+test("a press reads a check or why nothing was sent, and the card names how many arrived", () => {
+  const rows = [stoppedRow("aaaa0001"), stoppedRow("bbbb0002")];
+  const batch = (results: StoppedBatch["results"]): StoppedBatch => ({ total: 2, rows, results, isSending: false });
+  const [sent] = stoppedCard({
+    rows: [],
+    batch: batch({
+      aaaa0001: { key: "aaaa0001", isSent: true },
+      bbbb0002: { key: "bbbb0002", isSent: false, why: "working" },
+    }),
+  });
+  assert.equal(sent?.status, "Sent continue to 1 of 2");
+  assert.deepEqual(
+    sent?.lines.map((one) => one.note),
+    ["Sent", "Working again, so not sent"],
+  );
+  const [none] = stoppedCard({
+    rows: [],
+    batch: batch({
+      aaaa0001: { key: "aaaa0001", isSent: false, why: "moved" },
+      bbbb0002: { key: "bbbb0002", isSent: false, why: "offline" },
+    }),
+  });
+  assert.equal(none?.status, "Nothing was sent, because they all moved on");
+  const [held] = stoppedCard({
+    rows: [],
+    batch: batch({
+      aaaa0001: { key: "aaaa0001", isSent: true },
+      bbbb0002: { key: "bbbb0002", isSent: false, why: "failed" },
+    }),
+  });
+  assert.equal(held?.status, "Sent continue to 1 of 2, and rows menu didn't arrive");
+  assert.deepEqual(
+    held?.lines.map((one) => one.key),
+    ["bbbb0002"],
+  );
+  assert.equal(held?.act, "Continue 1");
+  assert.deepEqual(
+    held?.pressable.map((one) => one.key),
+    ["bbbb0002"],
+  );
 });

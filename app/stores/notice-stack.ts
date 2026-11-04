@@ -10,12 +10,15 @@ import type {
   PermissionCard,
   QuestionCard,
   StackCard,
+  StoppedCard,
+  StoppedLine,
 } from "~/utils/notice-cards";
 import type { Shape, Sight, Wake } from "~/utils/notice-geometry";
 
 const COUNT_MS = 5000;
 const KEPT_MS = 3000;
 const MARGIN = 16;
+const STOPPED = "stopped";
 
 export const $noticeStack = defineStore(() => {
   const sc = useSidecar();
@@ -48,6 +51,7 @@ export const $noticeStack = defineStore(() => {
   const isTyping = ref(false);
   const attached = useAttached();
   const blocked = $blocked();
+  const stopped = $stopped();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let counter: ReturnType<typeof setTimeout> | undefined;
 
@@ -64,13 +68,17 @@ export const $noticeStack = defineStore(() => {
       askedAt: questions.askedAt,
       blocked: blocked.rows,
       login: { keys: logins.keys, since: logins.since },
+      stopped: { rows: stopped.rows, batch: stopped.batch },
       sessions: sc.sessions.value,
       projectOf,
     }),
   );
 
+  const stoppedCard = computed(() => built.value.find((one): one is StoppedCard => one.kind === "stopped"));
+
   const isViewed = (card: StackCard): boolean => {
-    if (card.kind === "mention" || card.kind === "login" || card.kind === "blocked") return false;
+    if (card.kind === "mention" || card.kind === "login" || card.kind === "blocked" || card.kind === "stopped")
+      return false;
     if (card.kind === "escalation") return task.slug === card.slug && channel.tab === "document";
     return !task.slug && sc.sessionKey.value === card.key;
   };
@@ -115,8 +123,17 @@ export const $noticeStack = defineStore(() => {
     const shape: Shape = {
       kind: card.kind,
       options:
-        card.kind === "question" ? card.question.options.length : card.kind === "escalation" ? card.options.length : 0,
-      isFull: (card.kind === "permission" || card.kind === "blocked") && !!read.value[card.ref],
+        card.kind === "question"
+          ? card.question.options.length
+          : card.kind === "escalation"
+            ? card.options.length
+            : card.kind === "stopped"
+              ? card.lines.length
+              : 0,
+      isFull:
+        card.kind === "stopped"
+          ? !!expanded.value[card.id]
+          : (card.kind === "permission" || card.kind === "blocked") && !!read.value[card.ref],
       lineChars: card.kind === "permission" || card.kind === "blocked" ? NoticeCards.lineOf(card)?.length : undefined,
       isReplying: replying.value === card.id,
       grow: 0,
@@ -164,10 +181,20 @@ export const $noticeStack = defineStore(() => {
     attached.clear();
   };
 
+  const openStopped = (lines: StoppedLine[]): void => {
+    const [only] = lines;
+    if (lines.length === 1 && only) nav.go({ kind: "conversation", key: only.key });
+  };
+
+  const openLine = (key: string): void => nav.go({ kind: "conversation", key });
+
+  const continueAll = (card: StoppedCard): Promise<void> => stopped.press(card.pressable);
+
   const open = (card: StackCard): void => {
     hide(card.id);
     if (card.kind === "mention") channel.land({ slug: card.raise.slug, thread: card.raise.post });
     else if (card.kind === "escalation") channel.land({ slug: card.slug, tab: "document" });
+    else if (card.kind === "stopped") openStopped(card.lines);
     else if (card.kind !== "login") nav.go({ kind: "conversation", key: card.key });
   };
 
@@ -333,6 +360,24 @@ export const $noticeStack = defineStore(() => {
     if (now.some((id) => !was.includes(id))) arrive();
   });
 
+  watch(
+    () => stopped.rows.map((one) => one.key),
+    (now, was) => {
+      if (!now.some((key) => !was.includes(key))) return;
+      unhide(STOPPED);
+      arrive();
+    },
+  );
+
+  watch(
+    () =>
+      sc.sessions.value
+        .filter((one) => one.lane?.name === "blocked" && one.presence === "online")
+        .map((one) => one.key)
+        .join(),
+    () => void stopped.load(),
+  );
+
   watch(cards, (now) => {
     if (replying.value && !now.some((one) => one.id === replying.value)) closeReply();
     const gone = Object.keys(expanded.value).filter((id) => !now.some((one) => one.id === id));
@@ -351,6 +396,7 @@ export const $noticeStack = defineStore(() => {
     arrived,
     cards,
     closeReply,
+    continueAll,
     decide,
     deciding,
     draft,
@@ -372,6 +418,7 @@ export const $noticeStack = defineStore(() => {
     list,
     measure,
     open,
+    openLine,
     paste,
     press,
     react,
@@ -387,6 +434,7 @@ export const $noticeStack = defineStore(() => {
     shown,
     sight,
     sticky,
+    stoppedCard,
     swiped,
     toggle,
     unreact,

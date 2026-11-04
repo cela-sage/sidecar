@@ -1,4 +1,4 @@
-export type CardKind = "mention" | "question" | "permission" | "blocked" | "escalation" | "waits" | "login";
+export type CardKind = "mention" | "question" | "permission" | "blocked" | "escalation" | "waits" | "login" | "stopped";
 
 export interface Pointer {
   x: number;
@@ -58,7 +58,15 @@ const lineRoom = (chars = 0): number => {
   return chars > LINE.oneRow ? LINE.two : LINE.one;
 };
 
+const ROWS = { shown: 4, height: 26 };
+
+const rowsRoom = (rows: number, isFull: boolean): number => {
+  if (rows < 2) return 0;
+  return ROWS.height * (isFull ? rows : Math.min(rows, ROWS.shown + 1));
+};
+
 const baseOf = ({ kind, options, isFull, isReplying, lineChars }: Shape): number => {
+  if (kind === "stopped") return 168 + rowsRoom(options, isFull);
   if (kind === "mention") return isReplying ? 212 : 168;
   if (kind === "permission" || kind === "blocked") return isFull ? 336 : 168 + lineRoom(lineChars);
   if (kind === "waits" || kind === "login") return 168;

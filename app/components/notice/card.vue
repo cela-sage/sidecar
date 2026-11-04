@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUpRight, KeyRound, X } from "@lucide/vue";
+import { ArrowUpRight, CloudOff, KeyRound, X } from "@lucide/vue";
 import { useResizeObserver } from "@vueuse/core";
 import type { LoginMethod } from "~~/shared/types/account";
 import type { ReactionItem } from "~/utils/channel-view";
@@ -43,7 +43,11 @@ const isReplying = computed(() => stack.replying === card.id);
 const isGated = computed(() => card.kind === "permission" || card.kind === "blocked");
 const isRead = computed(() => (card.kind === "permission" || card.kind === "blocked") && !!stack.read[card.ref]);
 const hasReadAll = computed(() => isGated.value && isClipped.value && !isRead.value);
-const hasOpenIcon = computed(() => isConfirmation.value && card.kind !== "waits" && card.kind !== "login");
+const hasOpenIcon = computed(() => {
+  if (card.kind === "stopped") return card.lines.length === 1;
+  return isConfirmation.value && card.kind !== "waits" && card.kind !== "login";
+});
+const isList = computed(() => card.kind === "stopped" && card.lines.length > 1);
 const askOf = computed(() => (card.kind === "question" || card.kind === "permission" ? card.ask : undefined));
 const isMissed = computed(() => !!askOf.value?.isMissed);
 const lines = computed(() => (isGated.value || isMissed.value ? 3 : 4));
@@ -58,6 +62,7 @@ const swipe = useCardSwipe(root, {
 });
 const isAnswering = computed(() => {
   if (card.kind === "escalation") return !!stack.deciding[card.id];
+  if (card.kind === "stopped") return card.isSending;
   return (card.kind === "question" || card.kind === "permission") && card.ask.isAnswering;
 });
 
@@ -65,6 +70,7 @@ const closeTip = computed(() => {
   if (card.kind === "mention") return "Dismiss · it stays in the bell until you answer";
   if (card.kind === "login") return "Hide · the conversations stay stopped until you sign in";
   if (card.kind === "blocked") return "Hide · it stays in Recently blocked";
+  if (card.kind === "stopped") return "Hide · it still waits in the bell, and nothing is sent";
   return card.kind === "escalation"
     ? "Hide · it still waits in the bell"
     : "Hide · it still waits in the bell, and the agent stays stopped";
@@ -85,6 +91,10 @@ const choices = computed<Choice[]>(() => {
       { label: "Retry now", tip: RETRY_TIP, isAsleep: hasReadAll.value },
     ];
   if (card.kind === "escalation") return card.options.map((label) => ({ label }));
+  if (card.kind === "stopped")
+    return card.pressable.length
+      ? [{ label: card.act, tip: "Sends continue, as if you typed it", isInk: true, isAsleep: card.isSending }]
+      : [];
   if (card.kind === "login") return logins.isSigning ? [] : Object.keys(METHODS).map((label) => ({ label }));
   return [{ label: "Open", isInk: true }];
 });
@@ -120,6 +130,7 @@ const pick = (label: string): void => {
   if (card.kind === "question" || card.kind === "permission") void stack.answer(card, label);
   else if (card.kind === "escalation") void stack.decide(card, { option: card.options.indexOf(label) + 1 });
   else if (card.kind === "login") void logins.signIn(METHODS[label] ?? "claudeai");
+  else if (card.kind === "stopped") void stack.continueAll(card);
   else stack.open(card);
 };
 
@@ -216,7 +227,9 @@ onBeforeUnmount(() => clearTimeout(wake));
     <div class="inner">
       <div class="top">
         <ChannelFace v-if="card.speaker" :size="40" :speaker="card.speaker" />
-        <span v-else class="tile" aria-hidden="true"><UiIcon :icon="KeyRound" size="lg" /></span>
+        <span v-else class="tile" aria-hidden="true"
+          ><UiIcon :icon="card.kind === 'stopped' ? CloudOff : KeyRound" size="lg"
+        /></span>
         <div class="words">
           <div class="who" :data-icons="hasOpenIcon">
             <span class="name">{{ card.name }}</span>
@@ -258,6 +271,15 @@ onBeforeUnmount(() => clearTimeout(wake));
       <div v-if="isRead" class="full" role="group" aria-label="All of what it approves" tabindex="0">
         {{ card.text }}
       </div>
+
+      <NoticeStoppedRows
+        v-if="card.kind === 'stopped' && isList"
+        :is-mixed="card.isMixed"
+        :is-open="isExpanded"
+        :lines="card.lines"
+        @more="stack.toggle(card.id)"
+        @open="stack.openLine"
+      />
 
       <template v-if="card.kind === 'mention'">
         <div v-if="isReplying" class="reply" data-region="notice-reply">

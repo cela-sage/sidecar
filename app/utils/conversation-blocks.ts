@@ -6,7 +6,7 @@ import type { NoteHint } from "~~/shared/utils/channel-note";
 import { SignedRelay } from "~~/shared/utils/signed-relay";
 
 export type ConversationBlock =
-  | { kind: "said" | "note" | "summary"; key: string; turn: ConversationTurn }
+  | { kind: "said" | "note" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
   | { kind: "channel"; key: string; by?: string; words: string; hints: NoteHint[] }
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
@@ -84,6 +84,7 @@ const of = ({ key, stream, isDetailed, open, runs, inBlocks }: BlocksOf): Conver
       const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
       if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });
+    else if (turn.kind === "fault" && turn.fault) out.push({ kind: "fault", key: id, turn });
     else if (turn.role === "system") out.push({ kind: "note", key: id, turn });
     else out.push({ kind: "said", key: id, turn });
   }
@@ -102,7 +103,8 @@ const of = ({ key, stream, isDetailed, open, runs, inBlocks }: BlocksOf): Conver
 const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
   const ends = new Map<string, ShellShown>();
   for (const block of blocks) {
-    if (block.kind === "shell" && block.shown?.command && block.shown.output) ends.set(block.shown.command, block.shown);
+    if (block.kind === "shell" && block.shown?.command && block.shown.output)
+      ends.set(block.shown.command, block.shown);
   }
   return ends;
 };

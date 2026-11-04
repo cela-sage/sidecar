@@ -3,7 +3,9 @@ import type { DeskAsk } from "../../shared/types/desk.ts";
 import type { NoticeRaise, NoticeRow } from "../../shared/types/notices.ts";
 import type { Question, QuestionOption, QuestionTool } from "../../shared/types/question.ts";
 import type { LiveSession } from "../../shared/types/session.ts";
+import type { StoppedResult, StoppedRow } from "../../shared/types/stopped.ts";
 import { Notices } from "../../shared/utils/notices.ts";
+import { Faults } from "../../shared/utils/faults.ts";
 import { Titles } from "../../shared/utils/titles.ts";
 import type { AskedQuestion } from "../stores/questions.ts";
 import { ChannelCast, type Speaker } from "./channel-cast.ts";
@@ -45,8 +47,37 @@ export type EscalationCard = Base & {
 };
 export type WaitsCard = Base & { kind: "waits"; key: string; tag: string };
 export type LoginCard = Base & { kind: "login" };
+
+export interface StoppedBatch {
+  total: number;
+  rows: StoppedRow[];
+  results: Record<string, StoppedResult>;
+  isSending: boolean;
+}
+
+export interface StoppedLine {
+  key: string;
+  name: string;
+  where: string;
+  cause: string;
+  speaker: Speaker;
+  state: "rest" | "sending" | "sent" | "not";
+  note?: string;
+}
+
+export type StoppedCard = Base & {
+  kind: "stopped";
+  tag: string;
+  lines: StoppedLine[];
+  act: string;
+  isMixed: boolean;
+  status?: string;
+  isSending: boolean;
+  pressable: StoppedRow[];
+};
+
 export type StackCard =
-  MentionCard | QuestionCard | PermissionCard | BlockedCard | EscalationCard | WaitsCard | LoginCard;
+  MentionCard | QuestionCard | PermissionCard | BlockedCard | EscalationCard | WaitsCard | LoginCard | StoppedCard;
 
 const EXPLAINS_MS = 5000;
 const BLOCK_RAISED_MS = 60 * 60 * 1000;
@@ -71,6 +102,7 @@ export interface CardsInput {
   askedAt?: Record<string, number>;
   blocked?: BlockedRow[];
   login?: { keys: string[]; since?: number };
+  stopped?: { rows: StoppedRow[]; batch?: StoppedBatch };
   sessions: LiveSession[];
   projectOf: (home: Home) => string | undefined;
 }
@@ -232,6 +264,74 @@ const loginOf = ({ keys, since }: NonNullable<CardsInput["login"]>): LoginCard[]
   ];
 };
 
+const lineOfStopped = (row: StoppedRow, batch: StoppedBatch | undefined, context: Context): StoppedLine => {
+  const speaker = speakerOf(context.sessions, row.key);
+  const session = context.sessions.find((one) => one.key === row.key);
+  const result = batch?.results[row.key];
+  const base = {
+    key: row.key,
+    name: speaker.name,
+    where: sessionWhere(session, context),
+    speaker,
+    cause: Faults.shortOf(row.words),
+  };
+  if (batch?.isSending) return { ...base, state: "sending" };
+  if (!result) return { ...base, state: "rest" };
+  return result.isSent
+    ? { ...base, state: "sent", note: "Sent" }
+    : { ...base, state: "not", note: Faults.NOT_SENT[result.why ?? "moved"] };
+};
+
+const statusOfStopped = (batch: StoppedBatch, lines: StoppedLine[]): string | undefined => {
+  if (batch.isSending) return "Sending continue";
+  const sent = lines.filter((one) => one.state === "sent").length;
+  const failed = batch.rows.filter((one) => batch.results[one.key]?.why === "failed");
+  if (failed.length) {
+    const names = failed.map((one) => lines.find((line) => line.key === one.key)?.name ?? "A conversation");
+    return `Sent continue to ${batch.rows.length - failed.length} of ${batch.total}, and ${names.join(", ")} didn't arrive`;
+  }
+  if (batch.total > 1)
+    return sent ? `Sent continue to ${sent} of ${batch.total}` : "Nothing was sent, because they all moved on";
+  return undefined;
+};
+
+const stoppedOf = ({ rows, batch }: NonNullable<CardsInput["stopped"]>, context: Context): StoppedCard[] => {
+  const shown = batch
+    ? batch.rows.filter((one) => batch.results[one.key]?.why === "failed" || !hasFailed(batch))
+    : rows;
+  if (!shown.length) return [];
+  const lines = shown.map((row) => lineOfStopped(row, batch, context));
+  const [first] = lines;
+  const many = lines.length > 1;
+  const causes = new Set(lines.map((one) => one.cause));
+  const text =
+    !many || causes.size === 1 ? (first?.cause ?? "") : `${lines.length} conversations stopped, for different causes`;
+  const newest = Math.max(...shown.map((one) => one.at));
+  const pressable = batch
+    ? shown.filter((one) => batch.results[one.key]?.why === "failed" || !batch.results[one.key])
+    : shown;
+  return [
+    {
+      id: "stopped",
+      kind: "stopped",
+      at: new Date(newest).toISOString(),
+      name: many ? "Claude Code" : (first?.name ?? "Claude Code"),
+      ...(!many && first ? { speaker: first.speaker } : {}),
+      where: many ? `${lines.length} conversations` : (first?.where ?? ""),
+      tag: "Stopped",
+      text,
+      lines,
+      act: many ? `Continue all ${lines.length}` : batch && hasFailed(batch) ? "Continue 1" : "Continue",
+      isMixed: many && causes.size > 1,
+      status: batch ? statusOfStopped(batch, lines) : undefined,
+      isSending: !!batch?.isSending,
+      pressable,
+    },
+  ];
+};
+
+const hasFailed = (batch: StoppedBatch): boolean => Object.values(batch.results).some((one) => one.why === "failed");
+
 const cardsOf = ({
   rows,
   asks,
@@ -239,6 +339,7 @@ const cardsOf = ({
   askedAt = {},
   blocked = [],
   login,
+  stopped,
   sessions,
   projectOf,
 }: CardsInput): StackCard[] => {
@@ -256,10 +357,12 @@ const cardsOf = ({
     ...asked.flatMap((ask) => askedOf(ask, context)),
     ...blocked.flatMap((row) => blockedOf(row, context)),
     ...(login ? loginOf(login) : []),
+    ...(stopped ? stoppedOf(stopped, context) : []),
   ];
 };
 
 const lineOf = (card: StackCard): string | undefined => {
+  if (card.kind === "stopped") return card.status;
   if (card.kind === "blocked") return card.line;
   if (card.kind !== "permission" && card.kind !== "question") return undefined;
   const { isAnswering, isAsking, isMissed, refusal } = card.ask;
