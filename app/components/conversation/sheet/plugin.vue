@@ -7,6 +7,7 @@ import type {
   PluginOffer,
   PluginScope,
 } from "~~/shared/types/plugins";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { PluginTold } from "./plugin-row.vue";
 import type { SheetTab } from "./tabs.vue";
 
@@ -23,6 +24,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const LOADS = "It loads in new sessions, and Reload brings it into this one.";
 const STOPS = "Its skills and hooks stop in new sessions, and a reload stops them in this one.";
+const REFUSED: Partial<Record<PluginAct, string>> = { install: "It isn't installed", enable: "It stays off" };
 
 const chrome = useChrome();
 
@@ -33,6 +35,8 @@ const query = ref("");
 const told = ref<Partial<Record<string, PluginTold>>>({});
 const fresh = ref<string>();
 const working = ref<string>();
+const workingWord = ref("Working");
+const refused = ref<Partial<Record<string, string>>>({});
 
 const url = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/plugins`);
 const needle = computed(() => query.value.trim().toLowerCase());
@@ -61,9 +65,14 @@ onMounted(load);
 
 const act = async ({ id, change, scope }: Change): Promise<PluginDone | undefined> => {
   working.value = id;
+  workingWord.value = OwnerAsks.plugin({ act: change, id, scope }) ? "Waiting for your fingerprint" : "Working";
+  refused.value = { ...refused.value, [id]: undefined };
   const done = await $fetch<PluginDone>(url.value, { body: { act: change, id, scope }, method: "POST" }).catch(
     (error: unknown) => {
-      chrome.toast(failReason(error) ?? `The plugin did not ${change}`, "destructive");
+      const why = failReason(error);
+      const said = why ? OwnerAsks.saying(REFUSED[change] ?? "", why) : undefined;
+      if (said && REFUSED[change]) refused.value = { ...refused.value, [id]: said };
+      else chrome.toast(why ?? `The plugin did not ${change}`, "destructive");
       return undefined;
     },
   );
@@ -135,7 +144,8 @@ const reload = async (): Promise<void> => {
           :key="plugin.id"
           :conversation="conversation"
           :is-fresh="fresh === plugin.id"
-          :is-working="working === plugin.id"
+          :refused="refused[plugin.id]"
+          :working="working === plugin.id ? workingWord : undefined"
           :plugin="plugin"
           :told="told[plugin.id]"
           @flip="flip(plugin)"
@@ -148,7 +158,13 @@ const reload = async (): Promise<void> => {
     <template v-else>
       <ConversationSheetNote v-if="!offers.length">No plugin matches {{ query.trim() }}</ConversationSheetNote>
       <ConversationSheetBody v-else>
-        <ConversationSheetPluginOffers :offers="offers" :working="working" @install="install" />
+        <ConversationSheetPluginOffers
+          :offers="offers"
+          :refused="refused"
+          :working="working"
+          :working-word="workingWord"
+          @install="install"
+        />
       </ConversationSheetBody>
     </template>
   </ConversationSheetFrame>

@@ -1,7 +1,12 @@
 <script lang="ts" setup>
 import type { PluginOffer, PluginScope } from "~~/shared/types/plugins";
 
-const { offers, working } = defineProps<{ offers: PluginOffer[]; working?: string }>();
+const { offers, refused, working, workingWord } = defineProps<{
+  offers: PluginOffer[];
+  refused: Partial<Record<string, string>>;
+  working?: string;
+  workingWord: string;
+}>();
 const emit = defineEmits<{ install: [offer: PluginOffer, scope: PluginScope] }>();
 
 const SHOWN_MAX = 60;
@@ -27,7 +32,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
     :tag="installsOf(offer)"
   >
     <template #end>
-      <span v-if="working === offer.id" class="working shimmer" role="status">Installing</span>
+      <span v-if="working === offer.id" class="working shimmer" role="status">{{ workingWord }}</span>
       <UiPopover v-else :estimated-height="170" placement="bottom" width="w-74">
         <template #trigger="{ open: isPicking }">
           <UiButton :aria-expanded="isPicking" aria-haspopup="menu" size="xs" variant="outline">Install</UiButton>
@@ -53,6 +58,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
         </template>
       </UiPopover>
     </template>
+    <span v-if="refused[offer.id]" class="refused" role="status">{{ refused[offer.id] }}</span>
   </ConversationSheetRow>
   <div v-if="offers.length > shown.length" class="cut" role="status">
     The first {{ SHOWN_MAX }} of {{ offers.length }}, so search for the rest
@@ -62,6 +68,10 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 <style scoped>
 .working {
   @apply flex-none typo-caption text-muted;
+}
+
+.refused {
+  @apply px-2 pb-2 typo-caption text-pretty text-error;
 }
 
 .where {

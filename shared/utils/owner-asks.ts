@@ -1,4 +1,5 @@
 import { ALWAYS_ALLOW } from "../../hooks/always-allow.ts";
+import type { PluginAct, PluginScope } from "../types/plugins.ts";
 import type { Question } from "../types/question.ts";
 
 export interface CardAnswer {
@@ -15,6 +16,12 @@ export interface RuleChange {
 export interface ConfigChoice {
   key: string;
   value: unknown;
+}
+
+export interface PluginChoice {
+  act: PluginAct;
+  id: string;
+  scope?: PluginScope;
 }
 
 const LIST_NAMES: Record<RuleChange["list"], string> = { allow: "Allow", ask: "Ask", deny: "Deny" };
@@ -47,6 +54,14 @@ const CONFIG: Partial<Record<string, (value: unknown) => string | undefined>> = 
 
 const config = ({ key, value }: ConfigChoice): string | undefined => CONFIG[key]?.(value);
 
+const PLUGIN_VERBS: Partial<Record<PluginAct, string>> = { install: "install", enable: "turn on" };
+
+const plugin = ({ act, id, scope }: PluginChoice): string | undefined => {
+  const verb = PLUGIN_VERBS[act];
+  if (!verb) return undefined;
+  return scope ? `${verb} ${id}, ${PLACE_WORDS[scope]}` : `${verb} ${id}`;
+};
+
 const pickedAlways = ({ answers }: CardAnswer): boolean => Object.values(answers).includes(ALWAYS_ALLOW);
 
 // A prompt names what the touch approves, so a card with nothing left to name refuses rather than asking blind.
@@ -64,4 +79,4 @@ const card = (answer: CardAnswer): string | undefined => {
 const saying = (lead: string, why: string): string | undefined =>
   why.startsWith("because ") ? `${lead}, ${why}.` : undefined;
 
-export const OwnerAsks = { card, config, isForgotten, ruleAdded, ruleBack, ruleRemoved, saying };
+export const OwnerAsks = { card, config, isForgotten, plugin, ruleAdded, ruleBack, ruleRemoved, saying };

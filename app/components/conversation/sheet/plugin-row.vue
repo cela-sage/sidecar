@@ -10,15 +10,17 @@ export interface PluginTold {
 const {
   conversation,
   isFresh = false,
-  isWorking = false,
   plugin,
+  refused,
   told,
+  working,
 } = defineProps<{
   conversation: string;
   isFresh?: boolean;
-  isWorking?: boolean;
   plugin: InstalledPlugin;
+  refused?: string;
   told?: PluginTold;
+  working?: string;
 }>();
 
 const emit = defineEmits<{ flip: []; update: []; uninstall: []; reload: [] }>();
@@ -73,7 +75,7 @@ const uninstall = (): void => {
         Reload
       </UiButton>
       <template v-else>
-        <span v-if="isWorking" class="working shimmer" role="status">Working</span>
+        <span v-if="working" class="working shimmer" role="status">{{ working }}</span>
         <template v-else>
           <div v-if="!plugin.folder" class="actions">
             <UiButton data-tip="claude plugin update" size="xs" variant="outline" @click.stop="emit('update')">
@@ -99,7 +101,8 @@ const uninstall = (): void => {
         />
       </template>
     </template>
-    <span v-if="isAsking" class="told" role="status">
+    <span v-if="refused" class="told" data-failed="true" role="status">{{ refused }}</span>
+    <span v-else-if="isAsking" class="told" role="status">
       Its skills and hooks stop in new sessions, and a reload stops them in this one.
     </span>
     <span v-else-if="told" class="told" role="status">{{ told.note }}</span>
@@ -157,6 +160,10 @@ const uninstall = (): void => {
 
 .told {
   @apply px-2 pb-2 typo-caption text-pretty text-muted;
+}
+
+.told[data-failed="true"] {
+  @apply text-error;
 }
 
 .adds {
