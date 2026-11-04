@@ -1,9 +1,10 @@
 <script lang="ts">
-import type { MarkdownDocument as Tree } from "comark";
+import type { MarkdownDocument as Tree, Node } from "comark";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
 import ProseConversation from "./prose-conversation.vue";
 import ProseFile from "./prose-file.vue";
+import ProseFold from "./prose-fold.vue";
 import ProseLine from "./prose-line.vue";
 import ProseLink from "./prose-link.vue";
 import ProseMediaRef from "./prose-media-ref.vue";
@@ -16,6 +17,7 @@ const COMPONENTS = {
   "command-ref": ProseCommand,
   "conversation-ref": ProseConversation,
   "file-ref": ProseFile,
+  fold: ProseFold,
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,
   "media-set": ProseMediaSet,
@@ -33,6 +35,7 @@ const {
   cast,
   conversation,
   filesOf,
+  foldsOf,
   isFramed = false,
   lineRefsOf,
   value,
@@ -41,6 +44,7 @@ const {
   cast?: Cast;
   conversation?: string;
   filesOf?: string;
+  foldsOf?: string;
   isFramed?: boolean;
   lineRefsOf?: string;
   value: string;
@@ -63,17 +67,25 @@ if (files) provide(ProseKeys.files, files);
 if (cast) provide(ProseKeys.cast, computed<Cast>(() => cast ?? new Map()));
 provide(ProseKeys.framed, framed);
 
+const shape = (nodes: Node[]): Node[] => {
+  const marked = cast ? MentionRefs.withMentions(nodes) : nodes;
+  const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
+  const media = files ? MediaRefs.withMedia(paged) : paged;
+  const referenced = conversation ? FileRefs.withRefs(media) : media;
+  const runnable = canRun ? SuggestedCommand.withRefs(referenced) : referenced;
+  return lineRefsOf ? SideQuestion.withLineRefs(runnable, lineRefsOf) : runnable;
+};
+
 watch(
   [() => value, known, pageSlugs],
   async ([next]) => {
     const parsed = await ProseTree.parse(next);
     if (next !== value) return;
-    const marked = cast ? MentionRefs.withMentions(parsed.nodes) : parsed.nodes;
-    const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
-    const media = files ? MediaRefs.withMedia(paged) : paged;
-    const referenced = conversation ? FileRefs.withRefs(media) : media;
-    const nodes = canRun ? SuggestedCommand.withRefs(referenced) : referenced;
-    tree.value = { ...parsed, nodes: lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes };
+    const nodes =
+      foldsOf && conversation
+        ? ProseFolds.withFolds({ raw: parsed.nodes, groups: parsed.nodes.map((node) => shape([node])), prefix: foldsOf })
+        : shape(parsed.nodes);
+    tree.value = { ...parsed, nodes };
   },
   { immediate: true },
 );
@@ -120,6 +132,20 @@ watch(
 
 .prose :deep(li > ul),
 .prose :deep(li > ol) {
+  @apply mb-0;
+}
+
+.prose :deep(.fold-frame),
+.prose :deep(.fold-stub) {
+  @apply mx-0 mt-0 mb-[1lh];
+}
+
+/* A fold takes the blank line below its block, so the block inside gives up its own at either end. */
+.prose :deep(.fold-body > :first-child) {
+  @apply mt-0;
+}
+
+.prose :deep(.fold-body > :last-child) {
   @apply mb-0;
 }
 
