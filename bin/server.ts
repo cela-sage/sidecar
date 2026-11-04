@@ -125,6 +125,10 @@ function holderOf(pid: number): string {
   return spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
 }
 
+// A sidecar too busy to answer in time is still ours, and a restart is how a hung one is recovered.
+const isSidecar = async (pid: number): Promise<boolean> =>
+  (await isUp()) || holderOf(pid).split(/\s+/).includes(SERVER);
+
 // launchd names its job in the environment it starts the job with, which no other parent sets.
 const isLaunchdJob = (pid: number): boolean =>
   spawnSync("ps", ["-wwE", "-o", "command=", "-p", String(pid)], { encoding: "utf8" })
@@ -240,7 +244,8 @@ async function stop(): Promise<number> {
     console.log("already down");
     return 0;
   }
-  if (!(await isUp())) {
+  if (!(await isSidecar(pid))) {
+    release();
     console.error(`port ${PORT} is held by pid ${pid}, which is not the sidecar, so it stays: ${holderOf(pid)}`);
     return 1;
   }
