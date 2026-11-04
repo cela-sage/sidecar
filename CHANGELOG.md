@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.133.2
+
+### Changed
+
+- A hidden turn's stub reads `turn · 10:42`, and plain `turn` for a relay's, with no count of its blocks, because no count read right for a reply of many.
+
+### Fixed
+
+- **A slow or failed folds request no longer leaves the chat blank.** The chat waits for the hidden blocks so none flashes open, but it asked only once the events stream was up and had no limit. It now asks when the page starts, gives up after 8 seconds and draws every block open. `check:folds` holds the request, then fails it, and reads the chat each time.
+
 ## 0.133.1
 
 ### Fixed
@@ -17,7 +27,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Anything in the chat hides with one click and comes back with one.** A paragraph, a list, a code block, a heading with its section, a run of tool calls in Detailed or a whole turn folds into a one-line stub that says what it hides, such as `list · 2 items` or `turn · 10:42`, and a click on the stub opens it in place. The handle shows in the left margin while the pointer is over the block, and a turn waiting on a question never gets one. The folds are kept per conversation in `~/.claude/sidecar/folds.json`, so a reload, the desktop app and Chrome agree. `check:folds` reads it through a real answer, a reload and a second browser profile.
+- **Anything in the chat hides with one click and comes back with one.** A paragraph, a list, a code block, a heading with its section, a run of tool calls in Detailed or a whole turn folds into a one-line stub that says what it hides, such as `list · 2 items` or `turn · 7 blocks · 10:42`, and a click on the stub opens it in place. The handle shows in the left margin while the pointer is over the block, and a turn waiting on a question never gets one. The folds are kept per conversation in `~/.claude/sidecar/folds.json`, so a reload, the desktop app and Chrome agree. `check:folds` reads it through a real answer, a reload and a second browser profile.
 
 ## 0.132.0
 
