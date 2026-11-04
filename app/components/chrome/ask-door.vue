@@ -229,10 +229,6 @@ onMounted(() => {
   @apply pointer-events-auto relative flex flex-none flex-col items-end;
 }
 
-.rest-island {
-  @apply shadow-md;
-}
-
 /* One surface for the pill and the panel: its box eases to the layer in front while UiSurface eases
    its own fill, radius and shadow. Closing runs at the snappier step, as exits do. */
 .door .surface {
