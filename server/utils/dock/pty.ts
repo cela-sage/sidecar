@@ -12,6 +12,7 @@ export interface PtySpawn {
   cols: number;
   rows: number;
   term?: string;
+  env?: Record<string, string>;
 }
 
 interface Ending {
@@ -48,9 +49,9 @@ const cleanEnv = (): Record<string, string> =>
     ),
   );
 
-const spawn = ({ file, args, cwd, cols, rows, term = "xterm-256color" }: PtySpawn): IPty => {
+const spawn = ({ file, args, cwd, cols, rows, term = "xterm-256color", env }: PtySpawn): IPty => {
   prepare();
-  return spawnPty(file, args, { name: term, cols, rows, cwd, env: { ...cleanEnv(), COLORTERM: "truecolor" } });
+  return spawnPty(file, args, { name: term, cols, rows, cwd, env: { ...cleanEnv(), COLORTERM: "truecolor", ...env } });
 };
 
 const ending = ({ pty, key, last }: Ending): Promise<void> =>

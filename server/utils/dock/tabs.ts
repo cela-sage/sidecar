@@ -38,6 +38,20 @@ interface Ending {
   signal?: number;
 }
 
+interface RowHooks {
+  onOutput: (data: string) => void;
+  onInput: (data: string) => void;
+  onResize: (size: DockSize) => void;
+  onExit: (ending: Ending) => void;
+}
+
+interface RowOpening extends DockSize, RowHooks {
+  key: string;
+  argv: [string, ...string[]];
+  env?: Record<string, string>;
+  folder?: string;
+}
+
 interface Live {
   tab: DockTab;
   pty: IPty;
@@ -47,6 +61,7 @@ interface Live {
   ended?: true;
   stopping?: true;
   leaving?: true;
+  row?: RowHooks;
 }
 
 const BACKLOG = 256 * 1024;
@@ -58,8 +73,8 @@ const RESET = "\x1bc\x1b[?25h";
 const live = new Map<string, Live>();
 const starting = new Map<string, Promise<DockTab>>();
 
-// A session tab that is detaching is already gone to the page, so moving straight back attaches anew instead of showing a dying tab.
-const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving);
+// A detaching tab is gone to the page, so moving back attaches anew. A row is its chat's, and the dock never sees it.
+const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving && !one.row);
 
 const list = (): DockTab[] => staying().map((one) => one.tab);
 
@@ -101,7 +116,7 @@ const finish = (one: Live, ending: Ending): void => {
 const forget = (one: Live): void => {
   live.delete(one.tab.id);
   for (const viewer of one.viewers) viewer.close(1000, "the terminal ended");
-  changed();
+  if (!one.row) changed();
 };
 
 const keep = (tab: DockTab, pty: IPty, viewers = new Set<DockViewer>()): DockTab => {
@@ -209,6 +224,23 @@ const run = (opening: RunOpening): Promise<DockTab> => {
   return pending;
 };
 
+const row = ({ key, argv: [file, ...args], env, folder, cols, rows, ...hooks }: RowOpening): string => {
+  const cwd = folder && existsSync(folder) ? folder : homedir();
+  const pty = Pty.spawn({ file, args, env, cwd, cols, rows });
+  const tab: DockTab = { id: randomUUID(), project: "", kind: "run", title: key, key };
+  const one: Live = { tab, pty, backlog: "", viewers: new Set(), row: hooks };
+  live.set(tab.id, one);
+  pty.onData((data) => {
+    hooks.onOutput(data);
+    print(one, data);
+  });
+  pty.onExit((ending) => {
+    one.ended = true;
+    hooks.onExit(ending);
+  });
+  return tab.id;
+};
+
 const stop = async (id: string): Promise<boolean> => {
   const one = live.get(id);
   if (one?.tab.kind !== "run") return false;
@@ -256,12 +288,16 @@ const leave = (id: string, viewer: DockViewer): void => {
 
 const write = (id: string, data: string): void => {
   const one = live.get(id);
-  if (one && !one.ended) one.pty.write(data);
+  if (!one || one.ended) return;
+  one.row?.onInput(data);
+  one.pty.write(data);
 };
 
 const resize = (id: string, { cols, rows }: DockSize): void => {
   const one = live.get(id);
-  if (one && !one.ended) one.pty.resize(cols, rows);
+  if (!one || one.ended) return;
+  one.row?.onResize({ cols, rows });
+  one.pty.resize(cols, rows);
 };
 
-export const DockTabs = { close, isWaiting, join, leave, list, release, resize, run, session, shell, stop, write };
+export const DockTabs = { close, isWaiting, join, leave, list, release, resize, row, run, session, shell, stop, write };

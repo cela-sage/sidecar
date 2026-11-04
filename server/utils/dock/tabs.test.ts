@@ -219,6 +219,81 @@ describe("DockTabs", () => {
     assert.ok(await DockTabs.close(id));
   });
 
+  describe("a row", () => {
+    const opened = (argv: [string, ...string[]], env?: Record<string, string>) => {
+      const seen = {
+        output: "",
+        inputs: [] as string[],
+        outputAtInput: "",
+        sizes: [] as object[],
+        ending: undefined as object | undefined,
+      };
+      const id = DockTabs.row({
+        key: "rowkey01",
+        argv,
+        env,
+        folder: root,
+        ...size,
+        onOutput: (data) => (seen.output += data),
+        onInput: (data) => {
+          seen.inputs.push(data);
+          seen.outputAtInput = seen.output;
+        },
+        onResize: (next) => seen.sizes.push(next),
+        onExit: (ending) => (seen.ending = ending),
+      });
+      return { id, seen };
+    };
+
+    it("stays out of the dock and the log, and calls every hook", async () => {
+      const before = readFileSync(Events.logFile(), "utf8").length;
+      const { id, seen } = opened(["/bin/sh", "-c", `echo up; read line; echo "got:$line $ROW_ENV"; exit 3`], {
+        ROW_ENV: "row-env",
+      });
+      assert.ok(!holds(id), "the dock does not list it");
+      await until(() => seen.output.includes("up"));
+
+      DockTabs.resize(id, { cols: 100, rows: 40 });
+      assert.deepEqual(seen.sizes, [{ cols: 100, rows: 40 }]);
+
+      DockTabs.write(id, "typed\r");
+      assert.deepEqual(seen.inputs, ["typed\r"]);
+      assert.ok(!seen.outputAtInput.includes("typed"), "the hook runs before the terminal can echo");
+      await until(() => !!seen.ending);
+      assert.ok(seen.output.includes("got:typed row-env"), seen.output);
+      assert.equal((seen.ending as { exitCode: number }).exitCode, 3);
+
+      let joined = "";
+      assert.ok(DockTabs.join(id, { send: (data) => (joined += data), close: () => {} }), "a viewer joins by id");
+      assert.ok(
+        joined.includes("got:typed") && !joined.includes("Process finished"),
+        "the backlog replays, with no closing line",
+      );
+
+      DockTabs.write(id, "late\r");
+      assert.equal(seen.inputs.length, 1, "a write after the end is dropped");
+
+      assert.ok(await DockTabs.close(id));
+      assert.equal(DockTabs.join(id, { send: () => {}, close: () => {} }), false);
+      const added = readFileSync(Events.logFile(), "utf8").slice(before);
+      assert.ok(!added.includes("rowkey01") && !added.includes(id), "nothing about it reached the log");
+    });
+
+    it("stops by id, and closing a running one ends it and still calls onExit", async () => {
+      const stopped = opened(["/bin/sh", "-c", "trap '' INT TERM HUP; echo up; sleep 3175"]);
+      await until(() => stopped.seen.output.includes("up"));
+      assert.ok(await DockTabs.stop(stopped.id));
+      await until(() => !!stopped.seen.ending);
+      assert.ok(await DockTabs.close(stopped.id));
+
+      const closed = opened(["/bin/sh", "-c", "echo up; sleep 3175"]);
+      await until(() => closed.seen.output.includes("up"));
+      assert.ok(await DockTabs.close(closed.id));
+      await until(() => !!closed.seen.ending);
+      assert.equal(spawnSync("pgrep", ["-f", "sleep 3175"]).stdout.toString().trim(), "");
+    });
+  });
+
   it("lets a finished run just leave, and refuses a tab it does not hold", async () => {
     const { id } = await DockTabs.run({ project: "acme", config: config("true"), ...size });
     await until(() => DockTabs.list().find((one) => one.id === id)?.status === "passed");
