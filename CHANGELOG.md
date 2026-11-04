@@ -23,10 +23,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **A finished report has a Finished line, and the user's Take offline sits on the agent's last one.** Pressed, it reads Going offline
+- **A finished report has a Finished line, and your Take offline sits on the agent's last one.** Pressed, it reads Going offline
   while the agent reads its confirmation and Finished and Offline once it is stopped. A refusal lists what is still open with an
   Open on each row and stops nothing, a terminal hold reads Goes offline when its terminal closes with Keep online beside it, and
-  `DELETE /api/tasks/:slug/offline` takes a hold back. Only ✅ confirms: the user's ✅ on a finished report is the same
+  `DELETE /api/tasks/:slug/offline` takes a hold back. Only ✅ confirms: your ✅ on a finished report is the same
   confirmation as the press, and a finished report raised to him is a stack card tagged Finished with Take offline beside Open and
   Reply, which says Going offline and goes once the agent is stopped. The sidecar rule's line on finishing is one line now, to fit
   the hook's size limit.
