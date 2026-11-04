@@ -25,6 +25,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
   settle as yours. Your terminal, a conversation with no role and the page decide, and so does `/sidecar task <slug> decide` typed at
   an agent's own prompt, once that conversation has restarted on this version. A Domain Lead still settles what is within its reach with `judge --settle`.
 - **An agent cannot undo your mark.** Its `state` on an archived workstream is refused, and its `escalate` leaves it archived.
+- **A CLI waiting through a release no longer says a post may have landed when it did not.** Each ask opens its own connection, because
+  one kept alive could die with the old server under the next try, which 0.124.0 read as a post that reached it.
 - **The rest of the page's routes that write as you answer the page alone:** `POST /api/tasks`, `/decide`, `/kill`, `/resume`,
   `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`. A script that curled them gets a 403 and moves to the CLI.
 
