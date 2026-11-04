@@ -62,7 +62,7 @@ const ask = computed(() => questions.openIn(door.key));
 const step = computed(() => (isBusy.value ? live.step.value || door.assistant?.detail || "Working" : undefined));
 const mascot = computed<MascotState>(() => {
   if (!isBusy.value) return "idle";
-  return live.isBusy.value ? live.mascot.value : "running";
+  return live.mascot.value === "idle" ? "running" : live.mascot.value;
 });
 
 const greeting = computed(() => {

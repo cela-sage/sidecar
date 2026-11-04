@@ -22,8 +22,10 @@ const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-d
 
 const key = computed(() => sc.sessionKey.value ?? "");
 // The turn bus knows a turn is open before its first block lands, which is when Stop matters most.
-const isBusy = computed(
-  () => !presence.isOffline && (!!busy.keys[key.value]?.doing || live.isBusy.value || turnNow.isRunning),
+const isBusy = computed(() => !presence.isOffline && !!busy.keys[key.value]?.doing);
+const isCompacting = computed(() => isBusy.value && !!busy.keys[key.value]?.compacting);
+const working = computed(() =>
+  isCompacting.value ? "Compacting" : (isDetailed.value && live.step.value) || live.phase.value,
 );
 const startedAt = computed(
   () =>
@@ -31,7 +33,7 @@ const startedAt = computed(
     live.stream.value.findLast((one) => one.role === "user" && !one.queued && !one.joined)?.at,
 );
 const workingMeta = computed(() =>
-  startedAt.value && !TurnBoard.isLive(turnNow.state.board)
+  startedAt.value && !isCompacting.value && !TurnBoard.isLive(turnNow.state.board)
     ? TurnFigures.liveLine(turnNow.now - startedAt.value, turnNow.live)
     : undefined,
 );
@@ -239,8 +241,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           <span class="busy-line shimmer">Waking {{ name }}</span>
         </p>
         <p v-if="isBusy && !isAsking" class="busy" role="status">
-          <ClaudeMascot :size="20" :state="live.mascot.value" />
-          <span class="busy-line shimmer">{{ (isDetailed && live.step.value) || live.phase.value }}</span>
+          <ClaudeMascot :size="20" :state="isCompacting ? 'thinking' : live.mascot.value" />
+          <span class="busy-line shimmer">{{ working }}</span>
           <span
             v-if="workingMeta"
             class="busy-meta"

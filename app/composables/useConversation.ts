@@ -2,7 +2,6 @@ import type { ComputedRef, ShallowRef } from "vue";
 import type { MascotState } from "~/components/claude/mascot.vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { ConversationTurn } from "~/utils/conversation-turn";
-import { BusyRules, type Busy } from "~~/shared/utils/busy";
 
 const ECHO_MS = 60_000;
 const LONG_MS = 10_000;
@@ -16,7 +15,6 @@ export interface Conversation {
   mascot: ComputedRef<MascotState>;
   step: MaybeComputed<string>;
   phase: ComputedRef<string>;
-  isBusy: ComputedRef<boolean>;
   stream: ShallowRef<ConversationTurn[]>;
   results: ShallowRef<Map<string, ConversationTurn>>;
   model: Maybe<string>;
@@ -58,10 +56,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   );
   const step = computed(() => stepOf({ turn: doing.value, awaiting: awaiting.value }));
   const phase = computed(() => phaseOf({ turn: doing.value, awaiting: awaiting.value }));
-  const busy = ref<Busy>(BusyRules.IDLE);
-  const isBusy = computed(() => busy.value.doing);
   let ageing: ReturnType<typeof setTimeout> | undefined;
-  let quiet: ReturnType<typeof setTimeout> | undefined;
   const open = new Map<string, number>();
   const received = new Set<ConversationTurn>();
   const heard = new Set<string>();
@@ -71,7 +66,6 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   function block(turn: ConversationTurn): void {
     doing.value = turn;
     clearTimeout(ageing);
-    clearTimeout(quiet);
     long.value = !!turn.bg;
     const since = turn.ref ? open.get(turn.ref) : undefined;
     if (!long.value && since) {
@@ -82,7 +76,6 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
         Math.max(0, since + LONG_MS - Date.now()),
       );
     }
-    if (turn.kind !== "acting") quiet = setTimeout(rest, BusyRules.QUIET_MS);
   }
 
   // `long` is deliberately left standing: a call that ran two minutes was long-running.
@@ -112,14 +105,12 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   }
 
   function rest(): void {
-    busy.value = BusyRules.IDLE;
     doing.value = undefined;
     awaiting.value = false;
     wrote.value = false;
     long.value = false;
     open.clear();
     clearTimeout(ageing);
-    clearTimeout(quiet);
   }
 
   // Runs stay out of `turns`, so a replay of one is recognised here instead.
@@ -201,7 +192,6 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
       if (pending >= 0) turns.splice(pending, 1);
     }
     if (held(turn)) return;
-    busy.value = BusyRules.next(busy.value, turn).now;
     if (turn.role === "user") {
       // Queued means the turn it belongs to has not started and joined that it already has, so neither settles the one in flight.
       if (!turn.queued && !turn.joined) {
@@ -311,10 +301,9 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
     onScopeDispose(() => {
       ticket += 1;
       clearTimeout(ageing);
-      clearTimeout(quiet);
       disconnect();
     });
   });
 
-  return { effort, isBusy, mascot, mode, model, phase, results, step, stream };
+  return { effort, mascot, mode, model, phase, results, step, stream };
 }
