@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.140.0
+
+### Changed
+
+- **The sidecar ships with nobody's name in it.** What the CLI prints and what agents read name you from `user` in `~/.claude/sidecar/config.json`, and say "the user" when it is unset, and your projects come only from `projects` in that file, so none is built in. A config without `projects` now lists none, so add yours there.
+- **`sidecar uninstall` asks before it deletes your config.** The question names the projects it holds, and only a yes deletes it, so Enter, Ctrl+D or no terminal keeps it.
+
+### Added
+
+- **`pnpm check:names` fails on a client, a ticket or a person anywhere in the tree**, in a path or a line, whatever the case and inside a camelCase name. The owner's name stays allowed in `LICENSE` and `.claude-plugin/plugin.json`, and the words it looks for are hashed, so the check doesn't name them. Fixtures use invented text.
+- **A broken `config.json` says so.** One line goes to the server log, and the CLI says the same on any command that reads the projects and in `sidecar status`. A write refuses a broken file instead of replacing it, and goes through a rename, so a crash can't leave half a file.
+
 ## 0.139.0
 
 ### Added
