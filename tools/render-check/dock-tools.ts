@@ -220,13 +220,15 @@ try {
   check("pressing it opens Claude", await until(async () => (await tool()) === "claude"), await tool());
   check("and attaches", await has(`${A.key} ${B.key} shell`), await keys());
 
-  const runs = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()].find((one) => one.startCommand)`;
+  const dockStore = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()].find((one) => one.added)`;
   const screen = `[...document.querySelectorAll('[data-region="dock"] .screen')].find((one) => one.style.display !== 'none')`;
   const reads = (text: string): Promise<boolean> =>
     run(`${screen}?.querySelector('.xterm-rows')?.textContent.includes(${JSON.stringify(text)}) ?? false`);
   const hasCursor = (): Promise<boolean> => run(`!!${screen}?.querySelector('.xterm-cursor')`);
   const startRun = async (command: string): Promise<void> => {
-    await run(`${runs}.startCommand(${JSON.stringify(A.key)}, ${JSON.stringify(command)})`);
+    await run(
+      `fetch('/api/runs/' + encodeURIComponent(${dockStore}.projectOf(${JSON.stringify(A.key)}).key), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command: ${JSON.stringify(command)}, ...${dockStore}.size }) }).then((one) => one.json()).then((tab) => ${dockStore}.added(tab))`,
+    );
     await until(async () => (await tool()) === "run" && (await shown()) === "run");
   };
   const statusOf = async (): Promise<string> => (await tabs()).findLast((one) => one.kind === "run")?.status ?? "none";
