@@ -297,6 +297,7 @@ try {
   oauth = await fakeOauthMcp();
   await cli("mcp", "add", "--scope", "user", "--transport", "http", "deadone", "http://localhost:9/mcp");
   await cli("mcp", "add", "--scope", "user", "--transport", "http", "oauthy", oauth.url);
+  await cli("mcp", "add", "--scope", "user", "--transport", "http", "plainone", oauth.url.replace("/mcp", "/plain"));
   const withServers = await BgSession.start(real, "[Cela] IC conv mcp");
   await cli("mcp", "add", "--scope", "user", "--transport", "http", "lateone", oauth.url.replace("/mcp", "/plain"));
   await sleep(8000);
@@ -335,6 +336,8 @@ try {
   await closed("MCP servers");
   await opens("/mcp", "MCP servers");
   check("and it still reads off when the sheet opens again", await until(async () => (await rowText("MCP servers", "oauthy")).includes("Off in this project"), 30_000), await textOf("MCP servers"));
+  const offLast = await own.run<string[]>(`[...${sheet("MCP servers")}.querySelectorAll(".row .name")].map((one) => one.textContent)`);
+  check("and it sits last, after a connected one", offLast.at(-1) === "oauthy" && (await rowText("MCP servers", "plainone")).includes("Connected"), js(offLast));
   await flip("MCP servers", "oauthy");
   check("and enables it again", await until(async () => (await rowText("MCP servers", "oauthy")).includes("Connected"), 30_000), await rowText("MCP servers", "oauthy"));
   await closeBy("MCP servers");
