@@ -19,6 +19,13 @@ const until = async (done: () => boolean): Promise<void> => {
 
 const holds = (id: string): boolean => DockTabs.list().some((one) => one.id === id);
 
+// pgrep sees every process on the machine, so the sleep length carries this test run's pid to leave another run's sleeps out.
+const lingering = (seconds: number): string => `${seconds}.${process.pid}`;
+const strays = (sleeping: string): string =>
+  spawnSync("pgrep", ["-f", `sleep ${sleeping}$`])
+    .stdout.toString()
+    .trim();
+
 describe("DockTabs", () => {
   const root = mkdtempSync(join(tmpdir(), "dock-"));
   let stubborn = "";
@@ -185,19 +192,19 @@ describe("DockTabs", () => {
   });
 
   it("stops a run that ignores every polite signal, with nothing left on its terminal", async () => {
+    const sleeping = lingering(3171);
     const { id } = await DockTabs.run({
       project: "acme",
-      config: config("trap '' INT TERM HUP; (sleep 3171 &); echo up; sleep 3171"),
+      config: config(`trap '' INT TERM HUP; (sleep ${sleeping} &); echo up; sleep ${sleeping}`),
       ...size,
     });
     let seen = "";
     DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
     await until(() => seen.includes("up"));
-    const left = (): string => spawnSync("pgrep", ["-f", "sleep 3171"]).stdout.toString().trim();
-    assert.ok(left(), "the run is alive");
+    assert.ok(strays(sleeping), "the run is alive");
     assert.ok(await DockTabs.stop(id));
     await until(() => DockTabs.list().find((one) => one.id === id)?.status === "stopped");
-    assert.equal(left(), "", "the foreground and the background child are both gone");
+    assert.equal(strays(sleeping), "", "the foreground and the background child are both gone");
     assert.ok(await DockTabs.close(id));
   });
 
@@ -274,17 +281,18 @@ describe("DockTabs", () => {
     });
 
     it("stops by id, and closing a running one ends it and still calls onExit", async () => {
-      const stopped = opened(["/bin/sh", "-c", "trap '' INT TERM HUP; echo up; sleep 3175"]);
+      const sleeping = lingering(3175);
+      const stopped = opened(["/bin/sh", "-c", `trap '' INT TERM HUP; echo up; sleep ${sleeping}`]);
       await until(() => stopped.seen.output.includes("up"));
       assert.ok(await DockTabs.stop(stopped.id));
       await until(() => !!stopped.seen.ending);
       assert.ok(await DockTabs.close(stopped.id));
 
-      const closed = opened(["/bin/sh", "-c", "echo up; sleep 3175"]);
+      const closed = opened(["/bin/sh", "-c", `echo up; sleep ${sleeping}`]);
       await until(() => closed.seen.output.includes("up"));
       assert.ok(await DockTabs.close(closed.id));
       await until(() => !!closed.seen.ending);
-      assert.equal(spawnSync("pgrep", ["-f", "sleep 3175"]).stdout.toString().trim(), "");
+      assert.equal(strays(sleeping), "");
     });
   });
 
