@@ -24,7 +24,8 @@ test("a stopped card is 168 for one conversation, a row each for several, four r
   assert.equal(NoticeGeometry.heightOf(stopped(3)), 168 + 3 * 26);
   assert.equal(NoticeGeometry.heightOf(stopped(4)), 168 + 4 * 26);
   assert.equal(NoticeGeometry.heightOf(stopped(7)), 168 + 5 * 26);
-  assert.equal(NoticeGeometry.heightOf(stopped(7, true)), 168 + 7 * 26);
+  assert.equal(NoticeGeometry.heightOf(stopped(7, true)), 168 + 8 * 26);
+  assert.equal(NoticeGeometry.heightOf(stopped(4, true)), 168 + 4 * 26);
 });
 
 test("an opened card grows by what its text needs, never past the window, and the others make room", () => {

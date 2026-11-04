@@ -31,8 +31,10 @@ const left = computed(() => lines.length - SHOWN);
       <span v-else-if="line.note" class="end note" :data-tip="line.note">{{ line.note }}</span>
       <span v-else-if="isMixed" class="end cause" :data-tip="line.cause">{{ line.cause }}</span>
     </li>
-    <li v-if="left > 0 && !isOpen" class="row">
-      <button class="more plain-button focusable" type="button" @click="emit('more')">{{ left }} more</button>
+    <li v-if="left > 0" class="row">
+      <button class="more plain-button focusable" type="button" @click="emit('more')">
+        {{ isOpen ? "Fewer" : `${left} more` }}
+      </button>
     </li>
   </ul>
 </template>

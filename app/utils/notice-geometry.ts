@@ -62,7 +62,7 @@ const ROWS = { shown: 4, height: 26 };
 
 const rowsRoom = (rows: number, isFull: boolean): number => {
   if (rows < 2) return 0;
-  return ROWS.height * (isFull ? rows : Math.min(rows, ROWS.shown + 1));
+  return ROWS.height * (isFull ? rows + (rows > ROWS.shown ? 1 : 0) : Math.min(rows, ROWS.shown + 1));
 };
 
 const baseOf = ({ kind, options, isFull, isReplying, lineChars }: Shape): number => {
