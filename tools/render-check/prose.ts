@@ -150,7 +150,7 @@ try {
   const [noteRow] = rowsWith("Answer in its thread");
   check(
     "the transcript's origin marks the note",
-    noteRow ? originOf(noteRow).plugin === "sidecar-channel" : false,
+    noteRow ? originOf(noteRow).plugin === "sidecar-channel-user" : false,
     JSON.stringify(noteRow && originOf(noteRow)),
   );
   const [typedRow] = rowsWith("typed `literal`");
@@ -169,7 +169,7 @@ try {
   await until(async () => rowsWith("mid-turn").length > 0 && (await session.status()) === "idle", 30_000);
   check(
     "a note mid-turn keeps the mark",
-    rowsWith("mid-turn").some((row) => originOf(row).plugin === "sidecar-channel"),
+    rowsWith("mid-turn").some((row) => originOf(row).plugin === "sidecar-channel-user"),
   );
   await post(ANSWER);
 
