@@ -819,6 +819,17 @@ A browser lets any site post JSON or open a websocket to `localhost`, and these 
 one of them refuses an origin that is not the sidecar's own. The websocket replays the tab's last 256 KB first,
 and closing it leaves the shell running.
 
+### Recently blocked
+
+The first tab of the rules panel, and a row above Rules in the Mode pick, lists what auto mode refused in every session, newest
+first. The mod reports each `PermissionDenied` block and the server keeps the list in `blocked.json` in the sidecar's home, so it
+outlasts a resume and a restart, which the terminal's own list does not. A row is the model's description, the whole command, the
+reason as the terminal writes it, the conversation and the time. Approve writes the terminal's words into that conversation and
+starts nothing, so the model reads them at its next turn, and Retry now writes the same words and starts a turn. Neither adds a
+rule, and auto mode checks again, so a row leaves only when the command runs, on its X, or after 30 days. Both resume a conversation
+that is offline first, a removed conversation's row keeps only its X, and both take only the sidecar's own page. `pnpm check:blocked`
+drives all of it with a stub as the classifier, so what the real one does with an approval is still unmeasured.
+
 ### Running a command from the chat
 
 A press of Run on a shell block in an answer, or a `!` at the start of the prompt, opens a live terminal at the end of the

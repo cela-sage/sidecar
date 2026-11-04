@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.125.0
+
+### Added
+
+- **Recently blocked.** What auto mode refused in every session is a tab in the rules panel and a row in the Mode pick. Approve tells
+  the model it may retry at its next turn, Retry now starts a turn, and neither adds a rule, because auto mode checks again. The list
+  outlasts a resume and a restart.
+
+### Changed
+
+- **A failed Run keeps its output in its normal color.** The pty can't tell which lines were errors, so the exit code carries the failure.
+
 ## 0.124.0
 
 ### Changed
