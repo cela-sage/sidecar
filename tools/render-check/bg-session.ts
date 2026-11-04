@@ -45,7 +45,7 @@ const start = async (server: IsolatedServer, name: string): Promise<BgSession> =
       return readdirSync(dir)
         .flatMap((slug) =>
           readdirSync(join(dir, slug))
-            .filter((file) => file.startsWith(key))
+            .filter((file) => file.startsWith(key) && file.endsWith(".jsonl"))
             .map((file) => readFileSync(join(dir, slug, file), "utf8")),
         )
         .join("");

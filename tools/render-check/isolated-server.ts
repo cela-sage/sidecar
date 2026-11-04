@@ -105,6 +105,7 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   if (stage) RealClaude.stage(stage);
   script("claude", stage ? RealClaude.launcher(stage) : `[ "$1" = attach ] || exit 0\n${attach}`);
   script("osascript", `cat "${frontFile}"`);
+  script("security", '[ "$1" = warm ] && exit 0\ncase "$1" in -i) cat > /dev/null;; esac\nexit 44');
   script("open", `echo "$@" >> "${join(home, "opened")}"`);
   const ownerAsked = join(home, "owner-asked");
   const ownerAnswer = join(home, "owner-answer");

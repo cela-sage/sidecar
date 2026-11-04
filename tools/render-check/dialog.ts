@@ -119,11 +119,11 @@ try {
   await until(async () => (await tabs()).length > 0, 10_000);
   await closeDock();
 
-  const listed = await send("hooks");
-  check("/hooks goes to the dock by the list", listed === "docked", listed);
+  const listed = await send("scroll-speed");
+  check("/scroll-speed goes to the dock by the list", listed === "docked", listed);
   check("the dock opens on that session", await dockHolds(key), JSON.stringify(await tabs()));
   check(
-    "the terminal draws /hooks' own screen",
+    "the terminal draws /scroll-speed's own screen",
     await until(async () => /Esc to /.test(await screen()), 15_000),
     (await screen()).slice(-160),
   );
