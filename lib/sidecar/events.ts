@@ -101,6 +101,11 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     if (!key) return undefined;
     return typeof endedAt === "number" && Number.isFinite(endedAt) ? { key, endedAt } : { key };
   },
+  "conversation.folded": (data) => {
+    const key = text(data.key);
+    const ids = Array.isArray(data.ids) ? data.ids.map(text).filter(Boolean) : [];
+    return key ? { key, ids } : undefined;
+  },
   "agent.changed": (data) => {
     const [key, id] = [text(data.key), text(data.id)];
     const state = oneOf(SessionAgentState, data.state);
