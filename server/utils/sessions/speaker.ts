@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
+import { ShellRow, type ShellPiece } from "../../../shared/utils/shell-row.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
 
 export type SystemNote = { label: string };
@@ -42,7 +43,8 @@ export type Piece =
   | { kind: "note"; label: string }
   | { kind: "said"; text: string }
   | { kind: "command"; line: string }
-  | { kind: "printed"; text: string };
+  | { kind: "printed"; text: string }
+  | { kind: "shell"; row: ShellPiece };
 
 // The Compacted note stands in for the terminal's hint.
 const COMPACTED_HINT = /^Compacted \(.+ to see full summary\)$/;
@@ -92,6 +94,10 @@ export function readOut(text: string): Piece[] {
 
   const body = unreminded.replace(CAVEAT, "").trim();
   if (!body) return [];
+
+  // Output can quote any tag below, so a shell row is read before them.
+  const row = ShellRow.parse(body);
+  if (row) return [{ kind: "shell", row }];
 
   const ran = ranOf(body);
   if (ran) return ran;

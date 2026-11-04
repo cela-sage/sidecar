@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentTurn, RunningTurn } from '../../types'
 import { Seen } from '../seen'
+import { flushShells } from '../shell'
 import { Actions } from './actions'
 import { Ledger } from './ledger'
 import type { Port } from './port'
@@ -15,6 +16,7 @@ export type ReviewDelivery = { text: string; sessionId: () => Promise<string> }
 type Around = { sessionId: Promise<string>; path: string }
 
 export type ReviewHooks = {
+  api: string
   answered: (sessionId: string, answer: string) => Promise<unknown>
   turned: (sessionId: string, turn: AgentTurn) => Promise<unknown>
 }
@@ -60,7 +62,7 @@ export const startReview = async (start: ReviewStart): Promise<void> => {
 }
 
 // One hooks module per plugin, so the sidecar's register.tsx hands its `on` over to these.
-export const registerReview = (on: Parameters<Register>[0], { answered, turned }: ReviewHooks): void => {
+export const registerReview = (on: Parameters<Register>[0], { api, answered, turned }: ReviewHooks): void => {
   on('turn.start', async ($, e, next) => {
     const { agentId } = e
     const sessionId = $.session.id()
@@ -82,7 +84,9 @@ export const registerReview = (on: Parameters<Register>[0], { answered, turned }
     const at = await ready(sessionId)
     if (at) await quietly(Ledger.recheck(at))
     if (!e.agentId && e.reason === 'answer' && e.answer.trim()) void quietly(sessionId.then(id => answered(id, e.answer)))
-    return next(e)
+    const done = await next(e)
+    if (!agentId) void quietly(flushShells($, api))
+    return done
   })
 
   on('tool.call', { tool: 'Edit' }, ($, e, next) =>

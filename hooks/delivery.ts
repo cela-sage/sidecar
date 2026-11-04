@@ -8,6 +8,7 @@ import { whilePicking } from './pick'
 import { Relay } from './relay'
 import { tellUsage } from './report-usage'
 import { receiveReview, stopTurn } from './review/hooks'
+import { landShell, readyShell } from './shell'
 import { tell } from './tell'
 
 type On = Parameters<Register>[0]
@@ -61,6 +62,10 @@ export const registerDelivery = (on: On, api: string): void => {
       if (name === Commands.CONFIG_LIST || name === Commands.CONFIG_SET) {
         void tellConfig($, api, name, args).catch(() => undefined)
         return { consumed: 'sidecar config' }
+      }
+      if (name === Commands.SHELL_READY || name === Commands.SHELL_LAND) {
+        void (name === Commands.SHELL_READY ? readyShell($, api, args) : landShell($, api, args)).catch(() => undefined)
+        return { consumed: 'sidecar shell' }
       }
       const print = async (rows: string[]): Promise<void> => {
         for (const text of rows) await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })

@@ -2,6 +2,7 @@ import { splitLines } from "../../../lib/text.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
+import { ShellRow, type ShellPiece, type ShellSaved } from "../../../shared/utils/shell-row.ts";
 import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { ToolCalls } from "./calls.ts";
 import { plain } from "./relay.ts";
@@ -11,9 +12,31 @@ import { readRange, transcriptIndex, type TranscriptGrowth } from "./transcripts
 
 // Narration and answer share the provider's `text` block, told apart only by position.
 export type TurnKind =
-  "thinking" | "narration" | "answer" | "acting" | "note" | "summary" | "command" | "printed" | "drop" | "done" | "stop" | "end";
+  | "thinking"
+  | "narration"
+  | "answer"
+  | "acting"
+  | "note"
+  | "summary"
+  | "command"
+  | "printed"
+  | "shell-input"
+  | "shell-ran"
+  | "shell-output"
+  | "drop"
+  | "done"
+  | "stop"
+  | "end";
 
 export type TurnVia = "terminal" | "channel";
+
+export interface ShellDetail {
+  stderr?: string;
+  exit?: number;
+  saved?: ShellSaved;
+  ms?: number;
+  isQuiet?: boolean;
+}
 
 export type ConversationTurn = {
   role: "user" | "assistant" | "system";
@@ -42,6 +65,7 @@ export type ConversationTurn = {
   effort?: string;
   mode?: string;
   sizes?: CompactSizes;
+  shell?: ShellDetail;
 };
 
 export type ConversationSlice = {
@@ -116,12 +140,19 @@ function queuedOf(entry: Record<string, unknown>): ConversationTurn[] {
 
 type Spoken = { text: string; at: number; queued?: boolean; joined?: boolean; via?: TurnVia };
 
+const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
+  if (row.kind === "input") return { role: "system", text: row.command, at, kind: "shell-input" };
+  const { stdout, stderr, exit, saved } = row;
+  return { role: "system", text: stdout, at, kind: "shell-output", shell: { stderr, exit, saved } };
+};
+
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
 function spoke({ text, at, queued = false, joined = false, via }: Spoken): ConversationTurn[] {
   return readOut(text).map((piece): ConversationTurn => {
     if (piece.kind === "note") return { role: "system", text: piece.label, at, kind: "note" };
     if (piece.kind === "command") return { role: "system", text: piece.line, at, kind: "command" };
     if (piece.kind === "printed") return { role: "system", text: piece.text, at, kind: "printed" };
+    if (piece.kind === "shell") return shellTurn(piece.row, at);
     const said = plain(piece.text);
     const heard = SignedRelay.parse(said) ? "channel" : via;
     return {
@@ -144,10 +175,12 @@ function joinedOf({ attachment, timestamp }: Record<string, unknown>): Conversat
   return said ? spoke({ text: said.text, at, joined: true, via: viaOf(sent) }) : [];
 }
 
-const ranIn = (content: unknown, at: number): ConversationTurn[] =>
-  typeof content === "string"
-    ? spoke({ text: content, at }).filter((turn) => turn.kind === "command" || turn.kind === "printed")
-    : [];
+const ranIn = (content: unknown, at: number): ConversationTurn[] => {
+  if (typeof content !== "string") return [];
+  const ran = ShellRow.ranOf(content);
+  if (ran) return [{ role: "system", text: ran.id, at, kind: "shell-ran", shell: { ms: ran.ms, isQuiet: ran.isQuiet } }];
+  return spoke({ text: content, at }).filter((turn) => turn.kind === "command" || turn.kind === "printed");
+};
 
 // A skill's expansion rides with its turn, or with the tool call that loaded it, and is for the model alone.
 const isContext = (entry: Record<string, unknown>): boolean =>

@@ -1,6 +1,7 @@
 import { isAbsolute } from "node:path";
 import z from "zod";
 import { DockTabs } from "~~/server/utils/dock/tabs";
+import { OwnPage } from "~~/server/utils/own-page";
 import { Projects } from "~~/server/utils/projects";
 import { RunConfigs } from "~~/server/utils/runs/configs";
 import type { DockTab } from "~~/shared/types/dock";
@@ -16,6 +17,7 @@ const Body = z.union([
 ]);
 
 export default defineEventHandler(async (event): Promise<DockTab> => {
+  OwnPage.demand(event);
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   const key = getRouterParam(event, "project") ?? "";
   const { cols, rows } = body;

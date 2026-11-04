@@ -12,6 +12,7 @@ export interface Topics {
   "terminal.changed": TerminalState;
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
+  "shell.changed": { key: string; id: string };
   "conversation.changed": { key: string; doing: boolean; asking: boolean; presence: Presence };
   "conversation.unseen": ConversationUnseen;
   "agent.changed": SessionAgentChange & { key: string };

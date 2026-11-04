@@ -51,6 +51,7 @@ export const register: Register = (on, options) => {
   // Chrome reads the named *.localhost; the mod's own calls take bare localhost, the loopback host it is known to reach.
   const api = url.replace(/^(https?:\/\/)[^/:]+\.localhost\b/, '$1localhost')
   registerReview(on, {
+    api,
     answered: async (id, answer) => sidecar?.hear('turn', answer, id),
     turned: async (id, turn) => sidecar?.turned(turn, id),
   })
