@@ -96,6 +96,16 @@ const pressEsc = (): Promise<unknown> =>
     socket.onopen = () => { socket.send(JSON.stringify({ kind: 'input', data: '\\u001b' })); setTimeout(() => { socket.close(); done(true); }, 500); };
   })`);
 
+const ESC_PRESSES = 3;
+
+const pressEscUntilGone = async (question: RegExp): Promise<number> => {
+  for (let presses = 1; presses <= ESC_PRESSES; presses += 1) {
+    await pressEsc();
+    if (await until(async () => !question.test(await screen()), 3000)) return presses;
+  }
+  return 0;
+};
+
 const dockHolds = (key: string): Promise<boolean> =>
   until(async () => (await isDockOpen()) && (await tabs()).some((one) => one.key === key), 15_000);
 
@@ -196,7 +206,8 @@ try {
     await until(async () => /Yes, for this session/.test(await screen()), 15_000),
     (await screen()).slice(-160),
   );
-  await pressEsc();
+  const addDirPresses = await pressEscUntilGone(/Yes, for this session/);
+  check("Esc closes that question", addDirPresses > 0, `after ${addDirPresses} presses`);
   await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 20_000);
   await closeDock();
 
@@ -207,12 +218,17 @@ try {
     await until(async () => /stay put/.test(await screen()), 15_000),
     (await screen()).slice(-160),
   );
-  await pressEsc();
+  const cdPresses = await pressEscUntilGone(/stay put/);
+  check("Esc closes that question too", cdPresses > 0, `after ${cdPresses} presses`);
   await until(async () => (await sessions()).find((one) => one.key === key)?.status === "idle", 20_000);
   await closeDock();
 
   await send("cd", inside);
-  check("/cd on a trusted folder moves with no terminal", (await prints(/Moved to/)) && (await hasNoScreen()));
+  check(
+    "/cd on a trusted folder moves with no terminal",
+    (await prints(/Moved to/)) && (await hasNoScreen()),
+    (await screen()).slice(-200),
+  );
 
   const printsNext = async (name: string, args: string, said: RegExp): Promise<boolean> => {
     const from = transcript(key).length;
