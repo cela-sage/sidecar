@@ -2,7 +2,7 @@
 import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
-import { Terminal, type ITheme } from "@xterm/xterm";
+import { Terminal } from "@xterm/xterm";
 import { useDebounceFn, useResizeObserver } from "@vueuse/core";
 import type { DockTab } from "~~/shared/types/dock";
 
@@ -22,44 +22,6 @@ const send = (message: Sent): void => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
 };
 
-const socketUrl = (): string => {
-  const url = new URL(`/api/dock/${encodeURIComponent(tab.id)}`, location.href);
-  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  return url.toString();
-};
-
-const themeOf = (el: HTMLElement): ITheme => {
-  const style = getComputedStyle(el);
-  const token = (name: string): string => style.getPropertyValue(`--${name}`).trim();
-  return {
-    background: token("raised"),
-    foreground: token("ink"),
-    cursor: token("primary"),
-    cursorAccent: token("raised"),
-    selectionBackground: token("primary-soft"),
-    black: token("sunken"),
-    brightBlack: token("subtle"),
-    red: token("error"),
-    brightRed: token("error"),
-    green: token("success"),
-    brightGreen: token("success"),
-    yellow: token("warning"),
-    brightYellow: token("warning"),
-    blue: token("info"),
-    brightBlue: token("info"),
-    magenta: token("accent"),
-    brightMagenta: token("primary"),
-    cyan: token("primary-deep"),
-    brightCyan: token("primary-deep"),
-    white: token("muted"),
-    brightWhite: token("ink"),
-  };
-};
-
-// The dock's own keys, which the shell would otherwise also receive as an escape sequence.
-const isDockKey = (event: KeyboardEvent): boolean =>
-  (event.altKey && event.key === "F12") || (event.metaKey && event.key.toLowerCase() === "t");
-
 const settle = (): void => {
   if (!term || !isShown) return;
   fit.fit();
@@ -75,7 +37,7 @@ onMounted(() => {
     fontFamily: getComputedStyle(el).fontFamily,
     fontSize: 12,
     macOptionIsMeta: true,
-    theme: themeOf(el),
+    theme: TerminalPage.themeOf(el),
   });
   term.loadAddon(fit);
   term.loadAddon(new Unicode11Addon());
@@ -83,14 +45,14 @@ onMounted(() => {
   term.open(el);
   settle();
 
-  socket = new WebSocket(socketUrl());
+  socket = new WebSocket(TerminalPage.socketUrl(tab.id));
   socket.addEventListener("open", () => {
     link.value = "open";
     if (term) send({ kind: "resize", cols: term.cols, rows: term.rows });
   });
   socket.addEventListener("close", () => (link.value = "closed"));
   socket.addEventListener("message", (event: MessageEvent<string>) => term?.write(event.data));
-  term.attachCustomKeyEventHandler((event) => !isDockKey(event));
+  term.attachCustomKeyEventHandler((event) => !TerminalPage.isDockKey(event));
   term.onData((data) => send({ kind: "input", data }));
   term.onBinary((data) => send({ kind: "input", data }));
   term.onResize(({ cols, rows }) => send({ kind: "resize", cols, rows }));
