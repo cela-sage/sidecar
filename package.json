@@ -40,6 +40,7 @@
     "check:sheet": "node tools/render-check/sheet.ts",
     "check:door": "node tools/render-check/door.ts",
     "check:leaks": "node tools/render-check/leaks.ts",
+    "check:names": "node tools/names.ts",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "postinstall": "nuxt prepare"
   },
