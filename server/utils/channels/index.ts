@@ -34,6 +34,7 @@ export interface PostInput {
   thread?: string;
   broadcast?: boolean;
   finished?: boolean;
+  isFromPage?: boolean;
 }
 
 export interface MoveInput extends Moved {
@@ -53,6 +54,7 @@ export interface ReactInput {
   post: string;
   emoji: string;
   remove?: boolean;
+  isFromPage?: boolean;
 }
 
 export interface Reacted {
@@ -119,6 +121,7 @@ const post = async ({
   thread,
   broadcast = false,
   finished = false,
+  isFromPage = false,
 }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (broadcast && !thread)
@@ -181,7 +184,7 @@ const post = async ({
         slug: file.slug,
         from,
         isRelay: false,
-        fromPlugin: ChannelNote.ORIGIN,
+        fromPlugin: isFromPage ? ChannelNote.HIS : ChannelNote.ORIGIN,
       });
       return { key, sent };
     }),
@@ -227,7 +230,7 @@ const debounceMs = (): number =>
   z.coerce.number().nonnegative().catch(DEBOUNCE_MS).parse(process.env.SIDECAR_REACTION_DEBOUNCE_MS);
 
 // The note marks its moment first, so a take-back while it is on its way never opens the raise.
-const notify = async (slug: string, id: string): Promise<void> => {
+const notify = async ({ slug, id, isFromPage }: { slug: string; id: string; isFromPage: boolean }): Promise<void> => {
   pending.delete(`${slug}/${id}`);
   const folded = ChannelSync.refold(slug);
   const post = folded.posts.get(id);
@@ -252,7 +255,7 @@ const notify = async (slug: string, id: string): Promise<void> => {
     }),
     slug,
     isRelay: false,
-    fromPlugin: ChannelNote.ORIGIN,
+    fromPlugin: isFromPage ? ChannelNote.HIS : ChannelNote.ORIGIN,
   });
   if (sent.delivered) for (const emoji of stood) ChannelStore.append(slug, { kind: "heard", post: id, emoji });
 };
@@ -263,7 +266,7 @@ const firstTaker = (post: ChannelPost, key: string): string | undefined => {
 };
 
 // Only the user's first reaction on a waiting raise starts the note, since he is the one mentioned and the one the agent waits on.
-const react = async ({ given, author, post: id, emoji: asked, remove = false }: ReactInput): Promise<Reacted> => {
+const react = async ({ given, author, post: id, emoji: asked, remove = false, isFromPage = false }: ReactInput): Promise<Reacted> => {
   const emoji = emojiOf(asked);
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (folded.archived) throw new Refusal(`#${file.slug} is archived, so its channel is read only`, 2);
@@ -281,7 +284,7 @@ const react = async ({ given, author, post: id, emoji: asked, remove = false }: 
   if (author.who === "YOU" && !remove && !before.answered && posted.answered) {
     const slug = file.slug;
     const later = setTimeout(
-      () => void notify(slug, id).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)),
+      () => void notify({ slug, id, isFromPage }).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)),
       debounceMs(),
     );
     pending.set(timer, later.unref());

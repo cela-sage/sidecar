@@ -1574,10 +1574,13 @@ the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and
 `POST /api/sessions/:key/command`, `/model` and `/stop` refuse a request with no `Origin` as well, while the mod's own
 `POST /api/sessions/:key/defaults` stays open, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
 with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control,
-and they refuse one whose text opens on the marker. The page's own message also carries `from_plugin: "sidecar-page"`, which the
-mod reads at `session.receive`. A delivery reaching a running turn comes through door `delivery`, whose origin says only `peer`,
-so what the mod read decides: the page's words are rewritten to what Claude Code gives the model when you type at your terminal
-during a turn, and a relay, a channel note or a message with no page Origin keeps the frame with its warning.
+and they refuse one whose text opens on the marker. The page's own message and your decision on a card also carry
+`from_plugin: "sidecar-page"`, and a channel note you caused from the page, by a post, a thread reply, a card's Reply or a reaction, carries
+`sidecar-channel-user`, which still draws as a note, and the mod reads either at `session.receive`. A delivery reaching a running
+turn comes through door `delivery`, whose origin says only `peer`, so what the mod read decides: your words are rewritten to what
+Claude Code gives the model when you type at your terminal during a turn, under the id Claude Code gave that reminder, and a relay,
+an agent's channel note or a message with no page Origin keeps the frame with its warning. The server's own notes in your voice,
+the Desk's handoff and the note to a lead about a `/spawn`, are not words you typed, so they keep it too.
 This is a speed bump and no wall, because an agent runs as the same user and curl can send any header, but faking one is a
 deliberate act the classifier can read. `bin/relay` and the channels write to the session's socket with the marker as before,
 and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when

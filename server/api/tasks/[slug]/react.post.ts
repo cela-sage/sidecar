@@ -15,8 +15,13 @@ export default defineEventHandler(async (event): Promise<ChannelPost> => {
   const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
   const { post, emoji, remove } = await readValidatedBody(event, (raw) => Body.parse(raw));
   const author = { by: "YOU", who: "YOU" } as const;
-  const done = await Channels.react({ given: file.slug, author, post, emoji, ...(remove ? { remove } : {}) }).catch(
-    TaskRoute.refused,
-  );
+  const done = await Channels.react({
+    given: file.slug,
+    author,
+    post,
+    emoji,
+    isFromPage: true,
+    ...(remove ? { remove } : {}),
+  }).catch(TaskRoute.refused);
   return done.post;
 });

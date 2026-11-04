@@ -16,5 +16,9 @@ export default defineEventHandler(async (event): Promise<TaskDecided> => {
   const decided = await Promise.resolve()
     .then(() => TaskLane.decide({ given: file.slug, caller: { who: "YOU" }, answer, thread }))
     .catch(TaskRoute.refused);
-  return { text: decided.text, state: decided.file.task.state, told: await TaskLane.tell(decided) };
+  return {
+    text: decided.text,
+    state: decided.file.task.state,
+    told: await TaskLane.tell(decided, { fromPlugin: OwnPage.ORIGIN }),
+  };
 });

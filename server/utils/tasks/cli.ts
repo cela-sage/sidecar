@@ -112,7 +112,7 @@ const escalate = async ({ kind: asked, text, options, quote, ...rest }: Escalate
 const settledOf = async (decided: Decided, from?: string): Promise<LaneDecided> => ({
   file: decided.file,
   text: decided.text,
-  told: await TaskLane.tell(decided, from),
+  told: await TaskLane.tell(decided, from ? { from } : {}),
   ...(decided.ask.from ? { asker: decided.ask.from } : {}),
 });
 

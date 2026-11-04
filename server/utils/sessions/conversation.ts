@@ -193,7 +193,7 @@ const isContext = (entry: Record<string, unknown>): boolean =>
 const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
   if (typeof origin !== "object" || !origin) return undefined;
   if ("kind" in origin && origin.kind === "human") return "terminal";
-  return "plugin" in origin && origin.plugin === ChannelNote.ORIGIN ? "channel" : undefined;
+  return "plugin" in origin && ChannelNote.isNote(origin.plugin) ? "channel" : undefined;
 };
 
 // A turn the harness wrote itself, such as an API error, names no real model.

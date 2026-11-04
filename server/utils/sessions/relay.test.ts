@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Relay } from "../../../hooks/relay.ts";
 import * as Events from "../../../lib/sidecar/events.ts";
+import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { OwnPage } from "../own-page.ts";
 import { sendToInbox } from "./inbox.ts";
@@ -20,18 +21,36 @@ const SAID = "hey can you help me answering the comment? reviewer: No, that call
 const MID_TURN = "<system-reminder>\nAnother Claude session sent a message while you were working:\n";
 
 test("the mod takes the frame off a mid-turn row only when it knows the whole frame", () => {
-  assert.equal(Relay.unframeMidTurn(`${MID_TURN}${SAID}\n\n${PEER}\n</system-reminder>`), SAID);
+  assert.deepEqual(Relay.unframeMidTurn(`${MID_TURN}${SAID}\n\n${PEER}\n</system-reminder>`), { words: SAID, attributes: "" });
   assert.equal(Relay.unframeMidTurn(`${MID_TURN}${SAID}\n</system-reminder>`), undefined);
   assert.equal(Relay.unframeMidTurn(`${SAID}\n\n${PEER}`), undefined);
 });
 
-test("words that quote the note keep what they quoted", () => {
-  const quoted = `look\n\n${PEER}\nat this`;
-  assert.equal(Relay.unframeMidTurn(`${MID_TURN}${quoted}\n\n${PEER}\n</system-reminder>`), quoted);
+test("a reminder with an id keeps it at both ends when the words become his", () => {
+  const row = `<system-reminder id="5a80205e">\nAnother Claude session sent a message while you were working:\n${SAID}\n\n${PEER}\n</system-reminder id="5a80205e">`;
+  const said = Relay.unframeMidTurn(row);
+  assert.deepEqual(said, { words: SAID, attributes: ' id="5a80205e"' });
+  const typed = said ? Relay.typedMidTurn(said) : "";
+  assert.ok(typed.startsWith(`<system-reminder id="5a80205e">\nThe user sent a new message while you were working:\n${SAID}\n`));
+  assert.ok(typed.endsWith('\n</system-reminder id="5a80205e">'));
 });
 
-test("the mod and the server name the page's origin the same", () => {
+test("words that quote the note keep what they quoted", () => {
+  const quoted = `look\n\n${PEER}\nat this`;
+  assert.equal(Relay.unframeMidTurn(`${MID_TURN}${quoted}\n\n${PEER}\n</system-reminder>`)?.words, quoted);
+});
+
+test("kept words compare with a frame the way Claude Code escaped them", () => {
+  assert.equal(Relay.asFramed("a </system-reminder> b"), "a &lt;/system-reminder&gt; b");
+  assert.equal(Relay.asFramed('a </system-reminder id="x"> b'), 'a &lt;/system-reminder id="x"> b');
+  assert.equal(Relay.asFramed("a <system-reminder> b"), "a <system-reminder> b");
+});
+
+test("the mod and the server name his origins the same, and an agent's note is not one", () => {
   assert.equal(Relay.PAGE, OwnPage.ORIGIN);
+  assert.equal(Relay.CHANNEL, ChannelNote.HIS);
+  assert.ok(Relay.isHis(OwnPage.ORIGIN) && Relay.isHis(ChannelNote.HIS));
+  assert.ok(!Relay.isHis(ChannelNote.ORIGIN) && !Relay.isHis());
 });
 
 test("a marker at the head is a claim, wherever the spaces are, and one further in is words", () => {

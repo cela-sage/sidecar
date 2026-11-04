@@ -7,6 +7,15 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.135.3
+
+### Fixed
+
+- **What you send from the sidecar during a turn reads as yours, on every field.** A real reminder carries an id, which the mod did not expect, so your words reached the agent framed as another session's, and they stayed on its list and took the frame off a stranger's same words later. A channel post, a thread reply, a card's Reply, a reaction and your own words on an escalation were framed the same way, and they read as yours now while an agent's post, a relay and a claimed origin keep the frame. A running conversation needs a restart for this, since it holds the mod it started with.
+- **What you type while your last message is on its way stays in the prompt.** It was wiped when the send came back.
+- **`/resume` lists the conversations it was missing.** A row holding a whole request can outgrow the 64 KB it read from a transcript's end, so a short conversation read as having no turns and stayed out, 34 of 893 on this machine. What you typed in the page now counts as a prompt in its search as well.
+- **`/resume`'s search says how it ended.** Stopping it before it finds any reads `You stopped it before it found any.`, one that dies reads `It stopped early, with 9 so far.` instead of counting those as what holds the word, and a search that finds none says so once, with no count under it.
+
 ## 0.135.2
 
 ### Fixed

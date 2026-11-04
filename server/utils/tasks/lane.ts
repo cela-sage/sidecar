@@ -8,7 +8,7 @@ import { Parts } from "../../../shared/utils/parts.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
-import { deliver } from "../sessions/inbox.ts";
+import { deliver, type DeliverOptions } from "../sessions/inbox.ts";
 import { Ask } from "./ask.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
@@ -427,7 +427,10 @@ const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): 
   return { file, question, ask, text };
 };
 
-const tell = async ({ file, question, ask, text }: Decided, from?: string): Promise<boolean> => {
+const tell = async (
+  { file, question, ask, text }: Decided,
+  sender: Pick<DeliverOptions, "from" | "fromPlugin"> = {},
+): Promise<boolean> => {
   const key = ask.from ? TaskCaller.keyByTitle(ask.from) : undefined;
   if (!key) return false;
   const what = ask.kind === "hire" ? "the hire" : "your escalation";
@@ -437,7 +440,7 @@ const tell = async ({ file, question, ask, text }: Decided, from?: string): Prom
     : who === "DL"
       ? "The Domain Lead settled it"
       : "My decision";
-  const sent = await deliver({ key, text: `On ${what} in ${file.slug}, "${question}". ${by}: ${text}`, from });
+  const sent = await deliver({ key, text: `On ${what} in ${file.slug}, "${question}". ${by}: ${text}`, ...sender });
   return sent.delivered;
 };
 

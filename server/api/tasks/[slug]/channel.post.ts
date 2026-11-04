@@ -19,6 +19,7 @@ export default defineEventHandler(async (event): Promise<ChannelPost> => {
     given: file.slug,
     author,
     text,
+    isFromPage: true,
     ...(thread ? { thread } : {}),
     ...(broadcast ? { broadcast } : {}),
   }).catch(TaskRoute.refused);
