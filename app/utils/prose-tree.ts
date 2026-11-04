@@ -35,6 +35,22 @@ const parse = async (value: string): Promise<MarkdownDocument> => {
   return tree;
 };
 
+export interface Caption {
+  path: string;
+  lines?: [number, number];
+  range: string;
+}
+
+// A fence names its file as ```ts [src/menu.ts:3-9], which comark hands over as filename, or bare after the language as meta.
+const CAPTION = /^([^\s"'`=[\]{}]+?)(?::(\d+)(?:[-–](\d+))?)?$/;
+
+const captionOf = ({ filename, meta }: { filename?: string; meta?: string }): Caption | undefined => {
+  const [, path, from, to] = CAPTION.exec((filename ?? meta ?? "").trim()) ?? [];
+  if (!path || !/[./]/.test(path)) return undefined;
+  const lines: [number, number] | undefined = from ? [Number(from), Number(to || from)] : undefined;
+  return { path, range: lines ? `:${lines[0]}–${lines[1]}` : "", ...(lines ? { lines } : {}) };
+};
+
 const pagesOf = (catalogue: ArtifactMeta[]): ArtifactMeta[] =>
   catalogue.filter((meta) => meta.kind === "page" && meta.format !== "media");
 
@@ -107,4 +123,4 @@ const withPages = (nodes: Node[], pages: ArtifactMeta[]): Node[] =>
     return out;
   });
 
-export const ProseTree = { pagesOf, parse, withPages };
+export const ProseTree = { captionOf, pagesOf, parse, withPages };

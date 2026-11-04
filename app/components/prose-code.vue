@@ -19,9 +19,6 @@ const canRun = inject(ProseKeys.canRun, false);
 const chrome = useChrome();
 const links = useLinks();
 
-// A fence names its file as ```ts [src/menu.ts:3-9], which comark hands over as filename, or bare after the language as meta.
-const CAPTION = /^([^\s"'`=[\]{}]+?)(?::(\d+)(?:[-–](\d+))?)?$/;
-
 // The fence's raw text sits in `code`'s array children, since comark renders nothing inside a fence as markdown.
 const text = computed(() => {
   const [node] = slots.default?.() ?? [];
@@ -32,12 +29,7 @@ const html = ref<string>();
 const diagram = shallowRef<DrawnDiagram>();
 const showsSource = ref(false);
 
-const caption = computed(() => {
-  const [, path, from, to] = CAPTION.exec((filename ?? meta ?? "").trim()) ?? [];
-  if (!path || !/[./]/.test(path)) return undefined;
-  const lines: [number, number] | undefined = from ? [Number(from), Number(to || from)] : undefined;
-  return { path, lines, range: lines ? `:${lines[0]}–${lines[1]}` : "" };
-});
+const caption = computed(() => ProseTree.captionOf({ filename, meta }));
 const isShell = computed(() => canRun && !caption.value && ShellBlock.isShell(language, text.value));
 
 const open = (): void => {
