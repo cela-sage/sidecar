@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.142.0
+
+### Added
+
+- **A stranger can install the sidecar with one pasted command, `tools/install.sh`, and the same command updates it and keeps their data.** It reads the release of this private repo through `gh`, fetches `gh` when they have none, logs out at the end when it logged in itself, and leaves a login it found alone. The package is a web tarball for Apple silicon with its own Node and no desktop app, which `pnpm package` builds, and `sidecar install` says what it adds and rolls back when the new version does not come up.
+- **The plugin carries generic role files in `agents/`, and a file of your own in `~/.claude/agents` still wins.** They pin no model, so a lead runs on your default.
+- **`sidecar relay`, `sidecar stamp` and `sidecar title`**, so the org needs nothing outside the plugin.
+- **`sidecar setup` adds the folder it runs in as your first project** when you have none, and the Assistant starts there rather than in a project called meta.
+- **Setup says so when Claude Code did not load the mod**, naming the settings that do it, where before each delivery waited 60 s and failed with no reason. The check costs no model request when the mod is there.
+- **A lead that fails to start says why in the workstream's history**, such as an untrusted or missing folder, where before only `server.log` knew.
+- **`pnpm check:install` runs the whole path in an empty home**: the package and its name scan, the install with no Node on `PATH`, a lead settling a first question, the update and the uninstall.
+
+### Changed
+
+- **`sidecar uninstall` removes what the install put down, and its one question now covers all of `~/.claude/sidecar`**, naming your projects and counting your documents. Only a yes deletes it. A checkout you linked by hand keeps its files and only loses the link.
+- **The licence is all rights reserved from here on.** Commits already published under MIT stay MIT.
+
 ## 0.141.1
 
 ### Fixed

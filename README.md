@@ -8,6 +8,16 @@ It is two things in one plugin. The Nuxt app at the root of this repo is the sid
 
 ## Install
 
+You need an Apple silicon Mac, Claude Code signed in with a Pro, Max or Ultra login, and a GitHub account with read access to this repo. Open a terminal in the folder of your first project and paste the whole of `tools/install.sh`. It needs nothing else, because the package carries its own Node, and running it again is how you update, which keeps your data.
+
+The command fetches GitHub's `gh` into a temp folder when you have none, signs you in with `gh auth login --web` when you are not signed in, keeping that login in the temp folder so no git or `gh` setting changes and logging out at the end, and leaves a login it found alone. It then downloads the latest `sidecar-*-darwin-arm64.tgz` from this repo's releases and runs `sidecar install`, which says what it adds: `~/.sidecar/app`, the link `~/.claude/skills/sidecar` that makes it a plugin, the command `~/.local/bin/sidecar`, and a LaunchAgent that keeps the server on localhost. Your data stays in `~/.claude/sidecar`. The folder you ran it in becomes your first project, and you run `claude` there once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust. `sidecar uninstall` removes all of it, and asks before it deletes `~/.claude/sidecar`.
+
+Setup asks Claude Code to run `/sidecar help`, which costs no model request, and says so when the mod did not load. `disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
+
+`pnpm package` builds that tarball into `dist/`, with `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary, and `pnpm check:install` runs the whole path in an empty home with a fake `gh` and launchd, the real `claude` and a stub model.
+
+### From a checkout
+
 You need Node 24 or newer. Claude Code loads any directory under `~/.claude/skills/` as a plugin, so point that name at a clone and set it up:
 
 ```bash
@@ -36,6 +46,9 @@ sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --re
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>"  # a new unassigned task, printing its slug
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
+sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --new "<text>" [--name t] [--cwd d] [--agent a] starts one
+sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
+sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 sidecar setup [desktop|web]  # choose how it runs and set it up; prompts on first run
@@ -44,9 +57,9 @@ sidecar status      # whether it is up, where, whether launchd runs it in your l
 sidecar start       # build it, then hand it to launchd in your login session, waiting until it answers
 sidecar stop        # wherever it was started from, a terminal's pnpm dev included, and keep it down
 sidecar restart     # build beside the running one, then swap them, which is how a change to the sidecar goes live
-sidecar update      # pull the latest sidecar on the branch and rebuild your surface, leaving a running app open
+sidecar update      # pull the latest sidecar on the branch and rebuild your surface, or from a package run the install command again
 sidecar import      # re-read Chrome's cookies into the desktop app, with the app closed
-sidecar uninstall   # remove the desktop app and its data, and ask before deleting the config that holds your projects
+sidecar uninstall   # remove what the install put down, and ask before deleting the folder that holds your projects and documents
 ```
 
 It runs from a production build in `.output`, because `nuxt dev` holds about 2.5 GB more for its
@@ -200,7 +213,7 @@ screen, with the toast a new page gets, and one said while the sidecar was stopp
 ## Workstreams
 
 A workstream is a `.md` in the artifacts folder whose stamp holds a state, which the Mode plugin writes with
-`artifact stamp <slug> --project cela --state running`. The state is one of unassigned, assigned, assessed,
+`sidecar stamp <slug> --project cela --state running`. The state is one of unassigned, assigned, assessed,
 running, blocked, waiting, finished and archived, and a workstream is unassigned exactly while its project is empty.
 Archived is your mark alone: an Individual Contributor's work ends in finished, and only you archive it. A workstream picked
 in the tree opens its channel in the main panel in place of the conversation, and the channel's Document tab holds the sheet, which shows where the workstream is in its
@@ -1391,7 +1404,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `channel.changed`      | `slug`, `raised`                              | the channel, for every post, reach and system line                                                                                                                  | The channel reads itself again, and the tree counts its raised posts                  |
 | `channel.raised`       | `slug`, `title`, `post`, `from`, `text`       | a post with `@boss`                                                                                                                                                 | Notifies you the way an escalation does                                               |
 | `notices.changed`      |                                               | `POST /api/notices/done`                                                                                                                                            | The bell reads its list again, in every window                                        |
-| `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when the sidecar or `relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
+| `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when the sidecar or `sidecar relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
 
 A producer in this repo calls `publish({ topic, data })` from `lib/sidecar/events.ts`, and anything
 else runs `sidecar publish artifact.created '{"slug":"…","path":"…"}'`. A component consumes with
@@ -1626,7 +1639,7 @@ Claude Code gives the model when you type at your terminal during a turn, under 
 an agent's channel note or a message with no page Origin keeps the frame with its warning. The server's own notes in your voice,
 the Desk's handoff and the note to a lead about a `/spawn`, are not words you typed, so they keep it too.
 This is a speed bump and no wall, because an agent runs as the same user and curl can send any header, but faking one is a
-deliberate act the classifier can read. `bin/relay` and the channels write to the session's socket with the marker as before,
+deliberate act the classifier can read. `sidecar relay` and the channels write to the session's socket with the marker as before,
 and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
 `agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,
 and `relay --new` puts it on a first prompt too. A relay with no sender is you at your terminal, so your words stay as they are.

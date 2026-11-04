@@ -52,7 +52,7 @@ const open = (given: string, session?: string): TaskFile => {
   const found = describe(path, readFileSync(path, "utf8"));
   if (!found)
     throw new Refusal(
-      `${given} is not a task, since its stamp holds no state: artifact stamp ${given} --state unassigned`,
+      `${given} is not a task, since its stamp holds no state: sidecar stamp ${given} --state unassigned`,
       2,
     );
   return found;
