@@ -1,4 +1,5 @@
 import z from "zod";
+import { StoppedCause } from "../../shared/types/stopped.ts";
 
 const Kind = z.enum([
   "thinking",
@@ -13,6 +14,7 @@ const Kind = z.enum([
   "shell-ran",
   "shell-output",
   "drop",
+  "fault",
   "done",
   "stop",
   "end",
@@ -52,6 +54,10 @@ const Turn = z.object({
   effort: z.string().min(1).optional().catch(undefined),
   mode: z.string().min(1).optional().catch(undefined),
   sizes: z.object({ before: z.number(), after: z.number() }).optional().catch(undefined),
+  fault: z
+    .object({ cause: z.enum(StoppedCause), words: z.string() })
+    .optional()
+    .catch(undefined),
   shell: z
     .object({
       stderr: z.string().optional().catch(undefined),

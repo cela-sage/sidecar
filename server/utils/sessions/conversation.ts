@@ -1,9 +1,11 @@
 import { splitLines } from "../../../lib/text.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
+import type { Fault } from "../../../shared/types/stopped.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { ShellRow, type ShellPiece, type ShellSaved } from "../../../shared/utils/shell-row.ts";
 import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
+import { Faults } from "../../../shared/utils/faults.ts";
 import { ToolCalls } from "./calls.ts";
 import { plain } from "./relay.ts";
 import { argOf, readOut } from "./speaker.ts";
@@ -24,6 +26,7 @@ export type TurnKind =
   | "shell-ran"
   | "shell-output"
   | "drop"
+  | "fault"
   | "done"
   | "stop"
   | "end";
@@ -66,6 +69,7 @@ export type ConversationTurn = {
   mode?: string;
   sizes?: CompactSizes;
   shell?: ShellDetail;
+  fault?: Fault;
 };
 
 export type ConversationSlice = {
@@ -232,6 +236,9 @@ function turnOf(line: string): ConversationTurn[] {
   if (!said) return [];
   if (entry.type === "user") {
     return isContext(entry) ? [] : spoke({ text: said.text, at, via: viaOf(entry) }).map(inMode(modeOf(entry)));
+  }
+  if (entry.isApiErrorMessage === true) {
+    return [{ role: "assistant", text: said.text, at, kind: "fault", fault: Faults.faultOf(entry, said.text) }];
   }
   const model = modelOf(message as Record<string, unknown>);
   const effort = effortOf(entry);

@@ -67,6 +67,42 @@ test("a compact summary is a bare note, never the huge body it carries", () => {
   );
 });
 
+test("an API error row is a fault turn that carries the cause read off its own fields", () => {
+  const key = "dddddddd";
+  const row = (error: string, apiError: string | undefined, text: string, at: string) => ({
+    type: "assistant",
+    isApiErrorMessage: true,
+    error,
+    apiError,
+    cwd: "/tmp/delta",
+    timestamp: at,
+    message: { role: "assistant", model: "<synthetic>", content: [{ type: "text", text }] },
+  });
+  writeTranscript(key, "-tmp-delta", [
+    {
+      type: "user",
+      cwd: "/tmp/delta",
+      timestamp: "2026-01-01T09:00:00.000Z",
+      message: { role: "user", content: "go" },
+    },
+    row(
+      "server_error",
+      "computer_slept",
+      "API Error: Your computer went to sleep mid-response.",
+      "2026-01-01T09:00:01.000Z",
+    ),
+    row("rate_limit", undefined, "You've hit your limit", "2026-01-01T09:00:02.000Z"),
+  ]);
+  const { turns } = conversationOf({ key });
+  assert.deepEqual(
+    turns.filter((turn) => turn.kind === "fault").map(({ fault }) => [fault?.cause, fault?.words]),
+    [
+      ["connection", "API Error: Your computer went to sleep mid-response."],
+      ["limit", "You've hit your limit"],
+    ],
+  );
+});
+
 test("a tool result pairs back to its call by id, carrying the tool name a bare result lacks", () => {
   const key = "eeeeeeee";
   writeTranscript(key, "-tmp-delta2", [
@@ -234,7 +270,9 @@ test("a call carries what the chat unfolds, and its result the diff or the outpu
       message: {
         role: "assistant",
         model: "claude-opus-5-5",
-        content: [{ type: "tool_use", id: "t_read", name: "Read", input: { file_path: "/tmp/eps/a.ts", offset: 3, limit: 5 } }],
+        content: [
+          { type: "tool_use", id: "t_read", name: "Read", input: { file_path: "/tmp/eps/a.ts", offset: 3, limit: 5 } },
+        ],
       },
     },
     { ...result("t_read", 2, {}), toolUseResult: { type: "text", file: { filePath: "/tmp/eps/a.ts" } } },
@@ -270,7 +308,11 @@ test("a call carries what the chat unfolds, and its result the diff or the outpu
   assert.equal(turns[1]?.effort, "high");
   assert.equal(turns[3]?.effort, undefined);
   assert.equal(turns[2]?.out, undefined);
-  assert.deepEqual(turns[4]?.diff, { add: 2, del: 1, hunks: [{ oldStart: 4, newStart: 4, lines: [" a", "-b", "+c", "+d"] }] });
+  assert.deepEqual(turns[4]?.diff, {
+    add: 2,
+    del: 1,
+    hunks: [{ oldStart: 4, newStart: 4, lines: [" a", "-b", "+c", "+d"] }],
+  });
   assert.deepEqual(
     { call: turns[5]?.call, out: turns[6]?.out, failed: turns[6]?.failed },
     { call: { kind: "run", command: "pnpm test" }, out: "1 failed", failed: true },
@@ -287,12 +329,26 @@ test("a command draws as its line and what it printed, and the context the harne
     ...extra,
   });
   writeTranscript(key, "-tmp-cmd", [
-    user(0, "<local-command-caveat>Caveat: generated while running local commands.</local-command-caveat>", { isMeta: true }),
-    user(1, "<command-name>/compact</command-name>\n   <command-message>compact</command-message>\n   <command-args></command-args>"),
+    user(0, "<local-command-caveat>Caveat: generated while running local commands.</local-command-caveat>", {
+      isMeta: true,
+    }),
+    user(
+      1,
+      "<command-name>/compact</command-name>\n   <command-message>compact</command-message>\n   <command-args></command-args>",
+    ),
     user(2, "<local-command-stdout>\u001b[2mCompacted (ctrl+o to see full summary)\u001b[22m</local-command-stdout>"),
-    user(3, "<command-message>mode:ic</command-message>\n<command-name>/mode:ic</command-name>\n<command-args>new glass</command-args>"),
-    user(4, [{ type: "text", text: "Base directory for this skill: /tmp/skills/ic\n\n# IC" }], { isMeta: true, turnCompanion: true }),
-    user(4, [{ type: "text", text: "Base directory for this skill: /tmp/skills/ic" }], { isMeta: true, sourceToolUseID: "toolu_1" }),
+    user(
+      3,
+      "<command-message>mode:ic</command-message>\n<command-name>/mode:ic</command-name>\n<command-args>new glass</command-args>",
+    ),
+    user(4, [{ type: "text", text: "Base directory for this skill: /tmp/skills/ic\n\n# IC" }], {
+      isMeta: true,
+      turnCompanion: true,
+    }),
+    user(4, [{ type: "text", text: "Base directory for this skill: /tmp/skills/ic" }], {
+      isMeta: true,
+      sourceToolUseID: "toolu_1",
+    }),
     {
       type: "system",
       subtype: "local_command",
@@ -305,7 +361,8 @@ test("a command draws as its line and what it printed, and the context the harne
       type: "system",
       subtype: "informational",
       timestamp: "2026-01-01T09:00:08.000Z",
-      content: "<command-name>/foo</command-name>\n<command-message>foo</command-message>\n<command-args></command-args>",
+      content:
+        "<command-name>/foo</command-name>\n<command-message>foo</command-message>\n<command-args></command-args>",
     },
     {
       type: "system",
@@ -313,7 +370,12 @@ test("a command draws as its line and what it printed, and the context the harne
       timestamp: "2026-01-01T09:00:08.000Z",
       content: "<local-command-stdout>No command named /foo in this session</local-command-stdout>",
     },
-    { type: "system", subtype: "informational", timestamp: "2026-01-01T09:00:09.000Z", content: "sidecar: reloaded (10 hooks)" },
+    {
+      type: "system",
+      subtype: "informational",
+      timestamp: "2026-01-01T09:00:09.000Z",
+      content: "sidecar: reloaded (10 hooks)",
+    },
   ]);
 
   assert.deepEqual(
@@ -353,12 +415,19 @@ test("a compaction typed in the terminal reads in the file's order as its comman
       type: "user",
       isMeta: true,
       timestamp: at(33),
-      message: { role: "user", content: "<local-command-caveat>The command below was run directly.</local-command-caveat>" },
+      message: {
+        role: "user",
+        content: "<local-command-caveat>The command below was run directly.</local-command-caveat>",
+      },
     },
     {
       type: "user",
       timestamp: at(33),
-      message: { role: "user", content: "<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args></command-args>" },
+      message: {
+        role: "user",
+        content:
+          "<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args></command-args>",
+      },
     },
     {
       type: "user",
@@ -367,7 +436,7 @@ test("a compaction typed in the terminal reads in the file's order as its comman
       message: {
         role: "user",
         content:
-          "<local-command-stdout>\u001b[2mCompacted (ctrl+o to see full summary)\u001b[22m\n\u001b[2mPostCompact [if [ -x \"$HOME/hook.sh\" ]; then /bin/sh \"$HOME/hook.sh\"; fi] completed successfully: {}\u001b[22m</local-command-stdout>",
+          '<local-command-stdout>\u001b[2mCompacted (ctrl+o to see full summary)\u001b[22m\n\u001b[2mPostCompact [if [ -x "$HOME/hook.sh" ]; then /bin/sh "$HOME/hook.sh"; fi] completed successfully: {}\u001b[22m</local-command-stdout>',
       },
     },
   ]);
@@ -395,8 +464,16 @@ test("a compaction's summary is read from its row by when it landed, without the
     message: { role: "user", content },
   });
   writeTranscript(key, "-tmp-summary", [
-    summary(10, "Summary:\n# First\n<system-reminder>\n<tools-used-before-summary>Bash</tools-used-before-summary>\n</system-reminder>"),
-    { type: "user", cwd: "/tmp/summary", timestamp: "2026-01-01T09:00:20.000Z", message: { role: "user", content: "later" } },
+    summary(
+      10,
+      "Summary:\n# First\n<system-reminder>\n<tools-used-before-summary>Bash</tools-used-before-summary>\n</system-reminder>",
+    ),
+    {
+      type: "user",
+      cwd: "/tmp/summary",
+      timestamp: "2026-01-01T09:00:20.000Z",
+      message: { role: "user", content: "later" },
+    },
     summary(30, "Summary:\n# Second"),
   ]);
 
