@@ -20,6 +20,7 @@
     "check:windows": "node tools/render-check/windows.ts",
     "check:dock": "node tools/render-check/dock-tools.ts",
     "check:blocked": "node tools/render-check/blocked.ts",
+    "check:stopped": "node tools/render-check/stopped.ts",
     "check:sheets": "node tools/render-check/sheets.ts",
     "check:shell": "node tools/render-check/shell.ts",
     "check:thread": "node tools/render-check/thread.ts",

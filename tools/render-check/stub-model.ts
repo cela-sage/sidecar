@@ -18,10 +18,13 @@ export interface StubModel {
   callNext: (call: ToolCall) => void;
   held: () => number;
   hold: () => () => void;
+  fail: (how: Failure | undefined) => void;
   read: () => string[][];
   requests: () => string[];
   close: () => void;
 }
+
+export type Failure = "reset" | "rate-limit";
 
 const REPLY = "ok";
 
@@ -55,7 +58,10 @@ const calling = (res: ServerResponse, model: string, { name, input }: ToolCall):
   const opening = { ...message(model), content: [], stop_reason: null };
   const events: [string, object][] = [
     ["message_start", { message: opening }],
-    ["content_block_start", { index: 0, content_block: { type: "tool_use", id: `toolu_${Date.now()}`, name, input: {} } }],
+    [
+      "content_block_start",
+      { index: 0, content_block: { type: "tool_use", id: `toolu_${Date.now()}`, name, input: {} } },
+    ],
     ["content_block_delta", { index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }],
     ["content_block_stop", { index: 0 }],
     ["message_delta", { delta: { stop_reason: "tool_use", stop_sequence: null }, usage: { output_tokens: 1 } }],
@@ -79,7 +85,8 @@ const textsOf = ({ messages = [] }: Asked): string[] =>
     typeof content === "string" ? [content] : content.flatMap(({ text }) => (text ? [text] : [])),
   );
 
-const isClassifier = ({ system }: Asked): boolean => JSON.stringify(system ?? "").includes("You are a security monitor");
+const isClassifier = ({ system }: Asked): boolean =>
+  JSON.stringify(system ?? "").includes("You are a security monitor");
 
 const classifiedOf = ({ messages = [] }: Asked): Classified => {
   const seen = JSON.stringify(messages);
@@ -103,6 +110,7 @@ const start = async (): Promise<StubModel> => {
   const requests: string[] = [];
   let reply = REPLY;
   let blocks: ((asked: Classified) => boolean) | undefined;
+  let failing: Failure | undefined;
   const classified: Classified[] = [];
   const server = createServer(async (req, res) => {
     const json = (status: number, body: object): void => {
@@ -110,14 +118,27 @@ const start = async (): Promise<StubModel> => {
       res.end(JSON.stringify(body));
     };
     const path = req.url ?? "";
-    if (!path.startsWith("/v1/messages")) return json(404, { type: "error", error: { type: "not_found_error", message: path } });
+    if (!path.startsWith("/v1/messages"))
+      return json(404, { type: "error", error: { type: "not_found_error", message: path } });
     const body = await bodyOf(req);
     if (path.startsWith("/v1/messages/count_tokens")) return json(200, { input_tokens: 1 });
     if (blocks && isClassifier(body)) {
       const asked = classifiedOf(body);
       classified.push(asked);
-      const text = blocks(asked) ? "<severity>90</severity><category>Data Exfiltration</category>" : "<severity>5</severity>";
+      const text = blocks(asked)
+        ? "<severity>90</severity><category>Data Exfiltration</category>"
+        : "<severity>5</severity>";
       return json(200, message(body.model ?? "stub", text));
+    }
+    if (failing === "reset") return void req.socket.destroy();
+    if (failing === "rate-limit") {
+      return json(429, {
+        type: "error",
+        error: {
+          type: "rate_limit_error",
+          message: "Number of request tokens has exceeded your per-minute rate limit",
+        },
+      });
     }
     asked.push(textsOf(body));
     requests.push(JSON.stringify(body));
@@ -142,6 +163,9 @@ const start = async (): Promise<StubModel> => {
       reply = text;
     },
     callNext: (call) => void calls.push(call),
+    fail: (how) => {
+      failing = how;
+    },
     held: () => waiting,
     hold: () => {
       let release = (): void => {};
