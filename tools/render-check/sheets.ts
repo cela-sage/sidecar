@@ -1048,6 +1048,7 @@ try {
     });
 
   const asleep = await BgSession.start(real, "[Cela] IC conv asleep one");
+  await until(async () => asleep.transcript().includes('"type":"assistant"'), 30_000);
   await fetch(`${real.loopback}/api/sessions/${asleep.key}/kill`, { method: "POST", headers: { origin: real.url } });
   const stillOn = await BgSession.start(real, "[Cela] IC conv still online");
   const here = await BgSession.start(real, "[Cela] IC conv resume here");
@@ -1239,10 +1240,20 @@ try {
     )?.presence;
   check("the one you were in keeps running", (await presenceOf(here.key)) === "online");
 
-  await own.go(`/c/${here.key}`);
-  await sleep(800);
-  await opens("/resume", "Resume");
-  await until(async () => (await namesNow()).includes("[Cela] IC conv asleep one"), 30_000);
+  const goHere = async (): Promise<void> => {
+    await own.go(`/c/${here.key}`);
+    await until(async () => (await pathKey()) === here.key);
+    await sleep(800);
+  };
+  const listsAgain = async (name: string): Promise<boolean> => {
+    await goHere();
+    return until(async () => {
+      if (!(await own.run<boolean>(`!!${sheet("Resume")}`))) await send("/resume");
+      return (await namesNow()).includes(name);
+    }, 30_000);
+  };
+
+  check("the sheet lists the asleep one", await listsAgain("[Cela] IC conv asleep one"), js(await namesNow()));
   check(
     "an asleep row offers Read and Resume, and an online one Open",
     await own.run<boolean>(
@@ -1263,10 +1274,7 @@ try {
     ),
   );
 
-  await own.go(`/c/${here.key}`);
-  await sleep(800);
-  await opens("/resume", "Resume");
-  await until(async () => (await namesNow()).includes("[Cela] IC conv asleep one"), 30_000);
+  check("it is still listed from another conversation", await listsAgain("[Cela] IC conv asleep one"), js(await namesNow()));
   await own.run(`${rowEl("Resume", "[Cela] IC conv asleep one")}.click()`);
   check(
     "a press on an asleep row opens it",
@@ -1280,8 +1288,7 @@ try {
   );
   check("and the one you were in keeps running", (await presenceOf(here.key)) === "online");
 
-  await own.go(`/c/${here.key}`);
-  await sleep(800);
+  await goHere();
   const moved = readdirSync(join(projectsDir, slugOf(real.cwd))).find((one) => one.startsWith(stillOn.key));
   const stillOnText = readFileSync(join(projectsDir, slugOf(real.cwd), moved ?? ""), "utf8");
   const copyId = uuid(7);
@@ -1307,8 +1314,7 @@ try {
     await presenceOf(copyId.slice(0, 8)),
   );
 
-  await own.go(`/c/${here.key}`);
-  await sleep(800);
+  await goHere();
   await send("/resume Invoice");
   check(
     "a part of a title opens the sheet searched",
