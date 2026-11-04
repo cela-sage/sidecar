@@ -21,8 +21,10 @@ interface Run {
   loopback: string;
   daemons: number[];
   tree: number[];
+  servers: number[];
 }
 
+const SERVER_FILE = ".output/server/index.mjs";
 const RUN = join(dirname(fileURLToPath(import.meta.url)), "leak-run.ts");
 const TMP = realpathSync(tmpdir());
 const REAL_JSON = join(homedir(), ".claude", "daemon.json");
@@ -52,6 +54,19 @@ const daemonsIn = (home: string): number[] =>
   processes()
     .filter((row) => / daemon run /.test(row.command) && row.command.includes(home))
     .map((row) => row.pid);
+
+const serversIn = (home: string): number[] => {
+  const candidates = processes().filter((row) => row.command.includes(SERVER_FILE));
+  if (!candidates.length) return [];
+  const listed = spawnSync("ps", ["eww", "-p", candidates.map((row) => row.pid).join(","), "-o", "pid=,command="], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return listed.stdout.split("\n").flatMap((line) => {
+    const found = /^\s*(\d+)\s+(.*)$/.exec(line);
+    return found && (found[2] ?? "").includes(`CLAUDE_CONFIG_DIR=${home}/`) ? [Number(found[1])] : [];
+  });
+};
 
 const listening = async (url: string): Promise<boolean> =>
   !!(await fetch(`${url}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined))?.ok;
@@ -83,13 +98,22 @@ const launch = async (): Promise<Run> => {
   });
   await until(async () => descendants(processes(), daemonsIn(ready.home)).length > 0, 20_000);
   const daemons = daemonsIn(ready.home);
-  return { child, ended, ...ready, daemons, tree: descendants(processes(), daemons) };
+  return { child, ended, ...ready, daemons, tree: descendants(processes(), daemons), servers: serversIn(ready.home) };
 };
 
 const leftOf = (run: Run): number[] => {
   const rows = processes();
   const named = rows.filter((row) => row.command.includes(run.home)).map((row) => row.pid);
-  return [...new Set([...run.daemons, ...run.tree, ...named])].filter((pid) => rows.some((row) => row.pid === pid));
+  const all = [...run.daemons, ...run.tree, ...run.servers, ...named, ...serversIn(run.home)];
+  return [...new Set(all)].filter((pid) => rows.some((row) => row.pid === pid));
+};
+
+const plant = (config?: string): ChildProcess => {
+  const { CLAUDE_CONFIG_DIR: _, ...rest } = process.env;
+  return spawn(process.execPath, ["-e", IDLE, "--", join(TMP, SERVER_FILE)], {
+    env: config ? { ...rest, CLAUDE_CONFIG_DIR: config } : rest,
+    stdio: "ignore",
+  });
 };
 
 const standIn = (cwd: string, ...extra: string[]): ChildProcess =>
@@ -147,9 +171,9 @@ try {
   const control = await launch();
   runs.push(control);
   check(
-    "a run starts a real daemon with its spare hosts",
-    control.daemons.length === 1 && control.tree.length > 0,
-    `${control.daemons} ${control.tree.length}`,
+    "a run starts a real daemon with its spare hosts, and a server",
+    control.daemons.length === 1 && control.tree.length > 0 && control.servers.length === 1,
+    `${control.daemons} ${control.tree.length} ${control.servers}`,
   );
 
   const real = standIn(join(TMP, "sidecar-isolated-NoSuchRun", "work"), "--json-path", REAL_JSON);
@@ -164,7 +188,11 @@ try {
   const fresh = folder("sidecar-render-check-NewUnused", 0);
   mark(reused, process.pid, "Mon Jan 1 00:00:00 2001");
   mark(owned, process.pid, startOf(process.pid));
-  spawned.push(real, orphan, quietDaemon, busyDaemon);
+  const lostServer = plant(join(TMP, "sidecar-isolated-NoSuchRun", ".claude"));
+  const liveServer = plant(join(control.home, ".claude"));
+  const busyServer = plant(join(oldBusy, ".claude"));
+  const bareServer = plant();
+  spawned.push(real, orphan, quietDaemon, busyDaemon, lostServer, liveServer, busyServer, bareServer);
   made.push(oldQuiet, oldBusy, reused, owned, unused, fresh);
 
   console.log("--- three runs that end badly");
@@ -174,27 +202,29 @@ try {
 
   byTerm.child.kill("SIGTERM");
   await byTerm.ended;
-  check("SIGTERM leaves no daemon and no child", leftOf(byTerm).length === 0, leftOf(byTerm).join(" "));
+  check("SIGTERM leaves no daemon, child or server", leftOf(byTerm).length === 0, leftOf(byTerm).join(" "));
   check("and no folder", !existsSync(byTerm.home), byTerm.home);
 
   byThrow.child.stdin?.write("throw\n");
   await byThrow.ended;
-  check("a throw leaves no daemon and no child", leftOf(byThrow).length === 0, leftOf(byThrow).join(" "));
+  check("a throw leaves no daemon, child or server", leftOf(byThrow).length === 0, leftOf(byThrow).join(" "));
   check("and no folder", !existsSync(byThrow.home), byThrow.home);
 
   byKill.child.kill("SIGKILL");
   await byKill.ended;
   check(
-    "SIGKILL cannot clean up, so its daemon and folder are still there",
-    leftOf(byKill).length > 0 && existsSync(byKill.home),
+    "SIGKILL cannot clean up, so its daemon, server and folder are still there",
+    byKill.daemons.some(alive) && byKill.servers.some(alive) && existsSync(byKill.home),
     `${leftOf(byKill).length} processes`,
   );
 
   console.log("--- the next start");
   const next = await launch();
   runs.push(next);
-  check("it stops the killed run's daemon and children", leftOf(byKill).length === 0, leftOf(byKill).join(" "));
+  check("it stops what the killed run left behind", leftOf(byKill).length === 0, leftOf(byKill).join(" "));
+  check("its server included", byKill.servers.length > 0 && !byKill.servers.some(alive), byKill.servers.join(" "));
   check("and removes its folder", !existsSync(byKill.home), byKill.home);
+  check("it stops a server whose folder is already gone", !alive(lostServer.pid ?? 0));
   check("it stops a daemon whose folder is already gone", !alive(orphan.pid ?? 0));
   check(
     "it stops the daemon of an old run, and removes its folder, once its log has been quiet for 30 minutes",
@@ -216,15 +246,20 @@ try {
     control.daemons.join(" "),
   );
   check("and its server still answers", await listening(control.loopback));
+  check("a server planted in a live folder survives", alive(liveServer.pid ?? 0));
+  check("so does one in an old run's folder whose log is still being written", alive(busyServer.pid ?? 0));
+  check("and one with no CLAUDE_CONFIG_DIR, like the shared server", alive(bareServer.pid ?? 0));
   check("a stand-in for the real daemon is still running", alive(real.pid ?? 0));
   check("the real daemon, if there is one, is still running", realBefore.every(alive), realBefore.join(" "));
 
   console.log("--- a clean close");
+  liveServer.kill("SIGKILL");
+  await until(async () => !alive(liveServer.pid ?? 0), 5000);
   for (const run of [next, control]) {
     run.child.stdin?.write("close\n");
     const code = await Promise.race([run.ended, sleep(30_000)]);
     check(
-      "close() leaves no daemon, no child and no folder",
+      "close() leaves no daemon, child, server or folder",
       code === 0 && leftOf(run).length === 0 && !existsSync(run.home),
       `${String(code)} ${leftOf(run).join(" ")}`,
     );
@@ -236,7 +271,7 @@ try {
   for (const run of runs) {
     run.child.kill("SIGKILL");
     const rows = processes();
-    for (const pid of [...run.daemons, ...run.tree])
+    for (const pid of [...run.daemons, ...run.tree, ...run.servers, ...serversIn(run.home)])
       if (rows.some((row) => row.pid === pid)) process.kill(pid, "SIGKILL");
     rmSync(run.home, { recursive: true, force: true });
   }
