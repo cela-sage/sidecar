@@ -1,5 +1,5 @@
 import z from "zod";
-import type { CliGuested, CliPosted, CliRead, CliReacted } from "../../../shared/types/channel.ts";
+import type { CliConfirmed, CliGuested, CliPosted, CliRead, CliReacted } from "../../../shared/types/channel.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Faces } from "../sessions/faces.ts";
 import { TaskCaller } from "../tasks/caller.ts";
@@ -17,6 +17,7 @@ export interface PostAsked extends Asked {
   text: string;
   thread?: string;
   broadcast?: boolean;
+  finished?: boolean;
 }
 
 export interface ReactAsked extends Asked {
@@ -44,10 +45,9 @@ const opened = ({ given, session }: Asked): Opened => ({
   author: TaskCaller.author(session),
 });
 
-const names = (): Record<string, string> =>
-  Object.fromEntries([...Faces.all()].map(([key, { name }]) => [key, name]));
+const names = (): Record<string, string> => Object.fromEntries([...Faces.all()].map(([key, { name }]) => [key, name]));
 
-const post = async ({ text, thread, broadcast, ...asked }: PostAsked): Promise<CliPosted> => {
+const post = async ({ text, thread, broadcast, finished, ...asked }: PostAsked): Promise<CliPosted> => {
   const { file, author } = opened(asked);
   const posted = await Channels.post({
     given: file.slug,
@@ -55,6 +55,7 @@ const post = async ({ text, thread, broadcast, ...asked }: PostAsked): Promise<C
     text,
     ...(thread ? { thread } : {}),
     ...(broadcast ? { broadcast } : {}),
+    ...(finished ? { finished } : {}),
   });
   if (posted.reach.boss)
     TaskNotice.raise({ title: `#${file.slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) });
@@ -92,4 +93,10 @@ const guest =
     return { ...(await Channels[verb]({ given: file.slug, key, author })), slug: file.slug };
   };
 
-export const ChannelCli = { Asked, invite: guest("invite"), post, react, read, uninvite: guest("uninvite") };
+const confirm = async ({ named, ...asked }: GuestAsked): Promise<CliConfirmed> => {
+  const { file, author } = opened(asked);
+  const key = Channels.keyOf({ given: file.slug, named });
+  return { slug: file.slug, confirmed: await Channels.confirm({ given: file.slug, key, author }) };
+};
+
+export const ChannelCli = { Asked, confirm, invite: guest("invite"), post, react, read, uninvite: guest("uninvite") };

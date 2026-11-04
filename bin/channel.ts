@@ -1,6 +1,6 @@
 import z from "zod";
 import { Refusal } from "../lib/sidecar/refusal.ts";
-import type { ChannelLine, ChannelPost, ChannelReaction, Taken } from "../shared/types/channel.ts";
+import type { ChannelLine, ChannelPost, ChannelReaction, Confirmed, Taken } from "../shared/types/channel.ts";
 import { Emoji } from "../shared/utils/emoji.ts";
 import { Plain } from "../shared/utils/plain.ts";
 import { clock } from "./clock.ts";
@@ -9,7 +9,15 @@ import { ServerCall } from "./server-call.ts";
 export interface ChannelRun {
   slug: string;
   words: string[];
-  values: { thread?: string; upto?: string; new?: boolean; json?: boolean; broadcast?: boolean; remove?: boolean };
+  values: {
+    thread?: string;
+    upto?: string;
+    new?: boolean;
+    json?: boolean;
+    broadcast?: boolean;
+    finished?: boolean;
+    remove?: boolean;
+  };
   address: string;
 }
 
@@ -30,6 +38,7 @@ const Posted = z.object({ slug: z.string(), post: z.custom<ChannelPost>(), names
 const Reacted = z.object({ slug: z.string(), changed: z.boolean(), first: z.string().optional(), names: Names });
 const Read = z.object({ taken: z.custom<Taken>(), names: Names });
 const Guested = z.object({ slug: z.string(), name: z.string() });
+const Confirmation = z.object({ slug: z.string(), confirmed: z.custom<Confirmed>() });
 
 type Line<K extends ChannelLine["kind"]> = Extract<ChannelLine, { kind: K }>;
 
@@ -69,6 +78,7 @@ const post = async (run: ChannelRun): Promise<number> => {
     text: words.join(" "),
     ...(values.thread ? { thread: values.thread } : {}),
     ...(values.broadcast ? { broadcast: true } : {}),
+    ...(values.finished ? { finished: true } : {}),
   };
   const done = await ask({ run, verb: "post", fields, reply: Posted, isOnce: true });
   console.log(reached(done.post, done.slug, done.names));
@@ -88,8 +98,8 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
   invite: ({ key, by }, who) => `·  ${who(key)} joined as a guest${by ? `, invited by ${who(by)}` : ""}`,
   uninvite: ({ key, by }, who) =>
     `·  ${who(key)} left${by ? `, uninvited by ${who(by)}` : ""}, so an @ no longer reaches it`,
-  offline: ({ keys, by }, who) =>
-    `·  ${keys.map(who).join(", ")} ${by ? `taken offline by ${who(by)}` : "went offline"}`,
+  offline: ({ keys, by, confirmed }, who) =>
+    `·  ${keys.map(who).join(", ")} ${by ? `taken offline by ${who(by)}` : "went offline"}${confirmed ? ", confirmed" : ""}`,
   online: ({ keys, by }, who) => `·  ${keys.map(who).join(", ")} back online${by ? `, resumed by ${who(by)}` : ""}`,
   removed: ({ keys }, who) => `·  ${keys.map(who).join(", ")} left the channel, so an @ no longer reaches it`,
   clear: ({ key, by }, who) =>
@@ -126,6 +136,28 @@ const guest =
     return 0;
   };
 
+const confirm = async (run: ChannelRun): Promise<number> => {
+  const [named = ""] = run.words;
+  if (!named) throw new Refusal("confirm needs the agent: confirm @name", 2);
+  const { confirmed } = await ask({ run, verb: "confirm", fields: { named }, reply: Confirmation, isOnce: true });
+  const { name } = confirmed;
+  if (confirmed.state === "refused")
+    throw new Refusal(
+      [`${name} stays online and nothing was stopped, because:`, ...confirmed.open.map((one) => `  ${one.what}`)].join(
+        "\n",
+      ),
+      2,
+    );
+  if (confirmed.state === "held") {
+    console.log(`${name} has a terminal attached, so it goes offline when the terminal closes`);
+    return 0;
+  }
+  console.log(
+    `${name} has your confirmation as its last turn, and goes offline when that turn ends. An @ wakes it later with what it knew`,
+  );
+  return 0;
+};
+
 const react = async (run: ChannelRun): Promise<number> => {
   const [post = "", emoji = ""] = run.words;
   if (!post || !emoji) throw new Refusal("react needs the post and the emoji: react <id> :eyes:", 2);
@@ -135,10 +167,13 @@ const react = async (run: ChannelRun): Promise<number> => {
   const shown = Emoji.parse(emoji) ?? emoji;
   const code = Emoji.codeOf(shown);
   const what = code ? `${shown} :${code}:` : shown;
-  const first = done.first && (done.first === "YOU" ? "the user" : `${done.names[done.first] ?? "someone"} \`${done.first}\``);
+  const first =
+    done.first && (done.first === "YOU" ? "the user" : `${done.names[done.first] ?? "someone"} \`${done.first}\``);
   const taken = first ? `, and ${first} took it first, so check with them before you start` : "";
   if (!done.changed)
-    console.log(`${remove ? `you had no ${what} on` : `you already reacted ${what} to`} ${post}, so nothing changed${taken}`);
+    console.log(
+      `${remove ? `you had no ${what} on` : `you already reacted ${what} to`} ${post}, so nothing changed${taken}`,
+    );
   else console.log(`${remove ? `took back ${what} from` : `reacted ${what} to`} ${post} in #${done.slug}${taken}`);
   return 0;
 };
@@ -181,4 +216,4 @@ const channel = async (run: ChannelRun): Promise<number> => {
   return 0;
 };
 
-export const ChannelVerbs = { channel, invite: guest("invite"), post, react, uninvite: guest("uninvite") };
+export const ChannelVerbs = { channel, confirm, invite: guest("invite"), post, react, uninvite: guest("uninvite") };

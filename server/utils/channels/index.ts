@@ -22,6 +22,7 @@ import { Crew } from "./crew.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
 import { Guests } from "./guests.ts";
 import { Members } from "./members.ts";
+import { ChannelOffline } from "./offline.ts";
 import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
@@ -32,6 +33,7 @@ export interface PostInput {
   text: string;
   thread?: string;
   broadcast?: boolean;
+  finished?: boolean;
 }
 
 export interface MoveInput extends Moved {
@@ -110,10 +112,19 @@ const speakerOf = (by: string, members: ChannelMember[], sessions: LiveSession[]
   return { by, ...(role ? { role } : {}), ...(name ? { name } : {}) };
 };
 
-const post = async ({ given, author, text, thread, broadcast = false }: PostInput): Promise<ChannelPost> => {
+const post = async ({
+  given,
+  author,
+  text,
+  thread,
+  broadcast = false,
+  finished = false,
+}: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (broadcast && !thread)
     throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
+  if (finished && (author.who === "YOU" || author.who === "EA"))
+    throw new Refusal("only an agent marks its own report as finished", 2);
   const root = thread ? rootOf(folded, thread) : undefined;
   const members = Members.of(folded, sessions);
   const known = new Set(sessions.map((one) => one.key));
@@ -139,6 +150,7 @@ const post = async ({ given, author, text, thread, broadcast = false }: PostInpu
     text: said,
     ...(root ? { thread: root.id } : {}),
     ...(root && broadcast ? { broadcast: true as const } : {}),
+    ...(finished ? { finished: true as const } : {}),
     mentions,
   });
   const answered = author.who === "YOU" && root ? raisedIn(folded, root.id) : [];
@@ -341,6 +353,7 @@ const summary = (): Record<string, { raised: number }> => {
 };
 
 export const Channels = {
+  confirm: ChannelOffline.confirm,
   invite: Guests.invite,
   keyOf: Guests.keyOf,
   kill: Crew.kill,

@@ -50,6 +50,7 @@ export interface ChannelPost {
   text: string;
   thread?: string;
   broadcast?: true;
+  finished?: true;
   reach: PostReach;
   answered?: string;
   reactions?: ChannelReaction[];
@@ -65,7 +66,7 @@ export type SystemLine =
   | (Said & { kind: "join"; key: string })
   | (Said & { kind: "invite"; key: string })
   | (Said & { kind: "uninvite"; key: string })
-  | (Said & { kind: "offline"; keys: string[] })
+  | (Said & { kind: "offline"; keys: string[]; confirmed?: true })
   | (Said & { kind: "online"; keys: string[] })
   | (Said & { kind: "removed"; keys: string[] })
   | (Said & { kind: "clear"; key: string })
@@ -121,6 +122,21 @@ export interface Guested {
   name: string;
 }
 
+export const OpenIn = ["chat", "tasks", "workflows", "card", "post", "escalation"] as const;
+export type OpenIn = (typeof OpenIn)[number];
+
+export interface OpenWork {
+  what: string;
+  opens: OpenIn;
+  ref?: string;
+}
+
+export type Confirmed =
+  | { state: "going"; key: string; name: string }
+  | { state: "held"; key: string; name: string }
+  | { state: "kept"; key: string; name: string; because: string }
+  | { state: "refused"; key: string; name: string; open: OpenWork[] };
+
 export interface Taken {
   slug: string;
   title: string;
@@ -151,4 +167,9 @@ export interface CliRead {
 
 export interface CliGuested extends Guested {
   slug: string;
+}
+
+export interface CliConfirmed {
+  slug: string;
+  confirmed: Confirmed;
 }

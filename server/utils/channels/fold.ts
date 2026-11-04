@@ -104,7 +104,7 @@ const stands = (post: ChannelPost): boolean => !!post.reactions?.some((one) => o
 
 // Two writers can race a system line in, so one that changes nothing is dropped here.
 const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
-  post: (folded, { id, at, by: author, text, thread, broadcast, mentions }) => {
+  post: (folded, { id, at, by: author, text, thread, broadcast, finished, mentions }) => {
     const post: ChannelPost = {
       kind: "post",
       id,
@@ -113,6 +113,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       text,
       ...(thread ? { thread } : {}),
       ...(thread && broadcast ? { broadcast } : {}),
+      ...(finished ? { finished } : {}),
       reach: {
         ...(mentions.all ? { all: true } : {}),
         ...(mentions.boss ? { boss: true } : {}),
@@ -156,7 +157,15 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   },
   offline: (folded, entry) => {
     const keys = turned(folded, entry.keys, "online", "offline");
-    if (keys.length) folded.lines.push({ kind: "offline", id: entry.id, at: entry.at, keys, ...by(entry.by) });
+    if (keys.length)
+      folded.lines.push({
+        kind: "offline",
+        id: entry.id,
+        at: entry.at,
+        keys,
+        ...(entry.confirmed ? { confirmed: entry.confirmed } : {}),
+        ...by(entry.by),
+      });
   },
   online: (folded, entry) => {
     const keys = turned(folded, entry.keys, "offline", "online");
@@ -278,7 +287,9 @@ const reactionsFor = ({ owed, posts }: Folded, key: string): ReactionNote[] =>
 const raisedOf = ({ posts, archived, dismissed }: Folded): string[] =>
   archived
     ? []
-    : [...posts.values()].filter((one) => one.reach.boss && !one.answered && !dismissed.has(one.id)).map((one) => one.id);
+    : [...posts.values()]
+        .filter((one) => one.reach.boss && !one.answered && !dismissed.has(one.id))
+        .map((one) => one.id);
 
 const dmsOf = ({ dms }: Folded): ChannelDm[] => {
   const pairs = new Map<string, ChannelDm>();

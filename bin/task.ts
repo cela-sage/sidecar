@@ -35,11 +35,16 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   done                       an Individual Contributor's work on a temporary workstream is finished and waits on the user's
                              mark; only the user's own terminal, the status strip or the tree row's menu archives it; it
                              refuses on a permanent workstream, which never closes
-  post "<text>" [--thread <id> [--broadcast]]
+  post "<text>" [--thread <id> [--broadcast]] [--finished]
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,
                              @<name> or @<key> interrupts that member, @all every member online, @boss raises it to
-                             the user
+                             the user; --finished marks it as your report that your work is done, so your Domain Lead,
+                             the user or the Assistant can take you offline
+  confirm <@name|key>        the Domain Lead, the Assistant or the user confirms an agent's finished report: the agent gets
+                             one last turn and goes offline when it ends, and an @ wakes it later with what it knew;
+                             it refuses, and stops nothing, while the agent has a turn, a command, a task, a workflow,
+                             a question or a raise open
   react <id> <emoji|:shortcode:> [--remove]
                              react to a post with any emoji, which does nothing when you already did, and --remove takes
                              yours back; 🙋 takes a post, and the reply names who took it first
@@ -49,7 +54,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
                              the Assistant or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
-Every verb but post, react, channel, invite and uninvite lands in the task's history, which Individual Contributor turns join on their own.`;
+Every verb but post, react, channel, invite, uninvite and confirm lands in the task's history, which Individual Contributor turns join on their own.`;
 
 export interface Run {
   slug: string;
@@ -66,6 +71,7 @@ export type Values = Partial<
   settle?: boolean;
   new?: boolean;
   broadcast?: boolean;
+  finished?: boolean;
   clear?: boolean;
   permanent?: boolean;
   remove?: boolean;
@@ -86,6 +92,7 @@ const OPTIONS = {
   settle: { type: "boolean" },
   new: { type: "boolean" },
   broadcast: { type: "boolean" },
+  finished: { type: "boolean" },
   clear: { type: "boolean" },
   permanent: { type: "boolean" },
   remove: { type: "boolean" },

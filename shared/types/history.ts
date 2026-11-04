@@ -32,6 +32,7 @@ export type HistoryEntry =
   | (Said & { kind: "describe"; was?: string; now?: string })
   | (Said & { kind: "kind"; now: WorkstreamKind })
   | (Said & { kind: "remove"; stopped: string[] })
+  | (Said & { kind: "offline"; name: string })
   | (Said & { kind: "read" });
 
 export type HistoryKind = HistoryEntry["kind"];

@@ -87,6 +87,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: stopped.length ? `Removed it, and stopped ${listed(stopped)}.` : "Removed it.",
     chips: ["removed"],
   }),
+  offline: ({ name }) => ({ lead: "", text: `Took ${name} offline.`, chips: ["offline"] }),
   read: () => ({ lead: "", text: "Read the history.", chips: [] }),
 };
 

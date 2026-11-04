@@ -18,6 +18,7 @@ const Entry = z.discriminatedUnion("kind", [
     text: z.string(),
     thread: z.string().optional(),
     broadcast: z.literal(true).optional(),
+    finished: z.literal(true).optional(),
     mentions: z.object({
       keys: Keys,
       outside: Keys,
@@ -53,7 +54,7 @@ const Entry = z.discriminatedUnion("kind", [
     offline: z.literal(true).optional(),
   }),
   z.object({ ...Said, ...By, kind: z.literal("uninvite"), key: z.string() }),
-  z.object({ ...Said, ...By, kind: z.literal("offline"), keys: Keys }),
+  z.object({ ...Said, ...By, kind: z.literal("offline"), keys: Keys, confirmed: z.literal(true).optional() }),
   z.object({ ...Said, ...By, kind: z.literal("online"), keys: Keys }),
   z.object({ ...Said, kind: z.literal("removed"), keys: Keys }),
   z.object({ ...Said, ...By, kind: z.literal("clear"), from: z.string(), to: z.string() }),
