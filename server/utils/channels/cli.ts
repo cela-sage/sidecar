@@ -1,10 +1,10 @@
 import z from "zod";
 import type { CliGuested, CliPosted, CliRead, CliReacted } from "../../../shared/types/channel.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { EventListeners } from "../listeners.ts";
 import { Faces } from "../sessions/faces.ts";
 import { TaskCaller } from "../tasks/caller.ts";
-import { TaskFiles, type TaskFile } from "../tasks/file.ts";
+import { TaskFiles } from "../tasks/file.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskNotice } from "../tasks/notice.ts";
 import { Channels } from "./index.ts";
 import type { Author } from "./reach.ts";
@@ -56,8 +56,8 @@ const post = async ({ text, thread, broadcast, ...asked }: PostAsked): Promise<C
     ...(thread ? { thread } : {}),
     ...(broadcast ? { broadcast } : {}),
   });
-  if (posted.reach.boss && !EventListeners.count())
-    TaskNotice.mac({ title: `#${file.slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) });
+  if (posted.reach.boss)
+    TaskNotice.raise({ title: `#${file.slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) });
   return { slug: file.slug, post: posted, names: names() };
 };
 

@@ -13,6 +13,7 @@ import {
 import { SidecarConfig } from "./config.ts";
 import { Sidecar } from "./paths.ts";
 import { Refusal } from "./refusal.ts";
+import type { TaskAsk } from "../../shared/types/task.ts";
 
 type Payload = { [key: string]: unknown };
 export type Thread = Payload & { id?: unknown; n?: unknown; at?: unknown; updated?: unknown; replies?: unknown };
@@ -136,6 +137,8 @@ const render = (doc: Doc, slug: string): string => {
   }
   return out.join("\n");
 };
+
+export type AskThread = Thread & { ask: TaskAsk };
 
 const reply = ({ path, n, body, resolve }: { path: string; n: string; body: string; resolve: boolean }): Thread => {
   const doc = read(path);

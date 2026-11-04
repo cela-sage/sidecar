@@ -51,6 +51,14 @@ export interface ArtifactTask {
   kind?: "permanent";
 }
 
+export interface TaskFile {
+  path: string;
+  slug: string;
+  title: string;
+  description?: string;
+  task: ArtifactTask;
+}
+
 export interface Project {
   key: string;
   name: string;

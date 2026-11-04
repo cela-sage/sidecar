@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import type { TaskFile } from "./file.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskHistory } from "./history.ts";
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;

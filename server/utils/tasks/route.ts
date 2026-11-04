@@ -1,7 +1,7 @@
 import { createError } from "h3";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { readArtifact } from "../artifacts.ts";
-import type { TaskFile } from "./file.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 
 const task = async (slug: string): Promise<TaskFile> => {
   const source = await readArtifact(slug);

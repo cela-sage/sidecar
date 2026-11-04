@@ -23,14 +23,6 @@ const titleByKey = (key: string): string | undefined => online(key).find((one) =
 
 const keyByTitle = (title: string): string | undefined => online().find((one) => one.name === title)?.key;
 
-// A conversation whose title carries no role token is the user's own, so what it does lands as his.
-const of = (id?: string): Caller => {
-  const key = id ? keyOf(id) : undefined;
-  const from = key ? titleByKey(key) : undefined;
-  const role = from ? Titles.parse(from)?.role : undefined;
-  return { who: role ?? "YOU", ...(from ? { from } : {}), ...(key ? { key } : {}) };
-};
-
 // A new id has no title until its move lands, so the process acts under the id the server last followed it to.
 const heldKey = (key: string): string => {
   const running = runningEntries().find((one) => keyOf(one.id) === key);
@@ -39,13 +31,18 @@ const heldKey = (key: string): string => {
 };
 
 // the user is only no session at all or a conversation with no role, so a session nothing knows is refused and never lands as his.
-const author = (session: string): Author => {
-  if (!session) return USER;
+const of = (session: string): Caller => {
+  if (!session) return { who: "YOU" };
   const key = heldKey(Moves.latest(keyOf(session)));
   const found = liveSessions({ scope: "live", key }).find((one) => one.key === key);
   if (!found) throw new Refusal(`the sidecar knows no conversation ${key}, so it did nothing rather than act as the user`, 2);
   const role = found.name ? Titles.parse(found.name)?.role : undefined;
-  return role ? { by: key, who: role } : USER;
+  return { who: role ?? "YOU", ...(found.name ? { from: found.name } : {}), key };
+};
+
+const author = (session: string): Author => {
+  const { who, key } = of(session);
+  return who === "YOU" || !key ? USER : { by: key, who };
 };
 
 export const TaskCaller = { author, keyByTitle, of, titleByKey };

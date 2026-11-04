@@ -1,0 +1,16 @@
+import z from "zod";
+import type { LaneCreated } from "~~/lib/sidecar/lane";
+import { LaneCli } from "~~/server/utils/tasks/cli";
+import { TaskRoute } from "~~/server/utils/tasks/route";
+import { WorkstreamKind } from "~~/shared/types/task";
+
+const Body = LaneCli.Asked.extend({
+  title: z.string(),
+  description: z.string().optional(),
+  kind: z.enum(WorkstreamKind),
+});
+
+export default defineEventHandler(async (event): Promise<LaneCreated> => {
+  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
+  return await LaneCli.create(asked).catch(TaskRoute.refused);
+});

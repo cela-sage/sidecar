@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as Events from "../../../lib/sidecar/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { Threads, type Thread } from "../../../lib/sidecar/threads.ts";
+import { Threads, type AskThread, type Thread } from "../../../lib/sidecar/threads.ts";
 import type { HistoryEntry, Move, Said } from "../../../shared/types/history.ts";
 import type { AskKind, TaskAsk, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
@@ -11,7 +11,8 @@ import { Projects } from "../projects.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { Ask } from "./ask.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
-import { TaskFiles, type NewTask, type TaskFile } from "./file.ts";
+import { TaskFiles, type NewTask } from "./file.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskHistory } from "./history.ts";
 import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../sessions/index.ts";
@@ -71,8 +72,6 @@ export interface DecideInput {
   answer: string;
   thread?: string;
 }
-
-export type AskThread = Thread & { ask: TaskAsk };
 
 export interface Asked {
   file: TaskFile;
@@ -138,6 +137,8 @@ const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFil
       2,
     );
   const was = file.task.state;
+  if (Workstreams.isArchived(was) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
+    throw new Refusal(`${file.slug} is archived, which is the user's mark, so only he moves it back`, 2);
   const now = reached(was, asked, caller);
   if (was === now && !reason) return file;
   const task = { ...file.task, state: now, ...(now === "unassigned" ? { project: undefined } : {}) };
@@ -277,7 +278,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
     ask,
   };
   Threads.write(opened.path, { ...doc, updated: at, threads: [...doc.threads, thread] });
-  const blocks = kind === "escalation" && !!opened.task.project;
+  const blocks = kind === "escalation" && !!opened.task.project && !Workstreams.isArchived(opened.task.state);
   const { file, move: moved } = blocks ? move(opened, "blocked") : { file: opened };
   TaskHistory.append(file.slug, {
     ...saidBy(caller),
@@ -378,6 +379,8 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
 };
 
 const decide = ({ given, caller, answer, thread: n }: DecideInput): Decided => {
+  if (caller.who !== "YOU")
+    throw new Refusal("only the user decides, so this stays open. A Domain Lead settles what is within its reach with judge --settle", 2);
   if (!answer.trim()) throw new Refusal("decide needs an option's number or your own words", 2);
   const opened = TaskFiles.open(given);
   const doc = Threads.read(opened.path);
@@ -385,13 +388,12 @@ const decide = ({ given, caller, answer, thread: n }: DecideInput): Decided => {
   const question = String(thread.body ?? "");
   const { text, option } = answerOf(thread.ask, question, answer);
   const at = now();
-  const user: Caller = { who: "YOU", ...(caller.from ? { from: caller.from } : {}) };
-  const ask: TaskAsk = { ...thread.ask, decision: { ...saidBy(user), text, ...(option ? { option } : {}), at } };
+  const ask: TaskAsk = { ...thread.ask, decision: { ...saidBy(caller), text, ...(option ? { option } : {}), at } };
   const threads = replace(doc.threads, { ...thread, ask, status: "resolved", resolvedBy: "user", updated: at });
   Threads.write(opened.path, { ...doc, updated: at, threads });
   const { file, move: moved } = unblocked(opened, threads, thread);
   TaskHistory.append(file.slug, {
-    ...saidBy(user),
+    ...saidBy(caller),
     kind: "decide",
     thread: String(thread.id),
     ask: thread.ask.kind,
@@ -399,7 +401,7 @@ const decide = ({ given, caller, answer, thread: n }: DecideInput): Decided => {
     ...(option ? { option } : {}),
     ...(moved ? { move: moved } : {}),
   });
-  Events.publish({ topic: "task.decided", data: { slug: file.slug, thread: String(thread.id), text, who: user.who } });
+  Events.publish({ topic: "task.decided", data: { slug: file.slug, thread: String(thread.id), text, who: caller.who } });
   return { file, question, ask, text };
 };
 

@@ -5,7 +5,7 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { Project } from "../../../shared/types/task.ts";
 import { Agent } from "../models/agent.ts";
 import { Projects } from "../projects.ts";
-import type { TaskFile } from "../tasks/file.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 
 const INSTRUCTION =
   "Each task below waits in the backlog. Pick the one project it belongs to from the projects listed, or none when the task says too little to tell. Answer with one line per task, written as slug: project key or slug: none, and nothing else.";

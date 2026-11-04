@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import z from "zod";
+import { EventListeners } from "../listeners.ts";
 
 export interface Notice {
   title: string;
@@ -13,19 +13,13 @@ const NOTIFY = `on run argv
   display notification (item 1 of argv) with title (item 2 of argv) subtitle (item 3 of argv)
 end run`;
 
-const Listening = z.object({ listeners: z.number() });
-
 const mac = ({ title, subtitle, text }: Notice): void => {
   spawnSync("osascript", ["-e", NOTIFY, text, title, subtitle]);
 };
 
 // An open sidecar raises its own notification, whose click opens the task, where osascript's opens Script Editor.
-const raise = async ({ address, notice }: { address: string; notice: Notice }): Promise<Raised> => {
-  const reply = await fetch(`${address}/api/events/listeners`, { signal: AbortSignal.timeout(1500) }).catch(
-    () => undefined,
-  );
-  const heard = reply?.ok ? Listening.safeParse(await reply.json().catch(() => undefined)).data : undefined;
-  if (heard?.listeners) return "page";
+const raise = (notice: Notice): Raised => {
+  if (EventListeners.count()) return "page";
   mac(notice);
   return "mac";
 };

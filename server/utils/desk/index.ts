@@ -1,6 +1,6 @@
 import { Threads } from "../../../lib/sidecar/threads.ts";
 import type { DeskAsk } from "../../../shared/types/desk.ts";
-import type { TaskFile } from "../tasks/file.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { DeskHandoff } from "./handoff.ts";
 import { DeskRoutes } from "./routes.ts";

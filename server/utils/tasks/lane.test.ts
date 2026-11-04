@@ -5,10 +5,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Stamp } from "../../../lib/sidecar/stamp.ts";
 import { HistoryLines } from "../../../shared/utils/history.ts";
-import { TaskCommand } from "../../../bin/task.ts";
 import { TaskHistory } from "./history.ts";
 import { TaskLane } from "./lane.ts";
-import { TaskNotice } from "./notice.ts";
 import { TaskTrash } from "./trash.ts";
 
 const home = mkdtempSync(join(tmpdir(), "lane-"));
@@ -108,7 +106,7 @@ test("a judge with --settle unblocks the task as the Domain Lead's decision, and
   );
 });
 
-test("a decide typed at an Individual Contributor's prompt is the user's, in the history and on the thread", () => {
+test("only the user decides, and his own conversation's decide is his in the history and on the thread, under its title", () => {
   task("desk", "running");
   TaskLane.escalate({
     given: "desk",
@@ -117,22 +115,22 @@ test("a decide typed at an Individual Contributor's prompt is the user's, in the
     text: "Where does the icon go?",
     options: ["In"],
   });
-  const decided = TaskLane.decide({ given: "desk", caller: lead, answer: "1" });
+  assert.throws(() => TaskLane.decide({ given: "desk", caller: lead, answer: "1" }), /only the user decides/);
+  const own = { who: "YOU" as const, from: "[Cela] the desk" };
+  const decided = TaskLane.decide({ given: "desk", caller: own, answer: "1" });
   assert.equal(decided.ask.decision?.who, "YOU");
   const [entry] = TaskHistory.read("desk").filter((one) => one.kind === "decide");
   assert.ok(entry && HistoryLines.of(entry).isDecision);
-  assert.equal(entry.from, lead.from);
+  assert.equal(entry.from, own.from);
 });
 
-test("a lead asking for archived files the workstream finished, only the user archives it, and a lead never undoes it", async (context) => {
+test("a lead asking for archived files the workstream finished, only the user archives it, and a lead never undoes it", () => {
   const path = task("check", "running");
   TaskLane.state({ given: "check", caller: lead, state: "archived" });
   assert.equal(stateOf(path), "finished");
   TaskLane.state({ given: "check", caller: { who: "DL" }, state: "archived" });
   assert.equal(stateOf(path), "finished");
-  const said = context.mock.method(console, "log", () => undefined);
-  assert.equal(await TaskCommand.run(["check", "done"], "http://localhost:0"), 0);
-  assert.deepEqual(said.mock.calls.at(-1)?.arguments, ["check is archived"]);
+  TaskLane.state({ given: "check", caller: { who: "YOU" }, state: "archived" });
   assert.equal(stateOf(path), "archived");
   TaskLane.state({ given: "check", caller: lead, state: "archived" });
   assert.equal(stateOf(path), "archived");
@@ -145,8 +143,11 @@ test("a lead asking for archived files the workstream finished, only the user ar
       ["You archived it.", ["decision", "finished to archived"], true],
     ],
   );
-  context.mock.method(console, "error", () => undefined);
-  assert.equal(await TaskCommand.run(["check", "state", "done"], "http://localhost:0"), 2);
+  assert.throws(() => TaskLane.state({ given: "check", caller: lead, state: "running" }), /the user's mark/);
+  TaskLane.escalate({ given: "check", caller: lead, kind: "escalation", text: "Can it wait?" });
+  assert.equal(stateOf(path), "archived");
+  TaskLane.state({ given: "check", caller: { who: "YOU" }, state: "running" });
+  assert.equal(stateOf(path), "running");
 });
 
 test("a new task is an unassigned .md with the four parts, and Undo after a drop puts it back in the inbox", () => {
@@ -161,18 +162,6 @@ test("a new task is an unassigned .md with the four parts, and Undo after a drop
   assert.equal(TaskLane.assign({ given: made.slug, caller: { who: "YOU" }, project: "Cela" }).task.state, "assigned");
   TaskLane.state({ given: made.slug, caller: { who: "YOU" }, state: "unassigned" });
   assert.equal(Stamp.fields(readFileSync(made.path, "utf8")).project, undefined);
-});
-
-test("sidecar task new writes an unassigned task through the lane and prints only its slug", async (context) => {
-  const said = context.mock.method(console, "log", () => undefined);
-  assert.equal(await TaskCommand.run(["new", "Route the Desk inbox"], "http://localhost:0"), 0);
-  assert.deepEqual(
-    said.mock.calls.map((call) => call.arguments),
-    [["route-the-desk-inbox"]],
-  );
-  assert.equal(stateOf(join(artifacts, "route-the-desk-inbox.md")), "unassigned");
-  context.mock.method(console, "error", () => undefined);
-  assert.equal(await TaskCommand.run(["new"], "http://localhost:0"), 2);
 });
 
 test("waiting needs a reason, a task on no project cannot run, and an Individual Contributor's turn or a message sent from the task joins its history", () => {
@@ -203,10 +192,9 @@ test("waiting needs a reason, a task on no project cannot run, and an Individual
   );
 });
 
-test("a rename rewrites the stamp title and the heading, keeps the slug, and lands in the history", async (context) => {
+test("a rename rewrites the stamp title and the heading, keeps the slug, and lands in the history", () => {
   const path = task("menu", "running");
-  context.mock.method(console, "log", () => undefined);
-  assert.equal(await TaskCommand.run(["menu", "rename", "Right-click", "menu"], "http://localhost:0"), 0);
+  TaskLane.rename({ given: "menu", caller: { who: "YOU" }, title: "Right-click menu" });
   const text = readFileSync(path, "utf8");
   assert.equal(Stamp.fields(text).title, "Right-click menu");
   assert.match(text, /\n# Right-click menu\n/);
@@ -216,13 +204,12 @@ test("a rename rewrites the stamp title and the heading, keeps the slug, and lan
   assert.throws(() => TaskLane.rename({ given: "menu", caller: lead, title: "  " }), /new title/);
 });
 
-test("a description is one line in the stamp, keeps through other writes, clears, and each change is one history line", async (context) => {
+test("a description is one line in the stamp, keeps through other writes, clears, and each change is one history line", () => {
   const path = task("line", "running");
-  const said = context.mock.method(console, "log", () => undefined);
   const line = "The org tree: who shows where, in what order, with what mark";
-  const cli = (...args: string[]): Promise<number> => TaskCommand.run(["line", ...args], "http://localhost:0");
+  const describe = (description: string): void => void TaskLane.describe({ given: "line", caller: { who: "YOU" }, description });
 
-  assert.equal(await cli("describe", line), 0);
+  describe(line);
   assert.match(readFileSync(path, "utf8"), new RegExp(`title: {3}Board\\ndescription: ${line}\\nupdated: `));
   assert.equal(TaskLane.read({ given: "line", caller: lead }).file.description, line);
 
@@ -230,8 +217,8 @@ test("a description is one line in the stamp, keeps through other writes, clears
   TaskLane.rename({ given: "line", caller: lead, title: "Org" });
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).description, line);
 
-  assert.equal(await cli("describe", line), 0);
-  assert.equal(await cli("describe", "--clear"), 0);
+  describe(line);
+  describe("");
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).description, undefined);
   assert.doesNotMatch(readFileSync(path, "utf8"), /description/);
   assert.deepEqual(
@@ -241,19 +228,13 @@ test("a description is one line in the stamp, keeps through other writes, clears
     [`Described it: ${line}`, "Cleared its description."],
   );
 
-  said.mock.resetCalls();
-  context.mock.method(console, "error", () => undefined);
-  assert.equal(await cli("describe"), 2);
   for (const bad of ["two\nlines", "ends --> the comment", "x".repeat(141)])
     assert.throws(() => TaskLane.describe({ given: "line", caller: lead, description: bad }), /description/);
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).description, undefined);
 });
 
-test("task new takes a description, and the writer leaves a block in Mode's layout unchurned but for what it was told", async (context) => {
-  const said = context.mock.method(console, "log", () => undefined);
-  const made = ["new", "Described from birth", "--description", "One line from the start"];
-  assert.equal(await TaskCommand.run(made, "http://localhost:0"), 0);
-  const slug = String(said.mock.calls[0]?.arguments[0]);
+test("task new takes a description, and the writer leaves a block in Mode's layout unchurned but for what it was told", () => {
+  const { slug } = TaskLane.create({ title: "Described from birth", description: "One line from the start", caller: { who: "YOU" } });
   assert.equal(TaskLane.read({ given: slug, caller: lead }).file.description, "One line from the start");
   assert.equal(TaskHistory.read(slug).filter((one) => one.kind === "describe").length, 1);
 
@@ -273,18 +254,16 @@ test("task new takes a description, and the writer leaves a block in Mode's layo
   assert.equal(Stamp.write(fromMode, { state: "waiting" }), fromMode.replace("state:   running", "state:   waiting"));
 });
 
-test("done refuses on a permanent workstream and says why, files a temporary one, and each kind change is one history line", async (context) => {
+test("done refuses on a permanent workstream and says why, files a temporary one, and each kind change is one history line", () => {
   const path = task("org", "running");
-  const said = context.mock.method(console, "log", () => undefined);
-  const told = context.mock.method(console, "error", () => undefined);
-  const cli = (...args: string[]): Promise<number> => TaskCommand.run(["org", ...args], "http://localhost:0");
+  const user = { who: "YOU" as const };
+  const setKind = (kind: "permanent" | "temporary"): void => void TaskLane.setKind({ given: "org", caller: user, kind });
 
-  assert.equal(await cli("kind", "permanent"), 0);
+  setKind("permanent");
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, "permanent");
   assert.equal(TaskLane.read({ given: "org", caller: lead }).file.task.kind, "permanent");
 
-  assert.equal(await cli("done"), 2);
-  assert.match(String(told.mock.calls[0]?.arguments[0]), /org is permanent, so it never closes/);
+  assert.throws(() => TaskLane.state({ given: "org", caller: lead, state: "archived" }), /org is permanent, so it never closes/);
   assert.equal(stateOf(path), "running");
   for (const state of ["finished", "archived"] as const)
     assert.throws(() => TaskLane.state({ given: "org", caller: { who: "YOU" }, state }), /never closes/);
@@ -294,8 +273,8 @@ test("done refuses on a permanent workstream and says why, files a temporary one
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, "permanent");
   TaskLane.state({ given: "org", caller: lead, state: "running" });
 
-  assert.equal(await cli("kind", "permanent"), 0);
-  assert.equal(await cli("kind", "temporary"), 0);
+  setKind("permanent");
+  setKind("temporary");
   assert.equal(Stamp.fields(readFileSync(path, "utf8")).kind, undefined);
   assert.deepEqual(
     TaskHistory.read("org")
@@ -304,13 +283,10 @@ test("done refuses on a permanent workstream and says why, files a temporary one
     ["Made it permanent.", "Made it temporary."],
   );
 
-  assert.equal(await cli("done"), 0);
+  TaskLane.state({ given: "org", caller: user, state: "archived" });
   assert.equal(stateOf(path), "archived");
-  assert.equal(await cli("kind", "forever"), 2);
 
-  said.mock.resetCalls();
-  assert.equal(await TaskCommand.run(["new", "Standing lane", "--permanent"], "http://localhost:0"), 0);
-  const slug = String(said.mock.calls[0]?.arguments[0]);
+  const { slug } = TaskLane.create({ title: "Standing lane", kind: "permanent", caller: user });
   assert.equal(TaskLane.read({ given: slug, caller: lead }).file.task.kind, "permanent");
   assert.deepEqual(TaskHistory.read(slug).filter((one) => one.kind === "kind").length, 1);
 });
@@ -345,28 +321,4 @@ test("a remove in any state trashes the task with one history entry, and only it
     ).map((one) => one.key),
     ["aaaa0001"],
   );
-});
-
-test("an option among several keeps its commas, one-word options split, and one value with a comma and a space is refused", async (context) => {
-  context.mock.method(TaskNotice, "raise", async () => "page");
-  context.mock.method(console, "log", () => undefined);
-  const said = context.mock.method(console, "error", () => undefined);
-  task("spike", "running");
-  const optionsOf = async (...given: string[]): Promise<string[] | undefined> => {
-    const args = given.flatMap((one) => ["--options", one]);
-    await TaskCommand.run(["spike", "escalate", "Which theme?", ...args], "http://localhost:0");
-    return TaskLane.read({ given: "spike", caller: lead }).asks.at(-1)?.ask.options;
-  };
-  assert.deepEqual(await optionsOf("Keep the light theme, unreadable in light", "Drop it"), [
-    "Keep the light theme, unreadable in light",
-    "Drop it",
-  ]);
-  assert.deepEqual(await optionsOf("Sonnet,Opus,Haiku"), ["Sonnet", "Opus", "Haiku"]);
-  const asked = TaskLane.read({ given: "spike", caller: lead }).asks.length;
-  for (const given of ["Ship it, Hold it, Drop it", "Sonnet, Opus"]) {
-    const code = await TaskCommand.run(["spike", "escalate", "Which one?", "--options", given], "http://localhost:0");
-    assert.equal(code, 2);
-    assert.match(String(said.mock.calls.at(-1)?.arguments[0]), /one --options per option/);
-  }
-  assert.equal(TaskLane.read({ given: "spike", caller: lead }).asks.length, asked);
 });
