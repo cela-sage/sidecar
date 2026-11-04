@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { sendToInbox, type SendResult } from "../server/utils/sessions/inbox.ts";
+import { claudeBinary } from "../server/utils/sessions/jobs.ts";
 import { isKey, keyOf, registryHome } from "../server/utils/sessions/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../server/utils/sessions/registry.ts";
 import { signed } from "../server/utils/sessions/relay.ts";
@@ -40,7 +40,7 @@ interface NewOptions {
 }
 
 // Inherited CLAUDE* variables would make the new session a child of this one, on this one's socket.
-const start = ({ text, name = "(unnamed)", cwd = homedir(), model, effort, agent }: NewOptions): number => {
+const start = ({ text, name = "(unnamed)", cwd = process.cwd(), model, effort, agent }: NewOptions): number => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE")));
   const args = [
     "--bg",
@@ -51,7 +51,7 @@ const start = ({ text, name = "(unnamed)", cwd = homedir(), model, effort, agent
     signed({ text, from: me() }),
   ];
   try {
-    const plain = execFileSync("claude", args, { cwd, env, encoding: "utf8" }).replace(/\x1b\[[0-9;]*m/g, "");
+    const plain = execFileSync(claudeBinary(), args, { cwd, env, encoding: "utf8" }).replace(/\x1b\[[0-9;]*m/g, "");
     const [id = plain.trim()] = plain.match(/\b[0-9a-f]{8}\b/) ?? [];
     if (me() && isKey(id)) Spawns.record({ key: id, by: me() });
     console.log(`started  ${id}  ${name}  ${cwd}`);
