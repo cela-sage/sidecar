@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.141.0
+
+### Fixed
+
+- **Working, Stop and the tree's spinner follow a model turn and nothing else.** The mod posts each main-loop `turn.start` and
+  `turn.complete` to the new `POST /api/sessions/:key/running`, so a `/clear`, a `/fork`, a note or a Run row the sidecar appends no
+  longer reads as a turn that never ends. A `/compact` shows Compacting, in Working's place, from its real start to its real end, with
+  no reply needed. `GET /api/sessions/busy` keeps its shape, with `compacting: true` added while one runs, and `doing` is now exactly
+  what the mod says, which is what the auto-offline waits on. The conversation page stops inferring Working a second time from its own
+  rows. A session started before this release keeps reading rows until it restarts, so a row nothing answers leaves it Working until the
+  next turn ends. `pnpm check:working` proves it on real sessions and fails on 0.135.0.
+
 ## 0.140.0
 
 ### Changed

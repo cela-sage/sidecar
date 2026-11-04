@@ -605,8 +605,9 @@ The prompt attaches files, from the paperclip, a paste or a drop, and blocks of 
 sidecar hands it through `$prompt().attach({ label, text })`, each a removable chip that goes into the message
 under its label. An image shows as a thumbnail in its chip, and hovering the chip previews the picture, while the
 message still carries `Attached: <path>` for the model. Enter sends, a message sent mid-turn queues behind it, and with the field empty Stop, or esc,
-ends the running turn through `POST /api/sessions/:key/stop`. Stop shows as soon as the turn bus has the turn
-open, before its first block lands. The model picker shows the session's model, read from its newest turn, and
+ends the running turn through `POST /api/sessions/:key/stop`. Stop and the Working line show as soon as the turn bus
+has the turn open, before its first block lands, and only while a model turn runs, so a `/clear`, a `/fork` or a note
+the sidecar appended never shows them, and a `/compact` shows Compacting in the Working line's place. The model picker shows the session's model, read from its newest turn, and
 lists Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 with Older models by family, and a pick runs `/model` in the
 session through `POST /api/sessions/:key/model` once its turn ends. With history to re-read, the popover warns about
 the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the mod answers `allow` to the
@@ -1378,7 +1379,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `terminal.changed`     | `following`, `held`                           | the server, when `sidecar terminal` connects, leaves or attaches a conversation                                                                                     | The rail's Attach and a chip's terminal mark                                          |
 | `dock.changed`         | `tabs`                                        | the server, when a dock tab opens, ends or its running program changes                                                                                              | The dock's tabs and the shells still running, and each run's status and failing lines |
 | `runs.changed`         | `project`                                     | `sidecar run <project> add` and `remove`                                                                                                                            | The run widget's menu reads the project again                                         |
-| `conversation.changed` | `key`, `doing`, `asking`, `presence`          | the turn bus, when a conversation's turn opens or ends, a question opens or closes, or a kill or a wake changes its `presence`                                      | The tree's marks, working, waiting on you or offline                                  |
+| `conversation.changed` | `key`, `doing`, `asking`, `compacting` while it compacts, `presence` | the turn bus, when a conversation's turn opens or ends, a compaction starts or ends, a question opens or closes, or a kill or a wake changes its `presence` | The tree's marks, working, waiting on you or offline |
 | `conversation.unseen`  | `key`, `endedAt`                              | the turn bus, when a turn ends, and again without `endedAt` once the turn is looked at                                                                              | The tree's dot, while `endedAt` is there                                              |
 | `conversation.folded`  | `key`, `ids`                                  | `POST /api/sessions/<key>/fold`, with the conversation's whole list of hidden blocks                                                                                | The chat draws a block's stub or the block itself                                     |
 | `agent.changed`        | `key`, `id`, `state`                          | the server, when the mod tells it a specialist's turn started or ended                                                                                              | The specialist's chip and its lead's mark                                             |
@@ -1407,11 +1408,16 @@ Inside the server a write to any transcript reaches `transcripts.on("grew", ({ k
 bus in `server/plugins/turns.ts` parses each growth into the chat's turns once and publishes them as
 `transcripts.on("turned", ({ key, path, turns, offset }) => …)`, so the chat stream and link adoption read the
 same turns instead of each parsing the transcript, and a `turn_duration` entry arrives as an `end` turn that
-settles the reply. The same plugin runs every growth through `BusyRules` in `shared/utils/busy.ts`, the rules
-the door's mascot also follows: a prompt opens the turn, and an `end` turn, an interruption or 2.5 seconds of
-quiet after a narration closes it. An open AskUserQuestion is in the transcript as a call with no result, which
-reads like any tool still running, so the mod tells the server it waits on you, and that marks the conversation
-asking. Each flip is
+settles the reply. Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
+`turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/busy.ts`'s
+`Edges`, so a row the sidecar appends, a note, a `/clear` or a `/fork` never opens one, and a `/compact` shows its own
+`compacting` flag from its real start to its real end. A /clear moves the key with no `session.start`, so the server
+carries the mod's word to the new key. A transcript row then only says a question is open: an open AskUserQuestion is
+in the transcript as a call with no result, which reads like any tool still running, so the mod tells the server it
+waits on you, and that marks the conversation asking. A session whose mod never posted, one started before this
+release, keeps the old rule in `BusyRules.next` until it restarts: a prompt opens the turn, and an `end` turn, an
+interruption or 2.5 seconds of quiet after a narration closes it, which is why a row nothing answers, such as a
+`/clear`'s note, leaves it Working until the next turn ends. Each flip is
 published as `conversation.changed`, and `GET /api/sessions/busy` returns the conversations with a turn open,
 which the app reads each time its event stream opens, since a restarted server knows none until they grow. A turn
 that ends also publishes `conversation.unseen` ahead of that change, and `GET /api/sessions/unseen` returns the
