@@ -833,13 +833,17 @@ try {
     (await send("settings")) === "shown" && (await until(() => page.run(`!!${config}`), 3000)),
   );
   await page.run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+  const setByWords = await send("config", "verbose=true");
   check(
     "/config key=value still runs in the session",
-    (await send("config", "verbose=true")) === "sent" &&
-      (await until(() => Promise.resolve(settings().verbose === true), 8000)),
-    readFileSync(settingsFile, "utf8"),
+    setByWords === "sent" && (await until(() => Promise.resolve(settings().verbose === true), 8000)),
+    `${setByWords}, verbose ${settings().verbose}, waiting for ${(await sessions()).find((one) => one.key === key)?.waitingFor}, dock ${await isDockOpen()}`,
   );
-  check("and needs no screen", await until(hasNoScreen, 5000));
+  check(
+    "and needs no screen",
+    await until(hasNoScreen, 5000),
+    `waiting for ${(await sessions()).find((one) => one.key === key)?.waitingFor}, dock ${await isDockOpen()}`,
+  );
 
   await fetch(`${server.loopback}/api/sessions/${key}/kill`, { method: "POST", headers: { origin: server.url } });
   await until(() => page.run(`${stores}.find((one) => one.resume)?.isOffline === true`), 15_000);
