@@ -535,7 +535,8 @@ hides as one. A hidden block becomes a one-line stub with its first words and a 
 `list · 2 items`, `code · 4 lines`, `section · 2 blocks`, `tools · 3 calls`, `turn · 10:42`, or plain `turn` for a relay), and a click on
 the stub opens the block in place. A turn that holds a question or a permission prompt has no handle and never folds,
 since it waits on you. The hidden blocks are kept per conversation in `~/.claude/sidecar/folds.json`, so a reload, the
-desktop app and Chrome agree, and the chat draws nothing until they have loaded, so a hidden block never flashes open.
+desktop app and Chrome agree, and the chat draws nothing until they have loaded, so a hidden block never flashes open. A
+request that fails, or takes longer than 8 seconds, draws the chat with nothing hidden, since a blank chat is worse.
 A block is named by its turn's key and its place in the parsed reply, and a turn by its message's key.
 `GET /api/sessions/folds` returns every conversation's hidden blocks, `POST /api/sessions/<key>/fold` with
 `{ id, isHidden }` hides or shows one, and `conversation.folded` carries a conversation's whole list to every window.

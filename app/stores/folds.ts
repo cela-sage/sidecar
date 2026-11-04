@@ -4,8 +4,9 @@ export const $folds = defineStore(() => {
   const keys = ref<Record<string, string[]>>({});
   const isLoaded = ref(false);
 
+  // The chat waits for this, so a request that fails or never answers must still let it draw.
   const load = async (): Promise<void> => {
-    keys.value = await $fetch<Record<string, string[]>>("/api/sessions/folds").catch(() => keys.value);
+    keys.value = await $fetch<Record<string, string[]>>("/api/sessions/folds", { timeout: 8000 }).catch(() => keys.value);
     isLoaded.value = true;
   };
 
@@ -22,6 +23,8 @@ export const $folds = defineStore(() => {
     heard({ key, ids: isHidden ? [...new Set([...held, id])] : held.filter((one) => one !== id) });
     await $fetch(`/api/sessions/${encodeURIComponent(key)}/fold`, { body: { id, isHidden }, method: "POST" }).catch(load);
   };
+
+  void load();
 
   return { has, heard, isLoaded, keys, load, set };
 });
