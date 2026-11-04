@@ -29,7 +29,9 @@ const sc = useSidecar();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void }>("input");
 
-const canStop = computed(() => isBusy && prompt.isEmpty);
+const busy = $busy();
+const isCompacting = computed(() => !!busy.keys[sc.sessionKey.value ?? ""]?.compacting);
+const canStop = computed(() => isBusy && !isCompacting.value && prompt.isEmpty);
 const folder = computed(() => {
   const cwd = sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.cwd;
   return cwd ? SessionRules.folderOf(cwd) : "this conversation's folder";
@@ -58,7 +60,7 @@ const send = (): void => {
 };
 
 const onEscape = (): void => {
-  if (isBusy) void prompt.stop();
+  if (isBusy && !isCompacting.value) void prompt.stop();
 };
 
 watch(

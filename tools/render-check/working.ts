@@ -121,7 +121,8 @@ try {
 
   const isWant = (want: Want, seen: Reading): boolean => {
     if (want === "idle") return !seen.doing && !seen.compacting && !seen.line && !seen.stop && seen.mark !== "working";
-    if (want === "compacting") return seen.doing && seen.compacting && seen.line === "Compacting" && seen.mark === "working";
+    if (want === "compacting")
+      return seen.doing && seen.compacting && seen.line === "Compacting" && !seen.stop && seen.mark === "working";
     return seen.doing && !seen.compacting && !!seen.line && seen.line !== "Compacting" && seen.stop && seen.mark === "working";
   };
 

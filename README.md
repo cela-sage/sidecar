@@ -607,7 +607,7 @@ under its label. An image shows as a thumbnail in its chip, and hovering the chi
 message still carries `Attached: <path>` for the model. Enter sends, a message sent mid-turn queues behind it, and with the field empty Stop, or esc,
 ends the running turn through `POST /api/sessions/:key/stop`. Stop and the Working line show as soon as the turn bus
 has the turn open, before its first block lands, and only while a model turn runs, so a `/clear`, a `/fork` or a note
-the sidecar appended never shows them, and a `/compact` shows Compacting in the Working line's place. The model picker shows the session's model, read from its newest turn, and
+the sidecar appended never shows them, and a `/compact` shows Compacting in the Working line's place, with no Stop, since a compaction is no turn for Stop to end. The model picker shows the session's model, read from its newest turn, and
 lists Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 with Older models by family, and a pick runs `/model` in the
 session through `POST /api/sessions/:key/model` once its turn ends. With history to re-read, the popover warns about
 the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the mod answers `allow` to the

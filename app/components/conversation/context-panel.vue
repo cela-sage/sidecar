@@ -4,7 +4,6 @@ const emit = defineEmits<{ done: [] }>();
 
 const sc = useSidecar();
 const usage = $usage();
-const prompt = $prompt();
 const focus = ref("");
 
 const key = computed(() => sc.sessionKey.value ?? "");
@@ -86,11 +85,8 @@ watch(
     </label>
     <div class="foot">
       <span class="note" :class="{ shimmer: usage.isCompacting }">{{ note }}</span>
-      <UiButton v-if="usage.isCompacting" data-tip="Stop · {esc}" size="xs" variant="outline" @click="prompt.stop()">
-        Stop
-      </UiButton>
       <button
-        v-else
+        v-if="!usage.isCompacting"
         class="compact plain-button focusable"
         :aria-disabled="isBusy"
         :data-tip="
