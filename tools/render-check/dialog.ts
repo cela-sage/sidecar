@@ -536,7 +536,7 @@ try {
   await escape();
 
   await page.run(`document.querySelector('[data-tip="Permission mode for this session"]').click()`);
-  const rulesRow = `document.querySelector('.rules-row')`;
+  const rulesRow = `[...document.querySelectorAll('.rules-row')].at(-1)`;
   check(
     "the Mode pick's last row counts the rules",
     await until(() => page.run(`${rulesRow}?.textContent.includes('1')`), 5000),
