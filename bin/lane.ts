@@ -1,16 +1,51 @@
 import { readFileSync } from "node:fs";
+import z from "zod";
+import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LaneShown } from "../lib/sidecar/lane.ts";
 import { Refusal } from "../lib/sidecar/refusal.ts";
-import { TaskState, WorkstreamKind } from "../shared/types/task.ts";
+import type { AskThread } from "../lib/sidecar/threads.ts";
 import type { HistoryEntry } from "../shared/types/history.ts";
+import { TaskState, WorkstreamKind, type TaskFile } from "../shared/types/task.ts";
 import { HistoryLines } from "../shared/utils/history.ts";
 import { Workstreams } from "../shared/utils/workstream.ts";
-import { TaskCaller, type Caller } from "../server/utils/tasks/caller.ts";
-import { TaskLane, type AskThread, type Decided } from "../server/utils/tasks/lane.ts";
-import { TaskNotice } from "../server/utils/tasks/notice.ts";
 import { clock } from "./clock.ts";
+import { ServerCall } from "./server-call.ts";
 import type { Run, Values } from "./task.ts";
 
-const caller = (): Caller => TaskCaller.of(process.env.CLAUDE_CODE_SESSION_ID);
+interface Ask<T> {
+  run: Run;
+  verb: string;
+  fields?: object;
+  reply: z.ZodType<T>;
+  isOnce?: boolean;
+}
+
+interface Heard {
+  kind: string;
+  address: string;
+}
+
+interface Created {
+  title: string;
+  values: Values;
+  address: string;
+}
+
+const File = z.custom<TaskFile>();
+const Filed = z.object({ file: File });
+const Entries = z.custom<HistoryEntry[]>();
+const Shown = z.object({ file: File, entries: Entries, asks: z.custom<AskThread[]>() });
+const Asked = z.object({ file: File, n: z.string(), decisions: Entries, raised: z.enum(["page", "mac"]) });
+const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
+const Judged = z.object({ file: File, settled: Decided.optional() });
+const Slug = z.object({ slug: z.string() });
+const Slugs = z.object({ slugs: z.array(z.string()) });
+
+const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
+
+const ask = <T>({ run: { slug, address }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
+  ServerCall.onTask({ slug, address, path: pathOf(verb), fields, reply, isOnce });
+
+const filed = (run: Run, verb: string, fields: object): Promise<LaneFiled> => ask({ run, verb, fields, reply: Filed });
 
 const lineOf = (entry: HistoryEntry): string => {
   const { lead, text } = HistoryLines.of(entry);
@@ -28,26 +63,19 @@ const optionsOf = (given: string[] = []): string[] => {
 };
 
 const askLines = (thread: AskThread): string[] => {
-  const { ask } = thread;
-  const pick = ask.verdict?.pick;
+  const { ask: asked } = thread;
+  const pick = asked.verdict?.pick;
   return [
-    `  #${String(thread.n)} ${ask.kind}${ask.from ? ` from ${ask.from}` : ""}: ${String(thread.body)}`,
-    ...(ask.verdict ? [`     the Domain Lead: ${ask.verdict.text}`] : []),
-    ...ask.options.map((one, i) => `     ${i + 1}. ${one}${pick === i + 1 ? "  (the Domain Lead's pick)" : ""}`),
+    `  #${String(thread.n)} ${asked.kind}${asked.from ? ` from ${asked.from}` : ""}: ${String(thread.body)}`,
+    ...(asked.verdict ? [`     the Domain Lead: ${asked.verdict.text}`] : []),
+    ...asked.options.map((one, i) => `     ${i + 1}. ${one}${pick === i + 1 ? "  (the Domain Lead's pick)" : ""}`),
   ];
 };
 
-const told = async (decided: Decided, from?: string): Promise<string> =>
-  (await TaskLane.tell(decided, from))
-    ? `told ${decided.ask.from}`
-    : `${decided.ask.from ?? "the conversation that asked"} isn't running, so it reads this in the history`;
+const toldOf = ({ told, asker }: LaneDecided): string =>
+  told ? `told ${asker}` : `${asker ?? "the conversation that asked"} isn't running, so it reads this in the history`;
 
-const show = ({ slug, values }: Run): number => {
-  const { file, entries, asks } = TaskLane.read({ given: slug, caller: caller() });
-  if (values.json) {
-    console.log(JSON.stringify({ ...file, entries, asks }, null, 2));
-    return 0;
-  }
+const printed = ({ file, entries, asks }: LaneShown): string => {
   const open = asks.filter((one) => one.status !== "resolved");
   const decisions = entries.filter((one) => HistoryLines.of(one).isDecision);
   const shown = entries.filter((one) => one.kind !== "read");
@@ -57,19 +85,23 @@ const show = ({ slug, values }: Run): number => {
     ...(file.task.kind ? [file.task.kind] : []),
     ...(file.task.lead ? [`lead ${file.task.lead}`] : []),
   ].join(" · ");
-  console.log(
-    [
-      `${file.title}  ${where}`,
-      ...(file.description ? [file.description] : []),
-      ...(open.length
-        ? ["", "Waits on a decision", ...open.flatMap(askLines), `  sidecar task ${file.slug} decide <n|"words">`]
-        : []),
-      ...(decisions.length ? ["", "the user's decisions", ...decisions.map(lineOf)] : []),
-      "",
-      shown.length ? `History, newest first, ${shown.length} entries` : "No history yet.",
-      ...shown.slice(-20).reverse().map(lineOf),
-    ].join("\n"),
-  );
+  return [
+    `${file.title}  ${where}`,
+    ...(file.description ? [file.description] : []),
+    ...(open.length
+      ? ["", "Waits on a decision", ...open.flatMap(askLines), `  sidecar task ${file.slug} decide <n|"words">`]
+      : []),
+    ...(decisions.length ? ["", "the user's decisions", ...decisions.map(lineOf)] : []),
+    "",
+    shown.length ? `History, newest first, ${shown.length} entries` : "No history yet.",
+    ...shown.slice(-20).reverse().map(lineOf),
+  ].join("\n");
+};
+
+const show = async (run: Run): Promise<number> => {
+  const reply = await ask({ run, verb: "show", reply: Shown, isOnce: false });
+  const { file, entries, asks } = reply;
+  console.log(run.values.json ? JSON.stringify({ ...file, entries, asks }, null, 2) : printed(reply));
   return 0;
 };
 
@@ -86,23 +118,20 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
       kind === "hire" ? "hire needs who, why and the tier in quotes" : "escalate needs the question in quotes",
       2,
     );
-  const { file, thread, decisions } = TaskLane.escalate({
-    given: run.slug,
-    caller: caller(),
+  const fields = {
     kind,
     text,
     options: optionsOf(run.values.options),
     ...(run.values.quote ? { quote: run.values.quote } : {}),
-  });
-  const notice = { title: file.title, subtitle: kind === "hire" ? "A hire needs you" : "Needs you", text };
-  const raised = await TaskNotice.raise({ address: run.address, notice });
+  };
+  const { file, n, decisions, raised }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
   const where =
     raised === "page"
       ? "the open sidecar notified the user"
       : `notified the user on the Mac, whose click opens Script Editor rather than ${file.slug} in the sidecar`;
   console.log(
     [
-      `#${String(thread.n)} is on ${file.slug}, ${file.task.state}, and ${where}.`,
+      `#${n} is on ${file.slug}, ${file.task.state}, and ${where}.`,
       ...(decisions.length ? ["the user already decided, on this task:", ...decisions.map(lineOf)] : []),
       `It settles with sidecar task ${file.slug} decide <n|"words">, and you hear the decision.`,
     ].join("\n"),
@@ -111,75 +140,69 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
 };
 
 const VERBS: Record<string, (run: Run) => Promise<number>> = {
-  state: async ({ slug, words, values }) => {
-    const file = TaskLane.state({
-      given: slug,
-      caller: caller(),
-      state: stateOf(words[0]),
-      ...(values.reason ? { reason: values.reason } : {}),
-      ...(values.on ? { on: values.on } : {}),
-    });
+  state: async (run) => {
+    const { reason, on } = run.values;
+    const fields = { state: stateOf(run.words[0]), ...(reason ? { reason } : {}), ...(on ? { on } : {}) };
+    const { file } = await filed(run, "state", fields);
     console.log(`${file.slug} is ${file.task.state}`);
     return 0;
   },
-  assign: async ({ slug, words }) => {
-    const file = TaskLane.assign({ given: slug, caller: caller(), project: words[0] ?? "" });
+  assign: async (run) => {
+    const { file } = await filed(run, "assign", { project: run.words[0] ?? "" });
     console.log(`${file.slug} is on ${file.task.project}, ${file.task.state}`);
     return 0;
   },
-  rename: async ({ slug, words }) => {
-    const file = TaskLane.rename({ given: slug, caller: caller(), title: words.join(" ") });
+  rename: async (run) => {
+    const { file } = await filed(run, "rename", { title: run.words.join(" ") });
     console.log(`${file.slug} is titled ${file.title}`);
     return 0;
   },
-  describe: async ({ slug, words, values }) => {
-    const line = words.join(" ");
-    if (!values.clear && !line.trim())
+  describe: async (run) => {
+    const line = run.words.join(" ");
+    if (!run.values.clear && !line.trim())
       throw new Refusal('describe needs one line in quotes: describe "<line>", or describe --clear', 2);
-    const file = TaskLane.describe({ given: slug, caller: caller(), description: values.clear ? "" : line });
+    const { file } = await filed(run, "describe", { description: run.values.clear ? "" : line });
     console.log(file.description ? `${file.slug} reads: ${file.description}` : `${file.slug} has no description`);
     return 0;
   },
-  kind: async ({ slug, words }) => {
-    const kind = WorkstreamKind.find((one) => one === words[0]);
+  kind: async (run) => {
+    const kind = WorkstreamKind.find((one) => one === run.words[0]);
     if (!kind) throw new Refusal(`kind is ${WorkstreamKind.join(" or ")}`, 2);
-    const file = TaskLane.setKind({ given: slug, caller: caller(), kind });
+    const { file } = await filed(run, "kind", { kind });
     console.log(`${file.slug} is ${file.task.kind ?? "temporary"}`);
     return 0;
   },
   escalate: (run) => escalated(run, "escalation"),
   hire: (run) => escalated(run, "hire"),
-  judge: async ({ slug, words, values }) => {
-    const pick = values.pick ? Number(values.pick) : undefined;
-    const { file, decided } = TaskLane.judge({
-      given: slug,
-      caller: caller(),
-      verdict: words.join(" "),
-      ...(pick ? { pick } : {}),
-      ...(values.thread ? { thread: values.thread } : {}),
-      ...(values.settle ? { settle: true } : {}),
-    });
+  judge: async (run) => {
+    const { pick, thread, settle } = run.values;
+    const fields = {
+      verdict: run.words.join(" "),
+      ...(Number(pick) ? { pick: Number(pick) } : {}),
+      ...(thread ? { thread } : {}),
+      ...(settle ? { settle: true } : {}),
+    };
+    const { file, settled }: LaneJudged = await ask({ run, verb: "judge", fields, reply: Judged });
     console.log(
-      decided
-        ? `settled as the Domain Lead's: ${decided.text}\n${file.slug} is ${file.task.state}, and ${await told(decided, caller().key)}`
+      settled
+        ? `settled as the Domain Lead's: ${settled.text}\n${file.slug} is ${file.task.state}, and ${toldOf(settled)}`
         : `your verdict is on ${file.slug}, which still waits on the user`,
     );
     return 0;
   },
-  decide: async ({ slug, words, values }) => {
-    const decided = TaskLane.decide({
-      given: slug,
-      caller: caller(),
-      answer: words.join(" "),
-      ...(values.thread ? { thread: values.thread } : {}),
-    });
-    console.log(
-      `settled: ${decided.text}\n${decided.file.slug} is ${decided.file.task.state}, and ${await told(decided)}`,
-    );
+  decide: async (run) => {
+    const { thread } = run.values;
+    const fields = {
+      answer: run.words.join(" "),
+      ...(thread ? { thread } : {}),
+      ...(process.env.SIDECAR_TYPED ? { typed: true } : {}),
+    };
+    const decided: LaneDecided = await ask({ run, verb: "decide", fields, reply: Decided });
+    console.log(`settled: ${decided.text}\n${decided.file.slug} is ${decided.file.task.state}, and ${toldOf(decided)}`);
     return 0;
   },
-  done: async ({ slug }) => {
-    const file = TaskLane.state({ given: slug, caller: caller(), state: "archived" });
+  done: async (run) => {
+    const { file } = await filed(run, "state", { state: "archived" });
     console.log(
       Workstreams.isArchived(file.task.state)
         ? `${file.slug} is archived`
@@ -190,17 +213,24 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
 };
 
 // The mod pipes an Individual Contributor's turn, or what the user typed to it, on stdin, so no text ever passes through argv.
-const heard = (kind: string): number => {
+const heard = async ({ kind, address }: Heard): Promise<number> => {
   if (kind !== "turn" && kind !== "message") throw new Refusal("--heard is turn or message", 2);
-  const tasks = TaskLane.heard({ caller: caller(), kind, text: readFileSync(0, "utf8") });
-  if (tasks.length) console.log(`in the history of ${tasks.map((one) => one.slug).join(", ")}`);
+  const body = { session: ServerCall.sessionOf(), kind, text: readFileSync(0, "utf8") };
+  const { slugs } = await ServerCall.post({ address, path: pathOf("heard"), body, reply: Slugs, isOnce: true });
+  if (slugs.length) console.log(`in the history of ${slugs.join(", ")}`);
   return 0;
 };
 
-const created = (title: string, { description, permanent }: Values): number => {
+const created = async ({ title, values: { description, permanent }, address }: Created): Promise<number> => {
   if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
-  const kind = permanent ? "permanent" : "temporary";
-  console.log(TaskLane.create({ title: title.trim(), description, kind, caller: caller() }).slug);
+  const body = {
+    session: ServerCall.sessionOf(),
+    title: title.trim(),
+    kind: permanent ? "permanent" : "temporary",
+    ...(description ? { description } : {}),
+  };
+  const { slug } = await ServerCall.post({ address, path: pathOf("new"), body, reply: Slug, isOnce: true });
+  console.log(slug);
   return 0;
 };
 

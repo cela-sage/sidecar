@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
 import z from "zod";
 import { Refusal } from "../lib/sidecar/refusal.ts";
 import type { ChannelLine, ChannelPost, ChannelReaction, Taken } from "../shared/types/channel.ts";
@@ -35,17 +33,8 @@ const Guested = z.object({ slug: z.string(), name: z.string() });
 
 type Line<K extends ChannelLine["kind"]> = Extract<ChannelLine, { kind: K }>;
 
-// The server's working directory is not this one, so a relative path has to arrive whole.
-const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug) ? resolve(slug) : slug);
-
 const ask = <T>({ run: { slug, address }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
-  ServerCall.post({
-    address,
-    path: `/api/cli/channel/${verb}`,
-    body: { given: givenOf(slug), session: process.env.CLAUDE_CODE_SESSION_ID ?? "", ...fields },
-    reply,
-    ...(isOnce ? { isOnce } : {}),
-  });
+  ServerCall.onTask({ slug, address, path: `/api/cli/channel/${verb}`, fields, reply, ...(isOnce ? { isOnce } : {}) });
 
 const reached = ({ id, reach }: ChannelPost, slug: string, faces: Names): string => {
   const names = (list: string[]): string => list.map((key) => faces[key] ?? `\`${key}\``).join(", ");

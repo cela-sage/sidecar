@@ -43,7 +43,11 @@ const POST = { kind: "post", id: "abcd1234", at: "2026-11-04T10:00:00.000Z", by:
 const TAKEN = { slug: "a-task", title: "A task", archived: false, members: [], removed: [], lines: [POST], reactions: [] };
 const NAMES = { c0ffee02: "Mara" };
 
+const FILE = { path: "/tmp/a-task.md", slug: "a-task", title: "A task", task: { state: "blocked", project: "cela" } };
+
 const REPLIES: Record<string, object> = {
+  "/api/cli/lane/escalate": { file: FILE, n: "1", decisions: [], raised: "page" },
+  "/api/cli/lane/show": { file: FILE, entries: [], asks: [] },
   "/api/cli/channel/post": { slug: "a-task", post: POST, names: NAMES },
   "/api/cli/channel/react": { slug: "a-task", changed: true, names: NAMES },
   "/api/cli/channel/read": { taken: TAKEN, names: NAMES },
@@ -78,7 +82,7 @@ const sidecar = (address: string, args: string[], env: Record<string, string> = 
     );
   });
 
-test("bin/channel.ts and every channel verb load nothing from server/", async () => {
+test("bin/channel.ts, bin/lane.ts and every verb of sidecar task load nothing from server/", async () => {
   rmSync(IMPORTS, { force: true });
   const env = {
     NODE_OPTIONS: `--import ${join(ROOT, "tools", "render-check", "server-imports.ts")}`,
@@ -88,8 +92,25 @@ test("bin/channel.ts and every channel verb load nothing from server/", async ()
   await withStub(
     ({ path }, reply) => json(reply, 200, REPLIES[path] ?? {}),
     async ({ address }) => {
-      for (const args of [["post", "hi"], ["react", "abcd1234", ":eyes:"], ["channel"], ["invite", "@mara"], ["uninvite", "@mara"]])
-        await sidecar(address, args, env);
+      const verbs = [
+        ["post", "hi"],
+        ["react", "abcd1234", ":eyes:"],
+        ["channel"],
+        ["invite", "@mara"],
+        ["uninvite", "@mara"],
+        [],
+        ["state", "running"],
+        ["assign", "cela"],
+        ["rename", "A title"],
+        ["describe", "A line"],
+        ["kind", "permanent"],
+        ["escalate", "Which?"],
+        ["hire", "a tester"],
+        ["judge", "The first"],
+        ["decide", "1"],
+        ["done"],
+      ];
+      for (const args of verbs) await sidecar(address, args, env);
     },
   );
   const loaded = existsSync(IMPORTS) ? readFileSync(IMPORTS, "utf8") : "";
@@ -122,6 +143,27 @@ test("the user's own terminal sends an empty session, which is a field the serve
     async ({ address, asked }) => {
       await sidecar(address, ["post", "hi"]);
       assert.equal(asked[0]?.body.session, "");
+    },
+  );
+});
+
+test("an option among several keeps its commas, one-word options split, and one value with a comma and a space is refused", async () => {
+  await withStub(
+    ({ path }, reply) => json(reply, 200, REPLIES[path] ?? {}),
+    async ({ address, asked }) => {
+      const optionsOf = async (...given: string[]): Promise<unknown> => {
+        await sidecar(address, ["escalate", "Which theme?", ...given.flatMap((one) => ["--options", one])]);
+        return asked.at(-1)?.body.options;
+      };
+      assert.deepEqual(await optionsOf("Keep the light theme, unreadable in light", "Drop it"), ["Keep the light theme, unreadable in light", "Drop it"]);
+      assert.deepEqual(await optionsOf("Sonnet,Opus,Haiku"), ["Sonnet", "Opus", "Haiku"]);
+      const before = asked.length;
+      for (const given of ["Ship it, Hold it, Drop it", "Sonnet, Opus"]) {
+        const { code, err } = await sidecar(address, ["escalate", "Which one?", "--options", given]);
+        assert.equal(code, 2);
+        assert.match(err, /one --options per option/);
+      }
+      assert.equal(asked.length, before);
     },
   );
 });

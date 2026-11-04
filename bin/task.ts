@@ -3,6 +3,7 @@ import { Refusal } from "../lib/sidecar/refusal.ts";
 import { TaskState } from "../shared/types/task.ts";
 import { Workstreams } from "../shared/utils/workstream.ts";
 import { ChannelVerbs } from "./channel.ts";
+import { LaneVerbs } from "./lane.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
   new "<title>" [--description "<line>"] [--permanent]
@@ -88,7 +89,6 @@ const OPTIONS = {
 
 const isChannelVerb = (verb?: string): verb is keyof typeof ChannelVerbs => !!verb && Object.hasOwn(ChannelVerbs, verb);
 
-// The lane still runs the server's code in this process, so a channel verb must never load it.
 const run = async (argv: string[], address: string): Promise<number> => {
   const { positionals, values } = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
   const [slug, verb, ...words] = positionals;
@@ -98,9 +98,8 @@ const run = async (argv: string[], address: string): Promise<number> => {
   }
   const one = { slug: slug ?? "", words, values, address };
   if (!values.heard && slug !== "new" && isChannelVerb(verb)) return ChannelVerbs[verb](one);
-  const { LaneVerbs } = await import("./lane.ts");
-  if (values.heard) return LaneVerbs.heard(values.heard);
-  if (slug === "new") return LaneVerbs.created(positionals.slice(1).join(" "), values);
+  if (values.heard) return LaneVerbs.heard({ kind: values.heard, address });
+  if (slug === "new") return LaneVerbs.created({ title: positionals.slice(1).join(" "), values, address });
   if (!verb) return LaneVerbs.show(one);
   const act = LaneVerbs.verbs[verb];
   if (!act) throw new Refusal(`no task verb '${verb}'\n\n${TASK_USAGE}`, 2);

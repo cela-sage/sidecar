@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Refusal } from "../lib/sidecar/refusal.ts";
@@ -8,6 +10,11 @@ export interface ServerAsk<T> {
   body: object;
   reply: z.ZodType<T>;
   isOnce?: boolean;
+}
+
+export interface TaskAsk<T> extends Omit<ServerAsk<T>, "body"> {
+  slug: string;
+  fields: object;
 }
 
 type Waiting = "down" | "old";
@@ -60,7 +67,7 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
   }).catch((error: unknown) => {
     if (isOnce && !neverSent(error))
       throw new Refusal(
-        `the sidecar at ${address} dropped this while it handled it, so it may have landed: read the channel before you post it again`,
+        `the sidecar at ${address} dropped this while it handled it, so it may have landed: look before you run it again`,
       );
     return undefined;
   });
@@ -84,4 +91,12 @@ const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
   }
 };
 
-export const ServerCall = { post };
+const sessionOf = (): string => process.env.CLAUDE_CODE_SESSION_ID ?? "";
+
+// The server's working directory is not this one, so a relative path has to arrive whole.
+const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug) ? resolve(slug) : slug);
+
+const onTask = <T>({ slug, fields, ...ask }: TaskAsk<T>): Promise<T> =>
+  post({ ...ask, body: { given: givenOf(slug), session: sessionOf(), ...fields } });
+
+export const ServerCall = { onTask, post, sessionOf };
