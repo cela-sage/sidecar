@@ -886,13 +886,18 @@ The first tab of the rules panel, and a row above Rules in the Mode pick, lists 
 first. The mod reports each `PermissionDenied` block and the server keeps the list in `blocked.json` in the sidecar's home, so it
 outlasts a resume and a restart, which the terminal's own list does not. A row is the model's description, the whole command, the
 reason as the terminal writes it, the conversation and the time. Approve writes the terminal's words into that conversation and
-starts nothing, so the model reads them at its next turn, and Retry now writes the same words and starts a turn. Neither adds a
-rule, and auto mode checks again, so a row leaves only when the command runs, on its X, or after 30 days. Both resume a conversation
-that is offline first, a removed conversation's row keeps only its X, and both take only the sidecar's own page. `pnpm check:blocked`
-drives all of it with a stub as the classifier, so what the real one does with an approval is still unmeasured.
+starts the turn that retries the command. When the conversation is working the mod holds the retry until that turn ends, and the
+row reads `Approved` meanwhile, then `Retrying` once the turn starts. An offline conversation resumes first. Approve adds no rule,
+and auto mode checks again, so a row leaves only when the command runs, on its X, or after 30 days. A retry auto mode refuses again
+keeps the row and says so, and one the model ended without retrying puts the row back with Approve and a line saying the model
+didn't retry it. A removed conversation's row keeps only its X, and Approve takes only the sidecar's own page. A conversation on an
+older mod keeps the old retry, which starts a turn at once and never reads `Approved`, until it restarts. `pnpm check:blocked`
+drives all of it with a stub as the classifier, and fails when a press starts no turn, so what the real one does with an approval
+is still unmeasured.
 
-A block also rises as a card with Approve and Retry now, so you need not open the panel. It counts down like every card, its X leaves
-the row in the list, and a block older than an hour stays in the list only. At the third block in a row, or the 20th in all, Claude Code
+A block also rises as a card with Approve, so you need not open the panel. After a press the card stays and says where the retry
+stands, with no button. It counts down like every card, its X leaves the row in the list, and a block older than an hour stays in
+the list only. At the third block in a row, or the 20th in all, Claude Code
 stops blocking and prompts, and the mod counts the blocks because the prompt carries no count, so that card says it and that Allow
 once runs with no classifier, and no button leads.
 

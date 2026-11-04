@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.137.0
+
+### Changed
+
+- **Approve in Recently blocked retries the command, and Retry now is gone.** Approve writes the terminal's words into the
+  conversation and starts the turn that retries it, on the panel's row and on the block card. A working conversation holds the
+  retry until its turn ends and the row reads `Approved` meanwhile, an offline one resumes first, and auto mode still checks, so a
+  refusal keeps the row. A retry the model ends without retrying puts the row back with Approve and says so (new state `letgo`).
+  The card now stays after a press and says where the retry stands. Removed: `POST /api/blocked/:id/retry` and the words-only
+  approve. New: `POST /api/sessions/:key/blocked/state`, which the mod uses to say `approved` or `retrying`. A conversation on an
+  older mod keeps the old retry until it restarts.
+
 ## 0.136.0
 
 ### Added
