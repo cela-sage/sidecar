@@ -935,6 +935,27 @@ A press resumes a conversation and leaves yours running, Space reads it asleep, 
 
 Every write takes only the sidecar's own page, and no sheet needs a restart.
 
+### What a conversation is doing
+
+The board Claude keeps sits above the prompt, read only, and reads as the terminal's list does: what Claude is on with its
+time and output tokens, up to five open items, then what is left and done, which opens every item. Its first line folds it and
+the fold is remembered for every conversation. It goes when everything is done. With no board the working line carries the time
+and tokens. Your message says when you sent it, and a quiet line under a reply says what the turn took,
+`Worked 7 min 14 s · ↓ 67k with 3 agents`, whose tooltip splits the agents and gives new input, cache reads and cost. A turn you
+stopped reads `Stopped after 1 min 12 s · about ↓ 3k`. The right of the faces row holds the branch and any merge request this
+conversation opened, the board's count, and what runs in the background with its time, its tokens and Stop. A workflow's agents
+are listed there and stop from `/workflows`, because they have no id `TaskStop` takes.
+
+The board is read from `tasks/<session id>/*.json`. What a turn took comes from the transcript and its agents' files, so it reads
+the same after a reload and past turns have it too, and an agent's tokens belong to the turn that started it even when it ends
+later. A stopped message wrote only the figure its stream opened with, so what it had said by then, at about 4 characters a
+token, stands in for it. The cost is the one figure the transcript does not hold: the mod takes it at each turn's end and it is
+kept in `~/.claude/sidecar/worked/<key>.json`, so a turn from before this has none. While a turn runs the mod counts its steps
+and tells `POST /api/sessions/<key>/turn` at most once a second, the exact sum of the finished steps plus the running step's
+characters, so the figure is rounded and can jump a little when a step ends. A conversation on an older mod shows the time alone
+until it restarts. `pnpm check:turn` drives all of it on an isolated server with a stub model that streams, in about 2 minutes.
+Run `pnpm build` first.
+
 ### Running a command from the chat
 
 A press of Run on a shell block in an answer, or a `!` at the start of the prompt, opens a live terminal at the end of the

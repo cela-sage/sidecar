@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.136.0
+
+### Added
+
+- **What a conversation is doing.** The board Claude keeps sits above the prompt, your message says when you sent it, a line under each reply says what the turn took with its agents, and the faces row holds the branch, the merge request, the board's count and what runs in the background with Stop. A running conversation needs a restart for its live token figure and its cost, and shows the time until then.
+
 ## 0.135.3
 
 ### Fixed
