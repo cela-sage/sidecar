@@ -147,6 +147,7 @@ const run = async (context: CliContext): Promise<void> => {
   await scenario("the CLI: an agent's post and read right after a clear, before the server followed it", "cli-rejoin", async (one) => {
     const name = "cli rejoin";
     const since = await lastLine();
+    const earlier = entries().length;
     const clearing = clear(one.first);
     check(`${name}: its process took a new id`, await until(async () => running().some(({ key }) => key !== one.first), 20_000), JSON.stringify(running()));
     const id = running()[0]?.id ?? "";
@@ -158,7 +159,7 @@ const run = async (context: CliContext): Promise<void> => {
     check(`${name}: the post prints as today`, isPosted(posted, "and it notified no one, since it has no @"), `${posted.code} ${posted.out}${posted.err}`);
     check(`${name}: it lands as the agent, never as the user`, !!post && post.by !== "YOU" && hopsFrom(one.first).includes(post.by), post?.by);
     check(`${name}: the read answers`, read.code === 0 && read.out.includes(`#${SLUG}  Lifecycle check`), `${read.code} ${read.err}`);
-    const readers = entries().filter((line) => line.kind === "read" && line.key && !line.key.includes("-")).map((line) => line.key);
+    const readers = entries().slice(earlier).filter((line) => line.kind === "read").map((line) => line.key);
     check(`${name}: and moves the agent's cursor, never the user's`, !readers.includes("YOU") && readers.some((key) => !!key && hopsFrom(one.first).includes(key)), readers.join(", "));
     await expectOne(name, { conversation: one, since, lines: [`clear:${latest(one.first)}`] });
     noServerCode(name);
