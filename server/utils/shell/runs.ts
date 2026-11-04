@@ -139,7 +139,7 @@ const press = async ({ key, command, cols }: ShellPress): Promise<ShellRun> => {
   if (!folder) throw createError({ statusCode: 404, statusMessage: "No such conversation" });
   const run: ShellRun = { id: randomUUID(), key, command, folder, startedAt: Date.now(), state: "waiting" };
   ShellLedger.add(run);
-  const { isReached, answer } = await Asked.session(key, READY, run.id, Ready);
+  const { isReached, answer } = await Asked.session({ key, name: READY, args: run.id, schema: Ready });
   if (!answer) {
     ShellLedger.drop(run.id);
     const statusMessage = isReached

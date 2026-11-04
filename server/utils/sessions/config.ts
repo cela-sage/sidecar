@@ -24,13 +24,13 @@ const Rows = z.object({ rows: z.array(Row) });
 const Change: ZodType<ConfigChange> = z.union([z.object({ deny: z.string() }), z.object({ value: Value })]);
 
 const list = async (key: string): Promise<ConfigList> => {
-  const { isReached, answer } = await Asked.session(key, "sidecar-config-list", "", Rows);
+  const { isReached, answer } = await Asked.session({ key, name: "sidecar-config-list", schema: Rows });
   if (!isReached) return { state: "offline" };
   return answer ? { state: "read", rows: answer.rows } : { state: "older" };
 };
 
 const set = async (key: string, change: ConfigSet): Promise<ConfigChange> => {
-  const { answer } = await Asked.session(key, "sidecar-config-set", JSON.stringify(change), Change);
+  const { answer } = await Asked.session({ key, name: "sidecar-config-set", args: JSON.stringify(change), schema: Change });
   return answer ?? { deny: "This conversation did not answer" };
 };
 
