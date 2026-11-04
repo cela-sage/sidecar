@@ -13,8 +13,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **`pnpm check:sheet` and `pnpm check:door` draw the screens that broke most.** The first opens a live web frame, the sheet
   (grow, tuck, peek, Esc, F) and the comment flow, the second the ask door's pill, panel, greeting, context and backlog.
-  Each takes about thirty seconds and fails when its screen breaks: three deliberate breaks gave three failures in the first
-  and five gave five in the second.
+  They take about twelve and thirty seconds and fail when their screen breaks: three deliberate breaks gave three failures in
+  the first and five gave five in the second.
 
 ### Changed
 
