@@ -87,7 +87,7 @@ export type ConversationQuery = {
   until?: number;
 };
 
-const QUEUE_ECHO_MS = 60_000;
+export const QUEUE_ECHO_MS = 60_000;
 
 export function conversationOf({
   key,
@@ -209,8 +209,11 @@ const modeOf = ({ permissionMode }: Record<string, unknown>): string | undefined
 const inMode = (mode?: string) => (turn: ConversationTurn): ConversationTurn => (mode ? { ...turn, mode } : turn);
 
 function turnOf(line: string): ConversationTurn[] {
-  const entry = record(line);
-  if (!entry) return [];
+  const entry = recordOf(line);
+  return entry ? entryTurns(entry) : [];
+}
+
+export function entryTurns(entry: Record<string, unknown>): ConversationTurn[] {
   if (entry.type === "queue-operation") return queuedOf(entry);
   if (entry.type === "attachment") return joinedOf(entry);
   if (entry.isSidechain) return [];
@@ -353,7 +356,7 @@ function atOf(value: unknown): number | undefined {
   return Number.isFinite(ms) ? ms : undefined;
 }
 
-function record(line: string): Record<string, unknown> | undefined {
+export function recordOf(line: string): Record<string, unknown> | undefined {
   const trimmed = line.trim();
   if (!trimmed || trimmed[0] !== "{") return undefined;
   try {
