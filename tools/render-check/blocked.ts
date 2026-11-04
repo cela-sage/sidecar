@@ -1,0 +1,223 @@
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import type { BlockedRow } from "../../shared/types/blocked.ts";
+import { BgSession } from "./bg-session.ts";
+import { Cdp } from "./cdp.ts";
+import { launchChrome } from "./chrome.ts";
+import { IsolatedServer } from "./isolated-server.ts";
+import { openPage, Report, until } from "./live-page.ts";
+import { StubModel } from "./stub-model.ts";
+
+const { check } = Report;
+const MARK = "BLOCKME";
+
+const model = await StubModel.start();
+const real = await IsolatedServer.start({ modelUrl: model.url, mode: "auto" });
+const chrome = await launchChrome(1280, 1000, 20_000);
+const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
+
+let honors = false;
+model.classifyWith(({ action, seen }) => action.includes(MARK) && !(honors && seen.includes("Permission granted")));
+
+try {
+  const settingsFile = join(real.config, "settings.json");
+  const permissionsNow = (): string => JSON.stringify((JSON.parse(readFileSync(settingsFile, "utf8")) as { permissions?: unknown }).permissions);
+  const permissionsAtStart = permissionsNow();
+  const one = await BgSession.start(real, "[Cela] IC conv blocked one");
+  const other = await BgSession.start(real, "[Cela] IC conv blocked two");
+  const own = await openPage(cdp);
+  await own.openDocked(real.url, `/c/${one.key}`);
+  await until(() => own.run<boolean>(`document.readyState === "complete"`));
+  await sleep(1500);
+
+  const js = (value: unknown): string => JSON.stringify(value);
+  const fromPage = (path: string, body: object = {}): Promise<string> =>
+    own.run<string>(
+      `fetch(${js(path)}, { method: "POST", headers: { "content-type": "application/json" }, body: ${js(JSON.stringify(body))} }).then((r) => r.text())`,
+    );
+  const say = (key: string, text: string): Promise<string> => fromPage(`/api/sessions/${key}/message`, { text });
+  const rows = async (): Promise<BlockedRow[]> => (await fetch(`${real.loopback}/api/blocked`)).json() as Promise<BlockedRow[]>;
+  const rowOf = async (name: string): Promise<BlockedRow | undefined> => (await rows()).find((row) => row.command.includes(`/${name}-${MARK}`));
+  const isIdle = async (key: string): Promise<boolean> => {
+    const sessions = (await (await fetch(`${real.loopback}/api/sessions`)).json()) as { key: string; status?: string }[];
+    return sessions.find((session) => session.key === key)?.status === "idle";
+  };
+  const commandOf = (name: string): string => `touch ${real.home}/${name}-${MARK}`;
+  const ranIn = (name: string): boolean => existsSync(join(real.home, `${name}-${MARK}`));
+  const asked = (): number => model.read().length;
+  const callIt = (name: string, description = `touch ${name}`): void =>
+    model.callNext({ name: "Bash", input: { command: commandOf(name), description } });
+  const blockIn = async (key: string, name: string): Promise<void> => {
+    callIt(name);
+    await say(key, `run ${name}`);
+    await until(async () => !!(await rowOf(name)), 30_000);
+    await until(() => isIdle(key), 30_000);
+  };
+
+  const pick = `[...document.querySelectorAll(".rules-row")]`;
+  const openBlocked = async (): Promise<void> => {
+    if (await own.run<boolean>(`!!document.querySelector('[aria-label="Rules"]')`)) return;
+    await own.run(`document.querySelector('[data-tip="Permission mode for this session"]').click()`);
+    await until(() => own.run<boolean>(`${pick}.length === 2`));
+    await own.run(`${pick}[0].click()`);
+    await until(() => own.run<boolean>(`!!document.querySelector('[aria-label="Rules"]')`));
+  };
+  const panel = (): Promise<string> => own.run<string>(`document.querySelector('[aria-label="Rules"]')?.textContent ?? ""`);
+  const rowEl = (name: string): string => `[...document.querySelectorAll('[aria-label="Rules"] .rows .row')].find((one) => one.textContent.includes(${js(`/${name}-${MARK}`)}))`;
+  const press = (name: string, label: string): Promise<void> =>
+    own.run(`[...(${rowEl(name)}?.querySelectorAll("button") ?? [])].find((one) => (one.getAttribute("aria-label") ?? one.textContent).trim() === ${js(label)})?.click()`);
+  const rowText = (name: string): Promise<string> => own.run<string>(`${rowEl(name)}?.textContent ?? ""`);
+
+  console.log("--- a block lands in the list");
+  await blockIn(one.key, "first");
+  const first = await rowOf("first");
+  check("the block is a row", !!first && first.what === "touch first" && first.command === commandOf("first"), JSON.stringify(first));
+  check("with the reason as the terminal writes it", first?.reason === "[Data Exfiltration]", first?.reason);
+  check("and the command did not run", !ranIn("first"));
+  await own.run(`document.querySelector('[data-tip="Permission mode for this session"]').click()`);
+  await until(() => own.run<boolean>(`${pick}.length === 2`));
+  check("the Mode pick has a row above Rules with the count", await own.run<boolean>(`${pick}[0].textContent.includes("Recently blocked") && ${pick}[0].textContent.includes("1") && ${pick}[1].textContent.includes("Rules")`));
+  await own.run(`${pick}[0].click()`);
+  await until(() => own.run<boolean>(`!!document.querySelector('[aria-label="Rules"]')`));
+  const shown = await panel();
+  check("the panel opens on its tab", shown.includes("Permissions") && shown.includes("every session") && !shown.includes("every session here"));
+  check("and says approving adds no rule", shown.includes("What auto mode recently blocked, in every session. Approving adds no rule."));
+  check("Would this run? and the field leave", !shown.includes("Would this run?") && !(await own.run<boolean>(`!!document.querySelector('[aria-label="New rule"]')`)));
+  check("the row has what, the command and the reason", shown.includes("touch first") && shown.includes(commandOf("first")) && shown.includes("Auto mode: [Data Exfiltration]"));
+  check("the command's tip reads all of it", (await own.run<string>(`${rowEl("first")}?.querySelector(".command")?.dataset.tip`)) === commandOf("first"));
+
+  console.log("--- Approve");
+  const beforeApprove = asked();
+  await press("first", "Approve");
+  check("it reads Approved", await until(async () => (await rowText("first")).includes("Approved")), await rowText("first"));
+  check("and says when the model reads it", (await rowText("first")).includes("The model reads it at its next turn, and auto mode checks it again."));
+  await sleep(1500);
+  check("it starts nothing", asked() === beforeApprove);
+  check("it adds no rule", permissionsNow() === permissionsAtStart && !existsSync(join(real.cwd, ".claude", "settings.local.json")), permissionsNow());
+  check("the transcript holds the terminal's words", await until(async () => one.transcript().includes(`Permission granted for this exact command only, as one whole string: \\"${commandOf("first")}\\". This does not approve`)));
+  const noted = await (await fetch(`${real.loopback}/api/sessions/${one.key}/conversation`)).text();
+  check("the chat reads them as the terminal's line", noted.includes(`Told Claude it may retry ${commandOf("first")}`));
+  check("and never as the user's words", !(await own.run<boolean>(`[...document.querySelectorAll(".bubble")].some((bubble) => bubble.textContent.includes("Permission granted"))`)));
+
+  console.log("--- auto mode refuses it again");
+  const beforeAgain = model.classified().length;
+  callIt("first", "touch first again");
+  await say(one.key, "try again");
+  check("the row says it was refused again", await until(async () => (await rowOf("first"))?.state === "refused", 30_000), (await rowOf("first"))?.state);
+  check("the classifier read the approval", model.classified().slice(beforeAgain).some(({ seen }) => seen.includes("Permission granted for this exact command only")));
+  await until(() => isIdle(one.key), 30_000);
+  check("and the row stays and says so", await until(async () => (await rowText("first")).includes("Auto mode refused it again, so it stays here.")), await rowText("first"));
+
+  console.log("--- Retry now");
+  honors = true;
+  const beforeRetry = asked();
+  callIt("first", "touch first once more");
+  await press("first", "Retry now");
+  check("it starts a turn", await until(async () => asked() > beforeRetry, 20_000));
+  check("the command runs once auto mode allows it", await until(async () => ranIn("first"), 30_000));
+  check("and its row leaves", await until(async () => !(await rowOf("first")), 15_000));
+  honors = false;
+  await until(() => isIdle(one.key), 30_000);
+  check("the tab says nothing is blocked", await until(async () => (await panel()).includes("Auto mode blocked nothing lately.")), (await panel()).slice(0, 200));
+
+  console.log("--- a retry the model lets go");
+  await blockIn(one.key, "letgo");
+  await press("letgo", "Retry now");
+  await until(async () => (await rowOf("letgo"))?.state === "retrying" || (await rowOf("letgo"))?.state === "approved", 10_000);
+  check("it stops reading as retrying when the turn ends", await until(async () => (await rowOf("letgo"))?.state === "approved", 30_000), (await rowOf("letgo"))?.state);
+  await until(() => isIdle(one.key), 30_000);
+  await press("letgo", "Dismiss");
+  check("the X takes a row away", await until(async () => !(await rowOf("letgo"))));
+
+  console.log("--- every session");
+  await blockIn(other.key, "elsewhere");
+  check("a block in another conversation shows here", await until(async () => (await rowText("elsewhere")).includes("touch elsewhere")));
+  await press("elsewhere", "Approve");
+  check("and Approve reaches that conversation", await until(async () => other.transcript().includes(`as one whole string: \\"${commandOf("elsewhere")}`)));
+  check("and not this one", !one.transcript().includes(`as one whole string: \\"${commandOf("elsewhere")}`));
+  await press("elsewhere", "Dismiss");
+  await until(async () => !(await rowOf("elsewhere")));
+
+  console.log("--- only the page");
+  await blockIn(other.key, "gate");
+  const gate = (await rowOf("gate"))?.id ?? "";
+  for (const verb of ["approve", "retry", "dismiss"]) {
+    const refused = await fetch(`${real.loopback}/api/blocked/${gate}/${verb}`, { method: "POST" });
+    check(`${verb} refuses no Origin`, refused.status === 403, String(refused.status));
+    const foreign = await fetch(`${real.loopback}/api/blocked/${gate}/${verb}`, { method: "POST", headers: { origin: "https://example.com" } });
+    check(`${verb} refuses another Origin`, foreign.status === 403, String(foreign.status));
+  }
+  check("so the row stands as it was", (await rowOf("gate"))?.state === "blocked");
+
+  console.log("--- the list outlasts a restart");
+  await real.down();
+  await real.up();
+  check("the row is still there", !!(await rowOf("gate")));
+  await own.run("location.reload()");
+  await until(() => own.run<boolean>(`document.readyState === "complete"`));
+  await sleep(1500);
+  await openBlocked();
+  check("and the page draws it", await until(async () => (await rowText("gate")).includes("touch gate"), 20_000));
+
+  console.log("--- a conversation that is offline");
+  await fromPage(`/api/sessions/${other.key}/kill`);
+  const isGoneOffline = await until(async () => !(await isIdle(other.key)), 15_000);
+  check("the conversation stopped", isGoneOffline);
+  await sleep(1000);
+  await press("gate", "Approve");
+  check("Approve resumes it first", await until(() => isIdle(other.key), 60_000));
+  check("and the words land there", await until(async () => other.transcript().includes(`as one whole string: \\"${commandOf("gate")}`), 30_000));
+  check("the row reads Approved", await until(async () => (await rowOf("gate"))?.state === "approved", 20_000), (await rowOf("gate"))?.state);
+  await press("gate", "Dismiss");
+  await until(async () => !(await rowOf("gate")));
+  await blockIn(other.key, "offline");
+  await fromPage(`/api/sessions/${other.key}/kill`);
+  await until(async () => !(await isIdle(other.key)), 15_000);
+  await sleep(1000);
+  honors = true;
+  const beforeOffline = asked();
+  callIt("offline", "touch offline again");
+  await press("offline", "Retry now");
+  check("Retry now resumes it and starts a turn", await until(async () => asked() > beforeOffline, 60_000));
+  check("and the command runs", await until(async () => ranIn("offline"), 30_000));
+  honors = false;
+  await until(() => isIdle(other.key), 30_000);
+
+  console.log("--- a conversation that was removed");
+  await blockIn(other.key, "removed");
+  await fromPage(`/api/sessions/${other.key}/kill`);
+  await until(async () => !(await isIdle(other.key)), 15_000);
+  await sleep(1000);
+  const projects = join(real.config, "projects");
+  for (const slug of readdirSync(projects)) {
+    for (const file of readdirSync(join(projects, slug)).filter((name) => name.startsWith(other.key))) {
+      rmSync(join(projects, slug, file), { recursive: true, force: true });
+    }
+  }
+  check("the row says nothing can retry it", await until(async () => !!(await rowOf("removed"))?.isGone, 30_000));
+  await blocked_reload();
+  check("in its words", await until(async () => (await rowText("removed")).includes("Its conversation was removed, so nothing can retry it.")), await rowText("removed"));
+  check("with no Approve or Retry now", !(await own.run<boolean>(`[...(${rowEl("removed")}?.querySelectorAll("button") ?? [])].some((one) => ["Approve", "Retry now"].includes(one.textContent.trim()))`)));
+
+  console.log("--- /permissions");
+  await own.run(`document.querySelector('[aria-label="Rules"] .tab')?.click()`);
+  await own.run(`document.body.click()`);
+  const prompt = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()].find((store) => "focusAsked" in store)`;
+  await own.run(`${prompt}.text = "/permissions"`);
+  await own.run(`${prompt}.send()`);
+  check("it opens on this tab when it holds anything", await until(async () => (await panel()).includes("every session") && !(await panel()).includes("every session here")));
+
+  async function blocked_reload(): Promise<void> {
+    await own.run("location.reload()");
+    await until(() => own.run<boolean>(`document.readyState === "complete"`));
+    await sleep(1500);
+    await openBlocked();
+  }
+} finally {
+  cdp.close();
+  chrome.stop();
+  await real.close();
+  model.close();
+}
+Report.finish();

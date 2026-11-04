@@ -137,6 +137,8 @@ try {
   await settled();
   check("the chat draws the rows", await until(() => rowHas("plain-out", "Exit 3")), await inRow("plain-out", ".status"));
   check("and no tags", !(await own.run<boolean>(`document.querySelector(".conversation").textContent.includes("bash-stdout")`)));
+  check("a failure keeps its output in its normal color", await own.run<boolean>(`!${rowOf("plain-out")}?.querySelector('.line[data-error="true"]')`));
+  check("and the exit code carries it", (await own.run<string>(`${rowOf("plain-out")}?.querySelector(".status")?.dataset.tone`)) === "error");
   check("the block says it failed", (await own.run<string>(`${blockOf("plain-out")}?.querySelector(".status")?.textContent.trim()`)) === "Exit 3");
   check("and offers Run again", (await own.run<string>(`${blockOf("plain-out")}?.querySelector(".run")?.textContent.trim()`)) === "Run again");
 

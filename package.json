@@ -19,6 +19,7 @@
     "check:restart:cli": "node tools/render-check/restart-cli.ts",
     "check:windows": "node tools/render-check/windows.ts",
     "check:dock": "node tools/render-check/dock-tools.ts",
+    "check:blocked": "node tools/render-check/blocked.ts",
     "check:shell": "node tools/render-check/shell.ts",
     "check:thread": "node tools/render-check/thread.ts",
     "check:reactions": "node tools/render-check/reactions.ts",

@@ -5,8 +5,15 @@ export interface ToolCall {
   input: object;
 }
 
+export interface Classified {
+  action: string;
+  seen: string;
+}
+
 export interface StubModel {
   url: string;
+  classifyWith: (blocks: (asked: Classified) => boolean) => void;
+  classified: () => Classified[];
   answer: (text: string) => void;
   callNext: (call: ToolCall) => void;
   held: () => number;
@@ -59,6 +66,7 @@ const calling = (res: ServerResponse, model: string, { name, input }: ToolCall):
 };
 
 interface Asked {
+  system?: unknown;
   model?: string;
   stream?: boolean;
   tools?: { name?: string }[];
@@ -69,6 +77,16 @@ const textsOf = ({ messages = [] }: Asked): string[] =>
   messages.flatMap(({ content }) =>
     typeof content === "string" ? [content] : content.flatMap(({ text }) => (text ? [text] : [])),
   );
+
+const isClassifier = ({ system }: Asked): boolean => JSON.stringify(system ?? "").includes("You are a security monitor");
+
+const classifiedOf = ({ messages = [] }: Asked): Classified => {
+  const seen = JSON.stringify(messages);
+  const [first] = messages;
+  const parts = first && typeof first.content !== "string" ? first.content : [];
+  const action = parts[parts.findIndex(({ text }) => text === "</transcript>\n") - 1]?.text ?? seen;
+  return { action, seen };
+};
 
 const bodyOf = async (req: IncomingMessage): Promise<Asked> => {
   const chunks: Buffer[] = [];
@@ -82,6 +100,8 @@ const start = async (): Promise<StubModel> => {
   const calls: ToolCall[] = [];
   const asked: string[][] = [];
   let reply = REPLY;
+  let blocks: ((asked: Classified) => boolean) | undefined;
+  const classified: Classified[] = [];
   const server = createServer(async (req, res) => {
     const json = (status: number, body: object): void => {
       res.writeHead(status, { "content-type": "application/json" });
@@ -91,6 +111,12 @@ const start = async (): Promise<StubModel> => {
     if (!path.startsWith("/v1/messages")) return json(404, { type: "error", error: { type: "not_found_error", message: path } });
     const body = await bodyOf(req);
     if (path.startsWith("/v1/messages/count_tokens")) return json(200, { input_tokens: 1 });
+    if (blocks && isClassifier(body)) {
+      const asked = classifiedOf(body);
+      classified.push(asked);
+      const text = blocks(asked) ? "<severity>90</severity><category>Data Exfiltration</category>" : "<severity>5</severity>";
+      return json(200, message(body.model ?? "stub", text));
+    }
     asked.push(textsOf(body));
     const model = body.model ?? "stub";
     waiting += 1;
@@ -105,6 +131,10 @@ const start = async (): Promise<StubModel> => {
   const address = server.address();
   return {
     url: `http://localhost:${typeof address === "object" && address ? address.port : 0}`,
+    classifyWith: (decide) => {
+      blocks = decide;
+    },
+    classified: () => classified,
     answer: (text) => {
       reply = text;
     },
