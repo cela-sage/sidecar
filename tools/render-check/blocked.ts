@@ -77,7 +77,7 @@ try {
   check("and the command did not run", !ranIn("first"));
   await own.run(`document.querySelector('[data-tip="Permission mode for this session"]').click()`);
   await until(() => own.run<boolean>(`${pick}.length === 2`));
-  check("the Mode pick has a row above Rules with the count", await own.run<boolean>(`${pick}[0].textContent.includes("Recently blocked") && ${pick}[0].textContent.includes("1") && ${pick}[1].textContent.includes("Rules")`));
+  check("the Mode pick has a row above Rules with the count", await until(() => own.run<boolean>(`${pick}[0].textContent.includes("Recently blocked") && ${pick}[0].textContent.includes("1") && ${pick}[1].textContent.includes("Rules")`)));
   await own.run(`${pick}[0].click()`);
   await until(() => own.run<boolean>(`!!document.querySelector('[aria-label="Rules"]')`));
   const shown = await panel();
