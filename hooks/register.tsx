@@ -118,8 +118,8 @@ export const register: Register = (on, options) => {
         toast: text => $.ui.toast(text),
       },
     })
-    void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined)
     if (e.isInteractive) {
+      void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined)
       void reportUntilHeard($, api).catch(() => undefined)
       void tellUsage($, api).catch(() => undefined)
     }

@@ -9,7 +9,8 @@ const signedIn = (on: On) => {
   const state = { isIn: false, reached: [] as string[], told: [] as string[] }
   on('session.id', () => ({ value: 'abcdef0123456789' }))
   on('http.fetch', (_, e) => {
-    state.told.push(`${e.init?.method ?? 'GET'} ${new URL(e.url).pathname}`)
+    const path = new URL(e.url).pathname
+    if (!path.endsWith('/running')) state.told.push(`${e.init?.method ?? 'GET'} ${path}`)
     return { value: { status: 200, ok: true, headers: {}, text: '' } }
   })
   on('session.authorize', () => ({ value: state.isIn ? { handle: 'h', kind: 'bearer' as const } : null }))

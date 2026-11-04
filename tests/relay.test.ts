@@ -575,6 +575,32 @@ test("a specialist's turn tells the sidecar it works, then idles or went offline
   ])
 })
 
+test("the main loop's turn tells the sidecar it runs and then that it stopped, and a specialist's tells no turn", async ($, on) => {
+  const posted: { turn?: boolean; at: number }[] = []
+  const clock = mock.clock(on)
+  mock.env(on, { HOME: '/home' })
+  on('session.id', () => ({ value: 'abcdef0123456789' }))
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: { command: 'sidecar' } }))
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  on('turn.complete', ($, e) => ({ text: e.answer }))
+  on('http.fetch', (_, e) => {
+    if (new URL(e.url).pathname === '/api/sessions/abcdef01/running') posted.push(JSON.parse(String(e.init?.body)))
+    return { value: { status: 200, ok: true, headers: {}, text: '' } }
+  })
+  const end = { answer: '', durationMs: 1, isAborted: false }
+
+  await $.session.start({ cwd: '/r', surface: null, isInteractive: false })
+  await $.turn.start({ text: '', turnId: 'main' })
+  await $.turn.start({ text: 'patch the window', turnId: 't1', agentId: 'awindow-hier-1' })
+  await $.turn.complete({ ...end, turnId: 't1', agentId: 'awindow-hier-1', reason: 'answer' })
+  await $.turn.complete({ ...end, turnId: 'main', reason: 'aborted', isAborted: true })
+  await clock.settle()
+
+  expect(posted.map(one => one.turn)).toEqual([true, false])
+  expect(posted.every(one => typeof one.at === 'number')).toBe(true)
+})
+
 test('a delivery the session takes is told to the sidecar as it lands, and a control or a real peer is not', async ($, on) => {
   const posted: { url: string; body: unknown }[] = []
   on('session.receive', ($, e) => ({ text: e.text }))
