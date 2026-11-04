@@ -591,6 +591,22 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
       const taken = await fromPage(path, "POST", body);
       check(`the page's own POST /${route} is delivered`, taken.text.includes('"delivered":true'), taken.text);
     }
+    const lifecycle = [
+      ["POST", `/api/sessions/${key}/kill`],
+      ["POST", `/api/sessions/${key}/resume`],
+      ["POST", "/api/sessions/stop-all"],
+      ["DELETE", `/api/sessions/${key}`],
+    ] as const;
+    for (const [method, path] of lifecycle) {
+      const name = `${method} ${path.replace(key, "<key>")}`;
+      check(`${name} with no Origin is refused`, (await outside(path, method, {})).status === 403);
+      check(`${name} with a foreign Origin is refused`, (await outside(path, method, {}, { origin: "https://evil.example" })).status === 403);
+    }
+    check("and the session is still up after all of them", (await outside(`/api/sessions/${key}/defaults`, "POST", { model: "claude-sonnet-5" })).status === 200);
+    const stopped = await fromPage(`/api/sessions/${key}/kill`, "POST", {});
+    check("the page's own POST /kill stops it", stopped.text.includes('"presence":"offline"'), stopped.text);
+    const woken = await fromPage(`/api/sessions/${key}/resume`, "POST", {});
+    check("the page's own POST /resume wakes it", woken.text.includes('"presence":"online"'), woken.text);
     check(
       "the mod's POST /defaults still works with no Origin",
       (await outside(`/api/sessions/${key}/defaults`, "POST", { model: "claude-sonnet-5" })).status === 200,

@@ -376,10 +376,10 @@ try {
   );
   await shot("pill-warm-light");
   await escape();
-  await fetch(`${server.loopback}/api/sessions/${key}/kill`, { method: "POST" });
+  await fetch(`${server.loopback}/api/sessions/${key}/kill`, { method: "POST", headers: { origin: server.url } });
   await until(async () => (await sessions()).find((one) => one.key === key)?.status !== "idle", 10_000);
   await sleep(1500);
-  await fetch(`${server.loopback}/api/sessions/${key}/resume`, { method: "POST" });
+  await fetch(`${server.loopback}/api/sessions/${key}/resume`, { method: "POST", headers: { origin: server.url } });
   await isIdle();
   await sleep(2000);
   check("the level survives a resume", (await turnRow("after the resume")).includes('"effort":"low"'));
@@ -823,7 +823,7 @@ try {
   );
   check("and needs no screen", await until(hasNoScreen, 5000));
 
-  await fetch(`${server.loopback}/api/sessions/${key}/kill`, { method: "POST" });
+  await fetch(`${server.loopback}/api/sessions/${key}/kill`, { method: "POST", headers: { origin: server.url } });
   await until(() => page.run(`${stores}.find((one) => one.resume)?.isOffline === true`), 15_000);
   await send("config");
   check(
