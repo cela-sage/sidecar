@@ -78,7 +78,8 @@ to an old key, a stop, a stop with the dock attached, a stop on a key a move lef
 process frozen by SIGSTOP, an undo, a `/branch` from the sidecar or the terminal, a `/resume` onto
 each kind of key and a move while the server is down, it asserts one process, one key, one member and one name for each
 agent. Its scenarios named `the CLI:` drive the real CLI: a post and a read right after a clear, with the server down and against an
-older build, who each caller is, who may post where, and every sentence the channel verbs print. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
+older build, who each caller is, who may post where, and every sentence the channel verbs print, and those named `the lane:` do the
+same for the lane's verbs, with what only you may do and a turn while the server is down. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
 exit code 3 and a line that says the machine slept and the run proves nothing. `pnpm check:lifecycle compact`
 runs only the scenarios whose name holds that word.
 
@@ -927,16 +928,25 @@ event bus, so an open workstream updates as it happens. An escalation is a threa
 holding its options, the Domain Lead's verdict and pick, and in the end the decision; it blocks the workstream, and
 deciding it puts the workstream back to running and tells the conversation that asked, under the `[[sidecar]]`
 marker. A hire is the same thread with Approve and Refuse, and blocks nothing. Who called is read off the
-conversation's title: a role token makes it that role, and no token makes it you, except that a decide is always
-yours, whichever conversation runs it. A done, or a `state archived`, from a role conversation moves the workstream
+conversation's title: a role token makes it that role, and no token makes it you. A decide is yours alone, so an agent, the
+Assistant included, is refused and the question stays open, while your terminal, a conversation with no role and the page
+decide, and so does `/sidecar task <slug> decide` typed at an agent's own prompt, because the mod marks what you typed with
+`SIDECAR_TYPED`. A done, or a `state archived`, from a role conversation moves the workstream
 to finished, which waits on your mark, and a done typed at your own terminal, from the strip's Archived step or from
 the tree row's menu is your mark: the workstream is archived and the history files it as your decision, the way a
-decide does. A lead's done on a workstream you already archived leaves it archived, and `state done` is refused with
+decide does. A lead's done on a workstream you already archived leaves it archived, a lead's escalation leaves it archived, and a
+lead's `state` to anything else is refused, so only you move it back. `state done` is refused with
 the list of states. A judge alone is the Domain Lead's read and waits on you, while
 `judge --settle` settles one within its reach the way a decide does, filed as the Domain Lead's decision under
 its title, so it stays out of your decisions and a later decide on that thread is refused as settled. `--settle`
 with no verdict settles the verdict already standing, which lets an Individual Contributor close one the Domain Lead judged.
 Waiting needs `--reason`.
+
+Every verb asks the server through `POST /api/cli/lane/*` under the same `session` field, the same 30 s wait and the same
+one path as the channel's verbs below, so a call reads no transcripts and takes about 0.15 s against 0.45 s when the CLI ran the
+lane in its own process. The mod pipes each Individual Contributor's turn and what you type to `task --heard`, which no turn or
+prompt awaits, so a server that is down costs the turn nothing. It waits in the background and lands when the server is back, and
+a turn is lost only when the server stays down past that wait.
 
 Escalate and hire notify you. When a sidecar page is open, the one holding the `sidecar:task-notices` lock
 raises a notification whose click opens the workstream's document in the main panel; with no page open, or without notification permission,
@@ -1451,7 +1461,8 @@ and on a write. That includes `Origin: null`, because a sandboxed frame on any s
 `file://` can't post here either.
 
 A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer, the rules and `/config` writes,
-`POST /api/tasks/:slug/channel`, `/react`, `/invite` and `/uninvite`, which write as you, and
+the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and `POST /api/tasks/:slug/channel`, `/react`, `/invite`,
+`/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`, and
 `POST /api/sessions/:key/command`, `/model` and `/stop` refuse a request with no `Origin` as well, while the mod's own
 `POST /api/sessions/:key/defaults` stays open, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
 with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control,
