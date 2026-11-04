@@ -1475,6 +1475,13 @@ and shrinking, and a comment from arm to the tray, in about 15 seconds. Run `pnp
 `pnpm check:door` does the same for the ask door: the pill and its backlog count, the panel with its greeting, prompts and
 context, the assistant picker, and Esc and Alt+Enter, in about 30 seconds.
 
+Each conversation's version history is a git repo in `~/.claude/sidecar/versions/<key>/tree`, made with an empty
+template and `gc.auto` at 256, so git packs it by itself once a few hundred loose objects pile up. A store made
+before 0.122.3 still holds its loose objects and git's sample hooks, and
+`node tools/migrations/pack-version-stores.ts` packs every one of them once. It runs fsck on a store before it
+touches it and again after, compares the commit count, HEAD and object count, leaves a store that fails alone and
+exits 1. `--dry` shows the plan and `--home` points it at another sidecar folder.
+
 Removing a conversation in the sidecar also runs `mode forget` when the [mode](https://github.com/cela-sage/Mode)
 plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.
 
