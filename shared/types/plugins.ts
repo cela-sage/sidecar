@@ -1,5 +1,7 @@
 export const PLUGIN_SCOPES = ["user", "project", "local"] as const;
 
+export const PLUGIN_ID = /^[a-zA-Z0-9][\w.-]*@[a-zA-Z0-9][\w.-]*$/;
+
 export type PluginScope = (typeof PLUGIN_SCOPES)[number];
 
 export interface InstalledPlugin {

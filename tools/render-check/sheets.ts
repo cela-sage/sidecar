@@ -283,7 +283,7 @@ try {
   if (await own.run<boolean>(`!!${sheet("Plugins")}`)) await closeBy("Plugins");
   check("it closes", await closed("Plugins"));
   check("the install routes refuse no Origin and another Origin", (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "alpha@localmarket", scope: "user" })) === 403 && (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "alpha@localmarket", scope: "user" }, "http://evil.example")) === 403);
-  check("and a flag can't pass as an id", (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "--evil@x", scope: "user" }, real.url)) >= 400);
+  check("and a flag can't pass as an id", (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "--evil@x", scope: "user" }, real.url)) === 400);
   check("none of those three raised a prompt", real.owner.asked().length === askedAtInstall, real.owner.asked().join(" | "));
   real.owner.answers(2);
   check("a caller faking the page's Origin still meets the fingerprint", (await post(`/api/sessions/${one.key}/plugins`, { act: "install", id: "alpha@localmarket", scope: "user" }, real.url)) === 403 && real.owner.asked().at(-1) === "install alpha@localmarket, in All projects" && !(await cli("plugin", "list", "--json")).includes("alpha@localmarket"));

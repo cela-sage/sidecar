@@ -2,12 +2,12 @@ import z from "zod";
 import { Owner } from "~~/server/utils/owner";
 import { OwnPage } from "~~/server/utils/own-page";
 import { Plugins } from "~~/server/utils/sessions/plugins";
-import { PLUGIN_SCOPES, type PluginDone } from "~~/shared/types/plugins";
+import { PLUGIN_ID, PLUGIN_SCOPES, type PluginDone } from "~~/shared/types/plugins";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
 
 const Body = z.object({
   act: z.enum(["install", "update", "uninstall", "enable", "disable"]),
-  id: z.string().regex(/^[\w.-]+@[\w.-]+$/),
+  id: z.string().regex(PLUGIN_ID),
   scope: z.enum(PLUGIN_SCOPES).optional(),
 });
 
