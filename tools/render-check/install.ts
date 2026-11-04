@@ -203,6 +203,27 @@ const leadSettles = async (stage: Stage, model: StubModel): Promise<void> => {
   console.log(`      from a workstream to a settled question in ${Math.round((Date.now() - started) / 1000)} s`);
 };
 
+const OWN_ROLE = "You are the role file this user wrote themselves";
+const PLUGIN_ROLE = "You are the Solution Lead";
+
+const ownRoleWins = async (stage: Stage, model: StubModel): Promise<void> => {
+  const agents = join(stage.config, "agents");
+  mkdirSync(agents, { recursive: true });
+  writeFileSync(join(agents, "solution-lead.md"), `---\nname: solution-lead\ndescription: A role of the user's own\n---\n\n${OWN_ROLE}.\n`);
+  const renamed = "renamed from inside";
+  model.callNext({
+    name: "Bash",
+    when: (asked) => asked.includes(OWN_ROLE),
+    input: { command: `sidecar title --project ${FIRST} --role SL --task own-role "${renamed}"`, description: "name this conversation" },
+  });
+  const started = await stage.run(stage.sidecar, ["relay", "--new", "--agent", "solution-lead", "--name", `[${FIRST}] SL own-role first`, "Say hello."]);
+  check("sidecar relay --new starts a conversation in its own folder", started.out.startsWith("started") && started.out.includes(stage.project), started.out.slice(0, 200));
+  const ran = await until(async () => model.requests().some((one) => one.includes(OWN_ROLE)), 60_000);
+  check("a role file of the user's own wins over the plugin's", ran && !model.requests().some((one) => one.includes(PLUGIN_ROLE)));
+  const titled = await until(async () => (await stage.run(stage.sidecar, ["relay"])).out.includes(renamed), 60_000);
+  check("sidecar title names the conversation from inside it", titled, titled ? "" : (await stage.run(stage.sidecar, ["relay"])).out.slice(0, 400));
+};
+
 const lanesWork = async (stage: Stage): Promise<void> => {
   const artifacts = join(stage.config, "sidecar", "artifacts");
   mkdirSync(artifacts, { recursive: true });
@@ -328,6 +349,7 @@ await installs(stage);
 await firstProject(stage);
 await lanesWork(stage);
 await leadSettles(stage, model);
+await ownRoleWins(stage, model);
 await blocked(stage, model);
 await updates(stage, tarball);
 await uninstalls(stage);
