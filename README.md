@@ -528,6 +528,21 @@ Detailed where its call sits, as the door draws it, with its header, options and
 the same `POST /api/questions/:ref/answer`. Every run stays in History in both, where a turn opens with its tools, and
 every edit in Review.
 
+Anything in the chat hides with one click. With the pointer over a paragraph, a list, a code block or a heading, a handle
+shows in the left margin with a line down everything one click hides, and a heading hides its section, down to the next
+heading of its level or higher. The same over your message hides the whole turn, and in Detailed a run of tool calls
+hides as one. A hidden block becomes a one-line stub with its first words and a count (`paragraph · 37 words`,
+`list · 2 items`, `code · 4 lines`, `section · 2 blocks`, `tools · 3 calls`, `turn · 7 blocks · 10:42`), and a click on
+the stub opens the block in place. A turn that holds a question or a permission prompt has no handle and never folds,
+since it waits on you. The hidden blocks are kept per conversation in `~/.claude/sidecar/folds.json`, so a reload, the
+desktop app and Chrome agree, and the chat draws nothing until they have loaded, so a hidden block never flashes open.
+A block is named by its turn's key and its place in the parsed reply, and a turn by its message's key.
+`GET /api/sessions/folds` returns every conversation's hidden blocks, `POST /api/sessions/<key>/fold` with
+`{ id, isHidden }` hides or shows one, and `conversation.folded` carries a conversation's whole list to every window.
+Removing a conversation removes its folds. `pnpm check:folds` hides a section, a paragraph and a turn from a real
+answer, reloads, reads the same stubs in a second browser profile, opens each one again and reads that the server holds
+nothing, and ends on a turn with an open question, which has no handle.
+
 Claude's prose renders as everywhere else, with more in the chat, and leaves one blank line below every block, a
 paragraph, a list, a quote, a fence or a table, as the terminal does. It reads the way the terminal draws it too: a
 table is a full grid with a line around every cell and centred headers in `--border-strong`, and it scrolls inside itself
@@ -1308,6 +1323,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `runs.changed`     | `project`               | `sidecar run <project> add` and `remove`                                        | The run widget's menu reads the project again |
 | `conversation.changed` | `key`, `doing`, `asking`, `presence` | the turn bus, when a conversation's turn opens or ends, a question opens or closes, or a kill or a wake changes its `presence` | The tree's marks, working, waiting on you or offline |
 | `conversation.unseen` | `key`, `endedAt` | the turn bus, when a turn ends, and again without `endedAt` once the turn is looked at | The tree's dot, while `endedAt` is there |
+| `conversation.folded` | `key`, `ids` | `POST /api/sessions/<key>/fold`, with the conversation's whole list of hidden blocks | The chat draws a block's stub or the block itself |
 | `agent.changed`    | `key`, `id`, `state`    | the server, when the mod tells it a specialist's turn started or ended          | The specialist's chip and its lead's mark   |
 | `question.changed` | `key`, `ref`, `questions` | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles | The door and the chat draw the question and its options |
 | `login.changed`    | `keys`, `since`         | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The notice stack's login card |
