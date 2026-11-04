@@ -1,0 +1,94 @@
+<script lang="ts" setup>
+import type { PluginOffer, PluginScope } from "~~/shared/types/plugins";
+
+const { offers, working } = defineProps<{ offers: PluginOffer[]; working?: string }>();
+const emit = defineEmits<{ install: [offer: PluginOffer, scope: PluginScope] }>();
+
+const SHOWN_MAX = 60;
+const WHERE: { scope: PluginScope; name: string }[] = [
+  { scope: "user", name: "All projects" },
+  { scope: "project", name: "This project, shared" },
+  { scope: "local", name: "This project, only you" },
+];
+
+const installs = new Intl.NumberFormat("en", { maximumFractionDigits: 1, notation: "compact" });
+const shown = computed(() => offers.slice(0, SHOWN_MAX));
+
+const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
+  count ? `${installs.format(count).toLowerCase().replace("m", "M")} installs` : undefined;
+</script>
+
+<template>
+  <ConversationSheetRow
+    v-for="offer in shown"
+    :key="offer.id"
+    :name="offer.name"
+    :sub="offer.description"
+    :tag="installsOf(offer)"
+  >
+    <template #end>
+      <span v-if="working === offer.id" class="working shimmer" role="status">Installing</span>
+      <UiPopover v-else :estimated-height="170" placement="bottom" width="w-74">
+        <template #trigger="{ open: isPicking }">
+          <UiButton :aria-expanded="isPicking" aria-haspopup="menu" size="xs" variant="outline">Install</UiButton>
+        </template>
+        <template #default="{ close: done }">
+          <div class="where" role="menu" aria-label="Where it installs">
+            <span class="where-title">Install it for</span>
+            <button
+              v-for="place in WHERE"
+              :key="place.scope"
+              class="place plain-button focusable"
+              role="menuitem"
+              type="button"
+              @click="
+                done();
+                emit('install', offer, place.scope);
+              "
+            >
+              <span class="place-name">{{ place.name }}</span>
+              <span class="place-flag">--scope {{ place.scope }}</span>
+            </button>
+          </div>
+        </template>
+      </UiPopover>
+    </template>
+  </ConversationSheetRow>
+  <div v-if="offers.length > shown.length" class="cut" role="status">
+    The first {{ SHOWN_MAX }} of {{ offers.length }}, so search for the rest
+  </div>
+</template>
+
+<style scoped>
+.working {
+  @apply flex-none typo-caption text-muted;
+}
+
+.where {
+  @apply flex flex-col gap-0.5 p-1;
+}
+
+.where-title {
+  @apply px-2 pt-1.5 pb-1 typo-caption font-bold;
+}
+
+.place {
+  @apply flex flex-col gap-0.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left;
+}
+
+.place:hover {
+  @apply bg-primary-soft;
+}
+
+.place-name {
+  @apply typo-body font-semibold text-fg;
+}
+
+.place-flag {
+  @apply font-mono typo-meta text-muted;
+}
+
+.cut {
+  @apply px-2 py-3 text-center typo-caption text-muted;
+}
+</style>
