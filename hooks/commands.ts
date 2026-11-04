@@ -25,6 +25,7 @@ export const Commands = {
 
   CONFIG_LIST: 'sidecar-config-list',
   CONFIG_SET: 'sidecar-config-set',
+  BLOCKED_RETRY: 'sidecar-blocked-retry',
   RULE_CHECK: 'sidecar-rule-check',
   SHELL_LAND: 'sidecar-shell-land',
   SHELL_READY: 'sidecar-shell-ready',

@@ -1,0 +1,9 @@
+import z from "zod";
+import { Blocked } from "~~/server/utils/sessions/blocked";
+
+const Body = z.object({ what: z.string(), command: z.string().min(1), reason: z.string() });
+
+export default defineEventHandler(async (event): Promise<void> => {
+  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
+  Blocked.heard({ key: getRouterParam(event, "key") ?? "", ...body });
+});

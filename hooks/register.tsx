@@ -156,7 +156,7 @@ export const register: Register = (on, options) => {
     return { sections: [...composed.sections, { id: 'sidecar:rule', text: rule, scope: 'session' }] }
   })
 
-  registerAsks(on)
+  registerAsks(on, api)
   registerEffort(on)
 
   on('command.run', { command: 'sidecar' }, async ($, e) => ({

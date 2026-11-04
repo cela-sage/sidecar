@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import { tellBlocked } from './blocked'
 import { Door } from './door'
 import { OWN_FLOW, Permission } from './permission'
 import { Question } from './question'
@@ -16,7 +17,7 @@ export function openDoor($: EngineInterface, api: string): void {
   })
 }
 
-export const registerAsks = (on: On): void => {
+export const registerAsks = (on: On, api: string): void => {
   on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
     if (!e.tool_use_id || !door) return next(e)
     const opened = await door.open({ ref: e.tool_use_id, questions: e.questions, signal: next.signal })
@@ -46,13 +47,20 @@ export const registerAsks = (on: On): void => {
     return answers ? { decision: Permission.decide(e, answers) } : beneath
   })
 
+  on('classic.PermissionDenied', async ($, e, next) => {
+    void tellBlocked($, api, { kind: 'denied', tool: e.tool_name, input: e.tool_input, reason: e.reason }).catch(() => undefined)
+    return next(e)
+  })
+
   on('classic.PostToolUse', async ($, e, next) => {
     Permission.ran(e)
+    void tellBlocked($, api, { kind: 'ran', tool: e.tool_name, input: e.tool_input }).catch(() => undefined)
     return next(e)
   })
 
   on('classic.PostToolUseFailure', async ($, e, next) => {
     Permission.ran(e)
+    void tellBlocked($, api, { kind: 'ran', tool: e.tool_name, input: e.tool_input, error: e.error }).catch(() => undefined)
     return next(e)
   })
 

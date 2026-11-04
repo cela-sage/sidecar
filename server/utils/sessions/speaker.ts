@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
+import { BlockedWords } from "../../../shared/utils/blocked-words.ts";
 import { ShellRow, type ShellPiece } from "../../../shared/utils/shell-row.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
 
@@ -97,6 +98,8 @@ export function readOut(text: string): Piece[] {
 
   // Output can quote any tag below, so a shell row is read before them.
   const row = ShellRow.parse(body);
+  const granted = BlockedWords.commandOf(body);
+  if (granted) return [{ kind: "note", label: BlockedWords.told(granted) }];
   if (row) return [{ kind: "shell", row }];
 
   const ran = ranOf(body);

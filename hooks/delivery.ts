@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { ConfigSetArgs, EngineInterface, Register } from 'claude-code'
 
 import { answerOf } from './answers'
+import { retryBlocked } from './blocked'
 import { Commands } from './commands'
 import { Control } from './control'
 import { whilePicking } from './pick'
@@ -62,6 +63,10 @@ export const registerDelivery = (on: On, api: string): void => {
       if (name === Commands.CONFIG_LIST || name === Commands.CONFIG_SET) {
         void tellConfig($, api, name, args).catch(() => undefined)
         return { consumed: 'sidecar config' }
+      }
+      if (name === Commands.BLOCKED_RETRY) {
+        void retryBlocked($, args).catch(() => undefined)
+        return { consumed: 'sidecar blocked retry' }
       }
       if (name === Commands.SHELL_READY || name === Commands.SHELL_LAND) {
         void (name === Commands.SHELL_READY ? readyShell($, api, args) : landShell($, api, args)).catch(() => undefined)
