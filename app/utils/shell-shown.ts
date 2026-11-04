@@ -55,11 +55,10 @@ const isHeld = ({ stdout }: ShellOutput): boolean => stdout.endsWith(ShellRow.HE
 const isFull = ({ stdout }: ShellOutput): boolean => stdout.endsWith(ShellRow.FULL);
 
 const printedOf = (output: ShellOutput): ShellLine[] => {
-  const isBad = !!output.exit && !isStopped(output);
   const stdout = output.stdout.replace(ShellRow.HELD, "").replace(ShellRow.FULL, "").trimEnd();
   const stderr = output.stderr.replace(ShellRow.INTERRUPTED, "").trimEnd();
   return [
-    ...(stdout ? stdout.split("\n").map((text) => ({ text, isError: isBad })) : []),
+    ...(stdout ? stdout.split("\n").map((text) => ({ text, isError: false })) : []),
     ...(stderr ? stderr.split("\n").map((text) => ({ text, isError: true })) : []),
   ];
 };
