@@ -23,7 +23,7 @@ export const $blocked = defineStore(() => {
 
   const dismiss = async ({ id }: BlockedRow): Promise<void> => {
     await $fetch(`/api/blocked/${encodeURIComponent(id)}/dismiss`, { method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "It did not go", "destructive"),
+      chrome.toast(failReason(error) ?? "It is still here, so try again in a moment", "destructive"),
     );
     await load();
   };

@@ -102,7 +102,7 @@ const update = async (plugin: InstalledPlugin): Promise<void> => {
 
 const uninstall = async ({ id, scope }: InstalledPlugin): Promise<void> => {
   if (await act({ id, change: "uninstall", scope })) {
-    tell(id, { note: "It is uninstalled, and a reload stops it in this one.", isGone: true });
+    tell(id, { note: "It is uninstalled, and a reload stops it in this conversation.", isGone: true });
   }
 };
 

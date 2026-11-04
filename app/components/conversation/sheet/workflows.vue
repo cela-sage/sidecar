@@ -52,7 +52,7 @@ const stop = async (taskId: string): Promise<void> => {
 
 <template>
   <ConversationSheetFrame meta="this project" title="Workflows" @close="emit('close')">
-    <ConversationSheetNote v-if="!list">Reading its workflows</ConversationSheetNote>
+    <ConversationSheetNote v-if="!list">Reading this conversation's workflows</ConversationSheetNote>
     <ConversationSheetNote v-else-if="isNone">No workflow ran in this project.</ConversationSheetNote>
     <ConversationSheetBody v-else>
       <template v-if="list.live.length">

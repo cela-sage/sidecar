@@ -46,7 +46,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
       <span class="line">What this conversation started in the background. What you start yourself is in Run.</span>
     </template>
 
-    <ConversationSheetNote v-if="!tasks">Reading its tasks</ConversationSheetNote>
+    <ConversationSheetNote v-if="!tasks">Reading this conversation's tasks</ConversationSheetNote>
     <ConversationSheetNote v-else-if="!tasks.length">Nothing runs in the background.</ConversationSheetNote>
     <ConversationSheetBody v-else>
       <ConversationSheetRow
