@@ -5,6 +5,7 @@ import { TaskLane } from "~~/server/utils/tasks/lane";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import type { TaskAssigned } from "~~/shared/types/desk";
 import { TaskState } from "~~/shared/types/task";
+import { OwnPage } from "~~/server/utils/own-page";
 
 const Body = z.object({
   project: z.string().min(1).optional(),
@@ -14,6 +15,7 @@ const Body = z.object({
 });
 
 export default defineEventHandler(async (event): Promise<TaskAssigned> => {
+  OwnPage.demand(event);
   const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
   const { project, state, reason, title } = await readValidatedBody(event, (raw) => Body.parse(raw ?? {}));
   const caller = { who: "YOU" } as const;

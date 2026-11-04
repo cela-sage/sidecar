@@ -2,12 +2,14 @@ import z from "zod";
 import { TaskLane } from "~~/server/utils/tasks/lane";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import type { TaskDecided } from "~~/shared/types/history";
+import { OwnPage } from "~~/server/utils/own-page";
 
 const Body = z
   .object({ thread: z.string().min(1), option: z.number().int().positive().optional(), text: z.string().optional() })
   .refine((body) => !!body.option || !!body.text?.trim(), "an option or your own words");
 
 export default defineEventHandler(async (event): Promise<TaskDecided> => {
+  OwnPage.demand(event);
   const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
   const { option, text = "", thread } = await readValidatedBody(event, (raw) => Body.parse(raw));
   const answer = option ? String(option) : text;
