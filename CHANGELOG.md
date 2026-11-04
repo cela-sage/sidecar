@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.129.1
+
+### Fixed
+
+- **A long link no longer makes the chat scroll sideways.** A command row such as `/fork` with a 600 character URL, what a
+  command printed and a typed bubble could not break an unbroken string, so the row grew past the column and a scrollbar
+  crossed the whole chat, over the reply under it. They wrap inside their own row now, and the chat clips what is left
+  instead of scrolling. A code block still scrolls inside itself, and a long table cell wraps inside its table. `check:prose`
+  reads it in a command row, what it printed, a bubble, an answer, a list, a table cell, a code block, a channel post and a
+  thread, in both themes and at 800 px, and it fails 28 checks on the old code.
+
 ## 0.129.0
 
 ### Added

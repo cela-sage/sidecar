@@ -541,7 +541,10 @@ scrolling on one line each. It is told from what a person typed by the row's ori
 the socket stores `from: "unknown"` and nothing else, and so did a note before the mark, so a note already in a transcript stays
 a plain bubble. A note reaching a running turn shows at once, because the mod
 passes the mark along with its receipt. `pnpm check:prose` proves all of this with a real answer and a real note, reading
-pixels in both themes.
+pixels in both themes. The chat never scrolls sideways: a command row, what it printed and a typed bubble wrap an unbroken
+link inside their own row, a long table cell wraps inside its table, a code block scrolls inside itself, and the chat's scroll
+area clips what is left. The same check puts a 600 character link in each of those, in a channel post and in a thread, and
+reads that no row's scroll width passes its container's, in both themes and at 800 px.
 
 A fence named as `ts [src/menu.ts:3-9]`, or
 with the path bare after the language, gets a caption that opens Files at those lines with them selected, and
