@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Cdp } from "./cdp.ts";
@@ -12,6 +12,7 @@ interface Tab {
   id: string;
   key?: string;
   kind: string;
+  title?: string;
   status?: string;
   window?: string;
 }
@@ -19,6 +20,8 @@ interface Tab {
 const A = { key: "aaaaaaa1", name: "Isolated one" };
 const B = { key: "bbbbbbb2", name: "Isolated two" };
 const C = { key: "ccccccc3", name: "Isolated three" };
+const R = { key: "ddddddd4", name: "[Cela] Isolated runs" };
+const RUN_PROJECT = "cela";
 // The server reads the job list every 15 seconds on a poll, so a wait of one poll past that leaves the next read about 10 seconds off.
 const JOB_LIST_MS = 20_000;
 const FRESH_ATTACH_MS = 8000;
@@ -220,18 +223,25 @@ try {
   check("pressing it opens Claude", await until(async () => (await tool()) === "claude"), await tool());
   check("and attaches", await has(`${A.key} ${B.key} shell`), await keys());
 
-  const dockStore = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()].find((one) => one.added)`;
+  server.add(R);
+  await page.go(`/c/${R.key}`);
+  const runsStore = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()].find((one) => one.tabOf)`;
   const screen = `[...document.querySelectorAll('[data-region="dock"] .screen')].find((one) => one.style.display !== 'none')`;
   const reads = (text: string): Promise<boolean> =>
     run(`${screen}?.querySelector('.xterm-rows')?.textContent.includes(${JSON.stringify(text)}) ?? false`);
   const hasCursor = (): Promise<boolean> => run(`!!${screen}?.querySelector('.xterm-cursor')`);
-  const startRun = async (command: string): Promise<void> => {
+  const configs = new Map<string, string>();
+  const startRun = async (name: string, command: string): Promise<void> => {
+    configs.set(name, command);
+    const written = [...configs].map(([one, line]) => ({ name: one, command: line, folder: server.home }));
+    writeFileSync(join(server.home, ".claude", "sidecar", "runs.json"), JSON.stringify({ [RUN_PROJECT]: written }));
     await run(
-      `fetch('/api/runs/' + encodeURIComponent(${dockStore}.projectOf(${JSON.stringify(A.key)}).key), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command: ${JSON.stringify(command)}, ...${dockStore}.size }) }).then((one) => one.json()).then((tab) => ${dockStore}.added(tab))`,
+      `${runsStore}.start(${JSON.stringify(RUN_PROJECT)}, { id: 'assistant::${name}', name: ${JSON.stringify(name)} })`,
     );
     await until(async () => (await tool()) === "run" && (await shown()) === "run");
   };
-  const statusOf = async (): Promise<string> => (await tabs()).findLast((one) => one.kind === "run")?.status ?? "none";
+  const statusOf = async (name: string): Promise<string> =>
+    (await tabs()).find((one) => one.kind === "run" && one.title === name)?.status ?? "none";
   const paste = (text: string): Promise<unknown> =>
     run(
       `(() => { const data = new DataTransfer(); data.setData('text/plain', ${JSON.stringify(text)}); ${screen}.querySelector('.xterm-helper-textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`,
@@ -247,7 +257,7 @@ try {
       unmodifiedText: "\r",
     });
 
-  await startRun(READS_A_LINE);
+  await startRun("reads", READS_A_LINE);
   check(
     "a command in Run takes the keyboard",
     await until(async () => (await focus()) === "the shown screen"),
@@ -259,7 +269,7 @@ try {
   await sleep(300);
   await enter();
   check("a long pasted line reaches a raw reader", await until(() => reads(`got ${COOKIE_LENGTH}`)));
-  check("and the run passes", await until(async () => (await statusOf()) === "passed"), await statusOf());
+  check("and the run passes", await until(async () => (await statusOf("reads")) === "passed"), await statusOf("reads"));
   check("a finished run says so on its screen", await until(() => reads("Process finished with exit code 0")));
   check("and shows no cursor", await until(async () => !(await hasCursor())));
 
@@ -269,7 +279,7 @@ try {
   check("and says so again after a reload", await until(() => reads("Process finished with exit code 0")));
   check("with no cursor", await until(async () => !(await hasCursor())));
 
-  await startRun("printf 'pasted%s\\n' -secret; exit 3");
+  await startRun("fails", "printf 'pasted%s\\n' -secret; exit 3");
   check("a failed run names its exit code", await until(() => reads("Process finished with exit code 3")));
   const failure = (): Promise<string> =>
     run(`document.querySelector('[data-region="run-failure"] .lines')?.textContent ?? ''`);
@@ -290,20 +300,37 @@ try {
     await until(async () => (await failure()).includes("pasted-secret")),
     await failure(),
   );
-  await startRun("true");
+  await startRun("passes", "true");
   await sleep(500);
   await press("Run");
   await run(
-    `[...document.querySelectorAll('[data-region="dock"] .tab')].find((one) => one.querySelector('.label')?.textContent.includes('printf'))?.querySelector('.label')?.click()`,
+    `[...document.querySelectorAll('[data-region="dock"] .tab')].find((one) => one.querySelector('.label')?.textContent.includes('fails'))?.querySelector('.label')?.click()`,
   );
   check(
     "and a change in another run keeps them",
     await until(async () => (await failure()).includes("pasted-secret")),
     await failure(),
   );
-  await startRun("kill -9 $$");
+  await startRun("killed", "kill -9 $$");
   check("a run a signal killed names the signal", await until(() => reads("Process finished with signal 9")));
-  check("and reads as failed", (await statusOf()) === "failed", await statusOf());
+  check("and reads as failed", (await statusOf("killed")) === "failed", await statusOf("killed"));
+
+  await startRun("reads", READS_A_LINE);
+  check("a rerun starts clean", await until(() => reads("cookie:")));
+  check("and brings the cursor back", await until(hasCursor));
+  await run(
+    `${runsStore}.stop({ id: ${JSON.stringify((await tabs()).find((one) => one.title === "reads")?.id)}, title: 'reads' })`,
+  );
+  check(
+    "Stop ends a run that takes Ctrl+C as a key",
+    await until(async () => (await statusOf("reads")) === "stopped"),
+    await statusOf("reads"),
+  );
+
+  const asked = await run<number>(
+    `fetch('/api/runs/${RUN_PROJECT}', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command: 'true', cols: 80, rows: 24 }) }).then((one) => one.status)`,
+  );
+  check("the server runs only a configuration, never a command it is sent", asked === 400, String(asked));
 
   await press("Terminal");
   await until(async () => (await tool()) === "terminal");
