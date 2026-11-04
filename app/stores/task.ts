@@ -37,8 +37,10 @@ export const $task = defineStore(() => {
     projects.value = await $fetch<Project[]>("/api/projects").catch(() => []);
   };
 
+  // The poll brings the same list nearly every time, and assigning it redraws everything that reads the tree.
   const readTasks = async (): Promise<void> => {
-    sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts").catch(() => sc.catalogue.value);
+    const fresh = await $fetch<ArtifactMeta[]>("/api/artifacts").catch(() => undefined);
+    if (fresh && JSON.stringify(fresh) !== JSON.stringify(toRaw(sc.catalogue.value))) sc.catalogue.value = fresh;
   };
 
   const askTune = (): void => {
