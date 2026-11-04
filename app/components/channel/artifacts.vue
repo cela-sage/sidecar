@@ -1,17 +1,18 @@
 <script lang="ts" setup>
-import type { BuiltRow, BuiltSection } from "~/utils/channel-artifacts";
+import { CornerDownRight } from "@lucide/vue";
+import type { PostedRow } from "~/utils/channel-artifacts";
 
 const channel = $channel();
 const overlay = $previewOverlay();
 
-const built = computed(() => channel.artifacts);
+const posted = computed(() => channel.artifacts);
 
-const titleOf = ({ meta }: BuiltRow): string => meta.title || deslug(meta.slug);
+const titleOf = ({ meta }: PostedRow): string => meta.title || deslug(meta.slug);
 
-const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
-  const { path, slug, updated } = row.meta;
+const preview = (row: PostedRow): void => {
+  const { path, slug } = row.meta;
   overlay.open({
-    byline: [speaker.name, relativeAge(updated)].filter(Boolean).join(" · "),
+    byline: `${row.speaker.name} · ${clockOf(row.at)}`,
     kind: "page",
     path,
     src: `/artifact/${encodeURIComponent(slug)}?cells=static`,
@@ -22,28 +23,16 @@ const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
 
 <template>
   <div class="arts" data-region="channel-artifacts">
-    <div v-if="!built.total" class="empty">
-      <span class="empty-title">Nothing here yet</span>
-      <span class="empty-hint">What this channel's members build lands here, posted or not.</span>
+    <div v-if="!posted.total" class="empty">
+      <span class="empty-title">Nothing was posted yet</span>
+      <span class="empty-hint">A page or a plan named in a post lands here.</span>
     </div>
     <div v-else class="scroll">
       <div class="column">
-        <p class="lede">
-          What this channel's members built, <strong>posted or not</strong> · {{ built.total }} built,
-          {{ built.posted }} posted
-        </p>
-        <section
-          v-for="section in built.sections"
-          :key="section.speaker.key"
-          class="member"
-          :aria-label="section.speaker.name"
-          :data-presence="section.speaker.presence"
-        >
-          <header class="who">
-            <ChannelFace :size="20" :speaker="section.speaker" />
-            <span class="name">{{ section.speaker.name }}</span>
-            <span v-if="section.speaker.role" class="role">{{ section.speaker.role }}</span>
-            <span class="work">{{ section.speaker.work }}</span>
+        <section v-for="section in posted.sections" :key="section.title" class="group" :aria-label="section.title">
+          <header class="head">
+            <span class="head-title">{{ section.title }}</span>
+            <span class="head-count">{{ section.rows.length }}</span>
           </header>
           <div
             v-for="row in section.rows"
@@ -54,26 +43,26 @@ const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
             role="button"
             tabindex="0"
             :aria-label="titleOf(row)"
-            :data-posted="!!row.post"
-            @click="preview(row, section)"
-            @keydown.enter.prevent="preview(row, section)"
-            @keydown.space.prevent="preview(row, section)"
+            @click="preview(row)"
+            @keydown.enter.prevent="preview(row)"
+            @keydown.space.prevent="preview(row)"
           >
             <ChannelArtifactThumb :slug="row.meta.slug" />
-            <span class="kind" :data-kind="row.kind">{{ row.kind }}</span>
             <span class="title">{{ titleOf(row) }}</span>
             <button
-              v-if="row.post"
-              class="posted plain-button focusable"
+              class="go plain-button focusable"
               data-tip="Go to the post in Messages"
               type="button"
               @click.stop="channel.jump(row.post)"
               @keydown.stop
             >
-              Posted
+              <UiIcon :icon="CornerDownRight" size="xs" />Go to post
             </button>
-            <span v-else class="state">Not posted</span>
-            <time class="at">{{ relativeAge(row.meta.updated) }}</time>
+            <span class="by">
+              <ChannelFace :size="18" :speaker="row.speaker" />
+              <span class="name">{{ row.speaker.name }}</span>
+            </span>
+            <time class="at" :datetime="row.at">{{ clockOf(row.at) }}</time>
           </div>
         </section>
       </div>
@@ -91,40 +80,23 @@ const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
 }
 
 .column {
-  @apply mx-auto flex max-w-225 flex-col gap-3 px-5 py-3.5;
+  @apply mx-auto flex max-w-225 flex-col gap-4 px-5 py-3.5;
 }
 
-.lede {
-  @apply m-0 typo-caption text-muted;
-}
-
-.lede strong {
-  @apply font-semibold text-fg;
-}
-
-.member {
+.group {
   @apply flex flex-col gap-0.5;
 }
 
-.who {
-  @apply flex h-7 items-center gap-2 px-1;
+.head {
+  @apply flex h-7 items-baseline gap-1.75 px-1;
 }
 
-.name {
+.head-title {
   @apply typo-body-strong font-bold;
 }
 
-.member[data-presence="offline"] .name,
-.member[data-presence="offline"] .title {
-  @apply text-muted;
-}
-
-.role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
-}
-
-.work {
-  @apply min-w-0 truncate typo-mono-micro text-subtle;
+.head-count {
+  @apply typo-mono-micro text-muted;
 }
 
 .row {
@@ -137,34 +109,41 @@ const preview = (row: BuiltRow, { speaker }: BuiltSection): void => {
   }
 }
 
-.kind {
-  @apply flex-none rounded-full bg-sunken px-1.75 py-0.5 typo-mono-pico font-medium tracking-widest text-muted;
-}
-
-.kind[data-kind="Plan"] {
-  @apply bg-primary-soft text-primary-deep;
-}
-
 .title {
   @apply min-w-0 flex-1 truncate typo-body-strong;
 }
 
-.state {
-  @apply flex-none typo-caption text-muted;
+.go {
+  @apply inline-flex h-6.5 flex-none items-center gap-1.25 rounded-lg border border-border-strong bg-raised pr-2.25 pl-1.75 typo-caption font-semibold text-fg opacity-0;
 }
 
-.posted {
-  @apply h-5.5 flex-none rounded-md border-0 bg-transparent px-1.5 typo-caption text-muted underline decoration-border-strong underline-offset-3;
+.row:hover .go,
+.row:focus-within .go {
+  @apply opacity-100;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .posted:hover {
-    @apply text-fg;
+@media (hover: none) {
+  .go {
+    @apply opacity-100;
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .go:hover {
+    @apply bg-sunken;
+  }
+}
+
+.by {
+  @apply flex flex-none items-center gap-1.5;
+}
+
+.name {
+  @apply typo-caption text-muted;
+}
+
 .at {
-  @apply w-10 flex-none text-right typo-mono-micro text-subtle;
+  @apply min-w-10 flex-none text-right typo-mono-micro whitespace-nowrap text-subtle;
 }
 
 .empty {

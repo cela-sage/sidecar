@@ -51,13 +51,8 @@ export const $channel = defineStore(() => {
 
   const artifacts = computed(() =>
     room.value
-      ? ChannelArtifacts.of({
-          cast: cast.value,
-          catalogue: sc.catalogue.value,
-          channel: room.value,
-          sessions: sc.sessions.value,
-        })
-      : { posted: 0, sections: [], total: 0 },
+      ? ChannelArtifacts.of({ cast: cast.value, catalogue: sc.catalogue.value, channel: room.value })
+      : { sections: [], total: 0 },
   );
 
   const working = computed(() => {

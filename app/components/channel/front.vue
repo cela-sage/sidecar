@@ -14,7 +14,7 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
   {
     value: "arts",
     label: "Artifacts",
-    tip: "What the channel's members built, posted or not",
+    tip: "What was posted in this channel",
     count: channel.artifacts.total,
   },
 ]);
