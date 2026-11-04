@@ -77,7 +77,8 @@ members of a throwaway channel on that private server. They talk to a local stub
 to an old key, a stop, a stop with the dock attached, a stop on a key a move left, a stop and a wake past their limits with a
 process frozen by SIGSTOP, an undo, a `/branch` from the sidecar or the terminal, a `/resume` onto
 each kind of key and a move while the server is down, it asserts one process, one key, one member and one name for each
-agent. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
+agent. Its scenarios named `the CLI:` drive the real CLI: a post and a read right after a clear, with the server down and against an
+older build, who each caller is, who may post where, and every sentence the channel verbs print. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
 exit code 3 and a line that says the machine slept and the run proves nothing. `pnpm check:lifecycle compact`
 runs only the scenarios whose name holds that word.
 
@@ -968,6 +969,19 @@ sidecar task <slug> invite @Yuki                   # a guest: an @ reaches it, a
 sidecar task <slug> uninvite @Yuki                 # takes the guest out again
 ```
 
+These five verbs ask the server through `POST /api/cli/channel/{post,react,read,invite,uninvite}` and load nothing from
+`server/`, so only the server writes a channel, and a read takes about 0.2 s against 0.8 s when the CLI ran the domain in its own
+process. There is one path and no fallback. With the server down, the CLI waits up to 30 s (`SIDECAR_WAIT_MS`), asking every half
+second, and then exits 1 with a sentence that says so, and nothing happened. An older build answers a route it does not know with its
+page and a 200, so only JSON counts as an answer, and that same wait covers the seconds between a fast-forward and a restart. A
+post that reached the server is never sent twice: when the connection drops mid-way, the CLI says it may have landed.
+
+Each call carries `session`, the CLI's `CLAUDE_CODE_SESSION_ID`, and the route refuses a call with no such field. The server turns
+it into the author. An empty session is your own terminal and a conversation with no role token is your own conversation, and both
+are you. A role in the title is that agent, whether it is online or a leftover of one that stopped. A key a move left answers as
+where it went, and a process on a new id the server is still following acts under the id it held, since that id has no title yet.
+A session nothing on disk knows is refused, so it can never land as you.
+
 A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and, when the
 member is offline or its process is down, first wakes it, so it takes the post up in its next turn whoever wrote it. `@all` interrupts every member online but the one posting and wakes no one, since after Stop
 all agents one `@all` would restart the whole channel. `@boss` raises it to you: the post counts as waiting
@@ -1424,7 +1438,8 @@ http on the port the request came in on, and `Access-Control-Allow-Origin` echoe
 and on a write. That includes `Origin: null`, because a sandboxed frame on any site sends it, so a page opened from
 `file://` can't post here either.
 
-A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer, the rules and `/config` writes, and
+A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer, the rules and `/config` writes,
+`POST /api/tasks/:slug/channel`, `/react`, `/invite` and `/uninvite`, which write as you, and
 `POST /api/sessions/:key/command`, `/model` and `/stop` refuse a request with no `Origin` as well, while the mod's own
 `POST /api/sessions/:key/defaults` stays open, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
 with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control,

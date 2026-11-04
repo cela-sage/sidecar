@@ -7,6 +7,31 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.124.0
+
+### Changed
+
+- **`sidecar task <slug> post`, `react`, `channel`, `invite` and `uninvite` ask the server.** They load nothing from `server/`, so
+  a read takes about 0.2 s and 3 MB of disk reads, against 0.7 to 1 s and 397 MB, and only the server writes a channel. Every word
+  they print stays. There is no fallback: with the server down, or on an older build between a fast-forward and a restart, the CLI
+  waits up to 30 s (`SIDECAR_WAIT_MS`) and then exits 1 with a sentence saying so, and nothing happened.
+- **Every other command loads on demand,** so `sidecar --help` no longer pulls in the lane's code.
+
+### Fixed
+
+- **An agent can no longer post as you by mistake.** A post or a read from an agent's CLI landed as you in the second after a clear,
+  from a shell still on the key a clear left, from a leftover of a stopped agent, and from a session nothing knows. Now the first
+  three act as the agent and the last is refused with the words `the sidecar knows no conversation`. Your own terminal, a
+  conversation with no role and the page stay yours.
+- **`POST /api/tasks/:slug/channel`, `/react`, `/invite` and `/uninvite` answer the page alone,** because they write as you.
+  Anything else gets a 403, and the CLI has `/api/cli/channel/*`, which demands a `session` field. A script that curled these routes
+  moves to the CLI.
+
+### Added
+
+- **`check:lifecycle` drives the real CLI** in scenarios named `the CLI:`, and `bin/channel.test.ts`, now in `pnpm test`, fails if a
+  channel verb loads anything from `server/`. A test that runs a channel verb has to set `SIDECAR_URL`, or it reaches port 4747.
+
 ## 0.123.1
 
 ### Removed
