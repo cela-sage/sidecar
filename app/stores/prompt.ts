@@ -57,6 +57,13 @@ interface Draft {
   blocks: PromptBlock[];
 }
 
+// A send can take seconds, so what he typed or attached while it was on its way stays and only what went is gone.
+const leftAfter = (now: Draft, went: Draft): Draft => ({
+  text: now.text.startsWith(went.text) ? now.text.slice(went.text.length).trimStart() : now.text,
+  files: now.files.filter((one) => !went.files.includes(one)),
+  blocks: now.blocks.filter((one) => !went.blocks.includes(one)),
+});
+
 const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> = {
   "no-live-session": "This conversation isn't running and didn't wake, so it never got the message",
   "refused-by-inbox": "The conversation refused the message, try again in a moment",
@@ -223,11 +230,15 @@ export const $prompt = defineStore(() => {
     if (!key || !draft || isEmpty.value || isSending.value) return;
     const said = compose(draft);
     const bang = bangOf(draft);
+    const went: Draft = { text: draft.text, files: [...draft.files], blocks: [...draft.blocks] };
+    const clear = (): void => {
+      drafts.value = { ...drafts.value, [key]: leftAfter(draft, went) };
+    };
     if (bang) {
       isSending.value = true;
       const isStarted = await shell.run({ key, command: bang });
       isSending.value = false;
-      if (isStarted) drafts.value = { ...drafts.value, [key]: { text: "", files: [], blocks: [] } };
+      if (isStarted) clear();
       return;
     }
     const command = SlashCommand.parse(said);
@@ -241,8 +252,8 @@ export const $prompt = defineStore(() => {
     if (ran === "failed") return;
     if (ran === "sent")
       sent.value = [...sent.value, { key, text: command ? SlashCommand.line(command) : said, at: Date.now() }];
-    Attachments.release(draft.files);
-    drafts.value = { ...drafts.value, [key]: { text: "", files: [], blocks: [] } };
+    Attachments.release(went.files);
+    clear();
   };
 
   watch(
