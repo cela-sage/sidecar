@@ -46,9 +46,11 @@ const resume = async (key: string): Promise<boolean> => {
       timeout: START_MS,
     });
   }
-  for (const until = Date.now() + READY_MS; !isReady(key) && Date.now() < until; ) await sleep(POLL_MS);
+  for (const until = Date.now() + READY_MS; !isReady(key) && Date.now() < until;) await sleep(POLL_MS);
   const isUp = isReady(key);
   if (isUp) TurnBus.republish(key);
+  // The read above saw it stopped, and that holds its lane on done until the next read.
+  if (isUp && isAsleep) void refreshJobs();
   return isUp;
 };
 
