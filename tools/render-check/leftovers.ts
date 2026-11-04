@@ -13,6 +13,7 @@ export interface Proc {
 
 export interface Census {
   daemons: number;
+  servers: number;
   processes: number;
   megabytes: number;
   folders: number;
@@ -43,6 +44,8 @@ const YOUNG_MS = 2 * 60_000;
 const ISOLATED = /^sidecar-isolated-[A-Za-z0-9]+$/;
 const PROFILE = /^sidecar-render-check-[A-Za-z0-9]+$/;
 const ROW = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+([A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d{1,2}\s+[\d:]{8}\s+\d{4})\s+(.*)$/;
+const SERVER_FILE = ".output/server/index.mjs";
+const CONFIG_DIR = /(?:^|\s)CLAUDE_CONFIG_DIR=(\S+)/;
 const SPAWNED_BY = /--spawned-by (\{.*\})\s*$/;
 const ISOLATED_PATH = /^(.*\/sidecar-isolated-[A-Za-z0-9]+)(?:\/|$)/;
 const SPARE_DIR = /(\/tmp\/cc-daemon-\d+)\/([0-9a-f]+)\//g;
@@ -82,19 +85,44 @@ const folderOf = (command: string): string | undefined => {
   }
 };
 
-const ownTmp = (): string => {
+const inOwnTmp = (folder: string): boolean => {
+  const raw = tmpdir();
+  const roots = [raw];
   try {
-    return realpathSync(tmpdir());
+    roots.push(realpathSync(raw));
   } catch {
-    return tmpdir();
+    roots.push(raw);
   }
+  return roots.some((root) => folder.startsWith(`${root}/`));
 };
 
 const daemonsOf = (rows: Proc[]): Ours[] =>
   rows.flatMap((row) => {
     const folder = folderOf(row.command);
-    return folder?.startsWith(`${ownTmp()}/`) ? [{ row, folder }] : [];
+    return folder && inOwnTmp(folder) ? [{ row, folder }] : [];
   });
+
+// The server names no folder, so its environment is the only place that says which run it belongs to.
+const serversOf = (rows: Proc[]): Ours[] => {
+  const candidates = rows.filter((row) => row.command.includes(SERVER_FILE));
+  if (!candidates.length) return [];
+  const listed = spawnSync("ps", ["eww", "-p", candidates.map((row) => row.pid).join(","), "-o", "pid=,command="], {
+    encoding: "utf8",
+    maxBuffer: 128 * 1024 * 1024,
+  });
+  return listed.stdout.split("\n").flatMap((line) => {
+    const found = /^\s*(\d+)\s+(.*)$/.exec(line);
+    const row = candidates.find((one) => one.pid === Number(found?.[1]));
+    const config = CONFIG_DIR.exec(found?.[2] ?? "")?.[1];
+    const folder = config ? ISOLATED_PATH.exec(config)?.[1] : undefined;
+    return row && folder && inOwnTmp(folder) ? [{ row, folder }] : [];
+  });
+};
+
+const ownedBy = (rows: Proc[]): { daemons: Ours[]; servers: Ours[] } => ({
+  daemons: daemonsOf(rows),
+  servers: serversOf(rows),
+});
 
 const treeOf = (rows: Proc[], root: Proc): Proc[] => {
   const found: Proc[] = [];
@@ -189,12 +217,12 @@ const megabytesOf = (paths: string[]): number => {
   return sized.stdout.split("\n").reduce((sum, line) => sum + (Number(line.split("\t")[0]) || 0), 0) / 1024;
 };
 
-const census = (rows: Proc[]): Census => {
-  const daemons = daemonsOf(rows);
-  const members = daemons.flatMap(({ row }) => [row, ...treeOf(rows, row)]);
+const census = (rows: Proc[], { daemons, servers } = ownedBy(rows)): Census => {
+  const members = [...daemons, ...servers].flatMap(({ row }) => [row, ...treeOf(rows, row)]);
   const all = [...folders(ISOLATED), ...folders(PROFILE)];
   return {
     daemons: daemons.length,
+    servers: servers.length,
     processes: new Set(members.map((row) => row.pid)).size,
     megabytes: members.reduce((sum, row) => sum + row.megabytes, 0),
     folders: all.length,
@@ -204,15 +232,16 @@ const census = (rows: Proc[]): Census => {
 
 const sweep = ({ dry = false }: { dry?: boolean } = {}): Swept => {
   const rows = table();
-  const before = census(rows);
+  const owned = ownedBy(rows);
+  const before = census(rows, owned);
   const stopped: number[] = [];
   const removed: string[] = [];
   const kept: string[] = [];
   const doomed: Proc[] = [];
 
-  for (const { row, folder } of daemonsOf(rows)) {
+  for (const { row, folder } of [...owned.daemons, ...owned.servers]) {
     if (existsSync(folder) && isLive(folder, rows)) {
-      kept.push(`daemon ${row.pid}`);
+      kept.push(`pid ${row.pid}`);
       continue;
     }
     doomed.push(row, ...treeOf(rows, row));
@@ -254,14 +283,14 @@ const sweep = ({ dry = false }: { dry?: boolean } = {}): Swept => {
 };
 
 const describe = (swept: Swept, dry: boolean): string => {
-  const show = ({ daemons, processes, megabytes, folders: count, folderMegabytes }: Census): string =>
-    `${daemons} daemons, ${processes} processes, ${Math.round(megabytes)} MB, ${count} folders, ${Math.round(folderMegabytes)} MB on disk`;
+  const show = ({ daemons, servers, processes, megabytes, folders: count, folderMegabytes }: Census): string =>
+    `${daemons} daemons, ${servers} servers, ${processes} processes, ${Math.round(megabytes)} MB, ${count} folders, ${Math.round(folderMegabytes)} MB on disk`;
   const verbs = dry ? ["would stop", "would remove"] : ["stopped", "removed"];
   return [
     `${dry ? "would sweep" : "swept"} the leftovers of earlier checks`,
     `  before: ${show(swept.before)}`,
     ...(dry ? [] : [`  after:  ${show(swept.after)}`]),
-    `  ${verbs[0]} ${swept.stopped.length} dead daemons with their children, ${verbs[1]} ${swept.removed.length} folders, left ${swept.kept.length} live ones alone`,
+    `  ${verbs[0]} ${swept.stopped.length} dead daemons and servers with their children, ${verbs[1]} ${swept.removed.length} folders, left ${swept.kept.length} live ones alone`,
   ].join("\n");
 };
 
@@ -283,7 +312,8 @@ const mark = (folder: string): void => {
 const stop = (home: string): boolean => {
   const rows = table();
   const real = existsSync(home) ? realpathSync(home) : home;
-  const victims = daemonsOf(rows)
+  const owned = ownedBy(rows);
+  const victims = [...owned.daemons, ...owned.servers]
     .filter(({ folder }) => folder === home || folder === real)
     .flatMap(({ row }) => [row, ...treeOf(rows, row)]);
   const gone = terminate(victims);
