@@ -846,12 +846,12 @@ and closing it leaves the shell running.
 ### Taking an agent offline
 
 An Individual Contributor or Solution Lead that is done reports it with `sidecar task <slug> post "<what you did>" --finished`,
-which marks that post as its report, and waits. Its Domain Lead, the Assistant or the user reads it and confirms with
-`sidecar task <slug> confirm <@name|key>`, or the user with `POST /api/tasks/:slug/offline` from the page. The server reads who asks
+which marks that post as its report, and waits. Its Domain Lead, the Assistant or you read it and confirm with
+`sidecar task <slug> confirm <@name|key>`, or you with `POST /api/tasks/:slug/offline` from the page. The server reads who asks
 from the caller's session, so an agent can't confirm itself or a peer, and a Domain Lead only confirms agents of its own project.
 It refuses, and stops nothing, unless the agent's last post in the channel is a finished report and nothing is open on it: a turn
 running, a command row running or landing, a background task, a workflow, a question or permission card, a raise still waiting
-for the user, or an escalation. A finished report's own raise does not count. Past that the agent gets one last turn, which says the
+for you, or an escalation. A finished report's own raise does not count. Past that the agent gets one last turn, which says the
 confirmation and asks for one line and nothing new, and when that turn ends the server stops it, writes an offline line marked
 confirmed in the channel and `Took Pip offline` in the workstream's history. The turn is read off the transcript, because a quick
 answer ends faster than the busy bus can be polled. A last turn past 2 minutes, or one that opens something, keeps the agent
@@ -859,15 +859,15 @@ online and `GET /api/tasks/:slug/offline` says why. A conversation with a termin
 `claude attach` process is held, and goes offline when the terminal lets go. Offline is not finished: the transcript, the title
 and the place in the channel stay, the workstream's state does not move and an @ wakes the agent.
 
-In the channel a finished report carries a Finished line under its text. On the agent's last post, while it is online, the user gets
+In the channel a finished report carries a Finished line under its text. On the agent's last post, while it is online, you get
 Take offline there, and a later post of the agent takes the press away and leaves the mark. Pressed, the line reads Going offline
 and who is reading the confirmation, then Finished and Offline once the stop lands. A refusal says the agent stays online and
 nothing was stopped, with a row for each open thing and an Open that goes to its chat or its post, a terminal hold reads Goes
 offline when its terminal closes with Keep online beside it, and a stop that did not happen says why. `pnpm check:offline` drives
 all of it with real conversations and a real page: who may confirm, the refusals, a turn in flight, the Domain Lead's verb, and
-the user's press on the page's own button, his ✅ on a finished report, and the stack card for one raised to him.
+your press on the page's own button, your ✅ on a finished report, and the stack card for one raised to you.
 
-Only ✅ confirms, and 👍 stays a plain yes. A finished report that is also raised to the user is a stack card tagged Finished with
+Only ✅ confirms, and 👍 stays a plain yes. A finished report that is also raised to you is a stack card tagged Finished with
 Take offline beside Open and Reply, which says Going offline while the agent reads its confirmation and goes once it is stopped,
 because the stop marks that raise read.
 

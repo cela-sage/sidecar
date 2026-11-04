@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { statSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -47,7 +48,7 @@ const going = new Set<string>();
 const refusals = new Map<string, OpenWork[]>();
 let watcher: ReturnType<typeof setInterval> | undefined;
 
-const nameOf = (key: string): string => (key === "YOU" ? "the user" : (Faces.all().get(key)?.name ?? key));
+const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : (Faces.all().get(key)?.name ?? key));
 
 const until = async (done: () => boolean, ms: number): Promise<boolean> => {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(POLL_MS)) if (done()) return true;
@@ -230,7 +231,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
     (author.who === "DL" && !!token(lead?.name) && token(lead?.name) === token(target.name));
   if (!mayConfirm)
     throw new Refusal(
-      `only ${name}'s own Domain Lead, the user or the Assistant confirms it, and you are none of them`,
+      `only ${name}'s own Domain Lead, ${SidecarConfig.user()} or the Assistant confirms it, and you are none of them`,
       2,
     );
   if (target.presence !== "online") throw new Refusal(`${name} is already offline`, 2);
