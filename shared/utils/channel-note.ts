@@ -29,7 +29,7 @@ const parse = (text: string): ChannelNoteParts => {
 
 // Claude Code stores this on the row's origin as the socket message's from_plugin, which is the one mark a note can carry in the transcript.
 const ORIGIN = "sidecar-channel";
-// The same note when the user wrote it on the page, which is what lets the mod read it as his words during a turn.
+// The same note when the user wrote it on the page, which is what lets the mod read it as their words during a turn.
 const HIS = "sidecar-channel-user";
 
 const isNote = (plugin: unknown): boolean => plugin === ORIGIN || plugin === HIS;
