@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Projects } from "./projects.ts";
 
-test("projects come from the config when it is well formed, and from the defaults with ~ expanded when it is not", () => {
+test("projects come from the config with ~ expanded, and there are none when it holds no well formed list", () => {
   const dir = mkdtempSync(join(tmpdir(), "projects-"));
   process.env.CLAUDE_CONFIG_DIR = dir;
   try {
@@ -13,15 +13,7 @@ test("projects come from the config when it is well formed, and from the default
     const configure = (projects: unknown) =>
       writeFileSync(join(dir, "sidecar", "config.json"), JSON.stringify({ projects }));
 
-    assert.deepEqual(
-      Projects.list().map((one) => one.key),
-      ["acme", "cela", "home", "solo", "meta"],
-    );
-    assert.equal(Projects.list()[0]?.folder, join(homedir(), "Notes/projects/Acme"));
-    assert.equal(
-      Projects.list()[0]?.image,
-      join(homedir(), "Notes/projects/Acme/ac-app/public/apple-touch-icon.png"),
-    );
+    assert.deepEqual(Projects.list(), []);
 
     configure([{ key: "acme", name: "Acme", token: "AC", folder: "~/acme", image: "~/acme/logo.png" }]);
     assert.deepEqual(Projects.list(), [
@@ -35,9 +27,9 @@ test("projects come from the config when it is well formed, and from the default
     ]);
 
     configure([{ key: "acme", name: "", token: "AC", folder: "~/acme" }]);
-    assert.equal(Projects.list().length, 5);
+    assert.deepEqual(Projects.list(), []);
     configure([]);
-    assert.equal(Projects.list().length, 5);
+    assert.deepEqual(Projects.list(), []);
   } finally {
     delete process.env.CLAUDE_CONFIG_DIR;
     rmSync(dir, { recursive: true, force: true });

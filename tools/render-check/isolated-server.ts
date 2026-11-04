@@ -88,8 +88,17 @@ const start = async ({ modelUrl, mode }: IsolatedOptions = {}): Promise<Isolated
   const registry = (pid: number): string => join(config, "sessions", `${pid}.json`);
   const jobFolder = (key: string): string => join(config, "jobs", key);
   const transcript = (key: string): string => join(config, "projects", SLUG, `${sessionOf(key)}.jsonl`);
-  for (const folder of [bin, cwd, join(config, "sessions"), join(config, "projects", SLUG)])
+  for (const folder of [bin, cwd, join(config, "sessions"), join(config, "projects", SLUG), join(config, "sidecar")])
     mkdirSync(folder, { recursive: true });
+  const lanes = [
+    ["acme", "Acme"],
+    ["cela", "Cela"],
+    ["home", "Home"],
+    ["me", "me"],
+    ["meta", "meta"],
+  ].map(([key = "", name = ""]) => ({ key, name, token: name, folder: join(home, "lanes", key) }));
+  for (const { folder } of lanes) mkdirSync(folder, { recursive: true });
+  writeFileSync(join(config, "sidecar", "config.json"), JSON.stringify({ projects: lanes }));
   writeFileSync(frontFile, "");
 
   // macOS can hold the first exec of a new script for 3 seconds, so that wait happens once, before anything is timed.
