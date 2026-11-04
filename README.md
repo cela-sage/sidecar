@@ -1604,6 +1604,13 @@ before 0.122.3 still holds its loose objects and git's sample hooks, and
 touches it and again after, compares the commit count, HEAD and object count, leaves a store that fails alone and
 exits 1. `--dry` shows the plan and `--home` points it at another sidecar folder.
 
+The shared checkout, the one every agent's CLI runs from, can be guarded so its branch only moves by a fast-forward to
+what origin has: `node tools/checkout-guard/install.ts --repo ~/Notes/projects/Cela/sidecar` copies
+`tools/checkout-guard/reference-transaction` into that repo's hooks, and `--check` and `--remove` read and lift it.
+Git runs the hook before any update of the branch the shared checkout stands on, from the checkout or from any linked
+worktree, and refuses a commit, an amend, a reset or rebase to anywhere origin does not have, a rewrite of origin and a
+delete, so a `git merge --ff-only origin/main` is the one way in. Other branches are free, so worktrees work as before.
+
 Removing a conversation in the sidecar also runs `mode forget` when the [mode](https://github.com/cela-sage/Mode)
 plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.
 

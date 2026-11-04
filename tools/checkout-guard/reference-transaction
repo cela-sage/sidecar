@@ -1,0 +1,30 @@
+#!/bin/sh
+# sidecar-checkout-guard
+# The shared checkout's branch can only fast-forward to what origin has. Anything else a ref update could do to it
+# (a commit, an amend, a reset to somewhere else, a rebase, a delete) is refused before the ref moves.
+
+[ "$1" = prepared ] || exit 0
+
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
+guarded=$(sed -n 's/^ref: //p' "$common/HEAD" 2>/dev/null)
+[ -n "$guarded" ] || exit 0
+upstream="refs/remotes/origin/${guarded#refs/heads/}"
+
+refuse() {
+  echo "sidecar checkout guard: $guarded can only fast-forward to origin ($1)." >&2
+  echo "Fetch, then git merge --ff-only origin/${guarded#refs/heads/}. To lift the guard: node tools/checkout-guard/install.ts --remove" >&2
+  exit 1
+}
+
+while read -r old new ref; do
+  [ "$ref" = "$guarded" ] || continue
+  [ "$old" = "$new" ] && continue
+  case "$new" in *[!0]*) ;; *) refuse "it would delete the branch" ;; esac
+  case "$old" in
+    *[!0]*) git merge-base --is-ancestor "$old" "$new" 2>/dev/null || refuse "that is not a fast-forward" ;;
+  esac
+  git rev-parse --verify -q "$upstream" >/dev/null || refuse "there is no ${upstream#refs/remotes/}"
+  git merge-base --is-ancestor "$new" "$upstream" 2>/dev/null || refuse "that commit is not on ${upstream#refs/remotes/}"
+done
+
+exit 0
