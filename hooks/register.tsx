@@ -149,7 +149,7 @@ export const register: Register = (on, options) => {
   })
 
   registerAsks(on, api)
-  registerEffort(on)
+  registerEffort(on, api)
 
   on('command.run', { command: 'sidecar' }, async ($, e) => ({
     text: sidecar ? await sidecar.run(e.args, await $.session.id()) :'The sidecar mod is still starting, try again in a moment.',

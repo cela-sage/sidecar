@@ -5,6 +5,7 @@ import type { AgentTurn, RunningTurn } from '../../types'
 import { settleBlocked } from '../blocked'
 import { Seen } from '../seen'
 import { flushShells } from '../shell'
+import { closeTurn, openTurn } from '../turns'
 import { Actions } from './actions'
 import { Ledger } from './ledger'
 import type { Port } from './port'
@@ -69,6 +70,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     const sessionId = $.session.id()
     if (!agentId) await update($, runningTurn, () => ({ turnId: e.turnId }))
     else void quietly(sessionId.then(id => turned(id, { id: agentId, state: 'working' })))
+    if (!agentId) await quietly(openTurn($, api, e.turnId))
     const at = await ready(sessionId)
     if (at) await quietly(Ledger.beginTurn(at))
     if (at) await quietly(sessionId.then(id => Seen.mark(at, id)))
@@ -86,6 +88,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     if (at) await quietly(Ledger.recheck(at))
     if (!e.agentId && e.reason === 'answer' && e.answer.trim()) void quietly(sessionId.then(id => answered(id, e.answer)))
     const done = await next(e)
+    void quietly(closeTurn($, api, e))
     if (!agentId) void quietly(flushShells($, api))
     if (!agentId) void quietly(settleBlocked($, api))
     return done

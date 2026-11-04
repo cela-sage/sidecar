@@ -1,5 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import { countedStep } from './turns'
+
 type On = Parameters<Register>[0]
 
 const LEVEL = /^(low|medium|high|xhigh|max)$/
@@ -34,11 +36,11 @@ export async function answerEffort($: EngineInterface, args: string): Promise<st
   return held ? `Effort level: ${held}, for this session only` : undefined
 }
 
-export const registerEffort = (on: On): void => {
+export const registerEffort = (on: On, api: string): void => {
   // A subagent keeps its own level, and a model without effort carries none to rewrite.
   on('turn.step', async function* ($, e, next) {
     const level = e.effort && !e.agentId ? await heldLevel($) : undefined
-    yield* next(level ? { ...e, effort: level } : e)
+    yield* countedStep($, api, e, next(level ? { ...e, effort: level } : e))
   })
 
   // A bare /effort in the terminal draws Claude Code's own dialog, whose pick a held level would silently override.
