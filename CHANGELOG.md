@@ -7,6 +7,32 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.126.0
+
+### Changed
+
+- **Every verb of `sidecar task` now asks the server,** so `state`, `done`, `escalate`, `judge` and the rest take about 0.13 s and 3 MB of
+  disk reads, against 0.47 s and 345 MB, and `--heard` on every Individual Contributor's turn costs the same. Every word they print
+  stays, and they take the same one path and 30 s wait as the channel's verbs.
+
+### Fixed
+
+- **An agent can no longer use your mark by mistake.** In the second after a clear, an agent's `done` archived the workstream as you,
+  its `state` and `escalate` landed as you, so the answer could not find it, and its turn was lost. So did a `done` from a shell on a
+  key a clear left, from a leftover of a stopped agent, and from a session nothing knows. Now the agent's words land as the agent,
+  a `done` files it finished, and a session nothing knows is refused.
+- **Only you decide.** An agent's `decide`, the Assistant's included, is refused and the question stays open, where it used to
+  settle as yours. Your terminal, a conversation with no role and the page decide, and so does `/sidecar task <slug> decide` typed at
+  an agent's own prompt, once that conversation has restarted on this version. A Domain Lead still settles what is within its reach with `judge --settle`.
+- **An agent cannot undo your mark.** Its `state` on an archived workstream is refused, and its `escalate` leaves it archived.
+- **The rest of the page's routes that write as you answer the page alone:** `POST /api/tasks`, `/decide`, `/kill`, `/resume`,
+  `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`. A script that curled them gets a 403 and moves to the CLI.
+
+### Added
+
+- **`check:lifecycle` drives the lane's verbs too,** in scenarios named `the lane:`, and `bin/task.test.ts` fails if any verb of
+  `sidecar task` loads anything from `server/`.
+
 ## 0.125.1
 
 ### Fixed
