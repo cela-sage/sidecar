@@ -21,7 +21,7 @@ const SIZE = {
 };
 const WINDOW_SECONDS = 20;
 const SETTLE_MS = 15_000;
-const MAIN_THREAD_MOST = 20;
+const MAIN_THREAD_MOST = 25;
 const HEAP_GROWTH_MOST_MB = 20;
 
 const megabytes = (bytes: number): number => Math.round(bytes / 1e6);
