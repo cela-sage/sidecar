@@ -866,6 +866,14 @@ id, while a workflow reads A workflow with a dim Stop until the Stop hook names 
 carry it and the report holds your words and no transcript. `pnpm check:sheets` drives all of it on an isolated server with a stub
 model and a fake OAuth server, where Claude Code refuses the report, so the send itself has never run.
 
+`/resume` and `/continue` open a sheet of your conversations, newest first, on this project or all of them, 50 at a time. A title is
+the name from `/rename` or `--name`, then the model's title, then the last prompt, and the server reads it from each transcript's
+first 8 KB and last 64 KB, cached by size and time, so a first read over a few thousand takes about 2 s. `-p` and SDK conversations,
+and those that only ran a command, stay out, and so does one a `/clear` or `/branch` moved on from, because its key now leads to where
+it went. Typing searches titles, branches, folders and those prompts, and Search every word runs `grep` over the transcripts in scope.
+A press resumes a conversation and leaves yours running, Space reads it asleep, and one already online opens with no second process.
+`/resume <exact title or full id>` goes straight to it, and a part of a title opens the sheet searched.
+
 Every write takes only the sidecar's own page, and no sheet needs a restart.
 
 ### Running a command from the chat

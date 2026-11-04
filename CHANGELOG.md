@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.129.0
+
+### Added
+
+- **`/resume` and `/continue` open a sheet instead of the terminal.** It searches titles, branches, folders and prompts as you type, and every word with a press. A pick opens that conversation from any project and leaves yours running, and one already online opens with no second process.
+
+### Changed
+
+- `/resume <words>` no longer switches the conversation you are in: an exact title or full id opens that one beside it, and anything else opens the sheet searched.
+
 ## 0.128.3
 
 ### Fixed
