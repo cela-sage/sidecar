@@ -22,6 +22,12 @@ interface Popover {
   tell?: string;
 }
 
+interface Lead {
+  ask?: string;
+  save?: string;
+  well?: string;
+}
+
 const KEY = "c0ffee01";
 const [WIDTH, HEIGHT] = [1280, 900];
 const PAGE = "<!doctype html><title>Live page</title><h1>Live</h1><p>hello from a live page</p>";
@@ -236,6 +242,43 @@ try {
     "Esc disarms it and drops the banner",
     (await armed()) === false && !(await has('[data-region="comment-banner"]')),
   );
+
+  console.log("--- a question leads with Ask");
+  await page.run(`document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$nuxt.payload.state['$ssc:cmt-spot'] = {
+    ask: { label: 'Smoke block', place: 'demo', surface: 'artifact', where: 'a block of the artifact demo' },
+    excerpt: 'Smoke block', kind: 'block', label: 'Smoke block', tell: 'About smoke:', x: 200, y: 200,
+  }`);
+  await until(() => has('[data-region="comment-popover"]'));
+  const typed = async (text: string): Promise<Lead> => {
+    await page.run(`(() => {
+      const field = document.querySelector('[data-region="comment-popover"] textarea');
+      field.value = ${JSON.stringify(text)};
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await sleep(200);
+    return page.run<Lead>(`(() => {
+      const root = document.querySelector('[data-region="comment-popover"]');
+      return {
+        ask: root.querySelector('[data-region="comment-ask"]')?.dataset.variant,
+        save: root.querySelector('[data-region="comment-save"]')?.dataset.variant,
+        well: root.querySelector('[data-region="comment-well"] .tell-head')?.textContent.trim(),
+      };
+    })()`);
+  };
+  const note = await typed("Why does it do this");
+  check(
+    "a field with no question mark leads with Add to tray and the well says Claude will be told",
+    note.ask === "outline" && note.save === "secondary" && note.well === "Claude will be told",
+    JSON.stringify(note),
+  );
+  const question = await typed("Why does it do this? ");
+  check(
+    "a field ending in ? leads with Ask and the well says the session isn't told",
+    question.ask === "primary" && question.save === "outline" && question.well === "Asking on the side",
+    JSON.stringify(question),
+  );
+  const back = await typed("Why does it do this? Fix it");
+  check("the buttons keep their places and only the lead moves back", back.ask === "outline" && back.save === "secondary", JSON.stringify(back));
 
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } finally {

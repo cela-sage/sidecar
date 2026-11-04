@@ -7,6 +7,7 @@ const chrome = useChrome();
 const inlineAsk = useState<boolean>("sc:inline-ask", () => false);
 
 const draft = ref("");
+const asking = computed(() => !!spot.ask && draft.value.trim().endsWith("?"));
 const pen = useTemplateRef<HTMLElement>("pen");
 let cameFrom: HTMLElement | undefined;
 
@@ -58,9 +59,15 @@ function onEdit(): void {
       <span class="label">{{ spot.label }}</span>
     </p>
 
-    <div class="tell">
-      <span class="tell-head mono-meta">Claude will be told</span>
-      <span class="tell-body">{{ spot.tell }}</span>
+    <div class="tell" data-region="comment-well" :data-asking="asking">
+      <template v-if="asking">
+        <span class="tell-head mono-meta">Asking on the side</span>
+        <span class="tell-aside">Claude answers next to what you picked. The session isn't told.</span>
+      </template>
+      <template v-else>
+        <span class="tell-head mono-meta">Claude will be told</span>
+        <span class="tell-body">{{ spot.tell }}</span>
+      </template>
       <span v-if="spot.excerpt" class="tell-quote">{{ spot.excerpt }}</span>
     </div>
 
@@ -77,16 +84,17 @@ function onEdit(): void {
         data-tip="Ask on the side, the session isn't told · {cmd enter}"
         :disabled="!draft.trim()"
         size="xs"
-        variant="outline"
+        :variant="asking ? 'primary' : 'outline'"
         @click="chrome.comment.ask(draft)"
       >
         Ask
       </UiButton>
       <UiButton
+        data-region="comment-save"
         data-tip="Add to the tray · {enter}"
         :disabled="!draft.trim()"
         size="xs"
-        variant="secondary"
+        :variant="asking ? 'outline' : 'secondary'"
         @click="chrome.comment.save(draft)"
       >
         Add to tray
@@ -121,8 +129,16 @@ function onEdit(): void {
   @apply text-muted;
 }
 
+.tell[data-asking="true"] .tell-head {
+  @apply text-primary-deep;
+}
+
 .tell-body {
   @apply font-mono typo-caption leading-normal text-pretty text-fg;
+}
+
+.tell-aside {
+  @apply typo-caption leading-normal text-pretty text-muted;
 }
 
 /* A long selection or block shows its opening only, so the card keeps its size. */
