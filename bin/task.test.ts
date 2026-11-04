@@ -185,6 +185,24 @@ test("a page from an older build is no answer, so it waits and never calls the p
   );
 });
 
+test("each ask opens its own connection, so an older build going away between two asks is no post that may have landed", async () => {
+  const sockets = new Set<unknown>();
+  await withStub(
+    ({ path }, reply, req) => {
+      if (sockets.has(req.socket)) return void req.socket.destroy();
+      sockets.add(req.socket);
+      if (sockets.size > 1) return json(reply, 200, REPLIES[path] ?? {});
+      reply.writeHead(200, { "content-type": "text/html" });
+      reply.end("<!DOCTYPE html><title>Sidecar</title>");
+    },
+    async ({ address }) => {
+      const { code, out, err } = await sidecar(address, ["post", "hi"]);
+      assert.equal(code, 0, err);
+      assert.equal(out, "posted abcd1234 in #a-task, notified Mara\n");
+    },
+  );
+});
+
 test("with nothing listening it waits, then says so and exits 1", async () => {
   const { port } = await new Promise<AddressInfo>((done) => {
     const probe = createServer();

@@ -24,6 +24,8 @@ type Outcome<T> = { kind: "answer"; value: T } | { kind: Waiting };
 const WAIT_MS = 30_000;
 const POLL_MS = 500;
 const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EADDRNOTAVAIL", "UND_ERR_CONNECT_TIMEOUT"]);
+// A retry on a kept-alive socket the old server just closed would read as a post that may have landed.
+const HEADERS = { "content-type": "application/json", accept: "application/json", connection: "close" };
 
 const Cause = z.object({ code: z.string().optional() }).catch({});
 const Failure = z.object({ message: z.string().optional(), data: z.object({ code: z.number() }).optional() }).catch({});
@@ -61,7 +63,7 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
   const { address, path, body, isOnce } = ask;
   const reply = await fetch(`${address}${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
+    headers: HEADERS,
     body: JSON.stringify(body),
     ...(isOnce ? {} : { signal: AbortSignal.timeout(Math.max(end - Date.now(), 1)) }),
   }).catch((error: unknown) => {
