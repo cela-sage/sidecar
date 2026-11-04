@@ -21,6 +21,7 @@ export interface Call {
   slug?: string;
   waitMs?: number;
   input?: string;
+  isTyped?: boolean;
 }
 
 interface Stored {
@@ -92,7 +93,7 @@ const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
   const hook = join(server.root, "tools", "render-check", "server-imports.ts");
   const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(name)));
 
-  const cli = ({ session, args = [], slug = SLUG, waitMs, input = "" }: Call): Promise<Said> =>
+  const cli = ({ session, args = [], slug = SLUG, waitMs, input = "", isTyped }: Call): Promise<Said> =>
     new Promise((done) => {
       const began = Date.now();
       const child = execFile(
@@ -113,6 +114,7 @@ const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
             SIDECAR_SERVER_IMPORTS: imports,
             ...(session ? { CLAUDE_CODE_SESSION_ID: session } : {}),
             ...(waitMs ? { SIDECAR_WAIT_MS: String(waitMs) } : {}),
+            ...(isTyped ? { SIDECAR_TYPED: "1" } : {}),
           },
         },
         (error, out, err) => done({ code: error ? Number(error.code) : 0, out, err, ms: Date.now() - began }),

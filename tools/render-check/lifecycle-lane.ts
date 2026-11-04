@@ -128,6 +128,11 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
     const plainDecides = await cli({ session: idOf(plain), slug: toDecideTwo, args: ["decide", "2"] });
     check(`${name}: and so can his own conversation`, plainDecides.code === 0 && plainDecides.out.startsWith("settled: second\n"), `${plainDecides.out}${plainDecides.err}`);
 
+    const toDecideThree = fresh("to-decide-three");
+    await cli({ session: asAgent, slug: toDecideThree, args: ["escalate", "Which one?", "--options", "first", "--options", "second"] });
+    const typedDecides = await cli({ session: asAgent, slug: toDecideThree, args: ["decide", "1"], isTyped: true });
+    check(`${name}: and so can /sidecar typed at the agent's own prompt`, typedDecides.code === 0 && history(toDecideThree).at(-1)?.who === "YOU", `${typedDecides.out}${typedDecides.err}`);
+
     const marked = make(`lane-${tag}-marked`, { state: "archived" });
     const reopened = await cli({ session: asAgent, slug: marked, args: ["state", "running"] });
     check(`${name}: an agent cannot move an archived workstream back`, refused(reopened, `${marked} is archived, which is the user's mark, so only he moves it back`) && stateOf(marked) === "archived", `${reopened.code} ${reopened.out}${reopened.err} ${stateOf(marked)}`);

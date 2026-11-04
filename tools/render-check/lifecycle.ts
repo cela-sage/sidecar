@@ -260,7 +260,7 @@ const landedOn = (word: string): string[] =>
 const begin = async (title: string): Promise<string> => {
   const started = await run(server.claude, ["--bg", "--name", title, "--", "Reply with the single word ok."], {
     cwd: server.cwd,
-    env,
+    env: { ...env, NOTES_ARTIFACTS: join(server.home, "artifacts") },
     timeout: 60_000,
   });
   const [first] = started.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
