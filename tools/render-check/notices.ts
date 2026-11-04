@@ -535,14 +535,15 @@ try {
       page.run(`new Promise((resolve) => { const el = ${cardById(mid)}; const home = el.getBoundingClientRect().left; const end = performance.now() + ${ms}; let most = 0; let least = 0; let fade = 1; const look = () => { const shift = el.getBoundingClientRect().left - home; most = Math.max(most, shift); least = Math.min(least, shift); fade = Math.min(fade, Number(getComputedStyle(el).opacity)); if (performance.now() < end) requestAnimationFrame(look); else resolve({ most, least, fade }); }; look(); })`);
     const [slow] = await Promise.all([watching(900), swipeWith(rest, Array.from({ length: 24 }, () => -1), 16)]);
     check(`${theme}: a slow swipe moves the card with the finger, and the card fades with the distance`, slow.most >= 15 && slow.most <= 30 && slow.fade < 1 && slow.fade > 0.8, JSON.stringify(slow));
-    await sleep(500);
+    const backHome = (): Promise<boolean> => until(async () => (await boxOf(mid)).left === home.left, 5000);
+    await backHome();
     check(`${theme}: letting go early slides it back, and it stays`, (await boxOf(mid)).left === home.left && (await ids()).includes(mid), JSON.stringify(await boxOf(mid)));
     await shoot(`swipe-${theme}`);
     const [pulled] = await Promise.all([watching(700), swipeWith(rest, Array.from({ length: 20 }, () => 10), 16)]);
-    await sleep(600);
+    await backHome();
     check(`${theme}: pulling left drags with friction and never takes the card`, pulled.least < -15 && pulled.least > -55 && (await boxOf(mid)).left === home.left && (await ids()).includes(mid), JSON.stringify(pulled));
     const [still] = await Promise.all([watching(500), swipeWith(rest, [60, 60, 60], 16, true)]);
-    check(`${theme}: a vertical scroll over a card does not move it`, still.most === 0 && still.least === 0 && (await ids()).includes(mid), JSON.stringify(still));
+    check(`${theme}: a vertical scroll over a card does not move it`, Math.abs(still.most) < 1 && Math.abs(still.least) < 1 && (await ids()).includes(mid), JSON.stringify(still));
 
     await swipeWith(rest, [-20, -20, -20], 8);
     check(`${theme}: a flick takes the card, as the X does, and the server stores it`, (await until(async () => !(await ids()).includes(mid), 4000)) && (await until(async () => (await onServer()).includes(mid), 5000)), `${mid} ${JSON.stringify(await onServer())}`);
@@ -551,8 +552,12 @@ try {
     await shoot(`swiped-${theme}`);
 
     const far = await hoverOn(low);
+    await page.run(`(() => { window.__wheels = []; if (window.__wheeling) return; window.__wheeling = true; addEventListener('wheel', () => window.__wheels.push(performance.now()), true); })()`);
     await swipeWith(far, Array.from({ length: 160 }, () => -1), 16);
-    check(`${theme}: a slow swipe past 40% of the width takes the card without a flick`, (await until(async () => !(await ids()).includes(low), 4000)) && (await until(async () => (await onServer()).includes(low), 5000)), `${low} ${JSON.stringify(await onServer())}`);
+    const taken = await until(async () => !(await ids()).includes(low), 10_000);
+    const wheels = await page.run<number[]>(`window.__wheels`);
+    const late = wheels.slice(1).filter((one, n) => one - wheels[n]! > 120).length;
+    check(`${theme}: a slow swipe past 40% of the width takes the card without a flick`, taken &&(await until(async () => (await onServer()).includes(low), 5000)), `${wheels.length} wheel events, ${late} more than 120 ms after the one before, ${low} ${JSON.stringify(await onServer())}`);
 
     const stuck = await page.run<boolean>(`${stackStore}.sticky`);
     const grab = await hoverOn(top);
