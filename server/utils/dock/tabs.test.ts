@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -121,7 +121,9 @@ describe("DockTabs", () => {
   it("attaches an automatic tab without typing, and a command's ask makes it stay", async () => {
     const tab = DockTabs.session({ project: "acme", key: "abcdef03", window: "one", ...size });
     assert.equal(tab.window, "one");
-    const heard = Events.read(0).events.filter((one) => one.topic === "dock.changed").at(-1)?.data as { tabs: DockTab[] };
+    const heard = Events.read(0)
+      .events.filter((one) => one.topic === "dock.changed")
+      .at(-1)?.data as { tabs: DockTab[] };
     assert.equal(heard.tabs.find((one) => one.id === tab.id)?.window, "one", "the page learns it from this event");
     let seen = "";
     DockTabs.join(tab.id, { send: (data) => (seen += data), close: () => {} });
@@ -185,6 +187,35 @@ describe("DockTabs", () => {
     await DockTabs.run(opening);
     await until(() => seen.includes("Process finished"));
     assert.ok(seen.startsWith("\x1bc\x1b[?25h"), "the rerun clears the screen and brings the cursor back");
+    assert.ok(await DockTabs.close(id));
+  });
+
+  it("stops a run that ignores every polite signal, with nothing left on its terminal", async () => {
+    const { id } = await DockTabs.run({
+      project: "acme",
+      config: config("trap '' INT TERM HUP; (sleep 3171 &); echo up; sleep 3171"),
+      ...size,
+    });
+    let seen = "";
+    DockTabs.join(id, { send: (data) => (seen += data), close: () => {} });
+    await until(() => seen.includes("up"));
+    const left = (): string => spawnSync("pgrep", ["-f", "sleep 3171"]).stdout.toString().trim();
+    assert.ok(left(), "the run is alive");
+    assert.ok(await DockTabs.stop(id));
+    await until(() => DockTabs.list().find((one) => one.id === id)?.status === "stopped");
+    assert.equal(left(), "", "the foreground and the background child are both gone");
+    assert.ok(await DockTabs.close(id));
+  });
+
+  it("keeps a failed run's lines out of the event log, because a prompt can echo a pasted secret", async () => {
+    const { id } = await DockTabs.run({
+      project: "acme",
+      config: config("printf 'pasted%s\\n' -secret; exit 1"),
+      ...size,
+    });
+    await until(() => DockTabs.list().find((one) => one.id === id)?.status === "failed");
+    assert.deepEqual(DockTabs.list().find((one) => one.id === id)?.failing, ["pasted-secret"]);
+    assert.ok(!readFileSync(Events.logFile(), "utf8").includes("pasted-secret"));
     assert.ok(await DockTabs.close(id));
   });
 

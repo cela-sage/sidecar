@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Cdp } from "./cdp.ts";
 import { launchChrome } from "./chrome.ts";
@@ -39,16 +41,26 @@ try {
   const tool = (): Promise<string> =>
     run(`document.querySelector('[data-region="dock"] [role="radio"][aria-checked="true"]')?.dataset.value ?? 'none'`);
   const shown = (): Promise<string> =>
-    run(`(() => { const label = document.querySelector('[data-region="dock"] .tab[data-selected="true"] .label'); return !label ? 'none' : label.dataset.kind === 'session' ? label.textContent.trim() : label.dataset.kind; })()`);
+    run(
+      `(() => { const label = document.querySelector('[data-region="dock"] .tab[data-selected="true"] .label'); return !label ? 'none' : label.dataset.kind === 'session' ? label.textContent.trim() : label.dataset.kind; })()`,
+    );
   const focus = (): Promise<string> =>
-    run(`(() => { const screen = document.activeElement?.closest('[data-region="dock"] .screen'); if (!screen) return document.activeElement?.tagName ?? 'none'; return screen.style.display === 'none' ? 'a hidden screen' : 'the shown screen'; })()`);
+    run(
+      `(() => { const screen = document.activeElement?.closest('[data-region="dock"] .screen'); if (!screen) return document.activeElement?.tagName ?? 'none'; return screen.style.display === 'none' ? 'a hidden screen' : 'the shown screen'; })()`,
+    );
   const press = (label: string): Promise<unknown> =>
-    run(`[...document.querySelectorAll('[data-region="dock"] .bar button')].find((one) => one.textContent.trim() === ${JSON.stringify(label)})?.click()`);
+    run(
+      `[...document.querySelectorAll('[data-region="dock"] .bar button')].find((one) => one.textContent.trim() === ${JSON.stringify(label)})?.click()`,
+    );
   const offers = (label: string): Promise<boolean> =>
-    run(`[...document.querySelectorAll('[data-region="dock"] .bar button')].some((one) => one.textContent.trim() === ${JSON.stringify(label)})`);
+    run(
+      `[...document.querySelectorAll('[data-region="dock"] .bar button')].some((one) => one.textContent.trim() === ${JSON.stringify(label)})`,
+    );
   const keyboardInShown = async (): Promise<void> => {
     await until(async () => !!(await run(`!!document.querySelector('[data-region="dock"] .xterm-helper-textarea')`)));
-    await run(`[...document.querySelectorAll('[data-region="dock"] .screen')].find((one) => one.style.display !== 'none')?.querySelector('.xterm-helper-textarea')?.focus()`);
+    await run(
+      `[...document.querySelectorAll('[data-region="dock"] .screen')].find((one) => one.style.display !== 'none')?.querySelector('.xterm-helper-textarea')?.focus()`,
+    );
   };
   const state = async (): Promise<string> => `${await tool()} / ${await shown()} / ${await focus()} / ${await keys()}`;
 
@@ -67,9 +79,14 @@ try {
   await page.openDocked(server.url, `/c/${A.key}`, "terminal");
 
   check("Terminal opens a shell", await has("shell"), await keys());
-  const names = await run<string>(`[...document.querySelectorAll('[data-region="dock"] [role="radio"]')].map((one) => one.textContent.trim()).join(' ')`);
+  const names = await run<string>(
+    `[...document.querySelectorAll('[data-region="dock"] [role="radio"]')].map((one) => one.textContent.trim()).join(' ')`,
+  );
   check("the tools read Terminal, Run, Claude", names === "Terminal Run Claude", names);
-  check("New terminal is on Terminal", await run<boolean>(`!!document.querySelector('[data-region="dock"] button[aria-label="New terminal"]')`));
+  check(
+    "New terminal is on Terminal",
+    await run<boolean>(`!!document.querySelector('[data-region="dock"] button[aria-label="New terminal"]')`),
+  );
   await sleep(2000);
   check("Terminal never attaches", (await keys()) === "shell", await keys());
   check("Terminal offers no Wake or Attach", !(await offers("Wake")) && !(await offers("Attach")));
@@ -81,7 +98,10 @@ try {
   check("and that tab is the window's own", !!(await tabs()).find((one) => one.key === A.key)?.window);
   check("and shows it", await until(async () => (await shown()) === A.name), await shown());
   check("and the keyboard goes in it", await until(async () => (await focus()) === "the shown screen"), await focus());
-  check("New terminal is not on Claude", !(await run<boolean>(`!!document.querySelector('[data-region="dock"] button[aria-label="New terminal"]')`)));
+  check(
+    "New terminal is not on Claude",
+    !(await run<boolean>(`!!document.querySelector('[data-region="dock"] button[aria-label="New terminal"]')`)),
+  );
 
   await press("Terminal");
   check("Terminal shows its shell again", await until(async () => (await shown()) === "shell"), await shown());
@@ -95,7 +115,9 @@ try {
   check("and comes to the front", await until(async () => (await shown()) === B.name), await shown());
   await keyboardInShown();
   await movesNothing("Claude, with another conversation's tab in front", A);
-  await run(`[...document.querySelectorAll('[data-region="dock"] .label')].find((one) => one.textContent.includes(${JSON.stringify(A.name)}))?.click()`);
+  await run(
+    `[...document.querySelectorAll('[data-region="dock"] .label')].find((one) => one.textContent.includes(${JSON.stringify(A.name)}))?.click()`,
+  );
   await until(async () => (await shown()) === A.name);
   await keyboardInShown();
   await movesNothing("Claude, with the keyboard in the tab in front", A);
@@ -105,12 +127,21 @@ try {
   await press("Terminal");
   await until(async () => (await tool()) === "terminal");
   await run(`${store}.attach(${JSON.stringify(A.key)}, '/login')`);
-  check("a terminal-only command opens Claude from Terminal", await until(async () => (await tool()) === "claude"), await tool());
+  check(
+    "a terminal-only command opens Claude from Terminal",
+    await until(async () => (await tool()) === "claude"),
+    await tool(),
+  );
   check("on that conversation", await until(async () => (await shown()) === A.name), await shown());
   const typed = (): Promise<boolean> =>
-    run(`[...document.querySelectorAll('[data-region="dock"] .screen')].find((one) => one.style.display !== 'none')?.querySelector('.xterm-rows')?.textContent.includes('typed:/login') ?? false`);
+    run(
+      `[...document.querySelectorAll('[data-region="dock"] .screen')].find((one) => one.style.display !== 'none')?.querySelector('.xterm-rows')?.textContent.includes('typed:/login') ?? false`,
+    );
   check("and types it", await until(typed), "typed:/login");
-  check("and it stays when the conversation moves on, as a command's tab", !(await tabs()).find((one) => one.key === A.key)?.window);
+  check(
+    "and it stays when the conversation moves on, as a command's tab",
+    !(await tabs()).find((one) => one.key === A.key)?.window,
+  );
 
   await run(`document.querySelector('[data-region="dock"] .tab[data-selected="true"] .close')?.click()`);
   check("closing the tab closes it", await has(`${B.key} shell`), await keys());
@@ -121,19 +152,27 @@ try {
   check("which attaches it", await has(`${A.key} ${B.key} shell`), await keys());
   check("and brings the keyboard", await until(async () => (await focus()) === "the shown screen"), await focus());
 
-  await fetch(`${server.loopback}/api/dock/${(await tabs()).find((one) => one.key === A.key)?.id}/close`, { method: "POST" });
+  await fetch(`${server.loopback}/api/dock/${(await tabs()).find((one) => one.key === A.key)?.id}/close`, {
+    method: "POST",
+  });
   server.stop(A.key);
   await sleep(PAGE_SEES_IT_MS);
   check("an offline conversation offers Wake", await offers("Wake"));
   check("and does not attach by itself", (await keys()) === `${B.key} shell`, await keys());
   await press("Wake");
   check("Wake attaches it", await has(`${A.key} ${B.key} shell`), await keys());
-  await fetch(`${server.loopback}/api/dock/${(await tabs()).find((one) => one.key === A.key)?.id}/close`, { method: "POST" });
+  await fetch(`${server.loopback}/api/dock/${(await tabs()).find((one) => one.key === A.key)?.id}/close`, {
+    method: "POST",
+  });
   server.add(A);
   await sleep(PAGE_SEES_IT_MS);
 
   await page.go(`/c/${B.key}`);
-  check("a move in Claude shows the conversation's tab", await until(async () => (await shown()) === B.name), await shown());
+  check(
+    "a move in Claude shows the conversation's tab",
+    await until(async () => (await shown()) === B.name),
+    await shown(),
+  );
   await page.go(`/c/${A.key}`);
   check("a move in Claude attaches the conversation in front", await has(`${A.key} ${B.key} shell`), await keys());
   await page.go(`/c/${B.key}`);
@@ -147,18 +186,31 @@ try {
 
   await run(`${store}.isOpen = false`);
   const strip = (): Promise<string> =>
-    run(`[...document.querySelectorAll('[data-region="dock-strip"] .tool .name')].map((one) => one.textContent.trim()).join(' ')`);
-  check("the strip reads Terminal, Run, Claude", await until(async () => (await strip()) === "Terminal Run Claude"), await strip());
+    run(
+      `[...document.querySelectorAll('[data-region="dock-strip"] .tool .name')].map((one) => one.textContent.trim()).join(' ')`,
+    );
+  check(
+    "the strip reads Terminal, Run, Claude",
+    await until(async () => (await strip()) === "Terminal Run Claude"),
+    await strip(),
+  );
   const claudeTool = `[...document.querySelectorAll('[data-region="dock-strip"] .tool')].find((one) => one.textContent.includes('Claude'))`;
-  check("the strip's Claude names what it holds", (await run<string>(`${claudeTool}?.querySelector('.holds')?.textContent ?? ''`)).includes(B.name));
-  check("its tip offers the conversation in front", (await run<string>(`${claudeTool}?.dataset.tip ?? ''`)) === `Attach ${A.name} here`);
+  check(
+    "the strip's Claude names what it holds",
+    (await run<string>(`${claudeTool}?.querySelector('.holds')?.textContent ?? ''`)).includes(B.name),
+  );
+  check(
+    "its tip offers the conversation in front",
+    (await run<string>(`${claudeTool}?.dataset.tip ?? ''`)) === `Attach ${A.name} here`,
+  );
   await run(`${claudeTool}?.click()`);
   check("pressing it opens Claude", await until(async () => (await tool()) === "claude"), await tool());
   check("and attaches", await has(`${A.key} ${B.key} shell`), await keys());
 
   const runs = `[...document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia._s.values()].find((one) => one.startCommand)`;
   const screen = `[...document.querySelectorAll('[data-region="dock"] .screen')].find((one) => one.style.display !== 'none')`;
-  const reads = (text: string): Promise<boolean> => run(`${screen}?.querySelector('.xterm-rows')?.textContent.includes(${JSON.stringify(text)}) ?? false`);
+  const reads = (text: string): Promise<boolean> =>
+    run(`${screen}?.querySelector('.xterm-rows')?.textContent.includes(${JSON.stringify(text)}) ?? false`);
   const hasCursor = (): Promise<boolean> => run(`!!${screen}?.querySelector('.xterm-cursor')`);
   const startRun = async (command: string): Promise<void> => {
     await run(`${runs}.startCommand(${JSON.stringify(A.key)}, ${JSON.stringify(command)})`);
@@ -166,12 +218,26 @@ try {
   };
   const statusOf = async (): Promise<string> => (await tabs()).findLast((one) => one.kind === "run")?.status ?? "none";
   const paste = (text: string): Promise<unknown> =>
-    run(`(() => { const data = new DataTransfer(); data.setData('text/plain', ${JSON.stringify(text)}); ${screen}.querySelector('.xterm-helper-textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`);
+    run(
+      `(() => { const data = new DataTransfer(); data.setData('text/plain', ${JSON.stringify(text)}); ${screen}.querySelector('.xterm-helper-textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`,
+    );
   const enter = (): Promise<unknown> =>
-    page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: "\r", unmodifiedText: "\r" });
+    page.send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "Enter",
+      code: "Enter",
+      windowsVirtualKeyCode: 13,
+      nativeVirtualKeyCode: 13,
+      text: "\r",
+      unmodifiedText: "\r",
+    });
 
   await startRun(READS_A_LINE);
-  check("a command in Run takes the keyboard", await until(async () => (await focus()) === "the shown screen"), await focus());
+  check(
+    "a command in Run takes the keyboard",
+    await until(async () => (await focus()) === "the shown screen"),
+    await focus(),
+  );
   check("and asks", await until(() => reads("cookie:")));
   check("and shows a cursor while it runs", await hasCursor());
   await paste("x".repeat(COOKIE_LENGTH));
@@ -188,8 +254,38 @@ try {
   check("and says so again after a reload", await until(() => reads("Process finished with exit code 0")));
   check("with no cursor", await until(async () => !(await hasCursor())));
 
-  await startRun("exit 3");
+  await startRun("printf 'pasted%s\\n' -secret; exit 3");
   check("a failed run names its exit code", await until(() => reads("Process finished with exit code 3")));
+  const failure = (): Promise<string> =>
+    run(`document.querySelector('[data-region="run-failure"] .lines')?.textContent ?? ''`);
+  check(
+    "and the page shows its failing lines",
+    await until(async () => (await failure()).includes("pasted-secret")),
+    await failure(),
+  );
+  check(
+    "which stay out of the event log",
+    !readFileSync(join(server.home, ".claude", "sidecar", "events.jsonl"), "utf8").includes("pasted-secret"),
+  );
+  await press("Terminal");
+  await until(async () => (await tool()) === "terminal");
+  await press("Run");
+  check(
+    "and the lines stay after another tab changes",
+    await until(async () => (await failure()).includes("pasted-secret")),
+    await failure(),
+  );
+  await startRun("true");
+  await sleep(500);
+  await press("Run");
+  await run(
+    `[...document.querySelectorAll('[data-region="dock"] .tab')].find((one) => one.querySelector('.label')?.textContent.includes('printf'))?.querySelector('.label')?.click()`,
+  );
+  check(
+    "and a change in another run keeps them",
+    await until(async () => (await failure()).includes("pasted-secret")),
+    await failure(),
+  );
   await startRun("kill -9 $$");
   check("a run a signal killed names the signal", await until(() => reads("Process finished with signal 9")));
   check("and reads as failed", (await statusOf()) === "failed", await statusOf());
