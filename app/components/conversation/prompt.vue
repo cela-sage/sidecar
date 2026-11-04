@@ -9,6 +9,8 @@ const {
   mode,
   model,
   name,
+  phase,
+  startedAt,
 } = defineProps<{
   effort?: string;
   hasHistory?: boolean;
@@ -16,9 +18,12 @@ const {
   mode?: string;
   model?: string;
   name: string;
+  phase: string;
+  startedAt?: number;
 }>();
 
 const prompt = $prompt();
+const turn = $turn();
 const dock = $dock();
 const sc = useSidecar();
 const tree = useOrgTree();
@@ -64,6 +69,15 @@ watch(
 
 <template>
   <div class="dock" data-region="conversation-prompt" :data-docked="dock.isOpen && dock.isReady">
+    <Transition name="arrive">
+      <ConversationTurnBoard
+        v-if="TurnBoard.isLive(turn.state.board)"
+        class="board"
+        :is-running="isBusy"
+        :phase="phase"
+        :started-at="startedAt"
+      />
+    </Transition>
     <div class="box">
       <ComposerInput
         ref="input"
@@ -125,6 +139,29 @@ watch(
 
 .dock[data-docked="true"] {
   @apply pr-6 pb-3.5;
+}
+
+.board {
+  @apply mb-2;
+}
+
+.arrive-enter-active,
+.arrive-leave-active {
+  transition:
+    opacity var(--duration-moderate) var(--ease-drawer),
+    transform var(--duration-moderate) var(--ease-drawer);
+}
+
+.arrive-enter-from,
+.arrive-leave-to {
+  @apply translate-y-2 opacity-0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive-enter-active,
+  .arrive-leave-active {
+    transition: none;
+  }
 }
 
 .box {

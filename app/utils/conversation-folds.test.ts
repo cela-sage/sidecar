@@ -47,7 +47,7 @@ test("a hidden turn is one stub with your words and its time, and a hidden tool 
   assert.equal(next?.kind === "you" && next.fold, "turn/40000000-0");
   assert.deepEqual(rest, []);
 
-  const relay: ConversationBlock = { kind: "channel", key: "5-0", words: "Please look", hints: [] };
+  const relay: ConversationBlock = { kind: "channel", key: "5-0", at: 5, words: "Please look", hints: [] };
   const [relayStub] = shownOf([relay, said(6)], ["turn/5-0"]);
   assert.equal(relayStub?.kind === "fold" && relayStub.meta, "turn");
 

@@ -2,13 +2,15 @@ import type { AskedQuestion } from "~/stores/questions";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { ShellShown } from "~/utils/shell-shown";
 import type { ShellRun } from "~~/shared/types/shell";
+import type { WorkedTurn } from "~~/shared/types/turn";
 import type { NoteHint } from "~~/shared/utils/channel-note";
 import { SignedRelay } from "~~/shared/utils/signed-relay";
 
 export type ConversationBlock =
   | { kind: "said" | "note" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
-  | { kind: "channel"; key: string; by?: string; words: string; hints: NoteHint[] }
+  | { kind: "channel"; key: string; at: number; by?: string; words: string; hints: NoteHint[] }
+  | { kind: "worked"; key: string; worked: WorkedTurn }
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
@@ -22,6 +24,7 @@ export interface BlocksOf {
   open: Partial<Record<string, AskedQuestion>>;
   runs: ShellRun[];
   inBlocks: string[];
+  worked?: WorkedTurn[];
 }
 
 const isOver = ({ state }: ShellRun): boolean => state === "missed" || state === "restarted";
@@ -47,15 +50,22 @@ const shellOf = (out: ConversationBlock[], turn: ConversationTurn, id: string): 
   else out.push({ kind: "shell", key: id, shown: { output } });
 };
 
-const of = ({ key, stream, isDetailed, open, runs, inBlocks }: BlocksOf): ConversationBlock[] => {
+const workedBlock = (one: WorkedTurn): ConversationBlock => ({ kind: "worked", key: `worked-${one.at}`, worked: one });
+
+const of = ({ key, stream, isDetailed, open, runs, inBlocks, worked = [] }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
   const over = runs.filter(isOver);
+  const untold = [...worked];
   for (const [at, turn] of stream.entries()) {
     if (!isDetailed && isRun(turn)) continue;
     const id = `${turn.at}-${at}`;
     while (over[0] && over[0].startedAt < turn.at) {
       const run = over.shift();
       if (run) out.push({ kind: "shell", key: run.id, run });
+    }
+    while (untold[0] && untold[0].until < turn.at) {
+      const one = untold.shift();
+      if (one) out.push(workedBlock(one));
     }
     const last = out.at(-1);
     if (turn.kind === "shell-input" || turn.kind === "shell-ran" || turn.kind === "shell-output") {
@@ -74,7 +84,7 @@ const of = ({ key, stream, isDetailed, open, runs, inBlocks }: BlocksOf): Conver
       const signed = SignedRelay.parse(turn.text);
       const { words, hints } = ChannelNote.parse(signed?.words ?? turn.text);
       const { text, paths, pages } = AttachedFiles.mediaOf(words);
-      out.push({ kind: "channel", key: id, by: signed?.by, words: text, hints });
+      out.push({ kind: "channel", key: id, at: turn.at, by: signed?.by, words: text, hints });
       if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.role === "user") {
       const pasted = PastedImages.sourcesOf(turn.text);
@@ -88,6 +98,7 @@ const of = ({ key, stream, isDetailed, open, runs, inBlocks }: BlocksOf): Conver
     else if (turn.role === "system") out.push({ kind: "note", key: id, turn });
     else out.push({ kind: "said", key: id, turn });
   }
+  out.push(...untold.map(workedBlock));
   const claimed = new Set(out.flatMap((block) => (block.kind === "asking" ? [block.ask.ref] : [])));
   for (const ask of Object.values(open)) {
     if (ask?.key === key && !claimed.has(ask.ref)) out.push({ kind: "asking", key: ask.ref, ask });

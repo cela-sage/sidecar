@@ -17,11 +17,24 @@ const presence = $presence();
 const tree = useOrgTree();
 const live = useConversation(() => sc.sessionKey.value);
 const folds = $folds();
+const turnNow = $turn();
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
 const key = computed(() => sc.sessionKey.value ?? "");
 // The turn bus knows a turn is open before its first block lands, which is when Stop matters most.
-const isBusy = computed(() => !presence.isOffline && (!!busy.keys[key.value]?.doing || live.isBusy.value));
+const isBusy = computed(
+  () => !presence.isOffline && (!!busy.keys[key.value]?.doing || live.isBusy.value || turnNow.isRunning),
+);
+const startedAt = computed(
+  () =>
+    turnNow.live?.startedAt ??
+    live.stream.value.findLast((one) => one.role === "user" && !one.queued && !one.joined)?.at,
+);
+const workingMeta = computed(() =>
+  startedAt.value && !TurnBoard.isLive(turnNow.state.board)
+    ? TurnFigures.liveLine(turnNow.now - startedAt.value, turnNow.live)
+    : undefined,
+);
 const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
 const name = computed(
   () => Org.placeOf(tree.value, key.value)?.row.name ?? (session.value ? nameOf(session.value) : ""),
@@ -55,6 +68,7 @@ const blocks = computed(() =>
     open: questions.open,
     runs: shell.of(key.value),
     inBlocks: shell.inBlocks,
+    worked: turnNow.shownWorked,
   }),
 );
 provide(
@@ -138,8 +152,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
               >
             </p>
             <span v-if="block.turn.via === 'terminal'" class="typed mono-meta">
-              <UiIcon :icon="Terminal" size="xs" />typed in your terminal · {{ clock.format(block.turn.at) }}
+              <UiIcon :icon="Terminal" size="xs" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}
             </span>
+            <span v-else class="typed mono-meta">{{ TurnFigures.sentAt(block.turn.at) }}</span>
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-fold="head" data-from="channel">
             <FoldTurn v-if="block.fold" label="Hide this turn" @hide="hide(block.fold)" />
@@ -153,6 +168,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 </div>
               </div>
             </div>
+            <span class="typed mono-meta">{{ TurnFigures.sentAt(block.at) }}</span>
           </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
             <ProseMediaSet
@@ -190,6 +206,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :folds-of="block.key"
             :value="block.turn.text"
           />
+          <ConversationTurnWorked v-else-if="block.kind === 'worked'" :worked="block.worked" />
           <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
           <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
           <FoldFrame v-else-if="block.kind === 'tools'" label="Hide these tool calls" @hide="hide(block.fold)">
@@ -224,6 +241,12 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <p v-if="isBusy && !isAsking" class="busy" role="status">
           <ClaudeMascot :size="20" :state="live.mascot.value" />
           <span class="busy-line shimmer">{{ (isDetailed && live.step.value) || live.phase.value }}</span>
+          <span
+            v-if="workingMeta"
+            class="busy-meta"
+            :data-tip="turnNow.live ? TurnFigures.liveTip(turnNow.live) : undefined"
+            >{{ workingMeta }}</span
+          >
         </p>
       </div>
     </div>
@@ -235,6 +258,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
       :mode="mode"
       :model="model"
       :name="name"
+      :phase="live.phase.value"
+      :started-at="startedAt"
     />
   </section>
 </template>
@@ -335,5 +360,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .busy-line {
   @apply min-w-0 truncate font-medium;
+}
+
+.busy-meta {
+  @apply flex-none typo-mono-meta whitespace-nowrap text-muted tabular-nums;
 }
 </style>

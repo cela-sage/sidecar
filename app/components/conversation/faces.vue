@@ -51,6 +51,7 @@ const counts = computed<Partial<Record<Face, number>>>(() => {
         <span v-if="layout.hasCounts && counts[face]" class="count">{{ counts[face] }}</span>
       </button>
     </div>
+    <ConversationTurnBar />
     <div class="presence">
       <template v-if="session.presence === 'offline'">
         <span class="state mono-meta">Offline</span>
@@ -97,7 +98,7 @@ const counts = computed<Partial<Record<Face, number>>>(() => {
 }
 
 .presence {
-  @apply ml-auto flex items-center gap-2;
+  @apply ml-2 flex items-center gap-2;
 }
 
 .state {
