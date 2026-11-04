@@ -16,7 +16,7 @@ export interface StartInput {
 
 const Settings = z.object({
   agent: z.string().min(1).optional(),
-  project: z.string().min(1).default("meta"),
+  project: z.string().min(1).optional(),
 });
 
 const settings = (): z.infer<typeof Settings> => {
@@ -24,14 +24,14 @@ const settings = (): z.infer<typeof Settings> => {
   return parsed.success ? parsed.data : Settings.parse({});
 };
 
-const home = (): Project | undefined => Projects.find(settings().project);
+const home = (): Project | undefined => Projects.find(settings().project) ?? Projects.list()[0];
 
 // Named from the start, because a conversation with no title gets a forced extra turn after its answer to name itself.
 const start = async ({ text, typed = text, slug }: StartInput): Promise<Started> => {
-  const { agent = Roles.agentOf("EA"), project } = settings();
+  const { agent = Roles.agentOf("EA") } = settings();
   const where = home();
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
-  const seat = `[${where?.token ?? project}] EA`;
+  const seat = `[${where?.token ?? "sidecar"}] EA`;
   const subject = Titles.subjectOf(typed);
   const ran = await Roles.launch({
     agent,

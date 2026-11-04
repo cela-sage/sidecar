@@ -146,7 +146,7 @@ test("the Assistant starts named from what you typed, so the title hook never fo
     typed: "summarize me what leo did today",
   });
   assert.deepEqual(launches().at(-1)?.args.slice(0, -1), [
-    ...["--bg", "--agent", "executive-assistant", "--name", "[meta] EA summarize me what leo did", "--"],
+    ...["--bg", "--agent", "executive-assistant", "--name", "[Cela] EA summarize me what leo did", "--"],
   ]);
 });
 
