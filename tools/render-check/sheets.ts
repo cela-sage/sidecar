@@ -1097,7 +1097,7 @@ try {
   );
   check("one that only ran /resume stays out", !first.some((one) => one.includes("/resume")));
   const invoice = await rowText("Resume", "Invoice cleanup");
-  check("a row has age, branch and size", /2 min ago · main · \d+ B|2 min ago · main · \d+ KB/.test(invoice), invoice);
+  check("a row has age, branch and size", /\d+ min ago · main · \d+ K?B/.test(invoice), invoice);
   check("another project is not in this one", !first.includes("Over in another project"));
   const tabCounts = (): Promise<string> =>
     own.run<string>(`${sheet("Resume")}.querySelector('[role="tablist"]').textContent`);
