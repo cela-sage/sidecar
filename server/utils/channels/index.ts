@@ -7,7 +7,7 @@ import type {
   ChannelMember,
   ChannelPost,
   ReactionNote,
-  RemovedMember,
+  Taken,
 } from "../../../shared/types/channel.ts";
 import type { Delivery, LiveSession, Moved } from "../../../shared/types/session.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
@@ -57,16 +57,6 @@ export interface Reacted {
   post: ChannelPost;
   changed: boolean;
   first?: string;
-}
-
-export interface Taken {
-  slug: string;
-  title: string;
-  archived: boolean;
-  members: ChannelMember[];
-  removed: RemovedMember[];
-  lines: ChannelLine[];
-  reactions: ReactionNote[];
 }
 
 interface Read {

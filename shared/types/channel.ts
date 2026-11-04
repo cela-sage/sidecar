@@ -120,3 +120,35 @@ export interface Guested {
   key: string;
   name: string;
 }
+
+export interface Taken {
+  slug: string;
+  title: string;
+  archived: boolean;
+  members: ChannelMember[];
+  removed: RemovedMember[];
+  lines: ChannelLine[];
+  reactions: ReactionNote[];
+}
+
+export interface CliPosted {
+  slug: string;
+  post: ChannelPost;
+  names: Record<string, string>;
+}
+
+export interface CliReacted {
+  slug: string;
+  changed: boolean;
+  first?: string;
+  names: Record<string, string>;
+}
+
+export interface CliRead {
+  taken: Taken;
+  names: Record<string, string>;
+}
+
+export interface CliGuested extends Guested {
+  slug: string;
+}

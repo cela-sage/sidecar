@@ -1,0 +1,95 @@
+import z from "zod";
+import type { CliGuested, CliPosted, CliRead, CliReacted } from "../../../shared/types/channel.ts";
+import { Plain } from "../../../shared/utils/plain.ts";
+import { EventListeners } from "../listeners.ts";
+import { Faces } from "../sessions/faces.ts";
+import { TaskCaller } from "../tasks/caller.ts";
+import { TaskFiles, type TaskFile } from "../tasks/file.ts";
+import { TaskNotice } from "../tasks/notice.ts";
+import { Channels } from "./index.ts";
+import type { Author } from "./reach.ts";
+
+const Asked = z.object({ given: z.string().min(1), session: z.string() });
+
+export type Asked = z.infer<typeof Asked>;
+
+export interface PostAsked extends Asked {
+  text: string;
+  thread?: string;
+  broadcast?: boolean;
+}
+
+export interface ReactAsked extends Asked {
+  post: string;
+  emoji: string;
+  remove?: boolean;
+}
+
+export interface ReadAsked extends Asked {
+  upto?: string;
+  fresh?: boolean;
+}
+
+export interface GuestAsked extends Asked {
+  named: string;
+}
+
+interface Opened {
+  file: TaskFile;
+  author: Author;
+}
+
+const opened = ({ given, session }: Asked): Opened => ({
+  file: TaskFiles.open(given, session || undefined),
+  author: TaskCaller.author(session),
+});
+
+const names = (): Record<string, string> =>
+  Object.fromEntries([...Faces.all()].map(([key, { name }]) => [key, name]));
+
+const post = async ({ text, thread, broadcast, ...asked }: PostAsked): Promise<CliPosted> => {
+  const { file, author } = opened(asked);
+  const posted = await Channels.post({
+    given: file.slug,
+    author,
+    text,
+    ...(thread ? { thread } : {}),
+    ...(broadcast ? { broadcast } : {}),
+  });
+  if (posted.reach.boss && !EventListeners.count())
+    TaskNotice.mac({ title: `#${file.slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) });
+  return { slug: file.slug, post: posted, names: names() };
+};
+
+const react = async ({ post: id, emoji, remove, ...asked }: ReactAsked): Promise<CliReacted> => {
+  const { file, author } = opened(asked);
+  const { changed, first } = await Channels.react({
+    given: file.slug,
+    author,
+    post: id,
+    emoji,
+    ...(remove ? { remove } : {}),
+  });
+  return { slug: file.slug, changed, ...(first ? { first } : {}), names: names() };
+};
+
+const read = async ({ upto, fresh, ...asked }: ReadAsked): Promise<CliRead> => {
+  const { file, author } = opened(asked);
+  const taken = Channels.take({
+    given: file.slug,
+    reader: author,
+    ...(upto ? { upto } : {}),
+    ...(fresh ? { fresh } : {}),
+  });
+  return { taken, names: names() };
+};
+
+const guest =
+  (verb: "invite" | "uninvite") =>
+  async ({ named, ...asked }: GuestAsked): Promise<CliGuested> => {
+    const { file, author } = opened(asked);
+    const key = Channels.keyOf({ given: file.slug, named });
+    return { ...(await Channels[verb]({ given: file.slug, key, author })), slug: file.slug };
+  };
+
+export const ChannelCli = { Asked, invite: guest("invite"), post, react, read, uninvite: guest("uninvite") };

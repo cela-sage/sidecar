@@ -11,7 +11,7 @@ const task = async (slug: string): Promise<TaskFile> => {
 
 const refused = (error: unknown): never => {
   if (!(error instanceof Refusal)) throw error;
-  throw createError({ statusCode: 409, statusMessage: "refused", message: error.message });
+  throw createError({ statusCode: 409, statusMessage: "refused", message: error.message, data: { code: error.code } });
 };
 
 export const TaskRoute = { refused, task };

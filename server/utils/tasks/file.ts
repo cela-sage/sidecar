@@ -54,8 +54,8 @@ const describe = (path: string, text: string): TaskFile | undefined => {
   return { path, slug, title, description: fields.description, task };
 };
 
-const open = (given: string): TaskFile => {
-  const path = Resolve.path(given);
+const open = (given: string, session?: string): TaskFile => {
+  const path = Resolve.path(given, session);
   if (!path.endsWith(".md")) throw new Refusal(`${given} is not a .md, and only a .md is a task`, 2);
   const found = describe(path, readFileSync(path, "utf8"));
   if (!found)
