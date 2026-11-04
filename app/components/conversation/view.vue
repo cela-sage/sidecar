@@ -145,7 +145,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <ProsePage v-for="path in block.pages" :key="path" class="pictures" :conversation="key" :path="path" />
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
-            <p v-if="block.line" class="line"><span class="arrow" aria-hidden="true">❯</span>{{ block.line }}</p>
+            <p v-if="block.line" class="line"><span class="arrow" aria-hidden="true">❯</span><span class="words">{{ block.line }}</span></p>
             <ConversationPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
           </div>
           <p v-else-if="block.kind === 'note'" class="note mono-meta">{{ block.turn.text }}</p>
@@ -167,7 +167,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         </template>
         <template v-for="one in pending" :key="one.at">
           <div v-if="SlashCommand.parse(one.text)" class="ran" data-pending="true">
-            <p class="line"><span class="arrow" aria-hidden="true">❯</span>{{ one.text }}</p>
+            <p class="line"><span class="arrow" aria-hidden="true">❯</span><span class="words">{{ one.text }}</span></p>
             <span class="queued mono-meta">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
           <div v-else class="you" data-pending="true">
@@ -204,11 +204,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 /* Reversed, so the browser keeps the newest turn in view as the stream grows and leaves a reader scrolled up alone. */
 .scroll {
-  @apply flex min-h-0 flex-1 flex-col-reverse overflow-y-auto;
+  @apply flex min-h-0 flex-1 flex-col-reverse overflow-x-clip overflow-y-auto;
 }
 
 .column {
-  @apply mx-auto box-border flex w-full max-w-187 flex-col gap-3.5 px-6 pt-4 pb-3.5;
+  @apply mx-auto box-border flex w-full max-w-187 min-w-0 flex-col gap-3.5 px-6 pt-4 pb-3.5;
 }
 
 .empty {
@@ -220,7 +220,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .bubble {
-  @apply m-0 max-w-130 rounded-2xl bg-sunken px-3.5 py-2.25 typo-body leading-normal text-pretty whitespace-pre-wrap;
+  @apply m-0 max-w-130 rounded-2xl bg-sunken px-3.5 py-2.25 typo-body leading-normal text-pretty wrap-anywhere whitespace-pre-wrap;
 }
 
 .heard {
@@ -273,6 +273,10 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .arrow {
   @apply flex-none text-subtle;
+}
+
+.words {
+  @apply min-w-0 wrap-anywhere;
 }
 
 .queued {
