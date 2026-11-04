@@ -841,6 +841,23 @@ A browser lets any site post JSON or open a websocket to `localhost`, and these 
 one of them refuses an origin that is not the sidecar's own. The websocket replays the tab's last 256 KB first,
 and closing it leaves the shell running.
 
+### Taking an agent offline
+
+An Individual Contributor or Solution Lead that is done reports it with `sidecar task <slug> post "<what you did>" --finished`,
+which marks that post as its report, and waits. Its Domain Lead, the Assistant or the user reads it and confirms with
+`sidecar task <slug> confirm <@name|key>`, or the user with `POST /api/tasks/:slug/offline` from the page. The server reads who asks
+from the caller's session, so an agent can't confirm itself or a peer, and a Domain Lead only confirms agents of its own project.
+It refuses, and stops nothing, unless the agent's last post in the channel is a finished report and nothing is open on it: a turn
+running, a command row running or landing, a background task, a workflow, a question or permission card, a raise still waiting
+for the user, or an escalation. A finished report's own raise does not count. Past that the agent gets one last turn, which says the
+confirmation and asks for one line and nothing new, and when that turn ends the server stops it, writes an offline line marked
+confirmed in the channel and `Took Pip offline` in the workstream's history. The turn is read off the transcript, because a quick
+answer ends faster than the busy bus can be polled. A last turn past 2 minutes, or one that opens something, keeps the agent
+online and `GET /api/tasks/:slug/offline` says why. A conversation with a terminal attached, a dock session tab or a
+`claude attach` process is held, and goes offline when the terminal lets go. Offline is not finished: the transcript, the title
+and the place in the channel stay, the workstream's state does not move and an @ wakes the agent. `pnpm check:offline` drives it
+with real conversations: who may confirm, the refusals, a turn in flight, the Domain Lead's verb and the user's press.
+
 ### Stopped on a connection error
 
 A turn that ends on `API Error: Can't reach the API server`, a sleeping computer, a dropped response, a 5xx or a 529 leaves the

@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.135.0
+
+### Added
+
+- **A finished agent goes offline once its lead confirms.** An agent marks its report with `sidecar task <slug> post "..." --finished`
+  and its own Domain Lead, the Assistant or the user confirms with `sidecar task <slug> confirm <@name|key>`, which gives it one last
+  turn and stops it when that turn ends. The server refuses, and stops nothing, while the agent has a turn, a command, a task, a
+  workflow, a question or a raise open, and holds the stop while a terminal is attached. The channel gets a confirmed offline line,
+  the history `Took Pip offline`, and the workstream's state does not move. New: `POST /api/tasks/:slug/offline` (the page only),
+  `GET /api/tasks/:slug/offline`, a `finished` mark on a channel post, an `offline` history entry and `pnpm check:offline`. The
+  Finished line and the press in the page come in the next release.
+
+### Fixed
+
+- **The stopped card's list keeps its button once it is open**, and it reads Fewer, so the way back is not a click on text nothing points at.
+
 ## 0.134.0
 
 ### Changed
