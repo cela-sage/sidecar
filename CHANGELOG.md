@@ -26,6 +26,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **`POST /api/tasks/:slug/channel`, `/react`, `/invite` and `/uninvite` answer the page alone,** because they write as you.
   Anything else gets a 403, and the CLI has `/api/cli/channel/*`, which demands a `session` field. A script that curled these routes
   moves to the CLI.
+- **A reaction from your own terminal on a waiting `@boss` now sends its note,** as one from the page does. Its timer lived in the
+  CLI's process, which exited before it fired.
 
 ### Added
 
