@@ -78,6 +78,10 @@ try {
       `[...(${rowEl(name)}?.querySelectorAll("button") ?? [])].find((one) => (one.getAttribute("aria-label") ?? one.textContent).trim() === ${js(label)})?.click()`,
     );
   const rowText = (name: string): Promise<string> => own.run<string>(`${rowEl(name)}?.textContent ?? ""`);
+  const hasButton = (name: string, label: string): Promise<boolean> =>
+    own.run<boolean>(
+      `[...(${rowEl(name)}?.querySelectorAll("button") ?? [])].some((one) => (one.getAttribute("aria-label") ?? one.textContent).trim() === ${js(label)})`,
+    );
 
   console.log("--- a block lands in the list");
   await blockIn(one.key, "first");
@@ -126,20 +130,25 @@ try {
     (await own.run<string>(`${rowEl("first")}?.querySelector(".command")?.dataset.tip`)) === commandOf("first"),
   );
 
+  check(
+    "the row offers Approve alone",
+    await own.run<boolean>(
+      `(() => { const names = [...${rowEl("first")}.querySelectorAll("button")].map((one) => (one.getAttribute("aria-label") ?? one.textContent).trim()); return names.includes("Approve") && !names.includes("Retry now"); })()`,
+    ),
+  );
+  check(
+    "whose tip says when it retries",
+    (await own.run<string>(
+      `[...${rowEl("first")}.querySelectorAll("button")].find((one) => one.textContent.trim() === "Approve").dataset.tip`,
+    )) === "Retries it now, or when its turn ends, and auto mode checks it again",
+  );
+
   console.log("--- Approve");
   const beforeApprove = asked();
+  const classifiedBeforeApprove = model.classified().length;
+  callIt("first", "touch first again");
   await press("first", "Approve");
-  check(
-    "it reads Approved",
-    await until(async () => (await rowText("first")).includes("Approved")),
-    await rowText("first"),
-  );
-  check(
-    "and says when the model reads it",
-    (await rowText("first")).includes("The model reads it at its next turn, and auto mode checks it again."),
-  );
-  await sleep(1500);
-  check("it starts nothing", asked() === beforeApprove);
+  check("it starts a turn", await until(async () => asked() > beforeApprove, 20_000), String(asked() - beforeApprove));
   check(
     "it adds no rule",
     permissionsNow() === permissionsAtStart && !existsSync(join(real.cwd, ".claude", "settings.local.json")),
@@ -165,9 +174,6 @@ try {
   );
 
   console.log("--- auto mode refuses it again");
-  const beforeAgain = model.classified().length;
-  callIt("first", "touch first again");
-  await say(one.key, "try again");
   check(
     "the row says it was refused again",
     await until(async () => (await rowOf("first"))?.state === "refused", 30_000),
@@ -177,7 +183,7 @@ try {
     "the classifier read the approval",
     model
       .classified()
-      .slice(beforeAgain)
+      .slice(classifiedBeforeApprove)
       .some(({ seen }) => seen.includes("Permission granted for this exact command only")),
   );
   await until(() => isIdle(one.key), 30_000);
@@ -187,11 +193,11 @@ try {
     await rowText("first"),
   );
 
-  console.log("--- Retry now");
+  console.log("--- Approve again once auto mode allows it");
   honors = true;
   const beforeRetry = asked();
   callIt("first", "touch first once more");
-  await press("first", "Retry now");
+  await press("first", "Approve");
   check("it starts a turn", await until(async () => asked() > beforeRetry, 20_000));
   check("the command runs once auto mode allows it", await until(async () => ranIn("first"), 30_000));
   check("and its row leaves", await until(async () => !(await rowOf("first")), 15_000));
@@ -205,19 +211,58 @@ try {
 
   console.log("--- a retry the model lets go");
   await blockIn(one.key, "letgo");
-  await press("letgo", "Retry now");
-  await until(
-    async () => (await rowOf("letgo"))?.state === "retrying" || (await rowOf("letgo"))?.state === "approved",
-    10_000,
-  );
+  const beforeLetGo = asked();
+  await press("letgo", "Approve");
+  check("it starts a turn", await until(async () => asked() > beforeLetGo, 20_000));
   check(
     "it stops reading as retrying when the turn ends",
-    await until(async () => (await rowOf("letgo"))?.state === "approved", 30_000),
+    await until(async () => (await rowOf("letgo"))?.state === "letgo", 30_000),
     (await rowOf("letgo"))?.state,
   );
   await until(() => isIdle(one.key), 30_000);
+  check(
+    "and says the model did not retry it",
+    await until(async () => (await rowText("letgo")).includes("The model didn't retry it, so it stays here.")),
+    await rowText("letgo"),
+  );
+  check("with Approve back", await until(() => hasButton("letgo", "Approve")));
   await press("letgo", "Dismiss");
   check("the X takes a row away", await until(async () => !(await rowOf("letgo"))));
+
+  console.log("--- a conversation that is working");
+  await blockIn(one.key, "busy");
+  const release = model.hold();
+  await say(one.key, "keep going");
+  await until(async () => model.held() > 0, 20_000);
+  const beforeBusy = asked();
+  await press("busy", "Approve");
+  check(
+    "the row waits for the turn",
+    await until(async () => (await rowOf("busy"))?.state === "approved", 15_000),
+    (await rowOf("busy"))?.state,
+  );
+  check(
+    "and says when it retries",
+    (await rowText("busy")).includes("It retries when this turn ends, and auto mode checks it again."),
+    await rowText("busy"),
+  );
+  check("with no Approve to press twice", !(await hasButton("busy", "Approve")));
+  await sleep(1500);
+  check("nothing starts while that turn runs", asked() === beforeBusy, String(asked() - beforeBusy));
+  release();
+  check("when it ends a turn starts to retry", await until(async () => asked() > beforeBusy, 30_000));
+  check(
+    "and the transcript holds the words",
+    await until(async () => one.transcript().includes(`as one whole string: \\"${commandOf("busy")}`)),
+  );
+  check(
+    "the row is let go once that turn ends",
+    await until(async () => (await rowOf("busy"))?.state === "letgo", 30_000),
+    (await rowOf("busy"))?.state,
+  );
+  await until(() => isIdle(one.key), 30_000);
+  await press("busy", "Dismiss");
+  await until(async () => !(await rowOf("busy")));
 
   console.log("--- every session");
   await blockIn(other.key, "elsewhere");
@@ -231,13 +276,14 @@ try {
     await until(async () => other.transcript().includes(`as one whole string: \\"${commandOf("elsewhere")}`)),
   );
   check("and not this one", !one.transcript().includes(`as one whole string: \\"${commandOf("elsewhere")}`));
+  await until(() => isIdle(other.key), 30_000);
   await press("elsewhere", "Dismiss");
   await until(async () => !(await rowOf("elsewhere")));
 
   console.log("--- only the page");
   await blockIn(other.key, "gate");
   const gate = (await rowOf("gate"))?.id ?? "";
-  for (const verb of ["approve", "retry", "dismiss"]) {
+  for (const verb of ["approve", "dismiss"]) {
     const refused = await fetch(`${real.loopback}/api/blocked/${gate}/${verb}`, { method: "POST" });
     check(`${verb} refuses no Origin`, refused.status === 403, String(refused.status));
     const foreign = await fetch(`${real.loopback}/api/blocked/${gate}/${verb}`, {
@@ -263,17 +309,19 @@ try {
   const isGoneOffline = await until(async () => !(await isIdle(other.key)), 15_000);
   check("the conversation stopped", isGoneOffline);
   await sleep(1000);
+  const beforeGate = asked();
   await press("gate", "Approve");
-  check("Approve resumes it first", await until(() => isIdle(other.key), 60_000));
+  check("Approve resumes it and starts a turn", await until(async () => asked() > beforeGate, 60_000));
   check(
     "and the words land there",
     await until(async () => other.transcript().includes(`as one whole string: \\"${commandOf("gate")}`), 30_000),
   );
   check(
-    "the row reads Approved",
-    await until(async () => (await rowOf("gate"))?.state === "approved", 20_000),
+    "the row is let go once that turn ends",
+    await until(async () => (await rowOf("gate"))?.state === "letgo", 30_000),
     (await rowOf("gate"))?.state,
   );
+  await until(() => isIdle(other.key), 30_000);
   await press("gate", "Dismiss");
   await until(async () => !(await rowOf("gate")));
   await blockIn(other.key, "offline");
@@ -283,8 +331,8 @@ try {
   honors = true;
   const beforeOffline = asked();
   callIt("offline", "touch offline again");
-  await press("offline", "Retry now");
-  check("Retry now resumes it and starts a turn", await until(async () => asked() > beforeOffline, 60_000));
+  await press("offline", "Approve");
+  check("Approve resumes it and starts a turn", await until(async () => asked() > beforeOffline, 60_000));
   check("and the command runs", await until(async () => ranIn("offline"), 30_000));
   honors = false;
   await until(() => isIdle(other.key), 30_000);
@@ -309,12 +357,7 @@ try {
     ),
     await rowText("removed"),
   );
-  check(
-    "with no Approve or Retry now",
-    !(await own.run<boolean>(
-      `[...(${rowEl("removed")}?.querySelectorAll("button") ?? [])].some((one) => ["Approve", "Retry now"].includes(one.textContent.trim()))`,
-    )),
-  );
+  check("with no Approve", !(await hasButton("removed", "Approve")));
 
   console.log("--- /permissions");
   await own.run(`document.querySelector('[aria-label="Rules"] .tab')?.click()`);
@@ -362,40 +405,79 @@ try {
     firstCard,
   );
   check(
-    "and Approve and Retry now, with no Allow or No",
-    firstCard.includes("Approve") && firstCard.includes("Retry now") && !firstCard.includes("Allow once"),
+    "and Approve alone, with no Retry now, Allow or No",
+    firstCard.includes("Approve") && !firstCard.includes("Retry now") && !firstCard.includes("Allow once"),
     firstCard,
   );
   check(
-    "and the tips say auto mode checks it again",
+    "whose tip says when it retries",
     await own.run<boolean>(
-      `[...${cardEl}.querySelectorAll("button")].some((one) => one.dataset.tip === "Starts a turn now, and auto mode checks it again")`,
+      `[...${cardEl}.querySelectorAll("button")].some((one) => one.dataset.tip === "Retries it now, or when its turn ends, and auto mode checks it again")`,
     ),
   );
+  const holdCard = model.hold();
   const beforeCard = asked();
   await pressCard("Approve");
+  check("Approve on the card starts a turn", await until(async () => asked() > beforeCard, 20_000));
   check(
-    "Approve on the card approves the row",
-    await until(async () => (await rowOf("cardone"))?.state === "approved"),
-    JSON.stringify(await rowOf("cardone")),
-  );
-  check(
-    "and the card goes",
-    await until(async () => !(await cardText()).includes(commandOf("cardone"))),
+    "and the card stays and says a turn started",
+    await until(async () =>
+      (await cardText()).includes("A turn started there, and auto mode checks it again."),
+    ),
     await cardText(),
   );
-  check("and it starts nothing", asked() === beforeCard);
+  check(
+    "with no button left",
+    !(await own.run<boolean>(`[...${cardEl}.querySelectorAll("button")].some((one) => one.textContent.trim() === "Approve")`)),
+  );
+  holdCard();
+  check(
+    "once that turn ends it says the model did not retry it",
+    await until(async () =>
+      (await cardText()).includes("The model didn't retry it, so it stays in Recently blocked."),
+    ),
+    await cardText(),
+  );
+  await until(() => isIdle(raised.key), 30_000);
+  await own.run(`${cardEl}.querySelector('[aria-label="Dismiss"]').click()`);
+  await until(async () => !(await cardText()).includes(commandOf("cardone")));
+
+  const working = await BgSession.start(real, "[Cela] IC conv blocked working");
+  await blockIn(working.key, "cardwait");
+  await until(async () => (await cardText()).includes(commandOf("cardwait")));
+  const holdWait = model.hold();
+  await say(working.key, "keep going");
+  await until(async () => model.held() > 0, 20_000);
+  const beforeWait = asked();
+  await pressCard("Approve");
+  check(
+    "a press while it works says it retries when the turn ends",
+    await until(async () =>
+      (await cardText()).includes("Approved. It retries when this turn ends, and auto mode checks it again."),
+    ),
+    await cardText(),
+  );
+  holdWait();
+  check("and a turn starts when that one ends", await until(async () => asked() > beforeWait, 30_000));
+  await until(() => isIdle(working.key), 30_000);
+  await own.run(`${cardEl}.querySelector('[aria-label="Dismiss"]').click()`);
+  await until(async () => !(await cardText()).includes(commandOf("cardwait")));
 
   await blockIn(raised.key, "cardtwo");
-  await until(async () => (await cardText()).includes(commandOf("cardtwo")));
   check(
-    "its X says where it stays",
-    (await own.run<string>(`${cardEl}.querySelector('[aria-label="Dismiss"]').dataset.tip`)) ===
-      "Hide · it stays in Recently blocked",
+    "a second block rises as a card",
+    await until(async () => (await cardText()).includes(commandOf("cardtwo"))),
+    await cardText(),
   );
+  const closeTip = await own.run<string>(`${cardEl}?.querySelector('[aria-label="Dismiss"]')?.dataset.tip ?? ""`);
+  check("its X says where it stays", closeTip === "Hide · it stays in Recently blocked", closeTip);
   await own.run(`${cardEl}.querySelector('[aria-label="Dismiss"]').click()`);
   check("its X hides the card", await until(async () => !(await cardText()).includes(commandOf("cardtwo"))));
-  check("and leaves the row in Recently blocked", (await rowOf("cardtwo"))?.state === "blocked");
+  check(
+    "and leaves the row in Recently blocked",
+    (await rowOf("cardtwo"))?.state === "blocked",
+    JSON.stringify(await rowOf("cardtwo")),
+  );
 
   const retried = await BgSession.start(real, "[Cela] IC conv blocked retry");
   await own.go(`/c/${retried.key}`);
@@ -408,9 +490,9 @@ try {
   );
   honors = true;
   callIt("cardthree", "touch cardthree again");
-  await pressCard("Retry now");
+  await pressCard("Approve");
   check(
-    "Retry now on the card runs the command",
+    "Approve on a card in its own conversation runs the command",
     await until(() => Promise.resolve(ranIn("cardthree")), 30_000),
     JSON.stringify(await rowOf("cardthree")),
   );
