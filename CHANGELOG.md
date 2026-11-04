@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.128.0
+
+### Added
+
+- **A block is a card.** What auto mode refuses rises with Approve and Retry now, and its X leaves it in Recently blocked.
+
+### Changed
+
+- **Auto mode's fallback says what it is.** At the third block in a row, or the 20th in all, the permission card says so and that Allow once runs with no classifier, and no button leads.
+- A card that lost your fingerprint reads as a plain line rather than an error, and a card with a line under it is as tall as its design.
+- Three lines say what they mean on their own: an uninstall says a reload stops it in this conversation, /tasks and /workflows say they read this conversation's, and a failed X on a blocked row says it is still here.
+
 ## 0.127.2
 
 ### Changed
