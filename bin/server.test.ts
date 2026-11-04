@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server as Http } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 
 const HOME = mkdtempSync(join(tmpdir(), "sidecar-server-"));
-const SERVER = join(dirname(dirname(fileURLToPath(import.meta.url))), ".output", "server", "index.mjs");
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const SERVER = join(ROOT, ".output", "server", "index.mjs");
 
 const freePort = (): Promise<number> =>
   new Promise((done) => {
@@ -64,3 +65,38 @@ test("a sidecar too busy to answer is still the sidecar, and stopping it works",
   assert.equal(held(), true);
   await gone;
 });
+
+// launchctl and git are stand-ins, so a guard that breaks later fails this test instead of restarting the real server.
+for (const verb of ["start", "stop", "restart", "update", "setup", "uninstall"])
+  test(`sidecar ${verb} prints the usage and does nothing on --help or an argument it does not know`, () => {
+    const home = mkdtempSync(join(tmpdir(), "sidecar-verb-"));
+    const bin = join(home, "bin");
+    mkdirSync(bin);
+    for (const tool of ["launchctl", "git"]) writeFileSync(join(bin, tool), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    const config = join(home, "config");
+    const env = {
+      ...process.env,
+      HOME: home,
+      CLAUDE_CONFIG_DIR: config,
+      PATH: `${bin}:${process.env.PATH}`,
+      SIDECAR_URL: `http://localhost:${PORT}`,
+    };
+    const run = (argument: string) =>
+      spawnSync(join(ROOT, "bin", "sidecar"), [verb, argument], {
+        encoding: "utf8",
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 60_000,
+      });
+
+    const help = run("--help");
+    assert.equal(help.status, 0, help.stderr);
+    assert.match(help.stdout, /^usage: sidecar/);
+
+    const stray = run("--force");
+    assert.equal(stray.status, 2, stray.stdout);
+    assert.match(stray.stderr, new RegExp(`${verb} takes no '--force'`));
+
+    assert.equal(existsSync(join(config, "sidecar", "server.held")), false);
+    rmSync(home, { recursive: true, force: true });
+  });

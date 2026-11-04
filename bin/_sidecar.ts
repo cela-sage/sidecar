@@ -78,10 +78,30 @@ const COMMANDS = {
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<Command, () => Promise<number>>;
 
+// These act on the server everyone shares, so an argument they do not know stops here and never reaches the real thing.
+const SERVER_VERBS: Record<string, string[] | undefined> = {
+  start: [],
+  stop: [],
+  restart: [],
+  update: [],
+  uninstall: [],
+  setup: ["desktop", "web"],
+};
+
 const asked = process.argv[2] ?? "open";
 const run = Object.hasOwn(COMMANDS, asked) ? COMMANDS[asked as Command] : undefined;
 if (!run) {
   console.error(`sidecar: no command '${asked}'\n\n${USAGE}`);
+  process.exit(2);
+}
+const known = Object.hasOwn(SERVER_VERBS, asked) ? SERVER_VERBS[asked] : undefined;
+const stray = known && process.argv.slice(3).find((one) => !known.includes(one));
+if (stray === "--help") {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (stray) {
+  console.error(`sidecar: ${asked} takes no '${stray}'\n\n${USAGE}`);
   process.exit(2);
 }
 process.exit(await run());
