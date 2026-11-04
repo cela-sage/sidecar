@@ -56,6 +56,7 @@ reload, run `sidecar stop` and then `pnpm dev`, and `sidecar restart` brings the
 for a second or two and a failed build changes nothing, with its log at `~/.claude/sidecar/build.log`. A build that
 crashes at boot and does not answer within 30 seconds is swapped back, the old server starts, and the restart exits 1.
 Two restarts never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
+Whatever listens on the port counts as the sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
 
 To test any of this, work in your own worktree and leave the shared server alone. `pnpm build && pnpm check:restart`
 drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake

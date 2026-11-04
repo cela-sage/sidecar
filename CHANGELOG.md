@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.135.1
+
+### Fixed
+
+- **`sidecar restart` no longer refuses a sidecar that is too busy to answer, and no longer leaves launchd unable to bring it back.** It read the live server as another program on the port when its manifest took more than 2 seconds, which happens right after a build, and it stopped there with the build wasted. It had also written the hold file first and never took it away, so launchd, which keeps the server running only while that file is absent, would not have started a server that later died. The listener now counts as the sidecar when it answers or when it runs this checkout's own `.output/server/index.mjs`, and a refusal lets the hold go.
+
 ## 0.135.0
 
 ### Added
