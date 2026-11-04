@@ -118,7 +118,7 @@ try {
   const post = (text: string): Promise<Response> =>
     fetch(`${server.loopback}/api/tasks/${SLUG}/channel`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", origin: server.loopback },
       body: JSON.stringify({ text }),
     });
   const rowsWith = (said: string): Record<string, unknown>[] =>

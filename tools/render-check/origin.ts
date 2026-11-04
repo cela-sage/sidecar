@@ -567,9 +567,15 @@ const theWritesOnlyThePageMakes = async (): Promise<void> => {
     const posted = await fetch(`${server.loopback}/api/tasks/${SLUG}/channel`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: "an agent's post from the CLI" }),
+      body: JSON.stringify({ text: "not the page, so not the user" }),
     });
-    check("an agent's CLI post with no Origin keeps working", posted.ok, String(posted.status));
+    check("the page's post route refuses no Origin, since it writes as the user", posted.status === 403, String(posted.status));
+    const cliPost = "/api/cli/channel/post";
+    const asCli = { given: SLUG, session: "", text: "from a foreign page" };
+    check(
+      "the CLI's post route refuses a foreign Origin",
+      (await outside(cliPost, "POST", asCli, { origin: "https://evil.example" })).status === 403,
+    );
     const controls = [
       ["command", { name: "status", args: "" }],
       ["model", { model: "claude-sonnet-5" }],

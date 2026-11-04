@@ -97,7 +97,12 @@ export const theWordsDuringATurn = async (cdp: Cdp): Promise<void> => {
     check("a marked delivery the page did not send keeps the frame", isFramed(nobody, NOBODY), nobody);
 
     const NOTED = "a note during a turn";
-    const noted = await duringATurn(NOTED, () => outside(`/api/tasks/${SLUG}/channel`, { text: `@all ${NOTED}` }));
+    const channelPath = `/api/tasks/${SLUG}/channel`;
+    const noted = await duringATurn(NOTED, () =>
+      own.run(
+        `fetch(${JSON.stringify(channelPath)}, { method: "POST", headers: { "content-type": "application/json" }, body: ${JSON.stringify(JSON.stringify({ text: `@all ${NOTED}` }))} }).then((r) => r.text())`,
+      ),
+    );
     check("the model reads a channel note as another session's", !!noted && new RegExp(`${AS_PEER}\\n[^]*${NOTED}[^]*${NOTE}`).test(noted), noted);
     check("and never as the user's", !noted?.includes(`${AS_TYPED}\n`.concat(NOTED)), noted);
 
