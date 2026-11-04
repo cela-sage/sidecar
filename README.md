@@ -113,13 +113,13 @@ finds an Apple Development identity in your keychain and signs with it, because 
 then names the certificate. Without one the app is signed ad hoc, and macOS asks again after each build.
 Without the desktop app, launchd runs the login shell directly and the prompts name `node`.
 
-| It resolves            | In this order                                                           |
-| ---------------------- | ----------------------------------------------------------------------- |
-| Where artifacts live   | `NOTES_ARTIFACTS`, then `~/.claude/sidecar/artifacts`                   |
-| Who a comment is from  | The `user` key in `~/.claude/sidecar/config.json`, defaulting to "User" |
-| What runs a notebook   | `SIDECAR_PYTHON`, then the venv `~/.claude/sidecar/python`              |
-| When an unheard specialist's open turn reads idle | `SIDECAR_SPECIALIST_STALE_MS`, then ten minutes with no write |
-| What a workstream's on | `projects` in `~/.claude/sidecar/config.json`, then the five lanes      |
+| It resolves                                       | In this order                                                           |
+| ------------------------------------------------- | ----------------------------------------------------------------------- |
+| Where artifacts live                              | `NOTES_ARTIFACTS`, then `~/.claude/sidecar/artifacts`                   |
+| Who a comment is from                             | The `user` key in `~/.claude/sidecar/config.json`, defaulting to "User" |
+| What runs a notebook                              | `SIDECAR_PYTHON`, then the venv `~/.claude/sidecar/python`              |
+| When an unheard specialist's open turn reads idle | `SIDECAR_SPECIALIST_STALE_MS`, then ten minutes with no write           |
+| What a workstream's on                            | `projects` in `~/.claude/sidecar/config.json`, then the five lanes      |
 
 ## Artifacts and their comments
 
@@ -856,8 +856,19 @@ confirmed in the channel and `Took Pip offline` in the workstream's history. The
 answer ends faster than the busy bus can be polled. A last turn past 2 minutes, or one that opens something, keeps the agent
 online and `GET /api/tasks/:slug/offline` says why. A conversation with a terminal attached, a dock session tab or a
 `claude attach` process is held, and goes offline when the terminal lets go. Offline is not finished: the transcript, the title
-and the place in the channel stay, the workstream's state does not move and an @ wakes the agent. `pnpm check:offline` drives it
-with real conversations: who may confirm, the refusals, a turn in flight, the Domain Lead's verb and the user's press.
+and the place in the channel stay, the workstream's state does not move and an @ wakes the agent.
+
+In the channel a finished report carries a Finished line under its text. On the agent's last post, while it is online, the user gets
+Take offline there, and a later post of the agent takes the press away and leaves the mark. Pressed, the line reads Going offline
+and who is reading the confirmation, then Finished and Offline once the stop lands. A refusal says the agent stays online and
+nothing was stopped, with a row for each open thing and an Open that goes to its chat or its post, a terminal hold reads Goes
+offline when its terminal closes with Keep online beside it, and a stop that did not happen says why. `pnpm check:offline` drives
+all of it with real conversations and a real page: who may confirm, the refusals, a turn in flight, the Domain Lead's verb, and
+the user's press on the page's own button, his ✅ on a finished report, and the stack card for one raised to him.
+
+Only ✅ confirms, and 👍 stays a plain yes. A finished report that is also raised to the user is a stack card tagged Finished with
+Take offline beside Open and Reply, which says Going offline while the agent reads its confirmation and goes once it is stopped,
+because the stop marks that raise read.
 
 ### Stopped on a connection error
 
@@ -1358,28 +1369,28 @@ published while the sidecar is down still arrives once it starts. The topics and
 `Topics` in `shared/types/events.ts`, and a topic only exists once it has a parser in
 `lib/sidecar/events.ts`, which refuses a payload that does not fit it.
 
-| Topic              | Payload                 | Published by                                                                    | What the sidecar does                       |
-| ------------------ | ----------------------- | ------------------------------------------------------------------------------- | ------------------------------------------- |
-| `artifact.created` | `slug`, `title`, `path` | the sidecar, when a conversation's list first records a page it was not showing | Lists the page, and a notification opens it |
-| `task.changed`     | `slug`, `state`         | the workstream lane, for every stamp change and every history entry              | The open workstream reads itself again      |
-| `task.escalated`   | `slug`, `title`, `thread`, `kind`, `question` | `sidecar task <slug> escalate` and `hire`                      | Shows the escalation and notifies you       |
-| `task.decided`     | `slug`, `thread`, `text`, `who` | `sidecar task <slug> decide`, and a choice on the open workstream       | Settles the escalation on the workstream    |
-| `terminal.changed` | `following`, `held`     | the server, when `sidecar terminal` connects, leaves or attaches a conversation | The rail's Attach and a chip's terminal mark |
-| `dock.changed`     | `tabs`                  | the server, when a dock tab opens, ends or its running program changes          | The dock's tabs and the shells still running, and each run's status and failing lines |
-| `runs.changed`     | `project`               | `sidecar run <project> add` and `remove`                                        | The run widget's menu reads the project again |
-| `conversation.changed` | `key`, `doing`, `asking`, `presence` | the turn bus, when a conversation's turn opens or ends, a question opens or closes, or a kill or a wake changes its `presence` | The tree's marks, working, waiting on you or offline |
-| `conversation.unseen` | `key`, `endedAt` | the turn bus, when a turn ends, and again without `endedAt` once the turn is looked at | The tree's dot, while `endedAt` is there |
-| `conversation.folded` | `key`, `ids` | `POST /api/sessions/<key>/fold`, with the conversation's whole list of hidden blocks | The chat draws a block's stub or the block itself |
-| `agent.changed`    | `key`, `id`, `state`    | the server, when the mod tells it a specialist's turn started or ended          | The specialist's chip and its lead's mark   |
-| `question.changed` | `key`, `ref`, `questions` | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles | The door and the chat draw the question and its options |
-| `login.changed`    | `keys`, `since`         | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The notice stack's login card |
-| `message.landed`   | `key`, `text`           | the server, when the mod tells it that a session took a sidecar message         | The chat shows the message as landed        |
-| `usage.changed`    | `key`                   | the server, when the usage the mod posts differs from the last it held          | The plan block and the context meter read again |
-| `relay.sent`       | `from`, `to`, `text`, `slug` | `sendToInbox`, for every message whose caller names the conversation sending it | A channel lists the ones between two of its members as DMs |
-| `channel.changed`  | `slug`, `raised`        | the channel, for every post, reach and system line                               | The channel reads itself again, and the tree counts its raised posts |
-| `channel.raised`   | `slug`, `title`, `post`, `from`, `text` | a post with `@boss`                                          | Notifies you the way an escalation does     |
-| `notices.changed`  |                         | `POST /api/notices/done`                                                         | The bell reads its list again, in every window |
-| `session.spawned`  | `key`, `by`             | `Spawns.record`, when the sidecar or `relay --new` starts a conversation         | The channel's join line names the spawner   |
+| Topic                  | Payload                                       | Published by                                                                                                                                                        | What the sidecar does                                                                 |
+| ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `artifact.created`     | `slug`, `title`, `path`                       | the sidecar, when a conversation's list first records a page it was not showing                                                                                     | Lists the page, and a notification opens it                                           |
+| `task.changed`         | `slug`, `state`                               | the workstream lane, for every stamp change and every history entry                                                                                                 | The open workstream reads itself again                                                |
+| `task.escalated`       | `slug`, `title`, `thread`, `kind`, `question` | `sidecar task <slug> escalate` and `hire`                                                                                                                           | Shows the escalation and notifies you                                                 |
+| `task.decided`         | `slug`, `thread`, `text`, `who`               | `sidecar task <slug> decide`, and a choice on the open workstream                                                                                                   | Settles the escalation on the workstream                                              |
+| `terminal.changed`     | `following`, `held`                           | the server, when `sidecar terminal` connects, leaves or attaches a conversation                                                                                     | The rail's Attach and a chip's terminal mark                                          |
+| `dock.changed`         | `tabs`                                        | the server, when a dock tab opens, ends or its running program changes                                                                                              | The dock's tabs and the shells still running, and each run's status and failing lines |
+| `runs.changed`         | `project`                                     | `sidecar run <project> add` and `remove`                                                                                                                            | The run widget's menu reads the project again                                         |
+| `conversation.changed` | `key`, `doing`, `asking`, `presence`          | the turn bus, when a conversation's turn opens or ends, a question opens or closes, or a kill or a wake changes its `presence`                                      | The tree's marks, working, waiting on you or offline                                  |
+| `conversation.unseen`  | `key`, `endedAt`                              | the turn bus, when a turn ends, and again without `endedAt` once the turn is looked at                                                                              | The tree's dot, while `endedAt` is there                                              |
+| `conversation.folded`  | `key`, `ids`                                  | `POST /api/sessions/<key>/fold`, with the conversation's whole list of hidden blocks                                                                                | The chat draws a block's stub or the block itself                                     |
+| `agent.changed`        | `key`, `id`, `state`                          | the server, when the mod tells it a specialist's turn started or ended                                                                                              | The specialist's chip and its lead's mark                                             |
+| `question.changed`     | `key`, `ref`, `questions`                     | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles                                            | The door and the chat draw the question and its options                               |
+| `login.changed`        | `keys`, `since`                               | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The notice stack's login card                                                         |
+| `message.landed`       | `key`, `text`                                 | the server, when the mod tells it that a session took a sidecar message                                                                                             | The chat shows the message as landed                                                  |
+| `usage.changed`        | `key`                                         | the server, when the usage the mod posts differs from the last it held                                                                                              | The plan block and the context meter read again                                       |
+| `relay.sent`           | `from`, `to`, `text`, `slug`                  | `sendToInbox`, for every message whose caller names the conversation sending it                                                                                     | A channel lists the ones between two of its members as DMs                            |
+| `channel.changed`      | `slug`, `raised`                              | the channel, for every post, reach and system line                                                                                                                  | The channel reads itself again, and the tree counts its raised posts                  |
+| `channel.raised`       | `slug`, `title`, `post`, `from`, `text`       | a post with `@boss`                                                                                                                                                 | Notifies you the way an escalation does                                               |
+| `notices.changed`      |                                               | `POST /api/notices/done`                                                                                                                                            | The bell reads its list again, in every window                                        |
+| `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when the sidecar or `relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
 
 A producer in this repo calls `publish({ topic, data })` from `lib/sidecar/events.ts`, and anything
 else runs `sidecar publish artifact.created '{"slug":"…","path":"…"}'`. A component consumes with

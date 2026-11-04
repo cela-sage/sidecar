@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.139.0
+
+### Added
+
+- **A finished report has a Finished line, and the user's Take offline sits on the agent's last one.** Pressed, it reads Going offline
+  while the agent reads its confirmation and Finished and Offline once it is stopped. A refusal lists what is still open with an
+  Open on each row and stops nothing, a terminal hold reads Goes offline when its terminal closes with Keep online beside it, and
+  `DELETE /api/tasks/:slug/offline` takes a hold back. Only ✅ confirms: the user's ✅ on a finished report is the same
+  confirmation as the press, and a finished report raised to him is a stack card tagged Finished with Take offline beside Open and
+  Reply, which says Going offline and goes once the agent is stopped. The sidecar rule's line on finishing is one line now, to fit
+  the hook's size limit.
+
 ## 0.138.0
 
 ### Changed
@@ -347,8 +359,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **Six busy files are split by domain, with no change in behaviour.** `bin/_sidecar.ts` (450 to 96 lines),
-  `hooks/register.tsx` (427 to 174), `useChrome.ts` (476 to 194), `web/frame.vue` (471 to 270), `artifact/sheet.vue` (422 to
-  277) and `chrome/ask-door.vue` (694 to 283) each keep their name and what they export. `review/view.vue` stays whole,
+  `hooks/register.tsx` (427 to 174), `useChrome.ts` (476 to 194), `web/frame.vue` (471 to 270), `artifact/sheet.vue` (422 to 277) and `chrome/ask-door.vue` (694 to 283) each keep their name and what they export. `review/view.vue` stays whole,
   because its parts share one state. Files over 300 lines that changed more than fifteen times in 30 days: 24 before, 18 now.
 
 ## 0.122.0
@@ -822,7 +833,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **Every reaction from you reaches the agent whose post it is on, at once and once.** It arrives as `the user reacted in
-  #<slug>: 👍 on your post <id>: "<text>"`, on a raise or not, like a reply. Before, only ✅ and ❌ on a raise reached it, and
+#<slug>: 👍 on your post <id>: "<text>"`, on a raise or not, like a reply. Before, only ✅ and ❌ on a raise reached it, and
   a 👍 on a raise reached no one and left it red. Only a yes or no on a waiting raise wakes an offline agent, and any other
   reaction leaves it offline, so a 👀 costs no budget. An agent a note did not reach reads it at its next `channel` read.
 - **👍 joins ✅ as yes, and 👎 joins ❌ as no,** so each of the four answers a waiting `@boss` post, and taking it back opens
@@ -1213,7 +1224,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
   your keychain when there is one, and ad hoc otherwise, so its designated requirement stays the same across builds
   and a privacy grant survives an update. The `Sidecar Server` helper goes back inside
   `Sidecar.app/Contents/Helpers`, because macOS takes code inside an app for that app. `~/.claude/sidecar/Sidecar
-  Server.app` from 0.83.0 is gone, and the web surface's prompts name `node` again, since it has no app.
+Server.app` from 0.83.0 is gone, and the web surface's prompts name `node` again, since it has no app.
 
 ## 0.83.0
 
@@ -1271,7 +1282,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **A permission prompt reads needs input, not working.** A prompt sets no flag on the turn bus, so a conversation on
   one kept its turn open and showed the working mark until someone opened it. The session registry's `waiting` status
   now wins over a turn open, as a question already did, which Claude Code writes with `waitingFor: "permission
-  prompt"` while the prompt shows.
+prompt"` while the prompt shows.
 
 ## 0.81.3
 
@@ -2179,7 +2190,7 @@ which the reader skips.
   In progress in the tree with the needs-you mark, heads its project's tasks, shows a red Finished step on the task
   and waits on your check. Mode's `artifact stamp --state` does not list `finished` yet, so only the lane writes it.
 - **Done is your mark alone.** Done in the task's strip, Mark done in the tree row's menu and `sidecar task <slug>
-  done` typed at your own terminal move the task to Done and file it in the history as your decision, which your
+done` typed at your own terminal move the task to Done and file it in the history as your decision, which your
   decisions filter lists.
 - **A task with a Task Lead working under it reads In progress whatever its state,** from the turn bus, and its own
   status returns when the turn ends.
@@ -3009,7 +3020,7 @@ which the reader skips.
   files it decides and sends their paths in one press, which ⌘Z takes back as one step. Reject arms
   first and asks Reject 8?, the second press opens the composer to say why, and Esc disarms it. The
   sidecar mod labels a step over several files by their count and shared folder, `approving 8 files in
-  .claude/hooks/`, so the undo tooltip stays one line.
+.claude/hooks/`, so the undo tooltip stays one line.
 - **The chat island is hidden; Claude Code is the chat.** The prompt, the transcript and the mode and
   style pickers no longer show in a conversation or on an artifact page. Notes left on a page or a line
   still collect in the tray, which shows bottom right with one button that sends them to Claude.
@@ -3467,7 +3478,7 @@ which the reader skips.
 - **Starting at login through launchd.** `sidecar install`/`uninstall` and the `~/Library/LaunchAgents`
   plist are gone; the sidecar starts when you run `sidecar`, `/sidecar` or `open`, which brings it up when
   it is down. `sidecar uninstall` now removes the desktop app and all its data instead, and `sidecar desktop
-  install|import|uninstall` became `sidecar setup`, `sidecar import` and `sidecar uninstall`.
+install|import|uninstall` became `sidecar setup`, `sidecar import` and `sidecar uninstall`.
 
 ### Fixed
 
