@@ -1208,13 +1208,13 @@ uploads. the user's files outside the uploads and any other file keep their line
 DMs lists the relays between two of the channel's agents, newest first, and opens one beside the list. You can read
 every one, and neither agent is told.
 
-Artifacts lists what the channel's members built, posted or not, with a count on the tab. Each member who built a page or
-a plan has a section with its icon, role and what it works on, and a row of 48px per artifact: a still thumbnail, a Page or
-Plan chip, the title, whether a post in the channel names its path or its slug on a line, and how long ago. Posted is a
-link that goes to the newest such post in Messages and tints it, and Not posted is plain. The list is the
-member's own `LiveSession.artifacts`, newest first, so an offline member still lists, grayed, and a removed member does
-not, because removing a conversation deletes its list. A row opens the preview, and the tab has no composer. A member that
-built nothing has no section, and a channel with nothing built says so.
+Artifacts lists only what was posted in the channel, with a count on the tab. A page or a plan is posted when a post or a
+reply names its path, or its slug on a line of its own. Pages and Plans each have a section with its count, and a row of
+48px per artifact: a still thumbnail, the title, who posted it with their icon, and when. Rows run newest post first, an
+artifact posted twice is one row on its newest post, and what was built and never posted is not listed. The list comes
+from the posts, so a member that was removed still shows on what it posted. A row opens the preview, and Go to post, which
+shows on hover, goes to that post in Messages and tints it. The tab has no composer, and a channel where nothing was
+posted says so. A conversation's own Artifacts tab does not change.
 
 ### The preview
 

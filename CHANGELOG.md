@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.134.0
+
+### Changed
+
+- **A channel's Artifacts tab lists only what was posted in it.** A page or a plan a post or a reply names is one row, on its newest post, in a Pages or a Plans section, with who posted it and when, and a Go to post on hover. What a member built and never posted is not listed, and no word says posted or not posted, so the posted count, the Posted link and the Not posted chip are gone. The list comes from the posts, so a removed member still shows on what it posted. A conversation's own Artifacts tab does not change. `pnpm check:artifacts` proves it, and fails on 0.133.2.
+
 ## 0.133.2
 
 ### Changed
