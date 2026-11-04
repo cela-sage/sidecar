@@ -70,6 +70,10 @@ const got = async (key: string): Promise<string[]> => {
   return said.map((raw) => JSON.parse(raw.split("\n")[1] ?? "{}").message?.content ?? "");
 };
 
+const until = async (done: () => boolean): Promise<void> => {
+  for (let tries = 0; tries < 250 && !done(); tries++) await sleep(20);
+};
+
 const listen = async (key: string): Promise<string> => {
   const socketPath = join(home, `${key}.sock`);
   const server = createServer((socket) => socket.on("data", (chunk) => heard.get(key)?.push(String(chunk))));
@@ -532,8 +536,9 @@ test("a reaction leaves an offline author offline and shows at its next read, wh
   process.env.WAKE_SOCKET = join(home, `${DESK}.sock`);
   await Channels.react({ given: "board", author: asYou, post: ask.id, emoji: "👍" });
   assert.deepEqual(resumed(), before);
-  await sleep(PAUSE_MS);
+  await until(() => resumed().length > before.length);
   assert.deepEqual(resumed(), [...before, DESK]);
+  await until(() => !!heard.get(DESK)?.some((raw) => raw.includes("the user answered your @boss")));
   assert.match((await got(DESK)).at(-1) ?? "", /the user answered your @boss in #board: 👍 yes/);
   process.env.WAKE_SOCKET = reviewSocket;
 });
