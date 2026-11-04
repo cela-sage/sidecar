@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -12,7 +12,6 @@ export interface Ran {
 
 export interface RunOptions {
   cwd?: string;
-  input?: string;
   env?: Record<string, string>;
 }
 
@@ -23,10 +22,9 @@ export interface InstallStage {
   app: string;
   sidecar: string;
   loopback: string;
-  managed: string;
   url: string;
-  run: (command: string, args: string[], options?: RunOptions) => Ran;
-  sh: (line: string, options?: RunOptions) => Ran;
+  run: (command: string, args: string[], options?: RunOptions) => Promise<Ran>;
+  sh: (line: string, options?: RunOptions) => Promise<Ran>;
   publish: (tarball: string) => void;
   gh: {
     isLoggedIn: () => boolean;
@@ -57,7 +55,6 @@ const start = ({ modelUrl, port }: StageOptions): InstallStage => {
   const config = join(home, ".claude");
   const localBin = join(home, ".local", "bin");
   const url = `http://sidecar.localhost:${port}`;
-  const managed = join(home, "managed-settings.json");
   const ghCalls = join(home, "gh-calls");
   const ghLogin = join(home, "gh-login");
   const asset = join(home, "release.tgz");
@@ -93,7 +90,6 @@ const start = ({ modelUrl, port }: StageOptions): InstallStage => {
     [
       `export ANTHROPIC_BASE_URL="${modelUrl}" ANTHROPIC_AUTH_TOKEN=sandbox CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`,
       `export SIDECAR_URL="${url}" BROWSER="${join(fake, "open")}"`,
-      `[ -e "${managed}" ] && export CLAUDE_CODE_MANAGED_SETTINGS_PATH="${managed}"`,
       `exec "${CLAUDE}" "$@"`,
     ].join("\n"),
   );
@@ -106,7 +102,7 @@ const start = ({ modelUrl, port }: StageOptions): InstallStage => {
     `echo "$*" >> "${ghCalls}"`,
     'case "$1 $2" in',
     `  "auth status") [ -e "${ghLogin}" ] ;;`,
-    `  "auth login") : > "${ghLogin}" ;;`,
+    `  "auth login") : > "${ghLogin}"; mkdir -p "\${GH_CONFIG_DIR:-$HOME/.config/gh}"; : > "\${GH_CONFIG_DIR:-$HOME/.config/gh}/hosts.yml" ;;`,
     `  "auth logout") rm -f "${ghLogin}" ;;`,
     `  "release download") [ -e "${ghLogin}" ] || { echo "To get started with GitHub CLI, please run: gh auth login" >&2; exit 4; }; cat "${asset}" ;;`,
     "esac",
@@ -133,16 +129,14 @@ const start = ({ modelUrl, port }: StageOptions): InstallStage => {
     SIDECAR_URL: url,
   };
 
-  const run = (command: string, args: string[], { cwd = project, input, env: extra }: RunOptions = {}): Ran => {
-    const ran = spawnSync(command, args, {
-      cwd,
-      encoding: "utf8",
-      env: { ...env, ...extra },
-      timeout: 240_000,
-      ...(input ? { input } : { stdio: ["ignore", "pipe", "pipe"] as const }),
+  // Never a sync spawn, because the stub model answers from this process and a blocked loop would hang whatever asks it.
+  const run = (command: string, args: string[], { cwd = project, env: extra }: RunOptions = {}): Promise<Ran> =>
+    new Promise((done) => {
+      execFile(command, args, { cwd, env: { ...env, ...extra }, timeout: 240_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+        const code = !error ? 0 : typeof error.code === "number" ? error.code : 1;
+        done({ code, out: `${stdout}${stderr}${code && !stderr ? String(error) : ""}` });
+      });
     });
-    return { code: ran.status ?? 1, out: `${ran.stdout ?? ""}${ran.stderr ?? ""}${ran.error ? String(ran.error) : ""}` };
-  };
 
   let isClosed = false;
   const close = (): void => {
@@ -161,7 +155,6 @@ const start = ({ modelUrl, port }: StageOptions): InstallStage => {
     app: join(home, ".sidecar", "app"),
     sidecar: join(localBin, "sidecar"),
     loopback: `http://localhost:${port}`,
-    managed,
     url,
     run,
     sh: (line, options) => run("/bin/sh", ["-c", line], options),

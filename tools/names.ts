@@ -49,29 +49,36 @@ const OWNER_MAY_APPEAR = new Set(["LICENSE", ".claude-plugin/plugin.json"]);
 
 const piecesOf = (word: string): string[] => [word, ...word.split("-"), ...word.split(/-|(?<=\p{Ll})(?=\p{Lu})/u)];
 
-const isName = (word: string): boolean => {
+const isAnyCase = (word: string): boolean => {
   const lower = word.toLowerCase();
-  return EXACT_CASE.has(hash(word)) || ANY_CASE.has(hash(lower)) || ANY_CASE.has(hash(lower.replace(/s$/, "")));
+  return ANY_CASE.has(hash(lower)) || ANY_CASE.has(hash(lower.replace(/s$/, "")));
 };
 
 const namesIn = (text: string): string[] => {
   const tickets = text.match(TICKET) ?? [];
   const words = (text.match(WORD) ?? []).flatMap((word) => [...new Set(piecesOf(word))]);
-  return [...tickets, ...words.filter(isName)];
+  return [...tickets, ...words.filter((word) => EXACT_CASE.has(hash(word)) || isAnyCase(word))];
 };
+
+// A minifier names variables with two capitals, so a two-letter name there means nothing.
+const namesInBuilt = (text: string): string[] => [
+  ...(text.match(TICKET) ?? []),
+  ...(text.match(WORD) ?? []).flatMap((word) => [...new Set(piecesOf(word))]).filter(isAnyCase),
+];
 
 const isAllowed = (file: string, word: string): boolean =>
   hash(word.toLowerCase()) === OWNER && OWNER_MAY_APPEAR.has(file);
 
 const scanFile = (root: string, file: string): NameHit[] => {
   const body = readFileSync(join(root, file));
-  const fromPath = namesIn(file).map((word) => ({ file, line: 0, word }));
+  const read = file.startsWith(".output/") ? namesInBuilt : namesIn;
+  const fromPath = read(file).map((word) => ({ file, line: 0, word }));
   const fromLines = body.includes(0)
     ? []
     : body
         .toString("utf8")
         .split("\n")
-        .flatMap((text, at) => namesIn(text).map((word) => ({ file, line: at + 1, word })));
+        .flatMap((text, at) => read(text).map((word) => ({ file, line: at + 1, word })));
   return [...fromPath, ...fromLines].filter(({ word }) => !isAllowed(file, word));
 };
 

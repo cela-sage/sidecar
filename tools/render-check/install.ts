@@ -48,7 +48,8 @@ const packaged = (): string | undefined => {
 const walk = (folder: string): string[] =>
   readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
-    return entry.isDirectory() ? walk(path) : [path];
+    if (entry.isDirectory()) return walk(path);
+    return entry.isFile() ? [path] : [];
   });
 
 // Node's own binary holds its authors' names and paths, and it is the one file this package did not write.
@@ -81,19 +82,21 @@ const packageHolds = (tarball: string): void => {
 
 const installCommand = (): string => join(ROOT, "tools", "install.sh");
 
-const installs = (stage: Stage): void => {
-  check("the stage has no Node on PATH", stage.sh("command -v node").code !== 0);
-  const { code, out } = stage.run("/bin/sh", [installCommand()]);
+const installs = async (stage: Stage): Promise<void> => {
+  check("the stage has no Node on PATH", (await stage.sh("command -v node")).code !== 0);
+  const { code, out } = await stage.run("/bin/zsh", ["-c", readFileSync(installCommand(), "utf8")]);
   check("the install command works from nothing", code === 0, code === 0 ? "" : out.slice(-600));
   check("it says what it installs", [".sidecar/app", ".claude/skills/sidecar", "LaunchAgent", "sidecar uninstall"].every((part) => out.includes(part)), out.slice(0, 400));
   check("it tells them to run claude in their folder once", out.includes(stage.project) && /run `?claude`?/i.test(out));
   check("it logged in to gh itself, so it logged out again", !stage.gh.isLoggedIn() && stage.gh.calls().includes("auth logout"), stage.gh.calls());
+  check("that login left nothing in their gh settings", !existsSync(join(stage.home, ".config", "gh")));
   const link = join(stage.config, "skills", "sidecar");
   check("the plugin is linked to the app", existsSync(link) && lstatSync(link).isSymbolicLink() && readlinkSync(link) === stage.app);
-  const plugins = stage.run(join(stage.home, ".local", "bin", "claude"), ["plugin", "list", "--json"]);
+  const plugins = await stage.run(join(stage.home, ".local", "bin", "claude"), ["plugin", "list", "--json"]);
   check("Claude Code lists the plugin", plugins.out.includes("sidecar@skills-dir"), plugins.out.slice(0, 200));
-  const status = stage.run(stage.sidecar, ["status"]);
+  const status = await stage.run(stage.sidecar, ["status"]);
   check("the server came up through launchd, with no Node on PATH", status.code === 0, status.out.slice(0, 300));
+  if (status.code !== 0) Report.finish();
 };
 
 const api = async <T>(stage: Stage, path: string, init?: RequestInit): Promise<T> => {
@@ -110,7 +113,7 @@ const firstProject = async (stage: Stage): Promise<void> => {
   const config = join(stage.config, "sidecar", "config.json");
   const kept = readFileSync(config, "utf8");
   writeFileSync(config, "{ not json");
-  const status = stage.run(stage.sidecar, ["status"]);
+  const status = await stage.run(stage.sidecar, ["status"]);
   check("a broken config says so in sidecar status", status.out.includes(config), status.out.slice(0, 300));
   writeFileSync(config, kept);
 };
@@ -133,10 +136,19 @@ const put = (stage: Stage, slug: string, project: string): Promise<{ starts?: bo
 
 const LEAD = "You are the Domain Lead";
 const IC = "You are the Individual Contributor";
+const TAIL_ROWS = 6;
+
+const whatHappened = (stage: Stage): string => {
+  const transcripts = walk(join(stage.config, "projects")).filter((file) => file.endsWith(".jsonl"));
+  const rows = transcripts.flatMap((file) => [`\n--- ${file.split("/").slice(-1)[0]}`, ...readFileSync(file, "utf8").trim().split("\n").slice(-TAIL_ROWS).map((row) => row.slice(0, 500))]);
+  const log = join(stage.config, "sidecar", "server.log");
+  const server = existsSync(log) ? readFileSync(log, "utf8").split("\n").slice(-TAIL_ROWS).join("\n") : "";
+  return `${rows.join("\n")}\n--- server.log\n${server}`;
+};
 
 const leadSettles = async (stage: Stage, model: StubModel): Promise<void> => {
   const started = Date.now();
-  const created = stage.run(stage.sidecar, ["task", "new", "First question"]);
+  const created = await stage.run(stage.sidecar, ["task", "new", "First question"]);
   const slug = created.out.trim().split("\n").at(-1)?.trim() ?? "";
   check("a stranger can open a workstream", created.code === 0 && !!slug, created.out.slice(0, 200));
 
@@ -157,7 +169,7 @@ const leadSettles = async (stage: Stage, model: StubModel): Promise<void> => {
     name: "Bash",
     when: (asked) => asked.includes(LEAD),
     input: {
-      command: `sidecar relay --new --agent individual-contributor --name "${icTitle}" "Pick the first icon for ${slug}."`,
+      command: `sidecar relay --new --agent individual-contributor --cwd "${stage.project}" --name "${icTitle}" "Pick the first icon for ${slug}."`,
       description: "start the Individual Contributor",
     },
   });
@@ -171,44 +183,49 @@ const leadSettles = async (stage: Stage, model: StubModel): Promise<void> => {
   });
   await put(stage, slug, key);
   const asked = await until(async () => historyOf(stage, slug).some((one) => one.kind === "escalation" || one.kind === "ask"), 90_000);
-  check("the lead started an Individual Contributor, who escalated", asked, JSON.stringify(historyOf(stage, slug)).slice(-400));
+  check("the lead started an Individual Contributor, who escalated", asked, asked ? "" : whatHappened(stage));
 
   const requests = model.requests();
   const leads = requests.filter((one) => one.includes(LEAD));
   check("the lead runs on the plugin's role file", leads.length > 0);
   check("the lead read the sidecar's rule", leads.some((one) => one.includes("The sidecar is installed")));
-  const resolved = leads.some((one) => one.includes(join(stage.app, "bin", "sidecar")));
-  check("the bare sidecar resolves to the app inside a --bg --agent session", resolved);
+  const resolved = leads.some((one) => one.includes(join(stage.config, "skills", "sidecar", "bin", "sidecar")));
+  check("the bare sidecar resolves to the plugin inside a --bg --agent session", resolved);
 
   model.callNext({
     name: "Bash",
     when: (one) => one.includes(LEAD),
     input: { command: `sidecar task ${slug} judge "Square reads better" --pick 2 --settle`, description: "settle it" },
   });
-  stage.run(stage.sidecar, ["relay", `[${key}] DL`, `Your Individual Contributor asked about ${slug}.`]);
+  await stage.run(stage.sidecar, ["relay", `[${key}] DL`, `Your Individual Contributor asked about ${slug}.`]);
   const settled = await until(async () => historyOf(stage, slug).some((one) => one.kind === "judge" || one.kind === "decide"), 90_000);
   check("the lead settled the first question", settled, JSON.stringify(historyOf(stage, slug)).slice(-300));
   console.log(`      from a workstream to a settled question in ${Math.round((Date.now() - started) / 1000)} s`);
 };
 
-const lanesWork = (stage: Stage): void => {
+const lanesWork = async (stage: Stage): Promise<void> => {
   const artifacts = join(stage.config, "sidecar", "artifacts");
   mkdirSync(artifacts, { recursive: true });
   const stamped = join(artifacts, "by-hand.md");
   writeFileSync(stamped, "# By hand\n");
-  const stamp = stage.run(stage.sidecar, ["stamp", "by-hand", "--title", "By hand", "--state", "unassigned"]);
+  const stamp = await stage.run(stage.sidecar, ["stamp", "by-hand", "--title", "By hand", "--state", "unassigned"]);
   check("sidecar stamp writes the stamp the lane reads", stamp.code === 0 && readFileSync(stamped, "utf8").includes("state:"), stamp.out.slice(0, 200));
-  const title = stage.run(stage.sidecar, ["title", "--help"]);
+  const title = await stage.run(stage.sidecar, ["title", "--help"]);
   check("sidecar title exists", title.code === 0, title.out.slice(0, 200));
-  const relay = stage.run(stage.sidecar, ["relay"]);
+  const relay = await stage.run(stage.sidecar, ["relay"]);
   check("sidecar relay lists conversations", relay.code === 0, relay.out.slice(0, 200));
 };
 
-const blocked = (stage: Stage): void => {
-  writeFileSync(stage.managed, JSON.stringify({ allowManagedModsOnly: true }));
-  const setup = stage.run(stage.sidecar, ["setup", "web"]);
-  check("a mod an admin blocks says so at setup", /admin|managed/i.test(setup.out) && setup.out.includes("allowManagedModsOnly"), setup.out.slice(0, 400));
-  rmSync(stage.managed, { force: true });
+const blocked = async (stage: Stage, model: StubModel): Promise<void> => {
+  const settings = join(stage.config, "settings.json");
+  const kept = readFileSync(settings, "utf8");
+  const asked = (): number => model.requests().filter((one) => one.includes("/sidecar help")).length;
+  const loaded = await stage.run(stage.sidecar, ["setup", "web"]);
+  check("a loaded mod says nothing at setup and costs no model request", !loaded.out.includes("did not load") && asked() === 0, loaded.out.slice(0, 300));
+  writeFileSync(settings, JSON.stringify({ ...(JSON.parse(kept) as object), disableAllHooks: true }));
+  const setup = await stage.run(stage.sidecar, ["setup", "web"]);
+  check("a mod a setting blocks says so at setup", /did not load/.test(setup.out) && setup.out.includes("allowManagedModsOnly") && asked() > 0, setup.out.slice(0, 400));
+  writeFileSync(settings, kept);
 };
 
 const NEXT_VERSION = "9.9.9";
@@ -225,30 +242,34 @@ const nextRelease = (tarball: string, home: string): string => {
   return next;
 };
 
-const updates = (stage: Stage, tarball: string): void => {
+const updates = async (stage: Stage, tarball: string): Promise<void> => {
   const kept = join(stage.config, "sidecar", "artifacts", "keep-me.md");
   writeFileSync(kept, "# Keep me\n");
   const config = readFileSync(join(stage.config, "sidecar", "config.json"), "utf8");
   stage.publish(nextRelease(tarball, stage.home));
   stage.gh.isInstalled(true);
   stage.gh.login();
-  const { code, out } = stage.run("/bin/sh", [installCommand()]);
+  const logouts = (): number => stage.gh.calls().split("auth logout").length;
+  const loggedOut = logouts();
+  const { code, out } = await stage.run("/bin/sh", [installCommand()]);
   check("the same command updates", code === 0, code === 0 ? "" : out.slice(-500));
+  const verb = await stage.run(stage.sidecar, ["update"]);
+  check("sidecar update runs that command", verb.code === 0 && verb.out.includes("Installing the sidecar"), verb.out.slice(-300));
   const plugin = JSON.parse(readFileSync(join(stage.app, ".claude-plugin", "plugin.json"), "utf8")) as { version?: string };
   check("the new version is in place", plugin.version === NEXT_VERSION, plugin.version);
   check("the data stayed", existsSync(kept) && readFileSync(join(stage.config, "sidecar", "config.json"), "utf8") === config);
-  check("a login it found stays logged in", stage.gh.isLoggedIn() && !stage.gh.calls().split("\n").slice(-4).join("\n").includes("auth logout"));
-  check("the server is up on the new version", stage.run(stage.sidecar, ["status"]).code === 0);
+  check("a login it found stays logged in", stage.gh.isLoggedIn() && logouts() === loggedOut);
+  check("the server is up on the new version", (await stage.run(stage.sidecar, ["status"])).code === 0);
 };
 
-const answering = (stage: Stage, word: string): { code: number; out: string } => {
+const answering = async (stage: Stage, word: string): Promise<{ code: number; out: string }> => {
   const typed = `sleep 2; printf '${word}\\n'; sleep 3`;
   return stage.sh(`(${typed}) | script -q /dev/null "${stage.sidecar}" uninstall`);
 };
 
-const uninstalls = (stage: Stage): void => {
+const uninstalls = async (stage: Stage): Promise<void> => {
   const data = join(stage.config, "sidecar");
-  const silent = stage.run(stage.sidecar, ["uninstall"]);
+  const silent = await stage.run(stage.sidecar, ["uninstall"]);
   check("with nobody to ask, it keeps the data", existsSync(data) && silent.code === 0, silent.out.slice(0, 200));
   check("it took the app out", !existsSync(stage.app));
   check("it took the plugin link out", !existsSync(join(stage.config, "skills", "sidecar")));
@@ -257,17 +278,17 @@ const uninstalls = (stage: Stage): void => {
   check("the server is down", !existsSync(join(stage.home, ".launchd-pid")));
 };
 
-const uninstallAsks = (stage: Stage, tarball: string): void => {
+const uninstallAsks = async (stage: Stage, tarball: string): Promise<void> => {
   stage.publish(tarball);
   stage.gh.login();
-  stage.run("/bin/sh", [installCommand()]);
+  await stage.run("/bin/sh", [installCommand()]);
   const data = join(stage.config, "sidecar");
-  const no = answering(stage, "n");
+  const no = await answering(stage, "n");
   check("uninstall asks, and the question names the projects", no.out.includes(FIRST) && no.out.includes(data), no.out.slice(0, 300));
   check("a no keeps the data", existsSync(data));
   stage.publish(tarball);
-  stage.run("/bin/sh", [installCommand()]);
-  answering(stage, "y");
+  await stage.run("/bin/sh", [installCommand()]);
+  await answering(stage, "y");
   check("a yes takes the data too", !existsSync(data));
   check("nothing is left in ~/.sidecar", !existsSync(join(stage.home, ".sidecar")));
 };
@@ -291,8 +312,7 @@ rolesAreGeneric();
 const names = Names.scan(ROOT, Names.tracked(ROOT));
 check("the tree names nobody outside LICENSE and plugin.json", !names.length, names.slice(0, 5).map(({ file, line, word }) => `${file}:${line} ${word}`).join("; "));
 
-const tarball = packaged();
-if (!tarball) Report.finish();
+const tarball = packaged() ?? Report.finish();
 
 packageHolds(tarball);
 
@@ -304,14 +324,14 @@ const stage = InstallStage.start({ modelUrl: model.url, port: await IsolatedServ
 const release = Leftovers.guard(stage.close);
 
 stage.publish(tarball);
-installs(stage);
+await installs(stage);
 await firstProject(stage);
-lanesWork(stage);
+await lanesWork(stage);
 await leadSettles(stage, model);
-blocked(stage);
-updates(stage, tarball);
-uninstalls(stage);
-uninstallAsks(stage, tarball);
+await blocked(stage, model);
+await updates(stage, tarball);
+await uninstalls(stage);
+await uninstallAsks(stage, tarball);
 
 stage.close();
 release();

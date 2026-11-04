@@ -48,19 +48,28 @@ const start = (): number => {
   return 0;
 };
 
-const isRunning = (): number => (existsSync(pidFile) ? 0 : 113);
+const isAlive = (): boolean => {
+  try {
+    process.kill(Number(readFileSync(pidFile, "utf8")), 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const isLoaded = (): number => (existsSync(pidFile) ? 0 : 113);
 
 const VERBS: Record<string, () => number> = {
-  print: () => ((first ?? "").split("/").length > 2 ? isRunning() : 0),
+  print: () => ((first ?? "").split("/").length > 2 ? isLoaded() : 0),
   bootout: () => {
     stop();
     return 0;
   },
   bootstrap: start,
   kickstart: () => {
-    if (first !== "-k") return isRunning();
-    stop();
-    return start();
+    if (isLoaded()) return isLoaded();
+    if (first === "-k") stop();
+    return first === "-k" || !isAlive() ? start() : 0;
   },
 };
 
