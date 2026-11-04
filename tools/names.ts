@@ -2,8 +2,9 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-interface NameHit {
+export interface NameHit {
   file: string;
   line: number;
   word: string;
@@ -74,11 +75,19 @@ const scanFile = (root: string, file: string): NameHit[] => {
   return [...fromPath, ...fromLines].filter(({ word }) => !isAllowed(file, word));
 };
 
-const root = process.cwd();
-const files = execFileSync("git", ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
-  .split("\0")
-  .filter((file) => file && existsSync(join(root, file)));
-const hits = files.flatMap((file) => scanFile(root, file));
-for (const { file, line, word } of hits) console.log(`${file}:${line}  ${word}`);
-console.log(hits.length ? `${hits.length} names in ${new Set(hits.map(({ file }) => file)).size} files` : "no names in the tree");
-process.exit(hits.length ? 1 : 0);
+const scan = (root: string, files: string[]): NameHit[] => files.flatMap((file) => scanFile(root, file));
+
+const tracked = (root: string): string[] =>
+  execFileSync("git", ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
+    .split("\0")
+    .filter((file) => file && existsSync(join(root, file)));
+
+export const Names = { in: namesIn, scan, tracked };
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const root = process.cwd();
+  const hits = scan(root, tracked(root));
+  for (const { file, line, word } of hits) console.log(`${file}:${line}  ${word}`);
+  console.log(hits.length ? `${hits.length} names in ${new Set(hits.map(({ file }) => file)).size} files` : "no names in the tree");
+  process.exit(hits.length ? 1 : 0);
+}
