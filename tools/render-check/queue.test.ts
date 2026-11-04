@@ -17,6 +17,7 @@ const turns = RenderQueue.turns;
 const PROBE = `
 import { appendFileSync, existsSync } from "node:fs";
 import { RenderQueue } from ${JSON.stringify(QUEUE)};
+setTimeout(() => process.exit(3), 60_000);
 const turns = await Promise.all([RenderQueue.take(), RenderQueue.take()]);
 appendFileSync(process.env.PROBE_LOG, "start " + process.pid + "\\n");
 while (!existsSync(process.env.PROBE_ROOT + "/release-" + process.pid)) await new Promise((done) => setTimeout(done, 20));
@@ -30,6 +31,14 @@ interface Probe {
   ended: Promise<void>;
 }
 
+const probes: Probe[] = [];
+
+const stopAll = (): void => {
+  for (const { child, over } of probes) if (!over) child.kill("SIGKILL");
+};
+
+process.once("exit", stopAll);
+
 const launch = (env: Record<string, string> = {}): Probe => {
   const child = spawn(process.execPath, ["--experimental-strip-types", "--input-type=module", "-e", PROBE], {
     env: {
@@ -42,6 +51,7 @@ const launch = (env: Record<string, string> = {}): Probe => {
   const probe: Probe = { child, said: "", over: false, ended: new Promise((done) => child.once("exit", () => done())) };
   void probe.ended.then(() => void (probe.over = true));
   child.stdout?.on("data", (chunk: Buffer) => void (probe.said += chunk.toString()));
+  probes.push(probe);
   return probe;
 };
 
@@ -62,7 +72,10 @@ const release = (pid: number): void => writeFileSync(join(root, `release-${pid}`
 
 const inFolder = (name: "free" | "held"): string[] => readdirSync(join(folder, name)).sort();
 
-after(() => rmSync(root, { recursive: true, force: true }));
+after(() => {
+  stopAll();
+  rmSync(root, { recursive: true, force: true });
+});
 
 test("render checks run in turns, the rest wait and say so, and a stopped or killed holder frees its turn", async () => {
   const [stopped, killed, ...others] = Array.from({ length: turns }, () => launch());

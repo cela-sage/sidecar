@@ -120,6 +120,14 @@ const plant = (config?: string): ChildProcess => {
   });
 };
 
+const probe = (queue?: string): ChildProcess => {
+  const { SIDECAR_RENDER_QUEUE: _, ...rest } = process.env;
+  return spawn(process.execPath, ["--input-type=module", "-e", `// render-check/queue.ts\n${IDLE}`], {
+    env: queue ? { ...rest, SIDECAR_RENDER_QUEUE: queue } : rest,
+    stdio: "ignore",
+  });
+};
+
 const standIn = (cwd: string, ...extra: string[]): ChildProcess =>
   spawn(
     process.execPath,
@@ -197,8 +205,13 @@ try {
   const liveServer = plant(join(control.home, ".claude"));
   const busyServer = plant(join(oldBusy, ".claude"));
   const bareServer = plant();
+  const queueRun = folder("render-queue-LiveRun", 0);
+  const lostProbe = probe(join(TMP, "render-queue-NoSuchRun", "queue"));
+  const liveProbe = probe(join(queueRun, "queue"));
+  const bareProbe = probe();
   spawned.push(real, orphan, quietDaemon, busyDaemon, lostServer, liveServer, busyServer, bareServer);
-  made.push(oldQuiet, oldBusy, reused, owned, unused, fresh);
+  spawned.push(lostProbe, liveProbe, bareProbe);
+  made.push(oldQuiet, oldBusy, reused, owned, unused, fresh, queueRun);
 
   console.log("--- three runs that end badly");
   const [byTerm, byThrow, byKill] = await Promise.all([launch(), launch(), launch()]);
@@ -231,6 +244,7 @@ try {
   check("and removes its folder", !existsSync(byKill.home), byKill.home);
   check("it stops a server whose folder is already gone", !alive(lostServer.pid ?? 0));
   check("it stops a daemon whose folder is already gone", !alive(orphan.pid ?? 0));
+  check("it stops a render queue test probe whose folder is already gone", !alive(lostProbe.pid ?? 0));
   check(
     "it stops the daemon of an old run, and removes its folder, once its log has been quiet for 30 minutes",
     !alive(quietDaemon.pid ?? 0) && !existsSync(oldQuiet),
@@ -254,6 +268,8 @@ try {
   check("a server planted in a live folder survives", alive(liveServer.pid ?? 0));
   check("so does one in an old run's folder whose log is still being written", alive(busyServer.pid ?? 0));
   check("and one with no CLAUDE_CONFIG_DIR, like the shared server", alive(bareServer.pid ?? 0));
+  check("a render queue test probe whose folder exists survives", alive(liveProbe.pid ?? 0));
+  check("and one with no SIDECAR_RENDER_QUEUE", alive(bareProbe.pid ?? 0));
   check("a stand-in for the real daemon is still running", alive(real.pid ?? 0));
   check("the real daemon, if there is one, is still running", realBefore.every(alive), realBefore.join(" "));
 

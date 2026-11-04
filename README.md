@@ -1648,7 +1648,10 @@ shared one, is out of reach. A run writes an
 `owner.json` with its pid and that pid's start time, and its folder is dead once that process is. A folder from an older
 commit has no owner, so it counts as dead only when its `server.log` has been quiet for 30 minutes. The sweep stops a
 daemon by its own pid and never the real one, whose `--json-path` is `~/.claude/daemon.json`, and it never runs
-`claude daemon stop --any`. `node tools/render-check/sweep.ts --dry` prints what a sweep would do without doing it.
+`claude daemon stop --any`. The same sweep counts and stops the probes of the render queue's test, a
+`node --input-type=module` running `render-check/queue.ts`, when the `SIDECAR_RENDER_QUEUE` in its environment names a
+`render-queue-*` folder of the sweeper's own temp dir that is gone, and the test ends its own probes on every way out.
+`node tools/render-check/sweep.ts --dry` prints what a sweep would do without doing it.
 `pnpm check:leaks` runs two live runs and a stand-in for the real daemon, ends one run with SIGTERM, one with a throw and
 one with SIGKILL, and reads that the next start leaves no process and no folder while the live run and the stand-in
 survive, in about 25 seconds.
@@ -1663,7 +1666,7 @@ one turn itself and starts its runs with `SIDECAR_RENDER_QUEUE_HELD=1`, which ma
 at once. A check that SIGKILL ends cannot, so a waiting check gives the turn of a holder whose process is gone to the next
 one, and no order among those waiting is promised. The turns are files in `/tmp/sidecar-render-queue-<uid>-4`, and
 `SIDECAR_RENDER_QUEUE` points them somewhere else. `pnpm test` starts the checks at once against its own folder, kills
-one holder and runs one with a load limit of 0.
+one holder and runs one with a load limit of 0, and each of its probes ends by itself after a minute.
 
 Each conversation's version history is a git repo in `~/.claude/sidecar/versions/<key>/tree`, made with an empty
 template and `gc.auto` at 256, so git packs it by itself once a few hundred loose objects pile up. A store made

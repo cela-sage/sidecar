@@ -14,6 +14,7 @@ export interface Proc {
 export interface Census {
   daemons: number;
   servers: number;
+  probes: number;
   processes: number;
   megabytes: number;
   folders: number;
@@ -49,6 +50,9 @@ const CONFIG_DIR = /(?:^|\s)CLAUDE_CONFIG_DIR=(\S+)/;
 const SPAWNED_BY = /--spawned-by (\{.*\})\s*$/;
 const ISOLATED_PATH = /^(.*\/sidecar-isolated-[A-Za-z0-9]+)(?:\/|$)/;
 const SPARE_DIR = /(\/tmp\/cc-daemon-\d+)\/([0-9a-f]+)\//g;
+const PROBE = ["--input-type=module", "render-check/queue.ts"];
+const QUEUE_DIR = /(?:^|\s)SIDECAR_RENDER_QUEUE=(\S+)/;
+const PROBE_PATH = /^(.*\/render-queue-[A-Za-z0-9]+)(?:\/|$)/;
 
 const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const clean = (stamp: string): string => stamp.replace(/\s+/g, " ").trim();
@@ -102,9 +106,7 @@ const daemonsOf = (rows: Proc[]): Ours[] =>
     return folder && inOwnTmp(folder) ? [{ row, folder }] : [];
   });
 
-// The server names no folder, so its environment is the only place that says which run it belongs to.
-const serversOf = (rows: Proc[]): Ours[] => {
-  const candidates = rows.filter((row) => row.command.includes(SERVER_FILE));
+const environments = (candidates: Proc[]): { row: Proc; env: string }[] => {
   if (!candidates.length) return [];
   const listed = spawnSync("ps", ["eww", "-p", candidates.map((row) => row.pid).join(","), "-o", "pid=,command="], {
     encoding: "utf8",
@@ -113,15 +115,29 @@ const serversOf = (rows: Proc[]): Ours[] => {
   return listed.stdout.split("\n").flatMap((line) => {
     const found = /^\s*(\d+)\s+(.*)$/.exec(line);
     const row = candidates.find((one) => one.pid === Number(found?.[1]));
-    const config = CONFIG_DIR.exec(found?.[2] ?? "")?.[1];
-    const folder = config ? ISOLATED_PATH.exec(config)?.[1] : undefined;
-    return row && folder && inOwnTmp(folder) ? [{ row, folder }] : [];
+    return row ? [{ row, env: found?.[2] ?? "" }] : [];
   });
 };
 
-const ownedBy = (rows: Proc[]): { daemons: Ours[]; servers: Ours[] } => ({
+// The server names no folder, so its environment is the only place that says which run it belongs to.
+const serversOf = (rows: Proc[]): Ours[] =>
+  environments(rows.filter((row) => row.command.includes(SERVER_FILE))).flatMap(({ row, env }) => {
+    const config = CONFIG_DIR.exec(env)?.[1];
+    const folder = config ? ISOLATED_PATH.exec(config)?.[1] : undefined;
+    return folder && inOwnTmp(folder) ? [{ row, folder }] : [];
+  });
+
+const probesOf = (rows: Proc[]): Ours[] =>
+  environments(rows.filter((row) => PROBE.every((part) => row.command.includes(part)))).flatMap(({ row, env }) => {
+    const queue = QUEUE_DIR.exec(env)?.[1];
+    const folder = queue ? PROBE_PATH.exec(queue)?.[1] : undefined;
+    return folder && inOwnTmp(folder) ? [{ row, folder }] : [];
+  });
+
+const ownedBy = (rows: Proc[]): { daemons: Ours[]; servers: Ours[]; probes: Ours[] } => ({
   daemons: daemonsOf(rows),
   servers: serversOf(rows),
+  probes: probesOf(rows),
 });
 
 const treeOf = (rows: Proc[], root: Proc): Proc[] => {
@@ -217,12 +233,13 @@ const megabytesOf = (paths: string[]): number => {
   return sized.stdout.split("\n").reduce((sum, line) => sum + (Number(line.split("\t")[0]) || 0), 0) / 1024;
 };
 
-const census = (rows: Proc[], { daemons, servers } = ownedBy(rows)): Census => {
-  const members = [...daemons, ...servers].flatMap(({ row }) => [row, ...treeOf(rows, row)]);
+const census = (rows: Proc[], { daemons, servers, probes } = ownedBy(rows)): Census => {
+  const members = [...daemons, ...servers, ...probes].flatMap(({ row }) => [row, ...treeOf(rows, row)]);
   const all = [...folders(ISOLATED), ...folders(PROFILE)];
   return {
     daemons: daemons.length,
     servers: servers.length,
+    probes: probes.length,
     processes: new Set(members.map((row) => row.pid)).size,
     megabytes: members.reduce((sum, row) => sum + row.megabytes, 0),
     folders: all.length,
@@ -239,7 +256,7 @@ const sweep = ({ dry = false }: { dry?: boolean } = {}): Swept => {
   const kept: string[] = [];
   const doomed: Proc[] = [];
 
-  for (const { row, folder } of [...owned.daemons, ...owned.servers]) {
+  for (const { row, folder } of [...owned.daemons, ...owned.servers, ...owned.probes]) {
     if (existsSync(folder) && isLive(folder, rows)) {
       kept.push(`pid ${row.pid}`);
       continue;
@@ -283,14 +300,14 @@ const sweep = ({ dry = false }: { dry?: boolean } = {}): Swept => {
 };
 
 const describe = (swept: Swept, dry: boolean): string => {
-  const show = ({ daemons, servers, processes, megabytes, folders: count, folderMegabytes }: Census): string =>
-    `${daemons} daemons, ${servers} servers, ${processes} processes, ${Math.round(megabytes)} MB, ${count} folders, ${Math.round(folderMegabytes)} MB on disk`;
+  const show = ({ daemons, servers, probes, processes, megabytes, folders: count, folderMegabytes }: Census): string =>
+    `${daemons} daemons, ${servers} servers, ${probes} probes, ${processes} processes, ${Math.round(megabytes)} MB, ${count} folders, ${Math.round(folderMegabytes)} MB on disk`;
   const verbs = dry ? ["would stop", "would remove"] : ["stopped", "removed"];
   return [
     `${dry ? "would sweep" : "swept"} the leftovers of earlier checks`,
     `  before: ${show(swept.before)}`,
     ...(dry ? [] : [`  after:  ${show(swept.after)}`]),
-    `  ${verbs[0]} ${swept.stopped.length} dead daemons and servers with their children, ${verbs[1]} ${swept.removed.length} folders, left ${swept.kept.length} live ones alone`,
+    `  ${verbs[0]} ${swept.stopped.length} dead daemons, servers and probes with their children, ${verbs[1]} ${swept.removed.length} folders, left ${swept.kept.length} live ones alone`,
   ].join("\n");
 };
 
