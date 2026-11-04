@@ -6,6 +6,8 @@ const { conversation } = defineProps<{ conversation: string }>();
 const emit = defineEmits<{ close: [] }>();
 
 const LOGIN_POLL_MS = 2000;
+const SETTLE_MS = 3000;
+const SETTLE_TRIES = 3;
 
 interface Change {
   server: string;
@@ -50,7 +52,14 @@ const { pause, resume } = useIntervalFn(
 
 watch(isWaiting, (now) => (now ? resume() : pause()));
 
-onMounted(load);
+// A session connects its servers for a few seconds after it starts, so a server missing from its tools may only be late.
+onMounted(async () => {
+  await load();
+  for (let tries = 0; tries < SETTLE_TRIES && servers.value.some(({ state }) => state === "notin"); tries += 1) {
+    await new Promise((done) => setTimeout(done, SETTLE_MS));
+    await load();
+  }
+});
 
 watch(
   () => presence.isOffline,
