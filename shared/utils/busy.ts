@@ -1,6 +1,7 @@
 export interface Busy {
   doing: boolean;
   asking: boolean;
+  compacting?: true;
 }
 
 export interface BusyTurn {
@@ -16,9 +17,15 @@ export interface BusyStep {
   quiet: boolean;
 }
 
+export interface Edges {
+  turn: boolean;
+  compact: boolean;
+}
+
 // Tool calls follow a narration in well under this, so a longer silence after one means the turn ended.
 const QUIET_MS = 2_500;
 const IDLE: Busy = { doing: false, asking: false };
+const CALM: Edges = { turn: false, compact: false };
 
 // An interrupted turn rarely writes its turn_duration line, so the interruption itself ends it.
 const isOver = ({ kind, text }: BusyTurn): boolean => kind === "end" || (kind === "note" && text === "Interrupted");
@@ -34,6 +41,14 @@ const next = (was: Busy, turn: BusyTurn): BusyStep => {
   return { now: IDLE, quiet: false };
 };
 
-const same = (a: Busy, b: Busy): boolean => a.doing === b.doing && a.asking === b.asking;
+// A mod that reports its turns is the only thing that starts one, so a transcript row can only say a question is open.
+const told = ({ asking }: Busy, { turn, compact }: Edges): Busy => ({
+  doing: turn || compact || asking,
+  asking,
+  ...(compact ? { compacting: true as const } : {}),
+});
 
-export const BusyRules = { IDLE, QUIET_MS, next, same };
+const same = (a: Busy, b: Busy): boolean =>
+  a.doing === b.doing && a.asking === b.asking && a.compacting === b.compacting;
+
+export const BusyRules = { CALM, IDLE, QUIET_MS, next, same, told };

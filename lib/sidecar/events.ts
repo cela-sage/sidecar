@@ -89,10 +89,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "conversation.changed": (data) => {
     const key = text(data.key);
-    const { doing, asking } = data;
+    const { doing, asking, compacting } = data;
     const presence = oneOf(Presence, data.presence);
     return key && presence && typeof doing === "boolean" && typeof asking === "boolean"
-      ? { key, doing, asking, presence }
+      ? { key, doing, asking, ...(compacting === true ? { compacting } : {}), presence }
       : undefined;
   },
   "conversation.unseen": (data) => {

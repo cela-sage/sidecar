@@ -8,8 +8,8 @@ export const $busy = defineStore(() => {
     keys.value = await $fetch<Record<string, Busy>>("/api/sessions/busy").catch(() => keys.value);
   };
 
-  const heard = ({ key, doing, asking }: Topics["conversation.changed"]): void => {
-    keys.value = { ...keys.value, [key]: { doing, asking } };
+  const heard = ({ key, doing, asking, compacting }: Topics["conversation.changed"]): void => {
+    keys.value = { ...keys.value, [key]: { doing, asking, ...(compacting ? { compacting } : {}) } };
   };
 
   return { heard, keys, load };

@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import { tellRunning } from './running'
 import { tell } from './tell'
 import { Usage } from './usage'
 import type { UsageReport } from './usage'
@@ -34,6 +35,7 @@ export const registerUsage = (on: On, api: string): void => {
   on('session.compact', async ($, e, next) => {
     if (e.trigger === 'precompute' || e.agentId) return next(e)
     isCompacting = true
+    void tellRunning($, api, { compact: true }).catch(() => undefined)
     const begun = await tellUsage($, api).catch(() => undefined)
     let compacted: Awaited<ReturnType<typeof next>> | undefined
     try {
@@ -41,6 +43,7 @@ export const registerUsage = (on: On, api: string): void => {
       return compacted
     } finally {
       isCompacting = false
+      void tellRunning($, api, { compact: false }).catch(() => undefined)
       const compactedTo = compacted?.skip ? undefined : compacted?.tokensAfter
       await tellUsage($, api, { compactedFrom: begun?.context.tokens, compactedTo }).catch(() => undefined)
     }

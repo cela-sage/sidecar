@@ -29,6 +29,19 @@ test("a queued prompt and a stray tool result never start a turn", () => {
   assert.deepEqual(run([{ role: "system", kind: "done" }]), BusyRules.IDLE);
 });
 
+test("a conversation whose mod reports is doing only while a turn or a compaction runs, whatever the rows say", () => {
+  const prompt = run([{ role: "user", text: "/clear" }]);
+  assert.deepEqual(BusyRules.told(prompt, BusyRules.CALM), BusyRules.IDLE);
+  assert.deepEqual(BusyRules.told(prompt, { turn: true, compact: false }), { doing: true, asking: false });
+  assert.deepEqual(BusyRules.told(BusyRules.IDLE, { turn: false, compact: true }), {
+    doing: true,
+    asking: false,
+    compacting: true,
+  });
+  const asked = run([{ role: "assistant", kind: "acting", tool: "AskUserQuestion" }]);
+  assert.deepEqual(BusyRules.told(asked, BusyRules.CALM), { doing: true, asking: true });
+});
+
 test("narration arms the quiet timer and a tool call does not", () => {
   assert.equal(BusyRules.next(BusyRules.IDLE, { role: "assistant", kind: "narration" }).quiet, true);
   assert.equal(BusyRules.next(BusyRules.IDLE, { role: "assistant", kind: "acting", tool: "Edit" }).quiet, false);

@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { AgentTurn, RunningTurn } from '../../types'
 import { settleBlocked } from '../blocked'
 import { Seen } from '../seen'
+import { tellRunning } from '../running'
 import { flushShells } from '../shell'
 import { closeTurn, openTurn } from '../turns'
 import { Actions } from './actions'
@@ -68,8 +69,10 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
   on('turn.start', async ($, e, next) => {
     const { agentId } = e
     const sessionId = $.session.id()
-    if (!agentId) await update($, runningTurn, () => ({ turnId: e.turnId }))
-    else void quietly(sessionId.then(id => turned(id, { id: agentId, state: 'working' })))
+    if (!agentId) {
+      await update($, runningTurn, () => ({ turnId: e.turnId }))
+      void quietly(tellRunning($, api, { turn: true }))
+    } else void quietly(sessionId.then(id => turned(id, { id: agentId, state: 'working' })))
     if (!agentId) await quietly(openTurn($, api, e.turnId))
     const at = await ready(sessionId)
     if (at) await quietly(Ledger.beginTurn(at))
@@ -82,8 +85,10 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     const { agentId } = e
     const sessionId = $.session.id()
     const state = e.reason === 'aborted' ? 'offline' : 'idle'
-    if (!agentId) await update($, runningTurn, () => ({}))
-    else void quietly(sessionId.then(id => turned(id, { id: agentId, state })))
+    if (!agentId) {
+      void quietly(tellRunning($, api, { turn: false }))
+      await update($, runningTurn, () => ({}))
+    } else void quietly(sessionId.then(id => turned(id, { id: agentId, state })))
     const at = await ready(sessionId)
     if (at) await quietly(Ledger.recheck(at))
     if (!e.agentId && e.reason === 'answer' && e.answer.trim()) void quietly(sessionId.then(id => answered(id, e.answer)))

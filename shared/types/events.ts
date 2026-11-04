@@ -3,6 +3,7 @@ import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
 import type { Presence, Moved, SessionAgentChange } from "./session.ts";
 import type { AskKind, TaskState, Who } from "./task.ts";
+import type { Busy } from "../utils/busy.ts";
 
 export interface Topics {
   "artifact.created": { slug: string; title: string; path: string };
@@ -14,7 +15,7 @@ export interface Topics {
   "runs.changed": { project: string };
   "shell.changed": { key: string; id: string };
   "blocked.changed": Record<string, never>;
-  "conversation.changed": { key: string; doing: boolean; asking: boolean; presence: Presence };
+  "conversation.changed": Busy & { key: string; presence: Presence };
   "conversation.unseen": ConversationUnseen;
   "conversation.folded": ConversationFolded;
   "agent.changed": SessionAgentChange & { key: string };

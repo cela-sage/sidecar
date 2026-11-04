@@ -10,6 +10,7 @@ import { registerPick } from './pick'
 import { registerUsage, tellUsage } from './report-usage'
 import { registerReview, startReview } from './review/hooks'
 import { EMPTY_LEDGER } from './review/ledger'
+import { tellRunning } from './running'
 import type { AgentTurn } from '../types'
 
 const reviewLedger = atom({ plugin: 'sidecar', key: 'review' } as const, EMPTY_LEDGER)
@@ -117,6 +118,7 @@ export const register: Register = (on, options) => {
         toast: text => $.ui.toast(text),
       },
     })
+    void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined)
     if (e.isInteractive) {
       void reportUntilHeard($, api).catch(() => undefined)
       void tellUsage($, api).catch(() => undefined)
