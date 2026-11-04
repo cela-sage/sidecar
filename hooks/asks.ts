@@ -1,73 +1,78 @@
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register } from "claude-code";
 
-import { tellBlocked } from './blocked'
-import { Door } from './door'
-import { OWN_FLOW, Permission } from './permission'
-import { Question } from './question'
-import { tell } from './tell'
+import { fallbackLine, tellBlocked } from "./blocked";
+import { Door } from "./door";
+import { OWN_FLOW, Permission } from "./permission";
+import { Question } from "./question";
+import { tell } from "./tell";
 
-type On = Parameters<Register>[0]
+type On = Parameters<Register>[0];
 
-let door: Door | undefined
+let door: Door | undefined;
 
 export function openDoor($: EngineInterface, api: string): void {
   door = Door.create(api, {
     id: () => $.session.id(),
     fetch: (url, init) => $.http.fetch(url, init),
-    rest: async ms => void (await $.process.run(['sleep', String(ms / 1000)], { timeoutMs: 2 * ms })),
-  })
+    rest: async (ms) => void (await $.process.run(["sleep", String(ms / 1000)], { timeoutMs: 2 * ms })),
+  });
 }
 
 export const registerAsks = (on: On, api: string): void => {
-  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
-    if (!e.tool_use_id || !door) return next(e)
-    const opened = await door.open({ ref: e.tool_use_id, questions: e.questions, signal: next.signal })
-    const raced = await Question.race(next(e), opened.port)
-    opened.close()
-    if (raced.from === 'dialog') return raced.result
-    if (raced.from === 'gone') return { deny: 'The question was dismissed.' }
-    return { result: { questions: e.questions, answers: raced.answers } }
-  })
+  on("tool.call", { tool: "AskUserQuestion" }, async ($, e, next) => {
+    if (!e.tool_use_id || !door) return next(e);
+    const opened = await door.open({ ref: e.tool_use_id, questions: e.questions, signal: next.signal });
+    const raced = await Question.race(next(e), opened.port);
+    opened.close();
+    if (raced.from === "dialog") return raced.result;
+    if (raced.from === "gone") return { deny: "The question was dismissed." };
+    return { result: { questions: e.questions, answers: raced.answers } };
+  });
 
   // The engine runs this beside the terminal's dialog and ignores it once the dialog is answered, so it only waits.
-  on('classic.PermissionRequest', async ($, e, next) => {
-    if (!door || OWN_FLOW.has(e.tool_name)) return next(e)
-    const beneath = await next(e)
-    if (beneath.decision) return beneath
-    const answered = new AbortController()
-    next.signal.addEventListener('abort', () => answered.abort(), { once: true })
-    const forget = Permission.wait(e, () => answered.abort())
+  on("classic.PermissionRequest", async ($, e, next) => {
+    if (!door || OWN_FLOW.has(e.tool_name)) return next(e);
+    const beneath = await next(e);
+    if (beneath.decision) return beneath;
+    const answered = new AbortController();
+    next.signal.addEventListener("abort", () => answered.abort(), { once: true });
+    const forget = Permission.wait(e, () => answered.abort());
+    const line = e.permission_mode === "auto" ? await fallbackLine($) : undefined;
     const opened = await door.open({
       ref: `permission-${crypto.randomUUID()}`,
-      questions: [Permission.askOf(e)],
+      questions: [Permission.askOf(e, line)],
       signal: answered.signal,
-    })
-    const answers = await Question.hear(opened.port)
-    opened.close()
-    forget()
-    return answers ? { decision: Permission.decide(e, answers) } : beneath
-  })
+    });
+    const answers = await Question.hear(opened.port);
+    opened.close();
+    forget();
+    return answers ? { decision: Permission.decide(e, answers) } : beneath;
+  });
 
-  on('classic.PermissionDenied', async ($, e, next) => {
-    void tellBlocked($, api, { kind: 'denied', tool: e.tool_name, input: e.tool_input, reason: e.reason }).catch(() => undefined)
-    return next(e)
-  })
+  on("classic.PermissionDenied", async ($, e, next) => {
+    void tellBlocked($, api, { kind: "denied", tool: e.tool_name, input: e.tool_input, reason: e.reason }).catch(
+      () => undefined,
+    );
+    return next(e);
+  });
 
-  on('classic.PostToolUse', async ($, e, next) => {
-    Permission.ran(e)
-    void tellBlocked($, api, { kind: 'ran', tool: e.tool_name, input: e.tool_input }).catch(() => undefined)
-    return next(e)
-  })
+  on("classic.PostToolUse", async ($, e, next) => {
+    Permission.ran(e);
+    void tellBlocked($, api, { kind: "ran", tool: e.tool_name, input: e.tool_input }).catch(() => undefined);
+    return next(e);
+  });
 
-  on('classic.PostToolUseFailure', async ($, e, next) => {
-    Permission.ran(e)
-    void tellBlocked($, api, { kind: 'ran', tool: e.tool_name, input: e.tool_input, error: e.error }).catch(() => undefined)
-    return next(e)
-  })
+  on("classic.PostToolUseFailure", async ($, e, next) => {
+    Permission.ran(e);
+    void tellBlocked($, api, { kind: "ran", tool: e.tool_name, input: e.tool_input, error: e.error }).catch(
+      () => undefined,
+    );
+    return next(e);
+  });
 
-  on('classic.Stop', async ($, e, next) => {
-    Permission.turnEnded()
-    void tell($, api, 'background', { tasks: e.background_tasks ?? [] }).catch(() => undefined)
-    return next(e)
-  })
-}
+  on("classic.Stop", async ($, e, next) => {
+    Permission.turnEnded();
+    void tell($, api, "background", { tasks: e.background_tasks ?? [] }).catch(() => undefined);
+    return next(e);
+  });
+};

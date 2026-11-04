@@ -16,5 +16,6 @@ export interface Question {
   multi?: true;
   closed?: true;
   tool?: QuestionTool;
+  line?: string;
   options: QuestionOption[];
 }

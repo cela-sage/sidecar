@@ -37,6 +37,7 @@ function questionOf(value: unknown): Question[] {
   const isMulti = ("multi" in value && value.multi === true) || ("multiSelect" in value && value.multiSelect === true);
   const isClosed = "closed" in value && value.closed === true;
   const tool = "tool" in value ? toolOf(value.tool) : undefined;
+  const line = "line" in value ? textOf(value.line) : undefined;
   return [
     {
       question,
@@ -45,6 +46,7 @@ function questionOf(value: unknown): Question[] {
       ...(isMulti ? { multi: true as const } : {}),
       ...(isClosed ? { closed: true as const } : {}),
       ...(tool ? { tool } : {}),
+      ...(line ? { line } : {}),
     },
   ];
 }

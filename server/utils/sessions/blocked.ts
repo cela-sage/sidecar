@@ -14,6 +14,7 @@ import { Moves } from "./moves.ts";
 
 export interface BlockedHeard {
   key: string;
+  tool?: string;
   what: string;
   command: string;
   reason: string;
@@ -26,6 +27,7 @@ const Stored = z.array(
   z.object({
     id: z.string(),
     key: z.string(),
+    tool: z.string().optional(),
     what: z.string(),
     command: z.string(),
     reason: z.string(),
@@ -52,7 +54,10 @@ const save = (rows: BlockedRow[]): void => {
 };
 
 const idOf = (key: string, command: string): string =>
-  createHash("sha256").update(`${Moves.latest(key)}\n${command}`).digest("hex").slice(0, 16);
+  createHash("sha256")
+    .update(`${Moves.latest(key)}\n${command}`)
+    .digest("hex")
+    .slice(0, 16);
 
 const list = (): BlockedRow[] =>
   stored()
@@ -63,12 +68,15 @@ const list = (): BlockedRow[] =>
     .toSorted((one, other) => other.at - one.at);
 
 // An approval or a retry that auto mode refuses comes back here as the same row, which stays and says so.
-const heard = ({ key, what, command, reason }: BlockedHeard): void => {
+const heard = ({ key, tool, what, command, reason }: BlockedHeard): void => {
   const id = idOf(key, command);
   const rows = stored();
   const before = rows.find((row) => row.id === id);
   const state = before && before.state !== "blocked" ? "refused" : "blocked";
-  save([...rows.filter((row) => row !== before), { id, key, what, command, reason, at: Date.now(), state }]);
+  save([
+    ...rows.filter((row) => row !== before),
+    { id, key, ...(tool ? { tool } : {}), what, command, reason, at: Date.now(), state },
+  ]);
 };
 
 const ran = (key: string, command: string): void => {
@@ -105,7 +113,11 @@ const settled = (key: string): void => {
   const latest = Moves.latest(key);
   const rows = stored();
   if (!rows.some((row) => row.state === "retrying" && Moves.latest(row.key) === latest)) return;
-  save(rows.map((row) => (row.state === "retrying" && Moves.latest(row.key) === latest ? { ...row, state: "approved" } : row)));
+  save(
+    rows.map((row) =>
+      row.state === "retrying" && Moves.latest(row.key) === latest ? { ...row, state: "approved" } : row,
+    ),
+  );
 };
 
 export const Blocked = { approve, dismiss, heard, list, ran, retry, settled };
