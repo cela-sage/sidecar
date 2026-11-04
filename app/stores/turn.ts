@@ -25,7 +25,8 @@ export const $turn = defineStore(() => {
     () => !presence.isOffline && (!!busy.keys[key.value]?.doing || session.value?.status === "busy"),
   );
   const isOpen = computed(() => isRunning.value || session.value?.status === "waiting");
-  const shownWorked = computed(() => worked.value.filter((one) => !one.isOpen || !isOpen.value));
+  const isSettling = ref(false);
+  const shownWorked = computed(() => worked.value.filter((one) => !one.isOpen || !(isOpen.value || isSettling.value)));
 
   const readWorked = async (): Promise<void> => {
     const asked = key.value;
@@ -55,9 +56,10 @@ export const $turn = defineStore(() => {
   );
 
   const { start: settle } = useTimeoutFn(
-    () => {
+    async () => {
       void read();
-      void readWorked();
+      await readWorked();
+      isSettling.value = false;
     },
     SETTLE_MS,
     { immediate: false },
@@ -85,9 +87,12 @@ export const $turn = defineStore(() => {
     { immediate: true },
   );
 
+  // The mod says a turn is over before the transcript writes its end, so its row stays hidden until the settling read.
   watch(isOpen, (isNow) => {
     void read();
-    if (!isNow) settle();
+    if (isNow) return;
+    isSettling.value = true;
+    settle();
   });
 
   const fold = (): void => {
