@@ -1569,7 +1569,9 @@ context, the assistant picker, and Esc and Alt+Enter, in about 30 seconds.
 A check that starts an isolated server cleans up after itself on every way out: `close()`, a throw, an exit, SIGTERM,
 SIGINT and SIGHUP stop the run's Claude Code daemon and every child it has, and only then remove its folder. A run that
 SIGKILL ends cannot, so the next check to start sweeps what a dead run left (`tools/render-check/leftovers.ts`): daemons
-and their children, `sidecar-isolated-*` folders and `sidecar-render-check-*` Chrome profiles. A run writes an
+and their children, isolated servers, `sidecar-isolated-*` folders and `sidecar-render-check-*` Chrome profiles. A server
+names no folder, so it is found by the `CLAUDE_CONFIG_DIR` in its environment, and one with no such variable, like the
+shared one, is out of reach. A run writes an
 `owner.json` with its pid and that pid's start time, and its folder is dead once that process is. A folder from an older
 commit has no owner, so it counts as dead only when its `server.log` has been quiet for 30 minutes. The sweep stops a
 daemon by its own pid and never the real one, whose `--json-path` is `~/.claude/daemon.json`, and it never runs
