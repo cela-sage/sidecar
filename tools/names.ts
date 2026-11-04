@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 interface NameHit {
@@ -73,7 +73,9 @@ const scanFile = (root: string, file: string): NameHit[] => {
 };
 
 const root = process.cwd();
-const files = execFileSync("git", ["-C", root, "ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+const files = execFileSync("git", ["-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
+  .split("\0")
+  .filter((file) => file && existsSync(join(root, file)));
 const hits = files.flatMap((file) => scanFile(root, file));
 for (const { file, line, word } of hits) console.log(`${file}:${line}  ${word}`);
 console.log(hits.length ? `${hits.length} names in ${new Set(hits.map(({ file }) => file)).size} files` : "no names in the tree");

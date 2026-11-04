@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Project, Role } from "../../shared/types/task.ts";
 import { readTextSafe } from "../files.ts";
@@ -19,22 +19,40 @@ export interface Settings {
 
 const file = (): string => join(Sidecar.home(), "config.json");
 
+const parsed = (): unknown => JSON.parse(readTextSafe(file()) ?? "{}");
+
+const isSettings = (value: unknown): value is Settings =>
+  typeof value === "object" && !!value && !Array.isArray(value);
+
 const read = (): Settings => {
   try {
-    const parsed: unknown = JSON.parse(readTextSafe(file()) ?? "{}");
-    return typeof parsed === "object" && !!parsed && !Array.isArray(parsed) ? (parsed as Settings) : {};
+    const value = parsed();
+    return isSettings(value) ? value : {};
   } catch {
     return {};
   }
 };
 
+const problem = (): string | undefined => {
+  try {
+    return isSettings(parsed()) ? undefined : `${file()} holds no settings`;
+  } catch (error) {
+    return `${file()} is not valid JSON, ${error instanceof Error ? error.message : String(error)}`;
+  }
+};
+
+// A broken file reads as no settings, so writing over it would lose what it held, and the rename means a crash can never leave one.
 const write = (patch: Settings): void => {
+  const broken = problem();
+  if (broken) throw new Error(`${broken}, so nothing was written to it`);
   mkdirSync(dirname(file()), { recursive: true });
-  writeFileSync(file(), `${JSON.stringify({ ...read(), ...patch }, null, 2)}\n`);
+  const next = `${file()}.next`;
+  writeFileSync(next, `${JSON.stringify({ ...read(), ...patch }, null, 2)}\n`);
+  renameSync(next, file());
 };
 
 const user = (): string => read().user?.trim() || "the user";
 
 const userAtStart = (): string => user().replace(/^./, (first) => first.toUpperCase());
 
-export const SidecarConfig = { file, read, user, userAtStart, write };
+export const SidecarConfig = { file, problem, read, user, userAtStart, write };

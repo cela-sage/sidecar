@@ -8,6 +8,7 @@ import { Desktop } from "../lib/sidecar/desktop.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
 import { Lock } from "../lib/sidecar/lock.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
+import { Projects } from "../lib/sidecar/projects.ts";
 
 type Proc = { pid: number; ppid: number; args: string };
 
@@ -144,6 +145,8 @@ const fingerprintSaying = async (): Promise<string | undefined> => {
 };
 
 async function status(): Promise<number> {
+  const broken = Projects.problem();
+  if (broken) console.error(`${broken}, so there are no projects until it is fixed`);
   const [pid] = listeners();
   if (pid && (await isUp())) {
     const where = isLaunchdJob(pid)
