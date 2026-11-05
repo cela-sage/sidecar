@@ -4,6 +4,7 @@ import type { ViewRect } from "~/types/frame";
 import type { PopupOpen, SidecarShell } from "~/utils/shell";
 
 export interface WebviewTag extends HTMLElement {
+  executeJavaScript(code: string): Promise<unknown>;
   findInPage(text: string, options: { findNext: boolean; forward: boolean }): number;
   send(channel: string, ...args: unknown[]): void;
   stopFindInPage(action: "clearSelection" | "keepSelection"): void;

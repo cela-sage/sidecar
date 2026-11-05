@@ -64,6 +64,13 @@ function onTarget({ url }: { url: string }): void {
 }
 
 const rect = (): DOMRect | undefined => (frame.value ?? view.value)?.getBoundingClientRect();
+const scale = ref(1);
+
+// A webview keeps a zoom per site, so the page's pixels drift from the sidecar's and its boxes need converting.
+async function measureScale(): Promise<void> {
+  const ratio: unknown = await view.value?.executeJavaScript("devicePixelRatio").catch(() => undefined);
+  if (typeof ratio === "number" && ratio > 0) scale.value = ratio / window.devicePixelRatio;
+}
 
 async function start(): Promise<void> {
   const run = ++started;
@@ -113,6 +120,7 @@ const { greet, receive } = useWebAgent({
   owner: () => ({ canAsk, slug }),
   realUrl,
   rect,
+  scale: () => scale.value,
 });
 
 function onLoad(): void {
@@ -125,6 +133,7 @@ function onLoad(): void {
 function onReady(): void {
   if (web.state === "starting") web.state = "live";
   if (find.isOpen) find.rerun();
+  void measureScale();
 }
 
 function onStop(): void {
@@ -151,6 +160,11 @@ useEventListener(window, "message", (event: MessageEvent<Partial<Envelope<AgentM
   if (event.data?.channel !== CHANNEL) return;
   on.value = event.origin;
   receive(event.data as Envelope<AgentMessage>);
+});
+
+// Zooming the window resizes it, and the webview follows the new zoom.
+useEventListener(window, "resize", () => {
+  if (shell) void measureScale();
 });
 
 useBrowserKeys();

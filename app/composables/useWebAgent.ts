@@ -26,6 +26,7 @@ export interface WebAgentOptions {
   owner: () => { canAsk: boolean; slug: string };
   realUrl: (raw: string) => string | undefined;
   rect: () => DOMRect | undefined;
+  scale: () => number;
 }
 
 export interface WebAgent {
@@ -33,7 +34,7 @@ export interface WebAgent {
   receive: (message: Envelope<AgentMessage>) => void;
 }
 
-export function useWebAgent({ deliver, events, locate, owner, realUrl, rect }: WebAgentOptions): WebAgent {
+export function useWebAgent({ deliver, events, locate, owner, realUrl, rect, scale }: WebAgentOptions): WebAgent {
   const chrome = useChrome();
   const web = $web();
   const find = $find();
@@ -63,12 +64,15 @@ export function useWebAgent({ deliver, events, locate, owner, realUrl, rect }: W
   function hitOf(hit: WebHit): FrameHit | undefined {
     const box = rect();
     if (!box) return undefined;
+    const by = scale();
     return {
       ...hit,
       clip: clipOf(box),
+      height: hit.height * by,
       page: web.page && Web.addressOf(web.page.url),
-      viewLeft: box.left + hit.left,
-      viewTop: box.top + hit.top,
+      viewLeft: box.left + hit.left * by,
+      viewTop: box.top + hit.top * by,
+      width: hit.width * by,
     };
   }
 
@@ -78,12 +82,13 @@ export function useWebAgent({ deliver, events, locate, owner, realUrl, rect }: W
     const box = rect();
     const hit = selection && hitOf(selection.hit);
     const clip = box && clipOf(box);
+    const by = scale();
     const end = selection &&
       box && {
-        bottom: selection.end.bottom + box.top,
-        left: selection.end.left + box.left,
-        right: selection.end.right + box.left,
-        top: selection.end.top + box.top,
+        bottom: box.top + selection.end.bottom * by,
+        left: box.left + selection.end.left * by,
+        right: box.left + selection.end.right * by,
+        top: box.top + selection.end.top * by,
       };
     chrome.comment.withdraw(offered);
     offered = undefined;
