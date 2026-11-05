@@ -21,7 +21,8 @@ if ! gh auth status >/dev/null 2>&1; then
   gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --insecure-storage --web
   logged_in_here=1
 fi
-if ! gh release download --repo "$repo" --pattern 'sidecar-*-darwin-arm64.tgz' --output - > "$work/sidecar.tgz"; then
+if ! tag=$(gh release list --repo "$repo" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName') || [ -z "$tag" ] ||
+  ! gh release download "$tag" --repo "$repo" --pattern 'sidecar-*-darwin-arm64.tgz' --output - > "$work/sidecar.tgz"; then
   echo "GitHub refused the download, so your account has no read access to $repo yet, or it holds no release. Ask whoever sent you this." >&2
   exit 1
 fi

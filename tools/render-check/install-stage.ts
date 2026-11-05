@@ -104,7 +104,8 @@ const start = ({ modelUrl, port }: StageOptions): InstallStage => {
     `  "auth status") [ -e "${ghLogin}" ] ;;`,
     `  "auth login") : > "${ghLogin}"; mkdir -p "\${GH_CONFIG_DIR:-$HOME/.config/gh}"; : > "\${GH_CONFIG_DIR:-$HOME/.config/gh}/hosts.yml" ;;`,
     `  "auth logout") rm -f "${ghLogin}" ;;`,
-    `  "release download") [ -e "${ghLogin}" ] || { echo "To get started with GitHub CLI, please run: gh auth login" >&2; exit 4; }; cat "${asset}" ;;`,
+    `  "release list") [ -e "${ghLogin}" ] || { echo "To get started with GitHub CLI, please run: gh auth login" >&2; exit 4; }; echo v0.0.0-stage ;;`,
+    `  "release download") [ -e "${ghLogin}" ] || { echo "To get started with GitHub CLI, please run: gh auth login" >&2; exit 4; }; case "$3" in --*) echo "release not found" >&2; exit 1 ;; esac; cat "${asset}" ;;`,
     "esac",
   ].join("\n");
 

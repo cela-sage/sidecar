@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.142.1
+
+### Fixed
+
+- **The install command finds a prerelease.** `gh release download` with no tag takes GitHub's latest release, which never is a prerelease, so the command now asks for the newest release by its tag.
+
 ## 0.142.0
 
 ### Added
