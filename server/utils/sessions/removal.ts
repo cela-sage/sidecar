@@ -5,7 +5,6 @@ import { promisify } from "node:util";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "./paths.ts";
-import { Folds } from "./folds.ts";
 import { Links } from "./links.ts";
 import { isAlive, liveEntries } from "./registry.ts";
 import { claudeBinary, jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
@@ -165,7 +164,6 @@ export async function removeSession(key: string): Promise<Removal> {
       return { key, removed, killed, refused: `could not remove ${target}` };
     }
   }
-  Folds.forget(key);
   forgetMode(key);
   return { key, removed, killed };
 }

@@ -17,7 +17,6 @@ export interface Topics {
   "blocked.changed": Record<string, never>;
   "conversation.changed": Busy & { key: string; presence: Presence };
   "conversation.unseen": ConversationUnseen;
-  "conversation.folded": ConversationFolded;
   "agent.changed": SessionAgentChange & { key: string };
   "question.changed": QuestionChanged;
   "login.changed": LoginChanged;
@@ -52,11 +51,6 @@ export interface RelaySent {
 export interface ConversationUnseen {
   key: string;
   endedAt?: number;
-}
-
-export interface ConversationFolded {
-  key: string;
-  ids: string[];
 }
 
 /** Open while `questions` is there, settled once a frame comes without it. */
