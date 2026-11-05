@@ -2,6 +2,7 @@ import type { BoardItem } from "~~/shared/types/turn";
 
 export interface BoardView {
   head?: string;
+  on?: BoardItem;
   items: BoardItem[];
   more?: string;
   rest: string;
@@ -27,7 +28,7 @@ const of = (items: BoardItem[], { isRunning, isWhole }: { isRunning: boolean; is
   const left = Math.max(0, rest.length - room);
   const words = [left && `+${left} pending`, done.length && `${done.length} completed`].filter(Boolean).join(", ");
   return {
-    ...(head ? { head } : {}),
+    ...(head ? { head, on } : {}),
     items: isWhole ? [...rest, ...done] : rest.slice(0, room),
     ...(words ? { more: isWhole ? "Show less" : words } : {}),
     rest: [`${open.length} open`, done.length && `${done.length} done`].filter(Boolean).join(" · "),

@@ -2,6 +2,7 @@ import { splitLines } from "../../../lib/text.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 import type { Fault } from "../../../shared/types/stopped.ts";
+import { BoardNote } from "../../../shared/utils/board-note.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { ShellRow, type ShellPiece, type ShellSaved } from "../../../shared/utils/shell-row.ts";
 import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
@@ -190,6 +191,10 @@ const ranIn = (content: unknown, at: number): ConversationTurn[] => {
 const isContext = (entry: Record<string, unknown>): boolean =>
   entry.isMeta === true && (entry.turnCompanion === true || !!entry.sourceToolUseID);
 
+// A mark is on the board already, and a row here would read as your words and split the turn it landed in.
+const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
+  entry.isMeta === true && BoardNote.isNote(text) && (entry.origin as { kind?: unknown } | undefined)?.kind === "plugin";
+
 const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
   if (typeof origin !== "object" || !origin) return undefined;
   if ("kind" in origin && origin.kind === "human") return "terminal";
@@ -238,7 +243,8 @@ export function entryTurns(entry: Record<string, unknown>): ConversationTurn[] {
   const said = saidOf(content);
   if (!said) return [];
   if (entry.type === "user") {
-    return isContext(entry) ? [] : spoke({ text: said.text, at, via: viaOf(entry) }).map(inMode(modeOf(entry)));
+    if (isContext(entry) || isBoardMark(entry, said.text)) return [];
+    return spoke({ text: said.text, at, via: viaOf(entry) }).map(inMode(modeOf(entry)));
   }
   if (entry.isApiErrorMessage === true) {
     return [{ role: "assistant", text: said.text, at, kind: "fault", fault: Faults.faultOf(entry, said.text) }];

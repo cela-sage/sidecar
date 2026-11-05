@@ -32,7 +32,7 @@ const startedAt = computed(
     live.stream.value.findLast((one) => one.role === "user" && !one.queued && !one.joined)?.at,
 );
 const workingMeta = computed(() =>
-  startedAt.value && !isCompacting.value && !TurnBoard.isLive(turnNow.state.board)
+  startedAt.value && !isCompacting.value && !TurnBoard.isLive(turnNow.board)
     ? TurnFigures.liveLine(turnNow.now - startedAt.value, turnNow.live)
     : undefined,
 );

@@ -300,6 +300,7 @@ export const $desk = defineStore(() => {
     restore,
     routes,
     takeOffline,
+    offer,
     undoLast,
   };
 });

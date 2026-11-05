@@ -26,6 +26,7 @@ const subjects = (items: BoardItem[]): string[] => items.map((one) => one.subjec
 test("running, the first line is what it is on and four more follow", () => {
   const view = TurnBoard.of(BOARD, { isRunning: true, isWhole: false });
   assert.equal(view.head, "Doing two");
+  assert.equal(view.on?.id, "2");
   assert.deepEqual(subjects(view.items), ["Item 3", "Item 4", "Item 5", "Item 6"]);
   assert.equal(view.more, "+1 pending, 2 completed");
 });

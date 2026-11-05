@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import { Check, ChevronDown, ChevronUp } from "@lucide/vue";
+import { ChevronDown, ChevronUp } from "@lucide/vue";
 
 const { isRunning, phase, startedAt } = defineProps<{ isRunning: boolean; phase: string; startedAt?: number }>();
 
 const turn = $turn();
 
-const view = computed(() => TurnBoard.of(turn.state.board, { isRunning, isWhole: turn.isWhole }));
+const view = computed(() => TurnBoard.of(turn.board, { isRunning, isWhole: turn.isWhole }));
 const head = computed(() => (isRunning ? (view.value.head ?? phase) : view.value.rest));
 const meta = computed(() =>
   isRunning && startedAt ? TurnFigures.liveLine(turn.now - startedAt, turn.live) : undefined,
@@ -15,24 +15,26 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 <template>
   <section class="board" aria-label="Claude's board" data-region="turn-board">
-    <button
-      class="line plain-button focusable"
-      type="button"
-      :aria-expanded="!turn.isFolded"
-      :data-tip="turn.isFolded ? 'Opens the board' : 'Folds the board'"
-      @click="turn.fold()"
-    >
-      <span v-if="isRunning" class="doing" aria-hidden="true" />
-      <span class="head" :class="{ shimmer: isRunning }">{{ head }}</span>
-      <span v-if="meta" class="meta" :data-tip="metaTip">{{ meta }}</span>
-      <UiIcon class="chevron" :icon="turn.isFolded ? ChevronUp : ChevronDown" size="xs" />
-    </button>
+    <div class="line">
+      <ConversationTurnMark v-if="view.on" :is-running="isRunning" :item="view.on" />
+      <span v-else-if="isRunning" class="doing" aria-hidden="true" />
+      <button
+        class="fold plain-button focusable"
+        type="button"
+        :aria-expanded="!turn.isFolded"
+        :data-tip="turn.isFolded ? 'Opens the board' : 'Folds the board'"
+        @click="turn.fold()"
+      >
+        <span class="head" :class="{ shimmer: isRunning }">{{ head }}</span>
+        <span v-if="meta" class="meta" :data-tip="metaTip">{{ meta }}</span>
+        <UiIcon class="chevron" :icon="turn.isFolded ? ChevronUp : ChevronDown" size="xs" />
+      </button>
+    </div>
     <Transition name="unfold">
       <div v-if="!turn.isFolded && (view.items.length || view.more)" class="body">
         <div class="items" role="list" :data-whole="turn.isWhole">
           <div v-for="item in view.items" :key="item.id" class="item" role="listitem" :data-status="item.status">
-            <UiIcon v-if="item.status === 'completed'" class="tick" :icon="Check" size="xs" />
-            <span v-else class="mark" aria-hidden="true" />
+            <ConversationTurnMark :is-running="isRunning" :item="item" />
             <span class="subject">{{ item.subject }}</span>
           </div>
         </div>
@@ -56,7 +58,11 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .line {
-  @apply flex h-8.5 flex-none items-center gap-2 border-0 bg-transparent pr-2 pl-3 text-left text-fg;
+  @apply flex h-8.5 flex-none items-center gap-2 pl-3 text-fg;
+}
+
+.fold {
+  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-2 text-left text-fg;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -96,7 +102,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .items {
-  @apply flex min-w-0 flex-col gap-0.5;
+  @apply -ml-1.5 flex min-w-0 flex-col gap-0.5 pl-1.5;
 }
 
 .items[data-whole="true"] {
@@ -106,18 +112,6 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .item {
   @apply flex min-h-5 min-w-0 items-center gap-2;
-}
-
-.mark {
-  @apply box-border size-2 flex-none rounded-xs border border-border-strong;
-}
-
-.item[data-status="in_progress"] .mark {
-  @apply border-0 bg-primary;
-}
-
-.tick {
-  @apply -mx-px size-2.5 flex-none text-subtle;
 }
 
 .subject {
