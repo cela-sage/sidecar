@@ -175,9 +175,9 @@ onMounted(() => {
   @apply border-l border-l-primary-content/30 pl-2.5 font-normal opacity-80;
 }
 
-/* Drawn beside the element rather than on it: chrome never writes into a view's DOM. */
+/* Drawn beside the element, never in a view's DOM; content-box puts the border outside the block on every side. */
 .ring {
-  @apply absolute -m-0.5 block rounded-md border-2 border-primary;
+  @apply absolute -m-0.5 box-content block rounded-md border-2 border-primary;
 }
 
 .chip {
