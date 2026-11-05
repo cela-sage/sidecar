@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.144.1
+
+### Fixed
+
+- **The comment ring sits on the block you point at.** Its border runs outside the block on every side, where it sat 2px up and to the left.
+- **On desktop, a live site at its own zoom rings the block under the pointer.** The desktop app keeps a zoom per site, so a live page could sit at another zoom than the sidecar, and the ring, the composer and the selection chip drifted further from the block the further it sat from the page's top left. They are placed in the sidecar's pixels now.
+- **On desktop, a click on a live site in comment mode opens the composer.** The click moved focus into the site, which blurred the window, and that disarmed comment mode and closed the composer before you could write.
+
 ## 0.144.0
 
 ### Added
