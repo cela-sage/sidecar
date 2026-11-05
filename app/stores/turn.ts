@@ -1,9 +1,9 @@
 import { useIntervalFn, useLocalStorage, useTimeoutFn } from "@vueuse/core";
-import type { TurnState, WorkedTurn } from "~~/shared/types/turn";
+import type { BoardItem, BoardStatus, TurnState, WorkedTurn } from "~~/shared/types/turn";
 
 const POLL_MS = 1000;
 const SETTLE_MS = 1500;
-const EMPTY: TurnState = { board: [], running: [] };
+const EMPTY: TurnState = { board: [], running: [], usd: 0 };
 
 export const $turn = defineStore(() => {
   const sc = useSidecar();
@@ -13,11 +13,15 @@ export const $turn = defineStore(() => {
   const key = computed(() => sc.sessionKey.value ?? "");
   const state = shallowRef<TurnState>(EMPTY);
   const worked = shallowRef<WorkedTurn[]>([]);
+  const marking = ref<Record<string, BoardStatus>>({});
   const isFolded = useLocalStorage("sc:board-folded", false);
   const isWhole = ref(false);
   const now = ref(Date.now());
 
   const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
+  const board = computed<BoardItem[]>(() =>
+    state.value.board.map((item) => ({ ...item, status: marking.value[item.id] ?? item.status })),
+  );
   const running = computed(() => (presence.isOffline ? [] : state.value.running));
   const live = computed(() => (presence.isOffline ? undefined : state.value.live));
   // The bus rests after a quiet moment in a turn, so a model still writing is told apart by the registry.
@@ -70,6 +74,7 @@ export const $turn = defineStore(() => {
     () => {
       state.value = EMPTY;
       worked.value = [];
+      marking.value = {};
       isWhole.value = false;
       void read();
       void readWorked();
@@ -108,5 +113,20 @@ export const $turn = defineStore(() => {
     return deny;
   };
 
-  return { fold, isFolded, isRunning, isWhole, live, now, running, shownWorked, state, stop };
+  // A read already on its way when the press came would put the row back, so the press holds it until its own read.
+  const mark = async (id: string, status: BoardStatus): Promise<string | undefined> => {
+    marking.value = { ...marking.value, [id]: status };
+    const deny = await $fetch(`/api/sessions/${encodeURIComponent(key.value)}/board/${encodeURIComponent(id)}`, {
+      method: "POST",
+      body: { status },
+    }).then(
+      () => undefined,
+      (error: unknown) => failReason(error) ?? "The mark did not save",
+    );
+    await read();
+    if (marking.value[id] === status) marking.value = Object.fromEntries(Object.entries(marking.value).filter(([one]) => one !== id));
+    return deny;
+  };
+
+  return { board, fold, isFolded, isRunning, isWhole, live, mark, now, running, shownWorked, state, stop };
 });

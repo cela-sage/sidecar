@@ -18,7 +18,7 @@ const place = computed(() => {
   return [branch, request?.label].filter(Boolean).join(" · ");
 });
 const board = computed(() =>
-  TurnBoard.isLive(turn.state.board) ? TurnBoard.of(turn.state.board, { isRunning: false, isWhole: false }) : undefined,
+  TurnBoard.isLive(turn.board) ? TurnBoard.of(turn.board, { isRunning: false, isWhole: false }) : undefined,
 );
 const count = computed(() => TurnFigures.runningCount(turn.running, layout.isFolded));
 const groups = computed(() =>
@@ -54,6 +54,13 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
       </button>
       <span v-else class="mark" data-tip="Its branch"><UiIcon :icon="GitBranch" size="xs" />{{ place }}</span>
     </template>
+    <span
+      v-if="turn.state.usd"
+      class="mark"
+      data-region="turn-cost"
+      data-tip="What this conversation has cost so far, sub agents included, at list prices"
+      >{{ TurnFigures.money(turn.state.usd) }}</span
+    >
     <button
       v-if="board"
       class="mark plain-button focusable"

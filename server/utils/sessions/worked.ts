@@ -1,18 +1,23 @@
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { splitLines } from "../../../lib/text.ts";
 import type { TurnRequest, WorkedTurn } from "../../../shared/types/turn.ts";
 import { entryTurns, QUEUE_ECHO_MS, recordOf } from "./conversation.ts";
+import { Prices } from "./prices.ts";
 import { readRange, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
 
-interface Use {
+interface Figures {
   output: number;
   newInput: number;
   cacheReads: number;
+  usd: number;
+}
+
+interface Use extends Figures {
   chars: number;
+  perOutput: number;
 }
 
 interface MessageUse {
@@ -29,7 +34,7 @@ interface Opened {
   stop?: string;
 }
 
-interface Closed extends Omit<Use, "chars"> {
+interface Closed extends Figures {
   at: number;
   until: number;
   ms: number;
@@ -45,17 +50,14 @@ interface Fold {
   request?: TurnRequest & { branch?: string };
 }
 
-interface AgentUse extends Omit<Use, "chars"> {
+interface AgentUse extends Figures {
   id: string;
   at: number;
 }
 
 const CHARS_PER_TOKEN = 4;
 const FOLDS_KEPT = 32;
-const COSTS_KEPT = 500;
 const AGENT_FILE = /^agent-(.+)\.jsonl$/;
-
-const Costs = z.array(z.object({ at: z.number(), usd: z.number() }));
 
 const folds = new Map<string, Fold>();
 const agentFiles = new Map<string, { size: number; mtimeMs: number; use?: AgentUse }>();
@@ -82,20 +84,31 @@ const charsOf = (content: unknown): number => {
 
 const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
   if (entry.type !== "assistant" || typeof entry.message !== "object" || !entry.message) return undefined;
-  const { id, usage, content, stop_reason: stop } = entry.message as Record<string, unknown>;
+  const { id, model, usage, content, stop_reason: stop } = entry.message as Record<string, unknown>;
   if (typeof id !== "string" || typeof usage !== "object" || !usage) return undefined;
-  const { input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens } = usage as Record<
-    string,
-    unknown
-  >;
+  const { input_tokens, output_tokens, cache_creation, cache_creation_input_tokens, cache_read_input_tokens, speed } =
+    usage as Record<string, unknown>;
+  const written = count(cache_creation_input_tokens);
+  const writtenLong = count((cache_creation as Record<string, unknown> | undefined)?.ephemeral_1h_input_tokens);
+  const isFast = speed === "fast";
   return {
     id,
     ...(typeof stop === "string" ? { stop } : {}),
     use: {
       output: count(output_tokens),
-      newInput: count(input_tokens) + count(cache_creation_input_tokens),
+      newInput: count(input_tokens) + written,
       cacheReads: count(cache_read_input_tokens),
       chars: charsOf(content),
+      perOutput: Prices.perOutput(model, isFast),
+      usd: Prices.usdOf({
+        model,
+        isFast,
+        input: count(input_tokens),
+        writtenShort: written - writtenLong,
+        writtenLong,
+        read: count(cache_read_input_tokens),
+        output: count(output_tokens),
+      }),
     },
   };
 };
@@ -108,13 +121,16 @@ const merged = (held: Use | undefined, use: Use): Use =>
         newInput: Math.max(held.newInput, use.newInput),
         cacheReads: Math.max(held.cacheReads, use.cacheReads),
         chars: held.chars + use.chars,
+        perOutput: use.perOutput,
+        usd: Math.max(held.usd, use.usd),
       }
     : use;
 
-const summed = (uses: Use[]): Omit<Use, "chars"> => ({
+const summed = (uses: Use[]): Figures => ({
   output: uses.reduce((sum, one) => sum + one.output, 0),
   newInput: uses.reduce((sum, one) => sum + one.newInput, 0),
   cacheReads: uses.reduce((sum, one) => sum + one.cacheReads, 0),
+  usd: uses.reduce((sum, one) => sum + one.usd, 0),
 });
 
 // A stopped message wrote only the figure its stream opened with, so what it had said by then stands in for it.
@@ -123,7 +139,7 @@ const closedOf = (open: Opened, isStopped: boolean, ms = open.until - open.at): 
   const cut = isStopped && last ? messages.get(last) : undefined;
   const extra = cut ? Math.max(0, Math.ceil(cut.chars / CHARS_PER_TOKEN) - cut.output) : 0;
   const total = summed([...messages.values()]);
-  return { at, until, ms, isStopped, ...total, output: total.output + extra };
+  return { at, until, ms, isStopped, ...total, output: total.output + extra, usd: total.usd + extra * (cut?.perOutput ?? 0) };
 };
 
 const isFinished = (open: Opened): boolean => open.stop === "end_turn" || open.stop === "stop_sequence";
@@ -245,21 +261,6 @@ const agentsOf = (ref: TranscriptRef): AgentUse[] => {
   return [...agentsIn(dir), ...listed(flows).flatMap((one) => agentsIn(join(flows, one)))];
 };
 
-const costFile = (key: string): string => join(Sidecar.home(), "worked", `${key}.json`);
-
-const costsOf = (key: string): z.infer<typeof Costs> => {
-  try {
-    return Costs.parse(JSON.parse(readTextSafe(costFile(key)) ?? "[]"));
-  } catch {
-    return [];
-  }
-};
-
-const heardCost = (key: string, usd: number, at = Date.now()): void => {
-  mkdirSync(join(Sidecar.home(), "worked"), { recursive: true });
-  writeFileSync(costFile(key), JSON.stringify([...costsOf(key), { at, usd }].slice(-COSTS_KEPT)));
-};
-
 // A background agent can outlast its turn, and what it spends still belongs to the turn that started it.
 const of = (key: string): WorkedTurn[] => {
   const ref = refOf(key);
@@ -270,7 +271,7 @@ const of = (key: string): WorkedTurn[] => {
     ...fold.closed.map((one) => ({ ...one, isOpen: false })),
     ...(open ? [{ ...closedOf(open, !isFinished(open)), isOpen: true }] : []),
   ].map(
-    ({ at, until, ms, isOpen, isStopped, output, newInput, cacheReads }): WorkedTurn => ({
+    ({ at, until, ms, isOpen, isStopped, output, newInput, cacheReads, usd }): WorkedTurn => ({
       at,
       until,
       ms,
@@ -281,6 +282,7 @@ const of = (key: string): WorkedTurn[] => {
       agentTokens: 0,
       newInput,
       cacheReads,
+      usd,
     }),
   );
   const startedIn = (at: number): WorkedTurn | undefined => rows.findLast((row) => row.at <= at);
@@ -291,13 +293,12 @@ const of = (key: string): WorkedTurn[] => {
     row.agentTokens += agent.output;
     row.newInput += agent.newInput;
     row.cacheReads += agent.cacheReads;
-  }
-  for (const { at, usd } of costsOf(key)) {
-    const row = startedIn(at);
-    if (row) row.usd = (row.usd ?? 0) + usd;
+    row.usd += agent.usd;
   }
   return rows;
 };
+
+const totalOf = (key: string): number => of(key).reduce((sum, row) => sum + row.usd, 0);
 
 const placeOf = (key: string): { branch?: string; request?: TurnRequest } => {
   const ref = refOf(key);
@@ -327,4 +328,4 @@ const metaOf = (key: string, id: string): { agentType?: string; description?: st
 
 const sessionIdOf = (key: string): string | undefined => refOf(key)?.id;
 
-export const Worked = { heardCost, metaOf, of, placeOf, sessionIdOf, spentBy };
+export const Worked = { metaOf, of, placeOf, sessionIdOf, spentBy, totalOf };

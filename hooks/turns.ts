@@ -10,7 +10,6 @@ interface Count {
 interface Ledger {
   turnId: string
   startedAt: number
-  usdAtStart: number
   own: Count
   agents: Set<string>
   agentsDone: number
@@ -64,16 +63,11 @@ const addChunk = (count: Count, chunk: TurnStepChunk): void => {
   }
 }
 
-async function usdOf($: EngineInterface): Promise<number> {
-  return (await $.session.usage()).cost?.usd ?? 0
-}
-
 export async function openTurn($: EngineInterface, api: string, turnId: string): Promise<void> {
   const startedAt = await $.clock.now()
   ledger = {
     turnId,
     startedAt,
-    usdAtStart: await usdOf($),
     own: { exact: 0, chars: 0 },
     agents: new Set(),
     agentsDone: 0,
@@ -115,7 +109,6 @@ export async function closeTurn(
     return
   }
   if (turnId !== ledger?.turnId) return
-  const usd = (await usdOf($)) - ledger.usdAtStart
   ledger = undefined
-  await tell($, api, 'turn', { ...report(), ended: true, ...(usd > 0 ? { usd } : {}) })
+  await tell($, api, 'turn', { ...report(), ended: true })
 }

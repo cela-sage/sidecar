@@ -200,21 +200,50 @@ test("a side question's file has no meta, so it is no agent", () => {
   assert.equal(Worked.of(one.key)[0]?.agents, 0);
 });
 
-test("a turn's cost joins it by when it ended and stays there", () => {
+const priced = (seconds: number, id: string, model: string, usage: object, content: object[] = []): object => ({
+  type: "assistant",
+  timestamp: at(seconds),
+  message: { id, role: "assistant", model, content, stop_reason: "end_turn", usage },
+});
+
+// The usage and the $3.0452548 Claude Code's own ledger reported for a real turn on Opus 5.5.
+const REAL_TURN = {
+  input_tokens: 10,
+  output_tokens: 11_431,
+  cache_read_input_tokens: 1_241_294,
+  cache_creation_input_tokens: 321_042,
+  cache_creation: { ephemeral_1h_input_tokens: 321_042, ephemeral_5m_input_tokens: 0 },
+};
+
+test("a turn costs what Claude Code's own ledger reported, and the conversation sums its turns and agents", () => {
   const one = conversation();
-  one.add(
-    user(0, "first"),
-    assistant(1, "m1", { stop: "end_turn" }),
-    ended(2, 2000),
-    user(100, "second"),
-    assistant(101, "m2", { stop: "end_turn" }),
-    ended(102, 2000),
-  );
-  Worked.heardCost(one.key, 1.25, Date.parse(at(3)));
-  Worked.heardCost(one.key, 0.5, Date.parse(at(103)));
+  one.add(user(0, "first"), priced(1, "m1", "claude-opus-5-5", REAL_TURN), ended(2, 2000));
+  one.add(user(100, "second"), priced(101, "m2", "claude-sonnet-5-5", { input_tokens: 1000, output_tokens: 1000 }), ended(102, 2000));
+  writeAgent(one, "aaa1", [priced(101, "x1", "claude-haiku-4-5-20251001", { input_tokens: 1_000_000, output_tokens: 0 })]);
   const [first, second] = Worked.of(one.key);
-  assert.equal(first?.usd, 1.25);
-  assert.equal(second?.usd, 0.5);
+  assert.ok(Math.abs((first?.usd ?? 0) - 3.045_254_8) < 0.000_001, String(first?.usd));
+  assert.ok(Math.abs((second?.usd ?? 0) - (0.012 + 1)) < 0.0001, String(second?.usd));
+  assert.ok(Math.abs(Worked.totalOf(one.key) - (3.045_254_8 + 1.012)) < 0.000_001);
+});
+
+test("a write kept five minutes costs less than one kept an hour, a fast message costs double, and a model no one lists costs nothing", () => {
+  const one = conversation();
+  const written = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1_000_000 };
+  one.add(user(0, "a"), priced(1, "m1", "claude-opus-5-5", written), ended(2, 2000));
+  one.add(user(10, "b"), priced(11, "m2", "claude-opus-5-5", { input_tokens: 0, output_tokens: 1_000_000, speed: "fast" }), ended(12, 2000));
+  one.add(user(20, "c"), priced(21, "m3", "someone-else", { input_tokens: 1_000_000, output_tokens: 1_000_000 }), ended(22, 2000));
+  const [short, fast, stranger] = Worked.of(one.key);
+  assert.equal(short?.usd, 5);
+  assert.equal(fast?.usd, 40);
+  assert.equal(stranger?.usd, 0);
+});
+
+test("a stopped message costs what it had said by then", () => {
+  const one = conversation();
+  const said = [{ type: "text", text: "x".repeat(40_000) }];
+  one.add(user(0, "a"), { ...(priced(1, "m1", "claude-opus-5-5", { input_tokens: 0, output_tokens: 0 }, said) as Record<string, object>) });
+  one.add({ type: "user", timestamp: at(2), message: { role: "user", content: [{ type: "text", text: "[Request interrupted by user]" }] } });
+  assert.ok(Math.abs((Worked.of(one.key)[0]?.usd ?? 0) - 0.2) < 0.0001);
 });
 
 test("the branch is the newest named one, and a detached head names none", () => {

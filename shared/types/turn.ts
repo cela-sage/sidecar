@@ -33,6 +33,7 @@ export interface TurnRequest {
 export interface TurnState {
   board: BoardItem[];
   running: RunningRow[];
+  usd: number;
   branch?: string;
   request?: TurnRequest;
   live?: TurnLive;
@@ -50,5 +51,5 @@ export interface WorkedTurn {
   agentTokens: number;
   newInput: number;
   cacheReads: number;
-  usd?: number;
+  usd: number;
 }

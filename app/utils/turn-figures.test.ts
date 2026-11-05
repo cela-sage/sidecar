@@ -57,11 +57,16 @@ test("the tooltip splits the agents and adds the cost", () => {
     "This conversation ↓ 48k · 3 agents ↓ 19k\nNew input 210k · Cache reads 5.2M · $1.42",
   );
   assert.equal(
-    TurnFigures.workedTip(worked({ agents: 0, agentTokens: 0, newInput: 14_000, cacheReads: 310_000, usd: undefined })),
+    TurnFigures.workedTip(worked({ agents: 0, agentTokens: 0, newInput: 14_000, cacheReads: 310_000, usd: 0 })),
     "New input 14k · Cache reads 310k",
   );
   assert.ok(TurnFigures.workedTip(worked({ isStopped: true, usd: 0.21 })).endsWith("about $0.21"));
   assert.ok(TurnFigures.workedTip(worked({ usd: 0.001 })).endsWith("$0.01"));
+});
+
+test("money reads in dollars and cents, and a tiny sum is never zero", () => {
+  assert.equal(TurnFigures.money(124.494), "$124.49");
+  assert.equal(TurnFigures.money(0.002), "$0.01");
 });
 
 test("an older mod shows the time alone, and the live figure is rounded with an estimate in its tip", () => {

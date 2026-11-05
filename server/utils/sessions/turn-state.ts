@@ -10,7 +10,6 @@ const Post = z.object({
     .object({ startedAt: z.number(), own: z.number(), agents: z.number(), agentTokens: z.number() })
     .optional(),
   ended: z.literal(true).optional(),
-  usd: z.number().positive().optional(),
 });
 
 interface Heard {
@@ -21,10 +20,9 @@ interface Heard {
 
 const heardBy = new Map<string, Heard>();
 
-const heard = (key: string, { spent, live, ended, usd }: z.infer<typeof Post>): void => {
+const heard = (key: string, { spent, live, ended }: z.infer<typeof Post>): void => {
   const endedAt = ended ? Date.now() : heardBy.get(key)?.endedAt;
   heardBy.set(key, { spent, ...(live ? { live } : {}), ...(endedAt ? { endedAt } : {}) });
-  if (usd) Worked.heardCost(key, usd);
 };
 
 const withAgentFigures = (key: string, rows: RunningRow[], spent: Record<string, number>): RunningRow[] => {
@@ -48,6 +46,7 @@ const of = (key: string): TurnState => {
   return {
     board: sessionId ? Board.of(sessionId) : [],
     running: withAgentFigures(key, Background.runningOf(key), spent),
+    usd: Worked.totalOf(key),
     ...Worked.placeOf(key),
     ...(live ? { live } : {}),
     ...(endedAt ? { endedAt } : {}),
