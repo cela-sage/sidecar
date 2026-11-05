@@ -1693,7 +1693,9 @@ test runner takes every `*.test.ts` under its folder.
 only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, because knip cannot follow those.
 
 `pnpm check:sheet` runs a build on an isolated server in headless Chrome and draws a live page in the sheet, the sheet growing
-and shrinking, and a comment from arm to the tray, in about 15 seconds. Run `pnpm build` first.
+and shrinking, and a comment from arm to the tray. On a live page, an `.html`, a page with a nested frame and a `.md` it
+points at a block, holds the ring to Chrome's own box for it, then clicks, writes in the composer and sends the note to the
+tray, in about a minute. Run `pnpm build` first.
 
 `pnpm check:door` does the same for the ask door: the pill and its backlog count, the panel with its greeting, prompts and
 context, the assistant picker, and Esc and Alt+Enter, in about 30 seconds.

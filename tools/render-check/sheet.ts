@@ -6,6 +6,7 @@ import { Cdp } from "./cdp.ts";
 import { launchChrome } from "./chrome.ts";
 import { IsolatedServer } from "./isolated-server.ts";
 import { openPage, Report, until } from "./live-page.ts";
+import { Pick } from "./pick.ts";
 
 const { check } = Report;
 
@@ -32,6 +33,23 @@ const KEY = "c0ffee01";
 const [WIDTH, HEIGHT] = [1280, 900];
 const PAGE = "<!doctype html><title>Live page</title><h1>Live</h1><p>hello from a live page</p>";
 const ARTIFACT = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Demo page</title>\n<!-- artifact\nslug:    demo\ntitle:   Demo page\nupdated: 2026-11-02T14:10:00.000Z\n-->\n</head>\n<body><h1>Demo page</h1><p>one paragraph</p></body>\n</html>\n`;
+const stamped = (slug: string, body: string): string =>
+  `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>${slug}</title>\n<!-- artifact\nslug:    ${slug}\ntitle:   ${slug}\nupdated: 2026-11-02T14:10:00.000Z\n-->\n</head>\n<body style="margin:0;padding:24px 48px">${body}</body>\n</html>\n`;
+const FILLER = Array.from(
+  { length: 5 },
+  (_, n) => `Paragraph ${n} says enough to wrap onto a second line in the sheet.`,
+);
+const PICKS = {
+  "pick-page.html": stamped(
+    "pick-page",
+    `<h1>A page</h1>${FILLER.map((line) => `<p>${line}</p>`).join("")}<p id="target">A block to comment on in a page.</p>`,
+  ),
+  "pick-nested.html": stamped(
+    "pick-nested",
+    `<h1>A framed page</h1><p>${FILLER[0]}</p><iframe title="inner" style="border:7px solid #888;margin:30px 0 0 50px;width:600px;height:260px" srcdoc="<body style='margin:0;padding:20px 30px'><p>Above it.</p><p id='target'>A block to comment on inside a frame.</p></body>"></iframe>`,
+  ),
+  "pick-notes.md": `<!-- artifact\nslug:    pick-notes\ntitle:   Pick notes\nupdated: 2026-11-02\n-->\n# Notes\n\n${FILLER.join("\n\n")}\n\nA block to comment on in notes.\n\nThe end.\n`,
+};
 const TARGET = `<p id="target" data-cmt="block" data-cmt-label="Smoke block" data-cmt-tell="About smoke:" style="position:fixed;left:40px;top:300px;z-index:2147483000;background:#fff;color:#000;padding:8px">Smoke block</p>`;
 
 const site = createServer((_request, reply) => {
@@ -45,7 +63,8 @@ const artifacts = join(server.home, "artifacts");
 const lists = join(server.config, "artifacts");
 for (const folder of [artifacts, lists]) mkdirSync(folder, { recursive: true });
 writeFileSync(join(artifacts, "demo.html"), ARTIFACT);
-writeFileSync(join(lists, `session-${KEY}`), "demo\n");
+for (const [name, text] of Object.entries(PICKS)) writeFileSync(join(artifacts, name), text);
+writeFileSync(join(lists, `session-${KEY}`), "demo\npick-page\npick-nested\npick-notes\n");
 server.add({ key: KEY, name: "[Cela] IC conv jago-work" });
 const { slug: live } = (await (
   await fetch(`${server.loopback}/api/web`, {
@@ -60,6 +79,8 @@ const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
 
 try {
   const page = await openPage(cdp);
+  // A note left in the tray asks before the page is left, as it would ask a reader.
+  cdp.on("Page.javascriptDialogOpening", () => void page.send("Page.handleJavaScriptDialog", { accept: true }));
   const errors: string[] = [];
   cdp.on("Runtime.exceptionThrown", ({ exceptionDetails }) => {
     const { text, exception } = exceptionDetails as { text: string; exception?: { description?: string } };
@@ -128,6 +149,7 @@ try {
   await page.send("Page.navigate", { url: `${server.url}/manifest.webmanifest` });
   await sleep(300);
   await page.run(`localStorage.setItem('cela-theme', 'light')`);
+  await page.send("DOM.enable");
 
   console.log("--- a live page in the sheet");
   check(
@@ -153,6 +175,12 @@ try {
   await press('[data-region="comment-arm"]');
   await sleep(800);
   check("arming comment mode over a live page reaches the sidecar", (await armed()) === true, String(await armed()));
+  await Pick.onBlock({
+    name: "a live page",
+    page,
+    target: Pick.inLiveFrame(page, "p"),
+    words: "hello from a live page",
+  });
 
   console.log("--- the sheet grows and shrinks");
   check("a page opens in the sheet", await open(`/c/${KEY}?artifact=demo`, '[data-region="artifact-sheet"]'));
@@ -279,6 +307,32 @@ try {
   );
   const back = await typed("Why does it do this? Fix it");
   check("the buttons keep their places and only the lead moves back", back.ask === "outline" && back.save === "secondary", JSON.stringify(back));
+
+  console.log("--- a pick lands where you point");
+  const FRAME = `document.querySelector('[data-region="artifact-page"] iframe')`;
+  const picks = [
+    ["pick-page", "an .html", `${FRAME}.contentDocument.querySelector('#target')`, "in a page"],
+    [
+      "pick-nested",
+      "a nested frame",
+      `${FRAME}.contentDocument.querySelector('iframe').contentDocument.querySelector('#target')`,
+      "inside a frame",
+    ],
+    [
+      "pick-notes",
+      "a .md",
+      `[...${FRAME}.contentDocument.querySelectorAll('p')].find((p) => p.textContent.includes('in notes'))`,
+      "in notes",
+    ],
+  ] as const;
+  for (const [slug, name, block, words] of picks) {
+    await open(`/c/${KEY}?artifact=${slug}`, '[data-region="artifact-page"] iframe');
+    await until(() => page.run<boolean>(`!!(${FRAME}?.contentDocument && ${block})`), 15_000);
+    await sleep(800);
+    await page.run(`(${block}).scrollIntoView({ block: 'center' })`);
+    await sleep(400);
+    await Pick.onBlock({ name, page, target: Pick.inFrame(page, block), words });
+  }
 
   check("the page raised no error while all of it ran", errors.length === 0, errors.join(" | "));
 } finally {
