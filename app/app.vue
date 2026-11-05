@@ -8,7 +8,6 @@ const presence = $presence();
 const questions = $questions();
 const logins = $logins();
 const seen = $seen();
-const folds = $folds();
 const raised = $raised();
 const channel = $channel();
 const stack = $noticeStack();
@@ -134,7 +133,6 @@ events.on("conversation.changed", ({ data }) => {
   presence.heard(data);
 });
 events.on("conversation.unseen", ({ data }) => seen.heard(data));
-events.on("conversation.folded", ({ data }) => folds.heard(data));
 events.on("dock.changed", ({ data }) => dock.heard(data));
 events.on("channel.changed", ({ data }) => raised.heard(data));
 events.on("channel.changed", ({ data }) => channel.heard(data));
@@ -162,7 +160,6 @@ events.onReady(() => {
   void usage.reload();
   void busy.load();
   void seen.load();
-  void folds.load();
   void raised.load();
   void notices.load();
   void channel.load();

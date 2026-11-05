@@ -16,7 +16,6 @@ const busy = $busy();
 const presence = $presence();
 const tree = useOrgTree();
 const live = useConversation(() => sc.sessionKey.value);
-const folds = $folds();
 const turnNow = $turn();
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
@@ -78,22 +77,6 @@ provide(
   computed(() => ConversationBlocks.endsOf(blocks.value)),
 );
 
-// Nothing draws until the folds are in, so a hidden block never flashes open on a reload.
-const shown = computed(() =>
-  folds.isLoaded
-    ? ConversationFolds.of({
-        blocks: blocks.value,
-        hidden: new Set(folds.keys[key.value]),
-        results: live.results.value,
-        clock,
-      })
-    : [],
-);
-
-const hide = (id?: string): void => {
-  if (id) void folds.set({ key: key.value, id, isHidden: true });
-};
-
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
 
@@ -142,9 +125,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <UiStateMessage v-if="!blocks.length && !pending.length" class="empty"
           >Nothing has been said in this conversation yet.</UiStateMessage
         >
-        <template v-for="block in shown" :key="block.key">
-          <div v-if="block.kind === 'you'" class="you" data-fold="head">
-            <FoldTurn v-if="block.fold" label="Hide this turn" @hide="hide(block.fold)" />
+        <template v-for="block in blocks" :key="block.key">
+          <div v-if="block.kind === 'you'" class="you">
             <p class="bubble">
               <template v-for="(part, at) in partsOf(block)" :key="at"
                 ><ConversationImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" /><template
@@ -158,8 +140,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             </span>
             <span v-else class="typed mono-meta">{{ TurnFigures.sentAt(block.turn.at) }}</span>
           </div>
-          <div v-else-if="block.kind === 'channel'" class="you" data-fold="head" data-from="channel">
-            <FoldTurn v-if="block.fold" label="Hide this turn" @hide="hide(block.fold)" />
+          <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
             <div class="heard">
               <span v-if="block.by" class="typed mono-meta">{{ block.by }}</span>
               <Prose :cast="cast" :conversation="key" :value="block.words" />
@@ -200,30 +181,17 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :is-last="block === blocks.at(-1)"
             :turn="block.turn"
           />
-          <Prose
-            v-else-if="block.kind === 'said'"
-            can-run
-            class="said"
-            :conversation="key"
-            :folds-of="block.key"
-            :value="block.turn.text"
-          />
+          <Prose v-else-if="block.kind === 'said'" can-run class="said" :conversation="key" :value="block.turn.text" />
           <ConversationTurnWorked v-else-if="block.kind === 'worked'" :worked="block.worked" />
           <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
           <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
-          <FoldFrame v-else-if="block.kind === 'tools'" label="Hide these tool calls" @hide="hide(block.fold)">
-            <ConversationTools :is-busy="isBusy" :results="live.results.value" :turns="block.turns" />
-          </FoldFrame>
-          <FoldStub
-            v-else-if="block.kind === 'fold'"
-            :lead="block.lead"
-            :meta="block.meta"
-            :of="block.of"
-            :words="block.words"
-            @show="folds.set({ key, id: block.id, isHidden: false })"
+          <ConversationTools
+            v-else-if="block.kind === 'tools'"
+            :is-busy="isBusy"
+            :results="live.results.value"
+            :turns="block.turns"
           />
         </template>
-        <i hidden data-fold="end" />
         <template v-for="one in pending" :key="one.at">
           <div v-if="SlashCommand.parse(one.text)" class="ran" data-pending="true">
             <p class="line">
@@ -285,7 +253,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .you {
-  @apply relative flex flex-col items-end gap-1.25;
+  @apply flex flex-col items-end gap-1.25;
 }
 
 .bubble {
