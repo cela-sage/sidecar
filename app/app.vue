@@ -99,8 +99,8 @@ function onKeyUp(event: KeyboardEvent): void {
 function onBlur(): void {
   armKey = undefined;
   chrome.comment.widen(false);
-  // Clicking into the artifact frame blurs this window too, and that is not leaving the app.
-  if (document.activeElement instanceof HTMLIFrameElement) return;
+  // Clicking into the artifact frame, or a live site's webview on desktop, blurs this window too, and that is not leaving the app.
+  if (document.activeElement?.matches("iframe, webview")) return;
   chrome.comment.disarm();
 }
 
