@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.143.0
+
+### Removed
+
+- **Hiding a block in the chat is gone.** A paragraph, list, code block, section, tool run or turn no longer has a handle or a stub, so everything you hid shows open again, and a turn is drawn whole. The server no longer keeps `~/.claude/sidecar/folds.json`, answers `GET /api/sessions/folds` or `POST /api/sessions/<key>/fold`, or sends `conversation.folded`, and `pnpm check:folds` goes with it. Nothing reads `folds.json` now, so delete it. The board's fold, the transcript's wrapper and skill folds and the diff's folds stay as they were.
+
 ## 0.142.1
 
 ### Fixed
