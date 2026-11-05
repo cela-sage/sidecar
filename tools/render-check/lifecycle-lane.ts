@@ -209,7 +209,8 @@ const run = async (context: CliContext, rig: CliRig): Promise<void> => {
       check(`${name}: a 200 page from the old build is no answer`, gaveUp.code === 1 && gaveUp.err.includes("runs an older build") && stateOf(gone) === "running", `${gaveUp.code} ${gaveUp.out}${gaveUp.err}`);
       const sent = watched(cli({ session: id, slug: during, args: ["state", "waiting", "--reason", "a release"] }));
       await sleep(1500);
-      check(`${name}: it asks only its own route`, old.asked.length > 0 && old.asked.every((one) => one.startsWith("POST /api/cli/lane/")), [...new Set(old.asked)].join(", "));
+      const mine = old.routesCarrying(gone, during);
+      check(`${name}: it asks only its own route`, mine.length > 0 && mine.every((route) => route.startsWith("POST /api/cli/lane/")), [...new Set(mine)].join(", "));
       await old.close();
       await server.up();
       isBack = true;

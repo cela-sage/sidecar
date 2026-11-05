@@ -1,12 +1,15 @@
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import { createConnection } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { IsolatedServer } from "./isolated-server.ts";
-import { Report, until } from "./live-page.ts";
+import { type LivePage, Report, until } from "./live-page.ts";
 
 const { check } = Report;
+// A socket that never finished a request counts as busy, so a close waits this long for what is in flight and then cuts the rest.
+const CLOSE_GRACE_MS = 2000;
 
 export interface Said {
   code: number;
@@ -52,6 +55,7 @@ interface Answer<T> {
 }
 
 export interface CliContext {
+  page: LivePage;
   server: IsolatedServer;
   slug: string;
   quietMs: number;
@@ -77,7 +81,8 @@ const watched = <T>(promise: Promise<T>): { promise: Promise<T>; isDone: () => b
 };
 
 export interface OldBuild {
-  asked: string[];
+  routes: () => string[];
+  routesCarrying: (...words: string[]) => string[];
   close: () => Promise<void>;
 }
 
@@ -128,21 +133,26 @@ const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
     rmSync(imports, { force: true });
   };
 
+  // A page left open and a mod's own heard reach this port too, so what the CLI under test asked is what carries the words it was given.
   const oldBuild = async (): Promise<OldBuild> => {
-    const asked: string[] = [];
-    const stub = createServer((req, reply) => {
-      asked.push(`${req.method} ${req.url}`);
-      req.resume();
+    const asked: { route: string; body: string }[] = [];
+    const stub = createServer(async (req, reply) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(Buffer.from(chunk as Uint8Array));
+      asked.push({ route: `${req.method} ${req.url}`, body: Buffer.concat(chunks).toString() });
       reply.writeHead(200, { "content-type": "text/html;charset=utf-8" });
       reply.end("<!DOCTYPE html><html><head><title>Sidecar</title></head></html>");
     });
     await new Promise<void>((ready) => stub.listen(Number(new URL(server.loopback).port), "localhost", ready));
     return {
-      asked,
+      routes: () => asked.map(({ route }) => route),
+      routesCarrying: (...words) =>
+        asked.filter(({ route, body }) => words.some((word) => route.includes(word) || body.includes(word))).map(({ route }) => route),
       close: () =>
         new Promise((done) => {
           stub.close(() => done());
           stub.closeIdleConnections();
+          setTimeout(() => stub.closeAllConnections(), CLOSE_GRACE_MS).unref();
         }),
     };
   };
@@ -151,7 +161,7 @@ const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
 };
 
 const run = async (context: CliContext, { cli, noServerCode, oldBuild }: CliRig): Promise<void> => {
-  const { server, slug: SLUG, scenario, api, clear, stop, running, latest, hopsFrom, idOf, launch, lastLine, expectOne, quietMs } = context;
+  const { server, page, slug: SLUG, scenario, api, clear, stop, running, latest, hopsFrom, idOf, launch, lastLine, expectOne, quietMs } = context;
   const channelFile = join(server.config, "sidecar", "channels", `${SLUG}.jsonl`);
 
   const entries = (): Stored[] =>
@@ -234,20 +244,28 @@ const run = async (context: CliContext, { cli, noServerCode, oldBuild }: CliRig)
     const name = "cli old";
     const word = "sent during a release";
     const id = idOf(one.first);
+    await page.send("Page.navigate", { url: `${server.url}/c/${one.first}` });
+    await until(() => page.run<boolean>(`document.readyState === "complete"`));
     await server.down();
     const old = await oldBuild();
+    const held = createConnection(Number(new URL(server.loopback).port), "localhost");
     const refused = await cli({ session: id, args: ["post", "gives up during a release"], waitMs: 1000 });
     check(`${name}: a 200 page from the old build is no answer`, refused.code === 1 && refused.err.includes("runs an older build") && !stored("gives up during a release").length, `${refused.code} ${refused.out}${refused.err}`);
     const posting = watched(cli({ session: id, args: ["post", word] }));
     await sleep(3000);
     check(`${name}: the post waits through it`, !posting.isDone());
-    check(`${name}: it asks only its own route, never the page's, which writes as the user`, old.asked.length > 0 && old.asked.every((one) => one === "POST /api/cli/channel/post"), [...new Set(old.asked)].join(", "));
-    await old.close();
+    const mine = old.routesCarrying("gives up during a release", word);
+    check(`${name}: it asks only its own route, never the page's, which writes as the user`, mine.length > 0 && mine.every((route) => route === "POST /api/cli/channel/post"), [...new Set(mine)].join(", "));
+    check(`${name}: the page left open asks the old build too`, await until(async () => old.routes().some((route) => route.startsWith("GET ")), 15_000), [...new Set(old.routes())].join(", "));
+    const closed = await Promise.race([old.close().then(() => true), sleep(15_000).then(() => false)]);
+    check(`${name}: the old build closes with a connection still open`, closed);
+    held.destroy();
     await server.up();
     const posted = await posting.promise;
     const landed = stored(word);
     check(`${name}: and lands once the restart is done`, isPosted(posted, "and it notified no one, since it has no @"), `${posted.code} ${posted.out}${posted.err}`);
     check(`${name}: once, and as the agent`, landed.length === 1 && landed[0]?.by === one.first, JSON.stringify(landed));
+    await page.send("Page.navigate", { url: "about:blank" });
     noServerCode(name);
   });
 

@@ -894,7 +894,7 @@ try {
     check("a command on the old key reaches it", (await command(target, "cost")).body?.session === live);
   });
 
-  const cliContext = { server, slug: SLUG, quietMs: QUIET_MS, scenario, api, clear, stop, running, latest, hopsFrom, idOf, launch, begin, transcriptOf, lastLine, expectOne };
+  const cliContext = { server, page, slug: SLUG, quietMs: QUIET_MS, scenario, api, clear, stop, running, latest, hopsFrom, idOf, launch, begin, transcriptOf, lastLine, expectOne };
   const rig = LifecycleCli.rigOf(cliContext);
   await LifecycleCli.run(cliContext, rig);
   await LifecycleLane.run(cliContext, rig);
