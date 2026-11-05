@@ -952,7 +952,7 @@ Every write takes only the sidecar's own page, and no sheet needs a restart.
 
 ### What a conversation is doing
 
-The board Claude keeps sits above the prompt, read only, and reads as the terminal's list does: what Claude is on with its
+The board Claude keeps sits above the prompt and reads as the terminal's list does: what Claude is on with its
 time and output tokens, up to five open items, then what is left and done, which opens every item. Its first line folds it and
 the fold is remembered for every conversation. It goes when everything is done. With no board the working line carries the time
 and tokens. Your message says when you sent it, and a quiet line under a reply says what the turn took,
@@ -970,6 +970,20 @@ and tells `POST /api/sessions/<key>/turn` at most once a second, the exact sum o
 characters, so the figure is rounded and can jump a little when a step ends. A conversation on an older mod shows the time alone
 until it restarts. `pnpm check:turn` drives all of it on an isolated server with a stub model that streams, in about 2 minutes.
 Run `pnpm build` first.
+
+The faces row also shows what the conversation has cost so far. Every turn's cost comes from its transcript, each message's
+usage at the list price of its model with its sub agents, so an old turn, an offline conversation and a turn still running all
+have one. It matched Claude Code's own ledger to the cent on real turns. A model in no family of the list in
+`server/utils/sessions/prices.ts` costs nothing, and a newer model of a known family costs what that family's newest does until
+the list learns it, so a new model means one line there.
+
+A press on a board item's mark offers Todo, In progress and Done. It changes the status field of the real task in
+`~/.claude/tasks/<session id>/<id>.json`, atomically and under Claude Code's own lock on that task, through a route only the page
+can call. Claude Code reads that file on every `TaskList` and `TaskUpdate`, so it holds no copy that could undo the mark, and no
+hook fires on the write. No turn starts: Claude hears the mark as a note at its next request, which is the next step of a turn
+that is running and the next turn otherwise. An offline conversation keeps the note in `~/.claude/sidecar/board-marks/<key>.json`
+until it wakes. Claude Code deletes every task about 5 seconds after the last one is done, so Undo on the last item puts the whole
+board back.
 
 ### Running a command from the chat
 

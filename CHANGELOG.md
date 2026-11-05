@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.144.0
+
+### Added
+
+- **The board is yours to mark.** A press on an item's mark, in the list or on the first line, offers Todo, In progress and Done. It changes the real task at once, while the conversation runs and while it is offline, and Claude hears it at its next request with no turn started. Done offers Undo, and Undo on the last item brings back a board Claude Code already deleted.
+- **The faces row shows what the conversation has cost.** Sub agents included, at list prices.
+
+### Changed
+
+- **Every turn has a cost, old ones and offline ones too.** It is now the transcript's usage at list prices, which matched Claude Code's own ledger to the cent on real turns, in place of what the mod reported when a turn ended, which left 222 of 246 turns in one conversation with none. `~/.claude/sidecar/worked/` is no longer read.
+
 ## 0.143.0
 
 ### Removed
