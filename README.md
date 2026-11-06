@@ -73,18 +73,9 @@ Whatever listens on the port counts as the sidecar when it answers its manifest 
 
 To test any of this, work in your own worktree and leave the shared server alone. `pnpm build && pnpm check:restart`
 drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake
-Terminal, and `pnpm check:windows` does the same with two windows. `pnpm check:restart:cli` runs `sidecar start` and
+Terminal. `pnpm check:restart:cli` runs `sidecar start` and
 `sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
-`pnpm check:dock` drives the dock's three tools the same way: a conversation going online or offline moves nothing, and a finished run says so on its screen.
-`pnpm check:thread` reads pixels in a thread at its real width, in both themes: a picture and an `.svg` fill the column,
-a diagram stays inside it, and a frame's document holds its page, even while other windows hold connections of the host.
-`pnpm check:reactions` drives reactions in that thread in both themes, through the pills, the hover bar and the picker, and
-through the CLI on the same server: your pill is violet, the tooltip names who reacted, any emoji clears a raise at once and one note follows 3 seconds later with what stands then, a take-back inside the 3 seconds cancels it, and a reaction on a post that mentions no one waits for the author's next read.
 `pnpm check:origin` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
-`pnpm check:preview` opens the preview in both themes from the stream, a thread and the chat, and reads pixels: the scrim is dark at all four corners and covers the window, a picture zooms and drags, a page scrolls and zooms in its card, Esc and a click on the scrim close only the preview, and Open lands on the pane.
-`pnpm check:artifacts` builds a channel with an online member, an offline one and one that built nothing, and reads the Artifacts tab in both themes.
-`pnpm check:more` reads the More menu on an agent's post, your own and a waiting `@boss` post in both themes, copies the link, the id and the link again with L through the real clipboard, marks a raise read and reads that its red and the tree's count go and stay gone on a fresh load, and follows a copied link.
-`pnpm check:notices` runs the notice stack in both themes against a real `claude` background conversation and the stub model: the three zone steps with their 150 ms dwell, a control that wakes nothing, the 5 second bar and its hold, Reply, X kept across a reload, the emoji bar, a reaction and its take-back, an escalation from the CLI, and a real question and permission prompt answered from their cards, with Read all and the sleeping Allow. It ends on a stack shaped like a live one, two long `@boss` posts and an escalation with long options all raised through the server, and reads that every card counts down and hides, the zone brings them back, nothing is cut without a fade, the emoji bar shows on hover above every card, a press outside closes the reply, and a pasted screenshot reaches the post and the decision as an `Attached:` line. It then crosses the zone at 800 px/s into step 1, step 2 and step 3 and reads that the edge shows first, opens and folds a card's text, and swipes cards with real wheel events that carry `deltaX`, slow, left, vertical and a flick, and with a mouse drag. It passes with and without `NOTICES_SHOTS`.
 `pnpm check:lifecycle` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
@@ -555,11 +546,9 @@ scrolling on one line each. It is told from what a person typed by the row's ori
 `from_plugin: "sidecar-channel"` on the socket message, which Claude Code stores on the row as `origin.plugin`. A relay through
 the socket stores `from: "unknown"` and nothing else, and so did a note before the mark, so a note already in a transcript stays
 a plain bubble. A note reaching a running turn shows at once, because the mod
-passes the mark along with its receipt. `pnpm check:prose` proves all of this with a real answer and a real note, reading
-pixels in both themes. The chat never scrolls sideways: a command row, what it printed and a typed bubble wrap an unbroken
+passes the mark along with its receipt. The chat never scrolls sideways: a command row, what it printed and a typed bubble wrap an unbroken
 link inside their own row, a long table cell wraps inside its table, a code block scrolls inside itself, and the chat's scroll
-area clips what is left. The same check puts a 600 character link in each of those, in a channel post and in a thread, and
-reads that no row's scroll width passes its container's, in both themes and at 800 px.
+area clips what is left.
 
 A fence named as `ts [src/menu.ts:3-9]`, or
 with the path bare after the language, gets a caption that opens Files at those lines with them selected, and
@@ -706,8 +695,7 @@ command's own left open, such as a login you detached from, still takes the keys
 of these, so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a
 session on an older mod reads too. A hand-kept list misses a command, and a screen opened in a background session holds
 every later message until someone presses Esc there, so when a command sent from the sidecar leaves its session at
-`dialog open` for 2 seconds, the dock opens on that session whatever the command was, and a toast says why. A command that only prints reads as a dialog while it mounts, which is why one look isn't enough. `pnpm check:dialog` proves
-both through real conversations. The chat draws a command as Claude Code does, `❯ /compact` with what the command
+`dialog open` for 2 seconds, the dock opens on that session whatever the command was, and a toast says why. A command that only prints reads as a dialog while it mounts, which is why one look isn't enough. The chat draws a command as Claude Code does, `❯ /compact` with what the command
 printed under it, and a name the session does not have prints the reason under it. A command sent mid-turn waits
 for the turn to end, and a conversation started before 0.48.0 has to be restarted before it runs one, since its
 mod hands the command to Claude as words.
@@ -901,9 +889,7 @@ row reads `Approved` meanwhile, then `Retrying` once the turn starts. An offline
 and auto mode checks again, so a row leaves only when the command runs, on its X, or after 30 days. A retry auto mode refuses again
 keeps the row and says so, and one the model ended without retrying puts the row back with Approve and a line saying the model
 didn't retry it. A removed conversation's row keeps only its X, and Approve takes only the sidecar's own page. A conversation on an
-older mod keeps the old retry, which starts a turn at once and never reads `Approved`, until it restarts. `pnpm check:blocked`
-drives all of it with a stub as the classifier, and fails when a press starts no turn, so what the real one does with an approval
-is still unmeasured.
+older mod keeps the old retry, which starts a turn at once and never reads `Approved`, until it restarts.
 
 A block also rises as a card with Approve, so you need not open the panel. After a press the card stays and says where the retry
 stands, with no button. It counts down like every card, its X leaves the row in the list, and a block older than an hour stays in
@@ -936,8 +922,7 @@ id, while a workflow reads A workflow with a dim Stop until the Stop hook names 
 `session.receive`. Past workflows come from the run files of every conversation in the project.
 
 `/feedback` starts a headless `claude --safe-mode` on the server and sends it `submit_feedback`, so Claude Code's own credentials
-carry it and the report holds your words and no transcript. `pnpm check:sheets` drives all of it on an isolated server with a stub
-model and a fake OAuth server, where Claude Code refuses the report, so the send itself has never run.
+carry it and the report holds your words and no transcript.
 
 `/resume` and `/continue` open a sheet of your conversations, newest first, on this project or all of them, 50 at a time. A title is
 the name from `/rename` or `--name`, then the model's title, then the last prompt, and the server reads it from each transcript's
@@ -968,8 +953,7 @@ token, stands in for it. The cost is the one figure the transcript does not hold
 kept in `~/.claude/sidecar/worked/<key>.json`, so a turn from before this has none. While a turn runs the mod counts its steps
 and tells `POST /api/sessions/<key>/turn` at most once a second, the exact sum of the finished steps plus the running step's
 characters, so the figure is rounded and can jump a little when a step ends. A conversation on an older mod shows the time alone
-until it restarts. `pnpm check:turn` drives all of it on an isolated server with a stub model that streams, in about 2 minutes.
-Run `pnpm build` first.
+until it restarts.
 
 The faces row also shows what the conversation has cost so far. Every turn's cost comes from its transcript, each message's
 usage at the list price of its model with its sub agents, so an old turn, an offline conversation and a turn still running all
@@ -1006,8 +990,7 @@ never the output, so a row can say the sidecar restarted while it ran.
 The whole command is always in front of you. A shell block wraps instead of scrolling, a block past 12 rows sleeps until you
 read it, a block holding a character you can't see marks it and has no Run, a fence still arriving has no Run, and a command your
 Deny holds says so and reads Run anyway, from `$.tool.check`, which runs nothing. A channel post, a quote of a file, a tool's
-output and anything an agent relayed get no Run. `pnpm check:shell` drives all of it on an isolated server with a stub model,
-and pastes a secret through a reader that echoes it, then reads the model's requests, the transcript and the event log for it.
+output and anything an agent relayed get no Run.
 
 ### Run configurations
 
@@ -1691,14 +1674,6 @@ test runner takes every `*.test.ts` under its folder.
 
 `pnpm check:dead` runs knip in about two seconds and fails on a file, an export or a dependency nothing reaches. A file that
 only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, because knip cannot follow those.
-
-`pnpm check:sheet` runs a build on an isolated server in headless Chrome and draws a live page in the sheet, the sheet growing
-and shrinking, and a comment from arm to the tray. On a live page, an `.html`, a page with a nested frame and a `.md` it
-points at a block, holds the ring to Chrome's own box for it, then clicks, writes in the composer and sends the note to the
-tray, in about a minute. Run `pnpm build` first.
-
-`pnpm check:door` does the same for the ask door: the pill and its backlog count, the panel with its greeting, prompts and
-context, the assistant picker, and Esc and Alt+Enter, in about 30 seconds.
 
 A check that starts an isolated server cleans up after itself on every way out: `close()`, a throw, an exit, SIGTERM,
 SIGINT and SIGHUP stop the run's Claude Code daemon and every child it has, and only then remove its folder. A run that
