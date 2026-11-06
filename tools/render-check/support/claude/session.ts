@@ -2,8 +2,8 @@ import { execFile } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { IsolatedServer } from "./isolated-server.ts";
-import { until } from "./live-page.ts";
+import type { IsolatedServer } from "../server/isolated.ts";
+import { until } from "../browser/page.ts";
 
 export interface BgSession {
   key: string;

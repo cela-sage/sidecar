@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Cdp } from "../render-check/cdp.ts";
-import { launchChrome } from "../render-check/chrome.ts";
+import { Cdp } from "../render-check/support/browser/cdp.ts";
+import { launchChrome } from "../render-check/support/browser/chrome.ts";
 
 // Rasterises the app icons from their SVG sources, since installed-app shims want PNGs: node tools/icons/render.ts
 const ICONS = fileURLToPath(new URL("../../public/icons/", import.meta.url));

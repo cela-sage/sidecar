@@ -1,12 +1,12 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { BgSession } from "./bg-session.ts";
-import { Cdp } from "./cdp.ts";
-import { launchChrome } from "./chrome.ts";
-import { IsolatedServer } from "./isolated-server.ts";
-import { openPage, Report, until } from "./live-page.ts";
-import { StubModel } from "./stub-model.ts";
+import { BgSession } from "../support/claude/session.ts";
+import { Cdp } from "../support/browser/cdp.ts";
+import { launchChrome } from "../support/browser/chrome.ts";
+import { IsolatedServer } from "../support/server/isolated.ts";
+import { openPage, Report, until } from "../support/browser/page.ts";
+import { StubModel } from "../support/claude/stub-model.ts";
 
 const { check } = Report;
 

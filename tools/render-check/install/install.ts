@@ -13,12 +13,12 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { IsolatedServer } from "./isolated-server.ts";
-import { InstallStage, type InstallStage as Stage } from "./install-stage.ts";
-import { Leftovers } from "./leftovers.ts";
-import { Report, until } from "./live-page.ts";
-import { RenderQueue } from "./queue.ts";
-import { StubModel } from "./stub-model.ts";
+import { IsolatedServer } from "../support/server/isolated.ts";
+import { InstallStage, type InstallStage as Stage } from "./stage.ts";
+import { Leftovers } from "../support/runs/leftovers.ts";
+import { Report, until } from "../support/browser/page.ts";
+import { RenderQueue } from "../support/runs/queue.ts";
+import { StubModel } from "../support/claude/stub-model.ts";
 
 const { check } = Report;
 const { root: ROOT } = InstallStage;

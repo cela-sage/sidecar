@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Report, until } from "./live-page.ts";
-import type { CliContext, CliRig, Said } from "./lifecycle-cli.ts";
+import { Report, until } from "../support/browser/page.ts";
+import type { CliContext, CliRig, Said } from "./cli.ts";
 
 const { check } = Report;
 

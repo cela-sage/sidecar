@@ -4,8 +4,8 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { Report, until } from "./live-page.ts";
-import { RenderQueue } from "./queue.ts";
+import { Report, until } from "../support/browser/page.ts";
+import { RenderQueue } from "../support/runs/queue.ts";
 
 const { check } = Report;
 
@@ -26,7 +26,7 @@ interface Run {
 }
 
 const SERVER_FILE = ".output/server/index.mjs";
-const RUN = join(dirname(fileURLToPath(import.meta.url)), "leak-run.ts");
+const RUN = join(dirname(fileURLToPath(import.meta.url)), "run.ts");
 const TMP = realpathSync(tmpdir());
 const REAL_JSON = join(homedir(), ".claude", "daemon.json");
 const IDLE = "setInterval(() => {}, 1 << 30)";
@@ -122,7 +122,7 @@ const plant = (config?: string): ChildProcess => {
 
 const probe = (queue?: string): ChildProcess => {
   const { SIDECAR_RENDER_QUEUE: _, ...rest } = process.env;
-  return spawn(process.execPath, ["--input-type=module", "-e", `// render-check/queue.ts\n${IDLE}`], {
+  return spawn(process.execPath, ["--input-type=module", "-e", `// render-check/support/runs/queue.ts\n${IDLE}`], {
     env: queue ? { ...rest, SIDECAR_RENDER_QUEUE: queue } : rest,
     stdio: "ignore",
   });

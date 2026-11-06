@@ -16,9 +16,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { Leftovers } from "./leftovers.ts";
-import { RenderQueue } from "./queue.ts";
-import { RealClaude } from "./real-claude.ts";
+import { Leftovers } from "../runs/leftovers.ts";
+import { RenderQueue } from "../runs/queue.ts";
+import { RealClaude } from "../claude/real.ts";
 
 export interface IsolatedConversation {
   key: string;
@@ -57,7 +57,7 @@ export interface IsolatedServer {
   close: () => Promise<void>;
 }
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const SERVER = join(ROOT, ".output", "server", "index.mjs");
 const CWD = "/tmp/isolated";
 const SLUG = "-tmp-isolated";

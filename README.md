@@ -14,7 +14,7 @@ The command fetches GitHub's `gh` into a temp folder when you have none, signs y
 
 Setup asks Claude Code to run `/sidecar help`, which costs no model request, and says so when the mod did not load. `disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
 
-`pnpm package` builds that tarball into `dist/`, with `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary, and `node tools/render-check/install.ts` runs the whole path in an empty home with a fake `gh` and launchd, the real `claude` and a stub model.
+`pnpm package` builds that tarball into `dist/`, with `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary, and `node tools/render-check/install/install.ts` runs the whole path in an empty home with a fake `gh` and launchd, the real `claude` and a stub model.
 
 ### From a checkout
 
@@ -71,12 +71,12 @@ crashes at boot and does not answer within 30 seconds is swapped back, the old s
 Two restarts never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
 Whatever listens on the port counts as the sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
 
-To test any of this, work in your own worktree and leave the shared server alone. `pnpm build && node tools/render-check/restart.ts`
+To test any of this, work in your own worktree and leave the shared server alone. `pnpm build && node tools/render-check/restart/restart.ts`
 drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake
-Terminal. `node tools/render-check/restart-cli.ts` runs `sidecar start` and
+Terminal. `node tools/render-check/restart/cli.ts` runs `sidecar start` and
 `sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
-`node tools/render-check/origin.ts` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
-`node tools/render-check/lifecycle.ts` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
+`node tools/render-check/security/origin.ts` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
+`node tools/render-check/conversation/lifecycle.ts` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
 members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
 `/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
 to an old key, a stop, a stop with the dock attached, a stop on a key a move left, a stop and a wake past their limits with a
@@ -85,7 +85,7 @@ each kind of key and a move while the server is down, it asserts one process, on
 agent. Its scenarios named `the CLI:` drive the real CLI: a post and a read right after a clear, with the server down and against an
 older build, who each caller is, who may post where, and every sentence the channel verbs print, and those named `the lane:` do the
 same for the lane's verbs, with what only you may do and a turn while the server is down. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
-exit code 3 and a line that says the machine slept and the run proves nothing. `node tools/render-check/lifecycle.ts compact`
+exit code 3 and a line that says the machine slept and the run proves nothing. `node tools/render-check/conversation/lifecycle.ts compact`
 runs only the scenarios whose name holds that word.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
@@ -849,7 +849,7 @@ In the channel a finished report carries a Finished line under its text. On the 
 Take offline there, and a later post of the agent takes the press away and leaves the mark. Pressed, the line reads Going offline
 and who is reading the confirmation, then Finished and Offline once the stop lands. A refusal says the agent stays online and
 nothing was stopped, with a row for each open thing and an Open that goes to its chat or its post, a terminal hold reads Goes
-offline when its terminal closes with Keep online beside it, and a stop that did not happen says why. `node tools/render-check/offline.ts` drives
+offline when its terminal closes with Keep online beside it, and a stop that did not happen says why. `node tools/render-check/conversation/offline.ts` drives
 all of it with real conversations and a real page: who may confirm, the refusals, a turn in flight, the Domain Lead's verb, and
 your press on the page's own button, your ✅ on a finished report, and the stack card for one raised to you.
 
@@ -875,7 +875,7 @@ row and nothing queued behind it, across every project. One card in the stack an
 each conversation and carry **Continue all N**. `POST /api/stopped/continue` takes `{ keys }`, checks each one again, and sends
 only to the ones that still qualify, answering a row per key: sent, or `working`, `offline`, `moved` or `failed`. The card then
 reads `Sent continue to 2 of 4`, goes after 3 seconds, and when one didn't arrive it stays with only that one and `Continue 1`.
-Nothing continues on its own. `node tools/render-check/stopped.ts` drops a stub model's connection for three real conversations and reads the
+Nothing continues on its own. `node tools/render-check/conversation/stopped.ts` drops a stub model's connection for three real conversations and reads the
 chat, the card, the bell and the press, including one that finds a conversation working again and one stopped on a rate limit.
 
 ### Recently blocked
@@ -1660,7 +1660,7 @@ a form or download. Open does all of those.
 Every route answers `frame-ancestors 'self'`, from `routeRules` in `nuxt.config.ts`, because a page that another site frames
 would still run in the sidecar's origin, with the API. The desktop app's webview session strips CSP from other sites and
 keeps it on the sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page runs in
-the sidecar's origin, and `node tools/render-check/origin.ts` prints that as a note.
+the sidecar's origin, and `node tools/render-check/security/origin.ts` prints that as a note.
 
 ## Develop
 
@@ -1675,7 +1675,7 @@ only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, b
 
 A check that starts an isolated server cleans up after itself on every way out: `close()`, a throw, an exit, SIGTERM,
 SIGINT and SIGHUP stop the run's Claude Code daemon and every child it has, and only then remove its folder. A run that
-SIGKILL ends cannot, so the next check to start sweeps what a dead run left (`tools/render-check/leftovers.ts`): daemons
+SIGKILL ends cannot, so the next check to start sweeps what a dead run left (`tools/render-check/support/runs/leftovers.ts`): daemons
 and their children, isolated servers, `sidecar-isolated-*` folders and `sidecar-render-check-*` Chrome profiles. A server
 names no folder, so it is found by the `CLAUDE_CONFIG_DIR` in its environment, and one with no such variable, like the
 shared one, is out of reach. A run writes an
@@ -1683,19 +1683,19 @@ shared one, is out of reach. A run writes an
 commit has no owner, so it counts as dead only when its `server.log` has been quiet for 30 minutes. The sweep stops a
 daemon by its own pid and never the real one, whose `--json-path` is `~/.claude/daemon.json`, and it never runs
 `claude daemon stop --any`. The same sweep counts and stops the probes of the render queue's test, a
-`node --input-type=module` running `render-check/queue.ts`, when the `SIDECAR_RENDER_QUEUE` in its environment names a
+`node --input-type=module` running `render-check/support/runs/queue.ts`, when the `SIDECAR_RENDER_QUEUE` in its environment names a
 `render-queue-*` folder of the sweeper's own temp dir that is gone, and the test ends its own probes on every way out.
-`node tools/render-check/sweep.ts --dry` prints what a sweep would do without doing it.
-`node tools/render-check/leaks.ts` runs two live runs and a stand-in for the real daemon, ends one run with SIGTERM, one with a throw and
+`node tools/render-check/support/runs/sweep.ts --dry` prints what a sweep would do without doing it.
+`node tools/render-check/leaks/leaks.ts` runs two live runs and a stand-in for the real daemon, ends one run with SIGTERM, one with a throw and
 one with SIGKILL, and reads that the next start leaves no process and no folder while the live run and the stand-in
 survive, in about 25 seconds.
 
 At most four checks run an isolated server at a time on the machine, across every worktree, because the real-session
 checks at once pushed the load past 100 and failed each other. `IsolatedServer.start()` takes a turn first
-(`tools/render-check/queue.ts`), and it waits while all four are taken, printing `render queue: waiting for a turn, all 4
+(`tools/render-check/support/runs/queue.ts`), and it waits while all four are taken, printing `render queue: waiting for a turn, all 4
 are taken by ...`, and also while the one minute load is above 30, printing `... the one minute load is 45, above 30`.
 `SIDECAR_RENDER_LOAD_LIMIT` changes that limit. Every timeout in a check counts from when its turn began. All the servers
-one check starts share its one turn, and `close()`, an exit, SIGTERM, SIGINT and SIGHUP give it back. `node tools/render-check/leaks.ts` takes
+one check starts share its one turn, and `close()`, an exit, SIGTERM, SIGINT and SIGHUP give it back. `node tools/render-check/leaks/leaks.ts` takes
 one turn itself and starts its runs with `SIDECAR_RENDER_QUEUE_HELD=1`, which makes them take none, because it needs four
 at once. A check that SIGKILL ends cannot, so a waiting check gives the turn of a holder whose process is gone to the next
 one, and no order among those waiting is promised. The turns are files in `/tmp/sidecar-render-queue-<uid>-4`, and

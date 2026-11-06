@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { IsolatedServer } from "./isolated-server.ts";
+import type { IsolatedServer } from "../support/server/isolated.ts";
 
 export interface IdleFixture {
   front: string;

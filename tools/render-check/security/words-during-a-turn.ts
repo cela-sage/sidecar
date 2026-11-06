@@ -3,13 +3,13 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import { claimsMarker } from "../../server/utils/sessions/relay.ts";
-import { BgSession } from "./bg-session.ts";
-import type { Cdp } from "./cdp.ts";
-import { IsolatedServer } from "./isolated-server.ts";
-import { type LivePage, openPage, Report, until } from "./live-page.ts";
-import { RelayBin } from "./relay-bin.ts";
-import { StubModel } from "./stub-model.ts";
+import { claimsMarker } from "../../../server/utils/sessions/relay.ts";
+import { BgSession } from "../support/claude/session.ts";
+import type { Cdp } from "../support/browser/cdp.ts";
+import { IsolatedServer } from "../support/server/isolated.ts";
+import { type LivePage, openPage, Report, until } from "../support/browser/page.ts";
+import { RelayBin } from "../support/claude/relay.ts";
+import { StubModel } from "../support/claude/stub-model.ts";
 
 const { check } = Report;
 const run = promisify(execFile);

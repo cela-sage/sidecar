@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync,
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Leftovers } from "./leftovers.ts";
+import { Leftovers } from "../support/runs/leftovers.ts";
 
 export interface Ran {
   code: number;
@@ -42,7 +42,7 @@ export interface StageOptions {
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, "..", "..");
+const ROOT = resolve(HERE, "..", "..", "..");
 const CLAUDE = process.env.CLAUDE_BIN ?? join(homedir(), ".local", "bin", "claude");
 const GH_FOLDER = "gh_2.103.3_macOS_arm64";
 
@@ -93,7 +93,7 @@ const start = ({ modelUrl, port }: StageOptions): InstallStage => {
       `exec "${CLAUDE}" "$@"`,
     ].join("\n"),
   );
-  script(join(fake, "launchctl"), `exec "${process.execPath}" "${join(HERE, "install-launchd.ts")}" "$@"`);
+  script(join(fake, "launchctl"), `exec "${process.execPath}" "${join(HERE, "launchd.ts")}" "$@"`);
   script(join(fake, "open"), `echo "$@" >> "${join(home, "opened")}"`);
   script(join(fake, "osascript"), "exit 0");
   script(join(fake, "security"), "exit 44");

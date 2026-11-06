@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { IsolatedServer } from "./isolated-server.ts";
-import { Report } from "./live-page.ts";
+import { IsolatedServer } from "../support/server/isolated.ts";
+import { Report } from "../support/browser/page.ts";
 
 const { check } = Report;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const BROKEN = join(ROOT, "app", "pages", "zz-broken-on-purpose.vue");
 const CRASHING = join(ROOT, "server", "plugins", "zz-crashes-on-purpose.ts");
 

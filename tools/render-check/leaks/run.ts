@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
-import { IsolatedServer } from "./isolated-server.ts";
-import { StubModel } from "./stub-model.ts";
+import { IsolatedServer } from "../support/server/isolated.ts";
+import { StubModel } from "../support/claude/stub-model.ts";
 
 const model = await StubModel.start();
 const server = await IsolatedServer.start({ modelUrl: model.url });

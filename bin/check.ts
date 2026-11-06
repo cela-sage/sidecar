@@ -3,9 +3,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Sidecar, expandHome } from "../lib/sidecar/paths.ts";
 import { Refusal } from "../lib/sidecar/refusal.ts";
 import { Resolve } from "../lib/sidecar/resolve.ts";
-import { Cdp } from "../tools/render-check/cdp.ts";
-import { launchChrome } from "../tools/render-check/chrome.ts";
-import { type PageEvent, wirePageEvents } from "../tools/render-check/page-events.ts";
+import { Cdp } from "../tools/render-check/support/browser/cdp.ts";
+import { launchChrome } from "../tools/render-check/support/browser/chrome.ts";
+import { type PageEvent, wirePageEvents } from "../tools/render-check/support/browser/page-events.ts";
 import { Server } from "./server.ts";
 
 const USAGE = "usage: sidecar check <slug|path>";

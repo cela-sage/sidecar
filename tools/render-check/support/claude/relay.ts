@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { IsolatedServer } from "./isolated-server.ts";
+import type { IsolatedServer } from "../server/isolated.ts";
 
 export interface RelayBin {
   send: (args: string[], sender?: string) => string;

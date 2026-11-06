@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Cdp } from "./cdp.ts";
-import type { LivePage } from "./live-page.ts";
+import type { Cdp } from "../support/browser/cdp.ts";
+import type { LivePage } from "../support/browser/page.ts";
 
 interface TraceEvent {
   name: string;

@@ -50,7 +50,7 @@ const CONFIG_DIR = /(?:^|\s)CLAUDE_CONFIG_DIR=(\S+)/;
 const SPAWNED_BY = /--spawned-by (\{.*\})\s*$/;
 const ISOLATED_PATH = /^(.*\/sidecar-isolated-[A-Za-z0-9]+)(?:\/|$)/;
 const SPARE_DIR = /(\/tmp\/cc-daemon-\d+)\/([0-9a-f]+)\//g;
-const PROBE = ["--input-type=module", "render-check/queue.ts"];
+const PROBE = ["--input-type=module", "render-check/support/runs/queue.ts"];
 const QUEUE_DIR = /(?:^|\s)SIDECAR_RENDER_QUEUE=(\S+)/;
 const PROBE_PATH = /^(.*\/render-queue-[A-Za-z0-9]+)(?:\/|$)/;
 

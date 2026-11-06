@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Leftovers } from "./leftovers.ts";
+import { Leftovers } from "../runs/leftovers.ts";
 
 const CANDIDATES: string[] = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",

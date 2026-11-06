@@ -1,10 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { Cdp } from "./cdp.ts";
-import { launchChrome } from "./chrome.ts";
-import { IdleFixture } from "./idle-fixture.ts";
-import { attachProbe, type IdleWindow } from "./idle-probe.ts";
-import { IsolatedServer } from "./isolated-server.ts";
-import { openPage, Report, until } from "./live-page.ts";
+import { Cdp } from "../support/browser/cdp.ts";
+import { launchChrome } from "../support/browser/chrome.ts";
+import { IdleFixture } from "./fixture.ts";
+import { attachProbe, type IdleWindow } from "./probe.ts";
+import { IsolatedServer } from "../support/server/isolated.ts";
+import { openPage, Report, until } from "../support/browser/page.ts";
 
 const { check } = Report;
 

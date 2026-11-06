@@ -3,13 +3,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import { Cdp } from "./cdp.ts";
-import { launchChrome } from "./chrome.ts";
-import { IsolatedServer } from "./isolated-server.ts";
-import { LifecycleCli } from "./lifecycle-cli.ts";
-import { LifecycleLane } from "./lifecycle-lane.ts";
-import { openPage, Report, until } from "./live-page.ts";
-import { StubModel } from "./stub-model.ts";
+import { Cdp } from "../support/browser/cdp.ts";
+import { launchChrome } from "../support/browser/chrome.ts";
+import { IsolatedServer } from "../support/server/isolated.ts";
+import { LifecycleCli } from "./cli.ts";
+import { LifecycleLane } from "./lane.ts";
+import { openPage, Report, until } from "../support/browser/page.ts";
+import { StubModel } from "../support/claude/stub-model.ts";
 
 const { check } = Report;
 

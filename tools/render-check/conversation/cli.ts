@@ -4,8 +4,8 @@ import { createServer } from "node:http";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { IsolatedServer } from "./isolated-server.ts";
-import { type LivePage, Report, until } from "./live-page.ts";
+import type { IsolatedServer } from "../support/server/isolated.ts";
+import { type LivePage, Report, until } from "../support/browser/page.ts";
 
 const { check } = Report;
 // A socket that never finished a request counts as busy, so a close waits this long for what is in flight and then cuts the rest.
@@ -95,7 +95,7 @@ export interface CliRig {
 
 const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
   const imports = join(server.home, "server-imports");
-  const hook = join(server.root, "tools", "render-check", "server-imports.ts");
+  const hook = join(server.root, "tools", "render-check", "support", "server", "imports.ts");
   const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(name)));
 
   const cli = ({ session, args = [], slug = SLUG, waitMs, input = "", isTyped }: Call): Promise<Said> =>
