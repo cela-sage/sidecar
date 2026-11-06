@@ -25,9 +25,9 @@ The running app knows which it is through `window.sidecarShell`, injected by the
 
 Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. What the CLI and the notes call the user comes from `SidecarConfig.user()`.
 
-## Releases · fires: when a release adds or changes a dependency
+## Dependencies · fires: when a commit adds or changes a dependency
 
-A release that adds a dependency runs `git merge --ff-only <branch> && pnpm install --frozen-lockfile` as one command in the shared checkout, because every agent's `sidecar` CLI runs from it and fails with a missing module from the fast-forward until the install lands.
+Work happens on `main` in this checkout, and every agent's `sidecar` CLI runs from it, so a commit that adds or changes a dependency runs `pnpm install --frozen-lockfile` straight after, or the CLI fails with a missing module until it does.
 
 ## The mod · fires: when touching `hooks/`, `types/` or `rules/sidecar.md`
 
