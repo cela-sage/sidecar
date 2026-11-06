@@ -9,7 +9,7 @@ import { Report } from "../support/browser/page.ts";
 
 const { check } = Report;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const BROKEN = join(ROOT, "app", "pages", "zz-broken-on-purpose.vue");
 const CRASHING = join(ROOT, "server", "plugins", "zz-crashes-on-purpose.ts");
 

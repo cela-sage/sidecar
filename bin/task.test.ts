@@ -85,7 +85,7 @@ const sidecar = (address: string, args: string[], env: Record<string, string> = 
 test("bin/channel.ts, bin/lane.ts and every verb of sidecar task load nothing from server/", async () => {
   rmSync(IMPORTS, { force: true });
   const env = {
-    NODE_OPTIONS: `--import ${join(ROOT, "tools", "render-check", "support", "server", "imports.ts")}`,
+    NODE_OPTIONS: `--import ${join(ROOT, "e2e", "support", "server", "imports.ts")}`,
     SIDECAR_SERVER_IMPORTS: IMPORTS,
     SIDECAR_WAIT_MS: "1",
   };

@@ -122,7 +122,7 @@ const plant = (config?: string): ChildProcess => {
 
 const probe = (queue?: string): ChildProcess => {
   const { SIDECAR_RENDER_QUEUE: _, ...rest } = process.env;
-  return spawn(process.execPath, ["--input-type=module", "-e", `// render-check/support/runs/queue.ts\n${IDLE}`], {
+  return spawn(process.execPath, ["--input-type=module", "-e", `// e2e/support/runs/queue.ts\n${IDLE}`], {
     env: queue ? { ...rest, SIDECAR_RENDER_QUEUE: queue } : rest,
     stdio: "ignore",
   });

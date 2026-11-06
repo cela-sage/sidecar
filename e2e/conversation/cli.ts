@@ -95,7 +95,7 @@ export interface CliRig {
 
 const rigOf = ({ server, slug: SLUG }: CliContext): CliRig => {
   const imports = join(server.home, "server-imports");
-  const hook = join(server.root, "tools", "render-check", "support", "server", "imports.ts");
+  const hook = join(server.root, "e2e", "support", "server", "imports.ts");
   const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|SIDECAR|NITRO|NOTES_)/.test(name)));
 
   const cli = ({ session, args = [], slug = SLUG, waitMs, input = "", isTyped }: Call): Promise<Said> =>

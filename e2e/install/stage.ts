@@ -42,7 +42,7 @@ export interface StageOptions {
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, "..", "..", "..");
+const ROOT = resolve(HERE, "..", "..");
 const CLAUDE = process.env.CLAUDE_BIN ?? join(homedir(), ".local", "bin", "claude");
 const GH_FOLDER = "gh_2.103.3_macOS_arm64";
 

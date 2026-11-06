@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import { claimsMarker } from "../../../server/utils/sessions/relay.ts";
+import { claimsMarker } from "../../server/utils/sessions/relay.ts";
 import { BgSession } from "../support/claude/session.ts";
 import type { Cdp } from "../support/browser/cdp.ts";
 import { IsolatedServer } from "../support/server/isolated.ts";

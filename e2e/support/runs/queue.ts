@@ -81,7 +81,7 @@ const holders = (dir: string): string =>
     .map((name) => {
       const pid = name.split("~")[1] ?? "";
       const command = spawnSync("ps", ["-o", "command=", "-p", pid], { encoding: "utf8" }).stdout;
-      return `${/render-check\/(?:[\w.-]+\/)*([\w.-]+)/.exec(command)?.[1] ?? "a process"} (pid ${pid})`;
+      return `${/e2e\/(?:[\w.-]+\/)*([\w.-]+)/.exec(command)?.[1] ?? "a process"} (pid ${pid})`;
     })
     .join(", ");
 

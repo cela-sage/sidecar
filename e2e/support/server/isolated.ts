@@ -57,7 +57,7 @@ export interface IsolatedServer {
   close: () => Promise<void>;
 }
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SERVER = join(ROOT, ".output", "server", "index.mjs");
 const CWD = "/tmp/isolated";
 const SLUG = "-tmp-isolated";
