@@ -1670,8 +1670,6 @@ The app is `pnpm dev`, `pnpm typecheck`, `pnpm test` and `pnpm build`. The mod i
 `claude plugin validate` on the repo root and `claude plugin test` on a copy of the mod alone, since the
 test runner takes every `*.test.ts` under its folder.
 
-`pnpm check:names` scans every tracked file for a client, a ticket, a person or a private path and fails on any hit, with the words stored as hashes so the check holds none of them.
-
 `pnpm check:dead` runs knip in about two seconds and fails on a file, an export or a dependency nothing reaches. A file that
 only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, because knip cannot follow those.
 

@@ -27,7 +27,7 @@ The shared server on 4747 is where the user works and what every agent's page an
 
 ## Names · fires: when writing a test, a fixture, a doc or a user-facing string
 
-Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. A fixture uses invented text and never a pasted message, which is how real review text got in once. What the CLI and the notes call the user comes from `SidecarConfig.user()`. `pnpm check:names` scans every tracked file and fails on any hit, and the owner's name is allowed only in `LICENSE` and `plugin.json`.
+Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. A fixture uses invented text and never a pasted message, which is how real review text got in once. What the CLI and the notes call the user comes from `SidecarConfig.user()`.
 
 ## Releases · fires: when a release adds or changes a dependency
 

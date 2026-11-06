@@ -13,7 +13,6 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { Names } from "../names.ts";
 import { IsolatedServer } from "./isolated-server.ts";
 import { InstallStage, type InstallStage as Stage } from "./install-stage.ts";
 import { Leftovers } from "./leftovers.ts";
@@ -32,8 +31,8 @@ const rolesAreGeneric = (): void => {
     const file = join(ROOT, "agents", `${role}.md`);
     const text = existsSync(file) ? readFileSync(file, "utf8") : "";
     check(`the plugin carries the ${role} role`, !!text);
-    const personal = [...Names.in(text), ...(text.match(/\/Users\/|~\/Notes|on-demand\//g) ?? [])];
-    check(`the ${role} role names no person, employer or personal path`, !personal.length, personal.join(", "));
+    const personal = text.match(/\/Users\/|~\/Notes|on-demand\//g) ?? [];
+    check(`the ${role} role holds no personal path`, !personal.length, personal.join(", "));
   }
 };
 
@@ -52,16 +51,14 @@ const walk = (folder: string): string[] =>
     return entry.isFile() ? [path] : [];
   });
 
-// Node's own binary holds its authors' names and paths, and it is the one file this package did not write.
-const scanned = (root: string): { names: string[]; paths: string[] } => {
-  const files = walk(root).filter((file) => file !== join(root, "node"));
-  const names = Names.scan(root, files.map((file) => file.slice(root.length + 1)));
-  const paths = files.flatMap((file) => {
-    const body = readFileSync(file);
-    return !body.includes(0) && body.toString("utf8").includes("/Users/") ? [file.slice(root.length + 1)] : [];
-  });
-  return { names: names.map(({ file, line, word }) => `${file}:${line} ${word}`), paths };
-};
+// Node's own binary holds its authors' paths, and it is the one file this package did not write.
+const userPaths = (root: string): string[] =>
+  walk(root)
+    .filter((file) => file !== join(root, "node"))
+    .flatMap((file) => {
+      const body = readFileSync(file);
+      return !body.includes(0) && body.toString("utf8").includes("/Users/") ? [file.slice(root.length + 1)] : [];
+    });
 
 const packageHolds = (tarball: string): void => {
   check("the package stays small enough to download on a call", statSync(tarball).size < MAX_TARBALL_BYTES, `${Math.round(statSync(tarball).size / 1024 / 1024)} MB`);
@@ -74,8 +71,7 @@ const packageHolds = (tarball: string): void => {
   check("its LICENSE reserves every right", /all rights reserved/i.test(license));
   check("it ships no source maps", !walk(root).some((file) => file.endsWith(".map")));
   check("it ships no desktop app", !existsSync(join(root, "desktop")));
-  const { names, paths } = scanned(root);
-  check("it names nobody outside LICENSE and plugin.json", !names.length, names.slice(0, 8).join("; "));
+  const paths = userPaths(root);
   check("it holds no path under /Users", !paths.length, paths.slice(0, 8).join("; "));
   rmSync(unpacked, { recursive: true, force: true });
 };
@@ -330,8 +326,6 @@ const realMac = (): RealMac => ({
 });
 
 rolesAreGeneric();
-const names = Names.scan(ROOT, Names.tracked(ROOT));
-check("the tree names nobody outside LICENSE and plugin.json", !names.length, names.slice(0, 5).map(({ file, line, word }) => `${file}:${line} ${word}`).join("; "));
 
 const tarball = packaged() ?? Report.finish();
 

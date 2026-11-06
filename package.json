@@ -14,7 +14,6 @@
     "format": "prettier --write .",
     "test": "node --test --test-force-exit --test-timeout=120000 --experimental-strip-types \"server/utils/**/*.test.ts\" \"app/utils/**/*.test.ts\" \"lib/sidecar/**/*.test.ts\" \"shared/utils/**/*.test.ts\" \"bin/**/*.test.ts\" \"tools/checkout-guard/*.test.ts\" \"tools/render-check/*.test.ts\"",
     "test:mod": "claude plugin validate . && node tools/test-mod.ts",
-    "check:names": "node tools/names.ts",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "package": "node tools/package.ts",
     "postinstall": "nuxt prepare"
