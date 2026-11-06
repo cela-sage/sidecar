@@ -88,7 +88,7 @@ export function refusalOf({
   return now.hash === base ? undefined : { saved: false, reason: "changed-on-disk" };
 }
 
-export function writeOver({ path, text, base }: { path: string; text: string; base: string }): FileSave {
+function writeOver({ path, text, base }: { path: string; text: string; base: string }): FileSave {
   const refusal = refusalOf({ path, base });
   if (refusal) return refusal;
   writeFileSync(path, text);

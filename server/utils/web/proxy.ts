@@ -112,7 +112,7 @@ export interface Captcha {
 }
 
 // reCAPTCHA reads the page's origin from co and refuses a localhost one, so it is told the site's own.
-export function captchaFor(target: URL, held: Pick<Running, "parents">): Captcha | undefined {
+function captchaFor(target: URL, held: Pick<Running, "parents">): Captcha | undefined {
   const co = /^\/recaptcha\//.test(target.pathname) ? target.searchParams.get("co") : undefined;
   let proxy: string;
   try {
@@ -136,7 +136,7 @@ function originOf(raw: string | undefined): string | undefined {
 const LASTING = "; Max-Age=34560000";
 
 // The site's domain gets the artifact's tail, so its other hosts share the cookie here as they would in a tab.
-export function keptCookie(cookie: string, { place, target }: { place: ProxyPlace; target: URL }): string {
+function keptCookie(cookie: string, { place, target }: { place: ProxyPlace; target: URL }): string {
   const domain = /;\s*domain\s*=\s*\.?([^;]*)/i.exec(cookie)?.[1]?.trim().toLowerCase();
   const own = cookie.replace(/;\s*domain\s*=[^;]*/gi, "");
   const lasting = /;\s*(expires|max-age)\s*=/i.test(own) ? own : `${own}${LASTING}`;
@@ -208,7 +208,7 @@ export interface RewriteInput {
   target: URL;
 }
 
-export async function rewriteResponse({
+async function rewriteResponse({
   captcha,
   isFrame = false,
   isHead,
@@ -301,7 +301,7 @@ export interface TabInput {
 }
 
 // The sidecar's frame stands in for a browser tab, and a site may refuse what reads as framed, as Google's sign-in answers 401.
-export function asTab(headers: Headers, { from, isFrame = false, target }: TabInput): void {
+function asTab(headers: Headers, { from, isFrame = false, target }: TabInput): void {
   if (!isFrame && headers.get("sec-fetch-dest") === "iframe") headers.set("sec-fetch-dest", "document");
   const site = headers.get("sec-fetch-site");
   if (!isFrame && headers.get("sec-fetch-mode") === "navigate" && !from) headers.set("sec-fetch-site", "none");
@@ -331,7 +331,7 @@ interface AllowInput {
 }
 
 // Private Network Access as Chrome draws it: a page reaches no host closer to this machine than its own, bar a plain navigation.
-export async function isAllowed({ from, method, mode, site, to }: AllowInput): Promise<boolean> {
+async function isAllowed({ from, method, mode, site, to }: AllowInput): Promise<boolean> {
   if (to === "public" || !site || site === "same-origin" || site === "none") return true;
   if (from && Reach.rank[await reachOf(from.hostname)] >= Reach.rank[to]) return true;
   return mode === "navigate" && (method === "GET" || method === "HEAD");

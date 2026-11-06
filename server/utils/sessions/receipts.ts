@@ -265,7 +265,7 @@ export function applyEdit(content: string, edit: FileEdit): string | undefined {
 const REMOVERS = new Set(["rm", "unlink"]);
 
 // No delete tool exists, so this reads commands. Narrow on purpose: a `find -delete` is not claimed.
-export function removedPaths(command: string, cwd?: string): string[] {
+function removedPaths(command: string, cwd?: string): string[] {
   const out: string[] = [];
   for (const segment of command.split(/\n|;|&&|\|\||\||&/)) {
     const words = shellWords(segment);

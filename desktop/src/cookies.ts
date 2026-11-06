@@ -55,7 +55,7 @@ export interface Decrypted {
 }
 
 // From Chrome schema v24 the plaintext is SHA256(host_key) then the value, so the hash is stripped once it matches.
-export function decryptCookie(encrypted: Uint8Array, key: Buffer, host: string): Decrypted | undefined {
+function decryptCookie(encrypted: Uint8Array, key: Buffer, host: string): Decrypted | undefined {
   const blob = Buffer.from(encrypted);
   if (blob.subarray(0, 3).toString("latin1") !== "v10") return undefined;
   const cipher = createDecipheriv("aes-128-cbc", key, IV);
@@ -80,7 +80,7 @@ function expiryOf(row: CookieRow): number | undefined {
 }
 
 // Chrome deletes expired rows lazily, so the database can still hold cookies a fresh import must not bring back to life.
-export function isExpired(row: CookieRow): boolean {
+function isExpired(row: CookieRow): boolean {
   const at = expiryOf(row);
   return !!at && at <= Date.now() / 1000;
 }
@@ -88,7 +88,7 @@ export function isExpired(row: CookieRow): boolean {
 const isDomainCookie = (row: CookieRow): boolean => row.host_key.startsWith(".");
 
 // cookies.set widens any cookie given a domain to every subdomain, so only Chrome's dotted host_key, a real domain cookie, passes one.
-export function setDetails(row: CookieRow, value: string): CookiesSetDetails {
+function setDetails(row: CookieRow, value: string): CookiesSetDetails {
   const base: CookiesSetDetails = {
     expirationDate: expiryOf(row),
     httpOnly: !!row.is_httponly,
@@ -103,7 +103,7 @@ export function setDetails(row: CookieRow, value: string): CookiesSetDetails {
 }
 
 // The first importer widened host-only cookies into dotted twins Google refuses sign-in beside, and only an HttpOnly write may expire an HttpOnly twin.
-export function widenedTwins(rows: CookieRow[]): CookiesSetDetails[] {
+function widenedTwins(rows: CookieRow[]): CookiesSetDetails[] {
   const inChrome = new Set(rows.map((row) => `${row.host_key}|${row.name}|${row.path}`));
   return rows
     .filter((row) => !isDomainCookie(row) && !row.name.startsWith("__Host-") && !inChrome.has(`.${row.host_key}|${row.name}|${row.path}`))

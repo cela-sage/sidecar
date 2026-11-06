@@ -124,7 +124,7 @@ function unwind(chain: FileTouch[], from: string): string | undefined {
 }
 
 // Not applyEdit reversed: a replaceAll inversion over-applies where the old text already occurred.
-export function invertEdit(content: string, edit: FileEdit): string | undefined {
+function invertEdit(content: string, edit: FileEdit): string | undefined {
   if (!edit.new) return undefined;
   const at = content.indexOf(edit.new);
   if (at < 0) return undefined;

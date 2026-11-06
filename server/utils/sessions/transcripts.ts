@@ -158,12 +158,6 @@ export function forkedFromOf({ path }: TranscriptRef): string | undefined {
   return undefined;
 }
 
-export interface Forkable {
-  text: string;
-  model?: string;
-  version?: string;
-}
-
 function modelOf(entry: Record<string, unknown>): string | undefined {
   const message = entry.message as Record<string, unknown> | undefined;
   const model = text(message?.model);
@@ -187,26 +181,6 @@ export function hasTurn({ path }: TranscriptRef): boolean {
   const window = readWindow(path, "head", TURN_BYTES);
   if (!window) return false;
   return !window.whole || recordsIn(window, "head").some(isTurn);
-}
-
-// Resume opens at the newest last-prompt record, which lags a running turn, so the copy repoints it at the newest entry.
-export function forkable(transcript: string): Forkable | undefined {
-  const whole = transcript.slice(0, transcript.lastIndexOf("\n") + 1);
-  const rows = splitLines(whole);
-  let leaf: Record<string, unknown> | undefined;
-  let pointer: Record<string, unknown> | undefined;
-  let model: string | undefined;
-  for (let at = rows.length - 1; at >= 0 && !(leaf && pointer && model); at -= 1) {
-    const entry = record(rows[at] ?? "");
-    if (!entry) continue;
-    if (entry.type === "last-prompt") pointer ??= entry;
-    if (typeof entry.uuid !== "string" || entry.isSidechain !== false) continue;
-    leaf ??= entry;
-    if (entry.type === "assistant") model ??= modelOf(entry);
-  }
-  if (!leaf) return undefined;
-  const repointed = { type: "last-prompt", lastPrompt: "", sessionId: leaf.sessionId, ...pointer, leafUuid: leaf.uuid };
-  return { text: `${whole}${JSON.stringify(repointed)}\n`, model, version: text(leaf.version) };
 }
 
 const cache = new Map<string, { size: number; mtimeMs: number; value: TranscriptIdentity }>();

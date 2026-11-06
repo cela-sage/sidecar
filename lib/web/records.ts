@@ -47,7 +47,7 @@ export function isWebRecord(path: string): boolean {
 const PATIENT = { autoSelectFamilyAttemptTimeout: 5000, keepAlive: true, maxFreeSockets: 64, maxSockets: 256 };
 export const siteAgents = { http: new HttpAgent(PATIENT), https: new HttpsAgent(PATIENT) };
 
-export function webSlug(url: URL): string {
+function webSlug(url: URL): string {
   const name = (getDomainWithoutSuffix(url.hostname) || url.hostname)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

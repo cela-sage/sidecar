@@ -1,4 +1,4 @@
-export const IDENTITY_COLORS = ["violet", "amber", "blue", "green", "magenta", "cyan", "orange"] as const;
+const IDENTITY_COLORS = ["violet", "amber", "blue", "green", "magenta", "cyan", "orange"] as const;
 
 // Keyed on the session, not the mode: switching studio to copilot must not recolour the tab.
 export function sessionColor(key: string): string {
