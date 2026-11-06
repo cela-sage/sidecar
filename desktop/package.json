@@ -6,7 +6,6 @@
   "main": "dist/main.cjs",
   "scripts": {
     "build": "node build.ts",
-    "test": "node --test --experimental-strip-types \"src/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

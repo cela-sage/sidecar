@@ -27,8 +27,6 @@ export default defineNuxtConfig({
   // <webview> is the desktop shell's real-page host, an Electron element Vue must leave as a native tag.
   vue: { compilerOptions: { isCustomElement: (tag: string) => tag === "webview" } },
   modules: ["@comark/nuxt", "@pinia/nuxt", "./app/utils/define-store/module", "./tools/icons/module"],
-  // Nitro scans server/utils/** wholesale. Test-only modules are not server surface, and two
-  // __fixtures__/env.ts both exporting useFixtures is a collision the scan cannot resolve.
   nitro: {
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
     experimental: { websocket: true },
@@ -49,9 +47,6 @@ export default defineNuxtConfig({
           new URL(`node_modules/node-pty/prebuilds/${process.platform}-${process.arch}/${file}`, import.meta.url),
         ),
       ),
-    },
-    imports: {
-      dirs: ["!server/utils/**/__fixtures__/**", "!server/utils/**/*.test.ts"],
     },
   },
   css: ["~/assets/css/main.css"],

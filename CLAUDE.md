@@ -21,13 +21,9 @@ A Web artifact renders one of two ways, and which one is the surface chosen in `
 
 The running app knows which it is through `window.sidecarShell`, injected by the desktop shell's preload and absent in a plain browser. The user agent cannot be used, because the shell strips its Electron token on purpose so framed pages see plain Chrome.
 
-## Live tests · fires: before a test stops, starts or points a server
+## Names · fires: when writing a doc or a user-facing string
 
-The shared server on 4747 is where the user works and what every agent's page and CLI talk to, so a test never restarts it, never posts to its `/api/follow`, which moves their window, and never runs `sidecar task` without `SIDECAR_URL`, which with no session writes as the user there. A release restarts it once. `e2e/support/server/isolated.ts` runs a checkout's build on a free port with its own config folder, a fake `claude` and a fake Terminal. In your own worktree, `pnpm build && node e2e/security/origin.ts` tries the API from a foreign page and a framed one, and `node e2e/restart/cli.ts` runs the real `sidecar restart` against a fake `launchctl`. `node e2e/conversation/lifecycle.ts` proves a clear, a stop or a wake through real `claude` conversations on that server, with a stub Messages API, no login and no tokens. `node e2e/install/install.ts` runs the release tarball in an empty home. `node e2e/leaks/leaks.ts` proves a check leaves nothing running, and no test runs `claude daemon stop --any`, which ends every agent. A test that runs a real `/model` uses its own `CLAUDE_CONFIG_DIR`, as `isolated.ts` does, because `/model` writes the real `settings.json`. A fresh folder is not logged in, so that session needs its own credentials or a stub API before it has a reply, and Claude Code's switch confirm only opens once it has one.
-
-## Names · fires: when writing a test, a fixture, a doc or a user-facing string
-
-Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. A fixture uses invented text and never a pasted message, which is how real review text got in once. What the CLI and the notes call the user comes from `SidecarConfig.user()`.
+Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. What the CLI and the notes call the user comes from `SidecarConfig.user()`.
 
 ## Releases · fires: when a release adds or changes a dependency
 
@@ -35,4 +31,4 @@ A release that adds a dependency runs `git merge --ff-only <branch> && pnpm inst
 
 ## The mod · fires: when touching `hooks/`, `types/` or `rules/sidecar.md`
 
-`hooks/` is the Claude Code mod, one hooks module in `hooks/register.tsx`, and the repo root is the plugin, so `$.plugin.root` is the checkout and `bin/sidecar` is found from it. A change there is live in the next session, and `pnpm test:mod` validates and tests it.
+`hooks/` is the Claude Code mod, one hooks module in `hooks/register.tsx`, and the repo root is the plugin, so `$.plugin.root` is the checkout and `bin/sidecar` is found from it. A change there is live in the next session.

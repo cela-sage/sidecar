@@ -22,7 +22,7 @@ execFileSync("pnpm", ["build"], { cwd: ROOT, stdio: ["ignore", "ignore", "inheri
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(join(STAGE, "bin"), { recursive: true });
-for (const source of SOURCES) if (existsSync(join(ROOT, source))) cpSync(join(ROOT, source), join(STAGE, source), { recursive: true, filter: (from) => !from.endsWith(".test.ts") });
+for (const source of SOURCES) if (existsSync(join(ROOT, source))) cpSync(join(ROOT, source), join(STAGE, source), { recursive: true });
 cpSync(join(ROOT, ".output"), join(STAGE, ".output"), { recursive: true, filter: (from) => !from.endsWith(".map") });
 copyFileSync(process.execPath, join(STAGE, "node"));
 

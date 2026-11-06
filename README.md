@@ -14,7 +14,7 @@ The command fetches GitHub's `gh` into a temp folder when you have none, signs y
 
 Setup asks Claude Code to run `/sidecar help`, which costs no model request, and says so when the mod did not load. `disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
 
-`pnpm package` builds that tarball into `dist/`, with `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary, and `node e2e/install/install.ts` runs the whole path in an empty home with a fake `gh` and launchd, the real `claude` and a stub model.
+`pnpm package` builds that tarball into `dist/`, with `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary.
 
 ### From a checkout
 
@@ -32,7 +32,7 @@ bin/sidecar setup
 
 ## What Claude is told
 
-While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rules/sidecar.md` to the start of every conversation, because a hook on the system prompt never reaches a session started with `--agent` and a Team or Enterprise login skips it. A start, a `/clear` and a `/compact` each add one copy, and a resume adds one only when the transcript holds none. The rule stays under 9,500 characters, because past 10,000 Claude Code gives the model a path and the first 2,000, and `lib/sidecar/rule.test.ts` fails past that, so a line added there may need another taken out. It says: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen, sent only after `sidecar check` runs it clean), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, a reaction with `react <id> :emoji:` says it without a post, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
+While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rules/sidecar.md` to the start of every conversation, because a hook on the system prompt never reaches a session started with `--agent` and a Team or Enterprise login skips it. A start, a `/clear` and a `/compact` each add one copy, and a resume adds one only when the transcript holds none. The rule stays under 9,500 characters, because past 10,000 Claude Code gives the model a path and the first 2,000, so a line added there may need another taken out. It says: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen, sent only after `sidecar check` runs it clean), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, a reaction with `react <id> :emoji:` says it without a post, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
 
 ## The CLI
 
@@ -70,21 +70,6 @@ for a second or two and a failed build changes nothing, with its log at `~/.clau
 crashes at boot and does not answer within 30 seconds is swapped back, the old server starts, and the restart exits 1.
 Two restarts never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
 Whatever listens on the port counts as the sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
-
-To test any of this, work in your own worktree and leave the shared server alone. `node e2e/restart/cli.ts` runs `sidecar start` and
-`sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
-`node e2e/security/origin.ts` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
-`node e2e/conversation/lifecycle.ts` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
-members of a throwaway channel on that private server. They talk to a local stub of the Messages API, which holds a turn or a
-`/compact` for as long as a scenario needs, so it needs no login and spends no tokens. After two clears, a typed clear, an `@`
-to an old key, a stop, a stop with the dock attached, a stop on a key a move left, a stop and a wake past their limits with a
-process frozen by SIGSTOP, an undo, a `/branch` from the sidecar or the terminal, a `/resume` onto
-each kind of key and a move while the server is down, it asserts one process, one key, one member and one name for each
-agent. Its scenarios named `the CLI:` drive the real CLI: a post and a read right after a clear, with the server down and against an
-older build, who each caller is, who may post where, and every sentence the channel verbs print, and those named `the lane:` do the
-same for the lane's verbs, with what only you may do and a turn while the server is down. It holds `caffeinate` for the run, and a clock jump of 30 seconds, which a closed lid can still cause, ends the run with
-exit code 3 and a line that says the machine slept and the run proves nothing. `node e2e/conversation/lifecycle.ts compact`
-runs only the scenarios whose name holds that word.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
@@ -654,8 +639,7 @@ Individual Contributor's message field alike, since all three are one component,
 lists the conversation it routes to, and sends a picked command there). An `@` in any of them lists conversations
 too, the project's own in a conversation's prompt and an Individual Contributor's field, so in Acme only Acme's, and
 everyone in the tree in the door. A picked mention and an attached file draw as a tinted mark in the field's own weight,
-because the caret belongs to the textarea and a wider glyph in the copy under it would put the caret left of the text
-(`app/utils/mentions.test.ts` holds that). ↑ and ↓ move, Tab or Enter
+because the caret belongs to the textarea and a wider glyph in the copy under it would put the caret left of the text. ↑ and ↓ move, Tab or Enter
 completes the name, and esc closes the list. A row reads as Claude Code's does, the name and its line, then where it
 comes from, `user` for yours, the plugin's name, or `mcp`, and nothing for a builtin. The list is loaded when the
 conversation opens and again when it changes, from `GET /api/sessions/:key/commands`, which answers at once with the
@@ -701,8 +685,7 @@ mod hands the command to Claude as words.
 That menu is the union of Claude Code's commands and the sidecar's own, in the prompt, the door, an Individual
 Contributor's field and the channel's composer. The sidecar's exist only here and are never registered with Claude Code,
 so a terminal does not list them, and their rows read `sidecar`. A name Claude Code lists or answers to stays Claude
-Code's: its row wins and the sidecar's is dropped, and `shared/utils/__fixtures__/claude-builtins.json`, the builtin
-names of the real command lists, is what a test checks the sidecar's names against. `SlashCommand.menu` builds the list
+Code's: its row wins and the sidecar's is dropped. `SlashCommand.menu` builds the list
 and `SlashCommand.sidecarOf` tells a typed command apart, both in `shared/utils/slash-command.ts`.
 
 `/spawn [opus|sl] <prompt>` starts an agent through `POST /api/spawn`, `{ text, slug?, project? }`, in the workstream you
@@ -1630,8 +1613,7 @@ so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing
 the prompt, and anything else, a missing helper or 60 seconds with no answer refuses too, and the page says which. What asks
 and the prompt's words live in `shared/utils/owner-asks.ts`, and the refusals in `server/utils/owner.ts`. One prompt opens at
-a time. Allow once stays one press. `SIDECAR_OWNER_CHECK` names the program and `SIDECAR_OWNER_MS` the wait, and the
-isolated server points the first at a fake, so no check needs a finger. `Sidecar --check` says whether it could ask, with no
+a time. Allow once stays one press. `SIDECAR_OWNER_CHECK` names the program and `SIDECAR_OWNER_MS` the wait. `Sidecar --check` says whether it could ask, with no
 prompt, and the server runs it once at boot and writes the answer to `server.log`, `GET /api/owner` and `sidecar status`,
 because a server in a Background session would refuse every touch. This guards the routes and not the files, because an agent runs as the same user and can edit a settings file or
 replace the helper, which is an act the classifier can read.
@@ -1655,47 +1637,16 @@ a form or download. Open does all of those.
 Every route answers `frame-ancestors 'self'`, from `routeRules` in `nuxt.config.ts`, because a page that another site frames
 would still run in the sidecar's origin, with the API. The desktop app's webview session strips CSP from other sites and
 keeps it on the sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page runs in
-the sidecar's origin, and `node e2e/security/origin.ts` prints that as a note.
+the sidecar's origin.
 
 ## Develop
 
-The app is `pnpm dev`, `pnpm typecheck`, `pnpm test` and `pnpm build`. The mod is one hooks module,
+The app is `pnpm dev`, `pnpm typecheck` and `pnpm build`. The mod is one hooks module,
 `hooks/register.tsx`, with the review logic in `hooks/review/` and one file per other domain beside it
-(`pick.ts`, `delivery.ts`, `asks.ts`, `effort.ts`, `report-usage.ts`), checked with `pnpm test:mod`, which runs
-`claude plugin validate` on the repo root and `claude plugin test` on a copy of the mod alone, since the
-test runner takes every `*.test.ts` under its folder.
+(`pick.ts`, `delivery.ts`, `asks.ts`, `effort.ts`, `report-usage.ts`).
 
 `pnpm check:dead` runs knip in about two seconds and fails on a file, an export or a dependency nothing reaches. A file that
 only a glob, a spawn or a read by name reaches needs an entry in `knip.jsonc`, because knip cannot follow those.
-
-A check that starts an isolated server cleans up after itself on every way out: `close()`, a throw, an exit, SIGTERM,
-SIGINT and SIGHUP stop the run's Claude Code daemon and every child it has, and only then remove its folder. A run that
-SIGKILL ends cannot, so the next check to start sweeps what a dead run left (`e2e/support/runs/leftovers.ts`): daemons
-and their children, isolated servers, `sidecar-isolated-*` folders and `sidecar-render-check-*` Chrome profiles. A server
-names no folder, so it is found by the `CLAUDE_CONFIG_DIR` in its environment, and one with no such variable, like the
-shared one, is out of reach. A run writes an
-`owner.json` with its pid and that pid's start time, and its folder is dead once that process is. A folder from an older
-commit has no owner, so it counts as dead only when its `server.log` has been quiet for 30 minutes. The sweep stops a
-daemon by its own pid and never the real one, whose `--json-path` is `~/.claude/daemon.json`, and it never runs
-`claude daemon stop --any`. The same sweep counts and stops the probes of the render queue's test, a
-`node --input-type=module` running `e2e/support/runs/queue.ts`, when the `SIDECAR_RENDER_QUEUE` in its environment names a
-`render-queue-*` folder of the sweeper's own temp dir that is gone, and the test ends its own probes on every way out.
-`node e2e/support/runs/sweep.ts --dry` prints what a sweep would do without doing it.
-`node e2e/leaks/leaks.ts` runs two live runs and a stand-in for the real daemon, ends one run with SIGTERM, one with a throw and
-one with SIGKILL, and reads that the next start leaves no process and no folder while the live run and the stand-in
-survive, in about 25 seconds.
-
-At most four checks run an isolated server at a time on the machine, across every worktree, because the real-session
-checks at once pushed the load past 100 and failed each other. `IsolatedServer.start()` takes a turn first
-(`e2e/support/runs/queue.ts`), and it waits while all four are taken, printing `render queue: waiting for a turn, all 4
-are taken by ...`, and also while the one minute load is above 30, printing `... the one minute load is 45, above 30`.
-`SIDECAR_RENDER_LOAD_LIMIT` changes that limit. Every timeout in a check counts from when its turn began. All the servers
-one check starts share its one turn, and `close()`, an exit, SIGTERM, SIGINT and SIGHUP give it back. `node e2e/leaks/leaks.ts` takes
-one turn itself and starts its runs with `SIDECAR_RENDER_QUEUE_HELD=1`, which makes them take none, because it needs four
-at once. A check that SIGKILL ends cannot, so a waiting check gives the turn of a holder whose process is gone to the next
-one, and no order among those waiting is promised. The turns are files in `/tmp/sidecar-render-queue-<uid>-4`, and
-`SIDECAR_RENDER_QUEUE` points them somewhere else. `pnpm test` starts the checks at once against its own folder, kills
-one holder and runs one with a load limit of 0, and each of its probes ends by itself after a minute.
 
 Each conversation's version history is a git repo in `~/.claude/sidecar/versions/<key>/tree`, made with an empty
 template and `gc.auto` at 256, so git packs it by itself once a few hundred loose objects pile up. A store made

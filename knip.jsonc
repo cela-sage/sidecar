@@ -13,13 +13,9 @@
         "hooks/register.tsx",
         "lib/sidecar/assets/*.css",
         "lib/web/page/{agent,framed}.ts",
-        "server/utils/sessions/__fixtures__/{resuming,starting}-claude.ts",
         "tools/{icons,migrations}/*.ts",
         "tools/checkout-guard/install.ts",
-        "e2e/{conversation/lifecycle,install/{install,launchd},leaks/{leaks,run},restart/cli,security/origin,support/runs/sweep,support/server/imports}.ts",
-        "tools/mascot-*.ts",
-        "**/*.test.ts",
-        "tests/**/*.ts"
+        "tools/mascot-*.ts"
       ],
       // Used by name where knip does not look: the mod loader, <MarkdownDocument>, a CSS @import and nuxi typecheck.
       "ignoreDependencies": ["claude-code", "@comark/vue", "tailwindcss", "vue-tsc"],

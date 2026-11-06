@@ -81,7 +81,7 @@ function bundleServer(app: string): void {
   const plugin = join(resources, "plugin");
   for (const dir of PLUGIN_DIRS)
     cpSync(join(repo, dir), join(plugin, dir), {
-      filter: (src) => !/(^|\/)(node_modules|__fixtures__|__tests__)(\/|$)/.test(src) && !/\.test\.[cm]?tsx?$/.test(src),
+      filter: (src) => !/(^|\/)node_modules(\/|$)/.test(src),
       recursive: true,
     });
 }
