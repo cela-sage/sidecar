@@ -1,5 +1,9 @@
 import type { Cdp } from "./cdp.ts";
-import type { PageEvent } from "./types.ts";
+
+export interface PageEvent {
+  kind: "exception" | "console-error" | "request-failed";
+  detail: string;
+}
 
 export function wirePageEvents(cdp: Cdp, events: PageEvent[]): void {
   const urls = new Map<string, string>();

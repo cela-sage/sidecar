@@ -5,8 +5,7 @@ import { Refusal } from "../lib/sidecar/refusal.ts";
 import { Resolve } from "../lib/sidecar/resolve.ts";
 import { Cdp } from "../tools/render-check/cdp.ts";
 import { launchChrome } from "../tools/render-check/chrome.ts";
-import { wirePageEvents } from "../tools/render-check/page-events.ts";
-import type { PageEvent } from "../tools/render-check/types.ts";
+import { type PageEvent, wirePageEvents } from "../tools/render-check/page-events.ts";
 import { Server } from "./server.ts";
 
 const USAGE = "usage: sidecar check <slug|path>";
