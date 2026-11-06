@@ -71,9 +71,7 @@ crashes at boot and does not answer within 30 seconds is swapped back, the old s
 Two restarts never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
 Whatever listens on the port counts as the sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
 
-To test any of this, work in your own worktree and leave the shared server alone. `pnpm build && node tools/render-check/restart/restart.ts`
-drives a real restart in headless Chrome on a private server with its own port, config folder, fake `claude` and fake
-Terminal. `node tools/render-check/restart/cli.ts` runs `sidecar start` and
+To test any of this, work in your own worktree and leave the shared server alone. `node tools/render-check/restart/cli.ts` runs `sidecar start` and
 `sidecar restart` themselves against a fake `launchctl`, a failed build, a crash at boot and two restarts at once included.
 `node tools/render-check/security/origin.ts` tries the API from a real page on another port and from a page framed in a post, and it fails if either one gets through.
 `node tools/render-check/conversation/lifecycle.ts` is the one that runs real `claude` background conversations, with the real daemon and the real mod, as
@@ -849,9 +847,7 @@ In the channel a finished report carries a Finished line under its text. On the 
 Take offline there, and a later post of the agent takes the press away and leaves the mark. Pressed, the line reads Going offline
 and who is reading the confirmation, then Finished and Offline once the stop lands. A refusal says the agent stays online and
 nothing was stopped, with a row for each open thing and an Open that goes to its chat or its post, a terminal hold reads Goes
-offline when its terminal closes with Keep online beside it, and a stop that did not happen says why. `node tools/render-check/conversation/offline.ts` drives
-all of it with real conversations and a real page: who may confirm, the refusals, a turn in flight, the Domain Lead's verb, and
-your press on the page's own button, your ✅ on a finished report, and the stack card for one raised to you.
+offline when its terminal closes with Keep online beside it, and a stop that did not happen says why.
 
 Only ✅ confirms, and 👍 stays a plain yes. A finished report that is also raised to you is a stack card tagged Finished with
 Take offline beside Open and Reply, which says Going offline while the agent reads its confirmation and goes once it is stopped,
@@ -875,8 +871,7 @@ row and nothing queued behind it, across every project. One card in the stack an
 each conversation and carry **Continue all N**. `POST /api/stopped/continue` takes `{ keys }`, checks each one again, and sends
 only to the ones that still qualify, answering a row per key: sent, or `working`, `offline`, `moved` or `failed`. The card then
 reads `Sent continue to 2 of 4`, goes after 3 seconds, and when one didn't arrive it stays with only that one and `Continue 1`.
-Nothing continues on its own. `node tools/render-check/conversation/stopped.ts` drops a stub model's connection for three real conversations and reads the
-chat, the card, the bell and the press, including one that finds a conversation working again and one stopped on a rate limit.
+Nothing continues on its own.
 
 ### Recently blocked
 
