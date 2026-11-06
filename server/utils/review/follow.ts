@@ -29,7 +29,7 @@ const TERMINAL_EVERY_MS = 1000;
 const SETTLE_MS = 300;
 
 let target: FollowTarget = { source: "none" };
-// Read when /sidecar points, because no page may be listening to see the front tab switch after it.
+// Read when `sidecar open` points, because no page may be listening to see the front tab switch after it.
 let pointedFrom: Promise<Front | undefined> | undefined;
 const listeners = new Set<Listener>();
 let watch: Watch | undefined;

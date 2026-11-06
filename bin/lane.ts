@@ -197,7 +197,6 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
       answer: run.words.join(" "),
       ...(thread ? { thread } : {}),
       ...(told ? { told } : {}),
-      ...(process.env.SIDECAR_TYPED ? { typed: true } : {}),
     };
     const decided: LaneDecided = await ask({ run, verb: "decide", fields, reply: Decided });
     console.log(

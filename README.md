@@ -2,7 +2,7 @@
 
 **A local app beside a Claude Code conversation, where you read what Claude makes, comment on any block of it and send the notes back.**
 
-It is two things in one plugin. The Nuxt app at the root of this repo is the sidecar itself: the conversations, the Artifacts face with its comment layer, Web artifacts, Review, Files and History. The Claude Code mod in `hooks/` keeps the sidecar on the conversation you are in, gives the session `/sidecar`, keeps the review that Review shows, and tells Claude the sidecar is there.
+It is two things in one plugin. The Nuxt app at the root of this repo is the sidecar itself: the conversations, the Artifacts face with its comment layer, Web artifacts, Review, Files and History. The Claude Code mod in `hooks/` keeps the sidecar on the conversation you are in, keeps the review that Review shows, and tells Claude the sidecar is there.
 
 ---
 
@@ -12,7 +12,7 @@ You need an Apple silicon Mac, Claude Code signed in with a Pro, Max or Ultra lo
 
 The command fetches GitHub's `gh` into a temp folder when you have none, signs you in with `gh auth login --web` when you are not signed in, keeping that login in the temp folder so no git or `gh` setting changes and logging out at the end, and leaves a login it found alone. It then downloads `sidecar-*-darwin-arm64.tgz` from this repo's newest release, a prerelease included, and runs `sidecar install`, which says what it adds: `~/.sidecar/app`, the desktop app at `~/Applications/Sidecar.app`, the link `~/.claude/skills/sidecar` that makes it a plugin, the command `~/.local/bin/sidecar`, and a LaunchAgent that keeps the server on localhost. Your data stays in `~/.claude/sidecar`. The folder you ran it in becomes your first project, and you run `claude` there once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust. `sidecar uninstall` removes all of it, and asks before it deletes `~/.claude/sidecar`.
 
-Setup asks Claude Code to run `/sidecar help`, which costs no model request, and says so when the mod did not load. `disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
+`disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
 
 `pnpm package` builds that tarball into `dist/`, with the desktop app prebuilt, `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary.
 
@@ -28,7 +28,7 @@ pnpm install
 bin/sidecar setup
 ```
 
-`sidecar setup` records the node it ran on in `~/.claude/sidecar/node` for a Claude Code started outside an nvm shell, builds and installs the desktop app, and opens it. Open a new conversation and `/sidecar` is there.
+`sidecar setup` records the node it ran on in `~/.claude/sidecar/node` for a Claude Code started outside an nvm shell, builds and installs the desktop app, and opens it.
 
 ## What Claude is told
 
@@ -36,7 +36,7 @@ While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rul
 
 ## The CLI
 
-`bin/sidecar` is the sidecar's CLI, and `/sidecar` is that CLI inside a Claude Code session with the session's id in `CLAUDE_CODE_SESSION_ID`, so `/sidecar stop` is `sidecar stop`:
+`bin/sidecar` is the sidecar's CLI. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
 
 ```sh
 sidecar             # same as open
@@ -1037,8 +1037,7 @@ deciding it puts the workstream back to running and tells the conversation that 
 marker. A hire is the same thread with Approve and Refuse, and blocks nothing. Who called is read off the
 conversation's title: a role token makes it that role, and no token makes it you. A decide is yours alone, so an agent, the
 Assistant included, is refused and the question stays open, while your terminal, a conversation with no role and the page
-decide, and so does `/sidecar task <slug> decide` typed at an agent's own prompt, because the mod marks what you typed with
-`SIDECAR_TYPED`. An agent you told your answer files it with `decide --told "<your words>"`, which settles the thread the
+decide. An agent you told your answer files it with `decide --told "<your words>"`, which settles the thread the
 way a decide does and is kept in your decisions, but is filed under the agent's own name as `Sol, on your word` in the
 history, on the card and on the step, so it never reads as you typing it. Your words, or an option's number, are the
 decision, a conversation of yours is refused with `you are <your name>`, and the conversation that asked hears
@@ -1438,8 +1437,7 @@ memory only like `/btw`.
 
 ## The mod
 
-Bare `/sidecar` is `sidecar open`: it starts the sidecar when it is down and points it at this conversation,
-and opens the desktop app or brings it to the front. Typing in a session's prompt still points the sidecar there, at most once every two seconds, and never
+Typing in a session's prompt points the sidecar there, at most once every two seconds, and never
 holds up a keystroke, and the page ignores that point, as the follow section below says. Each turn also leaves an empty `~/.claude/sidecar/conversations/<session key>`, which
 is how the sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
 answer, and a prompt you type, go to `sidecar task --heard turn` and `--heard message` on stdin, which keeps them
@@ -1524,7 +1522,7 @@ While a page listens it also reads Terminal's front tab title with osascript onc
 sidecar at the conversation that tab switches to, so a terminal tab switch counts as moving without typing.
 
 A move by typing or by Terminal's tab no longer switches the sidecar: the page follows only what Claude points it at,
-`source: "claude"`, so an explicit `/sidecar` or `sidecar open` always lands, and so does Listening, which has no
+`source: "claude"`, so an explicit `sidecar open` always lands, and so does Listening, which has no
 conversation of its own to stay on. The switching mode, with Follow terminal at the top of the tree and its Your
 terminal moved card, is gone, and `sc:follow-mode` in the browser is no longer read.
 

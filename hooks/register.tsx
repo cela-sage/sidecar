@@ -18,7 +18,6 @@ const reviewLedger = atom({ plugin: 'sidecar', key: 'review' } as const, EMPTY_L
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
 type Sidecar = {
   point: (id: string) => Promise<void>
-  run: (args: string, id: string) => Promise<string>
   hear: (kind: 'turn' | 'message', text: string, id: string) => Promise<unknown>
   turned: (turn: AgentTurn, id: string) => Promise<void>
 }
@@ -73,13 +72,6 @@ export const register: Register = (on, options) => {
           })
           .catch(() => undefined)
       },
-      // The session id is what the CLI reads inside a session, so /sidecar <args> is exactly `sidecar <args>` run here.
-      run: async (args, id) => {
-        const argv = ['env', `SIDECAR_URL=${url}`, `CLAUDE_CODE_SESSION_ID=${id}`, 'SIDECAR_TYPED=1', cli, ...args.split(/\s+/).filter(Boolean)]
-        const ran = await $.process.run(argv, { timeoutMs: 120_000 }).catch(() => undefined)
-        if (!ran) return `The sidecar CLI did not run: ${cli}`
-        return [ran.stdout, ran.stderr].map(text => text.trim()).filter(Boolean).join('\n')
-      },
       hear: (kind, text, id) =>
         $.process
           .run(['env', `SIDECAR_URL=${url}`, `CLAUDE_CODE_SESSION_ID=${id}`, cli, 'task', '--heard', kind], {
@@ -98,11 +90,6 @@ export const register: Register = (on, options) => {
       },
     }
     openDoor($, api)
-    await $.command.register({
-      name: 'sidecar',
-      description: 'The sidecar CLI: bare opens the sidecar on this conversation, starting it when it is down',
-      argumentHint: '[open|comments|task|status|start|stop|restart|setup|uninstall|import|help]',
-    })
     await startReview({
       cwd: e.cwd,
       sessionId: id,
@@ -152,10 +139,6 @@ export const register: Register = (on, options) => {
 
   registerAsks(on, api)
   registerEffort(on, api)
-
-  on('command.run', { command: 'sidecar' }, async ($, e) => ({
-    text: sidecar ? await sidecar.run(e.args, await $.session.id()) :'The sidecar mod is still starting, try again in a moment.',
-  }))
 
   on('prompt.edit', async ($, e, next) => {
     const now = await $.clock.now()

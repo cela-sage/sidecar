@@ -40,7 +40,7 @@ export type ReviewAction =
 
 export type ReviewActionReply = { delivered: true } | { delivered: false; reason: "bad-action" | DeliveryRefusal };
 
-// `claude` is an explicit `/sidecar`, `prompt` someone typing in that session's prompt, `terminal` Terminal's front tab switching.
+// `claude` is an explicit `sidecar open`, `prompt` someone typing in that session's prompt, `terminal` Terminal's front tab switching.
 export type FollowSource = "claude" | "prompt" | "terminal" | "none";
 
 export interface FollowTarget {

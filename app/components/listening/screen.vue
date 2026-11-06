@@ -56,7 +56,7 @@ function resume(key: string): void {
           </span>
           <div class="way">
             <span class="way-icon"><UiIcon :icon="Terminal" size="xs" /></span>
-            <span>Run <code>/sidecar</code> in a conversation</span>
+            <span>Run <code>sidecar open</code> in a conversation</span>
           </div>
           <div class="way">
             <span class="way-icon"><UiIcon :icon="Keyboard" size="xs" /></span>

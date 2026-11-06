@@ -46,7 +46,6 @@ export interface JudgeAsked extends OnTask {
 export interface DecideAsked extends OnTask {
   answer: string;
   thread?: string;
-  typed?: boolean;
   told?: string;
 }
 
@@ -137,16 +136,14 @@ const toldBy = ({ who, from, key }: Caller, answer: string): string => {
   return (key && Faces.all().get(key)?.name) || "An agent";
 };
 
-// The user typed /sidecar at this prompt, so the conversation it ran in does not make the decision the agent's.
-const decide = async ({ answer, thread, typed, told, ...asked }: DecideAsked): Promise<LaneDecided> => {
+const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<LaneDecided> => {
   const { given, caller } = targetOf(asked);
   const more = thread ? { thread } : {};
   if (told) {
-    const recordedBy = toldBy(typed ? { ...caller, who: "YOU" } : caller, answer);
+    const recordedBy = toldBy(caller, answer);
     return settledOf(TaskLane.decide({ given, caller, answer: told, recordedBy, ...more }));
   }
-  const decider: Caller = typed ? { ...caller, who: "YOU" } : caller;
-  return settledOf(TaskLane.decide({ given, caller: decider, answer, ...more }));
+  return settledOf(TaskLane.decide({ given, caller, answer, ...more }));
 };
 
 const create = async ({ title, description, kind: asked, session }: CreateAsked): Promise<LaneCreated> => ({

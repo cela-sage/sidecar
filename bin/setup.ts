@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { DesktopApp } from "./desktop-app.ts";
-import { ModCheck } from "./mod-check.ts";
 import { OpenCommand } from "./open.ts";
 import { Server } from "./server.ts";
 
@@ -41,7 +40,6 @@ async function setup(): Promise<number> {
   await DesktopApp.quit();
   OpenCommand.launchDesktop();
   console.log("opened the desktop app");
-  ModCheck.tell();
   return 0;
 }
 

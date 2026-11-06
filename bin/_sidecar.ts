@@ -25,7 +25,7 @@ type Command =
 
 const ADDRESS = Server.address;
 
-const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code session runs the same
+const USAGE = `usage: sidecar [command]
 
   open [key]  the default: start it when down, point it at the conversation, and open the desktop app
               or bring it to the front.
