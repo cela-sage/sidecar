@@ -1,20 +1,9 @@
-import { type ProxyPlace, WebHost } from "../../lib/web/host.ts";
 import { parseTarget } from "../../lib/web/target.ts";
 import type { ReviewThread } from "../../shared/types/artifact.ts";
-
-export interface WebPlaceOptions {
-  /** The sidecar's own address, whose host every artifact's sites are named under. */
-  here: URL;
-  port: number;
-}
 
 export interface WebElsewhere {
   count: number;
   page: string;
-}
-
-function placeOf({ here, port }: WebPlaceOptions): ProxyPlace {
-  return { base: WebHost.baseOf(here.hostname), port };
 }
 
 function pageOf(href: string): string {
@@ -72,10 +61,7 @@ export const Web = {
   elsewhere,
   isLocal,
   pageOf,
-  placeOf,
-  proxied: WebHost.proxied,
   shortOf,
   threadsOn,
   typed,
-  upstream: WebHost.upstream,
 };

@@ -12,7 +12,7 @@
         "bin/{_sidecar,versions}.ts",
         "hooks/register.tsx",
         "lib/sidecar/assets/*.css",
-        "lib/web/page/{agent,bootstrap,framed}.ts",
+        "lib/web/page/{agent,framed}.ts",
         "tools/{icons,migrations}/*.ts"
       ],
       // Used by name where knip does not look: the mod loader, <MarkdownDocument>, a CSS @import and nuxi typecheck.

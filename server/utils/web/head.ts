@@ -1,6 +1,6 @@
 import { proxyFetch } from "httpxy";
 import { siteAgents } from "../../../lib/web/records.ts";
-import { reachOf } from "./proxy.ts";
+import { reachOf } from "./reach.ts";
 
 export interface Followed {
   at: URL;

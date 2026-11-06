@@ -2,9 +2,8 @@
 import { useEventListener } from "@vueuse/core";
 import type { WebviewTag } from "~/composables/useWebviewShell";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
-import type { ProxyPlace } from "~~/lib/web/host";
 import { type AgentMessage, CHANNEL, type Envelope } from "~~/lib/web/page/protocol";
-import type { WebArrival, WebServeReply } from "~~/shared/types/web";
+import type { WebArrival } from "~~/shared/types/web";
 
 const {
   canAsk = false,
@@ -26,44 +25,21 @@ const emit = defineEmits<{
   page: [how: WebArrival];
 }>();
 
-// Everything but leaving: a site can never navigate the sidecar window itself, whatever its links or scripts ask.
-const SANDBOX = [
-  "allow-downloads",
-  "allow-forms",
-  "allow-modals",
-  "allow-orientation-lock",
-  "allow-pointer-lock",
-  "allow-popups",
-  "allow-popups-to-escape-sandbox",
-  "allow-presentation",
-  "allow-same-origin",
-  "allow-scripts",
-  "allow-storage-access-by-user-activation",
-  "allow-top-navigation-to-custom-protocols",
-].join(" ");
-
 const web = $web();
 const find = $find();
 const artifact = $artifact();
 const look = useTheme();
-const shellApi = sidecarShell();
-// The desktop shell renders the artifact as a real top-level page in a webview; without it the proxy frame is the light option.
-const shell = !!shellApi;
+const { partition } = sidecarShell();
 const IPC = "sidecar";
-const frame = ref<HTMLIFrameElement>();
 const view = ref<WebviewTag>();
-const place = ref<ProxyPlace>();
-// The frame moves between the artifact's hosts as it goes from site to site, and a message only reaches the one it is on.
-const on = ref<string>();
 const src = ref<string>();
-const { closePopup, onFound, placePopup, popup } = useWebviewShell({ shellApi, view });
-let started = 0;
+const { closePopup, onFound, placePopup, popup } = useWebviewShell(view);
 
 function onTarget({ url }: { url: string }): void {
   artifact.link = url || undefined;
 }
 
-const rect = (): DOMRect | undefined => (frame.value ?? view.value)?.getBoundingClientRect();
+const rect = (): DOMRect | undefined => view.value?.getBoundingClientRect();
 const scale = ref(1);
 
 // A webview keeps a zoom per site, so the page's pixels drift from the sidecar's and its boxes need converting.
@@ -72,63 +48,21 @@ async function measureScale(): Promise<void> {
   if (typeof ratio === "number" && ratio > 0) scale.value = ratio / window.devicePixelRatio;
 }
 
-async function start(): Promise<void> {
-  const run = ++started;
-  if (shell) {
-    src.value = web.page?.url ?? url;
-    return;
-  }
-  place.value = undefined;
-  try {
-    const got = await $fetch<WebServeReply>(`/api/web/${slug}/serve`, { method: "POST" });
-    if (run !== started) return;
-    const next = Web.placeOf({ here: new URL(location.href), port: got.port });
-    const to = Web.proxied(web.page?.url ?? url, next);
-    if (!to) throw new Error(`${url} has no address inside the artifact`);
-    place.value = next;
-    src.value = to;
-    on.value = new URL(to).origin;
-  } catch {
-    if (run === started) {
-      web.state = "unreachable";
-      web.isBusy = false;
-    }
-  }
+function start(): void {
+  src.value = web.page?.url ?? url;
 }
 
-function isOurs(origin: string): boolean {
-  const at = place.value;
-  return !!at && URL.canParse(origin) && new URL(origin).port === String(at.port) && !!Web.upstream(origin, at.base);
-}
-
-function realUrl(raw: string): string | undefined {
-  if (shell) return raw;
-  return (place.value && Web.upstream(raw, place.value.base))?.href;
-}
-
-const { greet, receive } = useWebAgent({
-  deliver: (envelope) => {
-    if (shell) view.value?.send(IPC, envelope);
-    else if (on.value) frame.value?.contentWindow?.postMessage(envelope, on.value);
-  },
+const { receive } = useWebAgent({
+  deliver: (envelope) => view.value?.send(IPC, envelope),
   events: {
     anchors: (anchors) => emit("anchors", anchors),
     marks: (marks) => emit("marks", marks),
     page: (how) => emit("page", how),
   },
-  locate: (to) => (shell ? to : place.value && Web.proxied(to, place.value)),
   owner: () => ({ canAsk, slug }),
-  realUrl,
   rect,
   scale: () => scale.value,
 });
-
-function onLoad(): void {
-  if (!place.value) return;
-  web.isBusy = false;
-  greet();
-  emit("load");
-}
 
 function onReady(): void {
   if (web.state === "starting") web.state = "live";
@@ -155,29 +89,17 @@ function onIpc(event: { args: unknown[]; channel: string }): void {
   if (message?.channel === CHANNEL) receive(message);
 }
 
-useEventListener(window, "message", (event: MessageEvent<Partial<Envelope<AgentMessage>> | undefined>) => {
-  if (shell || !isOurs(event.origin) || event.source !== frame.value?.contentWindow) return;
-  if (event.data?.channel !== CHANNEL) return;
-  on.value = event.origin;
-  receive(event.data as Envelope<AgentMessage>);
-});
-
 // Zooming the window resizes it, and the webview follows the new zoom.
-useEventListener(window, "resize", () => {
-  if (shell) void measureScale();
-});
+useEventListener(window, "resize", () => void measureScale());
 
 useBrowserKeys();
 
-watch(
-  () => web.edition,
-  () => void start(),
-);
+watch(() => web.edition, start);
 watch(
   () => slug,
   () => {
     find.close();
-    void start();
+    start();
   },
   { immediate: true },
 );
@@ -186,26 +108,14 @@ watch(
 <template>
   <div class="web" data-region="web-frame" :style="{ paddingInlineEnd: inset ? `${inset}px` : undefined }">
     <span class="progress" aria-hidden="true" data-region="web-progress" :data-busy="web.isBusy" />
-    <iframe
-      v-if="!shell && src && place"
-      ref="frame"
-      :key="`${slug}:${web.edition}`"
-      allow="clipboard-read; clipboard-write; fullscreen"
-      :data-state="web.state"
-      :sandbox="SANDBOX"
-      :src="src"
-      :style="{ colorScheme: look.theme.value }"
-      :title="`Live page ${slug}`"
-      @load="onLoad"
-    />
     <webview
-      v-if="shell && src"
+      v-if="src"
       ref="view"
       allowpopups
       :key="`${slug}:${web.edition}`"
       :data-popup="!!popup"
       :data-state="web.state"
-      :partition="shellApi?.partition"
+      :partition="partition"
       :src="src"
       :style="{ colorScheme: look.theme.value }"
       :title="`Live page ${slug}`"
@@ -229,17 +139,12 @@ watch(
   @apply relative min-h-0 min-w-0 flex-1 overflow-hidden bg-raised;
 }
 
-iframe {
-  @apply block size-full border-0 transition-opacity duration-(--duration-fast) ease-out;
-}
-
 /* Filled absolutely because an Electron <webview> does not take a percentage height the way an iframe does. */
 webview {
   @apply absolute inset-0 border-0 transition-opacity duration-(--duration-fast) ease-out;
 }
 
 /* Held back until the agent is up, so a half-parsed page never shows under the loading line. */
-iframe[data-state="starting"],
 webview[data-state="starting"] {
   @apply opacity-0;
 }

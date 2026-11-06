@@ -1,10 +1,9 @@
 import type { FindTarget } from "~/stores/find";
 
-// Electron has no find bar, so on the desktop surface the island finds in the page; in Chrome its own find already reaches the frame.
+// Electron has no find bar, so the island finds in the page itself.
 export function useFrameFind(docs: () => Document[]): void {
   const find = $find();
   const shown = useFaceShown();
-  if (!(window as { sidecarShell?: unknown }).sidecarShell) return;
 
   let hits: Range[] = [];
   let at = 0;

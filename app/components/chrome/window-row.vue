@@ -6,7 +6,7 @@ const lights = useTemplateRef<HTMLElement>("lights");
 // The desktop shell draws macOS's buttons on this spacer, and only the page knows where the row puts it.
 useResizeObserver(lights, ([entry]) => {
   const rect = entry?.target.getBoundingClientRect();
-  if (rect?.width) sidecarShell()?.placeLights?.({ height: rect.height, width: rect.width, x: rect.x, y: rect.y });
+  if (rect?.width) sidecarShell().placeLights({ height: rect.height, width: rect.width, x: rect.x, y: rect.y });
 });
 </script>
 

@@ -22,19 +22,16 @@ export interface WebAgentEvents {
 export interface WebAgentOptions {
   deliver: (envelope: Envelope<SidecarMessage>) => void;
   events: WebAgentEvents;
-  locate: (to: string) => string | undefined;
   owner: () => { canAsk: boolean; slug: string };
-  realUrl: (raw: string) => string | undefined;
   rect: () => DOMRect | undefined;
   scale: () => number;
 }
 
 export interface WebAgent {
-  greet: () => void;
   receive: (message: Envelope<AgentMessage>) => void;
 }
 
-export function useWebAgent({ deliver, events, locate, owner, realUrl, rect, scale }: WebAgentOptions): WebAgent {
+export function useWebAgent({ deliver, events, owner, rect, scale }: WebAgentOptions): WebAgent {
   const chrome = useChrome();
   const web = $web();
   const find = $find();
@@ -153,18 +150,15 @@ export function useWebAgent({ deliver, events, locate, owner, realUrl, rect, sca
         onLayout(message);
         return;
       case "link":
-        artifact.link = message.url && realUrl(message.url);
+        artifact.link = message.url || undefined;
         return;
       case "top":
         artifact.isNearTop = message.near && (rect()?.top ?? TOP_EDGE) < TOP_EDGE;
         return;
-      case "page": {
-        const address = realUrl(message.page.url);
-        if (!address) return;
-        web.page = { icon: message.page.icon, title: message.page.title, url: address };
+      case "page":
+        web.page = { icon: message.page.icon, title: message.page.title, url: message.page.url };
         events.page(message.how);
         return;
-      }
       case "pick": {
         if (chrome.comment.spot.value) return;
         const hit = hitOf(message.hit);
@@ -189,12 +183,10 @@ export function useWebAgent({ deliver, events, locate, owner, realUrl, rect, sca
     () => web.stepping,
     (asked) => {
       if (!asked) return;
-      const to = locate(asked.to);
-      if (!to) return;
       web.stepping = undefined;
-      post({ type: "step", by: asked.by, to });
+      post({ type: "step", by: asked.by, to: asked.to });
     },
   );
 
-  return { greet, receive };
+  return { receive };
 }

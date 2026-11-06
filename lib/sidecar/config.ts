@@ -13,7 +13,6 @@ export interface Settings {
   agents?: Partial<Record<Role, string>>;
   assistant?: AssistantSettings;
   projects?: Project[];
-  surface?: "desktop" | "web";
   user?: string;
 }
 

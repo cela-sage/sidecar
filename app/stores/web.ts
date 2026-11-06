@@ -5,7 +5,7 @@ import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { WebArrival, WebOpenReply, WebTrail } from "~~/shared/types/web";
 import { Trail } from "~~/shared/utils/trail";
 
-export type WebState = "down" | "live" | "starting" | "unreachable";
+export type WebState = "down" | "live" | "starting";
 
 export interface WebOpenOptions {
   /** Lands on an artifact of this conversation already showing the address, as a link opened again should. */

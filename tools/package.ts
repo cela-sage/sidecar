@@ -4,6 +4,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import z from "zod";
+import { DesktopApp } from "../bin/desktop-app.ts";
+import { Desktop } from "../lib/sidecar/desktop.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
@@ -18,10 +20,14 @@ exec "$here/../node" "$here/sidecar.mjs" "$@"
 
 const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(join(ROOT, ".claude-plugin", "plugin.json"), "utf8")));
 
-execFileSync("pnpm", ["build"], { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"] });
+// The desktop build runs the Nuxt build too, so .output is fresh once it returns.
+const app = await DesktopApp.built();
+if (!app) process.exit(1);
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(join(STAGE, "bin"), { recursive: true });
+mkdirSync(join(STAGE, "desktop"), { recursive: true });
+execFileSync("cp", ["-R", app, join(STAGE, "desktop", `${Desktop.name}.app`)]);
 for (const source of SOURCES) if (existsSync(join(ROOT, source))) cpSync(join(ROOT, source), join(STAGE, source), { recursive: true });
 cpSync(join(ROOT, ".output"), join(STAGE, ".output"), { recursive: true, filter: (from) => !from.endsWith(".map") });
 copyFileSync(process.execPath, join(STAGE, "node"));

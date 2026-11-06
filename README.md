@@ -10,11 +10,11 @@ It is two things in one plugin. The Nuxt app at the root of this repo is the sid
 
 You need an Apple silicon Mac, Claude Code signed in with a Pro, Max or Ultra login, and a GitHub account with read access to this repo. Open a terminal in the folder of your first project and paste the whole of `tools/install.sh`. It needs nothing else, because the package carries its own Node, and running it again is how you update, which keeps your data.
 
-The command fetches GitHub's `gh` into a temp folder when you have none, signs you in with `gh auth login --web` when you are not signed in, keeping that login in the temp folder so no git or `gh` setting changes and logging out at the end, and leaves a login it found alone. It then downloads `sidecar-*-darwin-arm64.tgz` from this repo's newest release, a prerelease included, and runs `sidecar install`, which says what it adds: `~/.sidecar/app`, the link `~/.claude/skills/sidecar` that makes it a plugin, the command `~/.local/bin/sidecar`, and a LaunchAgent that keeps the server on localhost. Your data stays in `~/.claude/sidecar`. The folder you ran it in becomes your first project, and you run `claude` there once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust. `sidecar uninstall` removes all of it, and asks before it deletes `~/.claude/sidecar`.
+The command fetches GitHub's `gh` into a temp folder when you have none, signs you in with `gh auth login --web` when you are not signed in, keeping that login in the temp folder so no git or `gh` setting changes and logging out at the end, and leaves a login it found alone. It then downloads `sidecar-*-darwin-arm64.tgz` from this repo's newest release, a prerelease included, and runs `sidecar install`, which says what it adds: `~/.sidecar/app`, the desktop app at `~/Applications/Sidecar.app`, the link `~/.claude/skills/sidecar` that makes it a plugin, the command `~/.local/bin/sidecar`, and a LaunchAgent that keeps the server on localhost. Your data stays in `~/.claude/sidecar`. The folder you ran it in becomes your first project, and you run `claude` there once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust. `sidecar uninstall` removes all of it, and asks before it deletes `~/.claude/sidecar`.
 
 Setup asks Claude Code to run `/sidecar help`, which costs no model request, and says so when the mod did not load. `disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
 
-`pnpm package` builds that tarball into `dist/`, with `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary.
+`pnpm package` builds that tarball into `dist/`, with the desktop app prebuilt, `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary.
 
 ### From a checkout
 
@@ -28,7 +28,7 @@ pnpm install
 bin/sidecar setup
 ```
 
-`sidecar setup` asks how the sidecar runs, as a desktop app or a webapp in Chrome, records the node it ran on in `~/.claude/sidecar/node` for a Claude Code started outside an nvm shell, and starts it. Open a new conversation and `/sidecar` is there.
+`sidecar setup` records the node it ran on in `~/.claude/sidecar/node` for a Claude Code started outside an nvm shell, builds and installs the desktop app, and opens it. Open a new conversation and `/sidecar` is there.
 
 ## What Claude is told
 
@@ -40,7 +40,7 @@ While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rul
 
 ```sh
 sidecar             # same as open
-sidecar open [key]  # start it when down, point it at the conversation, raise an open sidecar or open one
+sidecar open [key]  # start it when down, point it at the conversation, and open the desktop app or bring it to the front
 sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
@@ -51,13 +51,13 @@ sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a 
 sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
-sidecar setup [desktop|web]  # choose how it runs and set it up; prompts on first run
+sidecar setup       # install the desktop app and open it
 sidecar publish <topic> <json>  # append an event every open sidecar hears
 sidecar status      # whether it is up, where, whether launchd runs it in your login session, and whether the fingerprint prompt can ask
 sidecar start       # build it, then hand it to launchd in your login session, waiting until it answers
 sidecar stop        # wherever it was started from, a terminal's pnpm dev included, and keep it down
 sidecar restart     # build beside the running one, then swap them, which is how a change to the sidecar goes live
-sidecar update      # pull the latest sidecar on the branch and rebuild your surface, or from a package run the install command again
+sidecar update      # pull the latest sidecar on the branch and reinstall the desktop app, or from a package run the install command again
 sidecar import      # re-read Chrome's cookies into the desktop app, with the app closed
 sidecar uninstall   # remove what the install put down, and ask before deleting the folder that holds your projects and documents
 ```
@@ -131,7 +131,7 @@ for a site, since a file refreshes itself, and ⌘R reads either again. Hovering
 the bottom left corner, the path as `~/…` for a file, cut in the middle when it is long so the host and the
 file name both stay in view. Resting on a web link for a moment grows that address into a card with the
 page's title, description, image and site, read off its head by `/api/web/preview`, which a remote page's
-link to this machine never reaches, the same line the proxy draws. The open-outside action sends a site to your browser and a file to its own app.
+link to this machine never reaches. The open-outside action sends a site to your browser and a file to its own app.
 Fullscreen hides the bar until the pointer reaches the top edge of the window, and keeps it while you type in
 it, find, or have the list open.
 
@@ -152,23 +152,15 @@ signals the server and waits for it to exit, killing it after five seconds if it
 after an hour idle if the sidecar died first. In Files a notebook previews without its run buttons.
 
 `sidecar open --artifact localhost:3000/guide`, or any http or https address, opens a live site the same
-way: the sidecar serves it through a local proxy that adds the comment layer, keeps the Web artifact in
-`~/.claude/sidecar/web/`, and `sidecar comments` answers its threads like a page's. A Web artifact is a
-tab, and every Web artifact is a tab of the same browser. Open a URL always makes a new one, and inside it
-links, redirects, forms and the address bar go to any site in place, with back and forward walking through
-all of them. Every site gets one host of its own under the sidecar's, such as
-`www.reddit.com.https.sidecar.localhost`, the same in every artifact, so a site's cookies are shared by its
-other hosts as in a tab, cross-site scripts and their CORS answers work, and a sign-in, a solved captcha or
-anything a site stores carries from one Web artifact to the next. Cookies and storage last across
-conversations and restarts. Text that isn't an address searches Google, in Open a URL and in the address
+way: the desktop app shows it as a real page in a webview with the comment layer injected, keeps the Web
+artifact in `~/.claude/sidecar/web/`, and `sidecar comments` answers its threads like a page's. A Web artifact
+is a tab, and every Web artifact is a tab of the same browser session. Open a URL always makes a new one, and
+inside it links, redirects, forms and the address bar go to any site in place, with back and forward walking
+through all of them. Every webview shares one session, so a sign-in, a solved captcha or anything a site stores
+carries from one Web artifact to the next, and cookies and storage last across conversations and restarts. Text that isn't an address searches Google, in Open a URL and in the address
 bar alike. `sidecar open --artifact <url>` and a link clicked in the sidecar reuse the conversation's
 artifact already opened on or showing that address, so Claude opening localhost:3000 every turn doesn't
-pile up copies. The proxy sends each request as a browser tab would rather than as a framed page, while a
-frame a site makes inside its own page still reaches the site as a frame, which claude.ai's artifacts
-need, and a sign-in popup such as Google's is told and answered at the site's real address. A site can
-never navigate the sidecar window itself, and a page reaches no host closer to this machine than its own,
-so a remote site can't call localhost or the local network through it, the way Chrome's Private Network
-Access draws the line. Each artifact keeps its own back and forward history in its record, so ⌘[ and ⌘]
+pile up copies. Each artifact keeps its own back and forward history in its record, so ⌘[ and ⌘]
 step through it after a switch or a reload, and ⌘L edits the address. A link clicked in the sidecar opens
 there too, a web address as a Web entry and a local file the sidecar can draw, a page, a `.md`, a notebook, an
 image, a video, audio or a PDF, as a File entry, which `~/.claude/sidecar/tracked.json` remembers until you
@@ -1297,18 +1289,13 @@ The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 carry, `image` a path to a picture the tree shows for it through `GET /api/projects/:key/image`, and `icon` an
 emoji shown when there is no image. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `sidecar status` and any command that reads the list say which, and a write refuses to replace a broken file.
 
-## Desktop or web
+## The desktop app
 
-A Web artifact has two setups, and which one you get is the surface you pick in `sidecar setup`. The
-light option is the proxy above: a Web artifact is a framed page, and most sites, a sign-in asked once
-inside the sidecar and a reCAPTCHA work, while a few sites refuse to be framed and passkeys do not.
-Choosing desktop builds a small Electron shell around the same sidecar, packages it to
-`~/Applications/Sidecar.app` and opens it. Inside the shell a Web artifact is a real top-level
-page on Chromium rather than a framed one, so Gmail, Reddit and anything that refused framing all work,
-and the comment layer, the pins and Ask Claude draw over it as before. Since Electron has no find bar of its
+The sidecar runs only as a small Electron shell around the Nuxt app, packaged to `~/Applications/Sidecar.app`.
+A Web artifact is a real top-level page on Chromium, so Gmail, Reddit and anything that refuses framing work,
+and the comment layer, the pins and Ask Claude draw over it. Since Electron has no find bar of its
 own, ⌘F there turns the title island into one for any artifact, searching the page and its frames, with ↵ or
-⌘G for the next match and ⇧↵ or ⇧⌘G for the previous; a site with its own ⌘F, such as Docs, keeps it, and the
-web surface leaves ⌘F to Chrome. ⌘+, ⌘− and ⌘0, or a trackpad pinch, zoom the whole app the way a Chrome tab
+⌘G for the next match and ⇧↵ or ⇧⌘G for the previous, and a site with its own ⌘F, such as Docs, keeps it. ⌘+, ⌘− and ⌘0, or a trackpad pinch, zoom the whole app the way a Chrome tab
 zooms, the page inside it included, and the zoom is kept across launches, while a file preview keeps its own
 pinch and zoom pill. The tree's top row and the bar over the main panel are the app's title bar, so either drags the
 window and a double click there zooms or minimises it as System Settings says, except while an artifact is
@@ -1327,11 +1314,9 @@ scratch may still be refused inside any embedded browser, with an Open in Chrome
 the escape hatch. A normal quit, ⌘Q or Quit from the menu or the Dock, asks when an agent is online, with Keep running and
 quit as the default, Stop all and quit, and Cancel, and it leaves with no question when none is. A logout or a shutdown never
 asks, and neither does `sidecar setup`, which quits the running app by launching it with `--quit`. Force Quit ends the app at
-once, since no app can catch SIGKILL, so the agents keep running and the More menu stops them. On the desktop surface
-`sidecar open` opens the app rather than a Chrome window;
+once, since no app can catch SIGKILL, so the agents keep running and the More menu stops them. `sidecar open` opens the app, and
 `sidecar uninstall` removes it and all its data, back to a clean slate. The shell is `desktop/`, its own
-pnpm package, so the Electron binary is downloaded only when you build the app and never by the light
-setup.
+pnpm package: a checkout builds it on `sidecar setup`, and a release carries it prebuilt in the tarball.
 
 ## Events
 
@@ -1454,8 +1439,7 @@ memory only like `/btw`.
 ## The mod
 
 Bare `/sidecar` is `sidecar open`: it starts the sidecar when it is down and points it at this conversation,
-brings a sidecar window already open to the front, and otherwise opens it as the surface `sidecar setup`
-chose. Typing in a session's prompt still points the sidecar there, at most once every two seconds, and never
+and opens the desktop app or brings it to the front. Typing in a session's prompt still points the sidecar there, at most once every two seconds, and never
 holds up a keystroke, and the page ignores that point, as the follow section below says. Each turn also leaves an empty `~/.claude/sidecar/conversations/<session key>`, which
 is how the sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
 answer, and a prompt you type, go to `sidecar task --heard turn` and `--heard message` on stdin, which keeps them
@@ -1620,7 +1604,7 @@ replace the helper, which is an act the classifier can read.
 
 A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
 `<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts
-because a site the proxy opened sits under the sidecar's own name. `server/middleware/host.ts` refuses a `Host` outside
+because any page on a `*.localhost` name is same-site with the sidecar. `server/middleware/host.ts` refuses a `Host` outside
 those names, `127.0.0.1` and `[::1]` on every route, because a page on a name rebound to this machine asks same-origin and
 sends no `Origin`. The terminal's websocket passes neither middleware, so it checks its own `Origin` and refuses a call
 with none.

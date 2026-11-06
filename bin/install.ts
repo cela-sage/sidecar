@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configRoot } from "../lib/sidecar/paths.ts";
 import { claudeBinary } from "../server/utils/sessions/jobs.ts";
+import { DesktopApp } from "./desktop-app.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BASE = join(homedir(), ".sidecar");
@@ -19,7 +20,8 @@ const isOurs = (link: string): boolean => lstatSync(link, { throwIfNoEntry: fals
 const says = (): string =>
   [
     "Installing the sidecar for Claude Code. It adds:",
-    `  ${APP}, the app with its own Node, about 150 MB`,
+    `  ${APP}, the plugin and its server with their own Node`,
+    `  ${DesktopApp.path}, the desktop app`,
     `  ${LINK}, a link that makes it a Claude Code plugin, which adds about 9 KB of instructions to every conversation`,
     `  ${COMMAND}, the command`,
     "  a LaunchAgent that keeps its server running on localhost from every login",
@@ -55,10 +57,10 @@ const run = (): number => {
   if (!isOurs(LINK)) symlinkSync(APP, LINK);
   mkdirSync(dirname(COMMAND), { recursive: true });
   writeFileSync(COMMAND, `#!/bin/sh\nexec "${join(APP, "bin", "sidecar")}" "$@"\n`, { mode: 0o755 });
-  const setup = spawnSync(join(APP, "bin", "sidecar"), ["setup", "web"], { stdio: "inherit" });
+  const setup = spawnSync(join(APP, "bin", "sidecar"), ["setup"], { stdio: "inherit" });
   if (setup.status !== 0) return back();
   rmSync(OLD, { recursive: true, force: true });
-  console.log(`Next, run \`claude\` in ${process.cwd()} once and accept its prompt, because Claude Code starts no agent in a folder it does not trust, then run sidecar open.`);
+  console.log(`Next, run \`claude\` in ${process.cwd()} once and accept its prompt, because Claude Code starts no agent in a folder it does not trust.`);
   return 0;
 };
 

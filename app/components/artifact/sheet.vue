@@ -32,7 +32,6 @@ const { isExpanded, isGrown, isTucked } = useSheetFullscreen({
   slot,
 });
 const hasBar = computed(() => !!(path && slug && conversation));
-const isShell = !!(window as { sidecarShell?: unknown }).sidecarShell;
 // Glass only when grown, since a raised pill in the sheet's header reads as one more of the app's islands.
 const pill = computed<SurfaceVariant>(() => (isGrown.value ? "glass-liquid" : "sunken"));
 const list = computed(() => listName ?? LIST[chrome.view.current.value] ?? "Artifacts");
@@ -49,7 +48,6 @@ const format = computed(() => meta.value?.format);
       data-region="artifact-sheet"
       :data-expanded="isExpanded"
       :data-grown="isGrown"
-      :data-shell="isShell"
       :data-tucked="isTucked"
       pad="none"
       variant="raised"
@@ -172,12 +170,12 @@ const format = computed(() => meta.value?.format);
   @apply pointer-events-none -translate-y-full opacity-0 shadow-none;
 }
 
-/* A webview composites over the sidecar's own DOM, so on the desktop surface the bar pushes a live site down instead. */
-.preview[data-shell="true"][data-grown="true"] .read[data-kind="web"] {
+/* A webview composites over the sidecar's own DOM, so the bar pushes a live site down instead. */
+.preview[data-grown="true"] .read[data-kind="web"] {
   @apply pt-14 transition-[padding] duration-(--duration-fast) ease-out;
 }
 
-.preview[data-shell="true"][data-tucked="true"] .read[data-kind="web"] {
+.preview[data-tucked="true"] .read[data-kind="web"] {
   @apply pt-0;
 }
 

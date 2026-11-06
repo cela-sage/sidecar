@@ -43,14 +43,13 @@ const where = computed(() => (address.value ? Web.shortOf(address.value, {}) : "
 const host = computed(() => (address.value ? new URL(address.value).host : slug));
 const threads = computed(() => Web.threadsOn(entry.value?.threads ?? [], page.value));
 const notices = computed(() => Object.fromEntries(fresh.value.map((id) => [id, RELOADED])));
-const isDown = computed(() => ["down", "unreachable"].includes(web.state));
+const isDown = computed(() => web.state === "down");
 
-const downLine = computed(() => {
-  if (web.state === "unreachable") return `The sidecar could not open ${host.value}. Reload to try again.`;
-  return address.value && Web.isLocal(address.value)
+const downLine = computed(() =>
+  address.value && Web.isLocal(address.value)
     ? `Nothing answers on ${host.value}. Start the app, then reload.`
-    : `Nothing answers on ${host.value} right now. Reload to try again.`;
-});
+    : `Nothing answers on ${host.value} right now. Reload to try again.`,
+);
 
 // The rewrite changed the words the thread quotes, so the block is found by where the note was made, its key, first.
 const changed = computed(() => {

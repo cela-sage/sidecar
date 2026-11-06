@@ -27,8 +27,8 @@ const ADDRESS = Server.address;
 
 const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code session runs the same
 
-  open [key]  the default: start it when down, point it at the conversation, and bring an open
-              sidecar to the front, else open it as the surface you chose in setup.
+  open [key]  the default: start it when down, point it at the conversation, and open the desktop app
+              or bring it to the front.
               The conversation is the key given, else the Claude Code session this runs in, and
               --artifact <slug|url> opens that page there, in Artifacts, an address as a new Web artifact
   comments <slug> [--reply <n> "text"] [--resolve <n> ["what changed"]] [--json]
@@ -52,10 +52,7 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
   terminal   follow the sidecar in this terminal: it opens on agent view, Attach on a conversation opens
               it here with claude attach, the next Attach detaches it with Ctrl+Z first, so it keeps running,
               and quitting agent view stops following
-  setup [desktop|web]
-              choose how the sidecar runs and set it up. desktop builds and installs the Electron
-              app, so Web artifacts render as real pages signed in with Chrome's cookies; web runs
-              it as a tab in Chrome through the proxy. Prompts when run without an argument
+  setup       install the desktop app, from this checkout's build or from the package, and open it
   publish <topic> <json>
               append an event to the log every open sidecar streams, for this conversation.
               Topics: ${Events.TOPICS.join(", ")}
@@ -63,7 +60,7 @@ const USAGE = `usage: sidecar [command]     /sidecar [command] in a Claude Code 
   start       build it, then start it in the background and wait until it answers
   stop        stop it, wherever it was started from, a terminal's pnpm dev included
   restart     build it beside the running one, then swap them, which is how a change to the sidecar goes live
-  update      pull the latest sidecar on the current branch and rebuild your surface, leaving a running app open
+  update      pull the latest sidecar on the current branch and reinstall the desktop app
   import      re-read Chrome's cookies into the desktop app (close the app first)
   uninstall   remove what the install put down, and ask before deleting the folder that holds your projects and documents
 
@@ -99,7 +96,7 @@ const SERVER_VERBS: Record<string, string[] | undefined> = {
   restart: [],
   update: [],
   uninstall: [],
-  setup: ["desktop", "web"],
+  setup: [],
 };
 
 const asked = process.argv[2] ?? "open";

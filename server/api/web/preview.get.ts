@@ -1,6 +1,6 @@
 import z from "zod";
 import { Reach } from "~~/lib/web/reach";
-import { reachOf } from "~~/server/utils/web/proxy";
+import { reachOf } from "~~/server/utils/web/reach";
 import { linkPreview } from "~~/server/utils/web/preview";
 import type { LinkPreview } from "~~/shared/types/web";
 

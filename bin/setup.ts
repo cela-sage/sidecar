@@ -9,7 +9,6 @@ import { DesktopApp } from "./desktop-app.ts";
 import { ModCheck } from "./mod-check.ts";
 import { OpenCommand } from "./open.ts";
 import { Server } from "./server.ts";
-import { Surface } from "./surface.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -31,35 +30,17 @@ async function update(): Promise<number> {
     console.error(`update: git pull failed; sort out the checkout at ${ROOT} and retry`);
     return 1;
   }
-  if (Surface.read() !== "desktop") return Server.restart();
   await Server.stop();
   return DesktopApp.install();
 }
 
-const askedSurface = async (): Promise<Surface | undefined> => {
-  if (Server.isPackage) return "web";
-  const arg = process.argv[3];
-  if (arg === "desktop" || arg === "web") return arg;
-  if (process.stdin.isTTY) return Surface.choose();
-  console.error("run sidecar setup in a terminal, or sidecar setup desktop|web");
-  return undefined;
-};
-
 async function setup(): Promise<number> {
-  const surface = await askedSurface();
-  if (!surface) return process.stdin.isTTY ? (console.log("no choice made, nothing changed"), 1) : 2;
-  Surface.write(surface);
   recordNode();
   addFirstProject();
-  if (surface === "desktop") {
-    if ((await DesktopApp.install()) !== 0) return 1;
-    await DesktopApp.quit();
-    OpenCommand.launchDesktop();
-    console.log("opened the desktop app");
-    return 0;
-  }
-  if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
-  console.log("set up to run as a webapp in Chrome; sidecar open opens it");
+  if ((await DesktopApp.install()) !== 0) return 1;
+  await DesktopApp.quit();
+  OpenCommand.launchDesktop();
+  console.log("opened the desktop app");
   ModCheck.tell();
   return 0;
 }

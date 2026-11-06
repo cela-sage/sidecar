@@ -17,18 +17,12 @@ const dockEl = useTemplateRef<HTMLElement>("dockEl");
 const boardEl = useTemplateRef<HTMLElement>("boardEl");
 const dockHeight = ref(0);
 const isDown = computed(() => !!sc.failure.value);
-const isShell = ref(false);
 const isFullScreen = ref(false);
-const frame = computed(() =>
-  windowFrame({ isFull: artifact.isFull, isFullScreen: isFullScreen.value, isShell: isShell.value }),
-);
+const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: isFullScreen.value }));
 onMounted(() => {
   const shell = sidecarShell();
-  isShell.value = !!shell;
-  if (!shell) return;
-  isFullScreen.value = shell.isFullScreen ?? false;
-  const off = shell.onFullScreen?.((full) => (isFullScreen.value = full));
-  if (off) onScopeDispose(off);
+  isFullScreen.value = shell.isFullScreen;
+  onScopeDispose(shell.onFullScreen((full) => (isFullScreen.value = full)));
 });
 
 let focused: HTMLElement | undefined;

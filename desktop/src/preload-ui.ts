@@ -28,7 +28,6 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   partition: info.partition,
   placeLights: (rect: Rect): void => ipcRenderer.send("lights:place", rect),
   placePopup: (id: number, rect: Rect): void => ipcRenderer.send("popup:place", { id, rect }),
-  present: true,
 });
 
 sendPinches();

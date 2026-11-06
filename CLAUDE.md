@@ -12,14 +12,9 @@ GitHub `cela-sage/sidecar`.
 
 The product, its CLI and its plugin are **the sidecar**, never "Mode". Mode is a separate plugin the sidecar only talks to through `mode forget` when a conversation is removed.
 
-## The two surfaces · fires: when the sidecar's desktop-versus-web behaviour matters
+## The app · fires: when code asks where the sidecar runs
 
-A Web artifact renders one of two ways, and which one is the surface chosen in `sidecar setup`, stored in `~/.claude/sidecar/config.json` as `{ surface: "desktop" | "web" }`:
-
-- **desktop** is the Electron shell in `desktop/`, where a Web artifact is a real top-level Chromium page signed in with imported Chrome cookies, heavier because it is a separate Chromium but with no framing refusals.
-- **web** is a tab in Chrome against the sidecar, where a Web artifact is framed through the rewriting proxy, light but broken on framing-hostile sites.
-
-The running app knows which it is through `window.sidecarShell`, injected by the desktop shell's preload and absent in a plain browser. The user agent cannot be used, because the shell strips its Electron token on purpose so framed pages see plain Chrome.
+The sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, so `window.sidecarShell` is always there and code never branches on a browser. A Web artifact is a real top-level page in a `<webview>`, signed in with imported Chrome cookies.
 
 ## Names · fires: when writing a doc or a user-facing string
 

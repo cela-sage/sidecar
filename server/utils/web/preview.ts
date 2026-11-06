@@ -1,7 +1,7 @@
 import type { LinkPreview } from "../../../shared/types/web.ts";
 import { Reach } from "../../../lib/web/reach.ts";
 import { PageHead } from "./head.ts";
-import { reachOf } from "./proxy.ts";
+import { reachOf } from "./reach.ts";
 
 export interface PreviewInput {
   url: URL;

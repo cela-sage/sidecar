@@ -52,7 +52,9 @@ function swapInApp(built: string): boolean {
   return true;
 }
 
-async function install(): Promise<number> {
+// A package carries the app prebuilt in its desktop folder, and a checkout builds it from desktop/.
+async function built(): Promise<string | undefined> {
+  if (Server.isPackage) return join(DESKTOP, `${NAME}.app`);
   const electron = join(DESKTOP, "node_modules", "electron");
   // pnpm can link Electron without running its postinstall, so fetch the binary ourselves when it is absent.
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
@@ -62,22 +64,26 @@ async function install(): Promise<number> {
     console.error(
       `electron's binary is missing in ${DESKTOP} and could not be fetched; run: (cd ${DESKTOP} && pnpm approve-builds)`,
     );
-    return 1;
+    return undefined;
   }
   if ((await buildDesktop()) !== 0) {
     console.error("the desktop build failed");
-    return 1;
+    return undefined;
   }
-  const built = join(DESKTOP, "out", `${NAME}-darwin-${process.arch}`, `${NAME}.app`);
-  if (!existsSync(built)) {
-    console.error(`the packaged app is not at ${built}`);
-    return 1;
-  }
+  const app = join(DESKTOP, "out", `${NAME}-darwin-${process.arch}`, `${NAME}.app`);
+  if (existsSync(app)) return app;
+  console.error(`the packaged app is not at ${app}`);
+  return undefined;
+}
+
+async function install(): Promise<number> {
+  const app = await built();
+  if (!app) return 1;
   spawnSync(process.execPath, [join(ROOT, "tools", "migrations", "claude-code-sidecar-to-sidecar.ts")], {
     stdio: "inherit",
   });
   mkdirSync(dirname(DESKTOP_APP), { recursive: true });
-  if (!swapInApp(built)) return 1;
+  if (!swapInApp(app)) return 1;
   if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
   console.log(`installed the desktop app at ${DESKTOP_APP}`);
   return 0;
@@ -104,4 +110,4 @@ const remove = (): void => {
   for (const path of [DESKTOP_APP, APP_DATA]) rmSync(path, { force: true, recursive: true });
 };
 
-export const DesktopApp = { path: DESKTOP_APP, isInstalled, install, quit, importCookies, remove };
+export const DesktopApp = { path: DESKTOP_APP, built, isInstalled, install, quit, importCookies, remove };

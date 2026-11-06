@@ -198,11 +198,11 @@ export function rectIn(el: Element, root: Document): DOMRect {
 }
 
 // Another origin's frame answers null, and is reached only through the agent it runs, or not at all.
-export function framesIn(doc: Document, isOwned: (inner: Document) => boolean = () => false): Document[] {
+export function framesIn(doc: Document): Document[] {
   const out = [doc];
   for (const frame of doc.querySelectorAll("iframe")) {
     const inner = frame.contentDocument;
-    if (inner?.documentElement && !isOwned(inner)) out.push(...framesIn(inner, isOwned));
+    if (inner?.documentElement) out.push(...framesIn(inner));
   }
   return out;
 }

@@ -8,7 +8,7 @@ const IPC = "sidecar";
 function inject(): void {
   const script = document.createElement("script");
   script.type = "module";
-  script.textContent = `window.__sidecarShell=true;\n${agentSource}`;
+  script.textContent = agentSource;
   (document.head ?? document.documentElement).append(script);
   script.remove();
 }

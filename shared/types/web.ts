@@ -13,10 +13,6 @@ export interface WebTrail {
 
 export type WebArrival = "push" | "reload" | "replace" | "traverse";
 
-export interface WebServeReply {
-  port: number;
-}
-
 export interface LinkPreview {
   description?: string;
   image?: string;
