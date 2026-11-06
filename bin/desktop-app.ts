@@ -56,6 +56,8 @@ function swapInApp(built: string): boolean {
 async function built(): Promise<string | undefined> {
   if (Server.isPackage) return join(DESKTOP, `${NAME}.app`);
   const electron = join(DESKTOP, "node_modules", "electron");
+  // desktop/ is a pnpm package of its own, which the root install never reaches.
+  if (!existsSync(electron)) spawnSync("pnpm", ["install", "--frozen-lockfile"], { cwd: DESKTOP, stdio: "inherit" });
   // pnpm can link Electron without running its postinstall, so fetch the binary ourselves when it is absent.
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
     spawnSync(process.execPath, [join(electron, "install.js")], { cwd: DESKTOP, stdio: "inherit" });
