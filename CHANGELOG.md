@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.146.0
+
+### Changed
+
+- **Web artifacts, stored comments and opened files move into SQLite.** `~/.claude/sidecar/web/`, `comments/` and `tracked.json` are imported on the first boot and moved into `~/.claude/sidecar/imported/`. `config.json` stays a file you edit.
+- **`sidecar check` asks the server which page a slug names,** so the CLI reads no store of the server's.
+
 ## 0.145.0
 
 ### Added

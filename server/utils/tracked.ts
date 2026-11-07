@@ -1,31 +1,14 @@
-import { mkdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join } from "node:path";
+import { realpathSync } from "node:fs";
+import { basename, dirname, extname } from "node:path";
+import z from "zod";
 import { FileKind } from "../../shared/utils/file-kind.ts";
-import { readTextSafe } from "../../lib/files.ts";
 import { ArtifactLists } from "../../lib/sidecar/lists.ts";
 import { Sidecar, plansHome } from "../../lib/sidecar/paths.ts";
 import { documentSlug } from "../../lib/sidecar/comments.ts";
+import { Documents } from "../db/documents.ts";
 
-const listPath = (): string => join(Sidecar.home(), "tracked.json");
-
-function read(): Record<string, string> {
-  try {
-    const raw: unknown = JSON.parse(readTextSafe(listPath()) ?? "{}");
-    if (typeof raw !== "object" || !raw) return {};
-    return Object.fromEntries(
-      Object.entries(raw).filter((pair): pair is [string, string] => typeof pair[1] === "string"),
-    );
-  } catch {
-    return {};
-  }
-}
-
-function write(all: Record<string, string>): void {
-  mkdirSync(dirname(listPath()), { recursive: true });
-  const tmp = `${listPath()}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(all, undefined, 2)}\n`);
-  renameSync(tmp, listPath());
-}
+const KIND = "tracked";
+const Path = z.string();
 
 // The path is real, so a folder reached through a symlink must be compared real too.
 function isIn(path: string, folder: string): boolean {
@@ -61,19 +44,18 @@ export const Tracked = {
   isTrackable: (path: string): boolean => !!FileKind.of(path),
 
   paths(): Map<string, string> {
-    return new Map(Object.entries(read()));
+    return new Map(Documents.all(KIND, Path).map(({ key, value }) => [key, value]));
   },
 
   track(path: string): string {
     const slug = documentSlug(path);
-    const all = read();
-    if (all[slug] !== path) write({ ...all, [slug]: path });
+    if (Documents.get(KIND, slug, Path) !== path) Documents.put(KIND, slug, path);
     return slug;
   },
 
   untrack(slug: string): string | undefined {
-    const { [slug]: path, ...rest } = read();
-    if (path) write(rest);
+    const path = Documents.get(KIND, slug, Path);
+    if (path) Documents.drop(KIND, slug);
     return path;
   },
 };

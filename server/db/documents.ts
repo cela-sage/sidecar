@@ -19,6 +19,15 @@ const get = <T>(kind: string, key: string, schema: z.ZodType<T>): T | undefined 
   return read?.success ? read.data : undefined;
 };
 
+const at = (kind: string, key: string): number | undefined => {
+  const [row] = db()
+    .select({ at: documents.at })
+    .from(documents)
+    .where(and(eq(documents.kind, kind), eq(documents.key, key)))
+    .all();
+  return row?.at;
+};
+
 const all = <T>(kind: string, schema: z.ZodType<T>): Kept<T>[] =>
   db()
     .select()
@@ -45,4 +54,4 @@ const claim = (kind: string, key: string, value: unknown, at = Date.now()): void
 const drop = (kind: string, key: string): boolean =>
   db().delete(documents).where(and(eq(documents.kind, kind), eq(documents.key, key))).run().changes > 0;
 
-export const Documents = { all, claim, drop, get, put };
+export const Documents = { all, at, claim, drop, get, put };

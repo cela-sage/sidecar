@@ -2,14 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
-import {
-  hasLegacyBlock,
-  isStoredDocument,
-  MD_SEED,
-  readComments,
-  withoutLegacyBlock,
-  writeComments,
-} from "../../../lib/sidecar/comments.ts";
+import { hasLegacyBlock, isStoredDocument, MD_SEED, withoutLegacyBlock } from "../../../lib/sidecar/comments.ts";
+import { StoredComments } from "./store.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
@@ -35,7 +29,7 @@ const read = (path: string): Doc => {
     return { v: 1, slug: stem(path), url: site?.url, threads: asThreads(site?.threads) };
   }
   if (isStored(path)) {
-    const stored = readComments(path, readPage(path));
+    const stored = StoredComments.read(path, readPage(path));
     return { v: 1, slug: stem(path), ...stored, threads: asThreads(stored?.threads) };
   }
   const found = seedOf(path).exec(readPage(path));
@@ -61,7 +55,7 @@ const write = (path: string, doc: Doc): void => {
   }
   const text = readPage(path);
   if (isStored(path)) {
-    writeComments(path, doc);
+    StoredComments.write(path, doc);
     if (hasLegacyBlock(text)) writeFileSync(path, withoutLegacyBlock(text));
     return;
   }

@@ -1,15 +1,17 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { Agent as HttpAgent } from "node:http";
 import { Agent as HttpsAgent } from "node:https";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { getDomainWithoutSuffix } from "tldts";
+import z from "zod";
 import type { WebTrail } from "../../../shared/types/web.ts";
 import { Trail } from "../../../shared/utils/trail.ts";
-import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
 
-/** One web artifact, a tab of its own, whose file is that entry's "path" for the server and the CLI alike. */
+const KIND = "web";
+
+// A web artifact lives in the database, and the file path it had before stays its path everywhere an artifact has one.
 export interface WebRecord {
   /** The address it was opened on, which a link or the CLI opening that address again finds it by. */
   opened?: string;
@@ -90,37 +92,16 @@ function recordOf(raw: unknown): WebRecord | undefined {
   };
 }
 
-function parse(text: string | undefined): unknown {
-  try {
-    return text ? JSON.parse(text) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function readRecord(slug: string): WebRecord | undefined {
-  return SLUG.test(slug) ? recordOf(parse(readTextSafe(recordPath(slug)))) : undefined;
+  return SLUG.test(slug) ? recordOf(Documents.get(KIND, slug, z.unknown())) : undefined;
 }
 
 export function listRecords(): WebRecord[] {
-  let names: string[];
-  try {
-    names = readdirSync(webHome());
-  } catch {
-    return [];
-  }
-  return names
-    .filter((name) => name.endsWith(".json"))
-    .map((name) => readRecord(basename(name, ".json")))
-    .filter((record): record is WebRecord => Boolean(record));
+  return Documents.all(KIND, z.unknown()).flatMap(({ value }) => recordOf(value) ?? []);
 }
 
 export function writeRecord(record: WebRecord): void {
-  const file = recordPath(record.slug);
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(record)}\n`);
-  renameSync(tmp, file);
+  Documents.put(KIND, record.slug, record, Date.parse(record.updated) || Date.now());
 }
 
 export interface OpenRecordOptions {
@@ -198,7 +179,7 @@ export function updateRecord(slug: string, { title, trail, url }: PageUpdate): W
 export function removeRecord(slug: string): WebRecord | undefined {
   const gone = readRecord(slug);
   if (!gone) return undefined;
-  rmSync(recordPath(slug), { force: true });
+  Documents.drop(KIND, slug);
   return gone;
 }
 

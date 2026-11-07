@@ -118,7 +118,7 @@ Every page in the artifacts folder lists in the Artifacts face, a `.html`, a `.m
 each conversation shows the pages it wrote, read off `~/.claude/artifacts/session-<key>`, the list a
 conversation's writes are recorded in. A `.md` that list records under `~/.claude/jobs` is a job's scratch and
 never lists. A page that list records for the first time while the sidecar is running gets a toast that opens it. A page carries a comment layer, and a `.md` is commented in the sidecar,
-which keeps its threads in one trailing `<!-- rv:seed -->` comment, or in `~/.claude/sidecar/comments/` for a
+which keeps its threads in one trailing `<!-- rv:seed -->` comment, or in the sidecar's database for a
 `.md` outside the folder and for a notebook or an image anywhere. `sidecar comments <slug>` prints the threads
 and answers them, and picks up a page's Save from `~/Downloads` when no sidecar is running.
 
@@ -156,7 +156,7 @@ after an hour idle if the sidecar died first. In Files a notebook previews witho
 
 `sidecar open --artifact localhost:3000/guide`, or any http or https address, opens a live site the same
 way: the desktop app shows it as a real page in a webview with the comment layer injected, keeps the Web
-artifact in `~/.claude/sidecar/web/`, and `sidecar comments` answers its threads like a page's. A Web artifact
+artifact in the sidecar's database, and `sidecar comments` answers its threads like a page's. A Web artifact
 is a tab, and every Web artifact is a tab of the same browser session. Open a URL always makes a new one, and
 inside it links, redirects, forms and the address bar go to any site in place, with back and forward walking
 through all of them. Every webview shares one session, so a sign-in, a solved captcha or anything a site stores
@@ -166,7 +166,7 @@ artifact already opened on or showing that address, so Claude opening localhost:
 pile up copies. Each artifact keeps its own back and forward history in its record, so ⌘[ and ⌘]
 step through it after a switch or a reload, and ⌘L edits the address. A link clicked in the sidecar opens
 there too, a web address as a Web entry and a local file the sidecar can draw, a page, a `.md`, a notebook, an
-image, a video, audio or a PDF, as a File entry, which `~/.claude/sidecar/tracked.json` remembers until you
+image, a video, audio or a PDF, as a File entry, which the sidecar's database remembers until you
 remove it, so the sidecar serves only files someone opened. A file it cannot draw opens in Files.
 
 A conversation also lists what its turns hand over. The reply that ends Claude's turn lists every web
@@ -1328,8 +1328,9 @@ only exists once it has a parser in `server/db/events.ts`, which refuses a paylo
 
 The database is SQLite through `node:sqlite`, with Drizzle's schema in `server/db/schema.ts` and the
 migrations `pnpm exec drizzle-kit generate` writes into `server/db/migrations`, which the server runs the
-first time it opens the database. The first boot that finds the old `events.jsonl` imports it and moves
-it into `~/.claude/sidecar/imported/`.
+first time it opens the database. The first boot that finds the old `events.jsonl` or one of the old JSON
+stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it into `~/.claude/sidecar/imported/`.
+`config.json` stays a file, because you edit it by hand and the CLI and the app read it without the server.
 
 | Topic                  | Payload                                       | Published by                                                                                                                                                        | What the sidecar does                                                                 |
 | ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |

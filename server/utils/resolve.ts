@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { basename, extname, join, resolve as resolvePath } from "node:path";
+import { basename, dirname, extname, join, resolve as resolvePath } from "node:path";
 import { isDir, isFile, readTextSafe } from "../../lib/files.ts";
 import { lines, strip } from "../../lib/text.ts";
 import { isWebRecord, listRecords, recordPath } from "./web/records.ts";
@@ -62,4 +62,11 @@ const path = (given: string, sid?: string): string => {
 
 const slug = (file: string): string => (isWebRecord(file) || pages().includes(file) ? stem(file) : documentSlug(file));
 
-export const Resolve = { path, slug };
+const page = (given: string, sid?: string): string => {
+  if (!given.includes("/")) return slug(path(given, sid));
+  const at = expandHome(given);
+  if (dirname(at) !== Sidecar.artifacts()) throw new Refusal(`${given} is not in ${Sidecar.artifacts()}`);
+  return slug(path(basename(at), sid));
+};
+
+export const Resolve = { page, path, slug };

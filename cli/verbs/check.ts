@@ -1,8 +1,6 @@
-import { basename, dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Sidecar, expandHome } from "../../lib/sidecar/paths.ts";
+import z from "zod";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
-import { Resolve } from "../../server/utils/resolve.ts";
 import { Cdp } from "../../lib/browser/cdp.ts";
 import { launchChrome } from "../../lib/browser/chrome.ts";
 import { type PageEvent, wirePageEvents } from "../../lib/browser/page-events.ts";
@@ -10,11 +8,12 @@ import { ServerCall } from "../client.ts";
 
 const USAGE = "usage: sidecar check <slug|path>";
 
-const slugOf = (given: string): string => {
-  if (!given.includes("/")) return Resolve.slug(Resolve.path(given));
-  const path = expandHome(given);
-  if (dirname(path) !== Sidecar.artifacts()) throw new Refusal(`${given} is not in ${Sidecar.artifacts()}`);
-  return Resolve.slug(Resolve.path(basename(path)));
+const Resolved = z.object({ slug: z.string() });
+
+const slugOf = async (given: string): Promise<string> => {
+  const body = { given: ServerCall.givenOf(given), session: ServerCall.sessionOf() };
+  const { slug } = await ServerCall.post({ address: ServerCall.loopback, path: "/api/cli/resolve", body, reply: Resolved });
+  return slug;
 };
 
 // Served by the route the pane and the chat's frame use, so the review layer is gone and only the author's scripts run.
@@ -44,8 +43,7 @@ const eventsOf = async (slug: string): Promise<PageEvent[]> => {
 const run = async ([given]: string[]): Promise<number> => {
   if (!given) return (console.log(USAGE), 2);
   try {
-    await ServerCall.ready();
-    const slug = slugOf(given);
+    const slug = await slugOf(given);
     const events = await eventsOf(slug);
     for (const { kind, detail } of events) console.log(`${kind}: ${detail}`);
     console.log(events.length ? `${slug}: ${events.length} failure(s), fix them before you send the path` : `${slug}: runs clean`);

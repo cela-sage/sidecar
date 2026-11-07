@@ -1,11 +1,6 @@
 import type { ArtifactFormat, ReviewThread, ThreadAnchor, ThreadReply } from "../../shared/types/artifact";
-import {
-  hasLegacyBlock,
-  MD_SEED,
-  readComments,
-  withoutLegacyBlock,
-  writeComments,
-} from "../../lib/sidecar/comments.ts";
+import { hasLegacyBlock, MD_SEED, withoutLegacyBlock } from "../../lib/sidecar/comments.ts";
+import { StoredComments } from "./comments/store.ts";
 import { readRecord, writeRecord } from "./web/records.ts";
 import { Ask } from "./tasks/ask.ts";
 
@@ -202,10 +197,10 @@ export function applyReviewChange(input: {
 export function applyStoredReview(
   input: Omit<ThreadChangeInput, "threads"> & { path: string; text: string },
 ): ArtifactReviewOutcome {
-  const doc = readComments(input.path, input.text);
+  const doc = StoredComments.read(input.path, input.text);
   const change = changeThreads({ ...input, threads: threadsOf(doc?.threads) });
   if (!change.ok) return change;
-  writeComments(input.path, { ...doc, threads: change.threads });
+  StoredComments.write(input.path, { ...doc, threads: change.threads });
   return { ...change, text: hasLegacyBlock(input.text) ? withoutLegacyBlock(input.text) : input.text };
 }
 

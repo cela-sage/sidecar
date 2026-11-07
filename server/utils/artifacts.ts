@@ -4,7 +4,8 @@ import { basename, dirname, extname, join } from "node:path";
 import type { ArtifactDetail, ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../shared/types/artifact";
 import { FileKind } from "../../shared/utils/file-kind.ts";
 import { Sidecar, plansHome } from "../../lib/sidecar/paths.ts";
-import { commentsFile, isStoredDocument, MD_SEED, readComments } from "../../lib/sidecar/comments.ts";
+import { isStoredDocument, MD_SEED } from "../../lib/sidecar/comments.ts";
+import { StoredComments } from "./comments/store.ts";
 import { Stamp } from "../../lib/sidecar/stamp.ts";
 import { Tracked } from "./tracked.ts";
 import { listRecords, readRecord, recordPath, type WebRecord } from "./web/records.ts";
@@ -202,7 +203,7 @@ async function artifactFiles(dir: string): Promise<ArtifactFile[]> {
 }
 
 // Each row costs 160 KB of reads, so a list that has not changed on disk is answered from here.
-const listed = new Map<string, { size: number; mtimeMs: number; storeMtimeMs?: number; meta: ArtifactMeta }>();
+const listed = new Map<string, { size: number; mtimeMs: number; storedAt?: number; meta: ArtifactMeta }>();
 
 interface MetaOfInput {
   file: ArtifactFile;
@@ -213,18 +214,17 @@ interface MetaOfInput {
 
 async function metaOf({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> {
   // A stored document's threads change without touching the document, so its store is part of the cache key.
-  const storeMtimeMs = stored ? (await stat(commentsFile(path)).catch(() => undefined))?.mtimeMs : undefined;
+  const storedAt = stored ? StoredComments.at(path) : undefined;
   const hit = listed.get(path);
-  if (hit && hit.size === stats.size && hit.mtimeMs === stats.mtimeMs && hit.storeMtimeMs === storeMtimeMs)
-    return hit.meta;
+  if (hit && hit.size === stats.size && hit.mtimeMs === stats.mtimeMs && hit.storedAt === storedAt) return hit.meta;
   const meta = await READ_META[file.format]({ file, path, stats, stored });
-  listed.set(path, { size: stats.size, mtimeMs: stats.mtimeMs, storeMtimeMs, meta });
+  listed.set(path, { size: stats.size, mtimeMs: stats.mtimeMs, storedAt, meta });
   return meta;
 }
 
 async function pageMeta({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> {
   const [head, tail] = await Promise.all([readHead(path, BODY_BYTES), readTail(path, stats.size)]);
-  const comments = stored ? readComments(path, tail) : undefined;
+  const comments = stored ? StoredComments.read(path, tail) : undefined;
   return {
     ...DESCRIBE[file.format]({ file, path, text: head.slice(0, HEAD_BYTES) }),
     threadCount: comments
@@ -234,7 +234,7 @@ async function pageMeta({ file, path, stats, stored }: MetaOfInput): Promise<Art
   };
 }
 
-const storedCount = (path: string): number => threadsOf(readComments(path, "")?.threads).length;
+const storedCount = (path: string): number => threadsOf(StoredComments.read(path, "")?.threads).length;
 
 const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<ArtifactMeta>> = {
   html: pageMeta,
@@ -345,7 +345,8 @@ export async function getArtifact(slug: string): Promise<ArtifactDetail | undefi
     const record = readRecord(slug);
     return { ...meta, threads: threadsOf(record?.threads), trail: record?.trail };
   }
-  if (isStoredArtifact(meta.path)) return { ...meta, threads: threadsOf(readComments(meta.path, text)?.threads) };
+  if (isStoredArtifact(meta.path))
+    return { ...meta, threads: threadsOf(StoredComments.read(meta.path, text)?.threads) };
   return { ...meta, threads: parseThreads(text, meta.format) };
 }
 
