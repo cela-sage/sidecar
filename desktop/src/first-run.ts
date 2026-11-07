@@ -29,9 +29,9 @@ const linkPlugin = ({ plugin }: Bundle): void => {
   symlinkSync(plugin, link);
 };
 
-const linkCli = ({ plugin }: Bundle): void => {
+const linkCli = (): void => {
   const shim = join(homedir(), ".local", "bin", "sidecar");
-  const wanted = `#!/bin/sh\n${SHIM_MARK}\nexec "${join(plugin, "bin", "sidecar")}" "$@"\n`;
+  const wanted = `#!/bin/sh\n${SHIM_MARK}\nexec "${join(configRoot(), "skills", "sidecar", "bin", "sidecar")}" "$@"\n`;
   const had = existsSync(shim) ? readFileSync(shim, "utf8") : undefined;
   if (had === wanted || (had && !had.includes(SHIM_MARK))) return;
   mkdirSync(dirname(shim), { recursive: true });
@@ -77,7 +77,7 @@ const pickFirstProject = async (): Promise<void> => {
 const install = async (bundle: Bundle): Promise<void> => {
   if (!app.isPackaged) return;
   linkPlugin(bundle);
-  linkCli(bundle);
+  linkCli();
   await installServer(bundle).catch((error: unknown) => console.error("[first-run] the LaunchAgent", error));
   await pickFirstProject();
 };
