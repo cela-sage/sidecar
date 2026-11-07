@@ -59,4 +59,13 @@ if (!isCommand(asked)) {
   console.error(`sidecar: no command '${asked}'\n\n${USAGE}`);
   process.exit(2);
 }
-process.exit(await COMMANDS[asked]());
+const isBadFlag = (error: unknown): error is Error =>
+  error instanceof Error && "code" in error && String(error.code).startsWith("ERR_PARSE_ARGS");
+
+process.exit(
+  await COMMANDS[asked]().catch((error: unknown) => {
+    if (!isBadFlag(error)) throw error;
+    console.error(`sidecar ${asked}: ${error.message.split(". ")[0]}\n\n${USAGE}`);
+    return 2;
+  }),
+);
