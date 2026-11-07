@@ -28,7 +28,7 @@ pnpm install
 bin/sidecar setup
 ```
 
-`sidecar setup` records the node it ran on in `~/.claude/sidecar/node` for a Claude Code started outside an nvm shell, builds and installs the desktop app, and opens it.
+`sidecar setup` builds and installs the desktop app and opens it. From then on the CLI and the server run on the app's own binary as Node, so a Claude Code started outside an nvm shell still reaches them.
 
 ## What Claude is told
 

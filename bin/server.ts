@@ -38,18 +38,26 @@ const OUTSIDE = `this shell runs outside your login session, where launchd answe
 const PACKAGED_NODE = join(ROOT, "node");
 const isPackage = existsSync(PACKAGED_NODE);
 
-// The login shell sets PATH and picks node at each start, and the plist on disk carries only what the server reads.
-const programOf = (): string[] => {
-  if (isPackage) return [PACKAGED_NODE, SERVER];
-  const launcher = Desktop.launcher.program(Desktop.app());
+interface Runtime {
+  program: string[];
+  env: Record<string, string>;
+}
+
+// The login shell gives the server the user's PATH, and the app's own binary runs it as Node.
+const runtimeOf = (): Runtime => {
+  if (isPackage) return { program: [PACKAGED_NODE, SERVER], env: {} };
+  const app = Desktop.app();
+  const launcher = Desktop.launcher.program(app);
+  if (existsSync(launcher)) return { program: [launcher, Desktop.binary(app), SERVER], env: { ELECTRON_RUN_AS_NODE: "1" } };
   const shell = process.env.SHELL || "/bin/zsh";
-  return existsSync(launcher) ? [launcher, "node", SERVER] : [shell, "-ilc", 'exec "$@"', "sidecar", "node", SERVER];
+  return { program: [shell, "-ilc", 'exec "$@"', "sidecar", "node", SERVER], env: {} };
 };
 
 const job = (): LaunchJob => {
   const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
   const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  return { program: programOf(), root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
+  const runtime = runtimeOf();
+  return { program: runtime.program, root: ROOT, env: { ...env, ...runtime.env, ...SERVER_ENV }, log: LOG, held: HELD };
 };
 
 const hold = (): void => {

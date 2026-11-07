@@ -1,17 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
-import { Sidecar } from "../lib/sidecar/paths.ts";
 import { DesktopApp } from "./desktop-app.ts";
 import { OpenCommand } from "./open.ts";
 import { Server } from "./server.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-
-const recordNode = (): void => writeFileSync(join(Sidecar.home(), "node"), `${process.execPath}\n`);
 
 const keyOf = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
 
@@ -34,7 +30,6 @@ async function update(): Promise<number> {
 }
 
 async function setup(): Promise<number> {
-  recordNode();
   addFirstProject();
   if ((await DesktopApp.install()) !== 0) return 1;
   await DesktopApp.quit();

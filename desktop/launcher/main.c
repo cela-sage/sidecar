@@ -13,7 +13,7 @@ static void forward(int sig) {
   if (child > 0) kill(child, sig);
 }
 
-// A child of this bundle, so macOS names Sidecar for it, run through the login shell, so that shell picks the node.
+// A child of this bundle, so macOS names Sidecar for it, run through the login shell, so the server gets the user's PATH.
 int main(int argc, char *argv[]) {
   if (argc < 2) return 64;
   struct passwd *user = getpwuid(getuid());

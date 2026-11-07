@@ -1,5 +1,8 @@
 #!/bin/sh
-# Node strips types only from a .ts file, so the command is this launcher and the code sits beside it.
+# The app's own binary runs the CLI as Node, so the CLI, the server and the app share one Node.
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
-. "$here/_node.sh"
-exec "$node" --experimental-strip-types "$here/_sidecar.ts" "$@"
+for app in "${SIDECAR_APP:-}" "$here/../../../.." /Applications/Sidecar.app "$HOME/Applications/Sidecar.app"; do
+  [ -n "$app" ] && [ -x "$app/Contents/MacOS/Sidecar" ] &&
+    ELECTRON_RUN_AS_NODE=1 exec "$app/Contents/MacOS/Sidecar" --experimental-strip-types "$here/_sidecar.ts" "$@"
+done
+exec node --experimental-strip-types "$here/_sidecar.ts" "$@"
