@@ -64,7 +64,7 @@ export interface Run {
 }
 
 export type Values = Partial<
-  Record<"reason" | "on" | "quote" | "pick" | "thread" | "heard" | "upto" | "description" | "told", string>
+  Record<"reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told", string>
 > & {
   options?: string[];
   json?: boolean;
@@ -84,7 +84,6 @@ const OPTIONS = {
   options: { type: "string", multiple: true },
   pick: { type: "string" },
   thread: { type: "string" },
-  heard: { type: "string" },
   upto: { type: "string" },
   description: { type: "string" },
   told: { type: "string" },
@@ -103,13 +102,12 @@ const isChannelVerb = (verb?: string): verb is keyof typeof ChannelVerbs => !!ve
 const run = async (argv: string[], address: string): Promise<number> => {
   const { positionals, values } = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
   const [slug, verb, ...words] = positionals;
-  if (!slug && !values.heard) {
+  if (!slug) {
     console.error(TASK_USAGE);
     return 2;
   }
-  const one = { slug: slug ?? "", words, values, address };
-  if (!values.heard && slug !== "new" && isChannelVerb(verb)) return ChannelVerbs[verb](one);
-  if (values.heard) return LaneVerbs.heard({ kind: values.heard, address });
+  const one = { slug, words, values, address };
+  if (slug !== "new" && isChannelVerb(verb)) return ChannelVerbs[verb](one);
   if (slug === "new") return LaneVerbs.created({ title: positionals.slice(1).join(" "), values, address });
   if (!verb) return LaneVerbs.show(one);
   const act = LaneVerbs.verbs[verb];

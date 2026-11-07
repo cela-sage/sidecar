@@ -51,6 +51,8 @@ sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a 
 sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
+sidecar claude plugin config  # the events the mod forwards to the CLI, which the mod reads at every session start
+sidecar claude plugin heard turn|message  # the mod's forward of a turn or a prompt, its text on stdin
 ```
 
 Working on the sidecar from a checkout, the server and the app have their own scripts:

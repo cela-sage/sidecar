@@ -30,6 +30,9 @@ const USAGE = `usage: sidecar [command]
   terminal    follow the sidecar in this terminal: it opens on agent view, Attach on a conversation opens
               it here with claude attach, the next Attach detaches it with Ctrl+Z first, so it keeps running,
               and quitting agent view stops following
+  claude plugin <event>
+              the Claude Code plugin's own lane: config says which events the mod forwards, and each
+              forwarded event runs here with its input on stdin
 
 It asks the sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
 
@@ -45,6 +48,7 @@ const COMMANDS = {
   title: async () => (await import("./verbs/title.ts")).TitleCommand.run(args, ServerCall.loopback),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
+  claude: async () => (await import("./claude/plugin.ts")).ClaudeCommand.run(args),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<string, () => Promise<number>>;
 

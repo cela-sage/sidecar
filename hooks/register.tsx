@@ -30,6 +30,17 @@ const HEARD_MS = 40_000
 
 let sidecar: Sidecar | undefined
 let pointed = 0
+let forwarded = new Set<string>()
+
+const forwardedOf = (stdout: string): Set<string> => {
+  try {
+    const said: unknown = JSON.parse(stdout)
+    const list = typeof said === 'object' && said && 'forward' in said && Array.isArray(said.forward) ? said.forward : []
+    return new Set(list.filter((one): one is string => typeof one === 'string'))
+  } catch {
+    return new Set()
+  }
+}
 
 // The server delivers to a process only once its mod has reported, so a first report the server missed while down goes again.
 const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> => {
@@ -62,6 +73,12 @@ export const register: Register = (on, options) => {
     const id = await $.session.id()
     const home = (await $.env.get('HOME')) ?? ''
     const cli = `${$.plugin.root}/bin/sidecar`
+    void $.process
+      .run([cli, 'claude', 'plugin', 'config'], { env: { SIDECAR_URL: url }, timeoutMs: 10_000 })
+      .then(({ stdout }) => {
+        forwarded = forwardedOf(stdout)
+      })
+      .catch(() => undefined)
     sidecar = {
       point: async id => {
         await $.http
@@ -72,13 +89,16 @@ export const register: Register = (on, options) => {
           })
           .catch(() => undefined)
       },
-      hear: (kind, text, id) =>
-        $.process
-          .run(['env', `SIDECAR_URL=${url}`, `CLAUDE_CODE_SESSION_ID=${id}`, cli, 'task', '--heard', kind], {
+      hear: async (kind, text, id) => {
+        if (!forwarded.has('heard')) return
+        await $.process
+          .run([cli, 'claude', 'plugin', 'heard', kind], {
+            env: { SIDECAR_URL: url, CLAUDE_CODE_SESSION_ID: id },
             stdin: text,
             timeoutMs: HEARD_MS,
           })
-          .catch(() => undefined),
+          .catch(() => undefined)
+      },
       turned: async (turn, id) => {
         await $.http
           .fetch(`${api}/api/sessions/${id.slice(0, 8)}/agents`, {

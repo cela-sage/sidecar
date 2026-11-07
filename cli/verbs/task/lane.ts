@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import z from "zod";
 import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LaneShown } from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
@@ -20,11 +19,6 @@ interface Ask<T> {
   isOnce?: boolean;
 }
 
-interface Heard {
-  kind: string;
-  address: string;
-}
-
 interface Created {
   title: string;
   values: Values;
@@ -39,7 +33,6 @@ const Asked = z.object({ file: File, n: z.string(), decisions: Entries, raised: 
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
 const Judged = z.object({ file: File, settled: Decided.optional() });
 const Slug = z.object({ slug: z.string() });
-const Slugs = z.object({ slugs: z.array(z.string()) });
 
 const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
 
@@ -215,15 +208,6 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
   },
 };
 
-// The mod pipes an Individual Contributor's turn, or what the user typed to it, on stdin, so no text ever passes through argv.
-const heard = async ({ kind, address }: Heard): Promise<number> => {
-  if (kind !== "turn" && kind !== "message") throw new Refusal("--heard is turn or message", 2);
-  const body = { session: ServerCall.sessionOf(), kind, text: readFileSync(0, "utf8") };
-  const { slugs } = await ServerCall.post({ address, path: pathOf("heard"), body, reply: Slugs, isOnce: true });
-  if (slugs.length) console.log(`in the history of ${slugs.join(", ")}`);
-  return 0;
-};
-
 const created = async ({ title, values: { description, permanent }, address }: Created): Promise<number> => {
   if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
   const body = {
@@ -237,4 +221,4 @@ const created = async ({ title, values: { description, permanent }, address }: C
   return 0;
 };
 
-export const LaneVerbs = { created, heard, show, verbs: VERBS };
+export const LaneVerbs = { created, show, verbs: VERBS };
