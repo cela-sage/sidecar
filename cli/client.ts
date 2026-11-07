@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
+import { Host } from "../lib/host/index.ts";
 import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Refusal } from "../lib/sidecar/refusal.ts";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
@@ -107,7 +108,7 @@ const ready = async (): Promise<void> => {
   throw new Refusal(GAVE_UP.down(SidecarServer.url, seconds));
 };
 
-const sessionOf = (): string => process.env.CLAUDE_CODE_SESSION_ID ?? "";
+const sessionOf = (): string => Host.session();
 
 // The server's working directory is not this one, so a relative path has to arrive whole.
 const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug) ? resolve(slug) : slug);
@@ -115,4 +116,12 @@ const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug
 const onTask = <T>({ slug, fields, ...ask }: TaskAsk<T>): Promise<T> =>
   post({ ...ask, body: { given: givenOf(slug), session: sessionOf(), ...fields } });
 
-export const ServerCall = { address: SidecarServer.url, loopback: SidecarServer.loopback, onTask, post, ready, sessionOf };
+export const ServerCall = {
+  address: SidecarServer.url,
+  givenOf,
+  loopback: SidecarServer.loopback,
+  onTask,
+  post,
+  ready,
+  sessionOf,
+};

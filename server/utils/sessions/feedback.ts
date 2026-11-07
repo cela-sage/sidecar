@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { createInterface } from "node:readline";
 import z from "zod";
 import type { FeedbackDone } from "../../../shared/types/feedback.ts";
-import { claudeBinary, sessionEnv } from "./jobs.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 const ANSWER_MS = 60_000;
 const REQUEST_ID = "sidecar-feedback";
@@ -43,7 +43,7 @@ const doneOf = (line: string): FeedbackDone | undefined => {
 const send = (text: string): Promise<FeedbackDone> =>
   new Promise((resolve) => {
     const child = spawn(
-      claudeBinary(),
+      Host.binary(),
       [
         "--safe-mode",
         "-p",
@@ -54,7 +54,7 @@ const send = (text: string): Promise<FeedbackDone> =>
         "--verbose",
         "--no-session-persistence",
       ],
-      { cwd: homedir(), env: sessionEnv(), stdio: ["pipe", "pipe", "ignore"] },
+      { cwd: homedir(), env: Host.env(), stdio: ["pipe", "pipe", "ignore"] },
     );
     const finish = (done: FeedbackDone): void => {
       clearTimeout(timer);

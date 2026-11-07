@@ -14,7 +14,7 @@ import {
   type PluginScope,
 } from "../../../shared/types/plugins.ts";
 import { cwdOf } from "../tree/index.ts";
-import { claudeBinary, sessionEnv } from "./jobs.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 export interface PluginChange {
   key: string;
@@ -59,10 +59,10 @@ const Said = z.object({
 });
 
 const cli = async (key: string, args: string[], timeout: number): Promise<string> => {
-  const { stdout } = await run(claudeBinary(), ["plugin", ...args], {
+  const { stdout } = await run(Host.binary(), ["plugin", ...args], {
     cwd: cwdOf(key) ?? homedir(),
     encoding: "utf8",
-    env: sessionEnv(),
+    env: Host.env(),
     maxBuffer: LIST_BYTES,
     timeout,
   });

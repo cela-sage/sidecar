@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { Host } from "../../lib/host/index.ts";
 
 const USAGE = 'sidecar title --project <project> [--role EA|DL|SL|IC] [--task <slug>] "<subject>" names this conversation [project] role task subject, which is the shape the tree reads';
 
@@ -21,7 +22,7 @@ const run = async (argv: string[], address: string): Promise<number> => {
     return 0;
   }
   const subject = positionals.join(" ").trim();
-  const key = (process.env.CLAUDE_CODE_SESSION_ID ?? "").slice(0, 8);
+  const key = Host.key();
   if (!values.project || !subject || !key) {
     console.error(key ? USAGE : `sidecar title runs inside a conversation. ${USAGE}`);
     return 2;

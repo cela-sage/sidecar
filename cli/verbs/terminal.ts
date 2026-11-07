@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawn, type IPty } from "node-pty";
 import z from "zod";
-import { Pty } from "../../server/utils/dock/pty.ts";
-import { claudeBinary } from "../../server/utils/sessions/jobs.ts";
+import { Pty } from "../../lib/pty.ts";
+import { Host } from "../../lib/host/index.ts";
 
 interface Held {
   key?: string;
@@ -82,7 +82,7 @@ const run = (address: string): Promise<number> => {
 
   // Agent view is the page between conversations, so quitting it is how you stop following.
   const open = (args: string[], key?: string): void => {
-    const pty = spawn(claudeBinary(), args, {
+    const pty = spawn(Host.binary(), args, {
       name: process.env.TERM ?? "xterm-256color",
       cols: stdout.columns,
       rows: stdout.rows,

@@ -5,7 +5,7 @@ import z from "zod";
 import type { McpAct, McpDone, McpList, McpServer, McpState } from "../../../shared/types/mcp.ts";
 import { cwdOf } from "../tree/index.ts";
 import { Asked } from "./asked.ts";
-import { claudeBinary, sessionEnv } from "./jobs.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 export interface McpChange {
   key: string;
@@ -51,10 +51,10 @@ const list = async (key: string): Promise<McpList> => {
   if (!asked.isReached) return { state: "offline" };
   if (!asked.answer) return { state: "older" };
   const cwd = cwdOf(key) ?? homedir();
-  const { stdout } = await run(claudeBinary(), ["mcp", "list"], {
+  const { stdout } = await run(Host.binary(), ["mcp", "list"], {
     cwd,
     encoding: "utf8",
-    env: sessionEnv(),
+    env: Host.env(),
     timeout: LISTS_MS,
   });
   const { tools } = asked.answer;

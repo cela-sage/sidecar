@@ -2,8 +2,8 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import * as Events from "../../lib/sidecar/events.ts";
 import type { AccountChange, LoginMethod } from "../../shared/types/account.ts";
-import { claudeBinary, sessionEnv } from "./sessions/jobs.ts";
 import { OpenLogins } from "./sessions/logins.ts";
+import { Host } from "../../lib/host/index.ts";
 
 const SIGN_IN_WAITS_MS = 10 * 60_000;
 const SIGN_OUT_WAITS_MS = 20_000;
@@ -22,8 +22,8 @@ const stopSigningIn = (): void => {
 // Claude Code opens the browser and waits on a local callback, so one that is never answered ends by its timeout.
 const login = (method: LoginMethod): void => {
   stopSigningIn();
-  const child = spawn(claudeBinary(), ["auth", "login", `--${method}`], {
-    env: sessionEnv(),
+  const child = spawn(Host.binary(), ["auth", "login", `--${method}`], {
+    env: Host.env(),
     stdio: ["ignore", "ignore", "pipe"],
     timeout: SIGN_IN_WAITS_MS,
   });
@@ -42,7 +42,7 @@ const login = (method: LoginMethod): void => {
 
 const logout = async (): Promise<void> => {
   stopSigningIn();
-  await run(claudeBinary(), ["auth", "logout"], { env: sessionEnv(), timeout: SIGN_OUT_WAITS_MS });
+  await run(Host.binary(), ["auth", "logout"], { env: Host.env(), timeout: SIGN_OUT_WAITS_MS });
   told({ kind: "signed-out" });
 };
 

@@ -4,8 +4,9 @@ import { promisify } from "node:util";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { StoppedAll } from "../../../shared/types/session.ts";
 import { TurnBus } from "./busy.ts";
-import { claudeBinary, refreshJobs, sessionEnv } from "./jobs.ts";
+import { refreshJobs } from "./jobs.ts";
 import { Presences } from "./presence.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 export interface StopOptions {
   goneMs?: number;
@@ -33,9 +34,9 @@ const stillUp = async (keys: string[], goneMs: number): Promise<string[]> => {
 const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> => {
   const keys = await online();
   if (!keys.length) return { stopped: [], still: [] };
-  const failed = await run(claudeBinary(), ["daemon", "stop", "--any"], {
+  const failed = await run(Host.binary(), ["daemon", "stop", "--any"], {
     encoding: "utf8",
-    env: sessionEnv(),
+    env: Host.env(),
     timeout: COMMAND_MS,
   }).then(
     () => undefined,

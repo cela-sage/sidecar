@@ -1,12 +1,13 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { Sidecar } from "../../lib/sidecar/paths.ts";
-import { Stamp } from "../../lib/sidecar/stamp.ts";
+import z from "zod";
+import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { ServerCall } from "../client.ts";
 
 const USAGE = "sidecar stamp <slug> [--title t] [--description d] [--project p] [--state s] [--lead key] writes the stamp a workstream's lane reads, at the top of ~/.claude/sidecar/artifacts/<slug>.md";
 
-const run = (argv: string[]): number => {
+const Stamped = z.object({ path: z.string() });
+
+const stamp = async (argv: string[]): Promise<number> => {
   const { values, positionals } = parseArgs({
     args: argv,
     options: {
@@ -21,19 +22,24 @@ const run = (argv: string[]): number => {
   });
   const { help, ...fields } = values;
   const [slug] = positionals;
-  if (help || !slug) {
-    (help ? console.log : console.error)(USAGE);
-    return help ? 0 : 2;
-  }
-  const file = join(Sidecar.artifacts(), `${slug}.md`);
-  if (!existsSync(file)) {
-    console.error(`no ${file}`);
-    return 1;
-  }
-  const updated = new Date().toLocaleDateString("en-CA");
-  writeFileSync(file, Stamp.write(readFileSync(file, "utf8"), { slug, updated, ...fields }));
-  console.log(file);
+  if (help) return (console.log(USAGE), 0);
+  if (!slug) return (console.error(USAGE), 2);
+  const { path } = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/stamp",
+    body: { slug, ...fields },
+    reply: Stamped,
+    isOnce: true,
+  });
+  console.log(path);
   return 0;
 };
+
+const run = (argv: string[]): Promise<number> =>
+  stamp(argv).catch((error: unknown) => {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(error.message);
+    return error.code;
+  });
 
 export const StampCommand = { run };

@@ -7,7 +7,8 @@ import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "./paths.ts";
 import { Links } from "./links.ts";
 import { isAlive, liveEntries } from "./registry.ts";
-import { claudeBinary, jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
+import { jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 export interface Removal {
   key: string;
@@ -74,7 +75,7 @@ async function kill(pid: number): Promise<boolean> {
 }
 
 const claude = (verb: "stop" | "rm", key: string): Promise<string | undefined> =>
-  run(claudeBinary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).then(
+  run(Host.binary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).then(
     () => undefined,
     (error: Error & { stderr?: string }) => (error.stderr || error.message).trim(),
   );

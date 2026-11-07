@@ -9,6 +9,7 @@ import { configRoot } from "../../../lib/sidecar/paths.ts";
 import { Moves } from "./moves.ts";
 import { isAlive, statusOf } from "./registry.ts";
 import { isKey, isSessionId, jobsHome, keyOf, registryHome } from "./paths.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 // A clear moves the key to the new session id, while `claude stop`, `rm` and `attach` take only the job's own id.
 export interface JobEntry {
@@ -77,23 +78,10 @@ const oneByKey = (rows: JobEntry[]): JobEntry[] => {
   return [...byKey.values()];
 };
 
-// The installer keeps this symlink current; a Nitro process may not inherit a login shell's PATH.
-export function claudeBinary(): string {
-  const set = process.env.CLAUDE_BIN;
-  if (set) return set;
-  const installed = join(homedir(), ".local", "bin", "claude");
-  return existsSync(installed) ? installed : "claude";
-}
-
-// Inherited CLAUDE* variables would make a session started from here a child of this process's own.
-export function sessionEnv(): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE")));
-}
-
 async function fromCli(): Promise<JobEntry[] | undefined> {
   let raw: string;
   try {
-    ({ stdout: raw } = await run(claudeBinary(), ["agents", "--json", "--all"], {
+    ({ stdout: raw } = await run(Host.binary(), ["agents", "--json", "--all"], {
       encoding: "utf8",
       timeout: CLI_TIMEOUT_MS,
     }));

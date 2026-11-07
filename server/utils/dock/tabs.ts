@@ -3,13 +3,14 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename } from "node:path";
 import type { IPty } from "node-pty";
+import { Host } from "../../../lib/host/index.ts";
+import { Pty } from "../../../lib/pty.ts";
 import * as Events from "../../../lib/sidecar/events.ts";
 import type { DockKind, DockSize, DockTab } from "../../../shared/types/dock.ts";
 import type { RunConfig } from "../../../shared/types/runs.ts";
 import { RunOutput } from "../runs/failing.ts";
-import { claudeBinary, jobOf } from "../sessions/jobs.ts";
+import { jobOf } from "../sessions/jobs.ts";
 import { entryOf } from "../sessions/registry.ts";
-import { Pty } from "./pty.ts";
 
 export interface DockViewer {
   send: (data: string) => void;
@@ -184,7 +185,7 @@ const session = ({ project, key, cols, rows, typed, window }: SessionOpening): D
     if (typed && !held.ended && !isWaiting(key)) held.pty.write(`${typed}\r`);
     return held.tab;
   }
-  const pty = Pty.spawn({ file: claudeBinary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
+  const pty = Pty.spawn({ file: Host.binary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   if (typed) typeIn(pty, typed, () => !isWaiting(key));
   return keep({ id: randomUUID(), project, kind: "session", title: key, key, ...(window ? { window } : {}) }, pty);
 };

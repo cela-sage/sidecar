@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { Commands } from "../../lib/sidecar/commands.ts";
+import z from "zod";
+import { Host } from "../../lib/host/index.ts";
 import { Desktop } from "../../lib/sidecar/desktop.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { ServerCall } from "../client.ts";
@@ -32,16 +33,24 @@ const open = async ({ key, slug }: Point): Promise<number> => {
   return 0;
 };
 
+const Artifact = z.object({ slug: z.string() });
+
+const slugOf = async (given: string, key: string): Promise<string> => {
+  const body = { given: ServerCall.givenOf(given), ...(key ? { key } : {}) };
+  const { slug } = await ServerCall.post({ address: ServerCall.loopback, path: "/api/cli/artifact", body, reply: Artifact });
+  return slug;
+};
+
 const run = async (args: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { artifact: { type: "string" } } });
-  const key = positionals[0] ?? ServerCall.sessionOf().slice(0, 8);
-  return open({ key: key || undefined, slug: values.artifact && Commands.artifact(values.artifact, key) }).catch(
-    (error: unknown) => {
-      if (!(error instanceof Refusal)) throw error;
-      console.error(error.message);
-      return error.code;
-    },
-  );
+  const key = positionals[0] ?? Host.key();
+  const opened = async (): Promise<number> =>
+    open({ key: key || undefined, slug: values.artifact && (await slugOf(values.artifact, key)) });
+  return opened().catch((error: unknown) => {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(error.message);
+    return error.code;
+  });
 };
 
 export const OpenCommand = { run };

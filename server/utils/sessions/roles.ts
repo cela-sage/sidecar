@@ -6,10 +6,10 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Project, Role } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
-import { claudeBinary, sessionEnv } from "./jobs.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
 import { Spawns } from "./spawns.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 export interface Launch {
   agent?: string;
@@ -63,7 +63,7 @@ const launch = async ({ agent, cwd, prompt, by, name, model, effort }: Launch): 
     "--",
     prompt,
   ];
-  const ran = await run(claudeBinary(), args, { cwd, env: sessionEnv(), timeout: START_MS }).catch(
+  const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS }).catch(
     (error: Error & { stderr?: string }) => ({ failed: (error.stderr || error.message).trim() }),
   );
   if ("failed" in ran) return ran;

@@ -1,0 +1,19 @@
+import z from "zod";
+import { keyOf } from "~~/server/utils/sessions/paths";
+import { RelayCli } from "~~/server/utils/sessions/relay-cli";
+import { LaneCli } from "~~/server/utils/tasks/cli";
+import { TaskRoute } from "~~/server/utils/tasks/route";
+
+const Body = LaneCli.Asked.extend({
+  text: z.string().min(1),
+  cwd: z.string().min(1),
+  name: z.string().min(1).optional(),
+  model: z.string().min(1).optional(),
+  effort: z.string().min(1).optional(),
+  agent: z.string().min(1).optional(),
+});
+
+export default defineEventHandler(async (event): Promise<{ key: string }> => {
+  const { session, ...asked } = await readValidatedBody(event, (raw) => Body.parse(raw));
+  return { key: await RelayCli.start({ me: keyOf(session), ...asked }).catch(TaskRoute.refused) };
+});

@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { claudeBinary } from "../sessions/jobs.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -48,7 +48,7 @@ async function run({
   tools = [],
 }: AgentRun & { model: string }): Promise<string> {
   const pending = execFileAsync(
-    claudeBinary(),
+    Host.binary(),
     [
       "-p",
       "--safe-mode",

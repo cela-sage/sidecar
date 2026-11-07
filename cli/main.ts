@@ -37,7 +37,7 @@ const args = process.argv.slice(3);
 
 const COMMANDS = {
   open: async () => (await import("./verbs/open.ts")).OpenCommand.run(args),
-  comments: async () => (await import("../lib/sidecar/commands.ts")).Commands.comments(args),
+  comments: async () => (await import("./verbs/comments.ts")).CommentsCommand.run(args),
   check: async () => (await import("./verbs/check.ts")).CheckCommand.run(args),
   task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args, ServerCall.loopback),
   relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(args),

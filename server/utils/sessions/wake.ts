@@ -3,10 +3,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { TurnBus } from "./busy.ts";
 import { liveSessions } from "./index.ts";
-import { claudeBinary, jobs, jobStateOf, refreshJobs, sessionEnv } from "./jobs.ts";
+import { jobs, jobStateOf, refreshJobs } from "./jobs.ts";
 import { Moves } from "./moves.ts";
 import { entryOf, keyFileOf } from "./registry.ts";
 import { hasTurn, transcriptIndex } from "./transcripts.ts";
+import { Host } from "../../../lib/host/index.ts";
 
 const START_MS = 30_000;
 const READY_MS = 15_000;
@@ -40,9 +41,9 @@ const resume = async (key: string): Promise<boolean> => {
   if (isAsleep) {
     if (!canWake(key)) return false;
     const job = jobHolding(key);
-    await run(claudeBinary(), job ? ["respawn", job] : ["--bg", "--resume", session.id], {
+    await run(Host.binary(), job ? ["respawn", job] : ["--bg", "--resume", session.id], {
       cwd: session.cwd,
-      env: sessionEnv(),
+      env: Host.env(),
       timeout: START_MS,
     });
   }
