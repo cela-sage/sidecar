@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { Sidecar } from "../lib/sidecar/paths.ts";
-import { Stamp } from "../lib/sidecar/stamp.ts";
+import { Sidecar } from "../../lib/sidecar/paths.ts";
+import { Stamp } from "../../lib/sidecar/stamp.ts";
 
 const USAGE = "sidecar stamp <slug> [--title t] [--description d] [--project p] [--state s] [--lead key] writes the stamp a workstream's lane reads, at the top of ~/.claude/sidecar/artifacts/<slug>.md";
 

@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { Commands } from "../lib/sidecar/commands.ts";
-import { DesktopApp } from "./desktop-app.ts";
-import { Server } from "./server.ts";
+import { Commands } from "../../lib/sidecar/commands.ts";
+import { DesktopApp } from "../../tools/desktop.ts";
+import { Server } from "../../tools/server.ts";
 
 type Point = { key?: string; slug?: string };
 

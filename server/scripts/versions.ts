@@ -13,11 +13,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
-import { Sidecar } from "../lib/sidecar/paths.ts";
-import { lines } from "../lib/text.ts";
-import { applyEdit, receiptsOf, turnsOf, type FileTouch, type ParsedTurn } from "../server/utils/sessions/receipts.ts";
-import { identityOf, transcriptIndex } from "../server/utils/sessions/transcripts.ts";
-import { planOf, storePath } from "../server/utils/sessions/store.ts";
+import { Sidecar } from "../../lib/sidecar/paths.ts";
+import { lines } from "../../lib/text.ts";
+import { applyEdit, receiptsOf, turnsOf, type FileTouch, type ParsedTurn } from "../utils/sessions/receipts.ts";
+import { identityOf, transcriptIndex } from "../utils/sessions/transcripts.ts";
+import { planOf, storePath } from "../utils/sessions/store.ts";
 import type {
   BaselineOrigin,
   ConversationVersions,
@@ -28,7 +28,7 @@ import type {
   FileVersion,
   RestoreResult,
   VersionContent,
-} from "../shared/types/versions.ts";
+} from "../../shared/types/versions.ts";
 
 const LOCK_STALE_MS = 60_000;
 

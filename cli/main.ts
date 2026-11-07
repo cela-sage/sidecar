@@ -1,5 +1,5 @@
 import * as Events from "../lib/sidecar/events.ts";
-import { Server } from "./server.ts";
+import { Server } from "../tools/server.ts";
 
 type Command =
   | "open"
@@ -70,25 +70,25 @@ const USAGE = `usage: sidecar [command]
 It serves ${ADDRESS} (SIDECAR_URL overrides it) and logs to ${Server.log}.`;
 
 const COMMANDS = {
-  open: async () => (await import("./open.ts")).OpenCommand.run(process.argv.slice(3)),
+  open: async () => (await import("./verbs/open.ts")).OpenCommand.run(process.argv.slice(3)),
   comments: async () => (await import("../lib/sidecar/commands.ts")).Commands.comments(process.argv.slice(3)),
-  check: async () => (await import("./check.ts")).CheckCommand.run(process.argv.slice(3)),
-  task: async () => (await import("./task.ts")).TaskCommand.run(process.argv.slice(3), Server.loopback),
-  relay: async () => (await import("./relay.ts")).RelayCommand.run(process.argv.slice(3)),
-  stamp: async () => (await import("./stamp.ts")).StampCommand.run(process.argv.slice(3)),
-  title: async () => (await import("./title.ts")).TitleCommand.run(process.argv.slice(3), Server.loopback),
-  run: async () => (await import("./run.ts")).RunCommand.run(process.argv.slice(3)),
-  terminal: async () => (await import("./terminal.ts")).TerminalCommand.run(Server.loopback),
-  publish: async () => (await import("./publish.ts")).PublishCommand.run(process.argv.slice(3)),
+  check: async () => (await import("./verbs/check.ts")).CheckCommand.run(process.argv.slice(3)),
+  task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(process.argv.slice(3), Server.loopback),
+  relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(process.argv.slice(3)),
+  stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(process.argv.slice(3)),
+  title: async () => (await import("./verbs/title.ts")).TitleCommand.run(process.argv.slice(3), Server.loopback),
+  run: async () => (await import("./verbs/run.ts")).RunCommand.run(process.argv.slice(3)),
+  terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(Server.loopback),
+  publish: async () => (await import("./verbs/publish.ts")).PublishCommand.run(process.argv.slice(3)),
   status: Server.status,
   start: Server.start,
   stop: Server.stop,
   restart: Server.restart,
-  update: async () => (await import("./setup.ts")).SetupCommand.update(),
-  setup: async () => (await import("./setup.ts")).SetupCommand.setup(),
-  install: async () => (await import("./install.ts")).InstallCommand.run(),
-  uninstall: async () => (await import("./uninstall.ts")).UninstallCommand.run(),
-  import: async () => (await import("./desktop-app.ts")).DesktopApp.importCookies(),
+  update: async () => (await import("./verbs/setup.ts")).SetupCommand.update(),
+  setup: async () => (await import("./verbs/setup.ts")).SetupCommand.setup(),
+  install: async () => (await import("./verbs/install.ts")).InstallCommand.run(),
+  uninstall: async () => (await import("./verbs/uninstall.ts")).UninstallCommand.run(),
+  import: async () => (await import("../tools/desktop.ts")).DesktopApp.importCookies(),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<Command, () => Promise<number>>;
 

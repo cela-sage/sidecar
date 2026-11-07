@@ -3,11 +3,11 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readlinkSync, renameSync, rmS
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { configRoot } from "../lib/sidecar/paths.ts";
-import { claudeBinary } from "../server/utils/sessions/jobs.ts";
-import { DesktopApp } from "./desktop-app.ts";
+import { configRoot } from "../../lib/sidecar/paths.ts";
+import { claudeBinary } from "../../server/utils/sessions/jobs.ts";
+import { DesktopApp } from "../../tools/desktop.ts";
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const BASE = join(homedir(), ".sidecar");
 const APP = join(BASE, "app");
 const NEXT = join(BASE, "next");

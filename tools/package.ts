@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import z from "zod";
-import { DesktopApp } from "../bin/desktop-app.ts";
+import { DesktopApp } from "./desktop.ts";
 import { Desktop } from "../lib/sidecar/desktop.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,7 +33,7 @@ cpSync(join(ROOT, ".output"), join(STAGE, ".output"), { recursive: true, filter:
 copyFileSync(process.execPath, join(STAGE, "node"));
 
 await build({
-  entryPoints: [join(ROOT, "bin", "_sidecar.ts")],
+  entryPoints: [join(ROOT, "cli", "main.ts")],
   outfile: join(STAGE, "bin", "sidecar.mjs"),
   bundle: true,
   platform: "node",
@@ -42,7 +42,8 @@ await build({
   logLevel: "error",
   banner: { js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);' },
 });
-copyFileSync(join(ROOT, "bin", "versions.ts"), join(STAGE, "bin", "versions.ts"));
+mkdirSync(join(STAGE, "server", "scripts"), { recursive: true });
+copyFileSync(join(ROOT, "server", "scripts", "versions.ts"), join(STAGE, "server", "scripts", "versions.ts"));
 copyFileSync(join(ROOT, "tools", "install.sh"), join(STAGE, "bin", "install.sh"));
 writeFileSync(join(STAGE, "bin", "sidecar"), LAUNCHER);
 chmodSync(join(STAGE, "bin", "sidecar"), 0o755);

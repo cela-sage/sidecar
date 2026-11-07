@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
-import * as Events from "../lib/sidecar/events.ts";
-import { Projects } from "../lib/sidecar/projects.ts";
-import { RunConfigs } from "../server/utils/runs/configs.ts";
+import * as Events from "../../lib/sidecar/events.ts";
+import { Projects } from "../../lib/sidecar/projects.ts";
+import { RunConfigs } from "../../server/utils/runs/configs.ts";
 
 const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
   (no verb)                          list the project's run configurations, by repo and source

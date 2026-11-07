@@ -2,12 +2,12 @@ import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SidecarConfig } from "../lib/sidecar/config.ts";
-import { DesktopApp } from "./desktop-app.ts";
+import { SidecarConfig } from "../../lib/sidecar/config.ts";
+import { DesktopApp } from "../../tools/desktop.ts";
 import { OpenCommand } from "./open.ts";
-import { Server } from "./server.ts";
+import { Server } from "../../tools/server.ts";
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 const keyOf = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
 

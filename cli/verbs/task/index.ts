@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
-import { Refusal } from "../lib/sidecar/refusal.ts";
-import { TaskState } from "../shared/types/task.ts";
-import { Workstreams } from "../shared/utils/workstream.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { TaskState } from "../../../shared/types/task.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { LaneVerbs } from "./lane.ts";
 

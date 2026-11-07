@@ -3,12 +3,12 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
-import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
-import { configRoot, Sidecar } from "../lib/sidecar/paths.ts";
-import { SidecarConfig } from "../lib/sidecar/config.ts";
-import { DesktopApp } from "./desktop-app.ts";
+import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
+import { configRoot, Sidecar } from "../../lib/sidecar/paths.ts";
+import { SidecarConfig } from "../../lib/sidecar/config.ts";
+import { DesktopApp } from "../../tools/desktop.ts";
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 const answer = async (question: string): Promise<string> => {
   if (!process.stdin.isTTY) return "";

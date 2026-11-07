@@ -3,6 +3,6 @@
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 for app in "${SIDECAR_APP:-}" "$here/../../../.." /Applications/Sidecar.app "$HOME/Applications/Sidecar.app"; do
   [ -n "$app" ] && [ -x "$app/Contents/MacOS/Sidecar" ] &&
-    ELECTRON_RUN_AS_NODE=1 exec "$app/Contents/MacOS/Sidecar" --experimental-strip-types "$here/_sidecar.ts" "$@"
+    ELECTRON_RUN_AS_NODE=1 exec "$app/Contents/MacOS/Sidecar" --experimental-strip-types "$here/../cli/main.ts" "$@"
 done
-exec node --experimental-strip-types "$here/_sidecar.ts" "$@"
+exec node --experimental-strip-types "$here/../cli/main.ts" "$@"

@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawn, type IPty } from "node-pty";
 import z from "zod";
-import { Pty } from "../server/utils/dock/pty.ts";
-import { claudeBinary } from "../server/utils/sessions/jobs.ts";
+import { Pty } from "../../server/utils/dock/pty.ts";
+import { claudeBinary } from "../../server/utils/sessions/jobs.ts";
 
 interface Held {
   key?: string;

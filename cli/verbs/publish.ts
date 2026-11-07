@@ -1,5 +1,5 @@
-import * as Events from "../lib/sidecar/events.ts";
-import type { Topics } from "../shared/types/events.ts";
+import * as Events from "../../lib/sidecar/events.ts";
+import type { Topics } from "../../shared/types/events.ts";
 
 // Works with the sidecar down too: the event waits in the log and streams once a sidecar reads it.
 function publish(args: string[]): number {

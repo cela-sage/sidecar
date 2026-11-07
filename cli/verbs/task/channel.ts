@@ -1,11 +1,11 @@
 import z from "zod";
-import { Refusal } from "../lib/sidecar/refusal.ts";
-import type { ChannelLine, ChannelPost, ChannelReaction, Confirmed, Taken } from "../shared/types/channel.ts";
-import { Emoji } from "../shared/utils/emoji.ts";
-import { Plain } from "../shared/utils/plain.ts";
-import { clock } from "./clock.ts";
-import { ServerCall } from "./server-call.ts";
-import { SidecarConfig } from "../lib/sidecar/config.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import type { ChannelLine, ChannelPost, ChannelReaction, Confirmed, Taken } from "../../../shared/types/channel.ts";
+import { Emoji } from "../../../shared/utils/emoji.ts";
+import { Plain } from "../../../shared/utils/plain.ts";
+import { clock } from "../../clock.ts";
+import { ServerCall } from "../../client.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 
 export interface ChannelRun {
   slug: string;

@@ -9,11 +9,13 @@
       // Reached by a glob, a spawn or a read by name, or run by hand, where knip cannot follow.
       "entry": [
         "app/components/{artifacts,conversation,files,history,review}/view.vue",
-        "bin/{_sidecar,versions}.ts",
+        "cli/main.ts",
         "hooks/register.tsx",
         "lib/sidecar/assets/*.css",
         "lib/web/page/{agent,framed}.ts",
-        "tools/{icons,migrations}/*.ts"
+        "server/scripts/versions.ts",
+        "tools/*.ts",
+        "tools/icons/*.ts"
       ],
       // Used by name where knip does not look: the mod loader, <MarkdownDocument>, a CSS @import and nuxi typecheck.
       "ignoreDependencies": ["claude-code", "@comark/vue", "tailwindcss", "vue-tsc"],

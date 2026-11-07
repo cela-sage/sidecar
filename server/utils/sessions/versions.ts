@@ -22,7 +22,7 @@ async function call<T>(args: string[]): Promise<T | undefined> {
   try {
     const { stdout } = await run(
       process.execPath,
-      ["--experimental-strip-types", join(Sidecar.root(), "bin", "versions.ts"), ...args],
+      ["--experimental-strip-types", join(Sidecar.root(), "server", "scripts", "versions.ts"), ...args],
       {
         encoding: "utf8",
         env: Runtime.asNode(),

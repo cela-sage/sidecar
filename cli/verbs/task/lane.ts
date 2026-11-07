@@ -1,16 +1,16 @@
 import { readFileSync } from "node:fs";
 import z from "zod";
-import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LaneShown } from "../lib/sidecar/lane.ts";
-import { Refusal } from "../lib/sidecar/refusal.ts";
-import type { AskThread } from "../lib/sidecar/threads.ts";
-import type { HistoryEntry } from "../shared/types/history.ts";
-import { TaskState, WorkstreamKind, type TaskFile } from "../shared/types/task.ts";
-import { HistoryLines } from "../shared/utils/history.ts";
-import { Workstreams } from "../shared/utils/workstream.ts";
-import { clock } from "./clock.ts";
-import { ServerCall } from "./server-call.ts";
-import type { Run, Values } from "./task.ts";
-import { SidecarConfig } from "../lib/sidecar/config.ts";
+import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LaneShown } from "../../../lib/sidecar/lane.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import type { AskThread } from "../../../lib/sidecar/threads.ts";
+import type { HistoryEntry } from "../../../shared/types/history.ts";
+import { TaskState, WorkstreamKind, type TaskFile } from "../../../shared/types/task.ts";
+import { HistoryLines } from "../../../shared/utils/history.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { clock } from "../../clock.ts";
+import { ServerCall } from "../../client.ts";
+import type { Run, Values } from "./index.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 
 interface Ask<T> {
   run: Run;
