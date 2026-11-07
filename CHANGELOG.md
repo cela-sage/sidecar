@@ -7,6 +7,24 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.145.0
+
+### Added
+
+- **Sidecar installs from `Sidecar.dmg`.** Drag it to Applications, and its first launch links the plugin, writes `~/.local/bin/sidecar`, installs the LaunchAgent and asks for your first project. Every launch repairs those three, so dragging a newer app over the old one is the update.
+- **`sidecar claude plugin`, the plugin's own lane.** The mod reads `config` at every session start to learn which events it forwards, and `heard` replaces `sidecar task --heard`.
+
+### Changed
+
+- **The sidecar keeps its state in SQLite.** The event log, the channels, the task histories and every registry live in `~/.claude/sidecar/sidecar.db`, which only the server opens. The first boot imports the old files and moves them into `~/.claude/sidecar/imported/`. Documents, versions, review blobs and uploads stay files.
+- **Every CLI verb asks the server over HTTP.** `relay`, `run`, `stamp`, `comments` and `open --artifact` no longer write files themselves, and a server that does not answer gets one kick of its LaunchAgent before the CLI gives up.
+- **The CLI and the server run on the app's own binary as Node,** so neither needs a Node on PATH and `~/.claude/sidecar/node` is gone.
+
+### Removed
+
+- **`sidecar setup`, `install`, `update`, `uninstall`, `import` and `publish`.** The app installs itself, Re-import Chrome cookies is in its View menu, and a checkout uses `pnpm app:install` and `pnpm server:start|stop|restart|status`.
+- **The tarball and `tools/install.sh`,** which `Sidecar.dmg` replaces.
+
 ## 0.144.1
 
 ### Fixed
