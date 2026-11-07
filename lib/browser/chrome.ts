@@ -66,7 +66,7 @@ export function launchChrome(width: number, height: number, timeoutMs: number): 
     } catch {
       // already gone
     }
-    rmSync(profile, { recursive: true, force: true });
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     process.off("exit", stop);
   };
   process.on("exit", stop);
