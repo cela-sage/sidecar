@@ -36,7 +36,9 @@ const USAGE = `usage: sidecar [command]
 
 It asks the sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
 
-const args = process.argv.slice(3);
+// A mod loaded before 0.145.0 still sends heard as task --heard, until its session restarts.
+const isOldHeard = process.argv[2] === "task" && process.argv[3] === "--heard";
+const args = isOldHeard ? ["plugin", "heard", ...process.argv.slice(4)] : process.argv.slice(3);
 
 const COMMANDS = {
   open: async () => (await import("./verbs/open.ts")).OpenCommand.run(args),
@@ -54,7 +56,7 @@ const COMMANDS = {
 
 const isCommand = (word: string): word is keyof typeof COMMANDS => Object.hasOwn(COMMANDS, word);
 
-const asked = process.argv[2] ?? "open";
+const asked = isOldHeard ? "claude" : (process.argv[2] ?? "open");
 if (!isCommand(asked)) {
   console.error(`sidecar: no command '${asked}'\n\n${USAGE}`);
   process.exit(2);
