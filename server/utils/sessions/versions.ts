@@ -12,6 +12,7 @@ import type {
 } from "../../../shared/types/versions.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Runtime } from "../../../lib/sidecar/runtime.ts";
 
 const run = promisify(execFile);
 const BUDGET_MS = 120_000;
@@ -24,6 +25,7 @@ async function call<T>(args: string[]): Promise<T | undefined> {
       ["--experimental-strip-types", join(Sidecar.root(), "bin", "versions.ts"), ...args],
       {
         encoding: "utf8",
+        env: Runtime.asNode(),
         maxBuffer: 256 * 1024 * 1024,
         timeout: BUDGET_MS,
       },

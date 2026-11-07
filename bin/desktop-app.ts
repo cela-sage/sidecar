@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Desktop } from "../lib/sidecar/desktop.ts";
+import { Runtime } from "../lib/sidecar/runtime.ts";
 import { Quit } from "../shared/utils/quit.ts";
 import { Server } from "./server.ts";
 
@@ -20,7 +21,11 @@ const buildDesktop = (): Promise<number> =>
   Server.oneAtATime(
     () =>
       new Promise((done) => {
-        spawn(process.execPath, [join(DESKTOP, "build.ts"), "--package"], { cwd: DESKTOP, stdio: "inherit" })
+        spawn(process.execPath, [join(DESKTOP, "build.ts"), "--package"], {
+          cwd: DESKTOP,
+          env: Runtime.asNode(),
+          stdio: "inherit",
+        })
           .on("error", () => done(1))
           .on("close", (code) => done(code ?? 1));
       }),
@@ -60,7 +65,7 @@ async function built(): Promise<string | undefined> {
   if (!existsSync(electron)) spawnSync("pnpm", ["install", "--frozen-lockfile"], { cwd: DESKTOP, stdio: "inherit" });
   // pnpm can link Electron without running its postinstall, so fetch the binary ourselves when it is absent.
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
-    spawnSync(process.execPath, [join(electron, "install.js")], { cwd: DESKTOP, stdio: "inherit" });
+    spawnSync(process.execPath, [join(electron, "install.js")], { cwd: DESKTOP, env: Runtime.asNode(), stdio: "inherit" });
   }
   if (!existsSync(join(electron, "dist"))) {
     console.error(
@@ -81,9 +86,6 @@ async function built(): Promise<string | undefined> {
 async function install(): Promise<number> {
   const app = await built();
   if (!app) return 1;
-  spawnSync(process.execPath, [join(ROOT, "tools", "migrations", "claude-code-sidecar-to-sidecar.ts")], {
-    stdio: "inherit",
-  });
   mkdirSync(dirname(DESKTOP_APP), { recursive: true });
   if (!swapInApp(app)) return 1;
   if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
