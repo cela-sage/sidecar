@@ -27,6 +27,7 @@ type Outcome<T> = { kind: "answer"; value: T } | { kind: Waiting };
 
 const WAIT_MS = 30_000;
 const POLL_MS = 500;
+const KICK_MS = 5000;
 const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EADDRNOTAVAIL", "UND_ERR_CONNECT_TIMEOUT"]);
 // A retry on a kept-alive socket the old server just closed would read as a post that may have landed.
 const HEADERS = { "content-type": "application/json", accept: "application/json", connection: "close" };
@@ -84,16 +85,27 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
 
 const waitMs = (): number => z.coerce.number().nonnegative().catch(WAIT_MS).parse(process.env.SIDECAR_WAIT_MS);
 
+// launchd refuses a start while it still tears an old copy down, so a server that stays down is kicked again.
+const kicker = (): (() => void) => {
+  let kicked = 0;
+  return () => {
+    if (Date.now() - kicked < KICK_MS) return;
+    kicked = Date.now();
+    LaunchAgent.start();
+  };
+};
+
 const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
   const seconds = waitMs() / 1000;
   const end = Date.now() + waitMs();
+  const kick = kicker();
   let told = false;
   for (;;) {
     const outcome = await attempt(ask, end);
     if (outcome.kind === "answer") return outcome.value;
     if (Date.now() >= end) throw new Refusal(GAVE_UP[outcome.kind](ask.address, seconds));
     if (!told) console.error(WAITS[outcome.kind](ask.address, seconds));
-    if (!told && outcome.kind === "down") LaunchAgent.start();
+    if (outcome.kind === "down") kick();
     told = true;
     await sleep(POLL_MS);
   }
@@ -102,9 +114,12 @@ const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
 const ready = async (): Promise<void> => {
   if (await SidecarServer.isUp()) return;
   const seconds = waitMs() / 1000;
+  const kick = kicker();
   console.error(WAITS.down(SidecarServer.url, seconds));
-  LaunchAgent.start();
-  for (const end = Date.now() + waitMs(); Date.now() < end; await sleep(POLL_MS)) if (await SidecarServer.isUp()) return;
+  for (const end = Date.now() + waitMs(); Date.now() < end; await sleep(POLL_MS)) {
+    kick();
+    if (await SidecarServer.isUp()) return;
+  }
   throw new Refusal(GAVE_UP.down(SidecarServer.url, seconds));
 };
 
