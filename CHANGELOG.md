@@ -11,8 +11,14 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
+- **The server keeps the Review ledger, and the mod forwards to it through `sidecar claude plugin review`.** A fix to review now reaches every conversation on the next server restart, with no mod reload. Conversations that started before this release keep their own ledger until they restart.
+- **`sidecar task --heard` from a mod loaded before 0.145.0 lands in task history again,** routed to `sidecar claude plugin heard`.
 - **Web artifacts, stored comments and opened files move into SQLite.** `~/.claude/sidecar/web/`, `comments/` and `tracked.json` are imported on the first boot and moved into `~/.claude/sidecar/imported/`. `config.json` stays a file you edit.
 - **`sidecar check` asks the server which page a slug names,** so the CLI reads no store of the server's.
+
+### Fixed
+
+- **A CLI call kicks the LaunchAgent again every 5 s while the server stays down,** since launchd refuses a start while it still tears the old copy down.
 
 ## 0.145.0
 

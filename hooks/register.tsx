@@ -1,19 +1,16 @@
-import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import { openDoor, registerAsks } from './asks'
 import { Commands } from './commands'
 import { registerDelivery } from './delivery'
 import { registerEffort } from './effort'
+import { configure, forward } from './forward'
 import { registerLogin } from './login'
 import { registerPick } from './pick'
 import { registerUsage, tellUsage } from './report-usage'
 import { registerReview, startReview } from './review/hooks'
-import { EMPTY_LEDGER } from './review/ledger'
 import { tellRunning } from './running'
 import type { AgentTurn } from '../types'
-
-const reviewLedger = atom({ plugin: 'sidecar', key: 'review' } as const, EMPTY_LEDGER)
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
 type Sidecar = {
@@ -25,22 +22,10 @@ type Sidecar = {
 // A burst of keys points once, and a keystroke never waits on the network.
 const POINT_EVERY_MS = 2000
 const REPORT_AGAIN_S = 15
-// Past the 30 s the CLI waits for a server that is down, and no turn or prompt ever awaits it.
-const HEARD_MS = 40_000
+const HEARD_WAIT_MS = 30_000
 
 let sidecar: Sidecar | undefined
 let pointed = 0
-let forwarded = new Set<string>()
-
-const forwardedOf = (stdout: string): Set<string> => {
-  try {
-    const said: unknown = JSON.parse(stdout)
-    const list = typeof said === 'object' && said && 'forward' in said && Array.isArray(said.forward) ? said.forward : []
-    return new Set(list.filter((one): one is string => typeof one === 'string'))
-  } catch {
-    return new Set()
-  }
-}
 
 // The server delivers to a process only once its mod has reported, so a first report the server missed while down goes again.
 const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> => {
@@ -70,15 +55,7 @@ export const register: Register = (on, options) => {
   registerLogin(on, api)
 
   on('session.start', async ($, e, next) => {
-    const id = await $.session.id()
-    const home = (await $.env.get('HOME')) ?? ''
-    const cli = `${$.plugin.root}/bin/sidecar`
-    void $.process
-      .run([cli, 'claude', 'plugin', 'config'], { env: { SIDECAR_URL: url }, timeoutMs: 10_000 })
-      .then(({ stdout }) => {
-        forwarded = forwardedOf(stdout)
-      })
-      .catch(() => undefined)
+    void configure($, { cli: `${$.plugin.root}/bin/sidecar`, url }).catch(() => undefined)
     sidecar = {
       point: async id => {
         await $.http
@@ -89,16 +66,8 @@ export const register: Register = (on, options) => {
           })
           .catch(() => undefined)
       },
-      hear: async (kind, text, id) => {
-        if (!forwarded.has('heard')) return
-        await $.process
-          .run([cli, 'claude', 'plugin', 'heard', kind], {
-            env: { SIDECAR_URL: url, CLAUDE_CODE_SESSION_ID: id },
-            stdin: text,
-            timeoutMs: HEARD_MS,
-          })
-          .catch(() => undefined)
-      },
+      hear: (kind, text, sessionId) =>
+        forward($, { event: 'heard', args: [kind], stdin: text, sessionId, waitMs: HEARD_WAIT_MS }),
       turned: async (turn, id) => {
         await $.http
           .fetch(`${api}/api/sessions/${id.slice(0, 8)}/agents`, {
@@ -110,21 +79,7 @@ export const register: Register = (on, options) => {
       },
     }
     openDoor($, api)
-    await startReview({
-      cwd: e.cwd,
-      sessionId: id,
-      port: {
-        ledger: { get: () => read($, reviewLedger), update: change => update($, reviewLedger, change) },
-        read: path => $.fs.read(path),
-        write: (path, text) => $.fs.write(path, text),
-        exists: path => $.fs.exists(path),
-        run: (argv, init) => $.process.run(argv, init),
-        now: () => $.clock.now(),
-        home: async () => home,
-        tell: text => $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } }),
-        toast: text => $.ui.toast(text),
-      },
-    })
+    startReview(e.cwd)
     if (e.isInteractive) {
       void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined)
       void reportUntilHeard($, api).catch(() => undefined)

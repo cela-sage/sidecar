@@ -8,7 +8,7 @@ export interface ReviewFile {
   changes: ReviewChange[];
   /** What a save names as its base, so an edit never lands over text a turn changed since. */
   hash?: string;
-  /** The original's id in the mod's store, which moves whenever accepting lines moves the original forward. */
+  /** The original's id in the review's store, which moves whenever accepting lines moves the original forward. */
   blob?: string;
   isNew?: true;
   isDeleted?: true;
@@ -32,7 +32,7 @@ export interface ReviewSnapshot {
   undo?: string;
 }
 
-// Mirrors the sidecar mod's ReviewAction, which runs it; line numbers are 1-based, as a person reads them.
+// Line numbers are 1-based, as a person reads them.
 export type ReviewAction =
   | { do: "approve" | "reject"; paths: string[] }
   | { do: "accept-lines" | "reject-lines"; path: string; old: number[]; new: number[] }

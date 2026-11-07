@@ -53,6 +53,7 @@ sidecar run <project> [add|remove]  # a project's run configurations, and the on
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 sidecar claude plugin config  # the events the mod forwards to the CLI, which the mod reads at every session start
 sidecar claude plugin heard turn|message  # the mod's forward of a turn or a prompt, its text on stdin
+sidecar claude plugin review  # the mod's forward of an edit, a turn or a Review action, as JSON on stdin
 ```
 
 Working on the sidecar from a checkout, the server and the app have their own scripts:
@@ -107,7 +108,7 @@ Without the desktop app, launchd runs the login shell directly and the prompts n
 | ---------------------- | ----------------------------------------------------------------------- |
 | Where artifacts live   | `NOTES_ARTIFACTS`, then `~/.claude/sidecar/artifacts`                   |
 | Who a comment is from  | The `user` key in `~/.claude/sidecar/config.json`, defaulting to "User" |
-| What the CLI and an agent's notes call you | The same key, defaulting to "the user", except the review notes in `hooks/review/ledger.ts`, which always say "the user" |
+| What the CLI and an agent's notes call you | The same key, defaulting to "the user", except the review notes in `server/utils/review/keep/book.ts`, which always say "the user" |
 | What runs a notebook   | `SIDECAR_PYTHON`, then the venv `~/.claude/sidecar/python`              |
 | When an unheard specialist's open turn reads idle | `SIDECAR_SPECIALIST_STALE_MS`, then ten minutes with no write |
 | What a workstream's on | `projects` in `~/.claude/sidecar/config.json`                           |
@@ -1491,15 +1492,16 @@ is written, so only a real drop waits the full five. A message that landed with 
 keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
 Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
 
-It also keeps the review the sidecar's Review face shows. Before Claude's first edit to a file, through
-Edit, Write, NotebookEdit or a shell command, it stores what the file held, and each turn it records which
-files moved, in `~/.claude/sidecar/review/<session id>/review.json` beside a `blobs/` folder of contents by
-hash. Every hook reads the session id afresh, because a `/clear` carries on under a new id with no
-`session.start` and a compaction can leave the mod's state empty, so the review and the sidecar both move
-to the live id and reload what is on disk. Review's approve and reject, for lines, hunks, files or a whole
+The server keeps the review the sidecar's Review face shows, and the mod only forwards to it through
+`sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
+shell command, the server stores what the file held, and each turn it records which files moved, in
+`~/.claude/sidecar/review/<session id>/review.json` beside a `blobs/` folder of contents by hash. Every
+forward names the live session id, because a `/clear` carries on under a new id with no `session.start`, so
+the review moves to the live id and reloads what is on disk. An edit waits at most two seconds on a server
+that does not answer, then runs unreviewed. Review's approve and reject, for lines, hunks, files or a whole
 folder, arrive as relayed messages whose whole body is the action's JSON, which the mod takes out of the
-conversation and applies itself, so it stays the only writer, and a reject tells Claude which files
-changed under it. Every decision keeps both sides of what it touched, so Review's ⌘Z undoes the last one
+conversation and forwards, so the server stays the only writer, and the notes it answers with, such as which
+files a reject changed, land in the conversation. Every decision keeps both sides of what it touched, so Review's ⌘Z undoes the last one
 and ⌘⇧Z redoes it, up to 50 back, unless Claude edited that file since. A decision over several files is
 labelled by how many and the folder they share, as in `approving 8 files in .claude/hooks/`, so the undo
 tooltip stays one line.

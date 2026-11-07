@@ -6,8 +6,8 @@ import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
 import { hashOf } from "../sessions/files.ts";
 
-// The sidecar mod's own limit: past it, or holding a NUL byte, a file is not reviewable.
-const MAX_BYTES = 4 * 1024 * 1024;
+// Past it, or holding a NUL byte, a file is not reviewable.
+export const MAX_BYTES = 4 * 1024 * 1024;
 
 interface Tracked {
   turns: number[];

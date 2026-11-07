@@ -1,8 +1,7 @@
-import type { Port } from './review/port'
+import type { EngineInterface } from 'claude-code'
 
-const mark = async (port: Port, sessionId: string): Promise<void> => {
-  const marker = `${await port.home()}/.claude/sidecar/conversations/${sessionId.slice(0, 8)}`
-  if (!(await port.exists(marker))) await port.write(marker, '')
+export async function markSeen($: EngineInterface): Promise<void> {
+  const home = (await $.env.get('HOME')) ?? ''
+  const marker = `${home}/.claude/sidecar/conversations/${(await $.session.id()).slice(0, 8)}`
+  if (!(await $.fs.exists(marker))) await $.fs.write(marker, '')
 }
-
-export const Seen = { mark }

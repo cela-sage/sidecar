@@ -3,14 +3,19 @@ import z from "zod";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { ServerCall } from "../client.ts";
 
-const USAGE = "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text";
+const USAGE =
+  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step";
 
 const Kind = z.enum(["turn", "message"]);
 const Slugs = z.object({ slugs: z.array(z.string()) });
+const Asked = z.object({ cwd: z.string(), step: z.looseObject({ event: z.string() }) });
+const Reviewed = z.object({ consumed: z.boolean(), tells: z.array(z.string()), toasts: z.array(z.string()) });
+
+const FORWARD = ["heard", "review"];
 
 // What the mod forwards here, so a new or retired event ships with the CLI and the mod never changes for it.
 const config = (): number => {
-  console.log(JSON.stringify({ forward: ["heard"] }));
+  console.log(JSON.stringify({ forward: FORWARD }));
   return 0;
 };
 
@@ -29,9 +34,28 @@ const heard = async (kind: string): Promise<number> => {
   return 0;
 };
 
+const jsonOf = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+const review = async (): Promise<number> => {
+  const read = Asked.safeParse(jsonOf(readFileSync(0, "utf8")));
+  if (!read.success) throw new Refusal("review reads {cwd, step} as JSON on stdin", 2);
+  const body = { session: ServerCall.sessionOf(), ...read.data };
+  const isOnce = read.data.step.event === "act";
+  const reply = await ServerCall.post({ address: ServerCall.loopback, path: "/api/cli/review", body, reply: Reviewed, isOnce });
+  console.log(JSON.stringify(reply));
+  return 0;
+};
+
 const EVENTS: Record<string, (args: string[]) => number | Promise<number>> = {
   config,
   heard: ([kind = ""]) => heard(kind),
+  review,
 };
 
 const plugin = async ([lane, event = "", ...args]: string[]): Promise<number> => {
