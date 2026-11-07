@@ -1,6 +1,9 @@
 #!/bin/sh
 # The app's own binary runs the CLI as Node, so the CLI, the server and the app share one Node.
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
+
+cli="$here/../cli/main.ts"
+
 env_app=${SIDECAR_APP:-}
 bundle_app="$here/../../../.."
 system_app=/Applications/Sidecar.app
@@ -8,6 +11,6 @@ user_app="$HOME/Applications/Sidecar.app"
 
 for app in "$env_app" "$bundle_app" "$system_app" "$user_app"; do
   [ -n "$app" ] && [ -x "$app/Contents/MacOS/Sidecar" ] &&
-    ELECTRON_RUN_AS_NODE=1 exec "$app/Contents/MacOS/Sidecar" --experimental-strip-types "$here/../cli/main.ts" "$@"
+    ELECTRON_RUN_AS_NODE=1 exec "$app/Contents/MacOS/Sidecar" --experimental-strip-types "$cli" "$@"
 done
-exec node --experimental-strip-types "$here/../cli/main.ts" "$@"
+exec node --experimental-strip-types "$cli" "$@"
