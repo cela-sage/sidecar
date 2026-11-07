@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { build, type BuildOptions } from "esbuild";
 import { Desktop } from "../lib/sidecar/desktop.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -74,19 +74,28 @@ const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "
 
 // The plugin carries no node_modules, so each script it runs ships bundled in place, under the path its callers name.
 async function bundleScripts(repo: string, plugin: string): Promise<void> {
-  for (const entry of [join("cli", "main.ts"), join("server", "scripts", "versions.ts")])
-    await build({
-      allowOverwrite: true,
-      banner: { js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);' },
-      bundle: true,
-      entryPoints: [join(repo, entry)],
-      external: ["node-pty"],
-      format: "esm",
-      logLevel: "error",
-      outfile: join(plugin, entry),
-      platform: "node",
-      target: "node24",
-    });
+  const shared = {
+    allowOverwrite: true,
+    banner: { js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);' },
+    bundle: true,
+    external: ["node-pty"],
+    format: "esm",
+    logLevel: "error",
+    platform: "node",
+    target: "node24",
+  } satisfies BuildOptions;
+  await build({
+    ...shared,
+    entryPoints: [{ in: join(repo, "cli", "main.ts"), out: "main" }],
+    outExtension: { ".js": ".ts" },
+    outdir: join(plugin, "cli"),
+    splitting: true,
+  });
+  await build({
+    ...shared,
+    entryPoints: [join(repo, "server", "scripts", "versions.ts")],
+    outfile: join(plugin, "server", "scripts", "versions.ts"),
+  });
   cpSync(join(plugin, "..", "output", "server", "node_modules", "node-pty"), join(plugin, "node_modules", "node-pty"), {
     recursive: true,
     verbatimSymlinks: true,

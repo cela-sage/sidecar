@@ -17,6 +17,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **A CLI call kicks the LaunchAgent again every 5 s while the server stays down,** since launchd refuses a start while it still tears the old copy down.
+- **An unknown flag prints the usage and exits 2,** where it printed a Node stack trace.
+- **The app's bundled CLI keeps each verb in its own chunk,** so a call parses only the verb it runs.
 - **`~/.local/bin/sidecar` runs through the plugin link,** so on a Mac whose link points at a checkout the command runs the checkout's CLI and not the app's.
 
 ## 0.145.0
