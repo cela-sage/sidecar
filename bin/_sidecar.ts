@@ -23,6 +23,9 @@ type Command =
   | "import"
   | "help";
 
+// The flag that made the app's binary run this as Node would turn any Electron app a command starts into Node too.
+delete process.env.ELECTRON_RUN_AS_NODE;
+
 const ADDRESS = Server.address;
 
 const USAGE = `usage: sidecar [command]
