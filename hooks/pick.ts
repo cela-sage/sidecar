@@ -39,11 +39,13 @@ export const registerPick = (on: On): void => {
     return picking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: 'allow' } : answer
   })
   on('session.append', { door: 'command' }, async ($, e, next) => {
-    const said = e.message.content.some(block => block.type === 'text' && Commands.forThisSession(block.text) !== block.text)
+    const said = e.message.content.some(
+      block => typeof block.text === 'string' && Commands.forThisSession(block.text) !== block.text,
+    )
     if (!owesRow || !said) return next(e)
     owesRow = false
     const content = e.message.content.map(block =>
-      block.type === 'text' ? { ...block, text: Commands.forThisSession(block.text) } : block,
+      typeof block.text === 'string' ? { ...block, text: Commands.forThisSession(block.text) } : block,
     )
     return next({ ...e, message: { ...e.message, content } })
   })

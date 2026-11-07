@@ -44,7 +44,7 @@ export const registerUsage = (on: On, api: string): void => {
     } finally {
       isCompacting = false
       void tellRunning($, api, { compact: false }).catch(() => undefined)
-      const compactedTo = compacted?.skip ? undefined : compacted?.tokensAfter
+      const compactedTo = compacted?.messages ? compacted.tokensAfter : undefined
       await tellUsage($, api, { compactedFrom: begun?.context.tokens, compactedTo }).catch(() => undefined)
     }
   })
