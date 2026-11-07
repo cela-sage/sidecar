@@ -1,16 +1,15 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 import z from "zod";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
 import type { RunConfig, RunGroup } from "../../../shared/types/runs.ts";
 import type { Project } from "../../../shared/types/task.ts";
 
 const Manifest = z.object({ scripts: z.record(z.string(), z.string()).optional() });
-const Written = z.record(
-  z.string(),
-  z.array(z.object({ name: z.string().min(1), command: z.string().min(1), folder: z.string().optional() })),
-);
-type Written = z.infer<typeof Written>;
+const Own = z.array(z.object({ name: z.string().min(1), command: z.string().min(1), folder: z.string().optional() }));
+type Written = Record<string, z.infer<typeof Own>>;
+
+const KIND = "run-configs";
 
 const LOCKS: [string, string][] = [
   ["pnpm-lock.yaml", "pnpm"],
@@ -20,8 +19,6 @@ const LOCKS: [string, string][] = [
 ];
 // A rule name at the start of a line, never a .PHONY-style special, a pattern rule or a := assignment.
 const TARGET = /^([A-Za-z0-9][A-Za-z0-9_.-]*)\s*:(?!=)/gm;
-
-const store = (): string => join(Sidecar.home(), "runs.json");
 
 const parsedJson = (raw: string): unknown => {
   try {
@@ -39,7 +36,7 @@ const readText = (path: string): string | undefined => {
   }
 };
 
-const written = (): Written => Written.safeParse(parsedJson(readText(store()) ?? "")).data ?? {};
+const written = (): Written => Object.fromEntries(Documents.all(KIND, Own).map(({ key, value }) => [key, value]));
 
 const runnerOf = (folder: string): string => LOCKS.find(([lock]) => existsSync(join(folder, lock)))?.[1] ?? "npm";
 
@@ -112,19 +109,16 @@ const find =(project: Project, id: string): RunConfig | undefined =>
     .flatMap((group) => group.configs)
     .find((one) => one.id === id);
 
-const write = (project: string, entry: { name: string; command: string; folder?: string }): void => {
-  const all = written();
-  all[project] = [...(all[project] ?? []).filter((one) => one.name !== entry.name), entry];
-  mkdirSync(dirname(store()), { recursive: true });
-  writeFileSync(store(), `${JSON.stringify(all, null, 2)}\n`);
-};
+const ownOf = (project: string): z.infer<typeof Own> => Documents.get(KIND, project, Own) ?? [];
+
+const write = (project: string, entry: { name: string; command: string; folder?: string }): void =>
+  Documents.put(KIND, project, [...ownOf(project).filter((one) => one.name !== entry.name), entry]);
 
 const remove = (project: string, name: string): boolean => {
-  const all = written();
-  const kept = (all[project] ?? []).filter((one) => one.name !== name);
-  if (kept.length === (all[project] ?? []).length) return false;
-  all[project] = kept;
-  writeFileSync(store(), `${JSON.stringify(all, null, 2)}\n`);
+  const own = ownOf(project);
+  const kept = own.filter((one) => one.name !== name);
+  if (kept.length === own.length) return false;
+  Documents.put(KIND, project, kept);
   return true;
 };
 

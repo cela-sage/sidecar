@@ -1,57 +1,53 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
 import { ShellState, type ShellRun } from "../../../shared/types/shell.ts";
 
+const KIND = "shell.run";
 const KEPT = 200;
 const LANDED_MS = 60_000;
 
-const Stored = z.array(
-  z.object({
-    id: z.string(),
-    key: z.string(),
-    command: z.string(),
-    folder: z.string(),
-    startedAt: z.number(),
-    state: z.enum(ShellState),
-    tab: z.string().optional(),
-    ranAt: z.number().optional(),
-    isFrozen: z.boolean().optional(),
-    exit: z.number().optional(),
-    ms: z.number().optional(),
-  }),
-);
-
-const file = (): string => join(Sidecar.home(), "shell-runs.json");
-
-const all = (): ShellRun[] => {
-  try {
-    return Stored.parse(JSON.parse(readTextSafe(file()) ?? "[]"));
-  } catch {
-    return [];
-  }
-};
+const Run = z.object({
+  id: z.string(),
+  key: z.string(),
+  command: z.string(),
+  folder: z.string(),
+  startedAt: z.number(),
+  state: z.enum(ShellState),
+  tab: z.string().optional(),
+  ranAt: z.number().optional(),
+  isFrozen: z.boolean().optional(),
+  exit: z.number().optional(),
+  ms: z.number().optional(),
+}) satisfies z.ZodType<ShellRun>;
 
 // A landed run is in the transcript, so it stays here only for the moment before the stream brings its rows.
-const save = (runs: ShellRun[]): void => {
+const isKept = ({ state, startedAt, ms = 0 }: ShellRun, now: number): boolean =>
+  state !== "landed" || now - startedAt - ms < LANDED_MS;
+
+const all = (): ShellRun[] => {
   const now = Date.now();
-  const kept = runs.filter(({ state, startedAt, ms = 0 }) => state !== "landed" || now - startedAt - ms < LANDED_MS);
-  mkdirSync(dirname(file()), { recursive: true });
-  writeFileSync(file(), `${JSON.stringify(kept.slice(-KEPT), undefined, 2)}\n`);
+  const runs = Documents.all(KIND, Run)
+    .map(({ value }) => value)
+    .toSorted((one, other) => one.startedAt - other.startedAt);
+  const kept = runs.filter((run) => isKept(run, now)).slice(-KEPT);
+  for (const gone of runs.filter((run) => !kept.includes(run))) Documents.drop(KIND, gone.id);
+  return kept;
 };
 
-const get = (id: string): ShellRun | undefined => all().find((run) => run.id === id);
+const get = (id: string): ShellRun | undefined => Documents.get(KIND, id, Run);
 
-const add = (run: ShellRun): void => save([...all(), run]);
+const add = (run: ShellRun): void => Documents.put(KIND, run.id, run);
 
 const change = (id: string, patch: Partial<ShellRun>): ShellRun | undefined => {
-  const runs = all().map((run) => (run.id === id ? { ...run, ...patch } : run));
-  save(runs);
-  return runs.find((run) => run.id === id);
+  const run = get(id);
+  if (!run) return undefined;
+  const next = { ...run, ...patch };
+  Documents.put(KIND, id, next);
+  return next;
 };
 
-const drop = (id: string): void => save(all().filter((run) => run.id !== id));
+const drop = (id: string): void => {
+  Documents.drop(KIND, id);
+};
 
 export const ShellLedger = { add, all, change, drop, get };

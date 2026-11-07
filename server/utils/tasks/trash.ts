@@ -18,7 +18,7 @@ const holds = (file: TaskFile): boolean => dirname(file.path) === Sidecar.artifa
 
 const trash = (file: TaskFile): boolean => {
   if (!holds(file)) return false;
-  move(TaskHistory.file(file.slug), join(home(), `${file.slug}.jsonl`));
+  TaskHistory.trash(file.slug);
   move(file.path, join(home(), `${file.slug}.md`));
   return true;
 };
@@ -28,7 +28,7 @@ const restore = (slug: string): boolean => {
   const back = join(Sidecar.artifacts(), `${slug}.md`);
   if (!SLUG.test(slug) || !existsSync(kept) || existsSync(back)) return false;
   move(kept, back);
-  move(join(home(), `${slug}.jsonl`), TaskHistory.file(slug));
+  TaskHistory.restore(slug);
   return true;
 };
 

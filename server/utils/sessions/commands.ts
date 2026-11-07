@@ -1,10 +1,7 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
+import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { SessionCommand } from "../../../shared/types/command.ts";
 import type { Moved } from "../../../shared/types/session.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
@@ -27,24 +24,14 @@ const List = z.array(
 const Held = z.object({ at: z.number(), cwd: z.string().optional(), list: List });
 type Held = z.infer<typeof Held>;
 
-const directory = (): string => join(Sidecar.home(), "commands");
-const fileOf = (key: string): string => join(directory(), `${key}.json`);
+const KIND = "commands";
 
-const read = (file: string): Held | undefined => {
-  try {
-    return Held.parse(JSON.parse(readTextSafe(file) ?? ""));
-  } catch {
-    return undefined;
-  }
-};
+const read = (key: string): Held | undefined => Documents.get(KIND, key, Held);
 
-const everyHeld = (): Held[] => {
-  try {
-    return readdirSync(directory()).flatMap((name) => read(join(directory(), name)) ?? []);
-  } catch {
-    return [];
-  }
-};
+const everyHeld = (): Held[] => Documents.all(KIND, Held).map(({ value }) => value);
+
+const save = (key: string, held: { at: number; cwd?: string; list: SessionCommand[] }): void =>
+  Documents.put(KIND, key, held, held.at);
 
 const newest = (all: Held[]): Held | undefined => all.toSorted((a, b) => b.at - a.at)[0];
 
@@ -53,7 +40,7 @@ const cwdOf = (key: string): string | undefined =>
 
 // A session that never answered, one older than the mod's answer or asleep, gets what its neighbours know.
 const kept = (key: string): SessionCommand[] => {
-  const own = read(fileOf(key));
+  const own = read(key);
   if (own) return own.list;
   const all = everyHeld();
   const cwd = cwdOf(key);
@@ -64,28 +51,28 @@ const held = (key: string): SessionCommand[] => SlashCommand.described(kept(key)
 
 // A mod from before 0.48.0 hands the ask to Claude as words, so only a session that has given a list is asked.
 const refresh = (key: string): void => {
-  if (!read(fileOf(key))) return;
+  if (!read(key)) return;
   void deliver({ key, text: JSON.stringify({ do: "commands" }), canWake: false }).catch((error: unknown) =>
     console.error(`[commands] could not ask ${key}`, error),
   );
 };
 
 const answer = (key: string, list: SessionCommand[]): void => {
-  const isChanged = !isDeepStrictEqual(read(fileOf(key))?.list, list);
-  mkdirSync(directory(), { recursive: true });
-  writeFileSync(fileOf(key), JSON.stringify({ at: Date.now(), cwd: cwdOf(key), list }));
+  const isChanged = !isDeepStrictEqual(read(key)?.list, list);
+  const cwd = cwdOf(key);
+  save(key, { at: Date.now(), ...(cwd ? { cwd } : {}), list });
   if (isChanged) Events.publish({ topic: "commands.changed", key, data: { key } });
 };
 
 // The mod reports only under the key its process started on, so a key the process moved to counts that report.
-const heardAt = (key: string): number => Math.max(...Moves.before(key).map((one) => read(fileOf(one))?.at ?? 0));
+const heardAt = (key: string): number => Math.max(...Moves.before(key).map((one) => read(one)?.at ?? 0));
 
 // A move that keeps two agents apart records no hop, and the process that made it runs its mod already.
 const carryHeard = ({ from, to }: Moved): void => {
   const at = heardAt(from);
   if (!at) return;
-  const own = read(fileOf(to));
-  writeFileSync(fileOf(to), JSON.stringify({ ...own, at: Math.max(at, own?.at ?? 0), list: own?.list ?? kept(to) }));
+  const own = read(to);
+  save(to, { ...own, at: Math.max(at, own?.at ?? 0), list: own?.list ?? kept(to) });
 };
 
 export const SessionCommands = { answer, carryHeard, heardAt, held, List, refresh };

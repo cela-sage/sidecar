@@ -1,8 +1,5 @@
-import { appendFileSync, mkdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Streams } from "../../db/streams.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
 import { AskKind, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
@@ -53,34 +50,17 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("read") }),
 ]) satisfies z.ZodType<HistoryEntry>;
 
-const home = (): string => join(Sidecar.home(), "history");
-const file = (slug: string): string => join(home(), `${slug}.jsonl`);
+const streamOf = (slug: string): string => `history:${slug}`;
+const trashedOf = (slug: string): string => `trashed-history:${slug}`;
 
-const entryOf = (line: string): HistoryEntry[] => {
-  if (!line.trim()) return [];
-  try {
-    const parsed = Entry.safeParse(JSON.parse(line));
-    return parsed.success ? [parsed.data] : [];
-  } catch {
-    return [];
-  }
-};
+const append = (slug: string, entry: HistoryEntry): void => Streams.append(streamOf(slug), entry, entry.at);
 
-// One write per line under O_APPEND, so the CLI in an Individual Contributor and the server never interleave a line.
-const append = (slug: string, entry: HistoryEntry): void => {
-  mkdirSync(home(), { recursive: true });
-  appendFileSync(file(slug), `${JSON.stringify(entry)}\n`);
-};
+const read = (slug: string): HistoryEntry[] => Streams.read(streamOf(slug), Entry);
 
-const read = (slug: string): HistoryEntry[] => (readTextSafe(file(slug)) ?? "").split("\n").flatMap(entryOf);
+const signature = (slug: string): string | undefined => Streams.signature(streamOf(slug));
 
-const signature = (slug: string): string | undefined => {
-  try {
-    const { mtimeMs, size } = statSync(file(slug));
-    return `${size}:${mtimeMs}`;
-  } catch {
-    return undefined;
-  }
-};
+const trash = (slug: string): void => Streams.rename(streamOf(slug), trashedOf(slug));
 
-export const TaskHistory = { append, file, home, read, signature };
+const restore = (slug: string): void => Streams.rename(trashedOf(slug), streamOf(slug));
+
+export const TaskHistory = { append, read, restore, signature, trash };

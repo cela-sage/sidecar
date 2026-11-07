@@ -1,0 +1,48 @@
+import { and, eq } from "drizzle-orm";
+import type z from "zod";
+import { db } from "./index.ts";
+import { documents } from "./schema.ts";
+
+export interface Kept<T> {
+  key: string;
+  at: number;
+  value: T;
+}
+
+const get = <T>(kind: string, key: string, schema: z.ZodType<T>): T | undefined => {
+  const [row] = db()
+    .select({ value: documents.value })
+    .from(documents)
+    .where(and(eq(documents.kind, kind), eq(documents.key, key)))
+    .all();
+  const read = row && schema.safeParse(row.value);
+  return read?.success ? read.data : undefined;
+};
+
+const all = <T>(kind: string, schema: z.ZodType<T>): Kept<T>[] =>
+  db()
+    .select()
+    .from(documents)
+    .where(eq(documents.kind, kind))
+    .all()
+    .flatMap(({ key, at, value }) => {
+      const read = schema.safeParse(value);
+      return read.success ? [{ key, at, value: read.data }] : [];
+    });
+
+const put = (kind: string, key: string, value: unknown, at = Date.now()): void => {
+  db()
+    .insert(documents)
+    .values({ kind, key, at, value })
+    .onConflictDoUpdate({ target: [documents.kind, documents.key], set: { at, value } })
+    .run();
+};
+
+const claim = (kind: string, key: string, value: unknown, at = Date.now()): void => {
+  db().insert(documents).values({ kind, key, at, value }).onConflictDoNothing().run();
+};
+
+const drop = (kind: string, key: string): boolean =>
+  db().delete(documents).where(and(eq(documents.kind, kind), eq(documents.key, key))).run().changes > 0;
+
+export const Documents = { all, claim, drop, get, put };

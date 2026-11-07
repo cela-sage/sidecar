@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const events = sqliteTable(
   "events",
@@ -10,4 +10,26 @@ export const events = sqliteTable(
     data: text({ mode: "json" }).notNull(),
   },
   (table) => [index("events_topic_key").on(table.topic, table.key)],
+);
+
+export const documents = sqliteTable(
+  "documents",
+  {
+    kind: text().notNull(),
+    key: text().notNull(),
+    at: integer().notNull(),
+    value: text({ mode: "json" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.kind, table.key] })],
+);
+
+export const entries = sqliteTable(
+  "entries",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    stream: text().notNull(),
+    at: text().notNull(),
+    body: text({ mode: "json" }).notNull(),
+  },
+  (table) => [index("entries_stream_id").on(table.stream, table.id)],
 );

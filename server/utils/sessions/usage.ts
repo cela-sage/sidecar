@@ -1,10 +1,7 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
+import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { RateLimit, SessionUsage } from "../../../shared/types/usage.ts";
 import { deliver } from "./inbox.ts";
 
@@ -38,27 +35,12 @@ type Held = z.infer<typeof Held>;
 
 const KEPT_COMPACTIONS = 50;
 
-const directory = (): string => join(Sidecar.home(), "usage");
-const fileOf = (key: string): string => join(directory(), `${key}.json`);
+const KIND = "usage";
 
-const read = (file: string): Held | undefined => {
-  try {
-    return Held.parse(JSON.parse(readTextSafe(file) ?? ""));
-  } catch {
-    return undefined;
-  }
-};
-
-const everyHeld = (): Held[] => {
-  try {
-    return readdirSync(directory()).flatMap((name) => read(join(directory(), name)) ?? []);
-  } catch {
-    return [];
-  }
-};
+const everyHeld = (): Held[] => Documents.all(KIND, Held).map(({ value }) => value);
 
 const held = (key: string): SessionUsage | undefined => {
-  const own = read(fileOf(key));
+  const own = Documents.get(KIND, key, Held);
   return own && { ...own.usage, ...(own.compactions?.length ? { compactions: own.compactions } : {}) };
 };
 
@@ -68,11 +50,7 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
     ? [...(before?.compactions ?? []), { at: Date.now(), ...compaction }].slice(-KEPT_COMPACTIONS)
     : before?.compactions;
   const next: SessionUsage = { ...usage, ...(compactions?.length ? { compactions } : {}) };
-  mkdirSync(directory(), { recursive: true });
-  writeFileSync(
-    fileOf(key),
-    JSON.stringify({ at: Date.now(), usage, ...(compactions?.length ? { compactions } : {}) }),
-  );
+  Documents.put(KIND, key, { at: Date.now(), usage, ...(compactions?.length ? { compactions } : {}) });
   if (!isDeepStrictEqual(before, next)) Events.publish({ topic: "usage.changed", key, data: { key } });
 };
 

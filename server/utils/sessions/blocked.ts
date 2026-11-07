@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
+import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { BlockedState, type BlockedRow } from "../../../shared/types/blocked.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
 import { BlockedWords } from "../../../shared/utils/blocked-words.ts";
@@ -20,37 +17,33 @@ export interface BlockedHeard {
   reason: string;
 }
 
+const KIND = "blocked";
 const KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 const RETRY = "sidecar-blocked-retry";
 
-const Stored = z.array(
-  z.object({
-    id: z.string(),
-    key: z.string(),
-    tool: z.string().optional(),
-    what: z.string(),
-    command: z.string(),
-    reason: z.string(),
-    at: z.number(),
-    state: z.enum(BlockedState),
-  }),
-);
-
-const file = (): string => join(Sidecar.home(), "blocked.json");
+const Row = z.object({
+  id: z.string(),
+  key: z.string(),
+  tool: z.string().optional(),
+  what: z.string(),
+  command: z.string(),
+  reason: z.string(),
+  at: z.number(),
+  state: z.enum(BlockedState),
+}) satisfies z.ZodType<BlockedRow>;
 
 const stored = (): BlockedRow[] => {
-  try {
-    const now = Date.now();
-    return Stored.parse(JSON.parse(readTextSafe(file()) ?? "[]")).filter((row) => now - row.at < KEPT_MS);
-  } catch {
-    return [];
-  }
+  const now = Date.now();
+  const rows = Documents.all(KIND, Row).map(({ value }) => value);
+  for (const old of rows.filter((row) => now - row.at >= KEPT_MS)) Documents.drop(KIND, old.id);
+  return rows.filter((row) => now - row.at < KEPT_MS);
 };
 
-const save = (rows: BlockedRow[]): void => {
-  mkdirSync(dirname(file()), { recursive: true });
-  writeFileSync(file(), `${JSON.stringify(rows, undefined, 2)}\n`);
-  Events.publish({ topic: "blocked.changed", key: "", data: {} });
+const changed = (): void => Events.publish({ topic: "blocked.changed", key: "", data: {} });
+
+const save = (row: BlockedRow): void => {
+  Documents.put(KIND, row.id, row, row.at);
+  changed();
 };
 
 const idOf = (key: string, command: string): string =>
@@ -70,27 +63,23 @@ const list = (): BlockedRow[] =>
 // An approval or a retry that auto mode refuses comes back here as the same row, which stays and says so.
 const heard = ({ key, tool, what, command, reason }: BlockedHeard): void => {
   const id = idOf(key, command);
-  const rows = stored();
-  const before = rows.find((row) => row.id === id);
+  const before = Documents.get(KIND, id, Row);
   const state = before && before.state !== "blocked" ? "refused" : "blocked";
-  save([
-    ...rows.filter((row) => row !== before),
-    { id, key, ...(tool ? { tool } : {}), what, command, reason, at: Date.now(), state },
-  ]);
+  save({ id, key, ...(tool ? { tool } : {}), what, command, reason, at: Date.now(), state });
 };
 
 const ran = (key: string, command: string): void => {
-  const id = idOf(key, command);
-  const rows = stored();
-  if (rows.some((row) => row.id === id)) save(rows.filter((row) => row.id !== id));
+  if (Documents.drop(KIND, idOf(key, command))) changed();
 };
 
-const moved = (id: string, state: BlockedState): void =>
-  save(stored().map((row) => (row.id === id ? { ...row, state } : row)));
+const moved = (id: string, state: BlockedState): void => {
+  const row = Documents.get(KIND, id, Row);
+  if (row) save({ ...row, state });
+};
 
 // The row moves before the send, because the conversation answers with where its retry stands, and that answer must land last.
 const approve = async (id: string): Promise<Delivery> => {
-  const row = stored().find((one) => one.id === id);
+  const row = Documents.get(KIND, id, Row);
   if (!row) return { delivered: false, reason: "refused-by-inbox" };
   moved(id, "retrying");
   const text = JSON.stringify({ do: "command", name: RETRY, args: BlockedWords.grant(row.command) });
@@ -99,7 +88,9 @@ const approve = async (id: string): Promise<Delivery> => {
   return sent;
 };
 
-const dismiss = (id: string): void => save(stored().filter((row) => row.id !== id));
+const dismiss = (id: string): void => {
+  if (Documents.drop(KIND, id)) changed();
+};
 
 const follow = (key: string, words: string, state: "approved" | "retrying"): void => {
   const command = BlockedWords.commandOf(words);
@@ -109,13 +100,8 @@ const follow = (key: string, words: string, state: "approved" | "retrying"): voi
 // A retry the model let go leaves no block and no run, so the turn's end is what stops it reading as still retrying.
 const settled = (key: string): void => {
   const latest = Moves.latest(key);
-  const rows = stored();
-  if (!rows.some((row) => row.state === "retrying" && Moves.latest(row.key) === latest)) return;
-  save(
-    rows.map((row) =>
-      row.state === "retrying" && Moves.latest(row.key) === latest ? { ...row, state: "letgo" } : row,
-    ),
-  );
+  for (const row of stored().filter((one) => one.state === "retrying" && Moves.latest(one.key) === latest))
+    save({ ...row, state: "letgo" });
 };
 
 export const Blocked = { approve, dismiss, follow, heard, list, ran, settled };

@@ -1,9 +1,11 @@
-import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import z from "zod";
 import { ArtifactLists } from "../../../lib/sidecar/lists.ts";
-import { isFile, readTextSafe } from "../../../lib/files.ts";
+import { isFile } from "../../../lib/files.ts";
 import { Sidecar, expandHome } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Tracked } from "../../../lib/sidecar/tracked.ts";
 import { findRecord, openRecord, recordPath } from "../../../lib/web/records.ts";
@@ -96,23 +98,16 @@ function pathsIn(text: string): string[] {
   return [...out];
 }
 
-function ledgerPath(key: string): string {
-  return join(Sidecar.home(), "links", `${key}.json`);
-}
+const KIND = "links";
 
-function ledgerOf(file: string): Ledger {
-  try {
-    const { isResearch, links, offset, reply } = JSON.parse(readTextSafe(file) ?? "") as Partial<Ledger>;
-    return {
-      isResearch: isResearch === true || undefined,
-      links: strings(links),
-      offset: typeof offset === "number" ? offset : 0,
-      reply: typeof reply === "string" ? reply : undefined,
-    };
-  } catch {
-    return { links: [], offset: 0 };
-  }
-}
+const Ledger = z.object({
+  isResearch: z.boolean().optional(),
+  links: z.array(z.string()),
+  offset: z.number(),
+  reply: z.string().optional(),
+}) satisfies z.ZodType<Ledger>;
+
+const ledgerOf = (key: string): Ledger => Documents.get(KIND, key, Ledger) ?? { links: [], offset: 0 };
 
 function placeSite({ held, href, isLive, key }: SitePlacing): void {
   const url = new URL(href);
@@ -139,8 +134,7 @@ function placeFile({ isLive, key, path }: FilePlacing): void {
 // Only what a turn hands over lists: a message's links and pages, and the reply that ends Claude's turn, never its narration.
 function adopt({ key, isLive = false, offset, turns }: LinkAdoption): void {
   if (!isKey(key)) return;
-  const file = ledgerPath(key);
-  const ledger = ledgerOf(file);
+  const ledger = ledgerOf(key);
   if (offset <= ledger.offset) return;
   const links = new Set(ledger.links);
   const held = ArtifactLists.entries(key);
@@ -167,9 +161,7 @@ function adopt({ key, isLive = false, offset, turns }: LinkAdoption): void {
     else if (turn.kind === "narration" || turn.kind === "answer") reply = turn.text;
     else if (turn.kind === "acting" && WEB_TOOLS.has(turn.tool ?? "")) isResearch = true;
   }
-  mkdirSync(dirname(file), { recursive: true });
-  const next: Ledger = { isResearch, links: [...links], offset, reply };
-  writeFileSync(file, `${JSON.stringify(next)}\n`);
+  Documents.put(KIND, key, { ...(isResearch ? { isResearch } : {}), links: [...links], offset, ...(reply ? { reply } : {}) });
 }
 
 function settled(work: () => void, key: string): void {
@@ -184,9 +176,12 @@ export const Links = {
   adopt: (growth: LinkAdoption): void => settled(() => adopt(growth), growth.key),
   catchUp: ({ key, path, until }: LinkCatchUp): void =>
     settled(() => {
-      const since = ledgerOf(ledgerPath(key)).offset;
+      const since = ledgerOf(key).offset;
       adopt({ key, path, ...conversationOf({ key, path, since, until }) });
     }, key),
-  ledger: ledgerPath,
+  forget: (key: string): void => {
+    Documents.drop(KIND, key);
+  },
+  isKept: (key: string): boolean => !!Documents.get(KIND, key, Ledger),
   of: linksOf,
 };

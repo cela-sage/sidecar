@@ -1,55 +1,30 @@
-import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
+import { Streams } from "../../db/streams.ts";
 import type { Moved } from "../../../shared/types/session.ts";
 
-const Holding = z.array(z.object({ pid: z.number(), id: z.string(), startedAt: z.number().optional() }));
+const Hold = z.object({ pid: z.number(), id: z.string(), startedAt: z.number().optional() });
 const Move = z.object({ from: z.string(), to: z.string() });
 
-type Holding = z.infer<typeof Holding>;
-export type Hold = Holding[number];
+export type Hold = z.infer<typeof Hold>;
 
-const holdsFile = (): string => join(Sidecar.home(), "moving.json");
-const movesFile = (): string => join(Sidecar.home(), "moves.jsonl");
+const HOLDS = "hold";
+const MOVES = "moves";
 
-const holding = (): Holding => {
-  try {
-    return Holding.parse(JSON.parse(readTextSafe(holdsFile()) ?? "[]"));
-  } catch {
-    return [];
-  }
-};
-
-const save = (list: Holding): void => {
-  mkdirSync(Sidecar.home(), { recursive: true });
-  writeFileSync(`${holdsFile()}.tmp`, JSON.stringify(list));
-  renameSync(`${holdsFile()}.tmp`, holdsFile());
-};
+const holding = (): Hold[] => Documents.all(HOLDS, Hold).map(({ value }) => value);
 
 // A process reads under the id the server last followed it to, so no reader ever sees it under a key with no name yet.
 const holds = (): Map<number, string> => new Map(holding().map(({ pid, id }) => [pid, id]));
 
-const hold = (one: Hold): void => save([...holding().filter(({ pid }) => pid !== one.pid), one]);
+const hold = (one: Hold): void => Documents.put(HOLDS, String(one.pid), one);
 
-const release = (pid: number): void => save(holding().filter((one) => one.pid !== pid));
-
-const record = ({ from, to }: Moved): void => {
-  mkdirSync(Sidecar.home(), { recursive: true });
-  appendFileSync(movesFile(), `${JSON.stringify({ from, to, at: new Date().toISOString() })}\n`);
+const release = (pid: number): void => {
+  Documents.drop(HOLDS, String(pid));
 };
 
-const recorded = (): Moved[] =>
-  (readTextSafe(movesFile()) ?? "").split("\n").flatMap((line) => {
-    if (!line.trim()) return [];
-    try {
-      const move = Move.safeParse(JSON.parse(line));
-      return move.success ? [move.data] : [];
-    } catch {
-      return [];
-    }
-  });
+const record = ({ from, to }: Moved): void => Streams.append(MOVES, { from, to });
+
+const recorded = (): Moved[] => Streams.read(MOVES, Move);
 
 const latest = (key: string): string => {
   let now = key;

@@ -1,7 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
+import { Documents } from "../../db/documents.ts";
 import type { HistoryEntry, TaskStands } from "../../../shared/types/history.ts";
 import type { TaskState } from "../../../shared/types/task.ts";
 import { HistoryLines } from "../../../shared/utils/history.ts";
@@ -25,16 +23,10 @@ const Cached = z.object({
   stands: z.object({ text: z.string(), at: z.string(), count: z.number() }),
 });
 
-const cacheFile = (slug: string): string => join(TaskHistory.home(), `${slug}.stands.json`);
+const KIND = "stands";
 const running = new Map<string, Promise<TaskStands | undefined>>();
 
-const cached = (slug: string): z.infer<typeof Cached> | undefined => {
-  try {
-    return Cached.safeParse(JSON.parse(readTextSafe(cacheFile(slug)) ?? "")).data;
-  } catch {
-    return undefined;
-  }
-};
+const cached = (slug: string): z.infer<typeof Cached> | undefined => Documents.get(KIND, slug, Cached);
 
 const said = (entry: HistoryEntry): string => {
   const { lead, text } = HistoryLines.of(entry);
@@ -48,8 +40,7 @@ const write = async ({ slug, title, state }: StandsInput, signature: string): Pr
   const reply = await Models.fast({ task: "answer", instruction: INSTRUCTION, selection: "", context });
   const text = (reply.kind === "answer" ? reply.text : reply.replacement).trim();
   const stands = { text, at: new Date().toISOString(), count: entries.length };
-  mkdirSync(TaskHistory.home(), { recursive: true });
-  writeFileSync(cacheFile(slug), `${JSON.stringify({ signature, stands })}\n`);
+  Documents.put(KIND, slug, { signature, stands });
   return stands;
 };
 

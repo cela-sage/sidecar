@@ -98,7 +98,6 @@ function targets(key: string, job: string): string[] {
     join(teamsHome(), `session-${key}`),
     join(Sidecar.home(), "versions", key),
     join(conversationsHome(), key),
-    Links.ledger(key),
   ];
 }
 
@@ -165,6 +164,7 @@ export async function removeSession(key: string): Promise<Removal> {
       return { key, removed, killed, refused: `could not remove ${target}` };
     }
   }
+  Links.forget(key);
   forgetMode(key);
   return { key, removed, killed };
 }

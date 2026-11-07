@@ -1,9 +1,6 @@
 import { randomInt } from "node:crypto";
-import { appendFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
 import type { AgentFace, Moved } from "../../../shared/types/session.ts";
 
 export interface DrawInput {
@@ -26,26 +23,9 @@ const Line = z.object({
 
 type Drawn = z.infer<typeof Line>;
 
-const file = (): string => join(Sidecar.home(), "agents.jsonl");
+const KIND = "face";
 
-const lineOf = (raw: string): Drawn[] => {
-  if (!raw.trim()) return [];
-  try {
-    const parsed = Line.safeParse(JSON.parse(raw));
-    return parsed.success ? [parsed.data] : [];
-  } catch {
-    return [];
-  }
-};
-
-// Appended, never rewritten, and the first line for a key wins, so a draw holds even when two writers race.
-const drawn = (): Map<string, Drawn> => {
-  const found = new Map<string, Drawn>();
-  for (const one of (readTextSafe(file()) ?? "").split("\n").flatMap(lineOf)) {
-    if (!found.has(one.key)) found.set(one.key, one);
-  }
-  return found;
-};
+const drawn = (): Map<string, Drawn> => new Map(Documents.all(KIND, Line).map(({ key, value }) => [key, value]));
 
 const nameFor = (taken: Set<string>): string => {
   const NAMES = [
@@ -69,10 +49,8 @@ const nameFor = (taken: Set<string>): string => {
   return `${fallback} ${n}`;
 };
 
-const write = (one: Drawn): void => {
-  mkdirSync(Sidecar.home(), { recursive: true });
-  appendFileSync(file(), `${JSON.stringify({ ...one, at: new Date().toISOString() })}\n`);
-};
+// The first face drawn for a key stands, so a draw holds even when two callers race.
+const write = (one: Drawn): void => Documents.claim(KIND, one.key, one);
 
 const draw = ({ key, project }: DrawInput): AgentFace => {
   const all = drawn();

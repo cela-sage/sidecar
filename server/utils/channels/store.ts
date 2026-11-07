@@ -1,8 +1,6 @@
-import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
+import { Streams } from "../../db/streams.ts";
 import { Role } from "../../../shared/types/task.ts";
 
 const Said = { id: z.string(), at: z.string() };
@@ -71,55 +69,31 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("told"), post: z.string() }),
 ]);
 
-const Offset = z.coerce.number().int().nonnegative().catch(0);
+const Offset = z.number().int().nonnegative();
 
 export type ChannelEntry = z.infer<typeof Entry>;
 export type PostMentions = Extract<ChannelEntry, { kind: "post" }>["mentions"];
 type Unsaid<T> = T extends unknown ? Omit<T, "id" | "at"> & { at?: string } : never;
 export type NewEntry = Unsaid<ChannelEntry>;
 
-const home = (): string => join(Sidecar.home(), "channels");
-const file = (slug: string): string => join(home(), `${slug}.jsonl`);
+const PREFIX = "channel:";
+const OFFSET = "channel-offset";
+
 const uid8 = (): string => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
 
-const entryOf = (line: string): ChannelEntry[] => {
-  if (!line.trim()) return [];
-  try {
-    const parsed = Entry.safeParse(JSON.parse(line));
-    return parsed.success ? [parsed.data] : [];
-  } catch {
-    return [];
-  }
-};
-
-// One write per line under O_APPEND, so an agent's CLI and the server never interleave a line.
 const append = (slug: string, entry: NewEntry): ChannelEntry => {
   const saved: ChannelEntry = { id: uid8(), at: new Date().toISOString(), ...entry };
-  mkdirSync(home(), { recursive: true });
-  appendFileSync(file(slug), `${JSON.stringify(saved)}\n`);
+  Streams.append(`${PREFIX}${slug}`, saved, saved.at);
   return saved;
 };
 
-const read = (slug: string): ChannelEntry[] => (readTextSafe(file(slug)) ?? "").split("\n").flatMap(entryOf);
+const read = (slug: string): ChannelEntry[] => Streams.read(`${PREFIX}${slug}`, Entry);
 
-const slugs = (): string[] => {
-  try {
-    return readdirSync(home())
-      .filter((name) => name.endsWith(".jsonl"))
-      .map((name) => name.slice(0, -".jsonl".length));
-  } catch {
-    return [];
-  }
-};
+const slugs = (): string[] => Streams.names(PREFIX);
 
-const offsetFile = (slug: string): string => join(home(), `${slug}.offset`);
+// Where the channel's last catch-up stopped in the event log, kept apart so a read that finds nothing writes no entry.
+const offset = (slug: string): number => Documents.get(OFFSET, slug, Offset) ?? 0;
 
-// Where the channel's last catch-up stopped in events.jsonl, kept apart so a read that finds nothing writes no line.
-const offset = (slug: string): number => Offset.parse(readTextSafe(offsetFile(slug))?.trim());
-
-const advance = (slug: string, to: number): void => {
-  mkdirSync(home(), { recursive: true });
-  writeFileSync(offsetFile(slug), `${to}\n`);
-};
+const advance = (slug: string, to: number): void => Documents.put(OFFSET, slug, to);
 
 export const ChannelStore = { advance, append, offset, read, slugs };

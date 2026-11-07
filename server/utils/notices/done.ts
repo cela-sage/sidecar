@@ -1,30 +1,19 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Documents } from "../../db/documents.ts";
 import type { NoticeDoneItem } from "../../../shared/types/notices.ts";
 import { Notices } from "../../../shared/utils/notices.ts";
 
 const Entry = z.object({ at: z.number(), who: z.string(), where: z.string(), what: z.string() });
-const Stored = z.record(z.string(), Entry);
 export type DoneEntry = z.infer<typeof Entry>;
 
-const file = (): string => join(Sidecar.home(), "notices-done.json");
+const KIND = "notice.done";
 
-const all = (): Record<string, DoneEntry> => {
-  try {
-    return Stored.parse(JSON.parse(readTextSafe(file()) ?? "{}"));
-  } catch {
-    return {};
-  }
-};
+const all = (): Record<string, DoneEntry> =>
+  Object.fromEntries(Documents.all(KIND, Entry).map(({ key, value }) => [key, value]));
 
 const mark = (items: NoticeDoneItem[]): void => {
   const at = Date.now();
-  const added = items.map(({ id, who, where, what }): [string, DoneEntry] => [id, { at, who, where, what }]);
-  mkdirSync(dirname(file()), { recursive: true });
-  writeFileSync(file(), `${JSON.stringify({ ...all(), ...Object.fromEntries(added) }, undefined, 2)}\n`);
+  for (const { id, who, where, what } of items) Documents.put(KIND, id, { at, who, where, what }, at);
 };
 
 const raises = (): Set<string> => new Set(Object.keys(all()).flatMap((id) => Notices.postOf(id) ?? []));
