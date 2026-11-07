@@ -2,7 +2,7 @@
 
 **Purpose:** conventions for working in the sidecar: the Nuxt app, its CLI, the Electron shell and the Claude Code mod that ship as one plugin.
 **Loads:** when you touch any file under `projects/Cela/sidecar`.
-**Never put here:** global behaviour goes to `~/.claude/CLAUDE.md` · code and TS style go to `~/.claude/rules/code-style.md` · the modes system goes to the mode plugin's own repo · the Cela product domain goes to `projects/Cela/CLAUDE.md`.
+**Never put here:** global behaviour goes to `~/.claude/CLAUDE.md` · code and TS style go to `~/.claude/on-demand/code-style.md` · the modes system goes to the mode plugin's own repo · the Cela product domain goes to `projects/Cela/CLAUDE.md`.
 
 GitHub `cela-sage/sidecar`.
 
@@ -19,6 +19,10 @@ The sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, s
 ## Names · fires: when writing a doc or a user-facing string
 
 Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. What the CLI and the notes call the user comes from `SidecarConfig.user()`.
+
+## Tests · fires: on every change, before writing a test
+
+The sidecar has no tests and no test runner, so never add a test file, a fixture or a runner, even where a style or mode asks for tests. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
 
 ## Dependencies · fires: when a commit adds or changes a dependency
 
