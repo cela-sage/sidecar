@@ -19,7 +19,7 @@
       ],
       // Used by name where knip does not look: the mod loader, <MarkdownDocument>, a CSS @import and nuxi typecheck.
       "ignoreDependencies": ["claude-code", "@comark/vue", "tailwindcss", "vue-tsc"],
-      "ignoreBinaries": ["swiftc", "osascript", "pkill", "plutil", "pgrep", "clang", "du"]
+      "ignoreBinaries": ["swiftc", "osascript", "pkill", "plutil", "pgrep", "clang", "du", "hdiutil"]
     },
     "desktop": { "entry": ["src/{main,preload-ui,preload-webview}.ts"] }
   }

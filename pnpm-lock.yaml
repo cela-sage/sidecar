@@ -117,9 +117,6 @@ importers:
       drizzle-kit:
         specifier: 1.0.0-rc.5
         version: 1.0.0-rc.5(drizzle-orm@1.0.0-rc.5(zod@4.6.7))
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       prettier:
         specifier: ^3.9.9
         version: 3.9.9
