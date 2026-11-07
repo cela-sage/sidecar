@@ -56,15 +56,13 @@ function swapInApp(built: string): boolean {
 
 async function built(): Promise<string | undefined> {
   const electron = join(DESKTOP, "node_modules", "electron");
-  // desktop/ is a pnpm package of its own, which the root install never reaches.
-  if (!existsSync(electron)) spawnSync("pnpm", ["install", "--frozen-lockfile"], { cwd: DESKTOP, stdio: "inherit" });
   // pnpm can link Electron without running its postinstall, so fetch the binary ourselves when it is absent.
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
     spawnSync(process.execPath, [join(electron, "install.js")], { cwd: DESKTOP, env: Runtime.asNode(), stdio: "inherit" });
   }
   if (!existsSync(join(electron, "dist"))) {
     console.error(
-      `electron's binary is missing in ${DESKTOP} and could not be fetched; run: (cd ${DESKTOP} && pnpm approve-builds)`,
+      `electron's binary is missing in ${DESKTOP} and could not be fetched; run pnpm install in ${ROOT}`,
     );
     return undefined;
   }
