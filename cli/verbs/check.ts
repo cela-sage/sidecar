@@ -6,7 +6,7 @@ import { Resolve } from "../../lib/sidecar/resolve.ts";
 import { Cdp } from "../../lib/browser/cdp.ts";
 import { launchChrome } from "../../lib/browser/chrome.ts";
 import { type PageEvent, wirePageEvents } from "../../lib/browser/page-events.ts";
-import { Server } from "../../tools/server.ts";
+import { ServerCall } from "../client.ts";
 
 const USAGE = "usage: sidecar check <slug|path>";
 
@@ -30,7 +30,7 @@ const eventsOf = async (slug: string): Promise<PageEvent[]> => {
     wirePageEvents(cdp, events);
     const loaded = new Promise<void>((done) => cdp.on("Page.loadEventFired", () => done()));
     for (const domain of ["Page", "Runtime", "Network"]) await cdp.send(`${domain}.enable`, {}, sessionId);
-    const url = `${Server.loopback}/artifact/${encodeURIComponent(slug)}`;
+    const url = `${ServerCall.loopback}/artifact/${encodeURIComponent(slug)}`;
     await cdp.send("Page.navigate", { url }, sessionId, 30_000);
     await Promise.race([loaded, sleep(20_000)]);
     await sleep(1_500);
@@ -43,8 +43,8 @@ const eventsOf = async (slug: string): Promise<PageEvent[]> => {
 
 const run = async ([given]: string[]): Promise<number> => {
   if (!given) return (console.log(USAGE), 2);
-  if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
   try {
+    await ServerCall.ready();
     const slug = slugOf(given);
     const events = await eventsOf(slug);
     for (const { kind, detail } of events) console.log(`${kind}: ${detail}`);

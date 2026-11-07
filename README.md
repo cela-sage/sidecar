@@ -25,10 +25,10 @@ git clone git@github.com:cela-sage/sidecar.git ~/src/sidecar
 ln -s ~/src/sidecar ~/.claude/skills/sidecar
 cd ~/src/sidecar
 pnpm install
-bin/sidecar setup
+pnpm app:install
 ```
 
-`sidecar setup` builds and installs the desktop app and opens it. From then on the CLI and the server run on the app's own binary as Node, so a Claude Code started outside an nvm shell still reaches them.
+`pnpm app:install` builds the desktop app, installs it at `~/Applications/Sidecar.app`, starts the server and opens the app. From then on the CLI and the server run on the app's own binary as Node, so a Claude Code started outside an nvm shell still reaches them.
 
 ## What Claude is told
 
@@ -36,11 +36,11 @@ While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rul
 
 ## The CLI
 
-`bin/sidecar` is the sidecar's CLI. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
+`bin/sidecar` runs the CLI in `cli/` on the app's own binary as Node. Agents reach the sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
 
 ```sh
 sidecar             # same as open
-sidecar open [key]  # start it when down, point it at the conversation, and open the desktop app or bring it to the front
+sidecar open [key]  # point it at the conversation, and open the desktop app or bring it to the front
 sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
@@ -51,20 +51,21 @@ sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a 
 sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
-sidecar setup       # install the desktop app and open it
-sidecar publish <topic> <json>  # append an event every open sidecar hears
-sidecar status      # whether it is up, where, whether launchd runs it in your login session, and whether the fingerprint prompt can ask
-sidecar start       # build it, then hand it to launchd in your login session, waiting until it answers
-sidecar stop        # wherever it was started from, a terminal's pnpm dev included, and keep it down
-sidecar restart     # build beside the running one, then swap them, which is how a change to the sidecar goes live
-sidecar update      # pull the latest sidecar on the branch and reinstall the desktop app, or from a package run the install command again
-sidecar import      # re-read Chrome's cookies into the desktop app, with the app closed
-sidecar uninstall   # remove what the install put down, and ask before deleting the folder that holds your projects and documents
+```
+
+Working on the sidecar from a checkout, the server and the app have their own scripts:
+
+```sh
+pnpm server:status   # whether it is up, where, whether launchd runs it in your login session, and whether the fingerprint prompt can ask
+pnpm server:start    # build it, then hand it to launchd in your login session, waiting until it answers
+pnpm server:stop     # wherever it was started from, a terminal's pnpm dev included, and keep it down
+pnpm server:restart  # build beside the running one, then swap them, which is how a change to the sidecar goes live
+pnpm app:install     # build the desktop app from this checkout, install it and open it
 ```
 
 It runs from a production build in `.output`, because `nuxt dev` holds about 2.5 GB more for its
-bundler, so an edit to the sidecar shows up only after `sidecar restart`. To work on it with hot
-reload, run `sidecar stop` and then `pnpm dev`, and `sidecar restart` brings the build back. A restart builds into
+bundler, so an edit to the sidecar shows up only after `pnpm server:restart`. To work on it with hot
+reload, run `pnpm server:stop` and then `pnpm dev`, and `pnpm server:restart` brings the build back. A restart builds into
 `.output-next` while the old server keeps running, and only then stops it and swaps the folders, so the page is covered
 for a second or two and a failed build changes nothing, with its log at `~/.claude/sidecar/build.log`. A build that
 crashes at boot and does not answer within 30 seconds is swapped back, the old server starts, and the restart exits 1.
@@ -87,15 +88,15 @@ server as their own child: they build it and let launchd start it. `stop` writes
 conversation or a shell that outlived your login can still restart the sidecar even though launchd
 answers nothing there. The CLI reaches the server on `localhost` rather than `sidecar.localhost`, since
 such a shell cannot resolve a `.localhost` name. Only a process launchd answers can install or change the LaunchAgent, so the
-first `sidecar start` runs once in your own terminal, and the CLI prints that command when it is
+first `pnpm server:start` runs once in your own terminal, and the script prints that command when it is
 missing, or when the LaunchAgent on disk is out of date. The desktop app asks launchd for the server when
 the LaunchAgent is installed, and runs its own copy only when it is not.
 
 With the desktop app installed, launchd starts the server through `Sidecar Server`, a small helper inside
-`Sidecar.app/Contents/Helpers`, which runs `node` through your interactive login shell as its own child.
-macOS takes code inside an app for that app, so the server, its terminals and the agents under the daemon
-it starts all ask for privacy access as Sidecar, with one entry in System Settings, and the shell picks
-the Node, so no nvm version is pinned. A grant survives a restart and a `sidecar update` when the build
+`Sidecar.app/Contents/Helpers`, which runs the app's own binary as Node through your interactive login shell
+as its own child. macOS takes code inside an app for that app, so the server, its terminals and the agents
+under the daemon it starts all ask for privacy access as Sidecar, with one entry in System Settings, and the
+shell gives the server your PATH. A grant survives a restart and an app update when the build
 finds an Apple Development identity in your keychain and signs with it, because the designated requirement
 then names the certificate. Without one the app is signed ad hoc, and macOS asks again after each build.
 Without the desktop app, launchd runs the login shell directly and the prompts name `node`.
@@ -1286,7 +1287,7 @@ waiting workstream says what it waits on, nothing for you to do, and a resumed o
 The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 `{ key, name, token, folder, image?, icon? }`, where `token` is the bracketed prefix its conversations' titles
 carry, `image` a path to a picture the tree shows for it through `GET /api/projects/:key/image`, and `icon` an
-emoji shown when there is no image. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `sidecar status` and any command that reads the list say which, and a write refuses to replace a broken file.
+emoji shown when there is no image. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `pnpm server:status` and any command that reads the list say which, and a write refuses to replace a broken file.
 
 ## The desktop app
 
@@ -1302,20 +1303,17 @@ fullscreen, since its islands sit over them. The window keeps at least 760 by 56
 of the tree's top row, on the room the page reserves for them and reports to the shell, which moves them with the
 zoom, and that room goes while the window is fullscreen, where macOS hides the lights. On first launch the shell copies
 your Chrome cookies into its own session, decrypting them with a key it reads from the login Keychain once
-(the one macOS prompt you will see), so you arrive signed in to the same accounts as in Chrome. The app was
-called Claude Code Sidecar until 0.75.0, and the install retires it: `tools/migrations/claude-code-sidecar-to-sidecar.ts`
-quits the old app, moves its data folder to the new name and removes its bundle, and `--dry` shows the plan.
-`sidecar import` re-reads them later, with the app closed. The cookies are a copy rather than shared live,
+(the one macOS prompt you will see), so you arrive signed in to the same accounts as in Chrome.
+Re-import Chrome cookies in the View menu reads them again later. The cookies are a copy rather than shared live,
 so a session that expires is refreshed by importing again. A site's own sign-in popup, Continue with Google
 and the like, opens as a sheet centred over the page with the rest dimmed rather than a separate window,
 staying a real child window underneath so the sign-in still completes, though a fresh Google sign-in from
 scratch may still be refused inside any embedded browser, with an Open in Chrome item in the View menu as
 the escape hatch. A normal quit, ⌘Q or Quit from the menu or the Dock, asks when an agent is online, with Keep running and
 quit as the default, Stop all and quit, and Cancel, and it leaves with no question when none is. A logout or a shutdown never
-asks, and neither does `sidecar setup`, which quits the running app by launching it with `--quit`. Force Quit ends the app at
-once, since no app can catch SIGKILL, so the agents keep running and the More menu stops them. `sidecar open` opens the app, and
-`sidecar uninstall` removes it and all its data, back to a clean slate. The shell is `desktop/`, its own
-pnpm package: a checkout builds it on `sidecar setup`, and a release carries it prebuilt in the tarball.
+asks, and neither does `pnpm app:install`, which quits the running app by launching it with `--quit`. Force Quit ends the app at
+once, since no app can catch SIGKILL, so the agents keep running and the More menu stops them. `sidecar open` opens the app.
+The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app:install`, and a release carries it prebuilt.
 
 ## Events
 
@@ -1348,8 +1346,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `notices.changed`      |                                               | `POST /api/notices/done`                                                                                                                                            | The bell reads its list again, in every window                                        |
 | `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when the sidecar or `sidecar relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
 
-A producer in this repo calls `publish({ topic, data })` from `lib/sidecar/events.ts`, and anything
-else runs `sidecar publish artifact.created '{"slug":"…","path":"…"}'`. A component consumes with
+A producer in this repo calls `publish({ topic, data })` from `lib/sidecar/events.ts`. A component consumes with
 `useEvents().on("artifact.created", ({ data, key }) => …)`, typed by topic and dropped with the
 component's scope. Every stream the app opens takes a host name of its own under the page's, such as
 `stream-1a2b3c4d.sidecar.localhost` on the same port, because Chrome gives one host six connections and a stream holds

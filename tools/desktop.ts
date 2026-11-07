@@ -1,11 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Desktop } from "../lib/sidecar/desktop.ts";
 import { Runtime } from "../lib/sidecar/runtime.ts";
+import { SidecarServer } from "../lib/sidecar/server.ts";
 import { Quit } from "../shared/utils/quit.ts";
 import { Server } from "./server.ts";
 
@@ -13,9 +13,6 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const NAME = Desktop.name;
 const DESKTOP = join(ROOT, "desktop");
 const DESKTOP_APP = Desktop.app();
-const isInstalled = (): boolean => existsSync(DESKTOP_APP);
-// The Electron userData, named after the app, holds the imported cookies and the import marker.
-const APP_DATA = join(homedir(), "Library", "Application Support", NAME);
 
 const buildDesktop = (): Promise<number> =>
   Server.oneAtATime(
@@ -33,7 +30,7 @@ const buildDesktop = (): Promise<number> =>
 
 const isRunning = (): boolean => spawnSync("pgrep", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]).status === 0;
 
-// A running app keeps its old code, so setup quits it, by the flag because any other quit asks about the agents.
+// A running app keeps its old code, so an install quits it, by the flag because any other quit asks about the agents.
 async function quit(): Promise<void> {
   if (!isRunning()) return;
   spawnSync(join(DESKTOP_APP, "Contents", "MacOS", NAME), [Quit.FLAG]);
@@ -88,30 +85,15 @@ async function install(): Promise<number> {
   if (!app) return 1;
   mkdirSync(dirname(DESKTOP_APP), { recursive: true });
   if (!swapInApp(app)) return 1;
-  if (!(await Server.isUp()) && (await Server.start()) !== 0) return 1;
+  if (!(await SidecarServer.isUp()) && (await Server.start()) !== 0) return 1;
   console.log(`installed the desktop app at ${DESKTOP_APP}`);
   return 0;
 }
 
-// A running app keeps the cookies it loaded in memory and never reads an import written under it, so it must be closed first.
-function importCookies(): number {
-  if (!isInstalled()) {
-    console.error("no desktop app to import into; run sidecar setup and choose desktop first");
-    return 1;
-  }
-  if (isRunning()) {
-    console.error(
-      "quit the desktop app first, since a running one never sees the import, then run sidecar import again",
-    );
-    return 1;
-  }
-  return spawnSync(join(DESKTOP_APP, "Contents", "MacOS", NAME), ["--import"], { stdio: "inherit" }).status === 0
-    ? 0
-    : 1;
+export const DesktopApp = { built };
+
+if (import.meta.main) {
+  if ((await install()) !== 0) process.exit(1);
+  await quit();
+  process.exit(spawnSync("/usr/bin/open", [DESKTOP_APP]).status ?? 1);
 }
-
-const remove = (): void => {
-  for (const path of [DESKTOP_APP, APP_DATA]) rmSync(path, { force: true, recursive: true });
-};
-
-export const DesktopApp = { path: DESKTOP_APP, built, isInstalled, install, quit, importCookies, remove };

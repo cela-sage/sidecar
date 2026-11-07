@@ -10,20 +10,13 @@ import { Lock } from "../lib/sidecar/lock.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { Projects } from "../lib/sidecar/projects.ts";
 import { Runtime } from "../lib/sidecar/runtime.ts";
+import { SidecarServer } from "../lib/sidecar/server.ts";
 
 type Proc = { pid: number; ppid: number; args: string };
 
-// A name under .localhost resolves only through the system resolver, which a shell that outlived its login cannot reach, and it always means this machine.
-const loopbackOf = (address: string): string => {
-  const url = new URL(address);
-  if (url.hostname.endsWith(".localhost")) url.hostname = "localhost";
-  return url.origin;
-};
-
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const ADDRESS = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
-const PORT = new URL(ADDRESS).port || "80";
-const LOOPBACK = loopbackOf(ADDRESS);
+const ADDRESS = SidecarServer.url;
+const PORT = SidecarServer.port;
 const NUXT = join(ROOT, "node_modules", "nuxt", "bin", "nuxt.mjs");
 const OUTPUT = join(ROOT, ".output");
 const NEXT = join(ROOT, ".output-next");
@@ -33,19 +26,17 @@ const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: RO
 const LOG = join(Sidecar.home(), "server.log");
 const BUILD_LOG = join(Sidecar.home(), "build.log");
 const HELD = join(Sidecar.home(), "server.held");
-// The manifest's name is what tells the sidecar apart from anything else that took the port.
-const NAME = "Sidecar";
-const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run ${ROOT}/bin/sidecar start there once`;
+const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run pnpm server:start in ${ROOT} there once`;
 const PACKAGED_NODE = join(ROOT, "node");
 const isPackage = existsSync(PACKAGED_NODE);
 
-interface Runtime {
+interface ServerRuntime {
   program: string[];
   env: Record<string, string>;
 }
 
 // The login shell gives the server the user's PATH, and the app's own binary runs it as Node.
-const runtimeOf = (): Runtime => {
+const runtimeOf = (): ServerRuntime => {
   if (isPackage) return { program: [PACKAGED_NODE, SERVER], env: {} };
   const app = Desktop.app();
   const launcher = Desktop.launcher.program(app);
@@ -70,14 +61,7 @@ const release = (): void => rmSync(HELD, { force: true });
 
 const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isReachable();
 
-async function isUp(): Promise<boolean> {
-  const reply = await fetch(`${LOOPBACK}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
-    () => undefined,
-  );
-  if (!reply?.ok) return false;
-  const manifest = (await reply.json().catch(() => ({}))) as { name?: string };
-  return manifest.name === NAME;
-}
+const { isUp } = SidecarServer;
 
 async function waitUntilUp(): Promise<boolean> {
   for (const end = Date.now() + 30_000; Date.now() < end; await sleep(500)) {
@@ -150,7 +134,7 @@ const isLaunchdJob = (pid: number): boolean =>
     .includes(`XPC_SERVICE_NAME=${LaunchAgent.label}`);
 
 const fingerprintSaying = async (): Promise<string | undefined> => {
-  const reply = await fetch(`${LOOPBACK}/api/owner`, { signal: AbortSignal.timeout(1000) }).catch(() => undefined);
+  const reply = await fetch(`${SidecarServer.loopback}/api/owner`, { signal: AbortSignal.timeout(1000) }).catch(() => undefined);
   const read = z.object({ state: z.string(), why: z.string().optional() }).safeParse(await reply?.json().catch(() => undefined));
   if (!read.success) return undefined;
   if (read.data.why) return `a change that needs your fingerprint will be refused, ${read.data.why}`;
@@ -164,14 +148,14 @@ async function status(): Promise<number> {
   if (pid && (await isUp())) {
     const where = isLaunchdJob(pid)
       ? "run by launchd in your login session"
-      : "started outside launchd, so its shells may not reach your login session; sidecar restart hands it to launchd";
+      : "started outside launchd, so its shells may not reach your login session; pnpm server:restart hands it to launchd";
     console.log(`up at ${ADDRESS}, pid ${pid}, ${where}`);
     const saying = await fingerprintSaying();
     if (saying) console.log(saying);
     return 0;
   }
   if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
-  else console.log(`down. sidecar start brings it up at ${ADDRESS}`);
+  else console.log(`down. pnpm server:start brings it up at ${ADDRESS}`);
   return 1;
 }
 
@@ -216,7 +200,7 @@ async function launch(): Promise<number> {
   release();
   const handed = await LaunchAgent.install(plan);
   if (!handed && !LaunchAgent.isCurrent(plan))
-    console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run ${ROOT}/bin/sidecar restart in your own terminal`);
+    console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run pnpm server:restart in ${ROOT} in your own terminal`);
   if (await waitUntilUp()) {
     rmSync(OLD, { recursive: true, force: true });
     console.log(`up at ${ADDRESS}, run by launchd in your login session`);
@@ -304,15 +288,22 @@ const oneAtATime = (run: () => Promise<number>): Promise<number> =>
     return 1;
   });
 
-export const Server = {
-  address: ADDRESS,
-  isPackage,
-  isUp,
-  log: LOG,
-  loopback: LOOPBACK,
-  oneAtATime,
-  restart: (): Promise<number> => oneAtATime(restart),
-  start: (): Promise<number> => oneAtATime(start),
+const VERBS = {
+  restart: () => oneAtATime(restart),
+  start: () => oneAtATime(start),
   status,
-  stop: (): Promise<number> => oneAtATime(stop),
-};
+  stop: () => oneAtATime(stop),
+} satisfies Record<string, () => Promise<number>>;
+
+const isVerb = (verb: string): verb is keyof typeof VERBS => Object.hasOwn(VERBS, verb);
+
+export const Server = { isPackage, oneAtATime, start: VERBS.start };
+
+if (import.meta.main) {
+  const verb = process.argv[2] ?? "";
+  if (!isVerb(verb)) {
+    console.error(`usage: pnpm server:${Object.keys(VERBS).join("|")}`);
+    process.exit(2);
+  }
+  process.exit(await VERBS[verb]());
+}

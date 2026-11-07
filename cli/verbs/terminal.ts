@@ -140,7 +140,7 @@ const run = (address: string): Promise<number> => {
         () => undefined,
       );
       if (reply?.ok && reply.body) await follow(reply.body).catch(() => undefined);
-      say(`Waiting for the sidecar at ${address}. sidecar start brings it up.`);
+      say(`Waiting for the sidecar at ${address}. Opening the Sidecar app starts it.`);
       await sleep(RETRY_MS);
     }
   };

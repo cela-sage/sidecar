@@ -13,6 +13,11 @@
     "format": "prettier --write .",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "package": "node tools/package.ts",
+    "app:install": "node tools/desktop.ts",
+    "server:start": "node tools/server.ts start",
+    "server:stop": "node tools/server.ts stop",
+    "server:restart": "node tools/server.ts restart",
+    "server:status": "node tools/server.ts status",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

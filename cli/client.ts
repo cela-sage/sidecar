@@ -2,8 +2,10 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
+import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Refusal } from "../lib/sidecar/refusal.ts";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
+import { SidecarServer } from "../lib/sidecar/server.ts";
 
 export interface ServerAsk<T> {
   address: string;
@@ -39,7 +41,7 @@ const WAITS: Record<Waiting, (address: string, seconds: number) => string> = {
 
 const GAVE_UP: Record<Waiting, (address: string, seconds: number) => string> = {
   down: (address, seconds) =>
-    `the sidecar did not answer at ${address} for ${seconds} s, so nothing happened. sidecar status says why, and sidecar start brings it up`,
+    `the sidecar did not answer at ${address} for ${seconds} s, so nothing happened. Opening the Sidecar app starts it`,
   old: (address) =>
     `the sidecar at ${address} runs an older build than this CLI, so nothing happened. The release that moved this CLI has not restarted it yet, so try again in a minute and tell ${SidecarConfig.user()} if it lasts`,
 };
@@ -79,19 +81,30 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
   return { kind: "answer", value: await answered(ask, reply) };
 };
 
+const waitMs = (): number => z.coerce.number().nonnegative().catch(WAIT_MS).parse(process.env.SIDECAR_WAIT_MS);
+
 const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
-  const waitMs = z.coerce.number().nonnegative().catch(WAIT_MS).parse(process.env.SIDECAR_WAIT_MS);
-  const seconds = waitMs / 1000;
-  const end = Date.now() + waitMs;
+  const seconds = waitMs() / 1000;
+  const end = Date.now() + waitMs();
   let told = false;
   for (;;) {
     const outcome = await attempt(ask, end);
     if (outcome.kind === "answer") return outcome.value;
     if (Date.now() >= end) throw new Refusal(GAVE_UP[outcome.kind](ask.address, seconds));
     if (!told) console.error(WAITS[outcome.kind](ask.address, seconds));
+    if (!told && outcome.kind === "down") LaunchAgent.start();
     told = true;
     await sleep(POLL_MS);
   }
+};
+
+const ready = async (): Promise<void> => {
+  if (await SidecarServer.isUp()) return;
+  const seconds = waitMs() / 1000;
+  console.error(WAITS.down(SidecarServer.url, seconds));
+  LaunchAgent.start();
+  for (const end = Date.now() + waitMs(); Date.now() < end; await sleep(POLL_MS)) if (await SidecarServer.isUp()) return;
+  throw new Refusal(GAVE_UP.down(SidecarServer.url, seconds));
 };
 
 const sessionOf = (): string => process.env.CLAUDE_CODE_SESSION_ID ?? "";
@@ -102,4 +115,4 @@ const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug
 const onTask = <T>({ slug, fields, ...ask }: TaskAsk<T>): Promise<T> =>
   post({ ...ask, body: { given: givenOf(slug), session: sessionOf(), ...fields } });
 
-export const ServerCall = { onTask, post, sessionOf };
+export const ServerCall = { address: SidecarServer.url, loopback: SidecarServer.loopback, onTask, post, ready, sessionOf };
