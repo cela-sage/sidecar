@@ -1,12 +1,12 @@
 import { readdirSync } from "node:fs";
 import { basename, extname, join, resolve as resolvePath } from "node:path";
-import { isDir, isFile, readTextSafe } from "../files.ts";
-import { lines, strip } from "../text.ts";
-import { isWebRecord, listRecords, recordPath } from "../web/records.ts";
-import { documentSlug } from "./comments.ts";
-import { ArtifactLists } from "./lists.ts";
-import { Sidecar, expandHome } from "./paths.ts";
-import { Refusal } from "./refusal.ts";
+import { isDir, isFile, readTextSafe } from "../../lib/files.ts";
+import { lines, strip } from "../../lib/text.ts";
+import { isWebRecord, listRecords, recordPath } from "./web/records.ts";
+import { documentSlug } from "../../lib/sidecar/comments.ts";
+import { ArtifactLists } from "../../lib/sidecar/lists.ts";
+import { Sidecar, expandHome } from "../../lib/sidecar/paths.ts";
+import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { Tracked } from "./tracked.ts";
 
 const stem = (file: string): string => basename(file, extname(file));

@@ -4,10 +4,10 @@ import { Agent as HttpAgent } from "node:http";
 import { Agent as HttpsAgent } from "node:https";
 import { basename, dirname, join } from "node:path";
 import { getDomainWithoutSuffix } from "tldts";
-import type { WebTrail } from "../../shared/types/web.ts";
-import { Trail } from "../../shared/utils/trail.ts";
-import { readTextSafe } from "../files.ts";
-import { Sidecar } from "../sidecar/paths.ts";
+import type { WebTrail } from "../../../shared/types/web.ts";
+import { Trail } from "../../../shared/utils/trail.ts";
+import { readTextSafe } from "../../../lib/files.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
 
 /** One web artifact, a tab of its own, whose file is that entry's "path" for the server and the CLI alike. */
 export interface WebRecord {

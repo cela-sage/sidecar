@@ -6,7 +6,7 @@ import {
   withoutLegacyBlock,
   writeComments,
 } from "../../lib/sidecar/comments.ts";
-import { readRecord, writeRecord } from "../../lib/web/records.ts";
+import { readRecord, writeRecord } from "./web/records.ts";
 import { Ask } from "./tasks/ask.ts";
 
 export const RV_SEED = /<script type="application\/json" id="rv-seed">([\s\S]*?)<\/script>/;

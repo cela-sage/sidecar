@@ -2,7 +2,7 @@ import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { expandHome } from "~~/lib/sidecar/paths";
-import { Tracked } from "~~/lib/sidecar/tracked";
+import { Tracked } from "~~/server/utils/tracked";
 import { isKey } from "~~/server/utils/sessions/paths";
 import type { FileOpenReply } from "~~/shared/types/files";
 

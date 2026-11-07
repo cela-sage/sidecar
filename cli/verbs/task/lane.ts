@@ -1,9 +1,8 @@
 import z from "zod";
 import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LaneShown } from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { AskThread } from "../../../lib/sidecar/threads.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
-import { TaskState, WorkstreamKind, type TaskFile } from "../../../shared/types/task.ts";
+import { TaskState, WorkstreamKind, type AskThread, type TaskFile } from "../../../shared/types/task.ts";
 import { HistoryLines } from "../../../shared/utils/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { clock } from "../../clock.ts";

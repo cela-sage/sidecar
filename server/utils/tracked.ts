@@ -1,10 +1,10 @@
 import { mkdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { FileKind } from "../../shared/utils/file-kind.ts";
-import { readTextSafe } from "../files.ts";
-import { ArtifactLists } from "./lists.ts";
-import { Sidecar, plansHome } from "./paths.ts";
-import { documentSlug } from "./comments.ts";
+import { readTextSafe } from "../../lib/files.ts";
+import { ArtifactLists } from "../../lib/sidecar/lists.ts";
+import { Sidecar, plansHome } from "../../lib/sidecar/paths.ts";
+import { documentSlug } from "../../lib/sidecar/comments.ts";
 
 const listPath = (): string => join(Sidecar.home(), "tracked.json");
 

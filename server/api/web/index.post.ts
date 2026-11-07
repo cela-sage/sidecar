@@ -1,5 +1,5 @@
 import { ArtifactLists } from "~~/lib/sidecar/lists";
-import { openRecord } from "~~/lib/web/records";
+import { openRecord } from "~~/server/utils/web/records";
 import { addressOf } from "~~/lib/web/target";
 import { isKey } from "~~/server/utils/sessions/paths";
 import type { WebOpenReply } from "~~/shared/types/web";

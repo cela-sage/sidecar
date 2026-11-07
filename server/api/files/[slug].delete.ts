@@ -1,4 +1,4 @@
-import { Tracked } from "~~/lib/sidecar/tracked";
+import { Tracked } from "~~/server/utils/tracked";
 
 // The file itself and its threads stay, so opening it again brings the entry back as it was.
 export default defineEventHandler((event): { path: string } => {

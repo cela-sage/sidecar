@@ -1,4 +1,4 @@
-import { restoreRecord } from "~~/lib/web/records";
+import { restoreRecord } from "~~/server/utils/web/records";
 import type { WebOpenReply } from "~~/shared/types/web";
 
 export default defineEventHandler(async (event): Promise<WebOpenReply> => {

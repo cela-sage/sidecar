@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { Resolve } from "../../../lib/sidecar/resolve.ts";
+import { Resolve } from "../resolve.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Stamp } from "../../../lib/sidecar/stamp.ts";
 import type { ArtifactTask, TaskFile, WorkstreamKind } from "../../../shared/types/task.ts";

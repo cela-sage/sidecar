@@ -1,6 +1,5 @@
 import type { HistoryEntry } from "../../shared/types/history.ts";
-import type { TaskFile } from "../../shared/types/task.ts";
-import type { AskThread } from "./threads.ts";
+import type { AskThread, TaskFile } from "../../shared/types/task.ts";
 
 export interface LaneFiled {
   file: TaskFile;

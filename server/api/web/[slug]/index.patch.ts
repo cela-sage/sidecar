@@ -1,4 +1,4 @@
-import { updateRecord } from "~~/lib/web/records";
+import { updateRecord } from "~~/server/utils/web/records";
 import { parseTarget } from "~~/lib/web/target";
 import { Trail } from "~~/shared/utils/trail";
 

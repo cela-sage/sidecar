@@ -2,7 +2,7 @@ import { basename, dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Sidecar, expandHome } from "../../lib/sidecar/paths.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
-import { Resolve } from "../../lib/sidecar/resolve.ts";
+import { Resolve } from "../../server/utils/resolve.ts";
 import { Cdp } from "../../lib/browser/cdp.ts";
 import { launchChrome } from "../../lib/browser/chrome.ts";
 import { type PageEvent, wirePageEvents } from "../../lib/browser/page-events.ts";

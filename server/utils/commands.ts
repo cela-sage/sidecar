@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, extname, join } from "node:path";
-import { isFile } from "../files.ts";
-import { pyJson, pyStr } from "../text.ts";
-import { openRecord } from "../web/records.ts";
-import { parseTarget } from "../web/target.ts";
-import { ArtifactLists } from "./lists.ts";
-import { Refusal } from "./refusal.ts";
+import { isFile } from "../../lib/files.ts";
+import { pyJson, pyStr } from "../../lib/text.ts";
+import { openRecord } from "./web/records.ts";
+import { parseTarget } from "../../lib/web/target.ts";
+import { ArtifactLists } from "../../lib/sidecar/lists.ts";
+import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { Resolve } from "./resolve.ts";
-import { Threads } from "./threads.ts";
+import { Threads } from "./comments/threads.ts";
 
 export interface CommentsAsk {
   given: string;

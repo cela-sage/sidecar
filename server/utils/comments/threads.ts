@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname } from "node:path";
-import { lines, pad, pyJson, pyStr } from "../text.ts";
+import { lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
 import {
   hasLegacyBlock,
@@ -9,14 +9,13 @@ import {
   readComments,
   withoutLegacyBlock,
   writeComments,
-} from "./comments.ts";
-import { SidecarConfig } from "./config.ts";
-import { Sidecar } from "./paths.ts";
-import { Refusal } from "./refusal.ts";
-import type { TaskAsk } from "../../shared/types/task.ts";
+} from "../../../lib/sidecar/comments.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import type { Thread } from "../../../shared/types/task.ts";
 
 type Payload = { [key: string]: unknown };
-export type Thread = Payload & { id?: unknown; n?: unknown; at?: unknown; updated?: unknown; replies?: unknown };
 export type Doc = Payload & { threads: Thread[] };
 
 const SEED = /(<script type="application\/json" id="rv-seed">)([\s\S]*?)(<\/script>)/;
@@ -137,8 +136,6 @@ const render = (doc: Doc, slug: string): string => {
   }
   return out.join("\n");
 };
-
-export type AskThread = Thread & { ask: TaskAsk };
 
 const reply = ({ path, n, body, resolve }: { path: string; n: string; body: string; resolve: boolean }): Thread => {
   const doc = read(path);

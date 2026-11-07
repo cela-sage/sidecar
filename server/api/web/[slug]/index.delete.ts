@@ -1,4 +1,4 @@
-import { removeRecord, type WebRecord } from "~~/lib/web/records";
+import { removeRecord, type WebRecord } from "~~/server/utils/web/records";
 
 // The whole record comes back, since putting it back is Undo's to do from the sidecar.
 export default defineEventHandler((event): WebRecord => {

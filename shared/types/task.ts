@@ -42,6 +42,16 @@ export interface TaskAsk {
   decision?: AskDecision;
 }
 
+export type Thread = { [key: string]: unknown } & {
+  id?: unknown;
+  n?: unknown;
+  at?: unknown;
+  updated?: unknown;
+  replies?: unknown;
+};
+
+export type AskThread = Thread & { ask: TaskAsk };
+
 export const WorkstreamKind = ["permanent", "temporary"] as const;
 export type WorkstreamKind = (typeof WorkstreamKind)[number];
 

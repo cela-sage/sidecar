@@ -1,5 +1,5 @@
 import z from "zod";
-import { Commands, type CommentsAsk } from "~~/lib/sidecar/commands";
+import { Commands, type CommentsAsk } from "~~/server/utils/commands";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 
 const Body = z.object({

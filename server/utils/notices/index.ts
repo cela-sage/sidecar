@@ -1,5 +1,5 @@
 import * as Events from "../../db/events.ts";
-import { Threads } from "../../../lib/sidecar/threads.ts";
+import { Threads } from "../comments/threads.ts";
 import type {
   NoticeDoneItem,
   NoticeEarlier,
