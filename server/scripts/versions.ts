@@ -195,7 +195,7 @@ function replay(content: string, touches: FileTouch[]): string | undefined {
   let next: string | undefined = content;
   for (const touch of touches) {
     if (touch.kind === "delete") return undefined;
-    const pre = typeof touch.prior === "string" ? touch.prior : touch.created ? "" : next;
+    const pre: string | undefined = typeof touch.prior === "string" ? touch.prior : touch.created ? "" : next;
     if (touch.kind === "write") next = typeof touch.content === "string" ? touch.content : pre;
     else if (!touch.edit || typeof pre !== "string") next = pre;
     else next = applyEdit(pre, touch.edit) ?? pre;
