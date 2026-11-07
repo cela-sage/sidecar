@@ -8,6 +8,7 @@ import { OwnHost } from "../../shared/utils/own-host.ts";
 import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
 import { Zoom } from "../../shared/utils/zoom.ts";
 import { importChromeCookies } from "./cookies.ts";
+import { FirstRun } from "./first-run.ts";
 
 const SIDECAR_URL = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
 const NAME = "Sidecar";
@@ -346,6 +347,12 @@ if (process.argv.includes("--import")) {
 
     Menu.setApplicationMenu(menu());
 
+    await FirstRun.install({
+      app: join(dirname(app.getPath("exe")), "..", ".."),
+      plugin: SIDECAR_ROOT,
+      server: SERVER_ENTRY,
+      port: new URL(SIDECAR_URL).port || "80",
+    });
     await startServer().catch((error) => console.error(String(error)));
     await importIfNeeded();
 

@@ -27,8 +27,6 @@ const LOG = join(Sidecar.home(), "server.log");
 const BUILD_LOG = join(Sidecar.home(), "build.log");
 const HELD = join(Sidecar.home(), "server.held");
 const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run pnpm server:start in ${ROOT} there once`;
-const PACKAGED_NODE = join(ROOT, "node");
-const isPackage = existsSync(PACKAGED_NODE);
 
 interface ServerRuntime {
   program: string[];
@@ -37,7 +35,6 @@ interface ServerRuntime {
 
 // The login shell gives the server the user's PATH, and the app's own binary runs it as Node.
 const runtimeOf = (): ServerRuntime => {
-  if (isPackage) return { program: [PACKAGED_NODE, SERVER], env: {} };
   const app = Desktop.app();
   const launcher = Desktop.launcher.program(app);
   if (existsSync(launcher)) return { program: [launcher, Desktop.binary(app), SERVER], env: { ELECTRON_RUN_AS_NODE: "1" } };
@@ -181,18 +178,12 @@ const swap = (): void => {
 };
 
 const canBuild = (): boolean => {
-  if (!isPackage && !existsSync(NUXT)) console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
+  if (!existsSync(NUXT)) console.error(`nuxt is not installed in ${ROOT}; run pnpm install there first`);
   else if (!canHandOff()) console.error(OUTSIDE);
   else return true;
   return false;
 };
 
-// A package carries its build, so a start has nothing to build and nothing to swap.
-const build = async (): Promise<boolean> => isPackage || compile();
-
-const swapIn = (): void => {
-  if (!isPackage) swap();
-};
 
 // launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
 async function launch(): Promise<number> {
@@ -235,11 +226,11 @@ async function start(): Promise<number> {
     return 1;
   }
   if (!canBuild()) return 1;
-  if (!(await build())) {
+  if (!(await compile())) {
     console.error(`the build failed; the log is ${BUILD_LOG}`);
     return 1;
   }
-  swapIn();
+  swap();
   return launch();
 }
 
@@ -267,12 +258,12 @@ async function stop(): Promise<number> {
 // The server keeps running through the build, so the page is covered for a few seconds and a failed build changes nothing.
 const restart = async (): Promise<number> => {
   if (!canBuild()) return 1;
-  if (!(await build())) {
+  if (!(await compile())) {
     console.error(`the build failed, so the running sidecar stays as it was; the log is ${BUILD_LOG}`);
     return 1;
   }
   if ((await stop()) !== 0) return 1;
-  swapIn();
+  swap();
   return launch();
 };
 
@@ -297,7 +288,7 @@ const VERBS = {
 
 const isVerb = (verb: string): verb is keyof typeof VERBS => Object.hasOwn(VERBS, verb);
 
-export const Server = { isPackage, oneAtATime, start: VERBS.start };
+export const Server = { oneAtATime, start: VERBS.start };
 
 if (import.meta.main) {
   const verb = process.argv[2] ?? "";

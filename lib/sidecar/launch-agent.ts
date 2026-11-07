@@ -37,6 +37,13 @@ const plist = ({ program, root, env, log, held }: LaunchJob): string =>
 
 const isInstalled = (): boolean => existsSync(file());
 
+const root = (): string | undefined => {
+  const { stdout, status } = spawnSync("plutil", ["-extract", "WorkingDirectory", "raw", "-o", "-", file()], {
+    encoding: "utf8",
+  });
+  return status === 0 ? stdout.trim() : undefined;
+};
+
 const isCurrent = (job: LaunchJob): boolean => readTextSafe(file()) === plist(job);
 
 const start = (): boolean => launchctl("kickstart", service()) === 0 || launchctl("bootstrap", domain(), file()) === 0;
@@ -68,4 +75,15 @@ const remove = async (): Promise<void> => {
   rmSync(file(), { force: true });
 };
 
-export const LaunchAgent = { file, install, isCurrent, isInstalled, isReachable, label: LABEL, remove, restart, start };
+export const LaunchAgent = {
+  file,
+  install,
+  isCurrent,
+  isInstalled,
+  isReachable,
+  label: LABEL,
+  remove,
+  restart,
+  root,
+  start,
+};

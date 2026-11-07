@@ -8,13 +8,13 @@ It is two things in one plugin. The Nuxt app at the root of this repo is the sid
 
 ## Install
 
-You need an Apple silicon Mac, Claude Code signed in with a Pro, Max or Ultra login, and a GitHub account with read access to this repo. Open a terminal in the folder of your first project and paste the whole of `tools/install.sh`. It needs nothing else, because the package carries its own Node, and running it again is how you update, which keeps your data.
+You need an Apple silicon Mac and Claude Code signed in with a Pro, Max or Ultra login. Download `Sidecar.dmg` from this repo's newest release, open it and drag Sidecar to Applications. The app is signed with an Apple Development certificate rather than a Developer ID, so the first open is refused, and Open Anyway in System Settings, Privacy & Security, lets it through once.
 
-The command fetches GitHub's `gh` into a temp folder when you have none, signs you in with `gh auth login --web` when you are not signed in, keeping that login in the temp folder so no git or `gh` setting changes and logging out at the end, and leaves a login it found alone. It then downloads `sidecar-*-darwin-arm64.tgz` from this repo's newest release, a prerelease included, and runs `sidecar install`, which says what it adds: `~/.sidecar/app`, the desktop app at `~/Applications/Sidecar.app`, the link `~/.claude/skills/sidecar` that makes it a plugin, the command `~/.local/bin/sidecar`, and a LaunchAgent that keeps the server on localhost. Your data stays in `~/.claude/sidecar`. The folder you ran it in becomes your first project, and you run `claude` there once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust. `sidecar uninstall` removes all of it, and asks before it deletes `~/.claude/sidecar`.
+The first launch is the install. The app links `~/.claude/skills/sidecar` to the plugin inside its bundle, which makes it a Claude Code plugin, writes the command `~/.local/bin/sidecar`, installs the LaunchAgent that keeps its server on localhost from every login, and asks for the folder of your first project. Every later launch checks the same three and repairs what moved, so dragging a newer app over the old one is the update, and a link that points at a checkout is left alone. Your data stays in `~/.claude/sidecar`, in `sidecar.db` and the document folders beside it. Run `claude` in your first project once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust.
 
 `disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
 
-`pnpm package` builds that tarball into `dist/`, with the desktop app prebuilt, `.output`, the CLI bundled to one file, the role files, the rule, the mod's source and Node's own binary.
+`pnpm app:dmg` builds that image into `desktop/out/Sidecar.dmg`: the app with the server's build, the plugin's files, and the CLI and the versions script bundled in place, since the bundle carries no `node_modules`.
 
 ### From a checkout
 

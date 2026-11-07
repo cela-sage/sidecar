@@ -54,9 +54,7 @@ function swapInApp(built: string): boolean {
   return true;
 }
 
-// A package carries the app prebuilt in its desktop folder, and a checkout builds it from desktop/.
 async function built(): Promise<string | undefined> {
-  if (Server.isPackage) return join(DESKTOP, `${NAME}.app`);
   const electron = join(DESKTOP, "node_modules", "electron");
   // desktop/ is a pnpm package of its own, which the root install never reaches.
   if (!existsSync(electron)) spawnSync("pnpm", ["install", "--frozen-lockfile"], { cwd: DESKTOP, stdio: "inherit" });
@@ -89,8 +87,6 @@ async function install(): Promise<number> {
   console.log(`installed the desktop app at ${DESKTOP_APP}`);
   return 0;
 }
-
-export const DesktopApp = { built };
 
 if (import.meta.main) {
   if ((await install()) !== 0) process.exit(1);

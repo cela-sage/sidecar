@@ -1,5 +1,15 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -60,10 +70,31 @@ function setPlist(xml: string, key: string, value: string): string {
   return re.test(xml) ? xml.replace(re, `$1${value}$2`) : xml.replace("</dict>", `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
 }
 
-const PLUGIN_DIRS = [".claude-plugin", "bin", "cli", "lib", "server", "shared"];
+const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "rules", "server", "shared", "types"];
+
+// The plugin carries no node_modules, so each script it runs ships bundled in place, under the path its callers name.
+async function bundleScripts(repo: string, plugin: string): Promise<void> {
+  for (const entry of [join("cli", "main.ts"), join("server", "scripts", "versions.ts")])
+    await build({
+      allowOverwrite: true,
+      banner: { js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);' },
+      bundle: true,
+      entryPoints: [join(repo, entry)],
+      external: ["node-pty"],
+      format: "esm",
+      logLevel: "error",
+      outfile: join(plugin, entry),
+      platform: "node",
+      target: "node24",
+    });
+  cpSync(join(plugin, "..", "output", "server", "node_modules", "node-pty"), join(plugin, "node_modules", "node-pty"), {
+    recursive: true,
+    verbatimSymlinks: true,
+  });
+}
 
 // The production server and the plugin files it reads are bundled in, so the app runs everything itself.
-function bundleServer(app: string): void {
+async function bundleServer(app: string): Promise<void> {
   const repo = join(root, "..");
   execFileSync(process.execPath, [join(repo, "node_modules", "nuxt", "bin", "nuxt.mjs"), "build"], {
     cwd: repo,
@@ -84,10 +115,25 @@ function bundleServer(app: string): void {
       filter: (src) => !/(^|\/)node_modules(\/|$)/.test(src),
       recursive: true,
     });
+  await bundleScripts(repo, plugin);
+}
+
+function packDmg(app: string): string {
+  const stage = join(root, "out", "dmg");
+  const image = join(root, "out", `${NAME}.dmg`);
+  rmSync(stage, { force: true, recursive: true });
+  mkdirSync(stage, { recursive: true });
+  execFileSync("cp", ["-R", app, join(stage, `${NAME}.app`)]);
+  symlinkSync("/Applications", join(stage, "Applications"));
+  execFileSync("hdiutil", ["create", "-volname", NAME, "-srcfolder", stage, "-ov", "-format", "UDZO", image], {
+    stdio: "inherit",
+  });
+  rmSync(stage, { force: true, recursive: true });
+  return image;
 }
 
 // Packaged by hand rather than @electron/packager, whose dependency walker cannot resolve its own modules under pnpm.
-function packageApp(): void {
+async function packageApp(): Promise<string> {
   const source = join(root, "node_modules", "electron", "dist", "Electron.app");
   const outDir = join(root, "out", `${NAME}-darwin-${process.arch}`);
   const app = join(outDir, `${NAME}.app`);
@@ -121,7 +167,7 @@ function packageApp(): void {
     `${JSON.stringify({ main: "dist/main.cjs", name: "sidecar-desktop", productName: NAME, version: VERSION }, null, 2)}\n`,
   );
 
-  bundleServer(app);
+  await bundleServer(app);
   bundleLauncher(app);
 
   // Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
@@ -129,6 +175,7 @@ function packageApp(): void {
     stdio: "inherit",
   });
   console.log(`packaged ${app}`);
+  return app;
 }
 
 async function main(): Promise<void> {
@@ -151,7 +198,9 @@ async function main(): Promise<void> {
     target: "node22",
   });
   console.log(`built ${dist}`);
-  if (process.argv.includes("--package")) packageApp();
+  if (!process.argv.includes("--package") && !process.argv.includes("--dmg")) return;
+  const app = await packageApp();
+  if (process.argv.includes("--dmg")) console.log(`packed ${packDmg(app)}`);
 }
 
 await main();
