@@ -1,6 +1,4 @@
-import { mkdirSync, watch } from "node:fs";
-import { basename, dirname } from "node:path";
-import * as Events from "~~/lib/sidecar/events.ts";
+import * as Events from "~~/server/db/events.ts";
 import { EventListeners } from "~~/server/utils/listeners";
 
 // Each SSE message is named after its topic and carries its offset as the id, so a browser's own reconnect resumes it.
@@ -21,16 +19,10 @@ export default defineEventHandler((event): Promise<void> => {
     }
   };
 
-  // The folder, not the file: the log may not exist until the first event is published.
-  const folder = dirname(Events.logFile());
-  mkdirSync(folder, { recursive: true });
-  const watcher = watch(folder, (_, name) => {
-    if (name === basename(Events.logFile())) emit();
-  });
-  watcher.on("error", () => watcher.close());
+  const stop = Events.subscribe(emit);
   const leave = EventListeners.join();
   stream.onClosed(() => {
-    watcher.close();
+    stop();
     leave();
   });
   emit();

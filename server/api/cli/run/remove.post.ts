@@ -1,5 +1,5 @@
 import z from "zod";
-import * as Events from "~~/lib/sidecar/events";
+import * as Events from "~~/server/db/events";
 import { Projects } from "~~/server/utils/projects";
 import { RunConfigs } from "~~/server/utils/runs/configs";
 

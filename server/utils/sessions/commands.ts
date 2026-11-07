@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { SessionCommand } from "../../../shared/types/command.ts";
 import type { Moved } from "../../../shared/types/session.ts";

@@ -1,5 +1,5 @@
 import { mkdirSync, watch } from "node:fs";
-import * as Events from "~~/lib/sidecar/events.ts";
+import * as Events from "~~/server/db/events.ts";
 import { ArtifactLists } from "~~/lib/sidecar/lists.ts";
 import { listArtifacts } from "~~/server/utils/artifacts";
 

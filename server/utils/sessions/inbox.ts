@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { isFile, readFrom, readTextSafe } from "../../../lib/files.ts";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
 import { SessionCommands } from "./commands.ts";
 import { keyOf, projectsHome } from "./paths.ts";

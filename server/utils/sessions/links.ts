@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { ArtifactLists } from "../../../lib/sidecar/lists.ts";
 import { isFile, readTextSafe } from "../../../lib/files.ts";
 import { Sidecar, expandHome } from "../../../lib/sidecar/paths.ts";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { Tracked } from "../../../lib/sidecar/tracked.ts";
 import { findRecord, openRecord, recordPath } from "../../../lib/web/records.ts";
 import { FileKind } from "../../../shared/utils/file-kind.ts";

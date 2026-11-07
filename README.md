@@ -1318,11 +1318,16 @@ The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app
 ## Events
 
 Claude talks to the sidecar through events, the way a Kafka producer talks to its consumers. Each
-event is one line appended to `~/.claude/sidecar/events.jsonl` under a topic, with the conversation's
-key, the time and a payload, and the sidecar streams that log to every open window, so an event
-published while the sidecar is down still arrives once it starts. The topics and their payloads are
-`Topics` in `shared/types/events.ts`, and a topic only exists once it has a parser in
-`lib/sidecar/events.ts`, which refuses a payload that does not fit it.
+event is one row in the `events` table of `~/.claude/sidecar/sidecar.db`, under a topic, with the
+conversation's key, the time and a payload. Only the server opens that database, so every event goes
+through it, and it pushes each row to every open window as it writes it, with the row's id as the offset a
+reconnect resumes from. The topics and their payloads are `Topics` in `shared/types/events.ts`, and a topic
+only exists once it has a parser in `server/db/events.ts`, which refuses a payload that does not fit it.
+
+The database is SQLite through `node:sqlite`, with Drizzle's schema in `server/db/schema.ts` and the
+migrations `pnpm exec drizzle-kit generate` writes into `server/db/migrations`, which the server runs the
+first time it opens the database. The first boot that finds the old `events.jsonl` imports it and moves
+it into `~/.claude/sidecar/imported/`.
 
 | Topic                  | Payload                                       | Published by                                                                                                                                                        | What the sidecar does                                                                 |
 | ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -1346,7 +1351,7 @@ published while the sidecar is down still arrives once it starts. The topics and
 | `notices.changed`      |                                               | `POST /api/notices/done`                                                                                                                                            | The bell reads its list again, in every window                                        |
 | `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when the sidecar or `sidecar relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
 
-A producer in this repo calls `publish({ topic, data })` from `lib/sidecar/events.ts`. A component consumes with
+A producer in the server calls `publish({ topic, data })` from `server/db/events.ts`. A component consumes with
 `useEvents().on("artifact.created", ({ data, key }) => …)`, typed by topic and dropped with the
 component's scope. Every stream the app opens takes a host name of its own under the page's, such as
 `stream-1a2b3c4d.sidecar.localhost` on the same port, because Chrome gives one host six connections and a stream holds

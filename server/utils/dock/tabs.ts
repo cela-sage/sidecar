@@ -5,7 +5,7 @@ import { basename } from "node:path";
 import type { IPty } from "node-pty";
 import { Host } from "../../../lib/host/index.ts";
 import { Pty } from "../../../lib/pty.ts";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import type { DockKind, DockSize, DockTab } from "../../../shared/types/dock.ts";
 import type { RunConfig } from "../../../shared/types/runs.ts";
 import { RunOutput } from "../runs/failing.ts";

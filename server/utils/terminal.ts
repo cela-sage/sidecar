@@ -1,5 +1,5 @@
 import type { EventStream } from "h3";
-import * as Events from "../../lib/sidecar/events.ts";
+import * as Events from "../db/events.ts";
 import type { TerminalState } from "../../shared/types/events.ts";
 import { TaskCaller } from "./tasks/caller.ts";
 

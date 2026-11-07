@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Threads, type AskThread, type Thread } from "../../../lib/sidecar/threads.ts";
 import type { HistoryEntry, Move, Said } from "../../../shared/types/history.ts";

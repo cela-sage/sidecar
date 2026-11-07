@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
-import * as Events from "../../lib/sidecar/events.ts";
+import * as Events from "../db/events.ts";
 import type { AccountChange, LoginMethod } from "../../shared/types/account.ts";
 import { OpenLogins } from "./sessions/logins.ts";
 import { Host } from "../../lib/host/index.ts";

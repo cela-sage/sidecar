@@ -1,4 +1,4 @@
-import * as Events from "~~/lib/sidecar/events";
+import * as Events from "~~/server/db/events";
 import { Desk } from "~~/server/utils/desk";
 import { TaskLane } from "~~/server/utils/tasks/lane";
 import { TaskRoute } from "~~/server/utils/tasks/route";

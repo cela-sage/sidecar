@@ -1,5 +1,5 @@
 import z from "zod";
-import * as Events from "~~/lib/sidecar/events.ts";
+import * as Events from "~~/server/db/events.ts";
 import { ChannelNote } from "~~/shared/utils/channel-note";
 import { SignedRelay } from "~~/shared/utils/signed-relay";
 

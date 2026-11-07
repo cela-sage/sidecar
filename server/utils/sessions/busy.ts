@@ -1,5 +1,5 @@
 import z from "zod";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import type { Moved } from "../../../shared/types/session.ts";
 import { BusyRules, type Busy, type BusyTurn, type Edges } from "../../../shared/utils/busy.ts";
 import { Presences } from "./presence.ts";

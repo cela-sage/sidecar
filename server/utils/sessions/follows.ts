@@ -1,7 +1,7 @@
 import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { ArtifactLists } from "../../../lib/sidecar/lists.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";

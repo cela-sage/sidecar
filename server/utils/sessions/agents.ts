@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { SessionAgentState, type SessionAgent, type SessionAgentChange } from "../../../shared/types/session.ts";
 import { readTextSafe } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";

@@ -1,5 +1,5 @@
 import z from "zod";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type {
   Channel,

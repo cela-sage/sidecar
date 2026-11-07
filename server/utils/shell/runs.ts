@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { createError } from "h3";
 import z from "zod";
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ShellLanding, ShellRun } from "../../../shared/types/shell.ts";
 import { ShellRow, type ShellSaved } from "../../../shared/utils/shell-row.ts";

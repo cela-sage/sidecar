@@ -1,4 +1,4 @@
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import type { Refused } from "../../../shared/types/channel.ts";
 import type { SidecarEvent } from "../../../shared/types/events.ts";
 import type { Presence, LiveSession } from "../../../shared/types/session.ts";

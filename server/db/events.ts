@@ -1,12 +1,14 @@
-import { appendFileSync, closeSync, mkdirSync, openSync, readSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { EventEmitter } from "node:events";
+import { and, desc, gt, inArray } from "drizzle-orm";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/runs.ts";
 import type { SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
 import { Presence, SessionAgentState } from "../../shared/types/session.ts";
 import { AskKind, Role, TaskState, type Who } from "../../shared/types/task.ts";
 import { Questions } from "../../shared/utils/question.ts";
-import { Sidecar } from "./paths.ts";
+import { Host } from "../../lib/host/index.ts";
+import { db } from "./index.ts";
+import { events } from "./schema.ts";
 
 type Fields = Record<string, unknown>;
 
@@ -22,7 +24,7 @@ export interface Slice {
   offset: number;
 }
 
-const NEWLINE = 0x0a;
+const published = new EventEmitter<{ published: [] }>().setMaxListeners(0);
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined => list.find((one) => one === value);
@@ -157,12 +159,6 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
 };
 
-export const TOPICS = Object.keys(PARSE) as Topic[];
-
-export function logFile(): string {
-  return join(Sidecar.home(), "events.jsonl");
-}
-
 export function isTopic(name: string): name is Topic {
   return Object.hasOwn(PARSE, name);
 }
@@ -171,69 +167,48 @@ function parse<T extends Topic>(topic: T, data: unknown): Topics[T] | undefined 
   return typeof data === "object" && data ? PARSE[topic](data as Fields) : undefined;
 }
 
-export function publish<T extends Topic>({
-  topic,
-  data,
-  key = process.env.CLAUDE_CODE_SESSION_ID?.slice(0, 8),
-}: Publish<T>): void {
+export const publish = <T extends Topic>({ topic, data, key = Host.key() || undefined }: Publish<T>): void => {
   const clean = parse(topic, data);
   if (!clean) throw new Error(`not a valid ${topic} event: ${JSON.stringify(data)}`);
-  mkdirSync(dirname(logFile()), { recursive: true });
-  // One write per line under O_APPEND, so producers in separate processes never interleave.
-  appendFileSync(logFile(), `${JSON.stringify({ topic, key, at: new Date().toISOString(), data: clean })}\n`);
-}
+  db().insert(events).values({ topic, key, at: new Date().toISOString(), data: clean }).run();
+  published.emit("published");
+};
 
-export function end(): number {
-  try {
-    return statSync(logFile()).size;
-  } catch {
-    return 0;
-  }
-}
+export const subscribe = (listener: () => void): (() => void) => {
+  published.on("published", listener);
+  return () => published.off("published", listener);
+};
 
-function eventFor<T extends Topic>(topic: T, raw: Fields, offset: number): SidecarEvent<T> | undefined {
-  const data = parse(topic, raw.data);
+export const end = (): number => {
+  const [last] = db().select({ id: events.id }).from(events).orderBy(desc(events.id)).limit(1).all();
+  return last?.id ?? 0;
+};
+
+type Row = typeof events.$inferSelect;
+
+const eventFor = <T extends Topic>(topic: T, row: Row): SidecarEvent<T> | undefined => {
+  const data = parse(topic, row.data);
   if (!data) return undefined;
-  const key = text(raw.key);
   const event: { topic: T; key?: string; at: string; offset: number; data: Topics[T] } = {
     topic,
-    ...(key && { key }),
-    at: text(raw.at),
-    offset,
+    ...(row.key && { key: row.key }),
+    at: row.at,
+    offset: row.id,
     data,
   };
   return event;
-}
+};
 
-function eventOf(line: string, offset: number): SidecarEvent | undefined {
-  try {
-    const raw = JSON.parse(line) as Fields;
-    const topic = text(raw.topic);
-    return isTopic(topic) ? eventFor(topic, raw, offset) : undefined;
-  } catch {
-    return undefined;
-  }
-}
+const eventOf = (row: Row): SidecarEvent | undefined => (isTopic(row.topic) ? eventFor(row.topic, row) : undefined);
 
-// A last line with no newline yet is a write still landing, so it waits for the next read.
-export function read(since = 0): Slice {
-  const size = end();
-  // Past the end means the log was cleared, so the consumer starts over from its beginning.
-  const from = since > size ? 0 : since;
-  if (from === size) return { events: [], offset: size };
-  const buffer = Buffer.alloc(size - from);
-  const fd = openSync(logFile(), "r");
-  try {
-    readSync(fd, buffer, 0, buffer.length, from);
-  } finally {
-    closeSync(fd);
-  }
-  const events: SidecarEvent[] = [];
-  let start = 0;
-  for (let nl = buffer.indexOf(NEWLINE); nl !== -1; nl = buffer.indexOf(NEWLINE, start)) {
-    const event = eventOf(buffer.subarray(start, nl).toString("utf8"), from + nl + 1);
-    if (event) events.push(event);
-    start = nl + 1;
-  }
-  return { events, offset: from + start };
-}
+// An offset past the end is a byte offset from before the log was a table, so its reader is caught up.
+export const read = (since = 0, topics?: readonly Topic[]): Slice => {
+  const from = Math.min(since, end());
+  const rows = db()
+    .select()
+    .from(events)
+    .where(and(gt(events.id, from), topics ? inArray(events.topic, [...topics]) : undefined))
+    .orderBy(events.id)
+    .all();
+  return { events: rows.flatMap((row) => eventOf(row) ?? []), offset: rows.at(-1)?.id ?? from };
+};

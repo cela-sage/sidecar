@@ -3,7 +3,7 @@
   // Types are exported for callers to name, so only a value nothing reads counts as dead.
   "exclude": ["types", "nsTypes"],
   // Nuxt auto-imports the Events composable over every `import * as Events`, so knip never sees those uses.
-  "ignoreIssues": { "lib/sidecar/events.ts": ["exports"] },
+  "ignoreIssues": { "server/db/events.ts": ["exports"] },
   "workspaces": {
     ".": {
       // Reached by a glob, a spawn or a read by name, or run by hand, where knip cannot follow.

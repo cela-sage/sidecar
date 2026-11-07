@@ -1,4 +1,4 @@
-import * as Events from "../../../lib/sidecar/events.ts";
+import * as Events from "../../db/events.ts";
 import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { Faces } from "./faces.ts";
 

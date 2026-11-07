@@ -1,4 +1,4 @@
-import * as Events from "~~/lib/sidecar/events";
+import * as Events from "~~/server/db/events";
 import { TaskTrash } from "~~/server/utils/tasks/trash";
 
 export default defineEventHandler((event): { restored: true } => {
