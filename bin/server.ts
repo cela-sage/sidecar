@@ -9,6 +9,7 @@ import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
 import { Lock } from "../lib/sidecar/lock.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { Projects } from "../lib/sidecar/projects.ts";
+import { Runtime } from "../lib/sidecar/runtime.ts";
 
 type Proc = { pid: number; ppid: number; args: string };
 
@@ -182,7 +183,7 @@ const compile = (): Promise<boolean> =>
     console.log("building the sidecar");
     spawn(process.execPath, [NUXT, "build"], {
       cwd: ROOT,
-      env: { ...process.env, SIDECAR_BUILD_DIR: NEXT },
+      env: Runtime.asNode({ ...process.env, SIDECAR_BUILD_DIR: NEXT }),
       stdio: ["ignore", log, log],
     })
       .on("error", () => done(false))
