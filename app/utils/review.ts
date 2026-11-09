@@ -92,4 +92,12 @@ function under(files: readonly ReviewFile[], path: string): string[] {
   return files.filter((file) => file.path === path || file.path.startsWith(`${path}/`)).map((file) => file.path);
 }
 
-export const Review = { counts, hunkOf, rows, spanOf, under };
+function spotNear(event: MouseEvent): { x: number; y: number } {
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  return {
+    x: Math.max(12, Math.min(box.left, window.innerWidth - 432)),
+    y: Math.max(12, Math.min(box.top - 312, window.innerHeight - 312)),
+  };
+}
+
+export const Review = { counts, hunkOf, rows, spanOf, spotNear, under };
