@@ -9,6 +9,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.146.0
 
+### Added
+
+- **Git in the Review face.** A Git tab beside To review shows the working tree, the branch and, in a worktree, the commits and the diff against the base checkout's main, and one button pushes the branch to origin and fast-forwards the base, with each step's command and answer on screen.
+
 ### Changed
 
 - **The server keeps the Review ledger, and the mod forwards to it through `sidecar claude plugin review`.** A fix to review now reaches every conversation on the next server restart, with no mod reload. Conversations that started before this release keep their own ledger until they restart.- **Web artifacts, stored comments and opened files move into SQLite.** `~/.claude/sidecar/web/`, `comments/` and `tracked.json` are imported on the first boot and moved into `~/.claude/sidecar/imported/`. `config.json` stays a file you edit.

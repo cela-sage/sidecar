@@ -1,0 +1,115 @@
+<script lang="ts" setup>
+import { ChevronDown, ChevronRight } from "@lucide/vue";
+import type { GitRepo } from "~~/shared/types/git";
+import type { GitGroup } from "~/stores/git";
+
+const { repo } = defineProps<{ repo: GitRepo }>();
+
+const git = $git();
+const closed = ref(new Set<string>());
+
+const countOf = (group: GitGroup): number => (group.kind === "commits" ? group.total : group.files.length);
+
+const toggle = (id: string): void => {
+  const next = new Set(closed.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  closed.value = next;
+};
+
+const empty = computed(() => {
+  if (git.chip === "work") return "The working tree matches HEAD.";
+  return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}.`;
+});
+
+const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+</script>
+
+<template>
+  <div class="scroll" data-region="review-git-list">
+    <p v-if="git.chip === 'against' && repo.against?.total" class="scope mono-meta">{{ repo.against.scope }}</p>
+    <UiStateMessage v-if="!git.groups.length" class="empty">{{ empty }}</UiStateMessage>
+    <section v-for="group in git.groups" :key="group.id" class="group">
+      <button
+        class="group-head plain-button focusable"
+        type="button"
+        :aria-expanded="!closed.has(group.id)"
+        @click="toggle(group.id)"
+      >
+        <UiIcon class="chevron" :icon="closed.has(group.id) ? ChevronRight : ChevronDown" size="xs" />
+        <span class="label">{{ group.label }}</span>
+        <span class="count mono-meta">{{ countOf(group) }}</span>
+      </button>
+      <template v-if="!closed.has(group.id)">
+        <ul v-if="group.kind === 'commits'" class="commits">
+          <li v-for="commit in group.commits" :key="commit.sha" class="commit">
+            <span class="sha mono-meta">{{ commit.sha }}</span>
+            <span class="subject" :title="commit.subject">{{ commit.subject }}</span>
+            <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
+          </li>
+        </ul>
+        <ReviewGitFiles v-else :group="group" :root="repo.root" />
+      </template>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.scroll {
+  @apply min-h-0 flex-1 overflow-auto px-2 pt-1.5 pb-(--float-clear);
+}
+
+.scope {
+  @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-muted normal-case;
+}
+
+.empty {
+  @apply p-2;
+}
+
+.group {
+  @apply mb-1 flex flex-col;
+}
+
+.group-head {
+  @apply flex min-h-6.5 cursor-pointer items-center gap-1.25 rounded-md py-0 pr-2 pl-1.5 text-left;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group-head:hover {
+    @apply bg-sunken;
+  }
+}
+
+.chevron {
+  @apply w-3.5 flex-none text-subtle;
+}
+
+.label {
+  @apply typo-caption-strong font-bold;
+}
+
+.count {
+  @apply text-muted normal-case;
+}
+
+.commits {
+  @apply m-0 list-none p-0;
+}
+
+.commit {
+  @apply flex min-h-6.5 items-center gap-2 py-0 pr-2 pl-6.25;
+}
+
+.sha {
+  @apply flex-none text-muted normal-case;
+}
+
+.subject {
+  @apply min-w-0 flex-1 truncate typo-body;
+}
+
+.when {
+  @apply flex-none text-subtle normal-case;
+}
+</style>

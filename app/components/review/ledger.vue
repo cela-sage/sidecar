@@ -125,8 +125,7 @@ function rejectFile(event: MouseEvent): void {
   <FaceSplit data-region="review" :count="files.length" :icon="FileDiff" label="To review" region="review-files">
     <template #list>
       <header class="bar">
-        <span class="title">To review</span>
-        <span class="meta mono-meta">{{ plural(files.length, "file") }}</span>
+        <ReviewTabs />
         <span class="spacer" />
         <UiChip
           :selected="review.isJobsShown.value"
@@ -335,10 +334,6 @@ function rejectFile(event: MouseEvent): void {
 /* One line however long the path, so the row of buttons under it never moves. */
 .path {
   @apply min-w-0 truncate font-mono;
-}
-
-.meta {
-  @apply text-muted normal-case;
 }
 
 .spacer {

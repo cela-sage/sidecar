@@ -1492,6 +1492,15 @@ is written, so only a real drop waits the full five. A message that landed with 
 keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
 Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
 
+Review's list has two tabs, To review for the ledger described below and Git for the repo as git sees it.
+`server/utils/git` is the one place the server runs git, and the client never does. Git lists the working tree
+against HEAD, staged and unstaged apart, the branch with its upstream, and in a worktree the commits and files since
+the merge base with the base checkout's default branch, with the base read from `git worktree list`. The button pushes
+the worktree's branch to the default branch on origin as a fast-forward, then fast-forwards the base from origin, and
+runs `pnpm install --frozen-lockfile` there when the commits change `pnpm-lock.yaml`, so a refusal from a hook or from
+a moved main leaves the base untouched. A base with no remote lands alone. It never forces, resets or skips a hook,
+and each step shows the command it ran and what git answered.
+
 The server keeps the review the sidecar's Review face shows, and the mod only forwards to it through
 `sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
 shell command, the server stores what the file held, and each turn it records which files moved, in

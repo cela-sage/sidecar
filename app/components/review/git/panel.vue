@@ -1,0 +1,171 @@
+<script lang="ts" setup>
+import { ArrowUp, Check, CircleAlert, X } from "@lucide/vue";
+import type { GitPanel, GitStep } from "~~/shared/types/git";
+
+const { panel } = defineProps<{ panel: GitPanel }>();
+
+const git = $git();
+const prompt = $prompt();
+
+const closeTip = computed(() => {
+  if (git.isArmed) return "Cancel · esc";
+  return git.isRunning ? "" : "Close";
+});
+
+const send = (step: GitStep): void =>
+  prompt.attach({ label: `${step.label} refused`, text: `${step.command}\n${step.refusal ?? ""}` });
+</script>
+
+<template>
+  <section class="panel" data-region="review-git-panel" :aria-label="panel.title">
+    <div class="top">
+      <UiIcon v-if="panel.isBad" class="bad" :icon="CircleAlert" size="sm" />
+      <span class="title" :data-bad="!!panel.isBad">{{ panel.title }}</span>
+      <span class="meta">{{ panel.meta }}</span>
+      <span class="spacer" />
+      <UiIconButton
+        v-if="closeTip"
+        :aria-label="closeTip"
+        :data-tip="closeTip"
+        :icon="X"
+        icon-size="xs"
+        size="xs"
+        @click="git.closePanel()"
+      />
+    </div>
+    <p v-if="panel.intro" class="intro">{{ panel.intro }}</p>
+    <ol class="steps">
+      <li v-for="step in panel.steps" :key="step.command" class="step" :data-mark="step.mark">
+        <span class="mark" aria-hidden="true">
+          <UiIcon v-if="step.mark === 'done'" :icon="Check" size="sm" />
+          <UiIcon v-else-if="step.mark === 'bad'" class="bad" :icon="CircleAlert" size="sm" />
+          <span v-else class="dot" :data-mark="step.mark" />
+        </span>
+        <div class="what">
+          <span class="label">{{ step.label }}</span>
+          <span class="sub">{{ step.sub }}</span>
+        </div>
+        <div class="how">
+          <code class="command">{{ step.command }}</code>
+          <pre v-if="step.answer" class="answer" :data-live="!!step.isLive">{{ step.answer }}</pre>
+          <div v-if="step.mark === 'bad'" class="refusal">
+            <pre class="refused">{{ step.refusal }}</pre>
+            <UiButton class="send" data-tip="Adds these lines to the prompt" size="xs" @click="send(step)">
+              <UiIcon :icon="ArrowUp" size="xs" />Send to Claude
+            </UiButton>
+          </div>
+        </div>
+      </li>
+    </ol>
+    <p v-if="panel.note" class="note">{{ panel.note }}</p>
+  </section>
+</template>
+
+<style scoped>
+.panel {
+  @apply flex max-h-1/2 flex-none flex-col gap-2.5 overflow-auto border-t border-t-border bg-raised px-3.5 pt-3 pb-3.5;
+}
+
+.top {
+  @apply flex min-w-0 items-center gap-2;
+}
+
+.title {
+  @apply flex-none typo-body-strong font-bold;
+}
+
+.title[data-bad="true"],
+.bad {
+  @apply flex-none text-error;
+}
+
+.meta {
+  @apply min-w-0 truncate font-mono typo-caption text-muted;
+}
+
+.spacer {
+  @apply flex-1;
+}
+
+.intro {
+  @apply m-0 typo-body text-pretty text-fg;
+}
+
+.steps {
+  @apply m-0 flex list-none flex-col gap-2 p-0;
+}
+
+.step {
+  @apply grid items-start gap-x-2;
+  grid-template-columns: 16px 168px minmax(0, 1fr);
+}
+
+.mark {
+  @apply inline-flex h-4.5 w-4 items-center justify-center;
+}
+
+.dot {
+  @apply block size-2.5 rounded-full border border-border-strong;
+}
+
+.dot[data-mark="skip"] {
+  @apply border-dashed border-subtle;
+}
+
+.dot[data-mark="run"] {
+  @apply animate-spin border-2 border-t-primary;
+}
+
+.what {
+  @apply flex min-w-0 flex-col gap-px;
+}
+
+.label {
+  @apply typo-body font-semibold text-fg;
+}
+
+.step[data-mark="bad"] .label {
+  @apply text-error;
+}
+
+.step[data-mark="skip"] .label,
+.step[data-mark="skip"] .command {
+  @apply text-muted;
+}
+
+.sub {
+  @apply typo-caption text-muted;
+}
+
+.how {
+  @apply flex min-w-0 flex-col gap-1;
+}
+
+.command {
+  @apply font-mono typo-caption wrap-break-word whitespace-pre-wrap text-fg;
+}
+
+.answer {
+  @apply m-0 font-mono typo-caption wrap-break-word whitespace-pre-wrap text-muted;
+}
+
+.answer[data-live="true"] {
+  @apply shimmer;
+}
+
+.refusal {
+  @apply relative min-h-6 rounded-lg bg-error-soft py-1.5 pr-30 pl-2;
+}
+
+.refused {
+  @apply m-0 font-mono typo-caption wrap-break-word whitespace-pre-wrap text-fg;
+}
+
+.send {
+  @apply absolute top-1.25 right-1.5;
+}
+
+.note {
+  @apply m-0 typo-caption text-muted;
+}
+</style>

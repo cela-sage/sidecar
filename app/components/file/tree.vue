@@ -233,4 +233,8 @@ watchEffect(() => {
 .row[data-tone="deleted"] .name {
   @apply text-subtle line-through;
 }
+
+.row[data-tone="untracked"] .name {
+  @apply text-muted;
+}
 </style>
