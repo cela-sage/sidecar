@@ -75,4 +75,4 @@ const of = async (options: GitDiffOptions): Promise<GitDiff> => {
   };
 };
 
-export const Diff = { of };
+export const Diffs = { of };

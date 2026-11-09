@@ -1,7 +1,7 @@
 import { resolve, sep } from "node:path";
 import { createError } from "h3";
 import type { GitDiff, GitLanding, GitView } from "../../../shared/types/git.ts";
-import { Diff, type GitDiffOptions } from "./diff.ts";
+import { Diffs, type GitDiffOptions } from "./diff.ts";
 import { Exec } from "./exec.ts";
 import { Landing, type GitLandOptions } from "./landing.ts";
 import { Repo } from "./repo.ts";
@@ -25,7 +25,7 @@ const diff = async ({ cwd, ...rest }: Omit<GitDiffOptions, "root"> & { cwd: stri
       throw createError({ statusCode: 400, statusMessage: "that path is outside the repository" });
     }
   }
-  return Diff.of({ root, ...rest });
+  return Diffs.of({ root, ...rest });
 };
 
 const fetchOrigin = async (cwd: string): Promise<void> => {
