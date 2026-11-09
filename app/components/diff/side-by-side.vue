@@ -191,7 +191,7 @@ function setModels(): void {
   const seq = ++modelSeq;
   const uriOf = (side: string): MonacoApi.Uri =>
     api!.Uri.from({ path: `/${side}-${seq}/${basename(file.path)}`, scheme: "inmemory" });
-  const draft = drafts.get(file.path);
+  const draft = isReadonly ? undefined : drafts.get(file.path);
   if (draft) base = draft.base;
   models = [
     api.editor.createModel(textOf(file.original), Monaco.languageOf(file.path), uriOf("original")),
@@ -288,7 +288,7 @@ watch(isDirty, (dirty) => {
 onBeforeUnmount(() => {
   if (!isReadonly) review.isDirty.value = false;
   if (isDirty.value && models[1]) drafts.set(file.path, { base, text: models[1].getValue() });
-  else drafts.delete(file.path);
+  else if (!isReadonly) drafts.delete(file.path);
   for (const pen of pens) pen.dispose();
   diff?.dispose();
   for (const model of models) model.dispose();
