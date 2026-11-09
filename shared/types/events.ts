@@ -14,6 +14,7 @@ export interface Topics {
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
   "shell.changed": { key: string; id: string };
+  "git.changed": { key: string };
   "blocked.changed": Record<string, never>;
   "conversation.changed": Busy & { key: string; presence: Presence };
   "conversation.unseen": ConversationUnseen;

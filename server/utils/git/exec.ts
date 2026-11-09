@@ -1,0 +1,49 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import z from "zod";
+
+export interface GitCall {
+  args: string[];
+  bin?: "git" | "pnpm";
+  timeoutMs?: number;
+}
+
+export interface GitAnswer {
+  isOk: boolean;
+  stderr: string;
+  stdout: string;
+}
+
+const run = promisify(execFile);
+const Failed = z.object({
+  message: z.string().default(""),
+  stderr: z.string().default(""),
+  stdout: z.string().default(""),
+});
+
+// A push that wants a password fails here instead of hanging the server on a prompt nobody can see.
+const ask = async ({ args, bin = "git", timeoutMs = 20_000 }: GitCall): Promise<GitAnswer> => {
+  try {
+    const { stderr, stdout } = await run(bin, args, {
+      encoding: "utf8",
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: timeoutMs,
+    });
+    return { isOk: true, stderr, stdout };
+  } catch (error) {
+    const { message, stderr, stdout } = Failed.parse(error);
+    return { isOk: false, stderr: stderr || message, stdout };
+  }
+};
+
+const read = async (dir: string, ...args: string[]): Promise<string> => {
+  const { isOk, stderr, stdout } = await ask({ args: ["-C", dir, ...args] });
+  if (!isOk) throw new Error(`git ${args[0]} failed in ${dir}: ${stderr.trim()}`);
+  return stdout;
+};
+
+const holds = async (dir: string, ...args: string[]): Promise<boolean> =>
+  (await ask({ args: ["-C", dir, ...args] })).isOk;
+
+export const Exec = { ask, holds, read };

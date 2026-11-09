@@ -85,6 +85,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const project = text(data.project);
     return project ? { project } : undefined;
   },
+  "git.changed": (data) => {
+    const key = text(data.key);
+    return key ? { key } : undefined;
+  },
   "shell.changed": (data) => {
     const [key, id] = [text(data.key), text(data.id)];
     return key && id ? { key, id } : undefined;
