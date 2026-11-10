@@ -1553,7 +1553,8 @@ box per line when a hunk mixes two things, and what is checked is what is staged
 a message field that can draft from the staged diff with the fast model, `Commit and push` runs part of the same
 landing under one confirm, Amend only offers a commit that is on no remote, and a roll back keeps the discarded text
 in `~/.claude/sidecar/rollbacks` so Undo restores the file and its stage. A press carries the head and a hash of the
-index, and the server answers 409 when either moved, because an agent can be writing in the same tree.
+index, and the server answers 409 when either moved, because an agent can be writing in the same tree. By turn groups the changes by the turn of the conversation that made
+each line, read from the transcript, so one box stages what one turn did across every file it touched.
 
 The server keeps the review the sidecar's Review face shows, and the mod only forwards to it through
 `sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a

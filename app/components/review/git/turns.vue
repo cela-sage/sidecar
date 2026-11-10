@@ -1,0 +1,98 @@
+<script lang="ts" setup>
+import { File } from "@lucide/vue";
+import type { GitTurnFile } from "~~/shared/types/git";
+
+const git = $git();
+
+const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.path;
+</script>
+
+<template>
+  <div class="turns" data-region="review-git-turns">
+    <section v-for="group in git.turnGroups" :key="group.turn" class="turn">
+      <div class="head">
+        <ReviewGitBox
+          :state="group.box"
+          :tip="group.turn ? `Include all of turn ${group.turn} · space` : 'Include these · space'"
+          @toggle="git.toggleTurn(group)"
+        />
+        <span class="label" :title="group.label">{{ group.label }}</span>
+        <span class="count mono-meta">{{ group.files.length }}</span>
+      </div>
+      <button
+        v-for="file in group.files"
+        :key="`${group.turn}:${file.path}`"
+        class="row plain-button focusable"
+        type="button"
+        :data-selected="isCurrent(file)"
+        :data-tone="GitKinds.TONE[file.kind]"
+        @click="git.pickRow(file, 'work')"
+      >
+        <ReviewGitBox :state="file.box" tip="Include this file · space" @toggle="git.toggleTurn(group, file)" />
+        <UiIcon class="icon" :icon="File" size="sm" />
+        <span class="name">{{ file.path }}</span>
+        <span class="kind" :data-kind="file.kind" :data-tip="GitKinds.WORD[file.kind]">{{ file.kind }}</span>
+      </button>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.turns {
+  @apply flex flex-col gap-1;
+}
+
+.head {
+  @apply flex min-h-6.5 items-center gap-1.25 pr-2 pl-1.5;
+}
+
+.label {
+  @apply min-w-0 truncate typo-caption-strong font-bold;
+}
+
+.count {
+  @apply flex-none text-muted normal-case;
+}
+
+.row {
+  @apply flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-md py-0 pr-2 pl-6 text-left typo-body text-fg;
+}
+
+.row[data-selected="true"] {
+  @apply bg-primary-soft;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:not([data-selected="true"]):hover {
+    @apply bg-sunken;
+  }
+}
+
+.icon {
+  @apply flex-none text-subtle;
+}
+
+.name {
+  @apply min-w-0 flex-1 truncate font-mono;
+}
+
+.row[data-tone="added"] .name {
+  @apply text-success;
+}
+
+.row[data-tone="modified"] .name {
+  @apply text-info;
+}
+
+.row[data-tone="deleted"] .name {
+  @apply text-subtle line-through;
+}
+
+.row[data-tone="untracked"] .name {
+  @apply text-muted;
+}
+
+.kind {
+  @apply w-3 flex-none text-center typo-mono-micro font-mono font-semibold text-muted;
+}
+</style>

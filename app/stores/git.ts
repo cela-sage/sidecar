@@ -8,6 +8,8 @@ import type {
   GitRows,
   GitScope,
   GitStep,
+  GitTurnFile,
+  GitTurnGroup,
   GitView,
   GitWorkChange,
 } from "~~/shared/types/git";
@@ -73,6 +75,8 @@ export const $git = defineStore(() => {
   const isDrafting = ref(false);
   const hasDraft = ref(false);
   const isRecentOpen = ref(false);
+  const isByTurn = ref(false);
+  const turnGroups = shallowRef<GitTurnGroup[]>([]);
   let draftAbort: AbortController | undefined;
   let beforeAmend: { body: string; subject: string } | undefined;
 
@@ -115,6 +119,13 @@ export const $git = defineStore(() => {
     listed.value.find((one) => one.path === current.value?.path),
   );
 
+  const loadTurns = async (): Promise<void> => {
+    const url = urlOf("/turns");
+    if (!url || !isByTurn.value) return;
+    const got = await $fetch<GitTurnGroup[]>(url).catch(() => undefined);
+    if (got) turnGroups.value = got;
+  };
+
   const loadDiff = async (): Promise<void> => {
     const here = current.value;
     const url = urlOf("/diff");
@@ -139,7 +150,7 @@ export const $git = defineStore(() => {
     }
     const got = await $fetch<GitView>(url).catch(() => undefined);
     if (got && key === sc.sessionKey.value) view.value = got;
-    await loadDiff();
+    await Promise.all([loadDiff(), loadTurns()]);
   };
 
   const heard = (key: string): void => {
@@ -165,6 +176,16 @@ export const $git = defineStore(() => {
     const stamp = pick.value?.stamp;
     if (!here || !stamp) return Promise.resolve();
     return post("/stage", { from: here.from, isOn, path: here.path, rows, stamp });
+  };
+
+  const toggleTurn = (group: GitTurnGroup, file?: GitTurnFile): Promise<void> => {
+    const box = file?.box ?? group.box;
+    return post("/stage", { isOn: box !== "on", path: file?.path, turn: group.turn });
+  };
+
+  const setByTurn = (isOn: boolean): void => {
+    isByTurn.value = isOn;
+    void loadTurns();
   };
 
   const toggleFile = (row: GitWorkChange): Promise<void> => stageFiles([row], row.box !== "on");
@@ -269,7 +290,10 @@ export const $git = defineStore(() => {
     if (!url || !stagedCount.value || isDrafting.value) return undefined;
     isDrafting.value = true;
     draftAbort = new AbortController();
+    const touched = isByTurn.value ? turnGroups.value.filter((one) => one.box !== "off") : [];
+    const [only] = touched;
     const got = await $fetch<{ body: string; subject: string }>(url, {
+      body: { turn: touched.length === 1 && only?.turn ? only.turn : undefined },
       method: "POST",
       signal: draftAbort.signal,
     }).catch((error: unknown) => {
@@ -485,6 +509,11 @@ export const $git = defineStore(() => {
         v: `${here?.last?.short ?? ""} on ${here?.label ?? ""} · ${count} more ${count === 1 ? "file" : "files"}`,
       };
     if (here?.isDetached) return { k: "commits to", v: "a detached HEAD, so no branch holds it" };
+    const touched = isByTurn.value ? turnGroups.value.filter((one) => one.box !== "off") : [];
+    const [group] = touched;
+    if (touched.length === 1 && group?.turn) {
+      return { k: "commits to", v: `${here?.label ?? ""} · turn ${group.turn} · ${files}` };
+    }
     return { k: "commits to", v: `${here?.label ?? ""} · ${count ? files : "nothing staged"}` };
   });
 
@@ -555,6 +584,7 @@ export const $git = defineStore(() => {
     hunkAt,
     isAmend,
     isArmed,
+    isByTurn,
     isDrafting,
     isFetching,
     isPushArmed,
@@ -572,6 +602,7 @@ export const $git = defineStore(() => {
     repo,
     rollArm,
     secondButton,
+    setByTurn,
     stagedCount,
     stopDraft,
     subject,
@@ -590,6 +621,8 @@ export const $git = defineStore(() => {
     toggleHunk,
     toggleLines,
     toggleRow,
+    toggleTurn,
+    turnGroups,
     undoRollback,
     view,
     workCount,

@@ -29,6 +29,18 @@ export interface GitFilePick {
   hunkCommand: string;
 }
 
+export interface GitTurnFile extends GitChange {
+  box: GitBox;
+  rows?: GitRows;
+}
+
+export interface GitTurnGroup {
+  turn: number;
+  label: string;
+  box: GitBox;
+  files: GitTurnFile[];
+}
+
 export interface GitLast {
   sha: string;
   short: string;

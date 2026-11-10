@@ -37,8 +37,20 @@ const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
           <span class="label">Changes</span>
           <span class="count mono-meta">{{ repo.work.length }}</span>
           <span v-if="git.stagedCount" class="sub mono-meta">· {{ git.stagedCount }} staged</span>
+          <span class="spacer" />
+          <UiChip
+            data-tip="Group the changes by the turn that made them"
+            :selected="git.isByTurn"
+            size="xs"
+            @click.stop="git.setByTurn(!git.isByTurn)"
+          >
+            By turn
+          </UiChip>
         </div>
-        <ReviewGitFiles v-if="!closed.has('work')" :files="repo.work" :root="repo.root" scope="work" />
+        <template v-if="!closed.has('work')">
+          <ReviewGitTurns v-if="git.isByTurn" />
+          <ReviewGitFiles v-else :files="repo.work" :root="repo.root" scope="work" />
+        </template>
       </section>
     </template>
     <template v-else>
@@ -111,6 +123,10 @@ const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
 
 .sub {
   @apply flex-none text-subtle normal-case;
+}
+
+.spacer {
+  @apply flex-1;
 }
 
 .commits {

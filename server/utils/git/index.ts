@@ -1,6 +1,7 @@
 import { resolve, sep } from "node:path";
 import { createError } from "h3";
-import type { GitDiff, GitLanding, GitRows, GitView } from "../../../shared/types/git.ts";
+import type { GitDiff, GitLanding, GitRows, GitTurnGroup, GitView } from "../../../shared/types/git.ts";
+import { turnsOf } from "../sessions/receipts.ts";
 import { Commits, type GitCommitOptions } from "./commit.ts";
 import { Diffs, type GitDiffOptions } from "./diff.ts";
 import { Drafts, type GitDraft } from "./draft.ts";
@@ -10,9 +11,17 @@ import { Repo } from "./repo.ts";
 import { Rollback, type GitRollbackOptions } from "./rollback.ts";
 import { Runs } from "./runs.ts";
 import { Stage } from "./stage.ts";
+import { Turns } from "./turns.ts";
 
 export type GitStageAsk =
-  { paths: string[]; isOn: boolean } | { path: string; from?: string; stamp: string; rows: GitRows; isOn: boolean };
+  | { paths: string[]; isOn: boolean }
+  | { path: string; from?: string; stamp: string; rows: GitRows; isOn: boolean }
+  | { key: string; turn: number; path?: string; isOn: boolean };
+
+export interface GitTurnsAsk {
+  cwd: string;
+  key: string;
+}
 
 const view = async (cwd: string): Promise<GitView> => {
   const read = await Repo.read(cwd);
@@ -63,8 +72,23 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
     await Stage.setFiles({ hasHead: !!sha, isOn: ask.isOn, paths: ask.paths, root });
     return;
   }
+  if ("turn" in ask) {
+    const groups = await Turns.of({ root, turns: turnsOf({ key: ask.key }).turns, work: read.repo.work });
+    const files = groups.find((one) => one.turn === ask.turn)?.files.filter((one) => !ask.path || one.path === ask.path);
+    for (const file of files ?? []) {
+      if (file.rows) await Stage.setRowsNow({ from: file.from, isOn: ask.isOn, path: file.path, root, rows: file.rows });
+      else await Stage.setFiles({ hasHead: !!sha, isOn: ask.isOn, paths: [file.path], root });
+    }
+    return;
+  }
   guardPaths(root, [ask.path, ask.from]);
   await Stage.setRows({ ...ask, root });
+};
+
+const turns = async ({ cwd, key }: GitTurnsAsk): Promise<GitTurnGroup[]> => {
+  const read = await Repo.read(cwd);
+  if (read.kind !== "repo") return [];
+  return Turns.of({ root: read.repo.root, turns: turnsOf({ key }).turns, work: read.repo.work });
 };
 
 const commit = (options: GitCommitOptions): Promise<GitLanding> => Commits.commit(options);
@@ -78,7 +102,8 @@ const rollback = async ({ cwd, ...rest }: GitRollbackOptions): Promise<GitLandin
 
 const undo = (cwd: string): Promise<void> => Rollback.undo(cwd);
 
-const draft = async (cwd: string, signal: AbortSignal): Promise<GitDraft> => Drafts.of(await rootOf(cwd), signal);
+const draft = async (cwd: string, signal: AbortSignal, why?: string): Promise<GitDraft> =>
+  Drafts.of(await rootOf(cwd), signal, why);
 
 export const Git = {
   checkAmend,
@@ -90,6 +115,7 @@ export const Git = {
   land,
   rollback,
   stage,
+  turns,
   undo,
   view,
 };

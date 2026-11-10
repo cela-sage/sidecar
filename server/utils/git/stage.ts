@@ -144,6 +144,11 @@ const setRows = async ({ from, isOn, path, root, rows, stamp }: GitStageRows): P
   await applyToIndex(root, path, sides.index, textFor(sides, changes, next));
 };
 
+const setRowsNow = async (ask: Omit<GitStageRows, "stamp">): Promise<void> => {
+  const sides = await sidesOf(ask);
+  if (sides) await setRows({ ...ask, stamp: stampOf(sides) });
+};
+
 const setFiles = async ({ hasHead, isOn, paths, root }: GitStageFiles): Promise<void> => {
   const unstage = hasHead ? ["restore", "--staged"] : ["rm", "--cached", "-r", "-q"];
   const answer = await Exec.ask({
@@ -152,4 +157,4 @@ const setFiles = async ({ hasHead, isOn, paths, root }: GitStageFiles): Promise<
   if (!answer.isOk) throw refuse(answer.stderr.trim() || "git refused the change.");
 };
 
-export const Stage = { applyToIndex, pickOf, setFiles, setRows, sidesOf, stagedRows, stampOf, textFor };
+export const Stage = { applyToIndex, pickOf, setFiles, setRows, setRowsNow, sidesOf, stagedRows, stampOf, textFor };
