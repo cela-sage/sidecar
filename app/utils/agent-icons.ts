@@ -19,6 +19,7 @@ export interface AgentCardInfo {
   name: string;
   role?: Role;
   project?: string;
+  domain?: string;
   team?: string;
   work: string;
   mark: Mark;

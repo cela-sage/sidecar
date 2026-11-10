@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { Hash } from "@lucide/vue";
-
 const sc = useSidecar();
 const task = $task();
 const channel = $channel();
@@ -21,7 +19,7 @@ const topicTip = computed(() =>
 
 <template>
   <div class="channel-title">
-    <UiIcon class="hash" :icon="Hash" size="md" />
+    <ChannelHash class="hash" :slug="task.slug ?? ''" />
     <span class="name">{{ task.slug }}</span>
     <span v-if="chip" class="chip" :data-tip="isArchived ? 'Archived, so its channel is read only' : undefined">{{
       chip

@@ -251,7 +251,7 @@ onBeforeUnmount(() => clearTimeout(wake));
   >
     <div class="inner">
       <div class="top">
-        <ChannelFace v-if="card.speaker" look="plain" :size="40" :speaker="card.speaker" />
+        <ChannelFace v-if="card.speaker" is-bare look="plain" :size="40" :speaker="card.speaker" />
         <span v-else class="tile" aria-hidden="true"
           ><UiIcon :icon="card.kind === 'stopped' ? CloudOff : KeyRound" size="lg"
         /></span>

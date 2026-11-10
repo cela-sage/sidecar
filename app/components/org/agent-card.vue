@@ -17,22 +17,31 @@ import type { AgentCardInfo } from "~/utils/agent-icons";
 const { card, icon } = defineProps<{ card: AgentCardInfo; icon: number }>();
 const emit = defineEmits<{ open: [] }>();
 
-const line = computed(() =>
-  [card.role ? ROLE_NAME[card.role] : "Conversation", card.project].filter(Boolean).join(" · "),
-);
+const claude = $claude();
+
+const line = computed(() => card.project ?? (card.role ? ROLE_NAME[card.role] : "Conversation"));
 const status = computed(() => (card.mark === "working" && card.step ? card.step : MARK_LABEL[card.mark]));
+const restartsOn = computed(() => (card.key ? claude.restartsOn(card.key) : undefined));
+const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 </script>
 
 <template>
   <div class="card" role="dialog" :aria-label="card.name">
     <div class="who">
-      <OrgAgentIcon :icon="icon" :presence="Org.presenceOf(card.mark)" :size="44" />
+      <OrgAgentIcon :icon="icon" :name="card.name" :presence="Org.presenceOf(card.mark)" :size="44" />
       <div class="names">
-        <span class="name">{{ card.name }}</span>
+        <span class="top">
+          <span class="name">{{ card.name }}</span>
+          <OrgRoleTag :data-tip="roleTip" :role="card.role" />
+        </span>
         <span class="line">{{ line }}</span>
       </div>
     </div>
     <dl class="facts">
+      <div v-if="card.domain" class="fact">
+        <dt class="mono-meta">Domain</dt>
+        <dd class="work">{{ card.domain }}</dd>
+      </div>
       <div v-if="card.team" class="fact">
         <dt class="mono-meta">Team</dt>
         <dd class="work">{{ card.team }}</dd>
@@ -47,6 +56,10 @@ const status = computed(() => (card.mark === "working" && card.step ? card.step 
           <OrgMark :mark="card.mark" />
           <span class="state" :data-working="card.mark === 'working'">{{ status }}</span>
         </dd>
+      </div>
+      <div v-if="restartsOn" class="fact" data-tip="Runs the old Claude Code until it restarts, which it does when idle">
+        <dt class="mono-meta">Restarts</dt>
+        <dd class="joined">on {{ restartsOn }}</dd>
       </div>
       <div v-if="card.joined" class="fact">
         <dt class="mono-meta">Joined</dt>
@@ -77,8 +90,12 @@ const status = computed(() => (card.mark === "working" && card.step ? card.step 
   @apply flex min-w-0 flex-1 flex-col gap-0.75;
 }
 
+.top {
+  @apply flex min-w-0 items-center gap-1.5;
+}
+
 .name {
-  @apply typo-body-strong font-extrabold text-fg;
+  @apply truncate typo-body-strong font-extrabold text-fg;
 }
 
 .line {

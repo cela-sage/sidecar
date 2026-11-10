@@ -1,6 +1,7 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { Channel } from "~~/shared/types/channel";
 import type { Role } from "../../shared/types/task.ts";
+import { Titles } from "../../shared/utils/titles.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 import { ChannelCast, type Cast, type Speaker } from "./channel-cast.ts";
 import { Tasks } from "./tasks.ts";
@@ -28,7 +29,6 @@ export interface MemberList {
 export interface ChipAsk {
   role?: Role;
   isGuest: boolean;
-  kind: RoomKind;
 }
 
 export interface MemberChip {
@@ -96,10 +96,10 @@ const of = (channel: Channel, cast: Cast, { kind, query = "" }: MembersQuery): M
   };
 };
 
-const SEAT_SAID: Record<RoomKind, Role[]> = { team: ["IC", "EA"], domain: ["AL", "EA"], other: ["IC", "EA"] };
-
-const chipOf = ({ role, isGuest, kind }: ChipAsk): MemberChip | undefined =>
-  role && (isGuest || !SEAT_SAID[kind].includes(role)) ? { role, isGuest } : undefined;
+const chipOf = ({ role, isGuest }: ChipAsk): MemberChip | undefined => {
+  const tag = Titles.tagOf(role);
+  return tag ? { role: tag, isGuest } : undefined;
+};
 
 const kindOf = (catalogue: ArtifactMeta[], slug?: string): RoomKind => {
   const meta = Tasks.withDomains(catalogue).find((one) => one.slug === slug);

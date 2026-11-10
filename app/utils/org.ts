@@ -1,4 +1,5 @@
-import type { TaskState } from "~~/shared/types/task";
+import type { AgentPresence } from "~~/shared/types/session";
+import type { Role, TaskState } from "~~/shared/types/task";
 import type { AgentCardInfo } from "./agent-icons.ts";
 import { Rows } from "./org/conversation.ts";
 import { treeOf } from "./org/tree.ts";
@@ -15,6 +16,15 @@ export type {
   OrgTask,
   OrgTree,
 } from "./org/types.ts";
+
+export interface CardSeat {
+  key: string;
+  name: string;
+  work: string;
+  presence?: AgentPresence;
+  role?: Role;
+  project?: string;
+}
 
 const { isForYou, onlineOf, openTasksOf, presenceOf, rowsOf, tasksOf } = Rows;
 
@@ -51,11 +61,19 @@ const taskIn = (tree: OrgTree, slug: string): OrgTask | undefined =>
 
 const statusOf = (tree: OrgTree, slug: string): TaskState | undefined => taskIn(tree, slug)?.status;
 
+const domainOf = ({ domains }: OrgProject, key: string): string | undefined => {
+  const is = (row: OrgConversation): boolean => row.key === key;
+  const held = domains.filter((one) => one.leads.some(is) || one.teams.some((team) => team.leads.some(is)));
+  if (held.length > 1 && held.length === domains.length) return "Every domain";
+  return held.map((one) => one.meta.title).join(", ") || undefined;
+};
+
 const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
   const place = placeOf(tree, key);
   if (!place) return undefined;
   const { row, group } = place;
   const team = row.slug ? taskIn(tree, row.slug)?.meta.title : undefined;
+  const domain = group ? domainOf(group, key) : undefined;
   return {
     key,
     name: row.agent?.name ?? row.name,
@@ -63,9 +81,14 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
     mark: row.mark,
     ...(row.role ? { role: row.role } : {}),
     ...(group ? { project: group.project.name } : {}),
+    ...(domain ? { domain } : {}),
     ...(team ? { team } : {}),
+    ...(row.doing ? { step: row.doing } : {}),
   };
 };
+
+const cardFor = (tree: OrgTree, { presence, ...seat }: CardSeat): AgentCardInfo =>
+  cardOf(tree, seat.key) ?? { ...seat, mark: presence === "offline" ? "offline" : "idle" };
 
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
@@ -83,6 +106,7 @@ const titles = (tree: OrgTree): Map<string, string> => {
 };
 
 export const Org = {
+  cardFor,
   cardOf,
   everyone,
   isForYou,

@@ -10,7 +10,6 @@ const {
   hasChevron = true,
   isDraft = false,
   isFront = false,
-  isLeads = false,
   isOpen = false,
   isProject = false,
   mark,
@@ -25,7 +24,6 @@ const {
   hasChevron?: boolean;
   isDraft?: boolean;
   isFront?: boolean;
-  isLeads?: boolean;
   isOpen?: boolean;
   isProject?: boolean;
   mark?: Mark;
@@ -65,7 +63,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     <button class="name plain-button focusable" type="button" :data-tip="tip" @click="emit('name')">{{ name }}</button>
     <slot />
     <span v-if="tag" class="tag" :data-tip="tagTip">{{ tag }}</span>
-    <OrgFaces v-if="faces.length" :is-leads="isLeads" :rows="faces" />
+    <OrgFaces v-if="faces.length" :rows="faces" />
     <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :mark="mark" /></span>
   </div>
 </template>

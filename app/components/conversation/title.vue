@@ -13,25 +13,29 @@ const agent = computed(() => row.value?.agent ?? session.agent);
 const subject = computed(() => row.value?.name ?? nameOf(session));
 const card = computed(
   (): AgentCardInfo =>
-    Org.cardOf(tree.value, session.key) ?? {
+    Org.cardFor(tree.value, {
       key: session.key,
       name: agent.value?.name ?? subject.value,
       work: subject.value,
-      mark: session.presence === "offline" ? "offline" : "idle",
-    },
+      presence: session.presence,
+      role: session.name ? Titles.parse(session.name)?.role : undefined,
+    }),
 );
 </script>
 
 <template>
   <div class="conversation-title">
-    <OrgAgentIcon
-      v-if="agent"
-      :card="card"
-      :icon="agent.icon"
-      :is-faded="session.presence === 'offline'"
-      :size="20"
-    />
-    <span class="subject" :data-tip="subject">{{ subject }}</span>
+    <OrgCardPeek class="who" :card="card" :icon="agent?.icon">
+      <OrgAgentIcon
+        v-if="agent"
+        :icon="agent.icon"
+        :is-faded="session.presence === 'offline'"
+        :name="agent.name"
+        :size="20"
+      />
+      <span class="subject" :data-tip="agent ? undefined : subject">{{ subject }}</span>
+      <OrgRoleTag :role="card.role" />
+    </OrgCardPeek>
     <span v-if="restartsOn" class="restarts">
       Restarts on {{ restartsOn }}
       <UiButton
@@ -49,6 +53,10 @@ const card = computed(
 <style scoped>
 .conversation-title {
   @apply flex min-w-0 flex-1 items-center gap-2.5 pr-1 pl-3;
+}
+
+.who {
+  @apply gap-2.5;
 }
 
 .subject {

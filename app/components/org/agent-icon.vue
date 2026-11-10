@@ -1,55 +1,27 @@
 <script lang="ts" setup>
 import type { AgentPresence } from "~~/shared/types/session";
-import type { AgentCardInfo } from "~/utils/agent-icons";
-
-type Side = "below" | "left" | "right";
-
-const CARD_W = 288;
-const GAP = 8;
 
 const {
-  card,
   icon,
   isFaded = false,
   isSelected = false,
   isStacked = false,
+  name = "Agent",
   presence,
-  side = "below",
   size = 20,
 } = defineProps<{
-  card?: AgentCardInfo;
   icon: number;
   isFaded?: boolean;
   isSelected?: boolean;
   isStacked?: boolean;
+  name?: string;
   presence?: AgentPresence;
-  side?: Side;
   size?: number;
 }>();
-const emit = defineEmits<{ open: [] }>();
 
 const cells = computed(() => AgentIcons.cellsOf(icon));
-const label = computed(() => [card?.name ?? "Agent", presence].filter(Boolean).join(", "));
+const label = computed(() => [name, presence].filter(Boolean).join(", "));
 const hasDot = computed(() => presence === "online" || presence === "offline");
-
-const PLACE: Record<Side, (box: DOMRect) => { left: number; top: number }> = {
-  below: (box) => ({ left: box.left, top: box.bottom + GAP }),
-  left: (box) => ({ left: box.left - GAP - CARD_W, top: box.top - GAP }),
-  right: (box) => ({ left: box.right + GAP, top: box.top - GAP }),
-};
-
-const { at, close, enter, hold, leave } = useHoverCard({
-  place: (box) => {
-    const placed = PLACE[side](box);
-    return { ...placed, left: Math.max(GAP, Math.min(placed.left, window.innerWidth - CARD_W - GAP)) };
-  },
-  lights: () => card?.key,
-});
-
-const open = (): void => {
-  close();
-  emit("open");
-};
 </script>
 
 <template>
@@ -63,16 +35,11 @@ const open = (): void => {
     :data-selected="isSelected"
     :data-stacked="isStacked"
     :style="{ '--size': `${size}px` }"
-    @mouseenter="card && enter($event)"
-    @mouseleave="card && leave()"
   >
     <svg viewBox="0 0 5 5" aria-hidden="true">
       <rect v-for="{ row, col } in cells" :key="`${row}:${col}`" :x="col" :y="row" width="1.04" height="1.04" />
     </svg>
     <span v-if="hasDot" class="dot" aria-hidden="true" />
-    <OrgFloat v-if="card" :at="at" @hold="hold" @leave="leave">
-      <OrgAgentCard :card="card" :icon="icon" @open="open" />
-    </OrgFloat>
   </span>
 </template>
 

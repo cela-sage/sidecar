@@ -7,7 +7,6 @@ const {
   agent,
   conversation,
   depth = 0,
-  doing,
   id,
   isFront = false,
   isSelected = false,
@@ -16,12 +15,10 @@ const {
   name,
   role,
   tip,
-  work,
 } = defineProps<{
   agent?: AgentFace;
   conversation?: string;
   depth?: number;
-  doing?: string;
   id?: string;
   isFront?: boolean;
   isSelected?: boolean;
@@ -30,20 +27,14 @@ const {
   name: string;
   role?: Role;
   tip?: string;
-  work?: string;
 }>();
 const emit = defineEmits<{ open: [] }>();
 
 const conversationMenu = $conversationMenu();
-const claude = $claude();
-const restartsOn = computed(() => (conversation ? claude.restartsOn(conversation) : undefined));
+const tree = useOrgTree();
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
-const shownWork = computed(() => (work && work !== (agent?.name ?? name) ? work : undefined));
 const isPressable = computed(() => Org.isForYou(mark));
-const hint = computed(() => {
-  const who = agent ? `${agent.name} · ${name} · ${Org.presenceOf(mark)}` : (tip ?? name);
-  return doing ? `${who} · ${doing}` : who;
-});
+const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conversation) : undefined));
 </script>
 
 <template>
@@ -60,36 +51,25 @@ const hint = computed(() => {
     :data-selected="isSelected"
     :data-task="isTask"
     :data-press="isPressable"
-    :data-work="work !== undefined"
   >
     <OrgGuides :depth="depth" />
     <span v-if="isFront" class="bar" aria-hidden="true" />
     <OrgMarkPress v-if="isPressable" class="pressed" :aim="conversation ? { keys: [conversation] } : {}" :mark="mark" />
-    <button class="open plain-button focusable" type="button" :data-tip="hint" @click="emit('open')">
+    <button
+      class="open plain-button focusable"
+      type="button"
+      :data-tip="card ? undefined : (tip ?? name)"
+      @click="emit('open')"
+    >
       <OrgMark v-if="!isPressable" :mark="mark" />
-      <span v-if="role" class="role">{{ role }}</span>
-      <OrgAgentIcon v-if="agent" :icon="agent.icon" :presence="Org.presenceOf(mark)" :size="16" />
-      <span class="name">{{ agent?.name ?? name }}</span>
-      <span v-if="shownWork" class="work">{{ shownWork }}</span>
-      <span
-        v-if="restartsOn"
-        class="restarts"
-        data-tip="Runs the old Claude Code until it restarts, which it does when idle"
-      >
-        Restarts on {{ restartsOn }}
-      </span>
+      <OrgCardPeek class="who" :card="card" :icon="agent?.icon" is-home side="right" @open="emit('open')">
+        <OrgAgentIcon v-if="agent" :icon="agent.icon" :name="agent.name" :presence="Org.presenceOf(mark)" :size="16" />
+        <span class="name">{{ agent?.name ?? name }}</span>
+        <OrgRoleTag :role="role" />
+      </OrgCardPeek>
       <slot />
       <span v-if="id" class="id">{{ id }}</span>
     </button>
-    <UiButton
-      v-if="work !== undefined"
-      class="go"
-      data-tip="Opens its conversation"
-      size="xs"
-      variant="outline"
-      @click.stop="emit('open')"
-      >Open</UiButton
-    >
     <slot name="after" />
   </div>
 </template>
@@ -181,29 +161,12 @@ const hint = computed(() => {
   @apply pl-0.75;
 }
 
-.role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+.who {
+  @apply min-w-0 flex-1 gap-1.75;
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate typo-caption font-medium;
-}
-
-.row[data-work="true"] .name {
-  @apply flex-none;
-}
-
-.work {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
-}
-
-.go {
-  @apply mr-0.5 flex-none opacity-0;
-}
-
-.row:hover .go,
-.go:focus-visible {
-  @apply opacity-100;
+  @apply min-w-0 truncate typo-caption font-medium;
 }
 
 .row[data-task="true"] .name {
@@ -228,9 +191,5 @@ const hint = computed(() => {
 
 .id {
   @apply flex-none typo-mono-micro text-subtle;
-}
-
-.restarts {
-  @apply flex-none typo-mono-pico text-muted;
 }
 </style>

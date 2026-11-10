@@ -142,7 +142,6 @@ const drop = (event: DragEvent): void => {
       :aim="projectAim"
       :faces="faces"
       :has-chevron="!group.alone"
-      is-leads
       :is-open="isOpen"
       is-project
       :mark="group.mark"
@@ -175,8 +174,7 @@ const drop = (event: DragEvent): void => {
           v-else
           :aim="aimOf([domain.meta.slug], domain.teams, domain.leads)"
           :depth="1"
-          :faces="domain.leads"
-          is-leads
+          :faces="isDomainOpen(domain) ? [] : domain.leads"
           :is-front="isDomainFront(domain)"
           :is-open="isDomainOpen(domain)"
           :mark="domain.mark"
@@ -187,8 +185,24 @@ const drop = (event: DragEvent): void => {
           "
           @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
           @name="task.show({ slug: domain.meta.slug })"
-        />
+        >
+          <template #lead><OrgDomainEmoji :meta="domain.meta" /></template>
+        </OrgHead>
         <template v-if="isDomainOpen(domain)">
+          <OrgRow
+            v-for="row in domain.leads"
+            :key="row.key"
+            :agent="row.agent"
+            :conversation="row.key"
+            :depth="2"
+            :is-front="front(row)"
+            :mark="row.mark"
+            :name="row.name"
+            :role="row.role"
+            :tip="row.title"
+            @contextmenu.prevent="menuFor($event, row)"
+            @open="openConversation(row)"
+          />
           <OrgStream
             v-for="one in domain.teams"
             :key="one.meta.slug"
@@ -218,13 +232,11 @@ const drop = (event: DragEvent): void => {
         :agent="row.agent"
         :conversation="row.key"
         :depth="1"
-        :doing="row.doing"
         :is-front="front(row)"
         :mark="row.mark"
         :name="row.name"
-        :role="row.role === 'AL' ? row.role : undefined"
+        :role="row.role"
         :tip="row.title"
-        :work="row.name"
         @contextmenu.prevent="menuFor($event, row)"
         @open="openConversation(row)"
       />
@@ -237,13 +249,12 @@ const drop = (event: DragEvent): void => {
         :conversation="row.key"
         :data-ghost="desk.carrying === row.key"
         :depth="1"
-        :doing="row.doing"
         draggable="true"
         :is-front="front(row)"
         :mark="row.mark"
         :name="row.name"
+        :role="row.role"
         :tip="row.title"
-        :work="row.name"
         @contextmenu.prevent="menuFor($event, row)"
         @dragend="desk.letGo"
         @dragstart="desk.carry($event, row)"

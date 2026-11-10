@@ -112,8 +112,10 @@ const pick = (key: MoreItem["key"]): void => {
     </span>
     <div class="body">
       <div class="head">
-        <span class="name" :data-tip="item.speaker.work">{{ item.speaker.name }}</span>
-        <span v-if="chip" class="role" :data-tip="chipTip">{{ chip.role }}</span>
+        <ChannelPeek :speaker="item.speaker">
+          <span class="name" :data-tip="item.speaker.face ? undefined : item.speaker.work">{{ item.speaker.name }}</span>
+        </ChannelPeek>
+        <OrgRoleTag v-if="chip" :data-tip="chipTip" :role="chip.role" />
         <time class="at" :datetime="item.at">{{ clockOf(item.at) }}</time>
       </div>
       <button
@@ -269,10 +271,6 @@ const pick = (key: MoreItem["key"]): void => {
 
 .post[data-presence="removed"] .text {
   @apply text-muted;
-}
-
-.role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
 }
 
 .at {

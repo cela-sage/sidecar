@@ -1,3 +1,4 @@
+import { useEventListener } from "@vueuse/core";
 import type { Ref } from "vue";
 
 export interface HoverCardAt {
@@ -55,6 +56,7 @@ export const useHoverCard = ({ place, lights }: HoverCardOptions): HoverCard => 
   };
 
   onScopeDispose(close);
+  useEventListener(window, "dragstart", close);
 
   return { at, close, enter, hold, leave };
 };

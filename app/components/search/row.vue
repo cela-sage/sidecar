@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Hash, ListFilter, User } from "@lucide/vue";
+import { ListFilter, User } from "@lucide/vue";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
 import type { AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Speaker } from "~/utils/channel-cast";
@@ -87,7 +87,7 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <ChannelFace :size="24" :speaker="speakerOf(row.result.key, row.result.name)" />
+    <ChannelFace is-bare :size="24" :speaker="speakerOf(row.result.key, row.result.name)" />
     <span class="name">{{ row.result.name }}</span>
     <span v-if="agentParts.role" class="role">{{ agentParts.role }}</span>
     <span class="line">
@@ -119,7 +119,7 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <UiIcon class="hash" :icon="Hash" size="md" />
+    <ChannelHash class="hash" :slug="row.result.slug" />
     <span class="slug">{{ row.result.slug }}</span>
     <span v-if="isArchived(row.result.slug)" class="chip">Archived</span>
     <span class="line">{{ row.result.title }}</span>
@@ -134,7 +134,7 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <ChannelFace :size="24" :speaker="speakerOf(row.result.by, row.result.who)" />
+    <ChannelFace is-bare :size="24" :speaker="speakerOf(row.result.by, row.result.who)" />
     <span class="said">
       <span class="said-head">
         <span class="name" :data-removed="!sessionOf(row.result.by) && row.result.by !== 'YOU'">{{
@@ -164,7 +164,7 @@ const pick = (): void => search.pick(row);
     @click="pick"
   >
     <UiIcon v-if="row.isYou" class="you" :icon="User" size="sm" />
-    <UiIcon v-else-if="row.chip.key === 'in'" class="hash" :icon="Hash" size="md" />
+    <ChannelHash v-else-if="row.chip.key === 'in'" class="hash" :slug="row.chip.value" />
     <span class="name">{{ row.label }}</span>
     <span class="line">{{ row.note }}</span>
   </div>
@@ -177,8 +177,8 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <UiIcon v-if="row.place.kind === 'channel'" class="hash" :icon="Hash" size="md" />
-    <ChannelFace v-else :size="24" :speaker="speakerOf(row.place.key, placeLabel)" />
+    <ChannelHash v-if="row.place.kind === 'channel'" class="hash" :slug="row.place.slug" />
+    <ChannelFace v-else is-bare :size="24" :speaker="speakerOf(row.place.key, placeLabel)" />
     <span class="name">{{ placeLabel }}</span>
     <span class="line" />
     <span class="where">{{ placeWhere }}</span>

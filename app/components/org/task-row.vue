@@ -114,13 +114,11 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       :agent="row.agent"
       :conversation="row.key"
       :depth="rowDepth"
-      :doing="row.doing"
       :is-front="front(row)"
       :mark="row.mark"
       :name="row.name"
-      :role="row.role === 'AL' ? row.role : undefined"
+      :role="row.role"
       :tip="row.title"
-      :work="row.work ?? row.name"
       @contextmenu.prevent="
         conversationMenu.openFor($event, {
           key: row.key,

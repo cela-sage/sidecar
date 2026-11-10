@@ -61,7 +61,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
           <ChannelFace :size="28" :speaker="speaker" />
           <span class="words">
             <span class="top">
-              <span class="name">{{ speaker.name }}</span>
+              <ChannelPeek :speaker="speaker"><span class="name">{{ speaker.name }}</span></ChannelPeek>
               <span v-if="chip" class="chip">{{ chip }}</span>
             </span>
             <span class="work">{{ workOf(speaker) }}</span>

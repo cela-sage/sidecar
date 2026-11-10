@@ -68,8 +68,12 @@ watch(
               <ChannelFace is-openable look="plain" :size="36" :speaker="one.from" />
               <div class="said-body">
                 <div class="said-head">
-                  <span class="said-name" :data-tip="ChannelCast.tipOf(one.from)">{{ one.from.name }}</span>
-                  <span v-if="one.from.role" class="role">{{ one.from.role }}</span>
+                  <ChannelPeek :speaker="one.from">
+                    <span class="said-name" :data-tip="one.from.face ? undefined : ChannelCast.tipOf(one.from)">{{
+                      one.from.name
+                    }}</span>
+                  </ChannelPeek>
+                  <OrgRoleTag :role="one.from.role" />
                   <time class="at" :datetime="one.at">{{ clockOf(one.at) }}</time>
                 </div>
                 <Prose class="said-text" is-framed :value="one.text" />
@@ -199,10 +203,6 @@ watch(
 
 .said-name {
   @apply typo-body font-extrabold;
-}
-
-.role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
 }
 
 .said-text {

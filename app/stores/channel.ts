@@ -61,7 +61,6 @@ export const $channel = defineStore(() => {
     ChannelMembers.chipOf({
       role: who.role,
       isGuest: !!room.value?.members.find((one) => one.key === who.key)?.guest,
-      kind: kind.value,
     });
 
   const artifacts = computed(() =>

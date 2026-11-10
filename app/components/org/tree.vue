@@ -90,7 +90,6 @@ watch(
         :agent="row.agent"
         :conversation="row.key"
         :data-ghost="desk.carrying === row.key"
-        :doing="row.doing"
         draggable="true"
         :is-front="front(row)"
         :mark="row.mark"

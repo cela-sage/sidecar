@@ -29,7 +29,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
         @mousemove="emit('point', at)"
         @click="emit('pick', row)"
       >
-        <ChannelFace v-if="row.speaker" :size="20" :speaker="row.speaker" />
+        <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
         <span v-else class="everyone" aria-hidden="true"><UiIcon :icon="Users" size="xs" /></span>
         <span class="name">{{ row.name }}</span>
         <span v-if="row.speaker?.role" class="role">{{ row.speaker.role }}</span>

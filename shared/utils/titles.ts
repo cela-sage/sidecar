@@ -80,4 +80,6 @@ const subjectOf = (text: string): string =>
 const wordAfterRole = ({ role, words }: RoleTitle): string | undefined =>
   role ? words[words.indexOf(role) + 1]?.toLowerCase() : undefined;
 
-export const Titles = { asLead, belongsTo, inProject, isSlugged, parse, subjectOf, wordAfterRole };
+const tagOf = (role?: Role): Role | undefined => (role === "EA" ? undefined : role);
+
+export const Titles = { asLead, belongsTo, inProject, isSlugged, parse, subjectOf, tagOf, wordAfterRole };
