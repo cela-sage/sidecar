@@ -6,6 +6,8 @@ const {
   effort,
   hasHistory = false,
   isBusy,
+  isPicked = false,
+  isWaiting = false,
   mode,
   model,
   name,
@@ -15,6 +17,8 @@ const {
   effort?: string;
   hasHistory?: boolean;
   isBusy: boolean;
+  isPicked?: boolean;
+  isWaiting?: boolean;
   mode?: string;
   model?: string;
   name: string;
@@ -101,7 +105,13 @@ watch(
       </span>
       <div class="bar">
         <ComposerAttach @files="uploadAll" />
-        <ConversationModel :current="model" :effort="effort" :has-history="hasHistory" />
+        <ConversationModel
+          :current="model"
+          :effort="effort"
+          :has-history="hasHistory"
+          :is-picked="isPicked"
+          :is-waiting="isWaiting"
+        />
         <ConversationMode :current="mode" />
         <ConversationConfig />
         <ConversationSheet />

@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { Terminal } from "@lucide/vue";
-import { useResizeObserver } from "@vueuse/core";
+import { useNow, useResizeObserver } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationBlock } from "~/utils/conversation-blocks";
 
 const SHELL_PANE_INSET = 30;
+const NOT_SWITCHED_MS = 6000;
 
 const sc = useSidecar();
 const shell = $shell();
@@ -17,6 +18,7 @@ const presence = $presence();
 const tree = useOrgTree();
 const live = useConversation(() => sc.sessionKey.value);
 const turnNow = $turn();
+const now = useNow({ interval: 1000 });
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
 const key = computed(() => sc.sessionKey.value ?? "");
@@ -49,6 +51,16 @@ const model = computed(() => {
 const effort = computed(() => {
   const pick = prompt.leveled[key.value];
   return !pick || hasLandedSince(pick.at) ? live.effort.value : pick.level;
+});
+const isPicked = computed(() =>
+  [prompt.chosen[key.value], prompt.leveled[key.value]].some((pick) => !!pick && !hasLandedSince(pick.at)),
+);
+const hasSwitchedSince = (at: number): boolean =>
+  hasLandedSince(at) ||
+  live.stream.value.some((turn) => turn.kind === "printed" && turn.at > at && turn.text.startsWith("Set model to"));
+const isWaiting = computed(() => {
+  const pick = prompt.chosen[key.value];
+  return !!pick && !hasSwitchedSince(pick.at) && now.value.getTime() - pick.at > NOT_SWITCHED_MS;
 });
 
 const mode = computed(() => {
@@ -225,6 +237,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
       :effort="effort"
       :has-history="!!blocks.length"
       :is-busy="isBusy"
+      :is-picked="isPicked"
+      :is-waiting="isWaiting"
       :mode="mode"
       :model="model"
       :name="name"

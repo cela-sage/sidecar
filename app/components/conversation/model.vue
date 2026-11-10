@@ -5,7 +5,15 @@ const {
   current,
   effort,
   hasHistory = false,
-} = defineProps<{ current?: string; effort?: string; hasHistory?: boolean }>();
+  isPicked = false,
+  isWaiting = false,
+} = defineProps<{
+  current?: string;
+  effort?: string;
+  hasHistory?: boolean;
+  isPicked?: boolean;
+  isWaiting?: boolean;
+}>();
 
 const sc = useSidecar();
 const prompt = $prompt();
@@ -19,8 +27,14 @@ const asking = ref<string>();
 const running = computed(() => (effort ? SessionModels.levelOn(effort, current) : undefined));
 const name = computed(() => {
   const model = current ? SessionModels.nameOf(current) : "Model";
+  if (isWaiting) return `${model} · waiting`;
   return running.value ? `${model} · ${running.value.name}` : model;
 });
+const tip = computed(() =>
+  isWaiting && current
+    ? `The switch to ${SessionModels.nameOf(current)} has not landed yet`
+    : "Model and effort for this session · /model, /effort",
+);
 const olderName = computed(() => (current && models.isOlder(current) ? SessionModels.nameOf(current) : ""));
 // Measured on 2.1.317: Claude Code warns of the re-read on every older model that takes effort, and on no 5.5 or 5.1.
 const rereads = computed(() => hasHistory && models.isOlder(current) && SessionModels.takesEffort(current));
@@ -62,7 +76,7 @@ const confirm = (): void => {
 const pickLevel = (level: string): void => {
   if (SessionModels.lacks(level, current)) return;
   close();
-  if (level !== running.value?.id && sc.sessionKey.value)
+  if ((isPicked || level !== running.value?.id) && sc.sessionKey.value)
     void prompt.run(sc.sessionKey.value, { name: "effort", args: level });
 };
 </script>
@@ -74,7 +88,8 @@ const pickLevel = (level: string): void => {
         class="pick plain-button focusable"
         aria-haspopup="menu"
         :aria-expanded="open"
-        data-tip="Model and effort for this session · /model, /effort"
+        :data-tip="tip"
+        :data-waiting="isWaiting"
         type="button"
         @click="opened"
       >
@@ -176,6 +191,10 @@ const pickLevel = (level: string): void => {
 <style scoped>
 .pick {
   @apply inline-flex h-7 items-center gap-1.25 rounded-full border border-transparent bg-transparent pr-2 pl-2.5 typo-caption font-semibold text-fg transition-colors duration-(--duration-fast) ease-out;
+}
+
+.pick[data-waiting="true"] {
+  @apply text-muted;
 }
 
 .pick[aria-expanded="true"] {
