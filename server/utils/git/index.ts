@@ -1,15 +1,23 @@
 import { resolve, sep } from "node:path";
 import { createError } from "h3";
-import type { GitDiff, GitLanding, GitView } from "../../../shared/types/git.ts";
+import type { GitDiff, GitLanding, GitRows, GitView } from "../../../shared/types/git.ts";
+import { Commits, type GitCommitOptions } from "./commit.ts";
 import { Diffs, type GitDiffOptions } from "./diff.ts";
+import { Drafts, type GitDraft } from "./draft.ts";
 import { Exec } from "./exec.ts";
 import { Landing, type GitLandOptions } from "./landing.ts";
 import { Repo } from "./repo.ts";
+import { Rollback, type GitRollbackOptions } from "./rollback.ts";
+import { Runs } from "./runs.ts";
+import { Stage } from "./stage.ts";
+
+export type GitStageAsk =
+  { paths: string[]; isOn: boolean } | { path: string; from?: string; stamp: string; rows: GitRows; isOn: boolean };
 
 const view = async (cwd: string): Promise<GitView> => {
   const read = await Repo.read(cwd);
   if (read.kind !== "repo") return read;
-  return { ...read.repo, landing: Landing.landingOf(read.repo.root) };
+  return { ...read.repo, landing: Runs.landingOf(read.repo.root) };
 };
 
 const rootOf = async (cwd: string): Promise<string> => {
@@ -18,14 +26,23 @@ const rootOf = async (cwd: string): Promise<string> => {
   return read.repo.root;
 };
 
-const diff = async ({ cwd, ...rest }: Omit<GitDiffOptions, "root"> & { cwd: string }): Promise<GitDiff> => {
-  const root = await rootOf(cwd);
-  for (const one of [rest.path, rest.from]) {
+const guardPaths = (root: string, paths: (string | undefined)[]): void => {
+  for (const one of paths) {
     if (one && !resolve(root, one).startsWith(root + sep)) {
       throw createError({ statusCode: 400, statusMessage: "that path is outside the repository" });
     }
   }
-  return Diffs.of({ root, ...rest });
+};
+
+const diff = async ({ cwd, ...rest }: Omit<GitDiffOptions, "root"> & { cwd: string }): Promise<GitDiff> => {
+  const read = await Repo.read(cwd);
+  if (read.kind !== "repo") throw createError({ statusCode: 404, statusMessage: "not a git repository" });
+  const { root } = read.repo;
+  guardPaths(root, [rest.path, rest.from]);
+  const row = read.repo.work.find((one) => one.path === rest.path);
+  const paths = rest.from ? [rest.path, rest.from] : [rest.path];
+  const restoreCommand = rest.scope === "work" && row ? Rollback.commandFor(root, row.kind === "U", paths) : undefined;
+  return Diffs.of({ root, ...rest, restoreCommand });
 };
 
 const fetchOrigin = async (cwd: string): Promise<void> => {
@@ -35,6 +52,44 @@ const fetchOrigin = async (cwd: string): Promise<void> => {
 
 const land = (options: GitLandOptions): Promise<GitLanding> => Landing.land(options);
 
-const closeLanding = async (cwd: string): Promise<void> => Landing.close(await rootOf(cwd));
+const closeLanding = async (cwd: string): Promise<void> => Runs.close(await rootOf(cwd));
 
-export const Git = { closeLanding, diff, fetch: fetchOrigin, land, view };
+const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
+  const read = await Repo.read(cwd);
+  if (read.kind !== "repo") throw createError({ statusCode: 404, statusMessage: "not a git repository" });
+  const { root, sha } = read.repo;
+  if ("paths" in ask) {
+    guardPaths(root, ask.paths);
+    await Stage.setFiles({ hasHead: !!sha, isOn: ask.isOn, paths: ask.paths, root });
+    return;
+  }
+  guardPaths(root, [ask.path, ask.from]);
+  await Stage.setRows({ ...ask, root });
+};
+
+const commit = (options: GitCommitOptions): Promise<GitLanding> => Commits.commit(options);
+
+const checkAmend = (cwd: string): Promise<GitLanding | undefined> => Commits.checkAmend(cwd);
+
+const rollback = async ({ cwd, ...rest }: GitRollbackOptions): Promise<GitLanding> => {
+  guardPaths(await rootOf(cwd), [rest.path, rest.from]);
+  return Rollback.rollback({ cwd, ...rest });
+};
+
+const undo = (cwd: string): Promise<void> => Rollback.undo(cwd);
+
+const draft = async (cwd: string, signal: AbortSignal): Promise<GitDraft> => Drafts.of(await rootOf(cwd), signal);
+
+export const Git = {
+  checkAmend,
+  closeLanding,
+  commit,
+  diff,
+  draft,
+  fetch: fetchOrigin,
+  land,
+  rollback,
+  stage,
+  undo,
+  view,
+};

@@ -23,6 +23,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.151.1
 
+### Added
+
+- **Commit in the Review face.** The Git tab stages by file, hunk or line, commits with the repo's hooks and a drafted message, amends a commit that is on no remote, commits and pushes under one confirm, and rolls a file or a hunk back with Undo.
+
 ### Fixed
 
 - **A draft stays out of the Assistant's card and the brief,** which read a project's purpose from its rule, so a rule nobody has saved reaches no agent at all.

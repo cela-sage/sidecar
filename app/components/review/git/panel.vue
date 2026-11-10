@@ -7,9 +7,11 @@ const { panel } = defineProps<{ panel: GitPanel }>();
 const git = $git();
 const prompt = $prompt();
 
+const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
+
 const closeTip = computed(() => {
-  if (git.isArmed) return "Cancel · esc";
-  return git.isRunning ? "" : "Close";
+  if (git.isArmed || git.isPushArmed || git.rollArm) return "Cancel · esc";
+  return git.isRunning ? "" : "Close · esc";
 });
 
 const send = (step: GitStep): void =>
@@ -23,6 +25,16 @@ const send = (step: GitStep): void =>
       <span class="title" :data-bad="!!panel.isBad">{{ panel.title }}</span>
       <span class="meta">{{ panel.meta }}</span>
       <span class="spacer" />
+      <button
+        v-if="undoLabel"
+        v-press
+        class="undo focusable"
+        type="button"
+        data-tip="Undo the roll back · ⌘Z"
+        @click="git.undoRollback()"
+      >
+        {{ undoLabel }}
+      </button>
       <UiIconButton
         v-if="closeTip"
         :aria-label="closeTip"
@@ -85,6 +97,10 @@ const send = (step: GitStep): void =>
 
 .spacer {
   @apply flex-1;
+}
+
+.undo {
+  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.5 py-0.75 typo-caption-strong text-fg;
 }
 
 .intro {

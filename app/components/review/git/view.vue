@@ -1,19 +1,37 @@
 <script lang="ts" setup>
 import { useShortcuts } from "@cela/design";
-import { FoldVertical, GitBranch, RefreshCw, TextWrap } from "@lucide/vue";
+import { FoldVertical, GitBranch, RefreshCw, TextWrap, Undo2 } from "@lucide/vue";
 import { useIntervalFn } from "@vueuse/core";
 import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import type { PickMarks } from "~/utils/monaco/picks";
 import type { GitChip } from "~/stores/git";
 
 const chrome = useChrome();
 const shown = useFaceShown();
 const review = useReview();
 const git = $git();
+const viewer = useTemplateRef<{ reveal: (change: number) => void }>("viewer");
 
 const repo = computed(() => git.repo);
-const file = computed(() => (git.diff && "file" in git.diff ? git.diff.file : undefined));
+const file = computed(() => git.file);
 const churn = computed(() => (file.value ? Review.counts(file.value) : undefined));
 const kindWord = computed(() => (git.currentChange ? GitKinds.WORD[git.currentChange.kind] : ""));
+const hasBox = computed(() => git.chip === "work" && !!repo.value?.work.length);
+const canRoll = computed(() => git.current?.scope === "work" && !!git.diff?.restoreCommand);
+const canPickHunks = computed(() => !!git.pick && !git.pick.isWhole);
+
+const rollLabel = computed(() => {
+  if (git.rollArm?.kind !== "file") return "Roll back";
+  if (git.currentChange?.kind === "U") return "Delete it? Press again";
+  const counts = churn.value;
+  return counts ? `Roll back +${counts.added} −${counts.removed}? Press again` : "Roll back? Press again";
+});
+const rollTip = computed(() => {
+  if (git.rollArm?.kind !== "file") return "Roll back this file · ⌥⌘Z";
+  return git.currentChange?.kind === "U"
+    ? "Press again to delete · esc cancels"
+    : "Press again to roll back · esc cancels";
+});
 
 const emptyList = computed(() => {
   const here = git.view;
@@ -36,11 +54,9 @@ const paneEmpty = computed(() => {
 });
 
 const heads = computed<[string, string]>(() => {
-  const scope = git.current?.scope;
-  if (scope === "against") return repo.value?.against?.heads ?? ["", ""];
-  if (scope === "unstaged") return ["Staged", "Now on disk"];
-  if (scope === "untracked") return ["Did not exist", "Now on disk"];
-  return repo.value?.workHeads ?? ["", ""];
+  if (git.current?.scope === "against") return repo.value?.against?.heads ?? ["", ""];
+  if (git.currentChange?.kind === "U") return ["Did not exist", "Now on disk"];
+  return [`HEAD · ${repo.value?.shortHead ?? ""}`, "Now on disk"];
 });
 
 const chips = computed<{ count: number; label: string; tip: string; value: GitChip }[]>(() => {
@@ -65,6 +81,32 @@ const fetchedTip = computed(() => {
   return at ? `Fetch from origin · last fetched ${relativeAge(new Date(at).toISOString())} ago` : "Fetch from origin";
 });
 
+const marks = computed(() => {
+  const here = file.value;
+  const pick = git.pick;
+  if (!here || !pick || pick.isWhole) return undefined;
+  const out: { new: PickMarks; old: PickMarks } = { new: { boxes: [], faint: [] }, old: { boxes: [], faint: [] } };
+  here.changes.forEach((hunk, change) => {
+    for (const row of GitPicks.rowsOf(hunk)) {
+      const isOn = GitPicks.isRowOn(row, pick.staged);
+      if (!isOn && row.old >= 0) out.old.faint.push(row.old + 1);
+      if (!isOn && row.new >= 0) out.new.faint.push(row.new + 1);
+      if (git.linesOf !== change) continue;
+      if (row.new >= 0) out.new.boxes.push({ isOn, line: row.new + 1 });
+      else out.old.boxes.push({ isOn, line: row.old + 1 });
+    }
+  });
+  return out;
+});
+
+const onBox = (side: "old" | "new", line: number): void => {
+  const change = git.linesOf ?? -1;
+  const hunk = file.value?.changes[change];
+  if (!hunk) return;
+  const index = GitPicks.rowsOf(hunk).findIndex((row) => row[side] === line - 1);
+  if (index >= 0) void git.toggleRow(change, index);
+};
+
 const comment = (event: MouseEvent): void => {
   const here = file.value;
   if (!here) return;
@@ -88,7 +130,26 @@ watch(
   { immediate: true },
 );
 
-useShortcuts({ Escape: () => void git.closePanel() }, { when: () => git.isArmed && shown.value });
+watch(
+  () => git.hunkAt,
+  (at) => viewer.value?.reveal(at),
+);
+
+useShortcuts(
+  {
+    A: () => git.toggleAll(),
+    "Alt+Mod+Z": () => git.rollKey(),
+    ArrowDown: { repeat: true, run: () => (git.zone === "diff" ? git.moveHunk(1) : git.moveRow(1)) },
+    ArrowLeft: () => (git.zone = "list"),
+    ArrowRight: () => git.enterDiff(),
+    ArrowUp: { repeat: true, run: () => (git.zone === "diff" ? git.moveHunk(-1) : git.moveRow(-1)) },
+    Escape: { run: () => void git.closePanel(), when: () => !!git.panel },
+    L: () => git.toggleLines(),
+    "Mod+Z": { run: () => void git.undoRollback(), when: () => !!git.repo?.rolled },
+    Space: () => git.toggleCurrent(),
+  },
+  { when: () => shown.value && git.tab === "git" },
+);
 </script>
 
 <template>
@@ -97,6 +158,15 @@ useShortcuts({ Escape: () => void git.closePanel() }, { when: () => git.isArmed 
       <header class="bar">
         <ReviewTabs />
         <span class="spacer" />
+        <UiIconButton
+          v-if="repo?.rolled"
+          :aria-label="`Undo the roll back of ${repo.rolled.label}`"
+          :data-tip="`Undo the roll back of ${repo.rolled.label} · ⌘Z`"
+          :icon="Undo2"
+          icon-size="xs"
+          size="xs"
+          @click="git.undoRollback()"
+        />
         <UiIconButton
           v-if="repo?.hasRemote"
           aria-label="Fetch from origin"
@@ -125,7 +195,8 @@ useShortcuts({ Escape: () => void git.closePanel() }, { when: () => git.isArmed 
           </UiChip>
         </div>
         <ReviewGitList :repo="repo" />
-        <footer v-if="repo.foot || git.button" class="foot">
+        <ReviewGitCommit v-if="hasBox" />
+        <footer v-else-if="repo.foot || git.button" class="foot">
           <p v-if="repo.foot" class="foot-note">{{ repo.foot }}</p>
           <button
             v-if="git.button"
@@ -182,6 +253,17 @@ useShortcuts({ Escape: () => void git.closePanel() }, { when: () => git.isArmed 
             </span>
             <span class="group">
               <button v-press class="action focusable" type="button" @click="comment($event)">Comment</button>
+              <button
+                v-if="canRoll"
+                v-press
+                class="action focusable"
+                type="button"
+                :data-armed="git.rollArm?.kind === 'file'"
+                :data-tip="rollTip"
+                @click="git.pressRollFile()"
+              >
+                {{ rollLabel }}
+              </button>
             </span>
           </div>
         </header>
@@ -193,13 +275,20 @@ useShortcuts({ Escape: () => void git.closePanel() }, { when: () => git.isArmed 
 
         <div class="diff">
           <DiffSideBySide
+            ref="viewer"
             :key="`${git.current.scope}:${git.current.path}`"
             :file="file"
             is-fill
             is-readonly
             :is-compact="review.isCompact.value"
             :is-wrapped="review.isWrapped.value"
-          />
+            :marks="marks"
+            @box="onBox"
+          >
+            <template v-if="canPickHunks" #hunk="{ change }">
+              <ReviewGitHunk :change="change" />
+            </template>
+          </DiffSideBySide>
         </div>
       </template>
       <UiStateMessage v-else align="center" class="pane-empty">{{ paneEmpty }}</UiStateMessage>
@@ -300,6 +389,10 @@ useShortcuts({ Escape: () => void git.closePanel() }, { when: () => git.isArmed 
 
 .action[data-tone="primary"] {
   @apply border-primary bg-primary text-primary-content;
+}
+
+.action[data-armed="true"] {
+  @apply border-fg bg-fg text-canvas;
 }
 
 .action:disabled {

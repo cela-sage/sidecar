@@ -1,16 +1,21 @@
 import type {
+  GitBox,
   GitChange,
   GitCommit,
   GitDiff,
   GitLanding,
   GitPanel,
-  GitRepo,
+  GitRows,
   GitScope,
+  GitStep,
   GitView,
+  GitWorkChange,
 } from "~~/shared/types/git";
 
 export type ReviewTab = "ledger" | "git";
 export type GitChip = "work" | "against";
+export type GitZone = "list" | "diff";
+export type GitRollArm = { kind: "file" } | { kind: "hunk"; change: number };
 
 export interface GitPick {
   scope: GitScope;
@@ -42,33 +47,10 @@ export interface GitButton {
   isOff: boolean;
 }
 
-const workGroupsOf = (repo: GitRepo): GitFilesGroup[] =>
-  [
-    { files: repo.staged, id: "staged" as const, kind: "files" as const, label: "Staged", scope: "staged" as const },
-    {
-      files: repo.unstaged,
-      id: "unstaged" as const,
-      kind: "files" as const,
-      label: "Unstaged",
-      scope: "unstaged" as const,
-    },
-    {
-      files: repo.untracked,
-      id: "untracked" as const,
-      kind: "files" as const,
-      label: "Untracked",
-      scope: "untracked" as const,
-    },
-  ].filter((group) => group.files.length);
-
-const againstGroupsOf = (repo: GitRepo): GitGroup[] => {
-  const { against } = repo;
-  if (!against?.total) return [];
-  return [
-    { commits: against.commits, id: "commits", kind: "commits", label: "Commits", total: against.total },
-    { files: against.files, id: "against", kind: "files", label: "Files", scope: "against" },
-  ];
-};
+export interface GitSecondButton extends GitButton {
+  isPrimary: boolean;
+  run: () => void;
+}
 
 export const $git = defineStore(() => {
   const sc = useSidecar();
@@ -78,8 +60,21 @@ export const $git = defineStore(() => {
   const chip = ref<GitChip>("work");
   const picked = ref<GitPick>();
   const diff = shallowRef<GitDiff>();
+  const zone = ref<GitZone>("list");
+  const hunkAt = ref(0);
+  const linesOf = ref<number>();
   const isArmed = ref(false);
+  const isPushArmed = ref(false);
+  const rollArm = ref<GitRollArm>();
   const isFetching = ref(false);
+  const subject = ref("");
+  const body = ref("");
+  const isAmend = ref(false);
+  const isDrafting = ref(false);
+  const hasDraft = ref(false);
+  const isRecentOpen = ref(false);
+  let draftAbort: AbortController | undefined;
+  let beforeAmend: { body: string; subject: string } | undefined;
 
   const urlOf = (tail = ""): string | undefined => {
     const key = sc.sessionKey.value;
@@ -87,46 +82,51 @@ export const $git = defineStore(() => {
   };
 
   const repo = computed(() => (view.value?.kind === "repo" ? view.value : undefined));
-  const workCount = computed(() => {
-    const here = repo.value;
-    return here ? here.staged.length + here.unstaged.length + here.untracked.length : 0;
-  });
+  const workCount = computed(() => repo.value?.work.length ?? 0);
+  const stagedCount = computed(() => repo.value?.work.filter((one) => one.box !== "off").length ?? 0);
   const isRunning = computed(() => repo.value?.landing?.phase === "running");
+  const file = computed(() => (diff.value && "file" in diff.value ? diff.value.file : undefined));
+  const pick = computed(() => (diff.value && "pick" in diff.value ? diff.value.pick : undefined));
 
   const groups = computed<GitGroup[]>(() => {
-    const here = repo.value;
-    if (!here) return [];
-    return chip.value === "work" ? workGroupsOf(here) : againstGroupsOf(here);
+    const against = repo.value?.against;
+    if (chip.value !== "against" || !against?.total) return [];
+    return [
+      { commits: against.commits, id: "commits", kind: "commits", label: "Commits", total: against.total },
+      { files: against.files, id: "against", kind: "files", label: "Files", scope: "against" },
+    ];
   });
+
+  const listed = computed<GitChange[]>(() => {
+    if (chip.value === "work") return repo.value?.work ?? [];
+    const group = groups.value.find((one): one is GitFilesGroup => one.kind === "files");
+    return group?.files ?? [];
+  });
+
+  const scopeNow = computed<GitScope>(() => (chip.value === "work" ? "work" : "against"));
 
   const current = computed<GitPick | undefined>(() => {
-    const fileGroups = groups.value.filter((group): group is GitFilesGroup => group.kind === "files");
-    const pick = picked.value;
-    const held = fileGroups.find((group) => group.scope === pick?.scope)?.files.find((one) => one.path === pick?.path);
-    if (pick && held) return { from: held.from, path: held.path, scope: pick.scope };
-    const [first] = fileGroups;
-    const [file] = first?.files ?? [];
-    return first && file ? { from: file.from, path: file.path, scope: first.scope } : undefined;
+    const held = listed.value.find((one) => one.path === picked.value?.path && picked.value?.scope === scopeNow.value);
+    const row = held ?? listed.value[0];
+    return row && { from: row.from, path: row.path, scope: scopeNow.value };
   });
 
-  const currentChange = computed(() =>
-    groups.value
-      .flatMap((group) => (group.kind === "files" && group.scope === current.value?.scope ? group.files : []))
-      .find((one) => one.path === current.value?.path),
+  const currentChange = computed<GitChange | undefined>(() =>
+    listed.value.find((one) => one.path === current.value?.path),
   );
 
   const loadDiff = async (): Promise<void> => {
-    const pick = current.value;
+    const here = current.value;
     const url = urlOf("/diff");
-    if (!pick || !url) {
+    if (!here || !url) {
       diff.value = undefined;
       return;
     }
-    const rev = pick.scope === "against" ? repo.value?.against?.mergeBase : undefined;
+    const rev = here.scope === "against" ? repo.value?.against?.mergeBase : undefined;
     const got = await $fetch<GitDiff>(url, {
-      query: { from: pick.from, path: pick.path, rev, scope: pick.scope },
+      query: { from: here.from, path: here.path, rev, scope: here.scope },
     }).catch(() => undefined);
-    const isStill = current.value?.path === pick.path && current.value?.scope === pick.scope;
+    const isStill = current.value?.path === here.path && current.value?.scope === here.scope;
     if (got && isStill && JSON.stringify(got) !== JSON.stringify(diff.value)) diff.value = got;
   };
 
@@ -150,24 +150,63 @@ export const $git = defineStore(() => {
     chrome.toast(failReason(error) ?? "The sidecar could not reach its server.", "destructive");
   };
 
+  const post = async (tail: string, payload?: object): Promise<void> => {
+    const url = urlOf(tail);
+    if (!url) return;
+    await $fetch(url, { body: payload, method: "POST" }).catch(toastFailure);
+    await refresh();
+  };
+
+  const stageFiles = (rows: GitChange[], isOn: boolean): Promise<void> =>
+    post("/stage", { isOn, paths: rows.flatMap((one) => (one.from ? [one.path, one.from] : [one.path])) });
+
+  const stageRows = (rows: GitRows, isOn: boolean): Promise<void> => {
+    const here = current.value;
+    const stamp = pick.value?.stamp;
+    if (!here || !stamp) return Promise.resolve();
+    return post("/stage", { from: here.from, isOn, path: here.path, rows, stamp });
+  };
+
+  const toggleFile = (row: GitWorkChange): Promise<void> => stageFiles([row], row.box !== "on");
+
+  const toggleFiles = (rows: GitWorkChange[], box: GitBox): Promise<void> => stageFiles(rows, box !== "on");
+
+  const toggleHunk = (change: number): Promise<void> => {
+    const hunk = file.value?.changes[change];
+    if (!hunk || !pick.value) return Promise.resolve();
+    const rows = GitPicks.rowsOf(hunk);
+    return stageRows(GitPicks.linesOf(rows), GitPicks.stateOf(rows, pick.value.staged) !== "on");
+  };
+
+  const toggleRow = (change: number, index: number): Promise<void> => {
+    const hunk = file.value?.changes[change];
+    const row = hunk && GitPicks.rowsOf(hunk)[index];
+    if (!row || !pick.value) return Promise.resolve();
+    return stageRows(GitPicks.linesOf([row]), !GitPicks.isRowOn(row, pick.value.staged));
+  };
+
+  const closeArms = (): void => {
+    isArmed.value = false;
+    isPushArmed.value = false;
+    rollArm.value = undefined;
+  };
+
   const press = async (): Promise<void> => {
     const here = repo.value;
     const url = urlOf("/land");
     if (!here?.plan || here.plan.isOff || isRunning.value || !url) return;
     if (here.plan.armedLabel && !isArmed.value) {
+      closeArms();
       isArmed.value = true;
       return;
     }
-    isArmed.value = false;
+    closeArms();
     await $fetch<GitLanding>(url, { body: { head: here.sha }, method: "POST" }).catch(toastFailure);
     await refresh();
   };
 
   const closePanel = async (): Promise<void> => {
-    if (isArmed.value) {
-      isArmed.value = false;
-      return;
-    }
+    if (isArmed.value || isPushArmed.value || rollArm.value) return closeArms();
     const url = urlOf("/land");
     if (!url || isRunning.value) return;
     await $fetch(url, { method: "DELETE" }).catch(toastFailure);
@@ -183,6 +222,210 @@ export const $git = defineStore(() => {
     await refresh();
   };
 
+  const canCommit = computed(() => !!subject.value.trim() && (stagedCount.value > 0 || isAmend.value));
+
+  const commit = async (isPush: boolean): Promise<void> => {
+    const here = repo.value;
+    const url = urlOf("/commit");
+    if (!here?.tree || !url || !canCommit.value || isRunning.value) return;
+    if (isPush && here.commitPush?.armedLabel && !isPushArmed.value) {
+      closeArms();
+      isPushArmed.value = true;
+      return;
+    }
+    closeArms();
+    await $fetch<GitLanding>(url, {
+      body: {
+        body: body.value,
+        head: here.sha,
+        isAmend: isAmend.value,
+        isPush,
+        subject: subject.value,
+        tree: here.tree,
+      },
+      method: "POST",
+    }).catch(toastFailure);
+    await refresh();
+  };
+
+  const toggleAmend = async (): Promise<void> => {
+    const last = repo.value?.last;
+    if (!last) return;
+    if (isAmend.value) {
+      isAmend.value = false;
+      subject.value = beforeAmend?.subject ?? "";
+      body.value = beforeAmend?.body ?? "";
+      return;
+    }
+    if (last.remotes.length) return post("/amend");
+    beforeAmend = { body: body.value, subject: subject.value };
+    isAmend.value = true;
+    subject.value = last.subject;
+    body.value = last.body;
+  };
+
+  const draft = async (): Promise<{ body: string; subject: string } | undefined> => {
+    const url = urlOf("/draft");
+    if (!url || !stagedCount.value || isDrafting.value) return undefined;
+    isDrafting.value = true;
+    draftAbort = new AbortController();
+    const got = await $fetch<{ body: string; subject: string }>(url, {
+      method: "POST",
+      signal: draftAbort.signal,
+    }).catch((error: unknown) => {
+      if (!draftAbort?.signal.aborted) toastFailure(error);
+      return undefined;
+    });
+    isDrafting.value = false;
+    hasDraft.value = !!got;
+    return got;
+  };
+
+  const stopDraft = (): void => draftAbort?.abort();
+
+  const undoRollback = (): Promise<void> => post("/undo");
+
+  const armRollFile = (): void => {
+    closeArms();
+    rollArm.value = { kind: "file" };
+  };
+
+  const rollback = async (): Promise<void> => {
+    const arm = rollArm.value;
+    const here = current.value;
+    const stamp = pick.value?.stamp;
+    if (!arm || !here) return;
+    closeArms();
+    if (arm.kind === "file") return post("/rollback", { from: here.from, path: here.path });
+    if (stamp) await post("/rollback", { from: here.from, hunk: { change: arm.change, stamp }, path: here.path });
+  };
+
+  const pressRollFile = (): void => {
+    if (rollArm.value?.kind === "file") void rollback();
+    else armRollFile();
+  };
+
+  const pickRow = (row: GitChange, scope: GitScope): void => {
+    closeArms();
+    zone.value = "list";
+    picked.value = { from: row.from, path: row.path, scope };
+  };
+
+  const rollRow = (row: GitChange): void => {
+    if (current.value?.path === row.path) return pressRollFile();
+    pickRow(row, "work");
+    armRollFile();
+  };
+
+  const ordered = computed<GitChange[]>(() => {
+    const root = repo.value?.root ?? "";
+    const byPath = new Map(listed.value.map((one) => [`${root}/${one.path}`, one]));
+    const tree = Tree.fromPaths([...byPath.keys()]);
+    if (!tree) return [];
+    const out: GitChange[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of tree.children.get(dir) ?? []) {
+        if (entry.kind === "dir") walk(entry.path);
+        else {
+          const row = byPath.get(entry.path);
+          if (row) out.push(row);
+        }
+      }
+    };
+    walk(tree.root);
+    return out;
+  });
+
+  const moveRow = (by: number): void => {
+    const rows = ordered.value;
+    const at = rows.findIndex((one) => one.path === current.value?.path);
+    const row = rows[Math.min(Math.max(at + by, 0), rows.length - 1)];
+    if (row) pickRow(row, scopeNow.value);
+  };
+
+  const moveHunk = (by: number): void => {
+    const count = file.value?.changes.length ?? 0;
+    if (count) hunkAt.value = Math.min(Math.max(hunkAt.value + by, 0), count - 1);
+  };
+
+  const enterDiff = (): void => {
+    if (file.value?.changes.length && pick.value && !pick.value.isWhole) zone.value = "diff";
+  };
+
+  const toggleCurrent = (): void => {
+    if (zone.value === "diff") {
+      void toggleHunk(hunkAt.value);
+      return;
+    }
+    const row = repo.value?.work.find((one) => one.path === current.value?.path);
+    if (row) void toggleFile(row);
+  };
+
+  const toggleAll = (): void => {
+    const rows = repo.value?.work ?? [];
+    if (rows.length) void toggleFiles(rows, GitBoxes.ofAll(rows));
+  };
+
+  const toggleLines = (): void => {
+    if (zone.value === "diff") linesOf.value = linesOf.value === hunkAt.value ? undefined : hunkAt.value;
+  };
+
+  const rollKey = (): void => {
+    if (zone.value === "diff") return pressRollHunk(hunkAt.value);
+    const row = currentChange.value;
+    if (row && chip.value === "work") rollRow(row);
+  };
+
+  const pressRollHunk = (change: number): void => {
+    if (rollArm.value?.kind === "hunk" && rollArm.value.change === change) void rollback();
+    else {
+      closeArms();
+      rollArm.value = { change, kind: "hunk" };
+    }
+  };
+
+  const step = (label: string, sub: string, command: string): GitStep => ({ command, label, mark: "todo", sub });
+
+  const rollPanel = computed<GitPanel | undefined>(() => {
+    const arm = rollArm.value;
+    const here = current.value;
+    if (!arm || !here) return undefined;
+    const KEPT = "The sidecar keeps the text, so Undo brings it back.";
+    if (arm.kind === "hunk") {
+      const hunk = file.value?.changes[arm.change];
+      const others = (file.value?.changes.length ?? 1) - 1;
+      const where = hunk ? GitPicks.whereOf(hunk) : { place: "", subject: "" };
+      return {
+        intro: `${where.subject} back to what HEAD has, and ${others === 1 ? "the other hunk stays" : `the other ${others} hunks stay`} as they are. ${KEPT}`,
+        meta: where.place,
+        steps: [step("Reverse the hunk", "this hunk only", pick.value?.hunkCommand ?? "")],
+        title: `Roll back 1 hunk of ${here.path}`,
+      };
+    }
+    const command = diff.value?.restoreCommand ?? "";
+    if (currentChange.value?.kind === "U") {
+      return {
+        intro: `It has no version in HEAD to go back to, so rolling it back deletes it. ${KEPT}`,
+        meta: "git has never seen it",
+        steps: [step("Delete the file", "untracked", command)],
+        title: `Delete ${here.path}`,
+      };
+    }
+    const counts = file.value && Review.counts(file.value);
+    return {
+      intro: `${counts ? `${counts.added} added and ${counts.removed} removed lines go` : "Its changes go"} from the working tree, and what is staged in this file goes with them. ${KEPT}`,
+      meta: `back to HEAD at ${repo.value?.shortHead ?? ""}`,
+      steps: [step("Go back to HEAD", "the whole file", command)],
+      title: `Roll back ${here.path}`,
+    };
+  });
+
+  const panel = computed<GitPanel | undefined>(() => {
+    if (rollArm.value) return rollPanel.value;
+    if (isPushArmed.value) return repo.value?.commitPush?.panel;
+    return isArmed.value ? repo.value?.plan?.panel : repo.value?.landing;
+  });
+
   const button = computed<GitButton | undefined>(() => {
     const plan = repo.value?.plan;
     if (!plan) return undefined;
@@ -194,43 +437,162 @@ export const $git = defineStore(() => {
     return { isOff: false, label: plan.label, tip: repo.value?.landing?.retryTip ?? plan.tip };
   });
 
-  const panel = computed<GitPanel | undefined>(() => (isArmed.value ? repo.value?.plan?.panel : repo.value?.landing));
+  const NEEDS_STAGE = "Check a file or a hunk first";
+  const NEEDS_SUBJECT = "Write a subject first";
 
-  watch(chip, () => void loadDiff());
-  watch(picked, () => void loadDiff());
+  const commitButton = computed<GitButton>(() => {
+    if (isRunning.value) return { isOff: true, label: isAmend.value ? "Amending" : "Committing", tip: "" };
+    const label = isAmend.value ? "Amend" : "Commit";
+    if (!stagedCount.value && !isAmend.value) return { isOff: true, label, tip: NEEDS_STAGE };
+    if (!subject.value.trim()) return { isOff: true, label, tip: NEEDS_SUBJECT };
+    return { isOff: false, label, tip: isAmend.value ? `Amend ${repo.value?.last?.short ?? ""} · ⌘↵` : "Commit · ⌘↵" };
+  });
+
+  const secondButton = computed<GitSecondButton | undefined>(() => {
+    if (isAmend.value) return undefined;
+    const pushPlan = repo.value?.commitPush;
+    if (isPushArmed.value && pushPlan?.armedLabel) {
+      return {
+        isOff: false,
+        isPrimary: true,
+        label: pushPlan.armedLabel,
+        run: () => void commit(true),
+        tip: "Press again to run · esc cancels",
+      };
+    }
+    if (stagedCount.value) {
+      if (!pushPlan) return undefined;
+      const hasSubject = !!subject.value.trim();
+      return {
+        isOff: !hasSubject || isRunning.value,
+        isPrimary: false,
+        label: "Commit and push",
+        run: () => void commit(true),
+        tip: hasSubject ? "Commit, then push, with one confirm · ⇧⌘↵" : NEEDS_SUBJECT,
+      };
+    }
+    const plan = button.value;
+    return plan && { ...plan, isPrimary: true, run: () => void press() };
+  });
+
+  const capLine = computed<{ k: string; v: string }>(() => {
+    const here = repo.value;
+    const count = stagedCount.value;
+    const files = `${count} ${count === 1 ? "file" : "files"}`;
+    if (isAmend.value)
+      return {
+        k: "amends",
+        v: `${here?.last?.short ?? ""} on ${here?.label ?? ""} · ${count} more ${count === 1 ? "file" : "files"}`,
+      };
+    if (here?.isDetached) return { k: "commits to", v: "a detached HEAD, so no branch holds it" };
+    return { k: "commits to", v: `${here?.label ?? ""} · ${count ? files : "nothing staged"}` };
+  });
+
+  const amendTip = computed(() => {
+    const last = repo.value?.last;
+    if (!last) return "";
+    return last.remotes.length
+      ? `${last.short} is on ${last.remotes[0]}, so it can't be amended · press to see why`
+      : `Amend ${last.short}, it is not on a remote yet · ⌥⌘A`;
+  });
+
+  watch(chip, () => {
+    closeArms();
+    void loadDiff();
+  });
+  watch(picked, () => {
+    hunkAt.value = 0;
+    linesOf.value = undefined;
+    void loadDiff();
+  });
+  watch(
+    () => repo.value?.landing,
+    (landing) => {
+      const first = landing?.steps[0];
+      if (first?.label !== "Commit" || first.mark !== "done") return;
+      subject.value = "";
+      body.value = "";
+      isAmend.value = false;
+      hasDraft.value = false;
+    },
+  );
   watch(
     () => sc.sessionKey.value,
     () => {
       view.value = undefined;
       picked.value = undefined;
       diff.value = undefined;
-      isArmed.value = false;
+      closeArms();
       chip.value = "work";
+      subject.value = "";
+      body.value = "";
+      isAmend.value = false;
+      hasDraft.value = false;
       void refresh();
     },
     { immediate: true },
   );
 
   return {
+    amendTip,
+    body,
     button,
+    canCommit,
+    capLine,
     chip,
     closePanel,
+    commit,
+    commitButton,
     current,
     currentChange,
     diff,
+    draft,
     fetchOrigin,
+    file,
     groups,
+    hasDraft,
     heard,
+    hunkAt,
+    isAmend,
     isArmed,
+    isDrafting,
     isFetching,
+    isPushArmed,
+    isRecentOpen,
     isRunning,
+    linesOf,
+    listed,
     panel,
+    pick,
     picked,
     press,
+    pressRollFile,
+    pressRollHunk,
     refresh,
     repo,
+    rollArm,
+    secondButton,
+    stagedCount,
+    stopDraft,
+    subject,
     tab,
+    enterDiff,
+    moveHunk,
+    moveRow,
+    pickRow,
+    rollKey,
+    rollRow,
+    toggleAll,
+    toggleAmend,
+    toggleCurrent,
+    toggleFile,
+    toggleFiles,
+    toggleHunk,
+    toggleLines,
+    toggleRow,
+    undoRollback,
     view,
     workCount,
+    zone,
   };
 });

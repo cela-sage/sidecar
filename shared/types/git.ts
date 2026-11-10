@@ -2,13 +2,44 @@ import type { ReviewFile } from "./review.ts";
 
 export type GitKind = "A" | "D" | "M" | "R" | "U";
 
-export const GitScope = ["staged", "unstaged", "untracked", "against"] as const;
+export const GitScope = ["work", "against"] as const;
 export type GitScope = (typeof GitScope)[number];
 
 export interface GitChange {
   path: string;
   kind: GitKind;
   from?: string;
+}
+
+export type GitBox = "on" | "off" | "mix";
+
+export interface GitWorkChange extends GitChange {
+  box: GitBox;
+}
+
+export interface GitRows {
+  old: number[];
+  new: number[];
+}
+
+export interface GitFilePick {
+  stamp: string;
+  staged: GitRows;
+  isWhole: boolean;
+  hunkCommand: string;
+}
+
+export interface GitLast {
+  sha: string;
+  short: string;
+  subject: string;
+  body: string;
+  remotes: string[];
+}
+
+export interface GitRolled {
+  id: string;
+  label: string;
 }
 
 export interface GitCommit {
@@ -62,6 +93,11 @@ export interface GitPlan {
   panel: GitPanel;
 }
 
+export interface GitCommitPush {
+  armedLabel?: string;
+  panel: GitPanel;
+}
+
 export type GitPhase = "running" | "done" | "stopped";
 
 export interface GitLanding extends GitPanel {
@@ -69,6 +105,7 @@ export interface GitLanding extends GitPanel {
   phase: GitPhase;
   at: number;
   retryTip?: string;
+  undoLabel?: string;
 }
 
 export interface GitRepo {
@@ -82,16 +119,23 @@ export interface GitRepo {
   facts: GitFact[];
   hasRemote: boolean;
   fetchedAt?: number;
-  staged: GitChange[];
-  unstaged: GitChange[];
-  untracked: GitChange[];
+  shortHead: string;
+  work: GitWorkChange[];
+  tree?: string;
+  hasPreCommit: boolean;
+  last?: GitLast;
+  recent: GitCommit[];
   against?: GitAgainst;
-  workHeads: [string, string];
   plan?: GitPlan;
+  commitPush?: GitCommitPush;
+  rolled?: GitRolled;
   foot?: string;
   landing?: GitLanding;
 }
 
 export type GitView = { kind: "none" } | { kind: "gone"; path: string } | GitRepo;
 
-export type GitDiff = { file: ReviewFile } | { reason: "binary" | "too-large" };
+export type GitDiff = (
+  | { file: ReviewFile; pick?: GitFilePick }
+  | { reason: "binary" | "too-large" }
+) & { restoreCommand?: string };

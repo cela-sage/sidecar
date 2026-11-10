@@ -1,0 +1,60 @@
+<script lang="ts" setup>
+import { Check } from "@lucide/vue";
+import type { GitBox } from "~~/shared/types/git";
+
+const {
+  state,
+  tip,
+  tone = "ink",
+} = defineProps<{
+  state: GitBox;
+  tip: string;
+  tone?: "ink" | "editor";
+}>();
+
+defineEmits<{ toggle: [] }>();
+</script>
+
+<template>
+  <span
+    class="box"
+    role="checkbox"
+    :aria-checked="state === 'mix' ? 'mixed' : state === 'on'"
+    :aria-label="tip"
+    :data-state="state"
+    :data-tip="tip"
+    :data-tone="tone"
+    @click.stop="$emit('toggle')"
+  >
+    <UiIcon v-if="state === 'on'" class="tick" :icon="Check" size="xs" />
+    <span v-else-if="state === 'mix'" class="dash" />
+  </span>
+</template>
+
+<style scoped>
+.box {
+  @apply inline-flex size-3.5 flex-none cursor-pointer items-center justify-center rounded-sm border border-border-strong text-canvas;
+}
+
+.box[data-state="on"],
+.box[data-state="mix"] {
+  @apply border-fg bg-fg;
+}
+
+.box[data-tone="editor"] {
+  @apply border-ed-muted text-ed-bar;
+}
+
+.box[data-tone="editor"][data-state="on"],
+.box[data-tone="editor"][data-state="mix"] {
+  @apply border-ed-ink bg-ed-ink;
+}
+
+.tick {
+  @apply size-2.5;
+}
+
+.dash {
+  @apply block h-0.5 w-1.75 rounded-full bg-current;
+}
+</style>

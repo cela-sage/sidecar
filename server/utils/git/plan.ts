@@ -63,7 +63,7 @@ const LONG_MS = 5 * 60 * 1000;
 
 export const tilde = (path: string): string => (path.startsWith(homedir()) ? `~${path.slice(homedir().length)}` : path);
 
-const printed = ({ args, bin = "git" }: GitCall): string =>
+export const printed = ({ args, bin = "git" }: GitCall): string =>
   [bin, args[0], tilde(args[1] ?? ""), ...args.slice(2)].join(" ");
 
 export const commitsWord = (count: number): string => `${count} ${count === 1 ? "commit" : "commits"}`;
@@ -246,4 +246,9 @@ const fromMain = (facts: GitMainFacts): GitPlanned => {
 
 const of = (facts: GitPlanFacts): GitPlanned => (facts.seat === "worktree" ? fromWorktree(facts) : fromMain(facts));
 
-export const Plan = { of };
+const afterACommit = (facts: GitPlanFacts): GitPlanFacts =>
+  facts.seat === "worktree"
+    ? { ...facts, commits: facts.commits + 1, originHasHead: false }
+    : { ...facts, commits: facts.commits + 1 };
+
+export const Plan = { afterACommit, of };

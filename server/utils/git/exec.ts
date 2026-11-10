@@ -4,7 +4,8 @@ import z from "zod";
 
 export interface GitCall {
   args: string[];
-  bin?: "git" | "pnpm";
+  bin?: "git" | "pnpm" | "rm";
+  input?: string;
   timeoutMs?: number;
 }
 
@@ -21,15 +22,17 @@ const Failed = z.object({
   stdout: z.string().default(""),
 });
 
-// A push that wants a password fails here instead of hanging the server on a prompt nobody can see.
-const ask = async ({ args, bin = "git", timeoutMs = 20_000 }: GitCall): Promise<GitAnswer> => {
+// A push that wants a password fails here instead of hanging the server, and the poll never takes the index lock from an agent.
+const ask = async ({ args, bin = "git", input = "", timeoutMs = 20_000 }: GitCall): Promise<GitAnswer> => {
   try {
-    const { stderr, stdout } = await run(bin, args, {
+    const pending = run(bin, args, {
       encoding: "utf8",
-      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" },
       maxBuffer: 64 * 1024 * 1024,
       timeout: timeoutMs,
     });
+    pending.child.stdin?.end(input);
+    const { stderr, stdout } = await pending;
     return { isOk: true, stderr, stdout };
   } catch (error) {
     const { message, stderr, stdout } = Failed.parse(error);

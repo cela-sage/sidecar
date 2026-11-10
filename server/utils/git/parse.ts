@@ -1,4 +1,4 @@
-import type { GitChange, GitCommit, GitKind } from "../../../shared/types/git.ts";
+import type { GitBox, GitChange, GitCommit, GitKind, GitWorkChange } from "../../../shared/types/git.ts";
 
 export interface GitStatus {
   branch?: string;
@@ -6,9 +6,7 @@ export interface GitStatus {
   upstream?: string;
   ahead?: number;
   behind?: number;
-  staged: GitChange[];
-  unstaged: GitChange[];
-  untracked: GitChange[];
+  work: GitWorkChange[];
 }
 
 const KIND_OF: Partial<Record<string, GitKind>> = { A: "A", C: "A", D: "D", M: "M", R: "R", T: "M" };
@@ -26,23 +24,27 @@ const header = (out: GitStatus, line: string): void => {
   }
 };
 
+const boxOf = (staged?: GitKind, unstaged?: GitKind): GitBox => {
+  if (!staged) return "off";
+  return unstaged ? "mix" : "on";
+};
+
 const place = (out: GitStatus, xy: string, change: Omit<GitChange, "kind">): void => {
   const staged = KIND_OF[xy[0] ?? ""];
   const unstaged = KIND_OF[xy[1] ?? ""];
-  if (staged) out.staged.push({ ...change, kind: staged });
-  if (unstaged) out.unstaged.push({ path: change.path, kind: unstaged });
+  out.work.push({ ...change, box: boxOf(staged, unstaged), kind: staged ?? unstaged ?? "M" });
 };
 
 const status = (raw: string): GitStatus => {
-  const out: GitStatus = { staged: [], unstaged: [], untracked: [] };
+  const out: GitStatus = { work: [] };
   const tokens = raw.split("\0");
   for (let at = 0; at < tokens.length; at++) {
     const line = tokens[at] ?? "";
     if (line.startsWith("# ")) header(out, line);
-    if (line.startsWith("? ")) out.untracked.push({ path: line.slice(2), kind: "U" });
+    if (line.startsWith("? ")) out.work.push({ box: "off", kind: "U", path: line.slice(2) });
     if (line.startsWith("1 ")) place(out, line.slice(2, 4), { path: pathAfter(line, 8) });
     if (line.startsWith("2 ")) place(out, line.slice(2, 4), { path: pathAfter(line, 9), from: tokens[++at] });
-    if (line.startsWith("u ")) out.unstaged.push({ path: pathAfter(line, 10), kind: "M" });
+    if (line.startsWith("u ")) out.work.push({ box: "off", kind: "M", path: pathAfter(line, 10) });
   }
   return out;
 };

@@ -17,6 +17,8 @@ const toggle = (id: string): void => {
   closed.value = next;
 };
 
+const allBox = computed(() => GitBoxes.ofAll(repo.work));
+
 const empty = computed(() => {
   if (git.chip === "work") return "The working tree matches HEAD.";
   return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}.`;
@@ -27,36 +29,50 @@ const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
 
 <template>
   <div class="scroll" data-region="review-git-list">
-    <p v-if="git.chip === 'against' && repo.against?.total" class="scope mono-meta">{{ repo.against.scope }}</p>
-    <UiStateMessage v-if="!git.groups.length" class="empty">{{ empty }}</UiStateMessage>
-    <section v-for="group in git.groups" :key="group.id" class="group">
-      <button
-        class="group-head plain-button focusable"
-        type="button"
-        :aria-expanded="!closed.has(group.id)"
-        @click="toggle(group.id)"
-      >
-        <UiIcon class="chevron" :icon="closed.has(group.id) ? ChevronRight : ChevronDown" size="xs" />
-        <span class="label">{{ group.label }}</span>
-        <span class="count mono-meta">{{ countOf(group) }}</span>
-      </button>
-      <template v-if="!closed.has(group.id)">
-        <ul v-if="group.kind === 'commits'" class="commits">
-          <li v-for="commit in group.commits" :key="commit.sha" class="commit">
-            <span class="sha mono-meta">{{ commit.sha }}</span>
-            <span class="subject" :title="commit.subject">{{ commit.subject }}</span>
-            <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
-          </li>
-        </ul>
-        <ReviewGitFiles v-else :group="group" :root="repo.root" />
-      </template>
-    </section>
+    <template v-if="git.chip === 'work' && repo.work.length">
+      <section class="group">
+        <div class="group-head" :aria-expanded="!closed.has('work')" role="button" @click="toggle('work')">
+          <UiIcon class="chevron" :icon="closed.has('work') ? ChevronRight : ChevronDown" size="xs" />
+          <ReviewGitBox :state="allBox" tip="Include every change · A" @toggle="git.toggleFiles(repo.work, allBox)" />
+          <span class="label">Changes</span>
+          <span class="count mono-meta">{{ repo.work.length }}</span>
+          <span v-if="git.stagedCount" class="sub mono-meta">· {{ git.stagedCount }} staged</span>
+        </div>
+        <ReviewGitFiles v-if="!closed.has('work')" :files="repo.work" :root="repo.root" scope="work" />
+      </section>
+    </template>
+    <template v-else>
+      <p v-if="git.chip === 'against' && repo.against?.total" class="scope mono-meta">{{ repo.against.scope }}</p>
+      <UiStateMessage v-if="!git.groups.length" class="empty">{{ empty }}</UiStateMessage>
+      <section v-for="group in git.groups" :key="group.id" class="group">
+        <button
+          class="group-head plain-button focusable"
+          type="button"
+          :aria-expanded="!closed.has(group.id)"
+          @click="toggle(group.id)"
+        >
+          <UiIcon class="chevron" :icon="closed.has(group.id) ? ChevronRight : ChevronDown" size="xs" />
+          <span class="label">{{ group.label }}</span>
+          <span class="count mono-meta">{{ countOf(group) }}</span>
+        </button>
+        <template v-if="!closed.has(group.id)">
+          <ul v-if="group.kind === 'commits'" class="commits">
+            <li v-for="commit in group.commits" :key="commit.sha" class="commit">
+              <span class="sha mono-meta">{{ commit.sha }}</span>
+              <span class="subject" :title="commit.subject">{{ commit.subject }}</span>
+              <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
+            </li>
+          </ul>
+          <ReviewGitFiles v-else :files="group.files" :root="repo.root" :scope="group.scope" />
+        </template>
+      </section>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .scroll {
-  @apply min-h-0 flex-1 overflow-auto px-2 pt-1.5 pb-(--float-clear);
+  @apply min-h-0 flex-1 overflow-auto px-2 pt-1.5 pb-2;
 }
 
 .scope {
@@ -91,6 +107,10 @@ const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
 
 .count {
   @apply text-muted normal-case;
+}
+
+.sub {
+  @apply flex-none text-subtle normal-case;
 }
 
 .commits {

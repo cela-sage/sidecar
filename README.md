@@ -1548,6 +1548,13 @@ runs `pnpm install --frozen-lockfile` there when the commits change `pnpm-lock.y
 a moved main leaves the base untouched. A base with no remote lands alone. It never forces, resets or skips a hook,
 and each step shows the command it ran and what git answered.
 
+Under the Working tree chip the Git tab is one tree with a box on every row, a hunk's box in the viewer's seam and a
+box per line when a hunk mixes two things, and what is checked is what is staged. `Commit` runs the repo's hooks from
+a message field that can draft from the staged diff with the fast model, `Commit and push` runs part of the same
+landing under one confirm, Amend only offers a commit that is on no remote, and a roll back keeps the discarded text
+in `~/.claude/sidecar/rollbacks` so Undo restores the file and its stage. A press carries the head and a hash of the
+index, and the server answers 409 when either moved, because an agent can be writing in the same tree.
+
 The server keeps the review the sidecar's Review face shows, and the mod only forwards to it through
 `sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
 shell command, the server stores what the file held, and each turn it records which files moved, in
