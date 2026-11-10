@@ -46,7 +46,9 @@ sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --re
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>"  # a new unassigned task, printing its slug
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
-sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --new "<text>" [--name t] [--cwd d] [--agent a] starts one
+sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename and list too; opening and renaming are yours alone
+sidecar team new "<name>" --domain <d>  # rename, dismiss and move too; a Domain Lead's, each a yes or no raised in the domain's channel that lands on your ✅
+sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] starts one, under a team's slug with --team
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
 sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
@@ -236,7 +238,7 @@ there. A window at 100% says when Claude picks up again.
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, parsed by their titles, `[<project>] <role> <subject>` with
-the role EA, DL, SL or IC and a workstream slug after the role for SL and IC only. A running conversation takes the
+the role EA, DL, SL, AL or IC and a slug after the role for SL, AL and IC, the team's for AL and IC, while a DL or SL can name its domain there. A running conversation takes the
 latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
 turn ends. The backlog of workstreams on no
 project heads it, then each project with its Domain Lead and Solution Lead conversations and its workstreams, each
