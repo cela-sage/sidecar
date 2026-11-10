@@ -7,6 +7,27 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.151.0
+
+### Added
+
+- **Context follows the seat.** Each seat has a line in tokens: 250k for an Individual Contributor, 600k for an Accountable Lead, 750k for a Solution Lead, none for a Domain Lead or the Assistant. `sidecar task <slug> allocate <key> <tokens>` gives an Individual Contributor up to 600k for its task, and the prompt row reads the tokens against the line.
+- **The sidecar compacts at the turn's end.** Past its line, a conversation gets `/compact` when its turn ends, and never mid-turn or while a question or a permission waits. Claude Code's own auto-compact setting stays where it is.
+- **The team board moves context.** A ticked task compacts its Individual Contributor and takes it offline. The next task compacts it again, and what is sent to it waits for that. A milestone clears the team when the Accountable Lead's turn ends.
+- **A spawn takes its model and effort from the seat,** on `relay --new`, `/spawn`, a Domain Lead and the Assistant, and a sidecar job runs on Haiku medium. An explicit flag still wins.
+- **A subagent is Haiku medium or nothing** in a seated conversation, held by a mod hook on the Agent tool that says why it refused.
+- **A changed seat file reaches a running conversation at its next start.** `claude respawn` was measured keeping the agent file it started with, so the mod asks the server at each start and the new text is appended with no turn.
+- **An approved hire is recorded in its domain's history,** and subagents and jobs are counted.
+
+### Changed
+
+- A relay to a sleeping key now waits for the woken mod before it sends, like an @, a decision on an escalation wakes the agent that asked, and a resume carries the conversation's title and seat.
+- `Agent.haiku` runs at medium effort by default.
+
+### Fixed
+
+- The `domain`, `no-lead`, `allocate` and `hired` history entries are no longer dropped on read.
+
 ## 0.150.0
 
 ### Added
