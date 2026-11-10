@@ -8,7 +8,6 @@ import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
 import { ProjectEdit } from "../project-edit.ts";
 import { RuleDraft } from "../rules/draft.ts";
-import { LevelSeats } from "../rules/seats.ts";
 import { RuleStacks } from "../rules/stack.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
@@ -136,7 +135,6 @@ const propose = async (job: ProjectProposal): Promise<void> => {
     files: filesOf(job),
     domains: job.domains,
     teams: job.teams,
-    seats: job.project ? LevelSeats.sectionOf({ project: job.project, domains: job.domains, teams: job.teams }) : [],
     onProject: (line) => landProject(job, line),
     onDomain: (line) => landDomain(job, line),
     onTeam: (line) => landTeam(job, line),

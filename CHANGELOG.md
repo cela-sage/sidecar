@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.5
+
+### Fixed
+
+- A scope holds three parts only, what the level owns, what it leaves to others and its rules, and names no one who sits at the level, because a written name goes stale at the next hire.
+
 ## 0.158.4
 
 ### Fixed
