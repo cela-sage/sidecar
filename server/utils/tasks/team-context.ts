@@ -23,7 +23,7 @@ let offset: number | undefined;
 const nameOf = (key: string): string => Faces.all().get(key)?.name ?? key;
 
 const offlineFrom = (slug: string, lead: string): After => async (key) => {
-  await ChannelSync.settled(
+  const { refused } = await ChannelSync.settled(
     [key],
     async (one) => void (await Lifecycle.kill(one)),
     (ended) => {
@@ -37,6 +37,7 @@ const offlineFrom = (slug: string, lead: string): After => async (key) => {
       });
     },
   );
+  for (const { key: one, reason } of refused) console.error(`[context] ${one} stayed online: ${reason}`);
   ChannelSync.changed(slug);
 };
 

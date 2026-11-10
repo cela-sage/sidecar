@@ -16,7 +16,7 @@ type Plan =
   | { kind: "line"; at: number }
   | { kind: "retire"; at: number; asked?: number; then: After }
   | { kind: "next"; at: number; asked?: number; release?: () => void }
-  | { kind: "clear"; at: number; woke?: boolean; then: After }
+  | { kind: "clear"; at: number; woken?: boolean; sleepsAfter?: boolean; then: After }
   | { kind: "after"; at: number; then: () => Promise<void> };
 
 type Kind = Plan["kind"];
@@ -83,14 +83,15 @@ const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
   },
   clear: async ({ key, session, plan }) => {
     if (session.presence === "offline") {
-      if (!plan.woke) void wake(key);
-      plan.woke = true;
+      if (!plan.woken) void wake(key);
+      plan.woken = true;
+      plan.sleepsAfter = true;
       return false;
     }
     if (!isIdle(session)) return false;
     const { to } = await Lifecycle.clear(key);
     console.info(`[context] cleared ${key} at the milestone, now ${to}`);
-    if (plan.woke) await plan.then(to);
+    if (plan.sleepsAfter) await plan.then(to);
     return true;
   },
   after: async ({ session, plan }) => {
@@ -143,7 +144,8 @@ const turnEnded = (given: string): void => {
 
 const retire = (key: string, then: After): void => set(key, { kind: "retire", at: Date.now(), then });
 
-const clear = (key: string, then: After): void => set(key, { kind: "clear", at: Date.now(), then });
+const clear = (key: string, then: After): void =>
+  set(key, { kind: "clear", at: Date.now(), then, sleepsAfter: plans.get(Moves.latest(key))?.kind === "retire" });
 
 const after = (key: string, then: () => Promise<void>): void => set(key, { kind: "after", at: Date.now(), then });
 
