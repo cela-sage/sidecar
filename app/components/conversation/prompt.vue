@@ -8,6 +8,7 @@ const {
   isBusy,
   isHeld = false,
   isPicked = false,
+  isResent = false,
   isWaiting = false,
   mode,
   model,
@@ -20,6 +21,7 @@ const {
   isBusy: boolean;
   isHeld?: boolean;
   isPicked?: boolean;
+  isResent?: boolean;
   isWaiting?: boolean;
   mode?: string;
   model?: string;
@@ -113,6 +115,7 @@ watch(
           :has-history="hasHistory"
           :is-held="isHeld"
           :is-picked="isPicked"
+          :is-resent="isResent"
           :is-waiting="isWaiting"
         />
         <ConversationMode :current="mode" />

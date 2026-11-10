@@ -7,6 +7,7 @@ const {
   hasHistory = false,
   isHeld = false,
   isPicked = false,
+  isResent = false,
   isWaiting = false,
 } = defineProps<{
   current?: string;
@@ -14,6 +15,7 @@ const {
   hasHistory?: boolean;
   isHeld?: boolean;
   isPicked?: boolean;
+  isResent?: boolean;
   isWaiting?: boolean;
 }>();
 
@@ -35,7 +37,12 @@ const name = computed(() => {
 });
 const tip = computed(() => {
   if (isHeld && current) return `Switches to ${SessionModels.nameOf(current)} when this turn ends`;
-  if (isWaiting && current) return `The switch to ${SessionModels.nameOf(current)} has not landed yet`;
+  if (isWaiting && current) {
+    const name = SessionModels.nameOf(current);
+    return isResent
+      ? `The first pick of ${name} did not land, so it was sent again and has not landed yet`
+      : `The switch to ${name} has not landed yet`;
+  }
   return "Model and effort for this session · /model, /effort";
 });
 const olderName = computed(() => (current && models.isOlder(current) ? SessionModels.nameOf(current) : ""));

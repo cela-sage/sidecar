@@ -30,6 +30,7 @@ export interface PromptSent {
 export interface PromptPick {
   model: string;
   at: number;
+  isResent?: true;
 }
 
 export interface PromptLevel {
@@ -277,15 +278,20 @@ export const $prompt = defineStore(() => {
     if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
   };
 
-  const land = async (key: string, model: string): Promise<boolean> => {
+  const land = async (key: string, model: string, isResent = false): Promise<boolean> => {
     const reply = await post(key, "model", { model });
     if (!reply.delivered) {
       chrome.toast(FAILED[reply.reason], "destructive");
       return false;
     }
     commandScreen.expect(key, "model");
-    chosen.value = { ...chosen.value, [key]: { model, at: Date.now() } };
+    chosen.value = { ...chosen.value, [key]: { model, at: Date.now(), ...(isResent ? { isResent: true } : {}) } };
     return true;
+  };
+
+  const resend = async (key: string): Promise<void> => {
+    const pick = chosen.value[key];
+    if (pick && !pick.isResent) await land(key, pick.model, true);
   };
 
   const pick = async (model: string): Promise<boolean> => {
@@ -328,6 +334,7 @@ export const $prompt = defineStore(() => {
     mention,
     moved,
     pick,
+    resend,
     run,
     send,
     sent,

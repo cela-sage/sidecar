@@ -64,6 +64,11 @@ const isWaiting = computed(() => {
   const pick = prompt.chosen[key.value];
   return !!pick && !hasSwitchedSince(pick.at) && now.value.getTime() - pick.at > NOT_SWITCHED_MS;
 });
+// A Stop drops what Claude Code had queued, a pick included, so a pick that is still missing once the conversation is idle goes once more.
+const isStranded = computed(() => isWaiting.value && !isBusy.value && !prompt.chosen[key.value]?.isResent);
+watch(isStranded, (stranded) => {
+  if (stranded) void prompt.resend(key.value);
+});
 
 const mode = computed(() => {
   const move = prompt.moved[key.value];
@@ -241,6 +246,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
       :is-busy="isBusy"
       :is-held="!!prompt.holding[key]"
       :is-picked="isPicked"
+      :is-resent="!!prompt.chosen[key]?.isResent"
       :is-waiting="isWaiting"
       :mode="mode"
       :model="model"
