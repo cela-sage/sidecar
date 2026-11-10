@@ -28,7 +28,7 @@ const LINES = 8;
 const WORKERS = 4;
 const BUDGET_MS = 90_000;
 const IDS = /\[([0-9a-f]{8}(?:\s*,\s*[0-9a-f]{8})*)\]\s*$/;
-const BULLET = /^[\s*-]*(?:\d+[.)]\s*)?/;
+const BULLET = /^[\s*-]*(?:\d+[.)]\s*)*/;
 
 const SYSTEM = (user: string): string =>
   `You digest one work channel of a team of AI agents for ${user}, who runs them and has not read it. You get the posts new since the last digest, oldest first, one per line as [id] author (marks): text. Answer with at most ${LINES} lines and nothing else, no heading and no preamble. Each line says one thing in plain words: what was decided, finished, blocked or asked of ${user}, naming people by the name they post under, and ends with the ids of the posts it rests on in square brackets, such as [1a2b3c4d] or [1a2b3c4d,5e6f7a8b]. Name the finished reports and the raises first and drop chatter. Use only ids from the input.`;
