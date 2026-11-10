@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.156.0
+
+### Added
+
+- **A domain opens to its Domain Lead and Solution Lead as rows,** before its teams, each with its tag, and a lead whose title names no domain shows under each. The faces stay on the folded row.
+- **A domain has an emoji.** It is an `emoji` line of the domain's record, shown on its tree row, its channel bar and its search row, and changed by pressing it in the tree or with `sidecar domain emoji <project-domain> "<emoji>"`. A domain with none shows a neutral glyph.
+
+### Changed
+
+- **The role tag is back.** DL, SL, AL and IC show beside the name on every agent row of the tree, in a conversation's top bar, on a post's author and on the card.
+- **One card on every profile.** Hovering a face or a name opens the same card in the tree, a conversation and a channel, with the name, tag, project, domain, team, what it does now and whether it is online.
+- **A tree row is a face, a name and a tag.** The subject, the current task, Restarts on and the row's Open button left it, and all but the button are on the card.
+
 ## 0.155.1
 
 ### Fixed
