@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.151.2
+
+### Fixed
+
+- **A pick made during a turn waits in the page and goes when the turn ends,** so a Stop can no longer drop it from Claude Code's queue. The pill reads `Fable 5.2 · after this turn`, and a second pick replaces the first.
+- **A pick that has not landed once the conversation is idle is sent once more,** and the pill's tip says it was sent again.
+
 ## 0.151.1
 
 ### Fixed
