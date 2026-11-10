@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.0
+
+### Added
+
+- **A board at the domain and in the team's channel.** The top of a team's channel shows the team's board, folded to its count. A domain has its own, in its channel and above the prompt of its leads: its Domain Lead's list, each under its lead's name when there are two, and one line per team with its count, which opens that team's board. `sidecar task <project-domain> board` prints it.
+
+### Changed
+
+- **A team with no Accountable Lead says the Domain Lead runs it from the domain's board,** with that board one press away, in the team's channel, above the prompt, on the row's hover and in `sidecar task <team> board`, never as an empty box or "no tasks yet".
+- **A Solution Lead that names no domain is a row under each domain only while it is online,** and offline it is one row in the No domain fold.
+- `/api/boards` answers `{ teams, domains }`.
+
+### Fixed
+
+- `sidecar help` names `domain emoji`.
+
 ## 0.157.0
 
 ### Added
