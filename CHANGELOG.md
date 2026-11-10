@@ -9,6 +9,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.152.0
 
+### Added
+
+- **Commit in the Review face.** The Git tab stages by file, hunk or line, commits with the repo's hooks and a drafted message, amends a commit that is on no remote, commits and pushes under one confirm, rolls a file or a hunk back with Undo, groups changes by the turn that made them, and undoes a commit that has not left.
+
 ### Changed
 
 - **One place per fact.** Each fact on screen has one home and at most one echo, and hovering a face brings back what left: its name, seat, project, team and status, while its row in the tree lights. The conversation's top bar keeps the face and the subject, a channel's bar keeps the slug and the description, a post's face has no dot, and a chip stays only where the channel does not already say the seat.
@@ -25,7 +29,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Commit in the Review face.** The Git tab stages by file, hunk or line, commits with the repo's hooks and a drafted message, amends a commit that is on no remote, commits and pushes under one confirm, rolls a file or a hunk back with Undo, groups changes by the turn that made them, and undoes a commit that has not left.
 
 ### Fixed
 
