@@ -105,13 +105,14 @@ async function bundleScripts(repo: string, plugin: string): Promise<void> {
 // The production server and the plugin files it reads are bundled in, so the app runs everything itself.
 async function bundleServer(app: string): Promise<void> {
   const repo = join(root, "..");
+  const built = join(repo, ".output-app");
   execFileSync(process.execPath, [join(repo, "node_modules", "nuxt", "bin", "nuxt.mjs"), "build"], {
     cwd: repo,
-    env: { ...process.env, SIDECAR_ROOT: repo },
+    env: { ...process.env, SIDECAR_ROOT: repo, SIDECAR_BUILD_DIR: built },
     stdio: "inherit",
   });
   const resources = join(app, "Contents", "Resources");
-  cpSync(join(repo, ".output"), join(resources, "output"), { recursive: true, verbatimSymlinks: true });
+  cpSync(built, join(resources, "output"), { recursive: true, verbatimSymlinks: true });
   // pnpm leaves node-pty's spawn-helper without its exec bit, and a chmod at run time would write inside the signed bundle.
   for (const helper of globSync(
     join(resources, "output", "server", "node_modules", "node-pty", "prebuilds", "*", "spawn-helper"),
