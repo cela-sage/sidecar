@@ -1,3 +1,4 @@
+import { ProjectPurpose } from "../../../lib/sidecar/purpose.ts";
 import type { Brief as BriefShape, BriefCard, BriefDigest, BriefWaiting } from "../../../shared/types/brief.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
@@ -8,7 +9,6 @@ import { liveSessions } from "../sessions/index.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { BriefCards } from "./cards.ts";
 import { ChannelDigest, type ChannelWindow } from "./digest.ts";
-import { ProjectPurpose } from "./purpose.ts";
 import { BriefWaits } from "./waiting.ts";
 
 export interface BriefInput {

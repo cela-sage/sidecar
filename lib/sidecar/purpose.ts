@@ -1,8 +1,8 @@
 import { join } from "node:path";
-import { readTextSafe } from "../../../lib/files.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import type { BriefPurposeSource } from "../../../shared/types/brief.ts";
-import type { Project } from "../../../shared/types/task.ts";
+import { readTextSafe } from "../files.ts";
+import { RuleStore } from "./rules.ts";
+import type { BriefPurposeSource } from "../../shared/types/brief.ts";
+import type { Project } from "../../shared/types/task.ts";
 
 export interface Purpose {
   text: string;
@@ -30,7 +30,7 @@ const summaryOf = (text: string): string | undefined => {
 };
 
 const of = ({ key, folder }: Project): Purpose | undefined => {
-  const rule = summaryOf(readTextSafe(join(Sidecar.home(), "projects", key, "rule.md")) ?? "");
+  const rule = summaryOf(RuleStore.read({ project: key }).text);
   if (rule) return { text: rule, source: "rule" };
   const file = summaryOf(readTextSafe(join(folder, "CLAUDE.md")) ?? "");
   return file ? { text: file, source: "CLAUDE.md" } : undefined;
