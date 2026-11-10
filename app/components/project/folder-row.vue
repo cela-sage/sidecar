@@ -9,6 +9,7 @@ const issue = computed(() => ProjectDrafts.issueOf(scan));
 const note = computed(() => ProjectDrafts.issueNoteOf(scan) ?? ProjectDrafts.quietNoteOf(scan));
 const found = computed(() => ProjectDrafts.foundOf(scan));
 const shown = computed(() => homePath(scan.path));
+const canPick = ShellPicks.canPick();
 </script>
 
 <template>
@@ -23,7 +24,14 @@ const shown = computed(() => homePath(scan.path));
       <span v-if="note" class="note">{{ note }}</span>
     </span>
     <UiIcon v-if="issue" class="alert" :icon="CircleAlert" label="Waits on you" size="xs" />
-    <UiButton v-if="issue === 'gone'" size="xs" variant="outline" @click="emit('locate')">Locate</UiButton>
+    <span
+      v-if="issue === 'gone'"
+      class="locate"
+      :data-off="!canPick"
+      :data-tip="canPick ? undefined : ShellPicks.staleFor('folders')"
+    >
+      <UiButton :disabled="!canPick" size="xs" variant="outline" @click="emit('locate')">Locate</UiButton>
+    </span>
     <UiButton
       v-if="issue === 'taken' && scan.heldBy"
       size="xs"
@@ -79,5 +87,17 @@ const shown = computed(() => homePath(scan.path));
 
 .alert {
   @apply flex-none text-error;
+}
+
+.locate {
+  @apply flex-none;
+}
+
+.locate[data-off="true"] {
+  @apply cursor-not-allowed;
+}
+
+.locate[data-off="true"] :deep(button) {
+  @apply pointer-events-none;
 }
 </style>

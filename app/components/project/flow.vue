@@ -15,6 +15,7 @@ const { step } = defineProps<{ step: FlowStep }>();
 const np = $newProject();
 const flow = $projectFlow();
 const isTrayOpen = ref(false);
+const canPick = ShellPicks.canPick();
 
 const stepAt = computed(() => STEPS.findIndex((one) => one.id === step));
 const currentName = computed(() => STEPS[stepAt.value]?.label ?? "");
@@ -150,7 +151,7 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
         <span class="tray-path">{{ homePath(scan.path) }}</span>
         <UiIconButton :icon="X" label="Leave it out" size="xs" @click="np.removeFolder(scan.path)" />
       </div>
-      <UiMenuItem @click="np.pick()">Add a folder</UiMenuItem>
+      <UiMenuItem :disabled="!canPick" @click="np.pick()">{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}</UiMenuItem>
     </div>
 
     <template #foot>

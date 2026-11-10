@@ -96,7 +96,7 @@ export const $newProject = defineStore(() => {
   };
 
   const pick = async (): Promise<void> => {
-    await addFolders(await sidecarShell().pickFolders());
+    await addFolders(await ShellPicks.folders());
   };
 
   const adopt = (made: ProjectProposal): void => {

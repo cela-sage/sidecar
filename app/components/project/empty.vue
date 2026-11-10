@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 const { dropping } = defineProps<{ dropping: number }>();
 const emit = defineEmits<{ choose: [] }>();
+
+const canPick = ShellPicks.canPick();
 </script>
 
 <template>
@@ -18,8 +20,14 @@ const emit = defineEmits<{ choose: [] }>();
           <span class="drop">Drop to add {{ plural(dropping, "folder") }}</span>
         </template>
         <template v-else>
-          <UiButton data-tip="Opens your system's folder picker · ⌘O" size="sm" @click="emit('choose')">Choose folders</UiButton>
-          <span class="or">or drop them anywhere in this window</span>
+          <UiButton
+            :data-tip="canPick ? `Opens your system's folder picker · ⌘O` : undefined"
+            :disabled="!canPick"
+            size="sm"
+            @click="emit('choose')"
+            >{{ canPick ? "Choose folders" : ShellPicks.staleFor("folders") }}</UiButton
+          >
+          <span v-if="canPick" class="or">or drop them anywhere in this window</span>
         </template>
       </div>
       <span class="foot">It only reads your folders. Nothing starts until you press Create.</span>

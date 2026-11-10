@@ -4,9 +4,10 @@ import type { FolderScan } from "~~/shared/types/project-proposal";
 
 const np = $newProject();
 const flow = $projectFlow();
+const canPick = ShellPicks.canPick();
 
 const locate = async (scan: FolderScan): Promise<void> => {
-  const [picked] = await sidecarShell().pickFolders();
+  const [picked] = await ShellPicks.folders();
   if (picked) await np.replaceFolder(scan.path, picked);
 };
 </script>
@@ -21,8 +22,16 @@ const locate = async (scan: FolderScan): Promise<void> => {
       @locate="locate(scan)"
       @open-project="(key) => flow.openEdit(key)"
     />
-    <button class="add plain-button focusable" type="button" data-tip="Opens your system's folder picker" @click="np.pick()">
-      <span class="plus" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span>Add a folder
+    <button
+      class="add plain-button focusable"
+      type="button"
+      :data-tip="canPick ? `Opens your system's folder picker` : undefined"
+      :disabled="!canPick"
+      @click="np.pick()"
+    >
+      <span class="plus" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span>{{
+        canPick ? "Add a folder" : ShellPicks.staleFor("folders")
+      }}
     </button>
   </div>
 </template>
@@ -33,7 +42,7 @@ const locate = async (scan: FolderScan): Promise<void> => {
 }
 
 .add {
-  @apply flex h-11 items-center gap-2.5 border-0 border-t border-border bg-transparent px-3 text-left typo-caption font-semibold text-muted hover:bg-sunken hover:text-fg;
+  @apply flex h-11 items-center gap-2.5 border-0 border-t border-border bg-transparent px-3 text-left typo-caption font-semibold text-muted enabled:hover:bg-sunken enabled:hover:text-fg;
 }
 
 .plus {

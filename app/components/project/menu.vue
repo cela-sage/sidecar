@@ -8,6 +8,7 @@ const flow = $projectFlow();
 const chrome = useChrome();
 const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
 const target = ref<ProjectMenuTarget>();
+const canPick = ShellPicks.canPick();
 
 const openFor = (event: MouseEvent, next: ProjectMenuTarget): void => {
   target.value = next;
@@ -21,7 +22,7 @@ const act = (close: () => void, run: (place: ProjectMenuTarget) => unknown): voi
 };
 
 const addFolder = async ({ project }: ProjectMenuTarget): Promise<void> => {
-  const picked = await sidecarShell().pickFolders();
+  const picked = await ShellPicks.folders();
   if (!picked.length) return;
   await flow
     .saveProject({ ...project, folders: [...project.folders, ...picked] })
@@ -49,7 +50,9 @@ defineExpose({ openFor });
         <UiMenuItem data-tip="The same flow, from its row" :icon="Pencil" @click="act(close, ({ project }) => flow.openEdit(project.key))"
           >Edit project</UiMenuItem
         >
-        <UiMenuItem :icon="FolderPlus" @click="act(close, addFolder)">Add a folder</UiMenuItem>
+        <span class="add" :data-off="!canPick" :data-tip="canPick ? undefined : ShellPicks.staleFor('folders')">
+          <UiMenuItem :disabled="!canPick" :icon="FolderPlus" @click="act(close, addFolder)">Add a folder</UiMenuItem>
+        </span>
         <span class="rule" aria-hidden="true" />
         <UiMenuItem :icon="BookText" @click="act(close, openRules)">Rules</UiMenuItem>
       </template>
@@ -60,5 +63,17 @@ defineExpose({ openFor });
 <style scoped>
 .rule {
   @apply mx-1.5 my-1 block h-px bg-border;
+}
+
+.add {
+  @apply block;
+}
+
+.add[data-off="true"] {
+  @apply cursor-not-allowed;
+}
+
+.add[data-off="true"] :deep(.menu-item) {
+  @apply pointer-events-none;
 }
 </style>

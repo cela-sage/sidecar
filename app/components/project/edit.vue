@@ -21,6 +21,7 @@ const scans = ref<FolderScan[]>([]);
 const isSaved = ref(false);
 const isAdding = ref(false);
 const addedName = ref("");
+const canPick = ShellPicks.canPick();
 
 const project = computed(() => task.projects.find((one) => one.key === key));
 const heading = computed(() => `${project.value?.name ?? key}'s folders`);
@@ -51,7 +52,7 @@ const setFolders = async (folders: string[]): Promise<void> => {
 };
 
 const addFolders = async (): Promise<void> => {
-  const picked = await sidecarShell().pickFolders();
+  const picked = await ShellPicks.folders();
   if (picked.length && project.value) await setFolders([...project.value.folders, ...picked]);
 };
 
@@ -61,7 +62,7 @@ const removeFolder = (path: string): void => {
 };
 
 const locate = async (scan: FolderScan): Promise<void> => {
-  const [picked] = await sidecarShell().pickFolders();
+  const [picked] = await ShellPicks.folders();
   if (picked && project.value)
     await setFolders(project.value.folders.map((one) => (one === scan.path ? picked : one)));
 };
@@ -132,7 +133,9 @@ watch(() => project.value?.folders.join(), rescan);
               @locate="locate(scan)"
               @open-project="(other) => flow.openEdit(other)"
             />
-            <button class="add plain-button focusable" type="button" @click="addFolders"><UiIcon :icon="Plus" size="xs" />Add a folder</button>
+            <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
+              <UiIcon :icon="Plus" size="xs" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+            </button>
           </div>
         </template>
 
@@ -224,7 +227,7 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .add {
-  @apply flex h-11 items-center gap-2.5 border-0 border-t border-border bg-transparent px-5 text-left typo-caption font-semibold text-muted first:border-t-0 hover:bg-sunken hover:text-fg;
+  @apply flex h-11 items-center gap-2.5 border-0 border-t border-border bg-transparent px-5 text-left typo-caption font-semibold text-muted first:border-t-0 enabled:hover:bg-sunken enabled:hover:text-fg;
 }
 
 .add-field {

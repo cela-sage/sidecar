@@ -20,9 +20,12 @@ const emit = defineEmits<{
   token: [token: string];
 }>();
 
+const chrome = useChrome();
 const tile = useTemplateRef<HTMLButtonElement>("tile");
 const isOver = ref(false);
 const picker = ref<HTMLElement>();
+const canPick = ShellPicks.canPick();
+const stale = ShellPicks.staleFor("images");
 
 const letter = computed(() => name.slice(0, 1).toUpperCase());
 const kind = computed({
@@ -36,7 +39,8 @@ const openEmoji = (): void => {
 };
 
 const chooseImage = async (): Promise<void> => {
-  const picked = await sidecarShell().pickImage();
+  if (!canPick) return chrome.toast(stale, "destructive");
+  const picked = await ShellPicks.image();
   if (picked) emit("face", { image: picked });
 };
 
@@ -48,7 +52,10 @@ const pickEmoji = (emoji: string): void => {
 const drop = (event: DragEvent): void => {
   isOver.value = false;
   const [file] = event.dataTransfer?.files ?? [];
-  if (file) emit("face", { image: sidecarShell().pathOf(file) });
+  if (!file) return;
+  const image = ShellPicks.pathOf(file);
+  if (image) emit("face", { image });
+  else chrome.toast(stale, "destructive");
 };
 </script>
 
@@ -62,7 +69,7 @@ const drop = (event: DragEvent): void => {
         aria-label="The project's face"
         :data-filled="!!(image || icon)"
         :data-over="isOver"
-        data-tip="Drop an image or an SVG here, or pick an emoji"
+        :data-tip="canPick ? 'Drop an image or an SVG here, or pick an emoji' : `Pick an emoji. ${stale}`"
         @click="openEmoji"
         @dragleave="isOver = false"
         @dragover.prevent="isOver = true"
@@ -75,7 +82,7 @@ const drop = (event: DragEvent): void => {
         v-model="kind"
         :options="[
           { label: 'Emoji', value: 'emoji' },
-          { label: 'Image or SVG', value: 'image', hint: 'An image or an SVG from disk' },
+          { label: 'Image or SVG', value: 'image', hint: canPick ? 'An image or an SVG from disk' : stale },
         ]"
       />
       <span v-if="fileName" class="file">{{ fileName }}</span>

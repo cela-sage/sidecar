@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.154.1
+
+### Fixed
+
+- **An app older than the plugin no longer throws on Add a folder.** Each button that needs the shell's folder or image picker says the app needs a reinstall and names `pnpm app:install`, and a drop says the same.
+
 ## 0.154.0
 
 ### Added
