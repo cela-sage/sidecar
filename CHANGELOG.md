@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.154.0
+
+### Added
+
+- **Commit in the Review face.** The Git tab stages by file, hunk or line, commits with the repo's hooks and a drafted message, amends a commit that is on no remote, commits and pushes under one confirm, says before the press when the push will not go and offers Commit alone, rolls a file or a hunk back with Undo, groups changes by the turn that made them, and undoes a commit that has not left.
+
 ## 0.153.0
 
 ### Added
@@ -23,10 +29,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `POST /api/projects` takes `domains?: { name, note?, rule? }[]` and answers with the domains it made.
 
 ## 0.152.0
-
-### Added
-
-- **Commit in the Review face.** The Git tab stages by file, hunk or line, commits with the repo's hooks and a drafted message, amends a commit that is on no remote, commits and pushes under one confirm, says before the press when the push will not go and offers Commit alone, rolls a file or a hunk back with Undo, groups changes by the turn that made them, and undoes a commit that has not left.
 
 ### Changed
 
