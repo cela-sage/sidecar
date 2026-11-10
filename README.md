@@ -310,6 +310,18 @@ answers who went offline and who did not, which every row and a toast show at on
 on the Mac, in every project, the Assistant and the leads included, and a turn in progress stops where it is, while terminal
 sessions stay. The server stays up, and an @ or Resume brings a conversation back.
 
+Under it the More menu shows the Claude Code version the server runs, read from `claude --version`, with the day its link
+was last repointed. The server asks the registry for `@anthropic-ai/claude-code` once an hour and on `POST /api/claude/check`,
+from `SIDECAR_CLAUDE_REGISTRY` (the npm `latest` document by default), `SIDECAR_CLAUDE_CHECK_MS` and
+`SIDECAR_CLAUDE_SWEEP_MS`. A newer version turns the first item into Update Claude Code with both versions in its tip, and adds
+one row to the bell. Nothing updates on its own. `POST /api/claude/update` runs `claude update` from the server, refuses a
+second press while one runs, and `claude.changed` carries its output line by line. A failure shows Claude Code's own words
+and changes nothing. A running conversation keeps the binary it started on, so its row and top bar read Restarts on 2.1.322.
+It restarts through the wake path (stop, then `claude respawn`) when it is idle with no question, no permission prompt and no
+turn open, once per version, or at once on `POST /api/sessions/:key/restart`, which is the Restart button. Only background
+conversations restart, since a terminal session has no job to respawn. The config screen lists the version, with a note
+until a conversation has started on it and the mod has answered.
+
 The bell beside More counts and lists only what waits on you, newest first: an unanswered `@boss` raise, an open escalation
 or hire, a conversation on a question or a permission prompt, and a temporary workstream that is finished. A click goes to
 the place, a raise to its card in the stack, an escalation or a hire or a prompt to its card too, and a finished workstream to
@@ -1347,6 +1359,8 @@ stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it i
 | `login.changed`        | `keys`, `since`                               | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The notice stack's login card                                                         |
 | `message.landed`       | `key`, `text`                                 | the server, when the mod tells it that a session took a sidecar message                                                                                             | The chat shows the message as landed                                                  |
 | `usage.changed`        | `key`                                         | the server, when the usage the mod posts differs from the last it held                                                                                              | The plan block and the context meter read again                                       |
+| `claude.changed`       | `installed`, `latest`, `checkedAt`, `isUpdating`, `output`, `isNew` | the server, when the installed or newest version changes, and for each line `claude update` prints                                                    | The More menu, the config screen and the bell                                         |
+| `claude.updated`       | `isOk`, `words`                               | the server, when `claude update` ends                                                                                                                               | A toast with Claude Code's own words                                                  |
 | `relay.sent`           | `from`, `to`, `text`, `slug`                  | `sendToInbox`, for every message whose caller names the conversation sending it                                                                                     | A channel lists the ones between two of its members as DMs                            |
 | `channel.changed`      | `slug`, `raised`                              | the channel, for every post, reach and system line                                                                                                                  | The channel reads itself again, and the tree counts its raised posts                  |
 | `channel.raised`       | `slug`, `title`, `post`, `from`, `text`       | a post with `@boss`                                                                                                                                                 | Notifies you the way an escalation does                                               |

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.147.0
+
+### Added
+
+- **Claude Code updates from the sidecar.** The More menu shows the installed version and offers Update Claude Code when the registry holds a newer one, the bell lists it once, and one press runs `claude update` from the server with its output on screen and its result as a toast. A conversation still on the old binary reads Restarts on the new version in its row and top bar, and restarts through the wake path when it goes idle, or at once on Restart. The config screen lists the version and notes one the sidecar has not run before. New env: `SIDECAR_CLAUDE_REGISTRY`, `SIDECAR_CLAUDE_CHECK_MS`, `SIDECAR_CLAUDE_SWEEP_MS`.
+
 ## 0.146.0
 
 ### Added
