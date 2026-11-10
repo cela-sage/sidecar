@@ -82,7 +82,6 @@ export interface DmItem {
 
 export interface Crew {
   speakers: Speaker[];
-  tip: string;
 }
 
 export interface StreamOptions {
@@ -316,14 +315,9 @@ const latestOf = (channel: Channel): string | undefined =>
     .sort()
     .at(-1);
 
-const crewOf = (channel: Channel, cast: Cast): Crew => {
-  const speakers = channel.members.map((one) => speaker(cast, one.key)).sort(ChannelCast.byName);
-  const online = speakers.filter((one) => one.presence === "online").map((one) => one.name);
-  const offline = speakers.filter((one) => one.presence === "offline").map((one) => one.name);
-  const away = offline.length ? `${andList(offline)} ${offline.length === 1 ? "is" : "are"} offline` : "";
-  const tip = [andList(online), away, "An agent joins when it is spawned for the work"].filter(Boolean).join(". ");
-  return { speakers, tip };
-};
+const crewOf = (channel: Channel, cast: Cast): Crew => ({
+  speakers: channel.members.map((one) => speaker(cast, one.key)).sort(ChannelCast.byName),
+});
 
 const dmsOf = (channel: Channel, cast: Cast): DmItem[] =>
   channel.dms.map(({ pair: [a, b], messages }) => {
@@ -348,8 +342,6 @@ const closedOf = (channel: Channel, cast: Cast): string => {
 
 const tabFor = (meta?: TaskMeta): ChannelTab => (meta && !meta.task.project ? "document" : "messages");
 
-const topicOf = ({ title, description }: { title: string; description?: string }): string => description || title;
-
 const chipOf = ({ task, isArchived }: { task?: ArtifactTask; isArchived: boolean }): string | undefined => {
   if (isArchived) return "Archived";
   if (!task?.project) return "Backlog";
@@ -367,5 +359,4 @@ export const ChannelView = {
   rootOf,
   streamOf,
   tabFor,
-  topicOf,
 };

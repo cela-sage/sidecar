@@ -65,7 +65,7 @@ watch(
               :data-focused="one.at === channel.mark"
               :data-said="one.at"
             >
-              <ChannelFace is-openable :size="36" :speaker="one.from" />
+              <ChannelFace is-openable look="plain" :size="36" :speaker="one.from" />
               <div class="said-body">
                 <div class="said-head">
                   <span class="said-name" :data-tip="ChannelCast.tipOf(one.from)">{{ one.from.name }}</span>

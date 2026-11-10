@@ -2,25 +2,15 @@
 import { Search, X } from "@lucide/vue";
 import { useEventListener } from "@vueuse/core";
 import type { Speaker } from "~/utils/channel-cast";
-import type { RoomKind } from "~/utils/channel-members";
 
-const sc = useSidecar();
 const nav = $nav();
-const task = $task();
 const channel = $channel();
 const tree = useOrgTree();
 const query = ref("");
 
-const kind = computed((): RoomKind => {
-  const meta = Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug);
-  if (!meta) return "other";
-  if (Workstreams.isDomain(meta.task)) return "domain";
-  return Workstreams.isTeam(meta.task) ? "team" : "other";
-});
-
 const list = computed(() =>
   channel.room
-    ? ChannelMembers.of(channel.room, channel.cast, { kind: kind.value, query: query.value })
+    ? ChannelMembers.of(channel.room, channel.cast, { kind: channel.kind, query: query.value })
     : { total: "0", groups: [] },
 );
 

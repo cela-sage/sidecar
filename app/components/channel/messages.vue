@@ -66,7 +66,7 @@ watch(
         >
       </div>
       <div v-else-if="channel.room" class="foot" :data-pane="!!channel.thread || channel.isMembers">
-        <ChannelComposer :placeholder="`Message #${channel.room.slug}`" />
+        <ChannelComposer placeholder="Post here, and @ whoever should hear it" />
       </div>
     </div>
     <ChannelThread v-if="channel.thread" :root="channel.thread" />

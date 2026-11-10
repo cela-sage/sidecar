@@ -22,6 +22,17 @@ export interface MemberList {
   groups: MemberGroup[];
 }
 
+export interface ChipAsk {
+  role?: Role;
+  isGuest: boolean;
+  kind: RoomKind;
+}
+
+export interface MemberChip {
+  role: Role;
+  isGuest: boolean;
+}
+
 export interface MembersQuery {
   kind: RoomKind;
   query?: string;
@@ -82,4 +93,9 @@ const of = (channel: Channel, cast: Cast, { kind, query = "" }: MembersQuery): M
   };
 };
 
-export const ChannelMembers = { of };
+const SEAT_SAID: Record<RoomKind, Role[]> = { team: ["IC", "EA"], domain: ["AL", "EA"], other: ["IC", "EA"] };
+
+const chipOf = ({ role, isGuest, kind }: ChipAsk): MemberChip | undefined =>
+  role && (isGuest || !SEAT_SAID[kind].includes(role)) ? { role, isGuest } : undefined;
+
+export const ChannelMembers = { chipOf, of };

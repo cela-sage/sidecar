@@ -8,12 +8,10 @@ const channel = $channel();
 const CREW_MAX = 5;
 
 const meta = computed(() => Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug));
-const title = computed(() => channel.room?.title || meta.value?.title || deslug(task.slug ?? ""));
 const crew = computed(() => (channel.room ? ChannelView.crewOf(channel.room, channel.cast) : undefined));
 const isArchived = computed(() => !!channel.room?.archived);
 const chip = computed(() => ChannelView.chipOf({ task: meta.value?.task, isArchived: isArchived.value }));
 
-const topic = computed(() => ChannelView.topicOf({ title: title.value, description: meta.value?.description }));
 const topicTip = computed(() =>
   [meta.value?.description, "The workstream's channel. Agents spawned for it join on their own"]
     .filter(Boolean)
@@ -28,7 +26,7 @@ const topicTip = computed(() =>
     <span v-if="chip" class="chip" :data-tip="isArchived ? 'Archived, so its channel is read only' : undefined">{{
       chip
     }}</span>
-    <span class="topic" :data-tip="topicTip">{{ topic }}</span>
+    <span class="topic" :data-tip="topicTip">{{ meta?.description }}</span>
     <button
       v-if="crew?.speakers.length"
       class="crew plain-button focusable"
@@ -39,7 +37,13 @@ const topicTip = computed(() =>
       @click="channel.toggleMembers()"
     >
       <span class="stack">
-        <ChannelFace v-for="one in crew.speakers.slice(0, CREW_MAX)" :key="one.key" :size="20" :speaker="one" />
+        <ChannelFace
+          v-for="one in crew.speakers.slice(0, CREW_MAX)"
+          :key="one.key"
+          look="faded"
+          :size="20"
+          :speaker="one"
+        />
       </span>
       <span class="crew-count">{{ crew.speakers.length }}</span>
     </button>

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Bell, Check, CircleCheck, Copy, CornerDownRight, Link, MessageSquare } from "@lucide/vue";
 import type { MoreItem } from "~/components/channel/more-menu.vue";
+import { ROLE_NAME } from "~/components/org/agent-card.vue";
 import type { PostItem } from "~/utils/channel-view";
 
 const {
@@ -21,6 +22,10 @@ const chrome = useChrome();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
+const chip = computed(() => channel.chipOf(item.speaker));
+const chipTip = computed(() =>
+  chip.value ? `${ROLE_NAME[chip.value.role]}${chip.value.isGuest ? ", a guest here" : ""}` : undefined,
+);
 const picker = ref<HTMLElement>();
 const more = ref<HTMLElement>();
 
@@ -102,13 +107,13 @@ const pick = (key: MoreItem["key"]): void => {
     :data-raise="item.raise"
   >
     <span class="avatar">
-      <ChannelFace is-openable :size="isPane ? 32 : 36" :speaker="item.speaker" />
+      <ChannelFace is-openable look="plain" :size="isPane ? 32 : 36" :speaker="item.speaker" />
       <span v-if="item.speaker.presence === 'removed'" class="gone" aria-hidden="true" />
     </span>
     <div class="body">
       <div class="head">
-        <span class="name" :data-tip="ChannelCast.tipOf(item.speaker)">{{ item.speaker.name }}</span>
-        <span v-if="item.speaker.role" class="role">{{ item.speaker.role }}</span>
+        <span class="name" :data-tip="item.speaker.work">{{ item.speaker.name }}</span>
+        <span v-if="chip" class="role" :data-tip="chipTip">{{ chip.role }}</span>
         <time class="at" :datetime="item.at">{{ clockOf(item.at) }}</time>
       </div>
       <button
@@ -165,7 +170,7 @@ const pick = (key: MoreItem["key"]): void => {
         @click="emit('thread', item.id)"
       >
         <span class="stack">
-          <ChannelFace v-for="who in item.thread.who" :key="who.key" is-stacked :size="20" :speaker="who" />
+          <ChannelFace v-for="who in item.thread.who" :key="who.key" is-stacked look="plain" :size="20" :speaker="who" />
         </span>
         <span class="count" :data-waiting="item.thread.isWaiting">{{ replies }}</span>
         <span class="last">Last reply {{ clockOf(item.thread.last) }}</span>

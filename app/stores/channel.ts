@@ -2,7 +2,8 @@ import { useLocalStorage } from "@vueuse/core";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { Topics } from "~~/shared/types/events";
 import type { ComposerRoster } from "~/components/composer/input.vue";
-import type { Cast } from "~/utils/channel-cast";
+import type { Cast, Speaker } from "~/utils/channel-cast";
+import type { MemberChip, RoomKind } from "~/utils/channel-members";
 import type { ChannelTab } from "~/utils/channel-view";
 
 export interface Landing {
@@ -53,6 +54,20 @@ export const $channel = defineStore(() => {
   let markTimer: ReturnType<typeof setTimeout> | undefined;
 
   const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
+
+  const kind = computed((): RoomKind => {
+    const meta = Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug);
+    if (!meta) return "other";
+    if (Workstreams.isDomain(meta.task)) return "domain";
+    return Workstreams.isTeam(meta.task) ? "team" : "other";
+  });
+
+  const chipOf = (who: Speaker): MemberChip | undefined =>
+    ChannelMembers.chipOf({
+      role: who.role,
+      isGuest: !!room.value?.members.find((one) => one.key === who.key)?.guest,
+      kind: kind.value,
+    });
 
   const artifacts = computed(() =>
     room.value
@@ -197,10 +212,12 @@ export const $channel = defineStore(() => {
     artifacts,
     asked,
     cast,
+    chipOf,
     heard,
     isMembers,
     isSending,
     jump,
+    kind,
     land,
     load,
     mark,
