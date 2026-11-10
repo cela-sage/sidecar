@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.149.2
+
+### Fixed
+
+- **Who knows ranks an agent by its two best hits,** so whoever built a thing comes above whoever mentioned it most. The post count stays on the row.
+
 ## 0.149.1
 
 ### Changed

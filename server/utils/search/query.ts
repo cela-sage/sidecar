@@ -238,9 +238,11 @@ const SHAPE = {
 // A hit only on the author's name says who they are, not what they know, so it does not count towards Who knows.
 const isAbout = ({ by }: Row, marks?: Worded): boolean => by !== YOU && (!marks || marks.body.includes(HIT_OPEN));
 
+// Hits arrive best first, so only the first few score: one strong post beats forty passing mentions.
 const addAuthored = (authored: Map<string, Authored>, { row, score, marks }: Named): void => {
+  const BEST_HITS = 2;
   const one = authored.get(row.by) ?? { row, score: 0, posts: 0, ...(marks ? { marks } : {}) };
-  one.score += score;
+  if (one.posts < BEST_HITS) one.score += score;
   one.posts += 1;
   authored.set(row.by, one);
 };
