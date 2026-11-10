@@ -9,6 +9,7 @@ const {
 
 const sc = useSidecar();
 const prompt = $prompt();
+const models = $models();
 const presence = $presence();
 const forms = $commandForms();
 const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
@@ -20,14 +21,20 @@ const name = computed(() => {
   const model = current ? SessionModels.nameOf(current) : "Model";
   return running.value ? `${model} · ${running.value.name}` : model;
 });
-const olderName = computed(() => (current && SessionModels.isOlder(current) ? SessionModels.nameOf(current) : ""));
-const rereads = computed(() => hasHistory && SessionModels.rereadsOnLevel(current));
+const olderName = computed(() => (current && models.isOlder(current) ? SessionModels.nameOf(current) : ""));
+// Measured on 2.1.317: Claude Code warns of the re-read on every older model that takes effort, and on no 5.5 or 5.1.
+const rereads = computed(() => hasHistory && models.isOlder(current) && SessionModels.takesEffort(current));
 
 watchEffect(() => {
   if (!popover.value || forms.pickAsked !== sc.sessionKey.value) return;
   forms.pickAsked = undefined;
   popover.value.open();
 });
+
+const opened = (): void => {
+  asking.value = undefined;
+  void models.load();
+};
 
 const close = (): void => {
   popover.value?.close();
@@ -69,7 +76,7 @@ const pickLevel = (level: string): void => {
         :aria-expanded="open"
         data-tip="Model and effort for this session · /model, /effort"
         type="button"
-        @click="asking = undefined"
+        @click="opened"
       >
         {{ name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
       </button>
@@ -94,7 +101,7 @@ const pickLevel = (level: string): void => {
         <span class="mono-meta">this session</span>
       </div>
       <button
-        v-for="one in SessionModels.current"
+        v-for="one in models.list.current"
         :key="one.id"
         class="item plain-button focusable"
         :aria-checked="one.id === current"
@@ -122,7 +129,7 @@ const pickLevel = (level: string): void => {
         <UiIcon :icon="ChevronRight" size="xs" />
       </button>
       <div v-if="isOlder" class="submenu" role="menu" aria-label="Older models">
-        <div v-for="group in SessionModels.older" :key="group.family" class="group">
+        <div v-for="group in models.list.older" :key="group.family" class="group">
           <span class="family">{{ group.family }}</span>
           <button
             v-for="one in group.models"

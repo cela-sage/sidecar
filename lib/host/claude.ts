@@ -1,13 +1,24 @@
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 
 // The installer keeps this symlink current, and a process launchd started may not have a login shell's PATH.
 const binary = (): string => {
   const set = process.env.CLAUDE_BIN;
   if (set) return set;
-  const installed = join(homedir(), ".local", "bin", "claude");
-  return existsSync(installed) ? installed : "claude";
+  const link = join(homedir(), ".local", "bin", "claude");
+  return existsSync(link) ? link : "claude";
+};
+
+const installed = (): string | undefined => {
+  const set = binary();
+  const found = isAbsolute(set)
+    ? set
+    : (process.env.PATH ?? "")
+        .split(delimiter)
+        .map((dir) => join(dir, set))
+        .find((path) => existsSync(path));
+  return found && existsSync(found) ? realpathSync(found) : undefined;
 };
 
 // Inherited CLAUDE* variables would make a session started from here a child of this process's own.
@@ -16,4 +27,4 @@ const env = (): NodeJS.ProcessEnv =>
 
 const session = (): string => process.env.CLAUDE_CODE_SESSION_ID ?? "";
 
-export const Claude = { binary, env, key: (): string => session().slice(0, 8), session };
+export const Claude = { binary, env, installed, key: (): string => session().slice(0, 8), session };

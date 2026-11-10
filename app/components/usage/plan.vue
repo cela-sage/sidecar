@@ -9,13 +9,14 @@ const now = useNow({ interval: 30_000 });
 
 const rows = computed(() => Usage.rows(usage.limits, now.value.getTime()));
 const note = computed(() => Usage.note(rows.value, now.value.getTime()));
-const sonnet = SessionModels.current.find((one) => one.name.startsWith("Sonnet"));
+const models = $models();
+const sonnet = computed(() => models.list.current.find((one) => one.name.startsWith("Sonnet")));
 
 const widthOf = (percent: number): string => `${Math.min(percent, 100)}%`;
 
 const switchModel = async (): Promise<void> => {
   const key = sc.sessionKey.value;
-  if (sonnet && key && (await prompt.pick(sonnet.id))) void terminal.attach(key);
+  if (sonnet.value && key && (await prompt.pick(sonnet.value.id))) void terminal.attach(key);
 };
 </script>
 

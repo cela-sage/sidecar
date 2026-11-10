@@ -28,3 +28,19 @@ export interface FastModelAnswer {
 }
 
 export type FastModelReply = FastModelEdit | FastModelAnswer;
+
+export interface SessionModel {
+  id: string;
+  name: string;
+  about?: string;
+}
+
+export interface ModelFamily {
+  family: string;
+  models: SessionModel[];
+}
+
+export interface ModelList {
+  current: SessionModel[];
+  older: ModelFamily[];
+}

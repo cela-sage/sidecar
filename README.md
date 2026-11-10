@@ -574,7 +574,7 @@ message still carries `Attached: <path>` for the model. Enter sends, a message s
 ends the running turn through `POST /api/sessions/:key/stop`. Stop and the Working line show as soon as the turn bus
 has the turn open, before its first block lands, and only while a model turn runs, so a `/clear`, a `/fork` or a note
 the sidecar appended never shows them, and a `/compact` shows Compacting in the Working line's place, with no Stop, since a compaction is no turn for Stop to end. The model picker shows the session's model, read from its newest turn, and
-lists Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 with Older models by family, and a pick runs `/model` in the
+lists the newest model of each family Claude Code offers, with the rest as Older models by family. The server reads that list from the installed Claude Code, the model registry in the binary `claude` resolves to, through `GET /api/models`, and reads it again when that binary changes, so a new Claude Code means a new pick with no release here. A pick runs `/model` in the
 session through `POST /api/sessions/:key/model` once its turn ends. With history to re-read, the popover warns about
 the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the mod answers `allow` to the
 `PreModelSwitch` hook while a run the sidecar asked for is going, a typed `/model <name>` in the prompt included. A
@@ -935,7 +935,6 @@ usage at the list price of its model with its sub agents, so an old turn, an off
 have one. It matched Claude Code's own ledger to the cent on real turns. A model in no family of the list in
 `server/utils/sessions/prices.ts` costs nothing, and a newer model of a known family costs what that family's newest does until
 the list learns it, so a new model means one line there.
-
 A press on a board item's mark offers Todo, In progress and Done. It changes the status field of the real task in
 `~/.claude/tasks/<session id>/<id>.json`, atomically and under Claude Code's own lock on that task, through a route only the page
 can call. Claude Code reads that file on every `TaskList` and `TaskUpdate`, so it holds no copy that could undo the mark, and no
