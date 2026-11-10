@@ -1571,7 +1571,7 @@ Blame runs in the viewer at the shown revision. The branch name opens Branches: 
 two and Update, which is a fetch and a fast-forward, and a diverged branch is shown and left alone. A switch runs only on
 a clean tree, because git would otherwise carry changes onto the other branch under an agent. Another branch in the base
 pushes to its upstream, or publishes when it has none. The Worktrees chip lists every worktree with its conversation and
-whether it landed, and a landed one with no changes and nobody online can be removed, with the branch kept. A confirm that
+whether it landed, and one with no changes and nobody online can be removed, with the branch and its commits kept. A confirm that
 moves the base names who stands on it. None of this forces anything, and a refusal shows the check that made it. A
 commit made by a conversation shows that conversation in the log, matched from the commands in its transcript, and one
 press opens that turn in History.

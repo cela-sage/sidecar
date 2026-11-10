@@ -36,6 +36,7 @@ interface TreeFacts {
   status: string;
   ahead: number;
   isLanded: boolean;
+  isHeld: boolean;
   mainName?: string;
 }
 
@@ -84,6 +85,11 @@ const standingOf = async ({ crew, root }: Omit<GitTreesOptions, "mainName">): Pr
   return { count: people.length, lead: leads.join(" and "), people };
 };
 
+const isHeldOnABranch = async (root: string, ref: GitTreeRef, isLanded: boolean): Promise<boolean> => {
+  if (ref.branch || isLanded) return true;
+  return !!(await Exec.read(root, "for-each-ref", "--contains", ref.head, "refs/heads")).trim();
+};
+
 const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeFacts[]> => {
   const refs = await refsOf(root);
   const placed = peopleAt(refs, crew.people);
@@ -100,6 +106,7 @@ const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeF
         ahead,
         base,
         isBase: index === 0,
+        isHeld: await isHeldOnABranch(root, ref, isLanded),
         isLanded,
         mainName,
         person: pickOne(placed.get(ref.path)),
@@ -112,7 +119,7 @@ const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeF
 };
 
 const refusalOf = (facts: TreeFacts): Refusal | undefined => {
-  const { ahead, isLanded, mainName, person, ref, status } = facts;
+  const { ahead, isHeld, person, ref, status } = facts;
   const changes = Status.changesIn(status);
   if (person?.isOnline) {
     const who = whoOf(person);
@@ -135,15 +142,15 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
       tip: `It has ${count(changes, "uncommitted change")} · press to see why`,
     };
   }
-  if (isLanded) return undefined;
-  const main = mainName ?? "main";
+  if (isHeld) return undefined;
+  const short = ref.head.slice(0, 7);
   return {
-    command: printed({ args: ["-C", facts.root, "merge-base", "--is-ancestor", ref.head.slice(0, 7), main] }),
-    intro: `${commitsWord(ahead)} of it ${ahead === 1 ? "is" : "are"} not on ${main}, and only a landed worktree can be removed, so nothing ran.`,
-    label: "Check it landed",
-    refusal: `${commitsWord(ahead)} not on ${main}`,
-    sub: `it has to be on ${main}`,
-    tip: `${commitsWord(ahead)} not on ${main} · press to see why`,
+    command: printed({ args: ["-C", facts.root, "for-each-ref", "--contains", short, "refs/heads"] }),
+    intro: `${commitsWord(ahead)} of it ${ahead === 1 ? "is" : "are"} on no branch, and removing it would lose ${ahead === 1 ? "it" : "them"}, so nothing ran.`,
+    label: "Check its commits",
+    refusal: `no branch holds ${short}`,
+    sub: "a branch has to hold them",
+    tip: `${commitsWord(ahead)} on no branch · press to see why`,
   };
 };
 
@@ -151,14 +158,32 @@ const removeCall = ({ base, ref }: TreeFacts): { args: string[] } => ({
   args: ["-C", base, "worktree", "remove", ref.path],
 });
 
-const armedPanel = (facts: TreeFacts): GitPanel => {
-  const { base, mainName, ref } = facts;
-  const what = facts.ahead
-    ? `Its ${commitsWord(facts.ahead)} are on ${mainName}`
-    : `Everything in it is on ${mainName}`;
+const whatStays = ({ ahead, isLanded, mainName, ref }: TreeFacts): Pick<GitPanel, "intro" | "meta"> => {
+  const short = ref.head.slice(0, 7);
+  const main = mainName ?? "main";
+  const commits = commitsWord(ahead);
+  if (isLanded) {
+    return {
+      intro: `Everything in it is on ${main} and it has no changes, so nothing is lost. The folder goes and the branch stays.`,
+      meta: ref.branch ? `the branch stays at ${short}` : `${short} stays in the repo`,
+    };
+  }
+  if (!ref.branch) {
+    return {
+      intro: `It has no changes and another branch holds its ${commits}, so nothing is lost. The folder goes.`,
+      meta: `${short} stays on another branch`,
+    };
+  }
   return {
-    intro: `${what} and it has no changes, so nothing is lost. The folder goes and the branch stays.`,
-    meta: ref.branch ? `the branch stays at ${ref.head.slice(0, 7)}` : `${ref.head.slice(0, 7)} stays in the repo`,
+    intro: `It has no changes, so nothing is lost. The folder goes and ${ref.branch} stays with its ${commits} not on ${main}.`,
+    meta: `${ref.branch} stays with ${commits} not on ${main}`,
+  };
+};
+
+const armedPanel = (facts: TreeFacts): GitPanel => {
+  const { base, ref } = facts;
+  return {
+    ...whatStays(facts),
     steps: [{ command: printed(removeCall(facts)), label: "Remove the worktree", mark: "todo", sub: "never forced" }],
     title: `Remove ${shownOf(ref.path, base)}`,
   };
@@ -168,7 +193,9 @@ const removalOf = (facts: TreeFacts): GitTreeRemoval | undefined => {
   if (facts.isBase) return undefined;
   const refusal = refusalOf(facts);
   if (refusal) return { canRemove: false, tip: refusal.tip };
-  return { canRemove: true, panel: armedPanel(facts), tip: "Removes the folder, the branch stays" };
+  const panel = armedPanel(facts);
+  const tip = facts.isLanded ? "Removes the folder, the branch stays" : `Removes the folder, ${panel.meta}`;
+  return { canRemove: true, panel, tip };
 };
 
 const rowOf = (facts: TreeFacts, isOnly: boolean): GitTreeRow => {
