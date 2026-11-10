@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.149.1
+
+### Changed
+
+- **The pill says when a pick has not landed.** Six seconds after a pick with no `Set model to` row and no turn since, it reads `Fable 5.2 · waiting` in muted text, with a tip that the switch has not landed yet.
+- **The line under each model belongs to its family,** so the newest Fable carries it the day it appears, and no line says default.
+
+### Fixed
+
+- **A press on the level the pill shows is sent again while a pick stands in for it,** since that value is no turn's and a stale pill could not be corrected with one press.
+
 ## 0.149.0
 
 ### Added
