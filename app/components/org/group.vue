@@ -15,11 +15,9 @@ const folds = useOrgFolds();
 const tree = useOrgTree();
 const order = $orgOrder();
 const hot = ref(false);
-const hotTask = ref<string>();
 
 const projects = computed(() => tree.value.projects.map((one) => one.project.key));
 const asProject = computed((): OrgMoving => ({ kind: "project", key: group.project.key }));
-const asStream = (one: OrgTask, list: string): OrgMoving => ({ kind: "stream", key: one.meta.slug, project: list });
 const isMoving = (key: string): boolean => order.moving?.key === key;
 
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
@@ -63,11 +61,7 @@ const menuFor = (event: MouseEvent, row: OrgConversation): void =>
 
 const dragged = computed(() => tree.value.inbox.find((one) => one.slug === desk.dragging));
 
-const carried = computed(() =>
-  [...tree.value.unplaced, ...tree.value.projects.flatMap((one) => one.conversations)].find(
-    (one) => one.key === desk.carrying,
-  ),
-);
+const carried = useCarriedRow();
 
 const isHome = (row: OrgConversation): boolean => group.conversations.some((one) => one.key === row.key);
 
@@ -103,24 +97,6 @@ const drop = (event: DragEvent): void => {
   void desk.place(meta, group.project);
 };
 
-const overTask = (event: DragEvent, one: OrgTask): void => {
-  if (!carried.value || Workstreams.isArchived(one.meta.task.state)) return;
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  hot.value = false;
-  hotTask.value = one.meta.slug;
-};
-
-const dropOnTask = (event: DragEvent, one: OrgTask): void => {
-  const row = carried.value;
-  hotTask.value = undefined;
-  if (!row || Workstreams.isArchived(one.meta.task.state)) return;
-  event.preventDefault();
-  event.stopPropagation();
-  desk.letGo();
-  void desk.lead(row, one.meta);
-};
 </script>
 
 <template>
@@ -168,70 +144,28 @@ const dropOnTask = (event: DragEvent, one: OrgTask): void => {
           @name="task.show({ slug: domain.meta.slug })"
         />
         <template v-if="isDomainOpen(domain)">
-          <div
+          <OrgStream
             v-for="one in domain.teams"
             :key="one.meta.slug"
-            class="stream"
-            role="none"
-            :data-drop="order.sideOf(one.meta.slug)"
-            :data-ghost="isMoving(one.meta.slug)"
-            @dragleave="order.leave"
-            @dragover="
-              order.aimAt($event, {
-                target: asStream(one, domain.meta.slug),
-                shown: domain.teams.map((team) => team.meta.slug),
-              })
-            "
-            @drop="order.land"
-          >
-            <OrgTaskRow
-              :depth="2"
-              :is-hot="!!carried && hotTask === one.meta.slug"
-              is-movable
-              :one="one"
-              @drop="dropOnTask($event, one)"
-              @leave="hotTask = undefined"
-              @lift="order.lift($event, asStream(one, domain.meta.slug))"
-              @menu="(event) => emit('menu', event, one.meta)"
-              @open="openConversation"
-              @over="overTask($event, one)"
-              @release="order.letGo"
-            />
-          </div>
+            :depth="2"
+            :list="domain.meta.slug"
+            :one="one"
+            :shown="domain.teams.map((team) => team.meta.slug)"
+            @menu="(event, meta) => emit('menu', event, meta)"
+          />
         </template>
       </template>
 
-      <div
+      <OrgStream
         v-for="one in group.tasks"
         :key="one.meta.slug"
-        class="stream"
-        role="none"
-        :data-drop="order.sideOf(one.meta.slug)"
-        :data-ghost="isMoving(one.meta.slug)"
-        @dragleave="order.leave"
-        @dragover="
-          order.aimAt($event, {
-            target: asStream(one, group.project.key),
-            shown: group.tasks.map((team) => team.meta.slug),
-          })
-        "
-        @drop="order.land"
-      >
-        <OrgTaskRow
-          :depth="1"
-          :is-bare="group.isLone"
-          :is-hot="!!carried && hotTask === one.meta.slug"
-          is-movable
-          :one="one"
-          @drop="dropOnTask($event, one)"
-          @leave="hotTask = undefined"
-          @lift="order.lift($event, asStream(one, group.project.key))"
-          @menu="(event) => emit('menu', event, one.meta)"
-          @open="openConversation"
-          @over="overTask($event, one)"
-          @release="order.letGo"
-        />
-      </div>
+        :depth="1"
+        :is-bare="group.isLone"
+        :list="group.project.key"
+        :one="one"
+        :shown="group.tasks.map((team) => team.meta.slug)"
+        @menu="(event, meta) => emit('menu', event, meta)"
+      />
 
       <OrgRow
         v-for="row in group.strays"
@@ -316,19 +250,12 @@ const dropOnTask = (event: DragEvent, one: OrgTask): void => {
   @apply bg-primary-soft outline-primary outline-dashed;
 }
 
-.group[data-ghost="true"],
-.stream[data-ghost="true"] {
+.group[data-ghost="true"] {
   @apply opacity-50;
 }
 
-.stream {
-  @apply relative flex flex-col gap-px;
-}
-
 .group[data-drop="before"]::before,
-.group[data-drop="after"]::after,
-.stream[data-drop="before"]::before,
-.stream[data-drop="after"]::after {
+.group[data-drop="after"]::after {
   content: "";
   @apply pointer-events-none absolute right-1 left-1 h-0.5 rounded-full bg-primary;
 }
@@ -339,19 +266,6 @@ const dropOnTask = (event: DragEvent, one: OrgTask): void => {
 
 .group[data-drop="after"]::after {
   @apply -bottom-1;
-}
-
-.stream[data-drop="before"]::before,
-.stream[data-drop="after"]::after {
-  @apply left-5;
-}
-
-.stream[data-drop="before"]::before {
-  @apply -top-px;
-}
-
-.stream[data-drop="after"]::after {
-  @apply -bottom-px;
 }
 
 .project {

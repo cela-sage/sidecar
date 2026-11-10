@@ -1,6 +1,6 @@
 import { createSharedComposable } from "@vueuse/core";
 import type { ComputedRef } from "vue";
-import type { OrgTree } from "~/utils/org";
+import type { OrgConversation, OrgTree } from "~/utils/org";
 
 export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   const sc = useSidecar();
@@ -25,3 +25,13 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
     }),
   );
 });
+
+export const useCarriedRow = (): ComputedRef<OrgConversation | undefined> => {
+  const desk = $desk();
+  const tree = useOrgTree();
+  return computed(() =>
+    [...tree.value.unplaced, ...tree.value.projects.flatMap((one) => one.conversations)].find(
+      (one) => one.key === desk.carrying,
+    ),
+  );
+};
