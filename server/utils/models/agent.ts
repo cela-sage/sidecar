@@ -145,5 +145,6 @@ export const Agent = {
     return run({ effort: "medium", ...input, model: "haiku" });
   },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
+  opus: (input: AgentRun): Promise<string> => run({ ...input, model: "opus" }),
   opusLines: (input: AgentStream): Promise<void> => stream({ ...input, model: "opus" }),
 };

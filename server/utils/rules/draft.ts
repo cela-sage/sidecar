@@ -20,7 +20,7 @@ export interface DraftedRule {
 }
 
 const FILE_CHARS = 30_000;
-const TIMEOUT_MS = 120_000;
+const TIMEOUT_MS = 15 * 60_000;
 const MARK = /\s*⟦([^⟧]+):(\d+)⟧\s*$/;
 
 const SYSTEM = (user: string): string =>
@@ -66,8 +66,8 @@ const fitted = ({ text, receipts }: DraftedRule): DraftedRule => {
 const of = async (folders: string[]): Promise<DraftedRule | undefined> => {
   const sources = folders.flatMap(sourceOf);
   if (!sources.length) return undefined;
-  const reply = await Agent.haiku({
-    effort: "medium",
+  const reply = await Agent.opus({
+    effort: "xhigh",
     prompt: sources.join("\n\n"),
     system: SYSTEM(SidecarConfig.user()),
     timeoutMs: TIMEOUT_MS,

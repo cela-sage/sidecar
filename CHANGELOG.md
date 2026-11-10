@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.3
+
+### Changed
+
+- Draft again, `sidecar rule --draft` and a project created with no rule now write the project rule with Opus xhigh, where they used Haiku.
+
+### Fixed
+
+- A scope leaves out what its sources do not say, a part with nothing to say goes with its heading, and a document never talks about its own reading.
+
 ## 0.158.2
 
 ### Fixed
