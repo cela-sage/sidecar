@@ -174,7 +174,8 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     group.rows.slice(0, cap).forEach((one, at) => out.push(toRow(one, at)));
     if (group.total > cap) out.push(more(`${group.total - cap} more ${plural}`, groupKind));
   };
-  rowsFor(answer.agents, "Agents", "agents", "agents", (result) => ({
+  const agentsLabel = answer.agents.rows[0]?.knows ? "Who knows" : "Agents";
+  rowsFor(answer.agents, agentsLabel, "agents", "agents", (result) => ({
     type: "agent",
     id: `a:${result.key}`,
     result,

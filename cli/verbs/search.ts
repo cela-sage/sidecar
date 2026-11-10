@@ -23,7 +23,10 @@ const print = (answer: SearchAnswer): void => {
   const note = STATE[answer.state.phase](answer.state);
   if (note) console.error(note);
   const { agents, channels, threads, ms } = answer;
-  for (const one of agents.rows) console.log(`agent    ${one.key}  ${one.name}  ${plain(one.line)}`);
+  for (const one of agents.rows) {
+    const knows = one.knows ? ` · ${one.knows.posts} posts in #${one.knows.slug}` : "";
+    console.log(`agent    ${one.key}  ${one.name}  ${plain(one.line).slice(0, 120)}${knows}`);
+  }
   for (const one of channels.rows) console.log(`channel  #${one.slug}  ${one.title}`);
   for (const one of threads.rows) {
     const tag = one.kind === "dm" ? " · direct message" : one.inReply ? " · in a reply" : "";

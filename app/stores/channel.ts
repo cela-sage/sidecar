@@ -12,6 +12,7 @@ export interface Landing {
   thread?: string;
   pair?: string;
   dm?: string;
+  asking?: string;
 }
 
 const MARK_MS = 2400;
@@ -42,6 +43,7 @@ export const $channel = defineStore(() => {
   const isMembers = ref(false);
   const mark = ref<string>();
   const pair = ref<string>();
+  const asked = ref<string>();
   const since = ref<string>();
   const isSending = ref(false);
   const seen = useLocalStorage<Record<string, string>>("sc:channel-seen", {});
@@ -118,6 +120,7 @@ export const $channel = defineStore(() => {
     thread.value = wanted?.thread;
     isMembers.value = false;
     pair.value = wanted?.pair;
+    asked.value = wanted?.asking;
     since.value = seen.value[slug];
     isFirstRead = true;
     if (room.value?.slug !== slug) room.value = undefined;
@@ -192,6 +195,7 @@ export const $channel = defineStore(() => {
 
   return {
     artifacts,
+    asked,
     cast,
     heard,
     isMembers,

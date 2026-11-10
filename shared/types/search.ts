@@ -8,6 +8,12 @@ export interface AgentResult {
   key: string;
   name: string;
   line: SearchSegment[];
+  knows?: AgentKnows;
+}
+
+export interface AgentKnows {
+  posts: number;
+  slug: string;
 }
 
 export interface ChannelResult {

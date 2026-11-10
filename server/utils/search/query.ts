@@ -36,6 +36,16 @@ interface Fused {
   worded?: Worded;
 }
 
+interface Named {
+  row: Row;
+  score: number;
+  marks?: Worded;
+}
+
+interface Authored extends Named {
+  posts: number;
+}
+
 interface Row {
   row: number;
   id: string;
@@ -61,6 +71,8 @@ export interface MergeInput {
 export type Groups = Pick<SearchAnswer, "agents" | "channels" | "threads">;
 
 const Slugs = z.array(z.string());
+const YOU = "YOU";
+const HIT_OPEN = "\u0001";
 const SearchQueryLimits = { minWhole: 3 };
 const PER_KIND = 30;
 const WORD_HITS = 120;
@@ -223,6 +235,52 @@ const SHAPE = {
   }),
 };
 
+// A hit only on the author's name says who they are, not what they know, so it does not count towards Who knows.
+const isAbout = ({ by }: Row, marks?: Worded): boolean => by !== YOU && (!marks || marks.body.includes(HIT_OPEN));
+
+const addAuthored = (authored: Map<string, Authored>, { row, score, marks }: Named): void => {
+  const one = authored.get(row.by) ?? { row, score: 0, posts: 0, ...(marks ? { marks } : {}) };
+  one.score += score;
+  one.posts += 1;
+  authored.set(row.by, one);
+};
+
+const liveAgents = (keys: string[]): Set<string> => {
+  const found = sqlite()
+    .prepare(`SELECT by FROM search_docs WHERE kind = 'agent' AND by IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify(keys)) as unknown as { by: string }[];
+  return new Set(found.map((one) => one.by));
+};
+
+const slugOf = (row: Row): string => (row.kind === "dm" ? (Slugs.parse(JSON.parse(row.slugs))[0] ?? "") : row.slug);
+
+const agentsOf = (named: Map<string, Named>, authored: Map<string, Authored>): Groups["agents"] => {
+  const live = liveAgents([...authored.keys()]);
+  const knows = new Map([...authored].filter(([key]) => live.has(key)));
+  const ranked = [...new Set([...named.keys(), ...knows.keys()])]
+    .map((key) => {
+      const name = named.get(key);
+      const know = knows.get(key);
+      return { key, name, know, score: (name?.score ?? 0) + (know?.score ?? 0) };
+    })
+    .sort((a, b) => Number(!!b.name?.marks) - Number(!!a.name?.marks) || b.score - a.score);
+  const rows = ranked.slice(0, PER_KIND).flatMap(({ key, name, know }): AgentResult[] => {
+    const row = name?.row ?? know?.row;
+    if (!row) return [];
+    if (!know) return [SHAPE.agent(row, name?.marks)];
+    return [
+      {
+        kind: "agent",
+        key,
+        name: row.who,
+        line: segments(know.marks?.body || know.row.head),
+        knows: { posts: know.posts, slug: slugOf(know.row) },
+      },
+    ];
+  });
+  return { total: ranked.length, rows };
+};
+
 const merge = (input: MergeInput): Groups => {
   const fused = fuse(input);
   const rows = readRows(fused.map((one) => one.row));
@@ -233,22 +291,25 @@ const merge = (input: MergeInput): Groups => {
   };
   const taken = new Set<string>();
   const threads: { row: Row; marks?: Worded }[] = [];
-  for (const { row: at, worded: marks } of fused) {
+  const named = new Map<string, Named>();
+  const authored = new Map<string, Authored>();
+  for (const { row: at, score, worded: marks } of fused) {
     const row = rows.get(at);
     if (!row) continue;
     if (row.kind === "agent") {
-      groups.agents.total += 1;
-      if (groups.agents.rows.length < PER_KIND) groups.agents.rows.push(SHAPE.agent(row, marks));
+      named.set(row.by, { score, row, ...(marks ? { marks } : {}) });
     } else if (row.kind === "channel") {
       groups.channels.total += 1;
       if (groups.channels.rows.length < PER_KIND) groups.channels.rows.push(SHAPE.channel(row));
     } else {
+      if (isAbout(row, marks)) addAuthored(authored, { row, score, ...(marks ? { marks } : {}) });
       const thread = row.kind === "dm" ? row.id : `${row.slug}:${row.root ?? postOf(row.id)}`;
       if (taken.has(thread)) continue;
       taken.add(thread);
       threads.push({ row, ...(marks ? { marks } : {}) });
     }
   }
+  groups.agents = agentsOf(named, authored);
   groups.threads.total = threads.length;
   const shown = threads.slice(0, PER_KIND);
   const replies = repliesOf(shown.flatMap(({ row }) => (row.kind === "post" ? [row.root ?? postOf(row.id)] : [])));

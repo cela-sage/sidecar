@@ -1,5 +1,5 @@
 import { useIntervalFn, watchDebounced } from "@vueuse/core";
-import type { SearchAnswer } from "~~/shared/types/search";
+import type { AgentResult, SearchAnswer } from "~~/shared/types/search";
 import type { Chip, SearchKind, SearchRow } from "~/utils/search-rows";
 
 const DEBOUNCE_MS = 60;
@@ -148,6 +148,12 @@ export const $search = defineStore(() => {
     close();
   };
 
+  const askAgent = (result: AgentResult): void => {
+    if (!result.knows) return;
+    channel.land({ slug: result.knows.slug, asking: `@${result.name}` });
+    close();
+  };
+
   const pickSelected = (): void => {
     const row = picks.value[selected.value];
     if (row) pick(row);
@@ -161,6 +167,7 @@ export const $search = defineStore(() => {
 
   return {
     answer,
+    askAgent,
     chips,
     close,
     dropChip,

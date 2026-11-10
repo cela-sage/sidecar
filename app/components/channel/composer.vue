@@ -37,6 +37,14 @@ const mention = (): void =>
     return { text: `${was.slice(0, caret)}${lead}${was.slice(caret)}`, caret: caret + lead.length };
   });
 
+watchEffect(() => {
+  const handle = channel.asked;
+  if (!handle || thread || !input.value) return;
+  channel.asked = undefined;
+  input.value.edit((from) => Mentions.put(from, handle));
+  input.value.focus();
+});
+
 const readerAim = (typed: CommandCall): Aim | undefined => {
   const speaker = reader.value ? channel.cast.get(reader.value) : undefined;
   return speaker && SlashCommand.isAccountWide(typed.name)

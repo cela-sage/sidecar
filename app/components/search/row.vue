@@ -49,6 +49,10 @@ const agentParts = computed(() => {
   return { role: title?.role, where: title?.token, status: session?.status };
 });
 
+const wentOff = computed(() => row.type === "agent" && sessionOf(row.result.key)?.presence === "offline");
+
+const postsOf = (count: number): string => `${count} ${count === 1 ? "post" : "posts"}`;
+
 const metaOf = (result: ThreadResult | DmResult): { label: string; tip: string } | undefined => {
   if (result.kind === "dm")
     return { label: "direct message", tip: "Between two agents, and you can read it. It opens on their DMs" };
@@ -88,10 +92,23 @@ const pick = (): void => search.pick(row);
     <span v-if="agentParts.role" class="role">{{ agentParts.role }}</span>
     <span class="line">
       <span v-for="(one, at) in row.result.line" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
+      <template v-if="row.result.knows">
+        · {{ postsOf(row.result.knows.posts) }}{{ wentOff ? ", then went offline" : "" }}</template
+      >
     </span>
-    <span v-if="agentParts.status === 'busy'" class="status"><span class="spin" />working</span>
-    <span v-else-if="agentParts.status === 'waiting'" class="needs">waits on you</span>
-    <span v-if="agentParts.where" class="where">{{ agentParts.where }}</span>
+    <template v-if="!row.result.knows">
+      <span v-if="agentParts.status === 'busy'" class="status"><span class="spin" />working</span>
+      <span v-else-if="agentParts.status === 'waiting'" class="needs">waits on you</span>
+      <span v-if="agentParts.where" class="where">{{ agentParts.where }}</span>
+    </template>
+    <UiButton
+      v-else-if="wentOff"
+      data-tip="Opens the channel with its name in the prompt. An @ wakes it"
+      size="xs"
+      variant="outline"
+      @click.stop="search.askAgent(row.result)"
+      >Ask</UiButton
+    >
   </div>
 
   <div
