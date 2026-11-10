@@ -14,6 +14,7 @@ export interface Settings {
   assistant?: AssistantSettings;
   projects?: Project[];
   searchModel?: SearchModelSetting;
+  softCap?: Partial<Record<"IC" | "AL", number>>;
   user?: string;
 }
 

@@ -5,9 +5,41 @@ export interface LaneFiled {
   file: TaskFile;
 }
 
+export interface TeamSeats {
+  seat: string;
+  held: number;
+  cap: number;
+}
+
+export interface LanePlace {
+  domain?: string;
+  seats: TeamSeats[];
+}
+
 export interface LaneShown extends LaneFiled {
   entries: HistoryEntry[];
   asks: AskThread[];
+  place?: LanePlace;
+}
+
+export interface DomainTeam {
+  slug: string;
+  title: string;
+  seats: TeamSeats[];
+}
+
+export interface DomainRow {
+  slug: string;
+  title: string;
+  note?: string;
+  teams: DomainTeam[];
+}
+
+export interface DomainsListed {
+  project: string;
+  showsDomains: boolean;
+  showsTeams: boolean;
+  domains: DomainRow[];
 }
 
 export interface LaneAsked extends LaneFiled {
@@ -28,6 +60,8 @@ export interface LaneJudged extends LaneFiled {
 
 export interface LaneCreated {
   slug: string;
+  team?: string;
+  thread?: string;
 }
 
 export interface LaneHeard {

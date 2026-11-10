@@ -1,21 +1,29 @@
 import z from "zod";
 import type {
+  DomainsListed,
   LaneAsked,
   LaneCreated,
   LaneDecided,
   LaneFiled,
   LaneHeard,
   LaneJudged,
+  LanePlace,
   LaneShown,
 } from "../../../lib/sidecar/lane.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { AskKind, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
+import type { AskKind, TaskFile, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Projects } from "../projects.ts";
 import { Faces } from "../sessions/faces.ts";
+import { liveSessions } from "../sessions/index.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
+import { Domains, type OpenDomain } from "./domains.ts";
 import { TaskFiles } from "./file.ts";
 import { TaskLane, type Decided } from "./lane.ts";
 import { TaskNotice } from "./notice.ts";
+import { Spinoff } from "./spinoff.ts";
+import { Teams } from "./teams.ts";
 
 const Asked = z.object({ session: z.string() });
 const OnTask = Asked.extend({ given: z.string().min(1) });
@@ -70,7 +78,52 @@ const targetOf = ({ given, session }: OnTask): Target => ({
   caller: TaskCaller.of(session),
 });
 
-const show = async (asked: OnTask): Promise<LaneShown> => TaskLane.read(targetOf(asked));
+const placeOf = (file: TaskFile): LanePlace | undefined => {
+  const { domain, project } = file.task;
+  if (!Workstreams.isTeam(file.task) || !domain || !project) return undefined;
+  const title = Domains.levelsOf(project).domains ? Domains.named(project, domain)?.title : undefined;
+  return { ...(title ? { domain: title } : {}), seats: Teams.countsOf(file, liveSessions()) };
+};
+
+const show = async (asked: OnTask): Promise<LaneShown> => {
+  const read = TaskLane.read(targetOf(asked));
+  const place = placeOf(read.file);
+  return { ...read, ...(place ? { place } : {}) };
+};
+
+const ownerOnly = (session: string): Caller => {
+  const caller = TaskCaller.of(session);
+  if (caller.who === "YOU") return caller;
+  throw new Refusal(`a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens or renames one`, 2);
+};
+
+const openDomain = async ({ session, ...asked }: Asked & OpenDomain): Promise<{ slug: string }> => {
+  ownerOnly(session);
+  return { slug: Domains.open(asked).slug };
+};
+
+const renameDomain = async ({ session, given, title }: OnTask & { title: string }): Promise<{ slug: string }> => ({
+  slug: TaskLane.rename({ given: Domains.bySlug(given).slug, caller: ownerOnly(session), title }).slug,
+});
+
+const listDomains = async ({ project }: { project: string }): Promise<DomainsListed> => {
+  const home = Projects.named(project);
+  if (!home)
+    throw new Refusal(`no project '${project}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+  const sessions = liveSessions();
+  const { domains: showsDomains, teams: showsTeams } = Domains.levelsOf(home.key);
+  const domains = Domains.all(home.key).map((domain) => ({
+    slug: domain.slug,
+    title: domain.title,
+    ...(domain.description ? { note: domain.description } : {}),
+    teams: Domains.teamsOf(domain).map((team) => ({
+      slug: team.slug,
+      title: team.title,
+      seats: Teams.countsOf(team, sessions),
+    })),
+  }));
+  return { project: home.key, showsDomains, showsTeams, domains };
+};
 
 const state = async ({ state: asked, reason, on, ...rest }: StateAsked): Promise<LaneFiled> => ({
   file: TaskLane.state({
@@ -146,14 +199,22 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
   return settledOf(TaskLane.decide({ given, caller, answer, ...more }));
 };
 
-const create = async ({ title, description, kind: asked, session }: CreateAsked): Promise<LaneCreated> => ({
-  slug: TaskLane.create({
-    title,
-    kind: asked,
-    caller: TaskCaller.of(session),
-    ...(description ? { description } : {}),
-  }).slug,
-});
+const create = async ({ title, description, kind: asked, session }: CreateAsked): Promise<LaneCreated> => {
+  const caller = TaskCaller.of(session);
+  const team = asked === "temporary" ? Teams.inside(caller.from) : undefined;
+  if (team) {
+    const line = TaskLane.descriptionOf(description ?? "");
+    return Spinoff.open({
+      title,
+      team,
+      author: TaskCaller.author(session),
+      ...(line ? { description: line } : {}),
+    });
+  }
+  return {
+    slug: TaskLane.create({ title, kind: asked, caller, ...(description ? { description } : {}) }).slug,
+  };
+};
 
 const heard = async ({ kind: asked, text, session }: HeardAsked): Promise<LaneHeard> => ({
   slugs: TaskLane.heard({ caller: TaskCaller.of(session), kind: asked, text }).map((one) => one.slug),
@@ -170,7 +231,10 @@ export const LaneCli = {
   heard,
   judge,
   kind,
+  listDomains,
+  openDomain,
   rename,
+  renameDomain,
   show,
   state,
 };

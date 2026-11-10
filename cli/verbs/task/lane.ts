@@ -1,5 +1,12 @@
 import z from "zod";
-import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LaneShown } from "../../../lib/sidecar/lane.ts";
+import type {
+  LaneAsked,
+  LaneDecided,
+  LaneFiled,
+  LaneJudged,
+  LanePlace,
+  LaneShown,
+} from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
 import { TaskState, WorkstreamKind, type AskThread, type TaskFile } from "../../../shared/types/task.ts";
@@ -27,11 +34,16 @@ interface Created {
 const File = z.custom<TaskFile>();
 const Filed = z.object({ file: File });
 const Entries = z.custom<HistoryEntry[]>();
-const Shown = z.object({ file: File, entries: Entries, asks: z.custom<AskThread[]>() });
+const Shown = z.object({
+  file: File,
+  entries: Entries,
+  asks: z.custom<AskThread[]>(),
+  place: z.custom<LanePlace>().optional(),
+});
 const Asked = z.object({ file: File, n: z.string(), decisions: Entries, raised: z.enum(["page", "mac"]) });
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
 const Judged = z.object({ file: File, settled: Decided.optional() });
-const Slug = z.object({ slug: z.string() });
+const Created = z.object({ slug: z.string(), team: z.string().optional(), thread: z.string().optional() });
 
 const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
 
@@ -68,7 +80,7 @@ const askLines = (thread: AskThread): string[] => {
 const toldOf = ({ told, asker }: LaneDecided): string =>
   told ? `told ${asker}` : `${asker ?? "the conversation that asked"} isn't running, so it reads this in the history`;
 
-const printed = ({ file, entries, asks }: LaneShown): string => {
+const printed = ({ file, entries, asks, place }: LaneShown): string => {
   const open = asks.filter((one) => one.status !== "resolved");
   const decisions = entries.filter((one) => HistoryLines.of(one).isDecision);
   const shown = entries.filter((one) => one.kind !== "read");
@@ -77,6 +89,8 @@ const printed = ({ file, entries, asks }: LaneShown): string => {
     file.task.state,
     ...(file.task.kind ? [file.task.kind] : []),
     ...(file.task.lead ? [`lead ${file.task.lead}`] : []),
+    ...(place?.domain ? [`domain ${place.domain}`] : []),
+    ...(place?.seats ?? []).map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`),
   ].join(" · ");
   return [
     `${file.title}  ${where}`,
@@ -215,8 +229,15 @@ const created = async ({ title, values: { description, permanent }, address }: C
     kind: permanent ? "permanent" : "temporary",
     ...(description ? { description } : {}),
   };
-  const { slug } = await ServerCall.post({ address, path: pathOf("new"), body, reply: Slug, isOnce: true });
+  const { slug, team, thread } = await ServerCall.post({
+    address,
+    path: pathOf("new"),
+    body,
+    reply: Created,
+    isOnce: true,
+  });
   console.log(slug);
+  if (team) console.error(`a spinoff of #${team}: sidecar task ${team} post "<text>" --thread ${thread}`);
   return 0;
 };
 

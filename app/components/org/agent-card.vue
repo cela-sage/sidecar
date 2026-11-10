@@ -7,6 +7,7 @@ const ROLE_NAME: Record<Role, string> = {
   EA: "Assistant",
   DL: "Domain Lead",
   SL: "Solution Lead",
+  AL: "Accountable Lead",
   IC: "Individual Contributor",
 };
 

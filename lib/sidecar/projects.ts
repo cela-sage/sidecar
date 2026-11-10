@@ -38,4 +38,7 @@ const list = (): Project[] => {
 
 const find = (key: string | undefined): Project | undefined => list().find((one) => one.key === key);
 
-export const Projects = { find, list, problem };
+const named = (given: string): Project | undefined =>
+  list().find((one) => [one.key.toLowerCase(), one.name.toLowerCase()].includes(given.toLowerCase()));
+
+export const Projects = { find, list, named, problem };

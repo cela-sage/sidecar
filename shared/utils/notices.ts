@@ -34,7 +34,7 @@ const whoOf = (from: string | undefined, sessions: LiveSession[]): string => {
 const whereOf = ({ name, cwd }: LiveSession): string => {
   const title = name ? Titles.parse(name) : undefined;
   if (!title) return cwd.split("/").filter(Boolean).at(-1) ?? cwd;
-  const slug = title.role === "IC" || title.role === "SL" ? title.words[title.words.indexOf(title.role) + 1] : undefined;
+  const slug = Titles.isSlugged(title.role) ? Titles.wordAfterRole(title) : undefined;
   return slug ? `#${slug}` : `[${title.token}]`;
 };
 

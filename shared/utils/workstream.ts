@@ -8,4 +8,10 @@ const closes = (state: TaskState): boolean => state === "finished" || isArchived
 
 const isPermanent = ({ kind }: Pick<ArtifactTask, "kind">): boolean => kind === "permanent";
 
-export const Workstreams = { DESCRIPTION_MAX, closes, isArchived, isPermanent };
+const isDomain = ({ kind }: Pick<ArtifactTask, "kind">): boolean => kind === "domain";
+
+const isTeam = ({ kind, domain }: Pick<ArtifactTask, "kind" | "domain">): boolean => kind === "permanent" && !!domain;
+
+const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(task) || isDomain(task);
+
+export const Workstreams = { DESCRIPTION_MAX, closes, isArchived, isDomain, isPermanent, isTeam, neverCloses };

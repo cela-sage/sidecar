@@ -1,0 +1,76 @@
+import { parseArgs } from "node:util";
+import z from "zod";
+import type { DomainsListed, TeamSeats } from "../../lib/sidecar/lane.ts";
+import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { ServerCall } from "../client.ts";
+
+const USAGE = `usage: sidecar domain new "<name>" --project <key> [--note "<line>"]
+       sidecar domain rename <project-domain> "<name>"
+       sidecar domain list --project <key>
+A domain holds a project's teams, and its channel is #<project>-<domain>. Opening and renaming one is the user's alone.`;
+
+const Slug = z.object({ slug: z.string() });
+const Listed = z.custom<DomainsListed>();
+
+const seatsOf = (seats: TeamSeats[]): string => seats.map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`).join(", ");
+
+const printed = ({ project, showsDomains, showsTeams, domains }: DomainsListed): string[] => {
+  if (!domains.length) return [`${project} has no domains yet`];
+  return domains.flatMap(({ slug, title, note, teams }) => [
+    ...(showsDomains ? [`${title}  #${slug}${note ? `  ${note}` : ""}`] : []),
+    ...teams.map((team) =>
+      showsTeams ? `  ${team.title}  #${team.slug}  ${seatsOf(team.seats)}` : `  ${seatsOf(team.seats)}`,
+    ),
+  ]);
+};
+
+const ask = (path: string, body: object): Promise<{ slug: string }> =>
+  ServerCall.post({
+    address: ServerCall.loopback,
+    path: `/api/cli/domain/${path}`,
+    body: { session: ServerCall.sessionOf(), ...body },
+    reply: Slug,
+    isOnce: true,
+  });
+
+const opened = async (name: string, project: string, note?: string): Promise<number> => {
+  console.log((await ask("new", { name, project, ...(note ? { note } : {}) })).slug);
+  return 0;
+};
+
+const renamed = async (given: string, title: string): Promise<number> => {
+  console.log(`${(await ask("rename", { given, title })).slug} is named ${title}`);
+  return 0;
+};
+
+const listed = async (project: string): Promise<number> => {
+  const reply = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/domain/list",
+    body: { project },
+    reply: Listed,
+  });
+  console.log(printed(reply).join("\n"));
+  return 0;
+};
+
+const domain = async (argv: string[]): Promise<number> => {
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { project: { type: "string" }, note: { type: "string" } },
+  });
+  const [verb, ...words] = positionals;
+  if (verb === "rename" && words[0] && words[1]) return renamed(words[0], words.slice(1).join(" "));
+  if (!values.project || (verb !== "new" && verb !== "list")) throw new Refusal(USAGE, 2);
+  return verb === "new" ? opened(words.join(" "), values.project, values.note) : listed(values.project);
+};
+
+const run = (argv: string[]): Promise<number> =>
+  domain(argv).catch((error: unknown) => {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(error.message);
+    return error.code;
+  });
+
+export const DomainCommand = { run };

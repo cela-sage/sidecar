@@ -7,7 +7,8 @@ import { LaneVerbs } from "./lane.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
   new "<title>" [--description "<line>"] [--permanent]
-                             write an unassigned task with the four parts as headings, and print its slug
+                             write an unassigned task with the four parts as headings, and print its slug; inside a
+                             team a new temporary one is a spinoff, a document and a thread in the team's channel
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"]
                              set its state, one of ${TaskState.join(", ")}; waiting needs --reason
@@ -17,8 +18,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
                              the tree row's tip show
   kind permanent|temporary   a permanent workstream abstracts a part of the project and never closes; a temporary one,
-                             the default, is a spinoff that closes when it ships
-  escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
+                             the default, is a spinoff that closes when it ships  escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
                              ask the user: a red thread on the task, blocked, and a notification on their Mac;
                              each of several --options is one option whatever its commas, a,b splits only one-word
                              options, and one value holding a comma and a space is refused

@@ -15,6 +15,8 @@ const StampField = [
   "state",
   "lead",
   "domain",
+  "team",
+  "thread",
 ] as const;
 type StampField = (typeof StampField)[number];
 export type StampFields = Partial<Record<StampField, string>>;
@@ -48,14 +50,15 @@ const write = (text: string, patch: StampFields): string => {
 };
 
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.
-const task = ({ kind, lead, project, state }: StampFields): ArtifactTask | undefined => {
+const task = ({ domain, kind, lead, project, state }: StampFields): ArtifactTask | undefined => {
   const parsed = STATE.safeParse(state);
   if (!parsed.success) return undefined;
   return {
     state: project ? parsed.data : "unassigned",
     ...(project ? { project } : {}),
     ...(lead ? { lead } : {}),
-    ...(kind === "permanent" ? { kind } : {}),
+    ...(kind === "permanent" || kind === "domain" ? { kind } : {}),
+    ...(domain ? { domain } : {}),
   };
 };
 

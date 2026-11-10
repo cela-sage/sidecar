@@ -123,8 +123,7 @@ const speakerByTitle = (sessions: LiveSession[], from = "", slug = ""): Speaker 
   if (session) return speakerOf(sessions, session.key, slug);
   const parsed = Titles.parse(from);
   const after = parsed?.role ? parsed.words.slice(parsed.words.indexOf(parsed.role) + 1) : (parsed?.words ?? []);
-  const name =
-    (parsed?.role === "IC" || parsed?.role === "SL" ? after.slice(1) : after).join(" ") || from || "An agent";
+  const name = (Titles.isSlugged(parsed?.role) ? after.slice(1) : after).join(" ") || from || "An agent";
   return { key: from, kind: "agent", name, work: "", isMember: false, presence: "offline" };
 };
 

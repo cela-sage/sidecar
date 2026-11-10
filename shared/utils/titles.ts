@@ -27,9 +27,11 @@ const DAY = /^([1-9]|[12][0-9]|3[01])$/;
 const TICKET = /^[A-Z][A-Z0-9]*-\d+$/;
 const WORDY = /[\p{L}\p{N}]/u;
 
-const SLUGGED: readonly Role[] = ["SL", "IC"];
+const SLUGGED: readonly Role[] = ["SL", "AL", "IC"];
 
 const isRole = (word = ""): word is Role => (Role as readonly string[]).includes(word);
+
+const isSlugged = (role?: Role): boolean => !!role && SLUGGED.includes(role);
 
 const parse = (name: string): RoleTitle | undefined => {
   const hit = /^\[([^\]]+)\]\s+(.+)$/.exec(name.trim());
@@ -75,4 +77,7 @@ const subjectOf = (text: string): string =>
     .slice(0, SUBJECT_WORDS)
     .join(" ");
 
-export const Titles = { asLead, belongsTo, inProject, parse, subjectOf };
+const wordAfterRole = ({ role, words }: RoleTitle): string | undefined =>
+  role ? words[words.indexOf(role) + 1]?.toLowerCase() : undefined;
+
+export const Titles = { asLead, belongsTo, inProject, isSlugged, parse, subjectOf, wordAfterRole };

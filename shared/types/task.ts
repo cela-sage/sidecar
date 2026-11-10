@@ -10,10 +10,10 @@ export const TaskState = [
 ] as const;
 export type TaskState = (typeof TaskState)[number];
 
-export const Role = ["EA", "DL", "SL", "IC"] as const;
+export const Role = ["EA", "DL", "SL", "AL", "IC"] as const;
 export type Role = (typeof Role)[number];
 export type Who = Role | "YOU";
-export type LeadRole = Extract<Role, "IC" | "SL">;
+export type LeadRole = Extract<Role, "IC" | "SL" | "AL">;
 
 export const AskKind = ["escalation", "hire"] as const;
 export type AskKind = (typeof AskKind)[number];
@@ -59,7 +59,8 @@ export interface ArtifactTask {
   project?: string;
   state: TaskState;
   lead?: string;
-  kind?: "permanent";
+  kind?: "permanent" | "domain";
+  domain?: string;
 }
 
 export interface TaskFile {

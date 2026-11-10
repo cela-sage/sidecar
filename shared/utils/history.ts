@@ -17,6 +17,7 @@ const ROLE_NAME: Record<Role, string> = {
   EA: "the assistant",
   DL: "the Domain Lead",
   SL: "the Solution Lead",
+  AL: "the Accountable Lead",
   IC: "the Individual Contributor",
 };
 
@@ -83,6 +84,11 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     chips: ["described"],
   }),
   kind: ({ now }) => ({ lead: "", text: `Made it ${now}.`, chips: [now] }),
+  domain: ({ now, was }) => ({
+    lead: "",
+    text: was ? `Moved it to ${now}, from ${was}.` : `Put it in ${now}.`,
+    chips: ["domain"],
+  }),
   remove: ({ stopped }) => ({
     lead: "",
     text: stopped.length ? `Removed it, and stopped ${listed(stopped)}.` : "Removed it.",

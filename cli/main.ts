@@ -18,14 +18,20 @@ const USAGE = `usage: sidecar [command]
               a task's lane: a new unassigned task, where it stands, its state and project, an escalation
               or a hire that notifies you, a verdict or a decision, every one kept in its history, and
               its channel, read and posted to by its crew. sidecar task alone lists the verbs
-  relay [<key|name> "<text>" | --new "<text>" [--name t] [--cwd d] [--agent a]]
-              list the live conversations, message one, or start one in the background
+  domain new "<name>" --project <key> [--note "<line>"] | domain rename <project-domain> "<name>" | domain list --project <key>
+              open or rename a domain of a project, whose channel is #<project>-<domain>, which is the user's alone,
+              or list its domains and teams
+  team new "<name>" --domain <d> | team rename <slug> "<name>" | team dismiss <slug> | team move <slug> --domain <d>
+              change a team: a Domain Lead's verbs, each a yes or no raised in the domain's channel that lands on your ✅
+  relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" [--team s] [--name t] [--cwd d] [--agent a]]
+              list the live conversations, message one, land an ask on a domain's Domain Lead,
+              or start one in the background, under a team's slug with --team
   brief [--since <yyyy-mm-dd>] [--json]
               one card per project: its purpose, accountables, workstreams, what waits on you, your
               decisions and a digest of each channel since the Assistant's last read
   stamp <slug> [--title t] [--project p] [--state s] [--lead key]
               write the stamp a workstream's lane reads, at the top of its .md
-  title --project <project> [--role EA|DL|SL|IC] [--task <slug>] "<subject>"
+  title --project <project> [--role EA|DL|SL|AL|IC] [--task <slug>] "<subject>"
               name this conversation in the shape the tree reads
   run <project> [add "<name>" "<command>" [--folder <dir>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
@@ -48,6 +54,8 @@ const COMMANDS = {
   comments: async () => (await import("./verbs/comments.ts")).CommentsCommand.run(args),
   check: async () => (await import("./verbs/check.ts")).CheckCommand.run(args),
   task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args, ServerCall.loopback),
+  domain: async () => (await import("./verbs/domain.ts")).DomainCommand.run(args),
+  team: async () => (await import("./verbs/team.ts")).TeamCommand.run(args),
   relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(args),
   brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),

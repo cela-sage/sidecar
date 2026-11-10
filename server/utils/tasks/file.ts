@@ -12,13 +12,29 @@ import { join } from "node:path";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Resolve } from "../resolve.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { Stamp } from "../../../lib/sidecar/stamp.ts";
+import { Stamp, type StampFields } from "../../../lib/sidecar/stamp.ts";
 import type { ArtifactTask, TaskFile, WorkstreamKind } from "../../../shared/types/task.ts";
 
 export interface NewTask {
   title: string;
   description?: string;
   kind?: WorkstreamKind;
+}
+
+export interface NewDomain {
+  slug: string;
+  title: string;
+  description?: string;
+  project: string;
+  word: string;
+}
+
+export interface NewSpinoff {
+  slug: string;
+  title: string;
+  description?: string;
+  team: string;
+  thread: string;
 }
 
 const HEAD_BYTES = 4000;
@@ -46,15 +62,17 @@ const describe = (path: string, text: string): TaskFile | undefined => {
   return { path, slug, title, description: fields.description, task, ...(fields.domain ? { domain: fields.domain } : {}) };
 };
 
+const notTask = (given: string, { team, thread }: StampFields): string =>
+  team
+    ? `${given} is a spinoff of #${team}, so it has no lane or channel of its own: sidecar task ${team} post "<text>" --thread ${thread}`
+    : `${given} is not a task, since its stamp holds no state: sidecar stamp ${given} --state unassigned`;
+
 const open = (given: string, session?: string): TaskFile => {
   const path = Resolve.path(given, session);
   if (!path.endsWith(".md")) throw new Refusal(`${given} is not a .md, and only a .md is a task`, 2);
-  const found = describe(path, readFileSync(path, "utf8"));
-  if (!found)
-    throw new Refusal(
-      `${given} is not a task, since its stamp holds no state: sidecar stamp ${given} --state unassigned`,
-      2,
-    );
+  const text = readFileSync(path, "utf8");
+  const found = describe(path, text);
+  if (!found) throw new Refusal(notTask(given, Stamp.fields(text)), 2);
   return found;
 };
 
@@ -110,21 +128,66 @@ const slugOf = (title: string): string =>
     .slice(0, SLUG_WORDS)
     .join("-") || "task";
 
+const redomain = (file: TaskFile, domain: string): TaskFile => {
+  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), { domain, updated: localDate(new Date()) }));
+  return { ...file, task: { ...file.task, domain } };
+};
+
 const isTaken = (slug: string): boolean =>
   ["html", "ipynb", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
 
-const create = ({ title, description = "", kind }: NewTask): TaskFile => {
+const freeSlug = (title: string): string => {
   const base = slugOf(title);
   let slug = base;
   for (let n = 2; isTaken(slug); n += 1) slug = `${base}-${n}`;
-  const path = join(Sidecar.artifacts(), `${slug}.md`);
-  const body = `# ${title}\n\n${PARTS.map((part) => `## ${part}\n`).join("\n")}`;
+  return slug;
+};
+
+const pathOf = (slug: string): string => join(Sidecar.artifacts(), `${slug}.md`);
+
+const fourParts = (title: string): string => `# ${title}\n\n${PARTS.map((part) => `## ${part}\n`).join("\n")}`;
+
+const writeNew = (path: string, body: string, fields: StampFields): void => {
   mkdirSync(Sidecar.artifacts(), { recursive: true });
+  writeFileSync(path, Stamp.write(body, { ...fields, updated: localDate(new Date()) }), { flag: "wx" });
+};
+
+const create = ({ title, description = "", kind }: NewTask): TaskFile => {
+  const slug = freeSlug(title);
+  const path = pathOf(slug);
   const permanent = permanentOf(kind);
-  const fields = { slug, title, description, kind: permanent, updated: localDate(new Date()), state: "unassigned" };
-  writeFileSync(path, Stamp.write(body, fields), { flag: "wx" });
+  writeNew(path, fourParts(title), { slug, title, description, kind: permanent, state: "unassigned" });
   const task: ArtifactTask = { state: "unassigned", ...(permanent ? { kind: permanent } : {}) };
   return { path, slug, title, description: description || undefined, task };
 };
 
-export const TaskFiles = { all, create, open, redescribe, rekind, restamp, retitle };
+const createDomain = ({ slug, title, description = "", project, word }: NewDomain): TaskFile => {
+  const path = pathOf(slug);
+  writeNew(path, `# ${title}\n`, { slug, title, description, kind: "domain", project, domain: word, state: "running" });
+  const task: ArtifactTask = { state: "running", project, kind: "domain", domain: word };
+  return { path, slug, title, description: description || undefined, task };
+};
+
+// No state line, so a spinoff never counts as a workstream: no row, no lane and no channel, only its team's thread.
+const createSpinoff = ({ slug, title, description = "", team, thread }: NewSpinoff): string => {
+  const path = pathOf(slug);
+  writeNew(path, fourParts(title), { slug, title, description, team, thread });
+  return path;
+};
+
+export const TaskFiles = {
+  all,
+  create,
+  createDomain,
+  createSpinoff,
+  freeSlug,
+  isTaken,
+  open,
+  pathOf,
+  redescribe,
+  redomain,
+  rekind,
+  restamp,
+  retitle,
+  slugOf,
+};

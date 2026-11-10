@@ -18,6 +18,7 @@ import { Projects } from "../projects.ts";
 import { deliver, type DeliverOptions } from "../sessions/inbox.ts";
 import { Ask } from "./ask.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
+import { Domains } from "./domains.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskHistory } from "./history.ts";
@@ -49,6 +50,12 @@ export interface KindInput {
 
 export interface CreateInput extends NewTask {
   caller: Caller;
+}
+
+export interface DomainInput {
+  given: string;
+  caller: Caller;
+  name: string;
 }
 
 export interface AskInput {
@@ -134,6 +141,8 @@ const reached = (was: TaskState, asked: TaskState, caller: Caller): TaskState =>
 
 const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFile => {
   const file = TaskFiles.open(given);
+  if (Workstreams.isDomain(file.task) && Workstreams.closes(asked))
+    throw new Refusal(`${file.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(file.task) && Workstreams.closes(asked))
     throw new Refusal(
       `${file.slug} is permanent, so it never closes. Say what you finished in its channel, or make it temporary first: sidecar task ${file.slug} kind temporary`,
@@ -207,6 +216,10 @@ const remove = async ({ given, caller }: { given: string; caller: Caller }): Pro
 
 const rename = ({ given, caller, title }: { given: string; caller: Caller; title: string }): TaskFile => {
   const file = TaskFiles.open(given);
+  if (caller.who !== "YOU" && Workstreams.isDomain(file.task))
+    throw new Refusal(`a domain is ${SidecarConfig.user()}'s to rename`, 2);
+  if (caller.who !== "YOU" && Workstreams.isTeam(file.task))
+    throw new Refusal(`a team's name is raised to ${SidecarConfig.user()}: sidecar team rename ${file.slug} "<name>"`, 2);
   const now = title.trim();
   if (!now || now.includes("\n"))
     throw new Refusal('rename needs the new title in quotes, on one line: rename "<title>"', 2);
@@ -228,17 +241,37 @@ const describe = ({ given, caller, description }: DescribeInput): TaskFile => {
 
 const setKind = ({ given, caller, kind }: KindInput): TaskFile => {
   const file = TaskFiles.open(given);
+  if (Workstreams.isDomain(file.task)) throw new Refusal(`${file.slug} is a domain, so it has no workstream kind`, 2);
+  if (caller.who !== "YOU" && Workstreams.isTeam(file.task))
+    throw new Refusal(`a team ends only through ${SidecarConfig.user()}'s yes: sidecar team dismiss ${file.slug}`, 2);
   if (Workstreams.isPermanent(file.task) === (kind === "permanent")) return file;
   const next = TaskFiles.rekind(file, kind);
   record(next, { ...saidBy(caller), kind: "kind", now: kind });
   return next;
 };
 
+const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
+  const file = TaskFiles.open(given);
+  if (!Workstreams.isPermanent(file.task)) throw new Refusal(`${file.slug} is temporary, and a team is permanent`, 2);
+  const { project } = file.task;
+  if (!project) throw new Refusal(`${file.slug} is on no project, so it has no domain to move to`, 2);
+  const domain = Domains.named(project, name);
+  if (!domain?.task.domain) {
+    const known = Domains.all(project).map((one) => one.title).join(", ") || "none yet";
+    throw new Refusal(`no domain '${name}' on ${project}. One of: ${known}`, 2);
+  }
+  if (file.task.domain === domain.task.domain) return file;
+  const was = file.task.domain && Domains.named(project, file.task.domain)?.title;
+  const next = TaskFiles.redomain(file, domain.task.domain);
+  record(next, { ...saidBy(caller), kind: "domain", ...(was ? { was } : {}), now: domain.title });
+  return next;
+};
+
 const assign = ({ given, caller, project }: { given: string; caller: Caller; project: string }): TaskFile => {
   const file = TaskFiles.open(given);
-  const projects = Projects.list();
-  const hit = projects.find((one) => [one.key, one.name.toLowerCase()].includes(project.toLowerCase()));
-  if (!hit) throw new Refusal(`no project '${project}'. One of: ${projects.map((one) => one.key).join(", ")}`, 2);
+  const hit = Projects.named(project);
+  if (!hit)
+    throw new Refusal(`no project '${project}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
   const was = file.task.state;
   const now = was === "unassigned" ? "assigned" : was;
   const next = TaskFiles.restamp(file, { ...file.task, project: hit.key, state: now });
@@ -505,6 +538,7 @@ export const TaskLane = {
   assign,
   create,
   decide,
+  descriptionOf,
   edited,
   escalate,
   heard,
@@ -515,6 +549,7 @@ export const TaskLane = {
   remove,
   describe,
   rename,
+  setDomain,
   setKind,
   state,
   tell,

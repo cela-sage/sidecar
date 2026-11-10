@@ -1,0 +1,14 @@
+import z from "zod";
+import { LaneCli } from "~~/server/utils/tasks/cli";
+import { TaskRoute } from "~~/server/utils/tasks/route";
+
+const Body = LaneCli.Asked.extend({
+  name: z.string(),
+  project: z.string().min(1),
+  note: z.string().optional(),
+});
+
+export default defineEventHandler(async (event): Promise<{ slug: string }> => {
+  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
+  return await LaneCli.openDomain(asked).catch(TaskRoute.refused);
+});

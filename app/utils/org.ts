@@ -108,7 +108,8 @@ const TASK_MARK: Record<TaskState, Mark> = {
   finished: "needs",
   archived: "archived",
 };
-const LEAD_ORDER: Role[] = ["DL", "SL", "IC"];
+const LEAD_ORDER: Role[] = ["DL", "SL", "AL", "IC"];
+const isTeamSeat = (role?: Role): boolean => role === "IC" || role === "AL";
 
 const worst = (marks: Mark[]): Mark | undefined =>
   marks.reduce<Mark | undefined>((was, one) => (!was || RANK[one] > RANK[was] ? one : was), undefined);
@@ -186,7 +187,7 @@ const nameOf = ({ title }: Placed, slug?: string): string => {
 
 const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Placing): OrgConversation => {
   const { session, title } = placed;
-  const isLead = title.role === "IC";
+  const isLead = isTeamSeat(title.role);
   const marks: Record<AgentState, Mark> = {
     working: "working",
     "needs input": isLead ? "needs" : "waits",
@@ -222,7 +223,7 @@ const byName = (a: OrgConversation, b: OrgConversation): number =>
 const taskOf = (meta: TaskMeta, placed: Placed[], heard: Heard): OrgTask => {
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
   const leads = placed
-    .filter((one) => one.title.role === "IC" && Titles.belongsTo(one.title, meta.slug))
+    .filter((one) => isTeamSeat(one.title.role) && Titles.belongsTo(one.title, meta.slug))
     .map((one) => conversationOf(one, placing))
     .sort(byName);
   const online = onlineOf(leads);
@@ -266,7 +267,7 @@ const treeOf = ({
     const built = ordered.filter((one) => one.task.project === project.key).map((one) => taskOf(one, theirs, heard));
     const claimed = new Set(built.flatMap((one) => one.leads.map((row) => row.key)));
     const leads = theirs
-      .filter((one) => one.title.role !== "IC" || !claimed.has(one.session.key))
+      .filter((one) => !isTeamSeat(one.title.role) || !claimed.has(one.session.key))
       .sort(byLead)
       .map((one) => conversationOf(one, heard));
     const open = built.filter((one) => !Workstreams.isArchived(one.status));
