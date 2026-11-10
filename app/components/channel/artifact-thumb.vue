@@ -1,12 +1,10 @@
 <script lang="ts" setup>
-import { useElementVisibility } from "@vueuse/core";
-
 const { slug } = defineProps<{ slug: string }>();
 
 const look = useTheme();
 const root = useTemplateRef<HTMLElement>("root");
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const isSeen = useElementVisibility(root, { once: true });
+const isSeen = useSeenOnce(root);
 const isLoaded = ref(false);
 const src = PageFrame.srcOf(`/artifact/${encodeURIComponent(slug)}?cells=static`, look.theme.value);
 

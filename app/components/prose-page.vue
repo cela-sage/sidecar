@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { useElementVisibility } from "@vueuse/core";
-
 const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
 const sc = useSidecar();
@@ -11,7 +9,7 @@ const files = own ?? inject(ProseKeys.files, undefined);
 const byline = inject(ProseKeys.byline, undefined);
 const root = useTemplateRef<HTMLElement>("root");
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const isSeen = useElementVisibility(root, { once: true });
+const isSeen = useSeenOnce(root);
 const isLoaded = ref(false);
 const firstTheme = look.theme.value;
 

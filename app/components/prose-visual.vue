@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useElementVisibility, useEventListener } from "@vueuse/core";
+import { useEventListener } from "@vueuse/core";
 import z from "zod";
 import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
 import type { VisualKind } from "~/utils/visual-frame";
@@ -22,7 +22,7 @@ const links = useLinks();
 const look = useTheme();
 const root = useTemplateRef<HTMLElement>("root");
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const isSeen = useElementVisibility(root, { once: true });
+const isSeen = useSeenOnce(root);
 const height = ref(0);
 const firstTheme = look.theme.value;
 const doc = computed(() => VisualFrame.docOf({ kind, text, theme: firstTheme }));

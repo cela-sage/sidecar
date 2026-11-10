@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.160.1
+
+### Fixed
+
+- **A live frame stays drawn after you scroll away.** A drawing, a widget, a framed page or a channel thumbnail that was in view when it first appeared went blank once it left the view, until a toggle drew it again.
+
 ## 0.160.0
 
 ### Added
