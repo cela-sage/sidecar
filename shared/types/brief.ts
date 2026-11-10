@@ -28,9 +28,18 @@ interface OnWorkstream {
   title: string;
 }
 
+interface AskWaiting extends OnWorkstream {
+  n: number;
+  by?: string;
+  text: string;
+  options: string[];
+  verdict?: string;
+}
+
 export type BriefWaiting =
   | (OnWorkstream & { kind: "raise"; post: string; by: string; text: string; at: string })
-  | (OnWorkstream & { kind: "escalation" | "hire"; n: number; by?: string; text: string; options: string[]; verdict?: string })
+  | (AskWaiting & { kind: "escalation" })
+  | (AskWaiting & { kind: "hire" })
   | (OnWorkstream & { kind: "finished" })
   | (OnWorkstream & { kind: "note"; text: string })
   | { kind: "prompt"; key: string; name: string; text: string };
