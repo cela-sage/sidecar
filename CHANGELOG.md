@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.155.1
+
+### Fixed
+
+- **A worktree folder is never a change.** Git lists a worktree under `.claude/worktrees` as untracked when nothing ignores it, so the base read dirty for ever, offered the folders to stage and refused every switch. The Git tab now leaves out any path `git worktree list` registers, and staging or rolling one back is refused.
+
+### Changed
+
+- **A clean worktree that has not landed can be removed.** The removal is never forced and the branch stays, and the confirm says how many commits stay on it that are not on main. One with changes or an online conversation is still refused, and so is a detached one whose commits no branch holds.
+
 ## 0.155.0
 
 ### Added
