@@ -17,7 +17,7 @@ export const $nav = defineStore(() => {
   const exists = (place: Place): boolean =>
     place.kind === "conversation"
       ? sc.sessions.value.some((one) => one.key === place.key)
-      : Tasks.of(sc.catalogue.value).some((one) => one.slug === place.slug);
+      : Tasks.withDomains(sc.catalogue.value).some((one) => one.slug === place.slug);
 
   const GO: { [K in Kind]: (place: PlaceOf<K>) => void } = {
     conversation: ({ key }) => {

@@ -36,11 +36,11 @@ const placeWhere = computed(() => (row.type === "place" && row.place.kind === "c
 
 const whereOf = (slug: string): string => {
   if (slug === task.slug) return "open now";
-  return Tasks.of(sc.catalogue.value).find((one) => one.slug === slug)?.task.project ?? "";
+  return Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project ?? "";
 };
 
 const isArchived = (slug: string): boolean =>
-  Tasks.of(sc.catalogue.value).find((one) => one.slug === slug)?.task.state === "archived";
+  Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.state === "archived";
 
 const agentParts = computed(() => {
   if (row.type !== "agent") return undefined;

@@ -55,7 +55,7 @@ export const $noticeStack = defineStore(() => {
   let counter: ReturnType<typeof setTimeout> | undefined;
 
   const projectOf = ({ slug, token }: Home): string | undefined => {
-    const key = slug ? Tasks.of(sc.catalogue.value).find((one) => one.slug === slug)?.task.project : undefined;
+    const key = slug ? Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project : undefined;
     return task.projects.find((one) => (slug ? one.key === key : one.token === token))?.name;
   };
 

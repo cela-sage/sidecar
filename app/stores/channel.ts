@@ -55,12 +55,7 @@ export const $channel = defineStore(() => {
 
   const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
 
-  const kind = computed((): RoomKind => {
-    const meta = Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug);
-    if (!meta) return "other";
-    if (Workstreams.isDomain(meta.task)) return "domain";
-    return Workstreams.isTeam(meta.task) ? "team" : "other";
-  });
+  const kind = computed((): RoomKind => ChannelMembers.kindOf(sc.catalogue.value, task.slug));
 
   const chipOf = (who: Speaker): MemberChip | undefined =>
     ChannelMembers.chipOf({

@@ -345,7 +345,7 @@ const tabFor = (meta?: TaskMeta): ChannelTab => (meta && !meta.task.project ? "d
 const chipOf = ({ task, isArchived }: { task?: ArtifactTask; isArchived: boolean }): string | undefined => {
   if (isArchived) return "Archived";
   if (!task?.project) return "Backlog";
-  return Workstreams.isPermanent(task) ? undefined : "Temporary";
+  return Workstreams.neverCloses(task) ? undefined : "Temporary";
 };
 
 export const ChannelView = {

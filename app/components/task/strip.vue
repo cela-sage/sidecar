@@ -14,7 +14,7 @@ const tree = useOrgTree();
 const moving = ref<TaskState>();
 
 const isShown = ({ state }: TaskStep): boolean =>
-  !state || !Workstreams.closes(state) || !Workstreams.isPermanent(meta.task);
+  !state || !Workstreams.closes(state) || !Workstreams.neverCloses(meta.task);
 const steps = computed(() => Tasks.stepsOf(status, story).filter(isShown));
 const online = computed(() => Org.onlineOf(Org.taskIn(tree.value, meta.slug)?.leads ?? []).length);
 const isLive = (kind: string): kind is TaskLook => LIVE.has(kind);

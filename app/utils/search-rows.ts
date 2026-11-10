@@ -91,7 +91,7 @@ const more = (label: string, kind: SearchKind): SearchRow => ({
 const contains = (text: string, typed: string): boolean => text.toLowerCase().includes(typed.toLowerCase());
 
 const channelOffers = ({ catalogue, here }: RowsInput, typed: string): SearchRow[] => {
-  const tasks = Tasks.of(catalogue).filter((one) => contains(one.slug, typed));
+  const tasks = Tasks.withDomains(catalogue).filter((one) => contains(one.slug, typed));
   const ordered = [...tasks.filter((one) => one.slug === here), ...tasks.filter((one) => one.slug !== here)];
   return [
     head("Search in", ordered.length),

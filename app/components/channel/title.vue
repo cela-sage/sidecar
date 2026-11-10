@@ -7,7 +7,7 @@ const channel = $channel();
 
 const CREW_MAX = 5;
 
-const meta = computed(() => Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug));
+const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
 const crew = computed(() => (channel.room ? ChannelView.crewOf(channel.room, channel.cast) : undefined));
 const isArchived = computed(() => !!channel.room?.archived);
 const chip = computed(() => ChannelView.chipOf({ task: meta.value?.task, isArchived: isArchived.value }));
