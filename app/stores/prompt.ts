@@ -91,11 +91,13 @@ export const $prompt = defineStore(() => {
   const shell = $shell();
   const sidecar = useSidecarCommand();
   const dock = $dock();
+  const busy = $busy();
   const commandScreen = $commandScreen();
   const commandForms = $commandForms();
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const sent = ref<PromptSent[]>([]);
   const chosen = ref<Partial<Record<string, PromptPick>>>({});
+  const holding = ref<Partial<Record<string, string>>>({});
   const leveled = ref<Partial<Record<string, PromptLevel>>>({});
   const moved = ref<Partial<Record<string, PromptMove>>>({});
   const listed = ref<Partial<Record<string, Listed>>>({});
@@ -275,9 +277,7 @@ export const $prompt = defineStore(() => {
     if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
   };
 
-  const pick = async (model: string): Promise<boolean> => {
-    const key = sc.sessionKey.value;
-    if (!key) return false;
+  const land = async (key: string, model: string): Promise<boolean> => {
     const reply = await post(key, "model", { model });
     if (!reply.delivered) {
       chrome.toast(FAILED[reply.reason], "destructive");
@@ -288,11 +288,31 @@ export const $prompt = defineStore(() => {
     return true;
   };
 
+  const pick = async (model: string): Promise<boolean> => {
+    const key = sc.sessionKey.value;
+    if (!key) return false;
+    if (!busy.keys[key]?.doing) return land(key, model);
+    holding.value = { ...holding.value, [key]: model };
+    return true;
+  };
+
+  watch(
+    () => Object.keys(holding.value).filter((key) => !busy.keys[key]?.doing),
+    (keys) => {
+      for (const key of keys) {
+        const model = holding.value[key];
+        holding.value = Object.fromEntries(Object.entries(holding.value).filter(([other]) => other !== key));
+        if (model) void land(key, model);
+      }
+    },
+  );
+
   return {
     attach,
     blocks,
     chosen,
     commands,
+    holding,
     commandsOf,
     files,
     focus,

@@ -46,14 +46,16 @@ const name = computed(
 const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
 const model = computed(() => {
   const pick = prompt.chosen[key.value];
-  return !pick || hasLandedSince(pick.at) ? live.model.value : pick.model;
+  return prompt.holding[key.value] ?? (!pick || hasLandedSince(pick.at) ? live.model.value : pick.model);
 });
 const effort = computed(() => {
   const pick = prompt.leveled[key.value];
   return !pick || hasLandedSince(pick.at) ? live.effort.value : pick.level;
 });
-const isPicked = computed(() =>
-  [prompt.chosen[key.value], prompt.leveled[key.value]].some((pick) => !!pick && !hasLandedSince(pick.at)),
+const isPicked = computed(
+  () =>
+    !!prompt.holding[key.value] ||
+    [prompt.chosen[key.value], prompt.leveled[key.value]].some((pick) => !!pick && !hasLandedSince(pick.at)),
 );
 const hasSwitchedSince = (at: number): boolean =>
   hasLandedSince(at) ||
@@ -237,6 +239,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
       :effort="effort"
       :has-history="!!blocks.length"
       :is-busy="isBusy"
+      :is-held="!!prompt.holding[key]"
       :is-picked="isPicked"
       :is-waiting="isWaiting"
       :mode="mode"

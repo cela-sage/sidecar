@@ -5,12 +5,14 @@ const {
   current,
   effort,
   hasHistory = false,
+  isHeld = false,
   isPicked = false,
   isWaiting = false,
 } = defineProps<{
   current?: string;
   effort?: string;
   hasHistory?: boolean;
+  isHeld?: boolean;
   isPicked?: boolean;
   isWaiting?: boolean;
 }>();
@@ -27,14 +29,15 @@ const asking = ref<string>();
 const running = computed(() => (effort ? SessionModels.levelOn(effort, current) : undefined));
 const name = computed(() => {
   const model = current ? SessionModels.nameOf(current) : "Model";
+  if (isHeld) return `${model} · after this turn`;
   if (isWaiting) return `${model} · waiting`;
   return running.value ? `${model} · ${running.value.name}` : model;
 });
-const tip = computed(() =>
-  isWaiting && current
-    ? `The switch to ${SessionModels.nameOf(current)} has not landed yet`
-    : "Model and effort for this session · /model, /effort",
-);
+const tip = computed(() => {
+  if (isHeld && current) return `Switches to ${SessionModels.nameOf(current)} when this turn ends`;
+  if (isWaiting && current) return `The switch to ${SessionModels.nameOf(current)} has not landed yet`;
+  return "Model and effort for this session · /model, /effort";
+});
 const olderName = computed(() => (current && models.isOlder(current) ? SessionModels.nameOf(current) : ""));
 // Measured on 2.1.317: Claude Code warns of the re-read on every older model that takes effort, and on no 5.5 or 5.1.
 const rereads = computed(() => hasHistory && models.isOlder(current) && SessionModels.takesEffort(current));
@@ -89,7 +92,7 @@ const pickLevel = (level: string): void => {
         aria-haspopup="menu"
         :aria-expanded="open"
         :data-tip="tip"
-        :data-waiting="isWaiting"
+        :data-waiting="isWaiting || isHeld"
         type="button"
         @click="opened"
       >

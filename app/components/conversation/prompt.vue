@@ -6,6 +6,7 @@ const {
   effort,
   hasHistory = false,
   isBusy,
+  isHeld = false,
   isPicked = false,
   isWaiting = false,
   mode,
@@ -17,6 +18,7 @@ const {
   effort?: string;
   hasHistory?: boolean;
   isBusy: boolean;
+  isHeld?: boolean;
   isPicked?: boolean;
   isWaiting?: boolean;
   mode?: string;
@@ -109,6 +111,7 @@ watch(
           :current="model"
           :effort="effort"
           :has-history="hasHistory"
+          :is-held="isHeld"
           :is-picked="isPicked"
           :is-waiting="isWaiting"
         />
