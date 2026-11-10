@@ -20,6 +20,7 @@ const WRITE_LONG = 2;
 const FAST = 2;
 
 const LIST: Record<string, Price> = {
+  "claude-fable-5-2": { input: 8, output: 40, read: 0.2 },
   "claude-fable-5-1": { input: 10, output: 50, read: 0.25 },
   "claude-mythos-5-1": { input: 10, output: 50, read: 0.25 },
   "claude-fable-5": { input: 10, output: 50, read: 1 },
@@ -39,7 +40,7 @@ const LIST: Record<string, Price> = {
 
 // A model newer than this list costs what its family's newest does until the list learns it.
 const NEWEST: Record<string, string> = {
-  fable: "claude-fable-5-1",
+  fable: "claude-fable-5-2",
   mythos: "claude-mythos-5-1",
   opus: "claude-opus-5-5",
   sonnet: "claude-sonnet-5-5",
