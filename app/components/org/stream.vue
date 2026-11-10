@@ -3,13 +3,7 @@ import type { OrgMoving } from "~/stores/org-order";
 import type { OrgConversation, OrgTask } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 
-const {
-  depth,
-  isBare = false,
-  list,
-  one,
-  shown,
-} = defineProps<{ depth: number; isBare?: boolean; list: string; one: OrgTask; shown: string[] }>();
+const { depth, list, one, shown } = defineProps<{ depth: number; list: string; one: OrgTask; shown: string[] }>();
 const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
 
 const desk = $desk();
@@ -53,7 +47,6 @@ const drop = (event: DragEvent): void => {
   >
     <OrgTaskRow
       :depth="depth"
-      :is-bare="isBare"
       :is-hot="!!carried && isHot"
       is-movable
       :one="one"

@@ -22,7 +22,6 @@ interface Levels {
   tasks: OrgTask[];
   noDomain: OrgTask[];
   adrift: OrgConversation[];
-  isLone: boolean;
 }
 
 const TASK_MARK: Record<TaskState, Mark> = {
@@ -94,11 +93,7 @@ const levelsOf = (building: Building): Levels => {
   const { records, open, heard, order, theirs } = building;
   const known = new Set(records.map(wordOf));
   const unfiled = open.filter((one) => !known.has(wordOf(one.meta)));
-  if (!records.length) return { domains: [], tasks: open, noDomain: [], adrift: [], isLone: false };
-  if (records.length === 1) {
-    const tasks = open.filter((one) => known.has(wordOf(one.meta)));
-    return { domains: [], tasks, noDomain: unfiled, adrift: [], isLone: tasks.length === 1 };
-  }
+  if (!records.length) return { domains: [], tasks: open, noDomain: [], adrift: [] };
   const places = placesOf(building);
   const adrift = theirs
     .filter((one) => isAdrift(one, places))
@@ -116,7 +111,7 @@ const levelsOf = (building: Building): Levels => {
       .map((one) => conversationOf(one, heard));
     return { meta, word, leads, teams, mark: worst([...leads, ...teams].map((one) => one.mark)) };
   });
-  return { domains, tasks: [], noDomain: unfiled, adrift, isLone: false };
+  return { domains, tasks: [], noDomain: unfiled, adrift };
 };
 
 const treeOf = ({
@@ -173,7 +168,7 @@ const treeOf = ({
       .map(({ session, name }) => looseOf(session, heard, name));
     const levels = levelsOf({ records, open, theirs, heard, order });
     const [lead] = leads;
-    const isAlone = leads.length === 1 && ![...built, ...strays, ...conversations].length;
+    const isAlone = leads.length === 1 && !records.length && ![...built, ...strays, ...conversations].length;
     return {
       project,
       tint: Tasks.tintOf(project.key, keys),

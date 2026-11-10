@@ -8,11 +8,10 @@ const PEEK_GAP = 8;
 
 const {
   depth,
-  isBare = false,
   isHot = false,
   isMovable = false,
   one,
-} = defineProps<{ depth: number; isBare?: boolean; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
+} = defineProps<{ depth: number; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
 const emit = defineEmits<{
   open: [row: OrgConversation];
   over: [event: DragEvent];
@@ -33,11 +32,11 @@ const conversationMenu = $conversationMenu();
 const isArchived = computed(() => Workstreams.isArchived(one.status));
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 const holdsInView = computed(() => one.meta.slug === task.slug || one.leads.some(front));
-const isOpen = computed(() => isBare || folds.isOpen(`team:${one.meta.slug}`, Org.isForYou(one.mark) || holdsInView.value));
+const isOpen = computed(() => folds.isOpen(`team:${one.meta.slug}`, Org.isForYou(one.mark) || holdsInView.value));
 const rows = computed(() => (isArchived.value || !isOpen.value ? [] : one.leads));
 const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
 const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
-const rowDepth = computed(() => (isBare ? depth : depth + 1));
+const rowDepth = computed(() => depth + 1);
 
 const board = computed(() => (isArchived.value ? undefined : boards.all[one.meta.slug]));
 const hasBoard = computed(() => !!board.value && (!!board.value.tasks.length || !board.value.lead));
@@ -68,7 +67,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
   />
   <OrgDescribe v-else-if="task.describing === one.meta.slug" :depth="depth" :meta="one.meta" />
   <OrgHead
-    v-else-if="!isBare"
+    v-else
     class="landing"
     :data-hot="isHot"
     :data-movable="isMovable"

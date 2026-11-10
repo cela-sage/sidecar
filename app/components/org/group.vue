@@ -221,7 +221,6 @@ const drop = (event: DragEvent): void => {
         v-for="one in group.tasks"
         :key="one.meta.slug"
         :depth="1"
-        :is-bare="group.isLone"
         :list="group.project.key"
         :one="one"
         :shown="group.tasks.map((team) => team.meta.slug)"
