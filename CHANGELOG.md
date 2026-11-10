@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.150.0
+
+### Added
+
+- **A project holds several folders and a face.** `folders` replaces `folder` in `config.json`, and `folder` stays as the first of them for what reads one. `POST /api/projects` creates a project and `PUT /api/projects/:key` edits it, with the name, the token, the folders and a PNG, an SVG or an emoji. A conversation with no bracketed title belongs to the project holding its folder.
+- **Rules per project, domain and team.** One Markdown file per level in `~/.claude/sidecar/projects/`, with `GET` and `PUT` on `/api/projects/:key/rule` and `sidecar rule`. Creating a project has Haiku draft its rule from the folders' `CLAUDE.md` files, and a draft loads into no agent until it is saved.
+- **The layers on an agent's path.** Three `SessionStart` hooks add the project, domain and team rules the conversation's title or folder gives it, at a start, a `/clear` and a `/compact`, and the Assistant gets one card per project.
+
+### Migration
+
+- The server rewrites each `{ folder }` row in `config.json` to `{ folders: [folder] }` at its first start on this version. A CLI or hook run before that restart sees no projects.
+
 ## 0.149.2
 
 ### Fixed
