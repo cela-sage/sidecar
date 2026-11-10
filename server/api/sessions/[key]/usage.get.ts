@@ -1,5 +1,6 @@
 import z from "zod";
 import { isKey } from "~~/server/utils/sessions/paths";
+import { Seats } from "~~/server/utils/sessions/seats";
 import { UsageStore } from "~~/server/utils/sessions/usage";
 import type { SessionUsage } from "~~/shared/types/usage";
 
@@ -10,5 +11,7 @@ export default defineEventHandler(async (event): Promise<{ usage?: SessionUsage 
   const { breakdown } = await getValidatedQuery(event, (raw) => Query.parse(raw));
   if (!isKey(key)) return {};
   if (breakdown) UsageStore.askBreakdown(key);
-  return { usage: UsageStore.held(key) };
+  const usage = UsageStore.held(key);
+  const line = Seats.lineOf(key);
+  return { usage: usage && { ...usage, ...(line ? { line } : {}) } };
 });

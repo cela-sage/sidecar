@@ -10,13 +10,20 @@ const popover = useTemplateRef<{ open: () => void }>("popover");
 const CIRCUMFERENCE = 2 * Math.PI * 6;
 
 const context = computed(() => usage.front?.context);
-const percent = computed(() => Math.round(context.value?.percent ?? 0));
-const dash = computed(() => `${((percent.value / 100) * CIRCUMFERENCE).toFixed(1)} ${CIRCUMFERENCE}`);
-const tip = computed(() =>
-  context.value?.tokens
-    ? `Context · ${Usage.kilo(context.value.tokens)} of ${Usage.kilo(context.value.window)} tokens`
-    : "Context",
+const line = computed(() => (context.value?.tokens ? usage.front?.line : undefined));
+const percent = computed(() => {
+  const tokens = context.value?.tokens ?? 0;
+  return Math.round(line.value ? (tokens / line.value) * 100 : (context.value?.percent ?? 0));
+});
+const reading = computed(() =>
+  line.value ? `${Usage.kilo(context.value?.tokens ?? 0)} / ${Usage.kilo(line.value)}` : `${percent.value}%`,
 );
+const dash = computed(() => `${((Math.min(percent.value, 100) / 100) * CIRCUMFERENCE).toFixed(1)} ${CIRCUMFERENCE}`);
+const tip = computed(() => {
+  if (!context.value?.tokens) return "Context";
+  const held = `${Usage.kilo(context.value.tokens)} of ${Usage.kilo(context.value.window)} tokens`;
+  return line.value ? `Context · ${held} · its line is ${Usage.kilo(line.value)}` : `Context · ${held}`;
+});
 
 watchEffect(() => {
   if (!popover.value || forms.contextAsked !== sc.sessionKey.value) return;
@@ -32,7 +39,8 @@ watchEffect(() => {
         class="meter plain-button focusable"
         aria-haspopup="dialog"
         :aria-expanded="open"
-        :aria-label="usage.isCompacting ? 'Context, compacting' : `Context, ${percent}% used`"
+        :aria-label="usage.isCompacting ? 'Context, compacting' : `Context, ${reading}`"
+        :data-over="percent > 100 && !!line"
         :data-tip="tip"
         type="button"
       >
@@ -44,7 +52,7 @@ watchEffect(() => {
           <circle class="track" cx="8" cy="8" r="6" />
           <circle class="arc" cx="8" cy="8" r="6" :stroke-dasharray="dash" />
         </svg>
-        <span :class="{ shimmer: usage.isCompacting }">{{ usage.isCompacting ? "Compacting" : `${percent}%` }}</span>
+        <span :class="{ shimmer: usage.isCompacting }">{{ usage.isCompacting ? "Compacting" : reading }}</span>
       </button>
     </template>
     <template #default="{ close }">
@@ -90,6 +98,10 @@ svg {
   @apply stroke-fg;
   stroke-width: 2.2;
   stroke-linecap: round;
+}
+
+.meter[data-over="true"] .arc {
+  @apply stroke-warning;
 }
 
 .spin .track,

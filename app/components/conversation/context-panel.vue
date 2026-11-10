@@ -19,10 +19,13 @@ const total = computed(() =>
     : "",
 );
 const free = computed(() => Math.max(0, size.value - used.value));
+const line = computed(() => usage.front?.line);
+const lineAt = computed(() => (line.value ? `${Math.min((line.value / size.value) * 100, 100)}%` : undefined));
 const note = computed(() => {
   if (usage.isCompacting) return "Summarizing the conversation";
   if (isBusy) return "Claude is working. Compact once it stops.";
   if (focus.value.trim()) return "Compact keeps what you name here";
+  if (line.value) return `The sidecar compacts it when a turn ends past ${Usage.kilo(line.value)}`;
   const at = breakdown.value?.autoCompactPercent;
   return at ? `Compacts by itself at ${at}%` : "";
 });
@@ -58,6 +61,7 @@ watch(
           :data-shade="at"
           :style="{ width: part.width }"
         />
+        <span v-if="lineAt" class="line-mark" :style="{ left: lineAt }" />
       </div>
       <div class="rows">
         <div v-for="(part, at) in parts" :key="part.label" class="line">
@@ -127,7 +131,11 @@ watch(
 }
 
 .bar {
-  @apply flex h-2 gap-0.5 overflow-hidden rounded-full bg-sunken;
+  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-sunken;
+}
+
+.line-mark {
+  @apply absolute inset-y-0 w-px bg-warning;
 }
 
 .segment {

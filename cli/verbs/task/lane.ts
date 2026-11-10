@@ -179,6 +179,15 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     console.log(`${file.slug} is ${file.task.kind ?? "temporary"}`);
     return 0;
   },
+  allocate: async (run) => {
+    const [key = "", size = ""] = run.words;
+    const [, count, thousands] = /^(\d+)(k?)$/i.exec(size) ?? [];
+    if (!key || !count) throw new Refusal("allocate needs the key and the tokens: allocate <key> <tokens|400k>", 2);
+    const tokens = Number(count) * (thousands ? 1000 : 1);
+    const { file } = await filed(run, "allocate", { key, tokens });
+    console.log(`${key} has a line of ${Math.round(tokens / 1000)}k for this task on ${file.slug}`);
+    return 0;
+  },
   escalate: (run) => escalated(run, "escalation"),
   hire: (run) => escalated(run, "hire"),
   judge: async (run) => {

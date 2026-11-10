@@ -33,4 +33,5 @@ export interface SessionUsage {
   isCompacting?: true;
   breakdown?: ContextBreakdown;
   compactions?: MeasuredCompaction[];
+  line?: number;
 }

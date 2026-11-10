@@ -9,8 +9,16 @@ export interface AssistantSettings {
   project?: string;
 }
 
+export interface SeatSettings {
+  line?: number;
+  model?: string;
+  effort?: string;
+}
+
 export interface Settings {
   agents?: Partial<Record<Role, string>>;
+  seats?: Partial<Record<Role, SeatSettings>>;
+  allocationCeiling?: number;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];
   searchModel?: SearchModelSetting;

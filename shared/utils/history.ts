@@ -89,6 +89,11 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: was ? `Moved it to ${now}, from ${was}.` : `Put it in ${now}.`,
     chips: ["domain"],
   }),
+  allocate: ({ key, tokens }) => ({
+    lead: "",
+    text: `Gave \`${key}\` a line of ${Math.round(tokens / 1000)}k for its task.`,
+    chips: ["allocation"],
+  }),
   remove: ({ stopped }) => ({
     lead: "",
     text: stopped.length ? `Removed it, and stopped ${listed(stopped)}.` : "Removed it.",

@@ -20,6 +20,7 @@ import { liveSessions } from "../sessions/index.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
 import { Domains, type OpenDomain } from "./domains.ts";
 import { TaskFiles } from "./file.ts";
+import { Allocations } from "./allocations.ts";
 import { TaskLane, type Decided } from "./lane.ts";
 import { TaskNotice } from "./notice.ts";
 import { Spinoff } from "./spinoff.ts";
@@ -150,6 +151,10 @@ const kind = async ({ kind: asked, ...rest }: OnTask & { kind: WorkstreamKind })
   file: TaskLane.setKind({ ...targetOf(rest), kind: asked }),
 });
 
+const allocate = async ({ key, tokens, ...rest }: OnTask & { key: string; tokens: number }): Promise<LaneFiled> => ({
+  file: Allocations.set({ ...targetOf(rest), key, tokens }),
+});
+
 const escalate = async ({ kind: asked, text, options, quote, ...rest }: EscalateAsked): Promise<LaneAsked> => {
   const { file, thread, decisions } = TaskLane.escalate({
     ...targetOf(rest),
@@ -229,6 +234,7 @@ export const LaneCli = {
   describe,
   escalate,
   heard,
+  allocate,
   judge,
   kind,
   listDomains,

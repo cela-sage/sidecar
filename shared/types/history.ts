@@ -33,6 +33,7 @@ export type HistoryEntry =
   | (Said & { kind: "describe"; was?: string; now?: string })
   | (Said & { kind: "kind"; now: WorkstreamKind })
   | (Said & { kind: "domain"; was?: string; now: string })
+  | (Said & { kind: "allocate"; key: string; tokens: number })
   | (Said & { kind: "remove"; stopped: string[] })
   | (Said & { kind: "offline"; name: string })
   | (Said & { kind: "read" });

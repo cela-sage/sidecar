@@ -23,6 +23,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              ask the user: a red thread on the task, blocked, and a notification on their Mac;
                              each of several --options is one option whatever its commas, a,b splits only one-word
                              options, and one value holding a comma and a space is refused
+  allocate <key> <tokens|400k>
+                             the Accountable Lead sets an Individual Contributor's line for its task, from its seat's line
+                             up to 600k, and the line goes with the task when the task is ticked
   hire "<who, why, tier>"    propose a specialist, which the user approves or refuses like an escalation
   judge "<verdict>" [--pick <n>] [--thread <n>] [--settle]
                              the Domain Lead's read of the open escalation and its pick, which waits on the user;
