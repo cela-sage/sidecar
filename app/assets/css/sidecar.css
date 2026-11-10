@@ -303,6 +303,22 @@ body {
 }
 
 /* Monaco draws its gutter outside any component's scope; the --ed-* palette comes from OneDarkVivid.cssVars. */
+.monaco-pick-out {
+  @apply opacity-42;
+}
+
+.monaco-pick-box {
+  @apply cursor-pointer;
+}
+
+.monaco-pick-box::before {
+  @apply mt-0.75 ml-0.75 block size-3 rounded-xs border border-ed-muted content-[''];
+}
+
+.monaco-pick-on::before {
+  @apply border-ed-ink bg-ed-ink;
+}
+
 .monaco-note-add,
 .monaco-noted-glyph {
   @apply cursor-pointer;

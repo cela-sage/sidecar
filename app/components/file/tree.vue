@@ -28,6 +28,7 @@ const {
 
 defineEmits<{ select: [path: string] }>();
 defineSlots<{
+  leading?: (props: { entry: TreeEntry }) => unknown;
   trailing?: (props: { entry: TreeEntry }) => unknown;
   actions?: (props: { entry: TreeEntry }) => unknown;
 }>();
@@ -99,6 +100,7 @@ watchEffect(() => {
         @click="toggle(row.entry.path)"
       >
         <UiIcon class="chevron" :icon="row.isOpen ? ChevronDown : ChevronRight" size="xs" />
+        <slot name="leading" :entry="row.entry" />
         <UiIcon class="folder" :icon="row.isOpen ? FolderOpen : Folder" size="sm" />
         <span class="name">{{ row.entry.name }}</span>
         <slot name="trailing" :entry="row.entry" />
@@ -115,6 +117,7 @@ watchEffect(() => {
         @click="$emit('select', row.entry.path)"
       >
         <span class="chevron" />
+        <slot name="leading" :entry="row.entry" />
         <UiIcon class="icon" :icon="File" size="sm" />
         <span class="name">{{ row.entry.name }}</span>
         <slot name="trailing" :entry="row.entry" />

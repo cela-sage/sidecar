@@ -24,6 +24,8 @@ export interface NotesOptions {
   onNote: (at: NoteAt) => void;
   /** Called with nothing once the selection is gone or scrolled out of the editor. */
   onOffer?: (at?: NoteOffer) => void;
+  /** A line whose glyph margin belongs to something else, such as a line's checkbox. */
+  isTaken?: (line: number) => boolean;
 }
 
 export interface Notes {
@@ -54,7 +56,7 @@ function linesOf(editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan 
 }
 
 // A comment icon in the glyph margin follows the pointer, so a note is one click from any line; ⌘K and the menu have it too.
-function attach({ api, editor, onNote, onOffer }: NotesOptions): Notes {
+function attach({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes {
   const hovered = editor.createDecorationsCollection();
   const noted = editor.createDecorationsCollection();
 
@@ -103,11 +105,12 @@ function attach({ api, editor, onNote, onOffer }: NotesOptions): Notes {
     editor.onMouseMove((event) => {
       const line = event.target.position?.lineNumber;
       const options = { glyphMarginClassName: "monaco-note-add", glyphMarginHoverMessage: HINT };
-      hovered.set(line ? [{ options, range: new api.Range(line, 1, line, 1) }] : []);
+      hovered.set(line && !isTaken?.(line) ? [{ options, range: new api.Range(line, 1, line, 1) }] : []);
     }),
     editor.onMouseLeave(() => hovered.clear()),
     editor.onMouseDown((event) => {
       if (event.target.type !== api.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) return;
+      if (isTaken?.(event.target.position?.lineNumber ?? 0)) return;
       event.event.preventDefault();
       note(event.target.position?.lineNumber);
     }),

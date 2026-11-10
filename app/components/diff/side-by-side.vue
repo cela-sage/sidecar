@@ -11,6 +11,7 @@ import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
 import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
+import { EditorPicks, type PickMarks, type Picks } from "~/utils/monaco/picks";
 import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
 import type { FileSave } from "~~/shared/types/files";
 import type { ReviewFile } from "~~/shared/types/review";
@@ -25,6 +26,7 @@ const {
   isReadonly = false,
   isBusy = false,
   isFill = false,
+  marks,
 } = defineProps<{
   file: ReviewFile;
   isCompact?: boolean;
@@ -34,11 +36,17 @@ const {
   isBusy?: boolean;
   /** Fills a parent with a height of its own; otherwise the diff is as tall as its lines, up to --transcript-max-h. */
   isFill?: boolean;
+  marks?: { old: PickMarks; new: PickMarks };
 }>();
 
 const emit = defineEmits<{
+  box: [side: Side, line: number];
   hunk: [change: number, isAccept: boolean, event: MouseEvent];
 }>();
+
+defineSlots<{ hunk?: (props: { change: number }) => unknown }>();
+
+const hasHunkSlot = !!useSlots().hunk;
 
 const LINE_HEIGHT = 18;
 const ESTIMATE_MAX = 480;
@@ -64,6 +72,7 @@ let api: typeof MonacoApi | undefined;
 let diff: MonacoApi.editor.IStandaloneDiffEditor | undefined;
 let models: MonacoApi.editor.ITextModel[] = [];
 let pens: Notes[] = [];
+let picks: Picks[] = [];
 let modelSeq = 0;
 let base: Base = { hash: file.hash, text: textOf(file.current) };
 
@@ -82,7 +91,7 @@ function editorOf(side: Side): MonacoApi.editor.ICodeEditor | undefined {
 function placeHunks(): void {
   const original = editorOf("old");
   const modified = editorOf("new");
-  if (isReadonly || !original || !modified) return;
+  if ((isReadonly && !hasHunkSlot) || !original || !modified) return;
   seam.value = original.getLayoutInfo().width;
   hunks.value = file.changes.map((change, index) => {
     const pane = change.newEnd > change.newStart ? modified : original;
@@ -234,11 +243,15 @@ async function build(): Promise<void> {
   setModels();
   const sides = [diff.getOriginalEditor(), diff.getModifiedEditor()];
   sides[1]!.addCommand(api.KeyMod.CtrlCmd | api.KeyCode.KeyS, () => void save());
+  picks = sides.map((editor, index) =>
+    EditorPicks.attach({ api: api!, editor, onBox: (line) => emit("box", index === 0 ? "old" : "new", line) }),
+  );
   pens = sides.map((editor, index) => {
     const side = index === 0 ? "old" : "new";
     return EditorNotes.attach({
       api: api!,
       editor,
+      isTaken: (line) => !!picks[index]?.has(line),
       onNote: (at) => openNote(side, at),
       onOffer: (at) => offerNote(side, at),
     });
@@ -257,6 +270,22 @@ async function build(): Promise<void> {
     placeHunks();
   });
   paintNotes();
+  paintPicks();
+}
+
+function reveal(change: number): void {
+  const hunk = file.changes[change];
+  if (!hunk) return;
+  const hasNew = hunk.newEnd > hunk.newStart;
+  const pane = editorOf(hasNew ? "new" : "old");
+  pane?.revealLineInCenterIfOutsideViewport((hasNew ? hunk.newStart : hunk.oldStart) + 1);
+}
+
+defineExpose({ reveal });
+
+function paintPicks(): void {
+  picks[0]?.paint(marks?.old ?? { boxes: [], faint: [] });
+  picks[1]?.paint(marks?.new ?? { boxes: [], faint: [] });
 }
 
 useIntersectionObserver(
@@ -280,6 +309,15 @@ watch(
     }),
 );
 watch(notes, paintNotes);
+watch(
+  () => marks,
+  () => void nextTick(paintPicks),
+  { deep: true },
+);
+watch(
+  () => [file.original, file.current],
+  () => void nextTick(paintPicks),
+);
 watch(isEditable, (editable) => diff?.updateOptions({ readOnly: !editable }));
 watch(isDirty, (dirty) => {
   if (!isReadonly) review.isDirty.value = dirty;
@@ -290,6 +328,7 @@ onBeforeUnmount(() => {
   if (isDirty.value && models[1]) drafts.set(file.path, { base, text: models[1].getValue() });
   else if (!isReadonly) drafts.delete(file.path);
   for (const pen of pens) pen.dispose();
+  for (const pick of picks) pick.dispose();
   diff?.dispose();
   for (const model of models) model.dispose();
 });
@@ -304,7 +343,7 @@ onBeforeUnmount(() => {
   >
     <div ref="host" class="host" />
     <SideQuestionZones v-if="asking" :api="asking.api" :editor="asking.editor" :place="shown" surface="review" />
-    <div v-if="!isReadonly && hunks.length" class="hunks" :style="{ left: `${seam}px` }">
+    <div v-if="(!isReadonly || hasHunkSlot) && hunks.length" class="hunks" :style="{ left: `${seam}px` }">
       <div
         v-for="hunk in hunks"
         v-show="hunk.top > -LINE_HEIGHT && (isFill || hunk.top < contentHeight)"
@@ -312,26 +351,28 @@ onBeforeUnmount(() => {
         class="hunk"
         :style="{ top: `${hunk.top}px` }"
       >
-        <UiIconButton
-          aria-label="Accept the hunk"
-          data-tip="Accept the hunk"
-          :disabled="isBusy || isDirty"
-          :icon="Check"
-          icon-size="xs"
-          size="xs"
-          tone="success"
-          @click="emit('hunk', hunk.change, true, $event)"
-        />
-        <UiIconButton
-          aria-label="Reject the hunk"
-          data-tip="Reject the hunk, then say why"
-          :disabled="isBusy || isDirty"
-          :icon="X"
-          icon-size="xs"
-          size="xs"
-          tone="destructive"
-          @click="emit('hunk', hunk.change, false, $event)"
-        />
+        <slot name="hunk" :change="hunk.change">
+          <UiIconButton
+            aria-label="Accept the hunk"
+            data-tip="Accept the hunk"
+            :disabled="isBusy || isDirty"
+            :icon="Check"
+            icon-size="xs"
+            size="xs"
+            tone="success"
+            @click="emit('hunk', hunk.change, true, $event)"
+          />
+          <UiIconButton
+            aria-label="Reject the hunk"
+            data-tip="Reject the hunk, then say why"
+            :disabled="isBusy || isDirty"
+            :icon="X"
+            icon-size="xs"
+            size="xs"
+            tone="destructive"
+            @click="emit('hunk', hunk.change, false, $event)"
+          />
+        </slot>
       </div>
     </div>
   </div>
