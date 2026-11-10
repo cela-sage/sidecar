@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.155.0
+
+### Added
+
+- **The log in the Review face.** A Log chip shows the commits and their graph, marks what a push would send with a hollow dot, filters by branch, author, path and text or hash, and opens a commit's files and diff in the same viewer. Blame in the viewer opens a line's commit in the log.
+- **Branches.** The branch name opens switch, new branch, rename and compare any two, with Update as a fetch and a fast-forward. A switch with uncommitted changes shows what stands in the way and runs nothing, a diverged branch is shown and left alone, and another branch in the base pushes to its upstream or publishes.
+- **Worktrees.** Every worktree with its conversation and whether it landed. One that is landed, clean and has nobody online can be removed, the branch stays, and any other shows why it can't.
+- **A confirm that moves the base names who stands on it.**
+- **Who made a commit.** A commit made by a conversation shows that conversation in the log, and one press opens that turn in History.
+
 ## 0.154.3
 
 ### Fixed
