@@ -81,6 +81,7 @@ export interface LiveSession {
   // Set only when `claude agents` answered, so its absence means the agent view is unknown, not empty.
   inView?: boolean;
   agent?: AgentFace;
+  restartsOn?: string;
 }
 
 export interface Retitled {

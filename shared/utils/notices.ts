@@ -21,6 +21,7 @@ const postOf = (id: string): string | undefined => (id.startsWith(RAISE) ? id.sl
 const askId = (slug: string, thread: string): string => `ask:${slug}:${thread}`;
 const finishedId = (slug: string, at: string): string => `finished:${slug}:${at}`;
 const promptId = (key: string, since: number): string => `prompt:${key}:${since}`;
+const updateId = (version: string): string => `claude:${version}`;
 
 const whoOf = (from: string | undefined, sessions: LiveSession[]): string => {
   if (!from) return "An agent";
@@ -96,6 +97,15 @@ const open = ({ feed, sessions, busy }: NoticeInput): NoticeRow[] => {
       what: `Finished ${one.title}, which waits on your mark`,
       at: one.at,
       target: { kind: "document", slug: one.slug },
+    })),
+    ...feed.updates.map((one): NoticeRow => ({
+      id: updateId(one.to),
+      kind: "update",
+      who: "Claude Code",
+      where: "Update",
+      what: `${one.to} is available, and this is ${one.from}`,
+      at: new Date(one.at).toISOString(),
+      target: { kind: "claude" },
     })),
     ...sessions.filter(isWaiting(busy)).map(promptOf(sessions)),
   ];

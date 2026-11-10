@@ -15,6 +15,7 @@ export interface RegistryEntry {
   waitingFor?: string;
   updatedAt?: number;
   startedAt?: number;
+  version?: string;
   messagingSocketPath?: string;
 }
 
@@ -66,6 +67,7 @@ function parse(path: string): RegistryEntry | undefined {
     waitingFor: text(record.waitingFor),
     updatedAt: num(record.updatedAt) || num(record.startedAt),
     startedAt: num(record.startedAt),
+    version: text(record.version),
     messagingSocketPath: text(record.messagingSocketPath),
   };
 }

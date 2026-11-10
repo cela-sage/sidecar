@@ -1,7 +1,16 @@
 import type { Topics } from "~~/shared/types/events";
 import type { NoticeDoneItem, NoticeFeed, NoticeRow } from "~~/shared/types/notices";
 
-const EMPTY: NoticeFeed = { raises: [], asks: [], finished: [], done: [], read: [], hidden: [], earlier: [] };
+const EMPTY: NoticeFeed = {
+  raises: [],
+  asks: [],
+  finished: [],
+  updates: [],
+  done: [],
+  read: [],
+  hidden: [],
+  earlier: [],
+};
 
 export const $notices = defineStore(() => {
   const sc = useSidecar();
@@ -59,7 +68,8 @@ export const $notices = defineStore(() => {
   const go = ({ id, kind, target }: NoticeRow): void => {
     const stack = $noticeStack();
     if (kind !== "raise" && kind !== "finished" && stack.reveal(id)) return;
-    if (target.kind === "conversation") nav.go({ kind: "conversation", key: target.key });
+    if (target.kind === "claude") void $claude().update();
+    else if (target.kind === "conversation") nav.go({ kind: "conversation", key: target.key });
     else if (target.kind === "document") channel.land({ slug: target.slug, tab: "document" });
     else void stack.reach(target.raise);
   };

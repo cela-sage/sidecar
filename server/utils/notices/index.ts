@@ -10,6 +10,7 @@ import type {
 import { Notices } from "../../../shared/utils/notices.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { ChannelFold, type Folded } from "../channels/fold.ts";
+import { ClaudeUpdate } from "../claude/update.ts";
 import { ChannelSync } from "../channels/sync.ts";
 import { Desk } from "../desk/index.ts";
 import { TaskFiles } from "../tasks/file.ts";
@@ -118,6 +119,7 @@ const feed = (now = Date.now()): NoticeFeed => {
     raises: live.flatMap(raisesOf),
     asks: Desk.asks(liveFiles),
     finished: finishedOf(liveFiles),
+    updates: ClaudeUpdate.pending(),
     done: Object.keys(NoticeDone.all()),
     read: Object.keys(NoticeRead.all()),
     hidden: Object.keys(NoticeHidden.all()),

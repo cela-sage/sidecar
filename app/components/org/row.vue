@@ -33,6 +33,8 @@ const {
 const emit = defineEmits<{ open: [] }>();
 
 const conversationMenu = $conversationMenu();
+const claude = $claude();
+const restartsOn = computed(() => (conversation ? claude.restartsOn(conversation) : undefined));
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
 const hint = computed(() => {
   const who = agent ? `${agent.name} · ${name} · ${Org.presenceOf(mark)}` : (tip ?? name);
@@ -61,6 +63,13 @@ const hint = computed(() => {
       <span v-if="role" class="role">{{ role }}</span>
       <OrgAgentIcon v-if="agent" :icon="agent.icon" :presence="Org.presenceOf(mark)" :size="16" />
       <span class="name">{{ agent?.name ?? name }}</span>
+      <span
+        v-if="restartsOn"
+        class="restarts"
+        data-tip="Runs the old Claude Code until it restarts, which it does when idle"
+      >
+        Restarts on {{ restartsOn }}
+      </span>
       <slot />
       <span v-if="id" class="id">{{ id }}</span>
     </button>
@@ -177,5 +186,9 @@ const hint = computed(() => {
 
 .id {
   @apply flex-none typo-mono-micro text-subtle;
+}
+
+.restarts {
+  @apply flex-none typo-mono-pico text-muted;
 }
 </style>

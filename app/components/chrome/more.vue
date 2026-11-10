@@ -1,8 +1,10 @@
 <script lang="ts" setup>
-import { Ellipsis, Power } from "@lucide/vue";
+import { Download, Ellipsis, Power, RefreshCw } from "@lucide/vue";
 import type { ComponentPublicInstance } from "vue";
 
 const presence = $presence();
+const claude = $claude();
+const shown = computed(() => claude.state.output.slice(-8));
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const cancel = useTemplateRef<ComponentPublicInstance>("cancel");
 const online = ref<number>();
@@ -26,7 +28,7 @@ const stop = (): void => {
 </script>
 
 <template>
-  <UiPopover ref="popover" :estimated-height="190" placement="bottom" width="w-72">
+  <UiPopover ref="popover" :estimated-height="260" placement="bottom" width="w-72">
     <template #trigger="{ open }">
       <UiIconButton
         aria-haspopup="menu"
@@ -49,6 +51,20 @@ const stop = (): void => {
     </div>
     <div v-else class="menu" role="menu" aria-label="More">
       <UiMenuItem
+        v-if="claude.pending"
+        :data-tip="`${claude.state.installed?.version} to ${claude.pending}`"
+        :disabled="claude.state.isUpdating"
+        :icon="Download"
+        @click="claude.update()"
+        >{{ claude.state.isUpdating ? "Updating Claude Code" : "Update Claude Code" }}</UiMenuItem
+      >
+      <UiMenuItem v-else :icon="RefreshCw" @click="claude.check()">Check for a Claude Code update</UiMenuItem>
+      <p v-if="claude.state.installed" class="version">
+        Claude Code {{ claude.state.installed.version }}
+        <template v-if="claude.installedOn">, installed {{ claude.installedOn }}</template>
+      </p>
+      <pre v-if="shown.length" class="output" aria-live="polite">{{ shown.join("\n") }}</pre>
+      <UiMenuItem
         :data-tip="online === 0 ? 'No agent is online' : undefined"
         :disabled="!online"
         :icon="Power"
@@ -63,6 +79,14 @@ const stop = (): void => {
 <style scoped>
 .menu {
   @apply flex flex-col gap-0.5 p-1;
+}
+
+.version {
+  @apply px-2.5 pb-1 typo-caption text-muted;
+}
+
+.output {
+  @apply mx-1 max-h-40 overflow-auto rounded-sm bg-sunken px-2 py-1.5 typo-mono-micro whitespace-pre-wrap text-muted;
 }
 
 .confirm {

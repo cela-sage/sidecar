@@ -1,7 +1,9 @@
 import { readdirSync } from "node:fs";
 import type { AgentFace, LiveSession } from "../../../shared/types/session.ts";
 import { sessionOrder } from "../../../shared/utils/sessions.ts";
+import { ClaudeVersion } from "../../../shared/utils/claude-version.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
+import { ClaudeUpdate } from "../claude/update.ts";
 import { Agents } from "./agents.ts";
 import { artifactsOf, keysWithArtifacts } from "./artifact-lists.ts";
 import { sessionColor } from "./identity.ts";
@@ -56,6 +58,8 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   const title = presence === "online" && ref ? customTitleOf(ref) : undefined;
   const status = job?.status || entry?.status;
   const isWaiting = status === "waiting";
+  const installed = ClaudeUpdate.installedVersion();
+  const isBehind = !!job && !!installed && !!entry?.version && ClaudeVersion.isNewer(installed, entry.version);
   return {
     id,
     key,
@@ -77,6 +81,7 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     startedAt: job?.startedAt,
     ...(view ? { inView: view.has(key) } : {}),
     ...(agent ? { agent } : {}),
+    ...(isBehind ? { restartsOn: installed } : {}),
   };
 }
 

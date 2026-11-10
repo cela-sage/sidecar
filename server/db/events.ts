@@ -1,5 +1,7 @@
 import { EventEmitter } from "node:events";
 import { and, desc, gt, inArray } from "drizzle-orm";
+import z, { type ZodType } from "zod";
+import type { ClaudeState } from "../../shared/types/claude.ts";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/runs.ts";
 import type { SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
@@ -11,6 +13,15 @@ import { db } from "./index.ts";
 import { events } from "./schema.ts";
 
 type Fields = Record<string, unknown>;
+
+const ClaudeStateShape: ZodType<ClaudeState> = z.object({
+  installed: z.object({ version: z.string(), installedAt: z.number().optional() }).optional(),
+  latest: z.string().optional(),
+  checkedAt: z.number().optional(),
+  isUpdating: z.boolean(),
+  output: z.array(z.string()),
+  isNew: z.boolean(),
+});
 
 export interface Publish<T extends Topic> {
   topic: T;
@@ -152,6 +163,11 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "account.changed": (data) => {
     if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };
     return data.kind === "failed" && text(data.reason) ? { kind: "failed", reason: text(data.reason) } : undefined;
+  },
+  "claude.changed": (data) => ClaudeStateShape.safeParse(data).data,
+  "claude.updated": (data) => {
+    const words = text(data.words);
+    return typeof data.isOk === "boolean" && words ? { isOk: data.isOk, words } : undefined;
   },
   "session.spawned": (data) => {
     const [key, by] = [text(data.key), text(data.by)];

@@ -19,6 +19,7 @@ const dock = $dock();
 const forms = $commandForms();
 const presence = $presence();
 const prompt = $prompt();
+const claude = $claude();
 
 const isOpen = ref(false);
 const list = ref<ConfigList>();
@@ -150,6 +151,22 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
       {{ isSearching ? `No setting matches ${query.trim()}` : "Every setting is at its default" }}
     </ConversationSheetNote>
     <ConversationSheetBody v-else>
+      <template v-if="claude.state.installed && !isSearching && tab === 'all'">
+        <ConversationSheetGroup title="Claude Code" />
+        <div class="row">
+          <div class="row-main">
+            <span class="label">Version</span>
+            <span class="saved">
+              {{ claude.state.installed.version }}
+              <template v-if="claude.installedOn">, installed {{ claude.installedOn }}</template>
+            </span>
+          </div>
+          <span v-if="claude.state.isNew" class="saved note" role="status">
+            The sidecar has not run this version before. This note leaves when the first conversation starts on it
+            clean.
+          </span>
+        </div>
+      </template>
       <template v-for="group in groups" :key="group.title">
         <ConversationSheetGroup v-if="group.title" :title="group.title" />
         <div v-for="row in group.rows" :key="row.key" class="row">
@@ -280,6 +297,10 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 
 .saved {
   @apply flex-none typo-caption text-muted;
+}
+
+.note {
+  @apply px-2 pb-2;
 }
 
 .choice {

@@ -21,6 +21,7 @@ const stopped = $stopped();
 const prompt = $prompt();
 const usage = $usage();
 const account = $account();
+const claude = $claude();
 const sc = useSidecar();
 const inlineArmed = useState<boolean>("sc:inline-armed", () => false);
 const inlineAsk = useState<boolean>("sc:inline-ask", () => false);
@@ -157,6 +158,8 @@ events.on("account.changed", ({ data }) => {
   logins.account(data);
 });
 events.on("login.changed", ({ data }) => logins.hear(data));
+events.on("claude.changed", ({ data }) => claude.heard(data));
+events.on("claude.updated", ({ data }) => claude.updated(data));
 // A restarted server's bus starts empty, so every open of the stream takes its snapshot again.
 events.onReady(() => {
   void usage.reload();
@@ -171,6 +174,7 @@ events.onReady(() => {
   void stopped.load();
   void questions.load();
   void logins.load();
+  void claude.load();
 });
 
 onMounted(() => {
