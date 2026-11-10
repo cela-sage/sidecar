@@ -15,6 +15,7 @@ export type HistoryEntry =
   | (Said & { kind: "turn"; text: string })
   | (Said & { kind: "message"; text: string; to: string })
   | (Said & { kind: "no-lead"; why: string })
+  | (Said & { kind: "onboard"; project: string; told?: string })
   | (Said & { kind: "state"; move: Move; reason?: string; on?: string })
   | (Said & { kind: "assign"; project: string; move?: Move })
   | (Said & { kind: "content"; parts: string[] })

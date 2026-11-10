@@ -30,7 +30,9 @@ const Fields = z.object({
 const NewDomain = z.object({
   name: z.string().trim().min(1),
   note: z.string().trim().optional(),
+  emoji: z.string().optional(),
   rule: z.string().max(RuleStore.MAX_CHARS).optional(),
+  isDraft: z.boolean().optional(),
 });
 const Created = Fields.extend({
   token: Token.optional(),
@@ -74,10 +76,11 @@ const domainsChecked = (key: string, domains: NewDomain[]): void => {
   if (taken) throw new Refusal(`#${taken} is taken already, so rename that domain`, 2);
 };
 
-const opened = (project: string, { name, note, rule }: NewDomain): TaskFile => {
+const opened = (project: string, { name, note, emoji, rule, isDraft }: NewDomain): TaskFile => {
   const domain = Domains.open({ name, project, ...(note ? { note } : {}) });
   const word = domain.task.domain;
-  if (rule?.trim() && word) RuleStore.write({ address: { project, domain: word }, text: rule });
+  if (emoji) Domains.setEmoji({ slug: domain.slug, emoji });
+  if (rule?.trim() && word) RuleStore.write({ address: { project, domain: word }, text: rule, isDraft: !!isDraft });
   return domain;
 };
 

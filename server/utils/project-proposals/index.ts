@@ -2,19 +2,24 @@ import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 import z from "zod";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { FolderRead, ProjectProposal } from "../../../shared/types/project-proposal.ts";
+import type { FolderRead, ProjectProposal, ProposedDomain, ProposedTeam } from "../../../shared/types/project-proposal.ts";
+import type { Project, TaskFile } from "../../../shared/types/task.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
 import { ProjectEdit } from "../project-edit.ts";
 import { RuleDraft } from "../rules/draft.ts";
 import { RuleStacks } from "../rules/stack.ts";
+import { Domains } from "../tasks/domains.ts";
+import { TaskFiles } from "../tasks/file.ts";
+import { DomainProposal, type DomainLine, type ProjectLine, type TeamLine } from "./propose.ts";
 import { FolderReader } from "./read.ts";
-import { DomainProposal } from "./propose.ts";
 
 const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64) });
 
 type Asked = z.infer<typeof Asked>;
 
 const CONCURRENT_READS = 3;
+const WORKSTREAM = "#";
 
 const jobs = new Map<string, ProjectProposal>();
 
@@ -22,12 +27,31 @@ const told = (job: ProjectProposal): void => Events.publish({ topic: "proposal.c
 
 const waiting = (path: string): FolderRead => ({ path, name: basename(path), state: "waiting", files: 0 });
 
+const workstreamRead = ({ slug, title }: TaskFile): FolderRead => ({
+  path: `${WORKSTREAM}${slug}`,
+  name: title,
+  state: "waiting",
+  files: 0,
+});
+
+const isWorkstream = ({ path }: FolderRead): boolean => path.startsWith(WORKSTREAM);
+
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+const isSameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+const sourcesFor = async (job: ProjectProposal, read: FolderRead): ReturnType<typeof FolderReader.sourcesOf> => {
+  if (!isWorkstream(read)) return FolderReader.sourcesOf(read.path);
+  const slug = read.path.slice(WORKSTREAM.length);
+  const home = job.teams.find((one) => one.slug === slug)?.home;
+  const domain = home && job.project ? Domains.named(job.project, home) : undefined;
+  return FolderReader.workstreamSources(slug, [slug, ...(domain ? [domain.slug] : [])]);
+};
 
 const readOne = async (job: ProjectProposal, read: FolderRead): Promise<void> => {
   read.state = "reading";
   told(job);
-  const sources = await FolderReader.sourcesOf(read.path).catch(() => []);
+  const sources = await sourcesFor(job, read).catch(() => []);
   for (const { file } of sources) {
     read.file = file;
     told(job);
@@ -55,22 +79,67 @@ const readAll = async (job: ProjectProposal): Promise<void> => {
   await Promise.all(Array.from({ length: CONCURRENT_READS }, worker));
 };
 
+const scopeOf = (scope: string): string | undefined => {
+  const { text } = RuleDraft.fitted(RuleDraft.parsed(scope));
+  return text.trim() ? text : undefined;
+};
+
+const landProject = (job: ProjectProposal, { summary, scope }: ProjectLine): void => {
+  if (summary) job.summary = summary;
+  const drafted = RuleDraft.fitted(RuleDraft.parsed(scope));
+  job.rule = drafted.text.trim() ? { state: "drafted", ...drafted } : { state: "none" };
+  told(job);
+};
+
+const landDomain = (job: ProjectProposal, { domain: name, emoji, note, folders, scope }: DomainLine): void => {
+  const known = job.domains.find((one) => isSameName(one.name, name));
+  const isOpen = !job.domains.some((one) => one.word);
+  if (!known && !isOpen) return;
+  const written = { folders, ...(emoji ? { emoji } : {}), ...(scopeOf(scope) ? { scope: scopeOf(scope) } : {}) };
+  if (known) Object.assign(known, written, known.note ? {} : { note });
+  else job.domains.push({ name, note, ...written });
+  told(job);
+};
+
+const landTeam = (job: ProjectProposal, { team: slug, home, scope }: TeamLine): void => {
+  const team = job.teams.find((one) => one.slug === slug);
+  if (!team) return;
+  const domain = home ? job.domains.find((one) => isSameName(one.name, home)) : undefined;
+  if (team.isStray && domain) team.home = domain.name;
+  const written = scopeOf(scope);
+  if (written) team.scope = written;
+  told(job);
+};
+
+const keptDomain = ({ scope: _scope, emoji: _emoji, ...kept }: ProposedDomain): ProposedDomain => kept;
+
+const keptTeam = ({ scope: _scope, home, ...kept }: ProposedTeam): ProposedTeam => ({
+  ...kept,
+  ...(home && !kept.isStray ? { home } : {}),
+});
+
+const filesOf = (job: ProjectProposal): string[] =>
+  job.reads
+    .filter((one) => !isWorkstream(one))
+    .flatMap(({ path }) => [...RuleDraft.sourceOf(path), ...FolderReader.readmeOf(path)]);
+
 const propose = async (job: ProjectProposal): Promise<void> => {
   job.phase = "proposing";
-  job.domains = [];
   delete job.failure;
+  job.domains = job.domains.filter((one) => one.word).map(keptDomain);
+  job.teams = job.teams.map(keptTeam);
+  job.rule = { state: "drafting" };
   told(job);
   await DomainProposal.run({
     reads: job.reads,
-    onSummary: (summary) => {
-      job.summary = summary;
-      told(job);
-    },
-    onDomain: (domain) => {
-      job.domains.push(domain);
-      told(job);
-    },
+    files: filesOf(job),
+    domains: job.domains,
+    teams: job.teams,
+    onProject: (line) => landProject(job, line),
+    onDomain: (line) => landDomain(job, line),
+    onTeam: (line) => landTeam(job, line),
   });
+  if (job.rule.state === "drafting") job.rule = { state: "none" };
   job.phase = "ready";
 };
 
@@ -78,6 +147,7 @@ const failed = (job: ProjectProposal, error: unknown): void => {
   console.error(`[proposal] ${job.id}`, error);
   job.phase = "failed";
   job.failure = reasonOf(error);
+  job.rule = { state: "failed", failure: job.failure };
 };
 
 const run = async (job: ProjectProposal): Promise<void> => {
@@ -96,32 +166,49 @@ const launched = (job: ProjectProposal): void => {
     .finally(() => told(job));
 };
 
-const draftRule = (job: ProjectProposal, folders: string[]): void => {
-  job.rule = { state: "drafting" };
-  void RuleDraft.of(folders)
-    .then(
-      (drafted): ProjectProposal["rule"] => (drafted ? { state: "drafted", ...drafted } : { state: "none" }),
-      (error: unknown): ProjectProposal["rule"] => ({ state: "failed", failure: reasonOf(error) }),
-    )
-    .then((rule) => {
-      job.rule = rule;
-      told(job);
-    });
-};
-
-const start = ({ folders }: Asked): ProjectProposal => {
+const created = (fields: Pick<ProjectProposal, "reads"> & Partial<ProjectProposal>): ProjectProposal => {
   const job: ProjectProposal = {
     id: randomUUID(),
     phase: "reading",
-    reads: folders.map(waiting),
     domains: [],
+    teams: [],
     rule: { state: "drafting" },
     seatChars: RuleStacks.fixedChars(),
+    ...fields,
   };
   jobs.set(job.id, job);
-  draftRule(job, folders);
   launched(job);
   return job;
+};
+
+const start = ({ folders }: Asked): ProjectProposal => created({ reads: folders.map(waiting) });
+
+const keptDomainOf = ({ title, description, task }: TaskFile): ProposedDomain => ({
+  name: title,
+  note: description ?? "",
+  folders: [],
+  ...(task.domain ? { word: task.domain } : {}),
+});
+
+const teamsOf = (key: string): TaskFile[] =>
+  TaskFiles.all().filter(
+    ({ task }) => task.project === key && Workstreams.isPermanent(task) && !Workstreams.isArchived(task.state),
+  );
+
+const keptTeamOf = (key: string, { slug, title, task }: TaskFile): ProposedTeam => {
+  const home = task.domain ? Domains.named(key, task.domain)?.title : undefined;
+  return { slug, title, isStray: !home, ...(home ? { home } : {}) };
+};
+
+const onboard = ({ key, folders }: Project): ProjectProposal => {
+  const domains = Domains.all(key);
+  const teams = teamsOf(key);
+  return created({
+    project: key,
+    reads: [...folders.map(waiting), ...domains.map(workstreamRead), ...teams.map(workstreamRead)],
+    domains: domains.map(keptDomainOf),
+    teams: teams.map((one) => keptTeamOf(key, one)),
+  });
 };
 
 const of = (id: string): ProjectProposal => {
@@ -144,12 +231,11 @@ const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   const job = of(id);
   if (isRunning(job)) throw new Refusal("the proposal is still running, so read again when it is done", 2);
   const kept = new Map(job.reads.map((one) => [one.path, one]));
-  job.reads = folders.map((path) => kept.get(path) ?? waiting(path));
+  job.reads = [...folders.map((path) => kept.get(path) ?? waiting(path)), ...job.reads.filter(isWorkstream)];
   delete job.readMs;
   delete job.isRetry;
-  draftRule(job, folders);
   launched(job);
   return job;
 };
 
-export const ProjectProposals = { Asked, of, readAgain, retry, start };
+export const ProjectProposals = { Asked, of, onboard, readAgain, retry, start };

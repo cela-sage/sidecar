@@ -105,4 +105,4 @@ const start = ({ project, isReplacing = false }: DraftAsk): Promise<void> => {
 
 const isDrafting = (key: string): boolean => running.has(key);
 
-export const RuleDraft = { isDrafting, of, start };
+export const RuleDraft = { fitted, isDrafting, of, parsed, sourceOf, start };

@@ -9,6 +9,7 @@ import { RuleDraft } from "./draft.ts";
 
 export interface RuleRead extends Rule {
   isDrafting: boolean;
+  draftsInProject: number;
 }
 
 export interface RuleCliAsk extends RuleAddress {
@@ -34,10 +35,20 @@ const resolved = ({ project: given, domain, team }: RuleAddress): RuleAddress =>
   return { project: project.key, team: hit.slug };
 };
 
+const allAddresses = (key: string): RuleAddress[] => [
+  { project: key },
+  ...Domains.all(key).flatMap((one) => (one.task.domain ? [{ project: key, domain: one.task.domain }] : [])),
+  ...TaskFiles.all()
+    .filter((one) => one.task.project === key && Workstreams.isTeam(one.task))
+    .map((one) => ({ project: key, team: one.slug })),
+];
+
+const draftsOf = (key: string): RuleAddress[] => allAddresses(key).filter((address) => RuleStore.read(address).isDraft);
+
 const read = (given: RuleAddress): RuleRead => {
   const address = resolved(given);
   const isDrafting = !address.domain && !address.team && RuleDraft.isDrafting(address.project);
-  return { ...RuleStore.read(address), isDrafting };
+  return { ...RuleStore.read(address), isDrafting, draftsInProject: draftsOf(address.project).length };
 };
 
 const save = (given: RuleAddress, text: string): RuleRead => {
@@ -57,9 +68,16 @@ const startDraft = (given: string, isReplacing: boolean): void => {
   void RuleDraft.start({ project: projectOf(given), isReplacing });
 };
 
+const useAll = (given: string): number => {
+  const held = draftsOf(projectOf(given).key);
+  for (const address of held) RuleStore.write({ address, text: RuleStore.read(address).text });
+  if (held.length) Events.publish({ topic: "rule.changed", key: "", data: { project: projectOf(given).key } });
+  return held.length;
+};
+
 const cli = async ({ written, isDrafted, ...given }: RuleCliAsk): Promise<RuleRead> => {
   if (isDrafted) await RuleDraft.start({ project: projectOf(given.project) });
   return written ? save(given, written.text) : read(given);
 };
 
-export const ProjectRules = { cli, read, save, startDraft };
+export const ProjectRules = { cli, read, save, startDraft, useAll };

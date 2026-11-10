@@ -15,6 +15,17 @@ export interface ProposedDomain {
   name: string;
   note: string;
   folders: string[];
+  emoji?: string;
+  scope?: string;
+  word?: string;
+}
+
+export interface ProposedTeam {
+  slug: string;
+  title: string;
+  isStray: boolean;
+  home?: string;
+  scope?: string;
 }
 
 export interface RuleReceipt {
@@ -34,12 +45,34 @@ export interface ProjectProposal {
   phase: ProposalPhase;
   reads: FolderRead[];
   domains: ProposedDomain[];
+  teams: ProposedTeam[];
   rule: ProposedRule;
   seatChars: number;
+  project?: string;
   summary?: string;
   failure?: string;
   isRetry?: boolean;
   readMs?: number;
+}
+
+export interface OnboardEdits {
+  emojis?: Record<string, string>;
+  homes?: Record<string, string>;
+}
+
+export interface OnboardDocument {
+  level: "project" | "domain" | "team";
+  name: string;
+}
+
+export interface OnboardReport {
+  project: string;
+  domainsOpened: { slug: string; title: string }[];
+  teamsMoved: { slug: string; domain: string }[];
+  teamsWithoutHome: string[];
+  written: OnboardDocument[];
+  kept: OnboardDocument[];
+  emojis: { name: string; emoji: string }[];
 }
 
 export interface ProjectRef {

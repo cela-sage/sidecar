@@ -50,6 +50,11 @@ const stated = (entry: EntryOf["state"]): string => {
 const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
   turn: ({ text }) => ({ lead: "", text, chips: ["turn"] }),
   "no-lead": ({ why }) => ({ lead: "No Domain Lead started: ", text: why, chips: ["failed"] }),
+  onboard: ({ project, told }) => ({
+    lead: told ? "Onboarded again on the user's word: " : "",
+    text: told ?? `Onboarded ${project} again.`,
+    chips: ["onboard"],
+  }),
   message: ({ text, to }) => ({ lead: `You told ${toldWhom(to)}: `, text, chips: ["message"]}),
   state: (entry) => ({
     lead: "",

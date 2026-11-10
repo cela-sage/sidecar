@@ -47,6 +47,7 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("kind"), now: z.enum(WorkstreamKind) }),
   z.object({ ...Said, kind: z.literal("domain"), was: z.string().optional(), now: z.string() }),
   z.object({ ...Said, kind: z.literal("no-lead"), why: z.string() }),
+  z.object({ ...Said, kind: z.literal("onboard"), project: z.string(), told: z.string().optional() }),
   z.object({ ...Said, kind: z.literal("allocate"), key: z.string(), tokens: z.number() }),
   z.object({ ...Said, kind: z.literal("hired"), team: z.string(), text: z.string() }),
   z.object({ ...Said, kind: z.literal("remove"), stopped: z.array(z.string()) }),

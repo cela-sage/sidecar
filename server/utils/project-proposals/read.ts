@@ -2,8 +2,10 @@ import { execFile } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { readTextSafe } from "../../../lib/files.ts";
+import { isDir, readTextSafe } from "../../../lib/files.ts";
+import { ChannelStore } from "../channels/store.ts";
 import { Agent } from "../models/agent.ts";
+import { TaskFiles } from "../tasks/file.ts";
 
 const run = promisify(execFile);
 
@@ -14,7 +16,7 @@ const HAIKU_MS = 90_000;
 const MANIFESTS = ["package.json", "Cargo.toml", "pyproject.toml", "go.mod", "Package.swift"];
 const DOCS = /^(readme(\..+)?|claude\.md)$/i;
 const SYSTEM =
-  "You read one folder of a software project for someone deciding how the work on that project divides. Answer in plain text and nothing else. The first line says what the folder is in at most eight words, the way a colleague would: what it does and what it is built with. Then at most six short lines on what it holds, who uses it and what kind of work happens in it. No preamble, no heading, no bullet marks. Use only what the files say.";
+  "You read one folder or one workstream of a software project for someone deciding how the work on that project divides. Answer in plain text and nothing else. The first line says what the folder is in at most eight words, the way a colleague would: what it does and what it is built with. Then at most six short lines on what it holds, who uses it and what kind of work happens in it. No preamble, no heading, no bullet marks. Use only what the files say.";
 
 export interface FolderSource {
   file: string;
@@ -47,6 +49,23 @@ const sourcesOf = async (folder: string): Promise<FolderSource[]> => {
   return [...(await logOf(folder)), ...[...manifests, ...docs].flatMap((file) => fileSource(folder, file))];
 };
 
+const channelOf = (slug: string): FolderSource[] => {
+  const posts = ChannelStore.read(slug).flatMap((one) => (one.kind === "post" ? [one.text] : []));
+  const text = posts.join("\n\n").slice(-FILE_CHARS);
+  return text.trim() ? [{ file: `#${slug}`, text }] : [];
+};
+
+const workstreamSources = (slug: string, channels: string[]): FolderSource[] => {
+  const text = readTextSafe(TaskFiles.pathOf(slug));
+  return [...(text?.trim() ? [{ file: `${slug}.md`, text: text.slice(0, FILE_CHARS) }] : []), ...channels.flatMap(channelOf)];
+};
+
+const readmeOf = (folder: string): string[] => {
+  const name = (isDir(folder) ? readdirSync(folder) : []).find((one) => /^readme(\..+)?$/i.test(one));
+  const text = name ? readTextSafe(join(folder, name)) : undefined;
+  return name && text ? [`# ${join(folder, name)}\n\n${text.slice(0, FILE_CHARS)}`] : [];
+};
+
 const digestOf = async (sources: FolderSource[]): Promise<FolderDigest> => {
   const reply = await Agent.haiku({
     effort: "medium",
@@ -58,4 +77,4 @@ const digestOf = async (sources: FolderSource[]): Promise<FolderDigest> => {
   return { digest: digest.trim(), notes: notes.join("\n").trim() };
 };
 
-export const FolderReader = { digestOf, sourcesOf };
+export const FolderReader = { digestOf, readmeOf, sourcesOf, workstreamSources };

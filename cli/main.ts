@@ -39,6 +39,9 @@ const USAGE = `usage: sidecar [command]
   rule <project> [--domain d | --team t] [--from <file|-> | --draft]
               read or write a project's, domain's or team's rule in the sidecar's store, which agents load
               on their path, or draft the project's from its folders' CLAUDE.md files
+  project onboard <key> [--told "<the user's words>"]
+              onboard a project again: everything it has is kept, Opus offers domains where it has none and a
+              home for each team with none, and writes a draft scope for every level. An agent needs --told
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
   terminal    follow the sidecar in this terminal: it opens on agent view, Attach on a conversation opens
@@ -65,6 +68,7 @@ const COMMANDS = {
   title: async () => (await import("./verbs/title.ts")).TitleCommand.run(args, ServerCall.loopback),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
+  project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
   terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
   claude: async () => (await import("./claude/plugin.ts")).ClaudeCommand.run(args),
