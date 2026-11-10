@@ -172,9 +172,8 @@ const checkAmend = async (cwd: string): Promise<GitLanding | undefined> => {
   if (read.kind !== "repo" || !read.repo.last) throw Runs.refuse("There is no commit to amend.");
   const { last, root } = read.repo;
   if (!last.remotes.length) return undefined;
-  const landing = Runs.begin(root, {
+  return Runs.stop(root, {
     intro: `${last.short} is already on ${last.remotes[0]}, so amending it would need a force push, which this face never does. A new commit goes on top instead.`,
-    meta: "nothing changed",
     steps: [
       {
         command: printed({ args: ["-C", root, "branch", "-r", "--contains", last.short] }),
@@ -186,8 +185,6 @@ const checkAmend = async (cwd: string): Promise<GitLanding | undefined> => {
     ],
     title: `Can't amend ${last.short}`,
   });
-  Runs.patch(landing, { isBad: true, phase: "stopped" });
-  return landing;
 };
 
 const undo = async (cwd: string, head: string): Promise<{ body: string; subject: string }> => {

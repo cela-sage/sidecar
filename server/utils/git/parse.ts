@@ -1,4 +1,19 @@
-import type { GitBox, GitChange, GitCommit, GitKind, GitWorkChange } from "../../../shared/types/git.ts";
+import type {
+  GitBlameLine,
+  GitBox,
+  GitChange,
+  GitCommit,
+  GitKind,
+  GitLogRef,
+  GitWorkChange,
+} from "../../../shared/types/git.ts";
+
+export interface GitTreeRef {
+  path: string;
+  head: string;
+  branch?: string;
+  isBare: boolean;
+}
 
 export interface GitStatus {
   branch?: string;
@@ -77,4 +92,55 @@ const baseOf = (raw: string): string | undefined => {
   return lines.find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
 };
 
-export const Parse = { baseOf, commits, nameStatus, status };
+const worktrees = (raw: string): GitTreeRef[] =>
+  raw
+    .split("\n\n")
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split("\n");
+      const value = (name: string): string | undefined =>
+        lines.find((line) => line.startsWith(`${name} `))?.slice(name.length + 1);
+      return {
+        branch: value("branch")?.replace("refs/heads/", ""),
+        head: value("HEAD") ?? "",
+        isBare: lines.includes("bare"),
+        path: value("worktree") ?? "",
+      };
+    })
+    .filter((one) => one.path);
+
+const refsOf = (raw: string): GitLogRef[] =>
+  raw
+    .split(", ")
+    .filter((one) => one && !one.startsWith("tag: ") && one !== "origin/HEAD")
+    .map((one) => {
+      if (one === "HEAD") return { isHead: true, name: "HEAD" };
+      return one.startsWith("HEAD -> ") ? { isHead: true, name: one.slice("HEAD -> ".length) } : { name: one };
+    });
+
+const blame = (raw: string): GitBlameLine[] => {
+  const known = new Map<string, GitBlameLine>();
+  const out: GitBlameLine[] = [];
+  let now: GitBlameLine | undefined;
+  for (const line of raw.split("\n")) {
+    if (line.startsWith("\t")) {
+      if (now) out.push({ ...now });
+      continue;
+    }
+    const [word = "", ...rest] = line.split(" ");
+    const value = rest.join(" ");
+    if (/^[0-9a-f]{40}$/.test(word)) {
+      now = known.get(word) ?? { at: 0, author: "", sha: word, short: word.slice(0, 7), subject: "" };
+      if (/^0+$/.test(word)) now.isUncommitted = true;
+      known.set(word, now);
+      continue;
+    }
+    if (!now) continue;
+    if (word === "author") now.author = value;
+    if (word === "author-time") now.at = Number(value) * 1000;
+    if (word === "summary") now.subject = value;
+  }
+  return out;
+};
+
+export const Parse = { baseOf, blame, commits, nameStatus, refsOf, status, worktrees };

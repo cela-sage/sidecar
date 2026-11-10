@@ -1,17 +1,36 @@
 import { resolve, sep } from "node:path";
 import { createError } from "h3";
-import type { GitDiff, GitLanding, GitRows, GitTurnGroup, GitView } from "../../../shared/types/git.ts";
+import type {
+  GitBlameLine,
+  GitBranchList,
+  GitCommitCard,
+  GitCompare,
+  GitCrew,
+  GitDiff,
+  GitLanding,
+  GitLogFilter,
+  GitLogPage,
+  GitRepo,
+  GitRows,
+  GitTreeDetail,
+  GitTreeRow,
+  GitTurnGroup,
+  GitView,
+} from "../../../shared/types/git.ts";
 import { turnsOf } from "../sessions/receipts.ts";
+import { Branches } from "./branches.ts";
 import { Commits, type GitCommitOptions } from "./commit.ts";
 import { Diffs, type GitDiffOptions } from "./diff.ts";
 import { Drafts, type GitDraft } from "./draft.ts";
 import { Exec } from "./exec.ts";
 import { Landing, type GitLandOptions } from "./landing.ts";
+import { Logs } from "./log.ts";
 import { Repo } from "./repo.ts";
 import { Rollback, type GitRollbackOptions } from "./rollback.ts";
 import { Runs } from "./runs.ts";
 import { Stage } from "./stage.ts";
 import { TurnGroups } from "./turns.ts";
+import { Worktrees } from "./worktrees.ts";
 
 export type GitStageAsk =
   | { paths: string[]; isOn: boolean }
@@ -23,10 +42,22 @@ export interface GitTurnsAsk {
   key: string;
 }
 
-const view = async (cwd: string): Promise<GitView> => {
+const NO_ONE: GitCrew = { me: "", people: [] };
+
+const view = async (cwd: string, crew: GitCrew = NO_ONE): Promise<GitView> => {
   const read = await Repo.read(cwd);
   if (read.kind !== "repo") return read;
-  return { ...read.repo, landing: Runs.landingOf(read.repo.root) };
+  const { planned, repo } = read;
+  const standing = crew.people.length ? await Worktrees.standingOf({ crew, root: repo.root }) : undefined;
+  const movesBase = planned?.facts.seat === "worktree" && !planned.block;
+  const reach = standing?.count === 1 ? "it from its" : `all ${standing?.count} from their`;
+  const stand = standing && {
+    people: standing.people,
+    text: `${standing.lead}, so the new ${repo.mainName} reaches ${reach} next command.`,
+  };
+  if (movesBase && stand && repo.plan) repo.plan.panel.stand = stand;
+  if (movesBase && stand && repo.commitPush) repo.commitPush.panel.stand = stand;
+  return { ...repo, landing: Runs.landingOf(repo.root), standing };
 };
 
 const rootOf = async (cwd: string): Promise<string> => {
@@ -74,9 +105,12 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
   }
   if ("turn" in ask) {
     const groups = await TurnGroups.of({ root, turns: turnsOf({ key: ask.key }).turns, work: read.repo.work });
-    const files = groups.find((one) => one.turn === ask.turn)?.files.filter((one) => !ask.path || one.path === ask.path);
+    const files = groups
+      .find((one) => one.turn === ask.turn)
+      ?.files.filter((one) => !ask.path || one.path === ask.path);
     for (const file of files ?? []) {
-      if (file.rows) await Stage.setRowsNow({ from: file.from, isOn: ask.isOn, path: file.path, root, rows: file.rows });
+      if (file.rows)
+        await Stage.setRowsNow({ from: file.from, isOn: ask.isOn, path: file.path, root, rows: file.rows });
       else await Stage.setFiles({ hasHead: !!sha, isOn: ask.isOn, paths: [file.path], root });
     }
     return;
@@ -107,18 +141,108 @@ const undoCommit = (cwd: string, head: string): Promise<{ body: string; subject:
 const draft = async (cwd: string, signal: AbortSignal, why?: string): Promise<GitDraft> =>
   Drafts.of(await rootOf(cwd), signal, why);
 
+const repoOf = async (cwd: string): Promise<GitRepo> => {
+  const read = await Repo.read(cwd);
+  if (read.kind !== "repo") throw createError({ statusCode: 404, statusMessage: "not a git repository" });
+  return read.repo;
+};
+
+const log = async (cwd: string, filter: GitLogFilter): Promise<GitLogPage> => {
+  const { hasRemote, mainName, root } = await repoOf(cwd);
+  return Logs.page({ filter, hasRemote, mainName, root });
+};
+
+const commitCard = async (cwd: string, sha: string): Promise<GitCommitCard> => {
+  const { hasRemote, root } = await repoOf(cwd);
+  return Logs.card({ hasRemote, root, sha });
+};
+
+const blame = async ({ cwd, path, rev }: { cwd: string; path: string; rev?: string }): Promise<GitBlameLine[]> => {
+  const root = await rootOf(cwd);
+  guardPaths(root, [path]);
+  return Logs.blame({ path, rev, root });
+};
+
+const branches = async (cwd: string, crew: GitCrew = NO_ONE): Promise<GitBranchList> =>
+  Branches.list({ crew, repo: await repoOf(cwd) });
+
+interface GitVerbAsk {
+  cwd: string;
+  onChange: () => void;
+}
+
+const switchBranch = async ({ cwd, name, onChange }: GitVerbAsk & { name: string }): Promise<GitLanding> =>
+  Branches.switchTo({ name, onChange, repo: await repoOf(cwd) });
+
+const createBranch = async ({
+  cwd,
+  from,
+  name,
+  onChange,
+}: GitVerbAsk & { from?: string; name: string }): Promise<GitLanding> =>
+  Branches.create({ from, name, onChange, repo: await repoOf(cwd) });
+
+const renameBranch = async ({
+  cwd,
+  name,
+  onChange,
+  to,
+}: GitVerbAsk & { name: string; to: string }): Promise<GitLanding> =>
+  Branches.rename({ name, onChange, repo: await repoOf(cwd), to });
+
+const compare = async ({ cwd, left, right }: { cwd: string; left: string; right: string }): Promise<GitCompare> =>
+  Branches.compare({ left, right, root: await rootOf(cwd) });
+
+const update = async ({ cwd, onChange }: GitVerbAsk): Promise<GitLanding> =>
+  Branches.update({ onChange, repo: await repoOf(cwd) });
+
+const trees = async (cwd: string, crew: GitCrew = NO_ONE): Promise<GitTreeRow[]> => {
+  const { mainName, root } = await repoOf(cwd);
+  return Worktrees.list({ crew, mainName, root });
+};
+
+const treeDetail = async (cwd: string, path: string): Promise<GitTreeDetail> => {
+  const { mainName, root } = await repoOf(cwd);
+  const known = await Worktrees.list({ crew: NO_ONE, mainName, root });
+  if (!known.some((one) => one.path === path))
+    throw createError({ statusCode: 404, statusMessage: "no such worktree" });
+  return Worktrees.detail({ mainName, path });
+};
+
+const removeTree = async ({
+  crew = NO_ONE,
+  cwd,
+  onChange,
+  path,
+}: GitVerbAsk & { crew?: GitCrew; path: string }): Promise<GitLanding> => {
+  const { mainName, root } = await repoOf(cwd);
+  return Worktrees.remove({ crew, mainName, onChange, path, root });
+};
+
 export const Git = {
+  blame,
+  branches,
   checkAmend,
   closeLanding,
   commit,
+  commitCard,
+  compare,
+  createBranch,
   diff,
   draft,
   fetch: fetchOrigin,
   land,
+  log,
+  removeTree,
+  renameBranch,
   rollback,
   stage,
+  switchBranch,
+  treeDetail,
+  trees,
   turns,
   undo,
   undoCommit,
+  update,
   view,
 };

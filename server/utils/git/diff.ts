@@ -10,14 +10,15 @@ export interface GitDiffOptions {
   path: string;
   from?: string;
   rev?: string;
+  to?: string;
   restoreCommand?: string;
 }
 
 type Side = { spec: string } | "disk" | "none";
 
 const SIDES: Record<GitScope, (options: GitDiffOptions) => { before: Side; after: Side }> = {
-  against: ({ from, path, rev }) => ({
-    after: { spec: `HEAD:${path}` },
+  against: ({ from, path, rev, to }) => ({
+    after: { spec: `${to ?? "HEAD"}:${path}` },
     before: { spec: `${rev ?? "HEAD"}:${from ?? path}` },
   }),
   work: ({ from, path }) => ({ after: "disk", before: { spec: `HEAD:${from ?? path}` } }),

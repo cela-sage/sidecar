@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createError } from "h3";
 import type { GitLanding, GitStep } from "../../../shared/types/git.ts";
-import { Exec, type GitAnswer } from "./exec.ts";
-import { commitsWord, type GitMoveKind, type GitPlanned } from "./plan.ts";
+import { Exec, type GitAnswer, type GitCall } from "./exec.ts";
+import { commitsWord, printed, type GitMoveKind, type GitPlanned } from "./plan.ts";
 
 export interface GitStopOptions {
   facts: GitPlanned["facts"];
@@ -10,6 +10,23 @@ export interface GitStopOptions {
 }
 
 export type GitStop = Pick<GitLanding, "intro" | "meta" | "retryTip">;
+
+export interface GitRunStep {
+  call: GitCall;
+  label: string;
+  sub: string;
+}
+
+export interface GitRunOptions {
+  root: string;
+  lock?: string;
+  title: string;
+  meta: string;
+  steps: GitRunStep[];
+  onChange: () => void;
+  finish: () => Promise<Pick<GitLanding, "meta" | "title"> & { note?: string }>;
+  refused: (said: string, index: number) => Pick<GitLanding, "intro" | "meta" | "title">;
+}
 
 export interface GitDriveOptions {
   landing: GitLanding;
@@ -49,7 +66,7 @@ const STOPS: Record<GitMoveKind, (options: GitStopOptions) => Promise<GitStop>> 
     meta: "landed, not installed",
   }),
   land: async ({ facts, said }) => {
-    if (facts.seat === "main") return { meta: "nothing changed" };
+    if (facts.seat !== "worktree") return { meta: "nothing changed" };
     if (!facts.remote) {
       return {
         intro: `${facts.main} ${movedBy(facts.mainLead)} since ${facts.ref} was cut, so ${facts.ref} can't fast-forward onto it.`,
@@ -92,6 +109,7 @@ const setStep = (landing: GitLanding, index: number, change: Partial<GitStep>): 
 
 const finished = (planned: GitPlanned, sha: string): Pick<GitLanding, "meta" | "title"> => {
   const { facts } = planned;
+  if (facts.seat === "branch") return { meta: `${facts.main} at ${sha} on origin`, title: `Pushed ${facts.main}` };
   if (facts.seat === "main") return { meta: `${facts.main} at ${sha} on origin`, title: "Pushed to the real repo" };
   if (!facts.remote)
     return { meta: `${facts.main} at ${sha} · this base has no remote`, title: "Landed in the real repo" };
@@ -129,6 +147,12 @@ const begin = (root: string, start: Pick<GitLanding, "intro" | "meta" | "steps" 
   return landing;
 };
 
+const stop = (root: string, start: Pick<GitLanding, "intro" | "steps" | "title"> & { meta?: string }): GitLanding => {
+  const landing = begin(root, { meta: "nothing changed", ...start });
+  patch(landing, { isBad: true, phase: "stopped" });
+  return landing;
+};
+
 const hold = (lock: string, work: () => Promise<void>, landing: GitLanding, onChange: () => void): void => {
   if (busy.has(lock)) throw refuse("A landing is already running on this checkout.");
   busy.add(lock);
@@ -143,8 +167,34 @@ const hold = (lock: string, work: () => Promise<void>, landing: GitLanding, onCh
     });
 };
 
+const run = ({ finish, lock, meta, onChange, refused, root, steps, title }: GitRunOptions): GitLanding => {
+  const landing = begin(root, {
+    meta,
+    steps: steps.map(({ call, label, sub }) => ({ command: printed(call), label, mark: "todo", sub })),
+    title,
+  });
+  const work = async (): Promise<void> => {
+    for (const [index, { call }] of steps.entries()) {
+      setStep(landing, index, { answer: "Running", isLive: true, mark: "run" });
+      onChange();
+      const answer = await Exec.ask(call);
+      const said = saidBy(answer);
+      if (!answer.isOk) {
+        setStep(landing, index, { answer: undefined, isLive: false, mark: "bad", refusal: said });
+        landing.steps = landing.steps.map((step, at) => (at > index ? { ...step, mark: "skip" } : step));
+        patch(landing, { ...refused(said, index), at: Date.now(), isBad: true, phase: "stopped" });
+        return;
+      }
+      setStep(landing, index, { answer: said, isLive: false, mark: "done" });
+    }
+    patch(landing, { ...(await finish()), at: Date.now(), phase: "done" });
+  };
+  hold(lock ?? root, work, landing, onChange);
+  return landing;
+};
+
 const landingOf = (root: string): GitLanding | undefined => landings.get(root);
 
 const close = (root: string): void => void landings.delete(root);
 
-export const Runs = { begin, close, drive, hold, landingOf, patch, refuse, saidBy, setStep, shaOf };
+export const Runs = { begin, close, drive, hold, landingOf, patch, refuse, run, saidBy, setStep, shaOf, stop };

@@ -88,12 +88,41 @@ export interface GitStep {
   isLive?: boolean;
 }
 
+export interface GitPerson {
+  key: string;
+  cwd: string;
+  isOnline: boolean;
+  name?: string;
+  icon?: number;
+}
+
+export interface GitCrew {
+  me: string;
+  people: GitPerson[];
+}
+
+export interface GitStander extends GitPerson {
+  tip: string;
+}
+
+export interface GitStanding {
+  lead: string;
+  count: number;
+  people: GitStander[];
+}
+
+export interface GitPanelStand {
+  text: string;
+  people: GitStander[];
+}
+
 export interface GitPanel {
   title: string;
   meta: string;
   intro?: string;
   note?: string;
   isBad?: boolean;
+  stand?: GitPanelStand;
   steps: GitStep[];
 }
 
@@ -153,13 +182,123 @@ export interface GitRepo {
   plan?: GitPlan;
   commitPush?: GitCommitPush;
   rolled?: GitRolled;
+  isBase: boolean;
+  mainName?: string;
+  upstream?: string;
+  isDiverged?: boolean;
+  hasUpdate?: boolean;
+  canUpdate?: boolean;
+  logScope: string;
+  gitPrefix: string;
+  treeCount: number;
+  standing?: GitStanding;
   foot?: string;
   landing?: GitLanding;
 }
 
+export interface GitLogFilter {
+  branch?: string;
+  author?: string;
+  path?: string;
+  text?: string;
+  skip?: number;
+}
+
+export interface GitLogRef {
+  name: string;
+  isHead?: boolean;
+}
+
+export interface GitLogRow {
+  sha: string;
+  short: string;
+  parents: string[];
+  author: string;
+  at: number;
+  subject: string;
+  refs: GitLogRef[];
+  isLocal: boolean;
+}
+
+export interface GitLogPage {
+  rows: GitLogRow[];
+  hasMore: boolean;
+}
+
+export interface GitCommitCard {
+  sha: string;
+  short: string;
+  subject: string;
+  body: string;
+  author: string;
+  at: number;
+  branches: string[];
+  isLocal: boolean;
+  parent: string;
+  files: GitChange[];
+}
+
+export interface GitBlameLine {
+  sha: string;
+  short: string;
+  author: string;
+  at: number;
+  subject: string;
+  isUncommitted?: boolean;
+}
+
+export interface GitBranchHolder {
+  tip: string;
+  person?: GitPerson;
+}
+
+export interface GitBranchRow {
+  name: string;
+  meta: string;
+  isCurrent: boolean;
+  isRemote: boolean;
+  holder?: GitBranchHolder;
+}
+
+export interface GitBranchList {
+  local: GitBranchRow[];
+  remote: GitBranchRow[];
+}
+
+export interface GitCompare extends GitAgainst {
+  left: string;
+  right: string;
+  rightSha: string;
+}
+
+export interface GitTreeRemoval {
+  canRemove: boolean;
+  tip: string;
+  panel?: GitPanel;
+}
+
+export interface GitTreeRow {
+  path: string;
+  shown: string;
+  sub: string;
+  branch: string;
+  isHere: boolean;
+  isLanded: boolean;
+  state: string;
+  changes: string;
+  person?: GitPerson;
+  removal?: GitTreeRemoval;
+}
+
+export interface GitTreeDetail {
+  path: string;
+  commits: GitCommit[];
+  total: number;
+  changes: GitChange[];
+}
+
 export type GitView = { kind: "none" } | { kind: "gone"; path: string } | GitRepo;
 
-export type GitDiff = (
-  | { file: ReviewFile; pick?: GitFilePick }
-  | { reason: "binary" | "too-large" }
-) & { restoreCommand?: string };
+export type GitDiff = ({ file: ReviewFile; pick?: GitFilePick } | { reason: "binary" | "too-large" }) & {
+  restoreCommand?: string;
+};

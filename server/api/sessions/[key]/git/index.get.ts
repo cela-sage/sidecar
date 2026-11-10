@@ -1,5 +1,8 @@
 import type { GitView } from "~~/shared/types/git";
 import { Git } from "~~/server/utils/git";
-import { gitConversationOf } from "~~/server/utils/git/route";
+import { gitConversationOf, gitCrewOf } from "~~/server/utils/git/route";
 
-export default defineEventHandler((event): Promise<GitView> => Git.view(gitConversationOf(event).cwd));
+export default defineEventHandler((event): Promise<GitView> => {
+  const { cwd, key } = gitConversationOf(event);
+  return Git.view(cwd, gitCrewOf(key));
+});

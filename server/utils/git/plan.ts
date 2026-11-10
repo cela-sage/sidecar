@@ -41,7 +41,17 @@ export interface GitMainFacts {
   hasPrePush: boolean;
 }
 
-export type GitPlanFacts = GitWorktreeFacts | GitMainFacts;
+export interface GitBranchFacts {
+  seat: "branch";
+  base: string;
+  main: string;
+  commits: number;
+  remote: string;
+  upstream?: string;
+  hasPrePush: boolean;
+}
+
+export type GitPlanFacts = GitWorktreeFacts | GitMainFacts | GitBranchFacts;
 
 export interface GitPlanned {
   plan: GitPlan;
@@ -258,7 +268,47 @@ const fromMain = (facts: GitMainFacts): GitPlanned => {
   };
 };
 
-const of = (facts: GitPlanFacts): GitPlanned => (facts.seat === "worktree" ? fromWorktree(facts) : fromMain(facts));
+const fromBranch = (facts: GitBranchFacts): GitPlanned => {
+  if (!facts.commits) return nothingLeft(facts);
+  const { base, commits, hasPrePush, main: branch, remote, upstream } = facts;
+  const what = commitsWord(commits);
+  const push = move(
+    "push",
+    upstream ? "Push" : "Push and track",
+    upstream ? "a shared remote" : "a new branch on origin",
+    { args: ["-C", base, "push", ...(upstream ? [] : ["-u"]), "origin", branch], timeoutMs: LONG_MS },
+    hasPrePush ? "Running the repo's pre-push hook" : "Pushing",
+  );
+  const name = upstream ? `Push ${branch} to origin` : `Publish ${branch}`;
+  return {
+    facts,
+    moves: [push],
+    plan: {
+      armedLabel: upstream ? `Push ${what}? Press again` : `Publish ${branch}? Press again`,
+      label: upstream ? "Push to its upstream" : "Publish",
+      panel: {
+        intro: upstream
+          ? `Pushes ${what} on ${branch} to origin at ${remote}. It never forces.`
+          : `Pushes ${what} to a new branch on origin at ${remote} and makes it this branch's upstream. It never forces.`,
+        meta: upstream ? `${what} · ${branch} to ${upstream}` : `${what} · no upstream yet`,
+        steps: [push.step],
+        title: name,
+      },
+      tip: upstream ? `Pushes ${what} to ${upstream}` : `Pushes ${what} to a new branch on origin`,
+    },
+  };
+};
+
+const PLANS: { [K in GitPlanFacts["seat"]]: (facts: Extract<GitPlanFacts, { seat: K }>) => GitPlanned } = {
+  branch: fromBranch,
+  main: fromMain,
+  worktree: fromWorktree,
+};
+
+const of = (facts: GitPlanFacts): GitPlanned => {
+  if (facts.seat === "worktree") return PLANS.worktree(facts);
+  return facts.seat === "main" ? PLANS.main(facts) : PLANS.branch(facts);
+};
 
 const afterACommit = (facts: GitPlanFacts): GitPlanFacts =>
   facts.seat === "worktree"
