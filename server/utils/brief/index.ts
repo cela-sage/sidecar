@@ -28,7 +28,7 @@ const nowText = (): string => {
   return `${when}, ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
 };
 
-const unassigned = (): Project => ({ key: "", name: "No project", token: "", folder: "" });
+const unassigned = (): Project => ({ key: "", name: "No project", token: "", folder: "", folders: [] });
 
 interface CardSources {
   files: TaskFile[];

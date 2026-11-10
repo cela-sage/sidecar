@@ -71,11 +71,15 @@ export interface TaskFile {
   task: ArtifactTask;
 }
 
-export interface Project {
+export interface ProjectRow {
   key: string;
   name: string;
   token: string;
-  folder: string;
+  folders: string[];
   icon?: string;
   image?: string;
+}
+
+export interface Project extends ProjectRow {
+  folder: string;
 }

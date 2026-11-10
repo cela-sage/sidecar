@@ -6,6 +6,7 @@ import { SidecarConfig } from "../../lib/sidecar/config.ts";
 import { Desktop } from "../../lib/sidecar/desktop.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Sidecar, configRoot } from "../../lib/sidecar/paths.ts";
+import { Projects } from "../../lib/sidecar/projects.ts";
 
 export interface Bundle {
   app: string;
@@ -56,9 +57,6 @@ const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Pro
   });
 };
 
-const keyOf = (name: string): string =>
-  name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
-
 const pickFirstProject = async (): Promise<void> => {
   if (SidecarConfig.read().projects?.length) return;
   const { canceled, filePaths } = await dialog.showOpenDialog({
@@ -70,7 +68,7 @@ const pickFirstProject = async (): Promise<void> => {
   const [folder] = filePaths;
   if (canceled || !folder) return;
   const name = basename(folder);
-  SidecarConfig.write({ projects: [{ key: keyOf(name), name, token: name, folder }] });
+  Projects.save({ key: Projects.keyOf(name), name, token: name, folders: [folder] });
 };
 
 // Every launch checks what the install put down and repairs it, so the first launch is the install and a moved app heals.

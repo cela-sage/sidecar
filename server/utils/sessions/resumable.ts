@@ -8,6 +8,7 @@ import type {
   ResumableRow,
   ResumeScope,
 } from "../../../shared/types/resumable.ts";
+import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Projects } from "../projects.ts";
 import { cwdOf } from "../tree/index.ts";
@@ -141,16 +142,13 @@ const allReads = async (): Promise<Read[]> => {
   return out;
 };
 
-const isWithin = (folder: string, root: string): boolean => folder === root || folder.startsWith(`${root}/`);
-
 const rootsOf = (): ((read: Pick<Read, "title" | "folder">) => string) => {
   const projects = Projects.list();
   return ({ title, folder }) => {
     const token = Titles.parse(title)?.token;
     const named = projects.find((one) => one.token === token);
     if (named) return named.folder;
-    const holding = projects.filter((one) => isWithin(folder, one.folder));
-    return holding.sort((a, b) => b.folder.length - a.folder.length)[0]?.folder ?? folder;
+    return ProjectFolders.holding(projects, folder)?.folder ?? folder;
   };
 };
 
@@ -159,7 +157,7 @@ const inScope = (all: Read[], key: string, scope: ResumeScope): Read[] => {
   if (scope === "all" || !here.folder) return all;
   const rootOf = rootsOf();
   const root = rootOf(here);
-  return all.filter((one) => rootOf(one) === root || isWithin(one.folder, here.folder));
+  return all.filter((one) => rootOf(one) === root || ProjectFolders.isWithin(one.folder, here.folder));
 };
 
 const cut = (said: string, at: number, length: number): ResumableHit => {

@@ -1,6 +1,6 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Project, Role } from "../../shared/types/task.ts";
+import type { ProjectRow, Role } from "../../shared/types/task.ts";
 import { readTextSafe } from "../files.ts";
 import { Sidecar } from "./paths.ts";
 
@@ -12,7 +12,7 @@ export interface AssistantSettings {
 export interface Settings {
   agents?: Partial<Record<Role, string>>;
   assistant?: AssistantSettings;
-  projects?: Project[];
+  projects?: ProjectRow[];
   searchModel?: SearchModelSetting;
   softCap?: Partial<Record<"IC" | "AL", number>>;
   user?: string;

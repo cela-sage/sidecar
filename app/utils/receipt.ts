@@ -15,7 +15,7 @@ const lineOf = ({ slug, title }: { slug: string; title: string }, { tasks, proje
   const meta = tasks.find((one) => one.slug === slug);
   const key = meta?.task.project;
   if (!key) return { title: meta?.title || title };
-  const project = projects.find((one) => one.key === key) ?? { key, name: key, token: key, folder: "" };
+  const project = projects.find((one) => one.key === key) ?? { key, name: key, token: key, folder: "", folders: [] };
   const keys = projects.map((one) => one.key);
   return { title: meta?.title || title, where: { project, tint: Tasks.tintOf(project.key, keys) } };
 };

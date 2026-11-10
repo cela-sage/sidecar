@@ -1,12 +1,19 @@
 import z from "zod";
 import { SidecarConfig } from "./config.ts";
 import { expandHome } from "./paths.ts";
-import type { Project } from "../../shared/types/task.ts";
+import type { Project, ProjectRow } from "../../shared/types/task.ts";
 
 const text = z.string().min(1);
-const Configured = z
-  .array(z.object({ key: text, name: text, token: text, folder: text, icon: text.optional(), image: text.optional() }))
-  .refine((list) => new Set(list.map((one) => one.key)).size === list.length);
+const Row = z.object({
+  key: text,
+  name: text,
+  token: text,
+  folders: z.array(text).min(1),
+  icon: text.optional(),
+  image: text.optional(),
+});
+const Configured = z.array(Row).refine((list) => new Set(list.map((one) => one.key)).size === list.length);
+const OneFolder = z.array(Row.omit({ folders: true }).extend({ folder: text }));
 
 const problem = (): string | undefined => {
   const broken = SidecarConfig.problem();
@@ -26,19 +33,40 @@ const tell = (): void => {
   told = now;
 };
 
-const list = (): Project[] => {
+const rows = (): ProjectRow[] => {
   const configured = Configured.safeParse(SidecarConfig.read().projects);
   if (!configured.success) tell();
-  return (configured.success ? configured.data : []).map(({ image, ...one }) => ({
-    ...one,
-    folder: expandHome(one.folder),
-    ...(image ? { image: expandHome(image) } : {}),
-  }));
+  return configured.success ? configured.data : [];
 };
+
+const projectOf = ({ folders, image, ...one }: ProjectRow): Project => {
+  const expanded = folders.map(expandHome);
+  return { ...one, folders: expanded, folder: expanded[0] ?? "", ...(image ? { image: expandHome(image) } : {}) };
+};
+
+const list = (): Project[] => rows().map(projectOf);
 
 const find = (key: string | undefined): Project | undefined => list().find((one) => one.key === key);
 
 const named = (given: string): Project | undefined =>
   list().find((one) => [one.key.toLowerCase(), one.name.toLowerCase()].includes(given.toLowerCase()));
 
-export const Projects = { find, list, named, problem };
+const keyOf = (name: string): string =>
+  name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
+
+const save = (row: ProjectRow): Project => {
+  const all = rows();
+  const at = all.findIndex((one) => one.key === row.key);
+  SidecarConfig.write({ projects: at < 0 ? [...all, row] : all.with(at, row) });
+  return projectOf(row);
+};
+
+const adoptFolders = (): void => {
+  const { projects } = SidecarConfig.read();
+  if (Configured.safeParse(projects).success) return;
+  const before = OneFolder.safeParse(projects);
+  if (before.success)
+    SidecarConfig.write({ projects: before.data.map(({ folder, ...one }) => ({ ...one, folders: [folder] })) });
+};
+
+export const Projects = { adoptFolders, find, keyOf, list, named, problem, save };

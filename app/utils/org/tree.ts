@@ -1,5 +1,6 @@
 import type { Project, TaskState } from "~~/shared/types/task";
 import type { TeamBoard } from "~~/shared/types/turn";
+import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Order } from "../order.ts";
@@ -68,7 +69,7 @@ const taskOf = (meta: TaskMeta, placed: Placed[], heard: Heard, board?: TeamBoar
 const projectsOf = (tasks: TaskMeta[], projects: Project[]): Project[] => {
   const known = new Set(projects.map((one) => one.key));
   const strays = new Set(tasks.flatMap((one) => one.task.project ?? []).filter((key) => !known.has(key)));
-  return [...projects, ...[...strays].map((key) => ({ key, name: key, token: key, folder: "" }))];
+  return [...projects, ...[...strays].map((key) => ({ key, name: key, token: key, folder: "", folders: [] }))];
 };
 
 const wordOf = ({ task }: Pick<TaskMeta, "task">): string => task.domain?.toLowerCase() ?? "";
@@ -127,6 +128,7 @@ const treeOf = ({
   );
   const placed = placedOf(listed);
   const owned = ownedOf(listed);
+  const untitled = listed.filter((session) => !session.name || !Titles.parse(session.name));
   const ordered = [...tasks].sort(Tasks.order);
   const all = projectsOf(ordered, projects);
   const keys = all.map((one) => one.key);
@@ -149,10 +151,16 @@ const treeOf = ({
       .map((one) => conversationOf(one, heard));
     const open = built.filter((one) => !Workstreams.isArchived(one.status));
     const archived = built.filter((one) => Workstreams.isArchived(one.status));
-    const conversations = owned
-      .filter((one) => sameWord(one.title.token, project.token))
+    const conversations = [
+      ...owned
+        .filter((one) => sameWord(one.title.token, project.token))
+        .map(({ session, title }) => ({ session, name: title.rest })),
+      ...untitled
+        .filter((session) => ProjectFolders.holding(all, session.cwd)?.key === project.key)
+        .map((session) => ({ session, name: undefined })),
+    ]
       .sort((a, b) => Tasks.agentOrder(a.session, b.session))
-      .map((one) => looseOf(one.session, heard, one.title.rest));
+      .map(({ session, name }) => looseOf(session, heard, name));
     const levels = levelsOf({ records, open, theirs, heard, order });
     const [lead] = leads;
     const isAlone = leads.length === 1 && ![...built, ...strays, ...conversations].length;
