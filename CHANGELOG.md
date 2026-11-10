@@ -2925,14 +2925,6 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 - **The card asking to switch conversation shows over everything,** a fullscreen artifact and its veil included.
 
-## 0.19.1
-
-### Fixed
-
-- **The hidden fullscreen bar leaves nothing behind.** The page itself says when the pointer reaches the window's
-  top edge, so no strip sits over its top to catch it, the desktop app no longer pads a live site with a blank
-  band, and the bar once shown takes every click across its width.
-
 ## 0.19.0
 
 ### Added
@@ -2948,7 +2940,6 @@ done` typed at your own terminal move the task to Done and file it in the histor
   ⌘L, ⌘R, the open-outside action, find on the desktop surface, and the link status, and Open a URL takes
   `~/…`, `/…` and `file:///…` paths. Images, video, audio and PDFs open as File artifacts.
 - **Hovering a link shows where it goes** in the sheet's bottom left corner, cut in the middle when it is long.
-- **Fullscreen hides the top bar** until the pointer reaches the top edge of the window.
 
 ### Changed
 

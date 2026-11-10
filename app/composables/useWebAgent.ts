@@ -6,7 +6,6 @@ import {
   type Envelope,
   type FindKey,
   type SidecarMessage,
-  TOP_EDGE,
   type WebHit,
   type WebKey,
   type WebSelection,
@@ -151,9 +150,6 @@ export function useWebAgent({ deliver, events, owner, rect, scale }: WebAgentOpt
         return;
       case "link":
         artifact.link = message.url || undefined;
-        return;
-      case "top":
-        artifact.isNearTop = message.near && (rect()?.top ?? TOP_EDGE) < TOP_EDGE;
         return;
       case "page":
         web.page = { icon: message.page.icon, title: message.page.title, url: message.page.url };

@@ -5,8 +5,6 @@ export const CHANNEL = "sidecar-web";
 
 export const FRAMED_CHANNEL = "sidecar-framed";
 
-export const TOP_EDGE = 32;
-
 export interface FramedState {
   channel: typeof FRAMED_CHANNEL;
   theme: string;
@@ -64,7 +62,6 @@ export type AgentMessage =
   | { type: "key"; key: WebKey }
   | { type: "layout"; anchors: FrameAnchor[]; hot?: WebHit; marks: FrameMark[]; picked?: WebHit }
   | { type: "link"; url?: string }
-  | { type: "top"; near: boolean }
   | { type: "page"; how: WebArrival; page: WebPage }
   | { type: "pick"; hit: WebHit }
   | { type: "ready" }

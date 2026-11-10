@@ -137,8 +137,6 @@ the bottom left corner, the path as `~/…` for a file, cut in the middle when i
 file name both stay in view. Resting on a web link for a moment grows that address into a card with the
 page's title, description, image and site, read off its head by `/api/web/preview`, which a remote page's
 link to this machine never reaches. The open-outside action sends a site to your browser and a file to its own app.
-Fullscreen hides the bar until the pointer reaches the top edge of the window, and keeps it while you type in
-it, find, or have the list open.
 
 ## Notebooks
 

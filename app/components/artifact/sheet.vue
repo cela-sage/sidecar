@@ -21,14 +21,10 @@ const notes = $notes();
 const tray = useTray();
 const slot = useTemplateRef<HTMLElement>("slot");
 const preview = useTemplateRef<ComponentPublicInstance>("preview");
-const read = useTemplateRef<HTMLElement>("read");
-const head = useTemplateRef<HTMLElement>("head");
-const { isExpanded, isGrown, isTucked } = useSheetFullscreen({
+const { isExpanded, isGrown } = useSheetFullscreen({
   conversation: () => conversation,
-  head,
   path: () => path,
   preview,
-  read,
   slot,
 });
 const hasBar = computed(() => !!(path && slug && conversation));
@@ -48,19 +44,16 @@ const format = computed(() => meta.value?.format);
       data-region="artifact-sheet"
       :data-expanded="isExpanded"
       :data-grown="isGrown"
-      :data-tucked="isTucked"
       pad="none"
       variant="raised"
     >
       <!-- One header grown or not, so the title island and an address being typed in it survive the switch. -->
       <header
         v-if="isExpanded || hasBar"
-        ref="head"
         class="head"
         :data-bare="!hasBar"
         :data-grown="isGrown"
         :data-region="isGrown ? 'full-island' : 'sheet-bar'"
-        :data-tucked="isTucked"
       >
         <UiSurface class="island nav" data-region="nav-island" pad="none" shape="pill" variant="glass-liquid">
           <ChromeAction
@@ -117,12 +110,12 @@ const format = computed(() => meta.value?.format);
         </span>
       </header>
       <template v-if="path && slug && conversation">
-        <div ref="read" class="read" :data-format="format" :data-kind="kind">
+        <div class="read" :data-format="format" :data-kind="kind">
           <WebReader v-if="kind === 'web'" :conversation="conversation" :slug="slug" />
           <ArtifactReader v-else :conversation="conversation" :slug="slug" />
         </div>
       </template>
-      <div v-else ref="read" class="read" data-kind="files">
+      <div v-else class="read" data-kind="files">
         <slot />
       </div>
       <ArtifactLinkStatus />
@@ -160,23 +153,6 @@ const format = computed(() => meta.value?.format);
 
 .preview[data-expanded="true"] .head {
   @apply z-30;
-}
-
-.head[data-grown="true"] {
-  @apply absolute inset-x-0 top-0 bg-canvas shadow-sm transition-[translate,opacity] duration-(--duration-fast) ease-out;
-}
-
-.head[data-tucked="true"] {
-  @apply pointer-events-none -translate-y-full opacity-0 shadow-none;
-}
-
-/* A webview composites over the sidecar's own DOM, so the bar pushes a live site down instead. */
-.preview[data-grown="true"] .read[data-kind="web"] {
-  @apply pt-14 transition-[padding] duration-(--duration-fast) ease-out;
-}
-
-.preview[data-tucked="true"] .read[data-kind="web"] {
-  @apply pt-0;
 }
 
 .island {
@@ -262,8 +238,6 @@ const format = computed(() => meta.value?.format);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .head,
-  .read,
   .middle,
   .nav,
   .face,
