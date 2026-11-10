@@ -1,3 +1,4 @@
+import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { AgentFace, LiveSession, SessionAgent } from "~~/shared/types/session";
 import type { Project, Role, TaskState } from "~~/shared/types/task";
 import type { TeamBoard } from "~~/shared/types/turn";
@@ -67,7 +68,7 @@ export interface OrgOrder {
 
 export interface OrgInput {
   sessions: LiveSession[];
-  tasks: TaskMeta[];
+  catalogue: ArtifactMeta[];
   projects: Project[];
   asking?: string[];
   busy?: Record<string, Busy>;

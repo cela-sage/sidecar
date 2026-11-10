@@ -112,7 +112,7 @@ const levelsOf = (building: Building): Levels => {
 
 const treeOf = ({
   sessions,
-  tasks,
+  catalogue,
   projects,
   asking = [],
   busy = {},
@@ -129,6 +129,7 @@ const treeOf = ({
   const placed = placedOf(listed);
   const owned = ownedOf(listed);
   const untitled = listed.filter((session) => !session.name || !Titles.parse(session.name));
+  const tasks = Tasks.withDomains(catalogue);
   const ordered = [...tasks].sort(Tasks.order);
   const all = projectsOf(ordered, projects);
   const keys = all.map((one) => one.key);

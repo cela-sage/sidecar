@@ -51,7 +51,9 @@ const where = computed<SpawnWhere>(() => {
 });
 
 const inbox = computed(() => tasks.value.filter((one) => one.task.state === "unassigned"));
-const tree = computed(() => Org.treeOf({ sessions: sc.sessions.value, tasks: tasks.value, projects: task.projects }));
+const tree = computed(() =>
+  Org.treeOf({ sessions: sc.sessions.value, catalogue: sc.catalogue.value, projects: task.projects }),
+);
 const candidates = computed(() => Org.everyone(tree.value));
 
 const isEmpty = computed(() => !door.thread.length);

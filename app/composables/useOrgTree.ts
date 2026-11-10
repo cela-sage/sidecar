@@ -14,7 +14,7 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   return computed(() =>
     Org.treeOf({
       sessions: sc.sessions.value,
-      tasks: Tasks.of(sc.catalogue.value),
+      catalogue: sc.catalogue.value,
       projects: task.projects,
       asking: desk.asks.flatMap((ask) => (ask.kind === "escalation" && ask.from ? [ask.from] : [])),
       busy: busy.keys,

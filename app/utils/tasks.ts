@@ -68,10 +68,12 @@ const stateBeforeArchive = (entries: HistoryEntry[]): TaskState => {
   return "finished";
 };
 
-const isTask = (meta: ArtifactMeta): meta is TaskMeta => !!meta.task && !Workstreams.isDomain(meta.task);
+const isWorkstream = (meta: ArtifactMeta): meta is TaskMeta => !!meta.task;
+const isTask = (meta: ArtifactMeta): meta is TaskMeta => isWorkstream(meta) && !Workstreams.isDomain(meta.task);
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const of = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isTask);
+const withDomains = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isWorkstream);
 
 const tintOf = (key: string | undefined, keys: string[]): string => {
   const at = key ? keys.indexOf(key) : -1;
@@ -158,4 +160,5 @@ export const Tasks = {
   stepsOf,
   tintOf,
   tipOf,
+  withDomains,
 };
