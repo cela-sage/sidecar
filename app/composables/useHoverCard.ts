@@ -7,8 +7,7 @@ export interface HoverCardAt {
 
 export interface HoverCardOptions {
   place: (box: DOMRect) => HoverCardAt;
-  onShow?: () => void;
-  onHide?: () => void;
+  lights?: () => string | undefined;
 }
 
 export interface HoverCard {
@@ -22,19 +21,22 @@ export interface HoverCard {
 const DWELL_MS = 350;
 const GRACE_MS = 120;
 
-export const useHoverCard = ({ place, onShow, onHide }: HoverCardOptions): HoverCard => {
+export const useHoverCard = ({ place, lights }: HoverCardOptions): HoverCard => {
+  const menu = $conversationMenu();
   const at = ref<HoverCardAt>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const peek = (anchor: HTMLElement): void => {
     at.value = place(anchor.getBoundingClientRect());
-    onShow?.();
+    const key = lights?.();
+    if (key) menu.peeking = key;
   };
 
   const close = (): void => {
     clearTimeout(timer);
     at.value = undefined;
-    onHide?.();
+    const key = lights?.();
+    if (key && menu.peeking === key) menu.peeking = undefined;
   };
 
   const enter = ({ currentTarget }: MouseEvent): void => {

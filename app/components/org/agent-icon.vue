@@ -10,6 +10,7 @@ const GAP = 8;
 const {
   card,
   icon,
+  isFaded = false,
   isSelected = false,
   isStacked = false,
   presence,
@@ -18,6 +19,7 @@ const {
 } = defineProps<{
   card?: AgentCardInfo;
   icon: number;
+  isFaded?: boolean;
   isSelected?: boolean;
   isStacked?: boolean;
   presence?: AgentPresence;
@@ -41,6 +43,7 @@ const { at, close, enter, hold, leave } = useHoverCard({
     const placed = PLACE[side](box);
     return { ...placed, left: Math.max(GAP, Math.min(placed.left, window.innerWidth - CARD_W - GAP)) };
   },
+  lights: () => card?.key,
 });
 
 const open = (): void => {
@@ -54,6 +57,7 @@ const open = (): void => {
     class="agent-icon"
     role="img"
     :aria-label="label"
+    :data-faded="isFaded"
     :data-ink="AgentIcons.inkOf(icon)"
     :data-presence="presence"
     :data-selected="isSelected"
@@ -66,19 +70,9 @@ const open = (): void => {
       <rect v-for="{ row, col } in cells" :key="`${row}:${col}`" :x="col" :y="row" width="1.04" height="1.04" />
     </svg>
     <span v-if="hasDot" class="dot" aria-hidden="true" />
-    <Teleport v-if="card" to="body">
-      <Transition name="peek">
-        <div
-          v-if="at"
-          class="peek"
-          :style="{ left: `${at.left}px`, top: `${at.top}px` }"
-          @mouseenter="hold"
-          @mouseleave="leave"
-        >
-          <OrgAgentCard :card="card" :icon="icon" @open="open" />
-        </div>
-      </Transition>
-    </Teleport>
+    <OrgFloat v-if="card" :at="at" @hold="hold" @leave="leave">
+      <OrgAgentCard :card="card" :icon="icon" @open="open" />
+    </OrgFloat>
   </span>
 </template>
 
@@ -107,7 +101,8 @@ const open = (): void => {
   @apply border-2 border-subtle bg-raised;
 }
 
-.agent-icon[data-presence="removed"] {
+.agent-icon[data-presence="removed"],
+.agent-icon[data-faded="true"] {
   @apply opacity-50 grayscale;
 }
 
@@ -119,24 +114,4 @@ const open = (): void => {
   @apply ring-2 ring-raised outline-2 outline-offset-2 outline-fg;
 }
 
-.peek {
-  @apply fixed z-40;
-}
-
-.peek-enter-active,
-.peek-leave-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
-}
-
-.peek-enter-from,
-.peek-leave-to {
-  @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .peek-enter-active,
-  .peek-leave-active {
-    @apply transition-none;
-  }
-}
 </style>

@@ -36,10 +36,7 @@ const open = (): void => {
 
 const { at, close, enter, hold, leave } = useHoverCard({
   place: (box) => ({ left: Math.max(8, Math.min(box.left - 6, window.innerWidth - CARD_W - 8)), top: box.bottom + 4 }),
-  onShow: () => (conversationMenu.peeking = conversation),
-  onHide: () => {
-    if (conversationMenu.peeking === conversation) conversationMenu.peeking = undefined;
-  },
+  lights: () => conversation,
 });
 
 const menuFor = (event: MouseEvent): void => {

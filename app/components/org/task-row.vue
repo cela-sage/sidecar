@@ -75,6 +75,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     :depth="depth"
     :draggable="isMovable"
     :faces="isArchived ? [] : one.leads"
+    :aim="{ slugs: [one.meta.slug], keys: one.leads.map((row) => row.key) }"
     :has-chevron="!isArchived && !!one.leads.length"
     :is-front="one.meta.slug === task.slug"
     :is-open="isOpen"
@@ -105,19 +106,9 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       >Restore</UiButton
     >
   </OrgHead>
-  <Teleport v-if="board && hasBoard" to="body">
-    <Transition name="peek">
-      <div
-        v-if="at"
-        class="peek"
-        :style="{ left: `${at.left}px`, top: `${at.top}px` }"
-        @mouseenter="hold"
-        @mouseleave="leave"
-      >
-        <OrgPeek :board="board" :name="one.meta.title || deslug(one.meta.slug)" />
-      </div>
-    </Transition>
-  </Teleport>
+  <OrgFloat v-if="board && hasBoard" :at="at" @hold="hold" @leave="leave">
+    <OrgPeek :board="board" :name="one.meta.title || deslug(one.meta.slug)" />
+  </OrgFloat>
   <template v-for="row in rows" :key="row.key">
     <OrgRow
       :agent="row.agent"
@@ -196,26 +187,5 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 
 .square {
   @apply size-1.75 flex-none rounded-xs bg-tint;
-}
-
-.peek {
-  @apply fixed z-40;
-}
-
-.peek-enter-active,
-.peek-leave-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
-}
-
-.peek-enter-from,
-.peek-leave-to {
-  @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .peek-enter-active,
-  .peek-leave-active {
-    @apply transition-none;
-  }
 }
 </style>
