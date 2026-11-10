@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.6
+
+### Fixed
+
+- A scope says what the level owns for good, so it names no ticket, merge request, part, version, landing or task in flight, which belong on the team's and the domain's board.
+
 ## 0.158.5
 
 ### Fixed

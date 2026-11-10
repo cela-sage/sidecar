@@ -15,7 +15,7 @@ Then, when the input lists teams, one line per team, {"team":"<its slug exactly 
 
 ${SCOPE_STANDARD}
 
-The project's document holds at most 6000 characters and says what every agent on the project needs. A domain's or a team's holds at most 2500 characters and says only what its level adds. A team's says what the team really built and decided, from its workstream. End every line of the project's document that draws on a CLAUDE.md with one ⟦<that file's path>:<the line number>⟧, at the very end of the line and nowhere else, except a heading or a blank line, and the other documents carry no marks.`;
+The project's document holds at most 6000 characters and says what every agent on the project needs. A domain's or a team's holds at most 2500 characters and says only what its level adds. A team's says what the team owns and what it has settled for good, from its workstream. End every line of the project's document that draws on a CLAUDE.md with one ⟦<that file's path>:<the line number>⟧, at the very end of the line and nowhere else, except a heading or a blank line, and the other documents carry no marks.`;
 
 const Project = z.object({ project: z.literal(true), summary: z.string().default(""), scope: z.string().default("") });
 const Domain = z.object({
