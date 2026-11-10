@@ -934,7 +934,7 @@ The faces row also shows what the conversation has cost so far. Every turn's cos
 usage at the list price of its model with its sub agents, so an old turn, an offline conversation and a turn still running all
 have one. It matched Claude Code's own ledger to the cent on real turns. A model in no family of the list in
 `server/utils/sessions/prices.ts` costs nothing, and a newer model of a known family costs what that family's newest does until
-the list learns it, so a new model means one line there.
+the list learns it, so a new model means one line there. The Worked line's tip says so with `priced as Fable 5.1` for such a turn.
 A press on a board item's mark offers Todo, In progress and Done. It changes the status field of the real task in
 `~/.claude/tasks/<session id>/<id>.json`, atomically and under Claude Code's own lock on that task, through a route only the page
 can call. Claude Code reads that file on every `TaskList` and `TaskUpdate`, so it holds no copy that could undo the mark, and no

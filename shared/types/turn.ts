@@ -52,4 +52,5 @@ export interface WorkedTurn {
   newInput: number;
   cacheReads: number;
   usd: number;
+  pricedAs?: string;
 }

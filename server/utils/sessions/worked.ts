@@ -13,6 +13,7 @@ interface Figures {
   newInput: number;
   cacheReads: number;
   usd: number;
+  pricedAs?: string;
 }
 
 interface Use extends Figures {
@@ -91,6 +92,7 @@ const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
   const written = count(cache_creation_input_tokens);
   const writtenLong = count((cache_creation as Record<string, unknown> | undefined)?.ephemeral_1h_input_tokens);
   const isFast = speed === "fast";
+  const pricedAs = Prices.standInFor(model);
   return {
     id,
     ...(typeof stop === "string" ? { stop } : {}),
@@ -99,6 +101,7 @@ const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
       newInput: count(input_tokens) + written,
       cacheReads: count(cache_read_input_tokens),
       chars: charsOf(content),
+      ...(pricedAs ? { pricedAs } : {}),
       perOutput: Prices.perOutput(model, isFast),
       usd: Prices.usdOf({
         model,
@@ -121,17 +124,22 @@ const merged = (held: Use | undefined, use: Use): Use =>
         newInput: Math.max(held.newInput, use.newInput),
         cacheReads: Math.max(held.cacheReads, use.cacheReads),
         chars: held.chars + use.chars,
+        ...(use.pricedAs ? { pricedAs: use.pricedAs } : {}),
         perOutput: use.perOutput,
         usd: Math.max(held.usd, use.usd),
       }
     : use;
 
-const summed = (uses: Use[]): Figures => ({
-  output: uses.reduce((sum, one) => sum + one.output, 0),
-  newInput: uses.reduce((sum, one) => sum + one.newInput, 0),
-  cacheReads: uses.reduce((sum, one) => sum + one.cacheReads, 0),
-  usd: uses.reduce((sum, one) => sum + one.usd, 0),
-});
+const summed = (uses: Figures[]): Figures => {
+  const pricedAs = uses.find((one) => one.pricedAs)?.pricedAs;
+  return {
+    output: uses.reduce((sum, one) => sum + one.output, 0),
+    newInput: uses.reduce((sum, one) => sum + one.newInput, 0),
+    cacheReads: uses.reduce((sum, one) => sum + one.cacheReads, 0),
+    usd: uses.reduce((sum, one) => sum + one.usd, 0),
+    ...(pricedAs ? { pricedAs } : {}),
+  };
+};
 
 // A stopped message wrote only the figure its stream opened with, so what it had said by then stands in for it.
 const closedOf = (open: Opened, isStopped: boolean, ms = open.until - open.at): Closed => {
@@ -271,7 +279,7 @@ const of = (key: string): WorkedTurn[] => {
     ...fold.closed.map((one) => ({ ...one, isOpen: false })),
     ...(open ? [{ ...closedOf(open, !isFinished(open)), isOpen: true }] : []),
   ].map(
-    ({ at, until, ms, isOpen, isStopped, output, newInput, cacheReads, usd }): WorkedTurn => ({
+    ({ at, until, ms, isOpen, isStopped, output, newInput, cacheReads, usd, pricedAs }): WorkedTurn => ({
       at,
       until,
       ms,
@@ -283,6 +291,7 @@ const of = (key: string): WorkedTurn[] => {
       newInput,
       cacheReads,
       usd,
+      ...(pricedAs ? { pricedAs } : {}),
     }),
   );
   const startedIn = (at: number): WorkedTurn | undefined => rows.findLast((row) => row.at <= at);
@@ -294,6 +303,7 @@ const of = (key: string): WorkedTurn[] => {
     row.newInput += agent.newInput;
     row.cacheReads += agent.cacheReads;
     row.usd += agent.usd;
+    if (agent.pricedAs) row.pricedAs ??= agent.pricedAs;
   }
   return rows;
 };

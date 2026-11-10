@@ -46,12 +46,17 @@ const NEWEST: Record<string, string> = {
   haiku: "claude-haiku-5-5",
 };
 
-const priceOf = (model: unknown): Price | undefined => {
-  if (typeof model !== "string") return undefined;
-  const name = model.replace(/-\d{8}$/, "");
+const nameOf = (model: unknown): string | undefined =>
+  typeof model === "string" ? model.replace(/-\d{8}$/, "") : undefined;
+
+const standInFor = (model: unknown): string | undefined => {
+  const name = nameOf(model);
+  if (!name || LIST[name]) return undefined;
   const family = /fable|mythos|opus|sonnet|haiku/.exec(name)?.[0];
-  return LIST[name] ?? (family ? LIST[NEWEST[family] ?? ""] : undefined);
+  return family ? NEWEST[family] : undefined;
 };
+
+const priceOf = (model: unknown): Price | undefined => LIST[nameOf(model) ?? ""] ?? LIST[standInFor(model) ?? ""];
 
 const perOutput = (model: unknown, isFast: boolean): number =>
   ((priceOf(model)?.output ?? 0) * (isFast ? FAST : 1)) / MILLION;
@@ -63,4 +68,4 @@ const usdOf = ({ model, isFast, input, writtenShort, writtenLong, read, output }
   return (inputs * (isFast ? FAST : 1)) / MILLION + output * perOutput(model, isFast);
 };
 
-export const Prices = { perOutput, usdOf };
+export const Prices = { perOutput, standInFor, usdOf };
