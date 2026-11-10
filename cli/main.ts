@@ -36,6 +36,9 @@ const USAGE = `usage: sidecar [command]
   run <project> [add "<name>" "<command>" [--folder <dir>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open sidecar picks up
+  rule <project> [--domain d | --team t] [--from <file|-> | --draft]
+              read or write a project's, domain's or team's rule in the sidecar's store, which agents load
+              on their path, or draft the project's from its folders' CLAUDE.md files
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
   terminal    follow the sidecar in this terminal: it opens on agent view, Attach on a conversation opens
@@ -61,6 +64,7 @@ const COMMANDS = {
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),
   title: async () => (await import("./verbs/title.ts")).TitleCommand.run(args, ServerCall.loopback),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
+  rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
   terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
   claude: async () => (await import("./claude/plugin.ts")).ClaudeCommand.run(args),

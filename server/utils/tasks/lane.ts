@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { Threads } from "../comments/threads.ts";
 import type { HistoryEntry, Move, Said } from "../../../shared/types/history.ts";
 import type {
@@ -263,6 +264,7 @@ const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   if (file.task.domain === domain.task.domain) return file;
   const was = file.task.domain && Domains.named(project, file.task.domain)?.title;
   const next = TaskFiles.redomain(file, domain.task.domain);
+  RuleStore.create({ project, team: file.slug }, `What every seat of the ${file.title} team needs to know.`);
   record(next, { ...saidBy(caller), kind: "domain", ...(was ? { was } : {}), now: domain.title });
   return next;
 };

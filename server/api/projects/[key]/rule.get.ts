@@ -1,0 +1,13 @@
+import z from "zod";
+import { ProjectRules, type RuleRead } from "~~/server/utils/rules";
+import { TaskRoute } from "~~/server/utils/tasks/route";
+
+const Query = z.object({ domain: z.string().min(1).optional(), team: z.string().min(1).optional() });
+
+export default defineEventHandler(async (event): Promise<RuleRead> => {
+  const project = getRouterParam(event, "key") ?? "";
+  const level = await getValidatedQuery(event, (raw) => Query.parse(raw));
+  return await Promise.resolve()
+    .then(() => ProjectRules.read({ project, ...level }))
+    .catch(TaskRoute.refused);
+});

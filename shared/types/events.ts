@@ -14,6 +14,8 @@ export interface Topics {
   "terminal.changed": TerminalState;
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
+  "projects.changed": Record<string, never>;
+  "rule.changed": { project: string; domain?: string; team?: string };
   "shell.changed": { key: string; id: string };
   "git.changed": { key: string };
   "blocked.changed": Record<string, never>;

@@ -1,0 +1,65 @@
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { RuleStore, type Rule, type RuleAddress } from "../../../lib/sidecar/rules.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
+import * as Events from "../../db/events.ts";
+import { Projects } from "../projects.ts";
+import { Domains } from "../tasks/domains.ts";
+import { TaskFiles } from "../tasks/file.ts";
+import { RuleDraft } from "./draft.ts";
+
+export interface RuleRead extends Rule {
+  isDrafting: boolean;
+}
+
+export interface RuleCliAsk extends RuleAddress {
+  written?: { text: string };
+  isDrafted?: boolean;
+}
+
+const resolved = ({ project: given, domain, team }: RuleAddress): RuleAddress => {
+  const project = Projects.named(given);
+  if (!project)
+    throw new Refusal(`no project '${given}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+  if (domain && team) throw new Refusal("a rule is of a domain or of a team, never both", 2);
+  if (domain) {
+    const word = Domains.named(project.key, domain)?.task.domain;
+    if (!word) throw new Refusal(`no domain '${domain}' on ${project.key}`, 2);
+    return { project: project.key, domain: word };
+  }
+  if (!team) return { project: project.key };
+  const hit = TaskFiles.all().find(
+    (one) => one.slug === team.toLowerCase() && one.task.project === project.key && Workstreams.isTeam(one.task),
+  );
+  if (!hit) throw new Refusal(`no team '${team}' on ${project.key}`, 2);
+  return { project: project.key, team: hit.slug };
+};
+
+const read = (given: RuleAddress): RuleRead => {
+  const address = resolved(given);
+  const isDrafting = !address.domain && !address.team && RuleDraft.isDrafting(address.project);
+  return { ...RuleStore.read(address), isDrafting };
+};
+
+const save = (given: RuleAddress, text: string): RuleRead => {
+  const address = resolved(given);
+  RuleStore.write({ address, text });
+  Events.publish({ topic: "rule.changed", key: "", data: address });
+  return read(address);
+};
+
+const projectOf = (given: string) => {
+  const project = Projects.named(given);
+  if (!project) throw new Refusal(`no project '${given}'`, 2);
+  return project;
+};
+
+const startDraft = (given: string, isReplacing: boolean): void => {
+  void RuleDraft.start({ project: projectOf(given), isReplacing });
+};
+
+const cli = async ({ written, isDrafted, ...given }: RuleCliAsk): Promise<RuleRead> => {
+  if (isDrafted) await RuleDraft.start({ project: projectOf(given.project) });
+  return written ? save(given, written.text) : read(given);
+};
+
+export const ProjectRules = { cli, read, save, startDraft };

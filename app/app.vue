@@ -153,6 +153,7 @@ events.on("task.escalated", () => void notices.load());
 events.on("task.decided", () => void notices.load());
 events.on("notices.changed", () => void notices.load());
 events.on("runs.changed", ({ data }) => void runs.load(data.project));
+events.on("projects.changed", () => void task.reloadProjects());
 events.on("shell.changed", () => shell.heard());
 events.on("git.changed", ({ data }) => git.heard(data.key));
 events.on("blocked.changed", () => void blocked.load());

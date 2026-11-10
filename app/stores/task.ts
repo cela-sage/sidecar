@@ -32,9 +32,12 @@ export const $task = defineStore(() => {
   const onlyDecisions = ref(false);
   const hasRail = useLocalStorage("sc:task-rail", true);
 
-  const loadProjects = async (): Promise<void> => {
-    if (projects.value.length) return;
+  const reloadProjects = async (): Promise<void> => {
     projects.value = await $fetch<Project[]>("/api/projects").catch(() => []);
+  };
+
+  const loadProjects = async (): Promise<void> => {
+    if (!projects.value.length) await reloadProjects();
   };
 
   // The poll brings the same list nearly every time, and assigning it redraws everything that reads the tree.
@@ -140,6 +143,7 @@ export const $task = defineStore(() => {
     isEditing,
     isStanding,
     loadProjects,
+    reloadProjects,
     move,
     onlyDecisions,
     open,

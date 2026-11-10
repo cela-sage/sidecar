@@ -1,4 +1,5 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
@@ -42,7 +43,9 @@ const open = ({ name, project, note = "" }: OpenDomain): TaskFile => {
   const word = TaskFiles.slugOf(title);
   const slug = `${home.key}-${word}`;
   if (TaskFiles.isTaken(slug)) throw new Refusal(`${slug} is taken already, so the domain was not opened`, 2);
-  return TaskFiles.createDomain({ slug, title, description: note, project: home.key, word });
+  const domain = TaskFiles.createDomain({ slug, title, description: note, project: home.key, word });
+  RuleStore.create({ project: home.key, domain: word }, `What every seat of the ${title} domain needs to know.`);
+  return domain;
 };
 
 const named = (project: string, given: string): TaskFile | undefined => {
