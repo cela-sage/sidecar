@@ -5,6 +5,7 @@ import { ModelIds, type ModelKind } from "../../../shared/utils/model-ids.ts";
 
 const ENTRY = new RegExp(`(?<=[{,])id:"(claude-(?:${ModelIds.families.join("|")})-\\d+(?:-\\d+)?)"`, "g");
 const OVERLAP = 128;
+const FLOOR = { major: 4, minor: 5 };
 const CHUNK = 4 * 1024 * 1024;
 
 const ABOUT: Record<string, string> = {
@@ -38,7 +39,8 @@ const listOf = (ids: Set<string>): ModelList => {
     [...ids]
       .flatMap((id) => {
         const one = ModelIds.parse(id);
-        return one?.family === family ? [{ id, ...one }] : [];
+        const isOffered = one && (one.major > FLOOR.major || (one.major === FLOOR.major && one.minor >= FLOOR.minor));
+        return one?.family === family && isOffered ? [{ id, ...one }] : [];
       })
       .sort((a, b) => b.major - a.major || b.minor - a.minor)
       .map(({ id }) => id);

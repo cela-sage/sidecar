@@ -1,4 +1,4 @@
-const FAMILIES = ["fable", "mythos", "opus", "sonnet", "haiku"] as const;
+const FAMILIES = ["fable", "opus", "sonnet", "haiku"] as const;
 
 export type ModelKind = (typeof FAMILIES)[number];
 
