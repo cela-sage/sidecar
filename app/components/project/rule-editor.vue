@@ -9,6 +9,7 @@ const {
   isDrafting = false,
   isLocked = false,
   isSaved = false,
+  isShowingReceipts = false,
   meta = "",
   title,
 } = defineProps<{
@@ -17,6 +18,7 @@ const {
   isDrafting?: boolean;
   isLocked?: boolean;
   isSaved?: boolean;
+  isShowingReceipts?: boolean;
   meta?: string;
   title: string;
 }>();
@@ -33,7 +35,9 @@ const {
       <slot name="actions" />
     </header>
     <slot name="band" />
+    <slot name="above" />
     <textarea
+      v-if="!isShowingReceipts"
       v-model="model"
       class="text"
       :class="{ shimmer: isDrafting && !model }"

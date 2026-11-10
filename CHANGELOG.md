@@ -14,6 +14,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **The New project flow.** A sidecar with no project opens on it, and the tree has a `New project` row beside the projects. Pick folders, name it and give it a face, and while you do Haiku reads each folder and Opus xhigh proposes the domains, which you rename, merge, add or remove before anything exists. The project rule is drafted from the folders' own `CLAUDE.md` files, and Create makes the project, its domains and their channels, starts one Domain Lead per domain, and lands on a first status in the door. A closed flow keeps its draft in the tree until Discard.
 - **Editing a project later** is the same flow as tabs, from its row, and the row's menu adds a folder or opens its rules.
 - **The rule editor.** From a project's, a domain's or a team's row it shows the layers that seat loads, in order, and edits the ones the sidecar keeps, with each repo's `CLAUDE.md` read-only. Draft again over a saved rule asks first.
+- **Each drafted line shows the file it came from** until you edit it.
 
 ### Changed
 

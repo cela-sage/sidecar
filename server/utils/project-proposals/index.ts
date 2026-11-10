@@ -100,7 +100,7 @@ const draftRule = (job: ProjectProposal, folders: string[]): void => {
   job.rule = { state: "drafting" };
   void RuleDraft.of(folders)
     .then(
-      (text): ProjectProposal["rule"] => (text ? { state: "drafted", text } : { state: "none" }),
+      (drafted): ProjectProposal["rule"] => (drafted ? { state: "drafted", ...drafted } : { state: "none" }),
       (error: unknown): ProjectProposal["rule"] => ({ state: "failed", failure: reasonOf(error) }),
     )
     .then((rule) => {

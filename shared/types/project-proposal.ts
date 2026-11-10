@@ -17,9 +17,15 @@ export interface ProposedDomain {
   folders: string[];
 }
 
+export interface RuleReceipt {
+  at: number;
+  path: string;
+  line: number;
+}
+
 export type ProposedRule =
   | { state: "drafting" }
-  | { state: "drafted"; text: string }
+  | { state: "drafted"; text: string; receipts: RuleReceipt[] }
   | { state: "none" }
   | { state: "failed"; failure: string };
 

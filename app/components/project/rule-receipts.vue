@@ -1,0 +1,50 @@
+<script lang="ts" setup>
+import type { RuleReceipt } from "~~/shared/types/project-proposal";
+
+const { receipts, text } = defineProps<{ receipts: RuleReceipt[]; text: string }>();
+const emit = defineEmits<{ edit: [] }>();
+
+const links = useLinks();
+
+const lines = computed(() => {
+  const byLine = new Map(receipts.map((one) => [one.at, one]));
+  return text.split("\n").map((body, at) => ({ at, body, isHeading: body.startsWith("#"), receipt: byLine.get(at) }));
+});
+
+const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice(-2).join("/")}:${line}`;
+</script>
+
+<template>
+  <div class="receipts" role="button" tabindex="0" aria-label="Edit the rule" @click="emit('edit')" @keydown.enter="emit('edit')">
+    <div v-for="line in lines" :key="line.at" class="line" :data-heading="line.isHeading">
+      <span class="body">{{ line.body }}</span>
+      <button
+        v-if="line.receipt"
+        class="chip plain-button focusable"
+        type="button"
+        data-tip="Open it in Files"
+        @click.stop="line.receipt && links.open(line.receipt.path)"
+      >
+        {{ chipOf(line.receipt) }}
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.receipts {
+  @apply min-h-0 flex-1 cursor-text overflow-y-auto px-4.5 py-3.5 font-mono typo-mono-meta leading-relaxed;
+}
+
+.line {
+  @apply relative min-h-5.5 pr-24 whitespace-pre-wrap;
+}
+
+.line[data-heading="true"] {
+  @apply font-bold;
+}
+
+.chip {
+  @apply absolute top-0.5 right-0 inline-flex h-4.5 items-center rounded-sm border-0 bg-sunken px-1.5 typo-mono-nano font-medium whitespace-nowrap text-muted;
+}
+</style>

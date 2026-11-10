@@ -4,6 +4,7 @@ import { ChevronDown } from "@lucide/vue";
 const np = $newProject();
 const flow = $projectFlow();
 const isDomainsOpen = ref(false);
+const isEditing = ref(false);
 
 const rule = computed(() => np.proposal?.rule);
 const isDrafting = computed(() => np.draft.ruleChoice === "waiting" && rule.value?.state === "drafting");
@@ -19,6 +20,9 @@ const meta = computed(() => {
   const files = `${np.claudeFiles} CLAUDE.md file${np.claudeFiles === 1 ? "" : "s"}`;
   return isDrafting.value ? `reading ${files}` : `drafted from ${files}`;
 });
+
+const receipts = computed(() => (rule.value?.state === "drafted" ? rule.value.receipts : []));
+const isShowingReceipts = computed(() => !isEditing.value && np.draft.ruleChoice === "proposed" && !!receipts.value.length);
 
 const isDraftChip = computed(() => np.draft.ruleChoice === "proposed");
 const isSaved = computed(() => np.draft.ruleChoice === "edited");
@@ -43,9 +47,14 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
         :is-draft="isDraftChip"
         :is-drafting="isDrafting"
         :is-saved="isSaved"
+        :is-showing-receipts="isShowingReceipts"
         :meta="meta"
         title="Project rule"
-      />
+      >
+        <template #above>
+          <ProjectRuleReceipts v-if="isShowingReceipts" :receipts="receipts" :text="text" @edit="isEditing = true" />
+        </template>
+      </ProjectRuleEditor>
       <button
         v-if="flow.isNarrow"
         class="fold plain-button focusable"
