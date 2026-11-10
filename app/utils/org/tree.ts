@@ -1,5 +1,6 @@
 import type { Project, TaskState } from "~~/shared/types/task";
 import type { TeamBoard } from "~~/shared/types/turn";
+import { DomainSeats, type DomainPlaces } from "../../../shared/utils/domain-seats.ts";
 import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
@@ -20,6 +21,7 @@ interface Levels {
   domains: OrgDomain[];
   tasks: OrgTask[];
   noDomain: OrgTask[];
+  adrift: OrgConversation[];
   isLone: boolean;
 }
 
@@ -74,27 +76,34 @@ const projectsOf = (tasks: TaskMeta[], projects: Project[]): Project[] => {
 
 const wordOf = ({ task }: Pick<TaskMeta, "task">): string => task.domain?.toLowerCase() ?? "";
 
-const seatedOf = ({ records, open, theirs }: Building, word: string): Placed[] => {
-  const known = new Set(records.map(wordOf));
-  const teamDomain = new Map(open.map((one) => [one.meta.slug.toLowerCase(), wordOf(one.meta)]));
-  return theirs
-    .filter((one) => one.title.role === "DL" || one.title.role === "SL")
-    .filter((one) => {
-      const said = Titles.wordAfterRole(one.title) ?? "";
-      const home = known.has(said) ? said : teamDomain.get(said);
-      return !home || home === word;
-    });
+const placesOf = ({ records, open }: Pick<Building, "records" | "open">): DomainPlaces => ({
+  words: new Set(records.map(wordOf)),
+  teams: new Map(open.map((one) => [one.meta.slug.toLowerCase(), wordOf(one.meta)])),
+});
+
+// A Solution Lead's work on a domain ends with its conversation, so offline it is placed once instead of under each.
+const isAdrift = ({ title, session }: Placed, places: DomainPlaces): boolean =>
+  title.role === "SL" && !DomainSeats.homeOf(title, places) && session.presence !== "online";
+
+const seatedOf = (building: Building, word: string): Placed[] => {
+  const places = placesOf(building);
+  return building.theirs.filter((one) => DomainSeats.isSeatedOn(one.title, word, places) && !isAdrift(one, places));
 };
 
 const levelsOf = (building: Building): Levels => {
-  const { records, open, heard, order } = building;
+  const { records, open, heard, order, theirs } = building;
   const known = new Set(records.map(wordOf));
   const unfiled = open.filter((one) => !known.has(wordOf(one.meta)));
-  if (!records.length) return { domains: [], tasks: open, noDomain: [], isLone: false };
+  if (!records.length) return { domains: [], tasks: open, noDomain: [], adrift: [], isLone: false };
   if (records.length === 1) {
     const tasks = open.filter((one) => known.has(wordOf(one.meta)));
-    return { domains: [], tasks, noDomain: unfiled, isLone: tasks.length === 1 };
+    return { domains: [], tasks, noDomain: unfiled, adrift: [], isLone: tasks.length === 1 };
   }
+  const places = placesOf(building);
+  const adrift = theirs
+    .filter((one) => isAdrift(one, places))
+    .sort(byLead)
+    .map((one) => conversationOf(one, heard));
   const domains = records.map((meta): OrgDomain => {
     const word = wordOf(meta);
     const teams = Order.arranged({
@@ -107,7 +116,7 @@ const levelsOf = (building: Building): Levels => {
       .map((one) => conversationOf(one, heard));
     return { meta, word, leads, teams, mark: worst([...leads, ...teams].map((one) => one.mark)) };
   });
-  return { domains, tasks: [], noDomain: unfiled, isLone: false };
+  return { domains, tasks: [], noDomain: unfiled, adrift, isLone: false };
 };
 
 const treeOf = ({

@@ -47,6 +47,7 @@ export interface OrgProject {
   tasks: OrgTask[];
   isLone: boolean;
   noDomain: OrgTask[];
+  adrift: OrgConversation[];
   strays: OrgConversation[];
   archived: OrgTask[];
   conversations: OrgConversation[];

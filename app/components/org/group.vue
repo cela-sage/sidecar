@@ -44,7 +44,9 @@ const isDomainOpen = (one: OrgDomain): boolean =>
     Org.isForYou(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
   );
 
-const noDomainOpens = computed(() => group.noDomain.some((one) => Org.isForYou(one.mark) || holdsTask(one)));
+const noDomainOpens = computed(
+  () => group.noDomain.some((one) => Org.isForYou(one.mark) || holdsTask(one)) || group.adrift.some(front),
+);
 
 const faces = computed(() => (group.domains.length ? [] : group.leads));
 
@@ -261,14 +263,28 @@ const drop = (event: DragEvent): void => {
         @open="openConversation(row)"
       />
 
-      <template v-if="group.noDomain.length">
+      <template v-if="group.noDomain.length || group.adrift.length">
         <OrgFold
           :depth="1"
           :fold="`nodomain:${group.project.key}`"
-          :label="`${group.noDomain.length} no domain`"
+          :label="`${group.noDomain.length + group.adrift.length} no domain`"
           :opens="noDomainOpens"
         />
         <template v-if="folds.isOpen(`nodomain:${group.project.key}`, noDomainOpens)">
+          <OrgRow
+            v-for="row in group.adrift"
+            :key="row.key"
+            :agent="row.agent"
+            :conversation="row.key"
+            :depth="2"
+            :is-front="front(row)"
+            :mark="row.mark"
+            :name="row.name"
+            :role="row.role"
+            :tip="row.title"
+            @contextmenu.prevent="menuFor($event, row)"
+            @open="openConversation(row)"
+          />
           <OrgTaskRow
             v-for="one in group.noDomain"
             :key="one.meta.slug"
