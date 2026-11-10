@@ -30,6 +30,7 @@ import { Repo } from "./repo.ts";
 import { Rollback, type GitRollbackOptions } from "./rollback.ts";
 import { Runs } from "./runs.ts";
 import { Stage } from "./stage.ts";
+import { Status } from "./status.ts";
 import { TurnGroups } from "./turns.ts";
 import { Worktrees } from "./worktrees.ts";
 
@@ -75,6 +76,12 @@ const guardPaths = (root: string, paths: (string | undefined)[]): void => {
   }
 };
 
+const guardChanges = async (root: string, paths: (string | undefined)[]): Promise<void> => {
+  guardPaths(root, paths);
+  if (await Status.holdsTree(root, paths))
+    throw Runs.refuse("That is a worktree of this repo, not a change, so nothing ran.");
+};
+
 const diff = async ({ cwd, ...rest }: Omit<GitDiffOptions, "root"> & { cwd: string }): Promise<GitDiff> => {
   const read = await Repo.read(cwd);
   if (read.kind !== "repo") throw createError({ statusCode: 404, statusMessage: "not a git repository" });
@@ -100,7 +107,7 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
   if (read.kind !== "repo") throw createError({ statusCode: 404, statusMessage: "not a git repository" });
   const { root, sha } = read.repo;
   if ("paths" in ask) {
-    guardPaths(root, ask.paths);
+    await guardChanges(root, ask.paths);
     await Stage.setFiles({ hasHead: !!sha, isOn: ask.isOn, paths: ask.paths, root });
     return;
   }
@@ -116,7 +123,7 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
     }
     return;
   }
-  guardPaths(root, [ask.path, ask.from]);
+  await guardChanges(root, [ask.path, ask.from]);
   await Stage.setRows({ ...ask, root });
 };
 
@@ -131,7 +138,7 @@ const commit = (options: GitCommitOptions): Promise<GitLanding> => Commits.commi
 const checkAmend = (cwd: string): Promise<GitLanding | undefined> => Commits.checkAmend(cwd);
 
 const rollback = async ({ cwd, ...rest }: GitRollbackOptions): Promise<GitLanding> => {
-  guardPaths(await rootOf(cwd), [rest.path, rest.from]);
+  await guardChanges(await rootOf(cwd), [rest.path, rest.from]);
   return Rollback.rollback({ cwd, ...rest });
 };
 

@@ -15,6 +15,7 @@ import {
   type GitWorktreeFacts,
 } from "./plan.ts";
 import { Rolled } from "./rolled.ts";
+import { Status } from "./status.ts";
 
 export type GitRead =
   { kind: "none" } | { kind: "gone"; path: string } | { kind: "repo"; repo: GitRepo; planned?: GitPlanned };
@@ -237,7 +238,8 @@ const read = async (cwd: string): Promise<GitRead> => {
     Exec.ask({ args: ["-C", root, "remote", "get-url", "origin"] }),
     Exec.read(root, "ls-files", "-s"),
   ]);
-  const status = Parse.status(rawStatus);
+  const trees = Parse.worktrees(rawWorktrees);
+  const status = Status.work(rawStatus, root, trees);
   const remote = remoteAnswer.isOk ? remoteAnswer.stdout.trim() : undefined;
   const base = Parse.baseOf(rawWorktrees);
   const main = await mainOf(base ?? root);
@@ -274,7 +276,7 @@ const read = async (cwd: string): Promise<GitRead> => {
     sha: status.sha ?? "",
     shortHead,
     tree: createHash("sha1").update(rawIndex).digest("hex"),
-    treeCount: Parse.worktrees(rawWorktrees).length,
+    treeCount: trees.length,
     upstream: status.upstream,
     work: status.work,
   };

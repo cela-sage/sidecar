@@ -12,6 +12,7 @@ import { Exec } from "./exec.ts";
 import { Parse, type GitTreeRef } from "./parse.ts";
 import { commitsWord, printed, tilde } from "./plan.ts";
 import { Runs } from "./runs.ts";
+import { Status } from "./status.ts";
 
 export interface GitBranchVerb {
   repo: GitRepo;
@@ -113,8 +114,8 @@ const list = async ({ crew, repo }: { crew: GitCrew; repo: GitRepo }): Promise<G
 };
 
 const stoppedByChanges = async (repo: GitRepo, title: string): Promise<GitLanding | undefined> => {
-  const dirty = await Exec.read(repo.root, "status", "--porcelain", "--untracked-files=all");
-  const count = dirty.split("\n").filter(Boolean).length;
+  const dirty = await Status.plain(repo.root, await Status.treesOf(repo.root));
+  const count = Status.changesIn(dirty);
   if (!count) return undefined;
   return Runs.stop(repo.root, {
     intro: `${count} uncommitted ${count === 1 ? "change stands" : "changes stand"} in the way, so nothing ran. Commit them or roll them back in the working tree, and they stay yours until you do.`,
@@ -123,7 +124,7 @@ const stoppedByChanges = async (repo: GitRepo, title: string): Promise<GitLandin
         command: printed({ args: ["-C", repo.root, "status", "--porcelain"] }),
         label: "Check the working tree",
         mark: "bad",
-        refusal: dirty.trimEnd(),
+        refusal: dirty,
         sub: "it has to be clean",
       },
     ],

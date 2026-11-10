@@ -14,6 +14,7 @@ import { Exec } from "./exec.ts";
 import { Parse, type GitTreeRef } from "./parse.ts";
 import { commitsWord, printed, tilde } from "./plan.ts";
 import { Runs } from "./runs.ts";
+import { Status } from "./status.ts";
 
 export interface GitTreesOptions {
   root: string;
@@ -42,8 +43,7 @@ type Refusal = Pick<GitStep, "command" | "label" | "refusal" | "sub"> & { intro:
 
 const count = (amount: number, one: string): string => `${amount} ${one}${amount === 1 ? "" : "s"}`;
 
-const refsOf = async (root: string): Promise<GitTreeRef[]> =>
-  Parse.worktrees(await Exec.read(root, "worktree", "list", "--porcelain")).filter((one) => !one.isBare);
+const refsOf = async (root: string): Promise<GitTreeRef[]> => (await Status.treesOf(root)).filter((one) => !one.isBare);
 
 const shownOf = (path: string, base: string): string =>
   path.startsWith(`${base}/`) ? path.slice(base.length + 1) : tilde(path);
@@ -92,7 +92,7 @@ const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeF
     refs.map(async (ref, index): Promise<TreeFacts> => {
       const isThere = existsSync(ref.path);
       const [status, isLanded, ahead] = await Promise.all([
-        isThere ? Exec.read(ref.path, "status", "--porcelain", "--untracked-files=all") : Promise.resolve(""),
+        isThere ? Status.plain(ref.path, refs) : Promise.resolve(""),
         mainName ? Exec.holds(root, "merge-base", "--is-ancestor", ref.head, mainName) : Promise.resolve(false),
         mainName ? Exec.read(root, "rev-list", "--count", `${mainName}..${ref.head}`).then(Number) : Promise.resolve(0),
       ]);
@@ -111,11 +111,9 @@ const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeF
   );
 };
 
-const changesOf = (status: string): number => status.split("\n").filter(Boolean).length;
-
 const refusalOf = (facts: TreeFacts): Refusal | undefined => {
   const { ahead, isLanded, mainName, person, ref, status } = facts;
-  const changes = changesOf(status);
+  const changes = Status.changesIn(status);
   if (person?.isOnline) {
     const who = whoOf(person);
     return {
@@ -132,7 +130,7 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
       command: printed({ args: ["-C", ref.path, "status", "--porcelain"] }),
       intro: `It has ${count(changes, "uncommitted change")}, and removing it would lose them, so nothing ran.`,
       label: "Check the worktree",
-      refusal: status.trimEnd(),
+      refusal: status,
       sub: "it has to be clean",
       tip: `It has ${count(changes, "uncommitted change")} · press to see why`,
     };
@@ -175,7 +173,7 @@ const removalOf = (facts: TreeFacts): GitTreeRemoval | undefined => {
 
 const rowOf = (facts: TreeFacts, isOnly: boolean): GitTreeRow => {
   const { ahead, base, isBase, isLanded, mainName, person, ref, root, status } = facts;
-  const changes = changesOf(status);
+  const changes = Status.changesIn(status);
   const isHere = ref.path === root;
   const stateOf = (): string => {
     if (isBase) return ref.branch ? `on ${ref.branch}` : "detached";
@@ -208,13 +206,14 @@ const list = async (options: GitTreesOptions): Promise<GitTreeRow[]> => {
 const detail = async ({ mainName, path }: { mainName?: string; path: string }): Promise<GitTreeDetail> => {
   const MAX_COMMITS = 100;
   const raw = await Exec.read(path, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all");
-  if (!mainName) return { changes: Parse.status(raw).work, commits: [], path, total: 0 };
+  const changes = Status.work(raw, path, await Status.treesOf(path)).work;
+  if (!mainName) return { changes, commits: [], path, total: 0 };
   const range = `${mainName}..HEAD`;
   const [log, total] = await Promise.all([
     Exec.read(path, "log", "-z", `--max-count=${MAX_COMMITS}`, "--format=%h%x1f%s%x1f%ct", range),
     Exec.read(path, "rev-list", "--count", range),
   ]);
-  return { changes: Parse.status(raw).work, commits: Parse.commits(log), path, total: Number(total) };
+  return { changes, commits: Parse.commits(log), path, total: Number(total) };
 };
 
 const remove = async ({ onChange, path, ...options }: GitTreeRemoveOptions): Promise<GitLanding> => {
