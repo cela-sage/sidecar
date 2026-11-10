@@ -4,11 +4,13 @@ import { isDir, isFile } from "../../lib/files.ts";
 import { expandHome } from "../../lib/sidecar/paths.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { RuleStore } from "../../lib/sidecar/rules.ts";
-import type { Project, ProjectRow } from "../../shared/types/task.ts";
+import type { Project, ProjectRow, TaskFile } from "../../shared/types/task.ts";
 import { FileKind } from "../../shared/utils/file-kind.ts";
 import * as Events from "../db/events.ts";
 import { Projects } from "./projects.ts";
 import { RuleDraft } from "./rules/draft.ts";
+import { Domains } from "./tasks/domains.ts";
+import { TaskFiles } from "./tasks/file.ts";
 
 const Path = z
   .string()
@@ -25,14 +27,25 @@ const Fields = z.object({
   icon: z.string().regex(/^\p{RGI_Emoji}$/v).optional(),
   image: Path.optional(),
 });
+const NewDomain = z.object({
+  name: z.string().trim().min(1),
+  note: z.string().trim().optional(),
+  rule: z.string().max(RuleStore.MAX_CHARS).optional(),
+});
 const Created = Fields.extend({
   token: Token.optional(),
   rule: z.object({ text: z.string().max(RuleStore.MAX_CHARS), isDraft: z.boolean() }).optional(),
+  domains: z.array(NewDomain).optional(),
 });
 const Whole = Fields.extend({ token: Token });
 
 type Created = z.infer<typeof Created>;
 type Whole = z.infer<typeof Whole>;
+type NewDomain = z.infer<typeof NewDomain>;
+
+export interface ProjectCreated extends Project {
+  domains: { slug: string; title: string }[];
+}
 
 const checked = (row: ProjectRow): ProjectRow => {
   const others = Projects.list().filter((one) => one.key !== row.key);
@@ -48,19 +61,36 @@ const checked = (row: ProjectRow): ProjectRow => {
   return row;
 };
 
-const changed = (project: Project): Project => {
+const changed = <T extends Project>(project: T): T => {
   Events.publish({ topic: "projects.changed", key: "", data: {} });
   return project;
 };
 
-const create = ({ rule, token, ...fields }: Created): Project => {
+const domainsChecked = (key: string, domains: NewDomain[]): void => {
+  const slugs = domains.map(({ name }) => `${key}-${TaskFiles.slugOf(name)}`);
+  const repeated = slugs.find((slug, at) => slugs.indexOf(slug) !== at);
+  if (repeated) throw new Refusal(`two domains would both be #${repeated}, so rename one`, 2);
+  const taken = slugs.find((slug) => TaskFiles.isTaken(slug));
+  if (taken) throw new Refusal(`#${taken} is taken already, so rename that domain`, 2);
+};
+
+const opened = (project: string, { name, note, rule }: NewDomain): TaskFile => {
+  const domain = Domains.open({ name, project, ...(note ? { note } : {}) });
+  const word = domain.task.domain;
+  if (rule?.trim() && word) RuleStore.write({ address: { project, domain: word }, text: rule });
+  return domain;
+};
+
+const create = ({ rule, token, domains = [], ...fields }: Created): ProjectCreated => {
   const key = Projects.keyOf(fields.name);
   if (Projects.find(key)) throw new Refusal(`the project ${key} exists already`, 2);
+  domainsChecked(key, domains);
   const project = Projects.save(checked({ key, token: token ?? fields.name, ...fields }));
   RuleStore.create({ project: key });
   if (rule) RuleStore.write({ address: { project: key }, ...rule });
   else void RuleDraft.start({ project });
-  return changed(project);
+  const made = domains.map((one) => opened(key, one));
+  return changed({ ...project, domains: made.map(({ slug, title }) => ({ slug, title })) });
 };
 
 const replace = (key: string, fields: Whole): Project => {
@@ -68,4 +98,4 @@ const replace = (key: string, fields: Whole): Project => {
   return changed(Projects.save(checked({ key, ...fields })));
 };
 
-export const ProjectEdit = { Created, Whole, create, replace };
+export const ProjectEdit = { Created, Path, Whole, create, replace };

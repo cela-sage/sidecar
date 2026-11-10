@@ -1,6 +1,8 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { tmpdir } from "node:os";
+import { createInterface } from "node:readline";
 import { promisify } from "node:util";
+import z from "zod";
 import { Host } from "../../../lib/host/index.ts";
 import { FreeWork } from "../sessions/free-work.ts";
 
@@ -36,44 +38,42 @@ function resultOf(stdout: string): Result {
 }
 
 // Safe mode and not --bare, which skips the keychain and so needs an API key: the blank run stays on Claude Code's own login.
-async function run({
+const flagsOf = ({
   model,
-  prompt,
   system,
   addDirs = [],
-  cwd = tmpdir(),
   effort,
   maxTurns,
-  signal,
-  timeoutMs = TIMEOUT_MS,
   tools = [],
-}: AgentRun & { model: string }): Promise<string> {
-  const pending = execFileAsync(
-    Host.binary(),
-    [
-      "-p",
-      "--safe-mode",
-      "--model",
-      model,
-      ...(effort ? ["--effort", effort] : []),
-      "--tools",
-      tools.join(","),
-      ...(maxTurns ? ["--max-turns", String(maxTurns)] : []),
-      ...addDirs.flatMap((dir) => ["--add-dir", dir]),
-      "--setting-sources",
-      "",
-      "--disable-slash-commands",
-      "--no-session-persistence",
-      "--strict-mcp-config",
-      "--settings",
-      JSON.stringify({ disableAllHooks: true }),
-      "--system-prompt",
-      system,
-      "--output-format",
-      "json",
-    ],
-    { cwd, maxBuffer: 16 * 1024 * 1024, signal, timeout: timeoutMs },
-  );
+}: AgentRun & { model: string }): string[] => [
+  "-p",
+  "--safe-mode",
+  "--model",
+  model,
+  ...(effort ? ["--effort", effort] : []),
+  "--tools",
+  tools.join(","),
+  ...(maxTurns ? ["--max-turns", String(maxTurns)] : []),
+  ...addDirs.flatMap((dir) => ["--add-dir", dir]),
+  "--setting-sources",
+  "",
+  "--disable-slash-commands",
+  "--no-session-persistence",
+  "--strict-mcp-config",
+  "--settings",
+  JSON.stringify({ disableAllHooks: true }),
+  "--system-prompt",
+  system,
+];
+
+async function run(input: AgentRun & { model: string }): Promise<string> {
+  const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
+  const pending = execFileAsync(Host.binary(), [...flagsOf(input), "--output-format", "json"], {
+    cwd,
+    maxBuffer: 16 * 1024 * 1024,
+    signal,
+    timeout: timeoutMs,
+  });
   pending.child.stdin?.end(prompt);
   // A failed run still prints its result event, which carries the reason, such as not being logged in.
   const { stderr, stdout } = await pending.catch((error: Failure) => {
@@ -92,10 +92,58 @@ async function run({
   return reply.result;
 }
 
+const StreamEvent = z.object({
+  type: z.string().optional(),
+  is_error: z.boolean().optional(),
+  result: z.unknown().optional(),
+  event: z.object({ delta: z.object({ text: z.string().optional() }).optional() }).optional(),
+});
+
+export interface AgentStream extends AgentRun {
+  onLine: (line: string) => void;
+}
+
+async function stream({ onLine, ...input }: AgentStream & { model: string }): Promise<void> {
+  const { prompt, cwd = tmpdir(), signal, timeoutMs = TIMEOUT_MS } = input;
+  const flags = [...flagsOf(input), "--output-format", "stream-json", "--verbose", "--include-partial-messages"];
+  const child = spawn(Host.binary(), flags, { cwd, signal, timeout: timeoutMs, stdio: ["pipe", "pipe", "pipe"] });
+  child.stdin.end(prompt);
+  let held = "";
+  let failure: string | undefined;
+  let errors = "";
+  const land = (delta: string): void => {
+    held += delta;
+    const lines = held.split("\n");
+    held = lines.pop() ?? "";
+    for (const line of lines) if (line.trim()) onLine(line.trim());
+  };
+  const closed = new Promise<number | undefined>((settle, fail) => {
+    child.on("error", fail);
+    child.on("close", (code) => settle(code ?? undefined));
+  });
+  child.stderr.on("data", (chunk: Buffer) => (errors += chunk.toString()));
+  for await (const raw of createInterface({ input: child.stdout })) {
+    const parsed = StreamEvent.safeParse(JSON.parse(raw));
+    if (!parsed.success) continue;
+    const { type, is_error: isError, result, event } = parsed.data;
+    if (event?.delta?.text) land(event.delta.text);
+    if (type === "result" && isError) failure = typeof result === "string" ? result : "Claude Code gave no answer";
+  }
+  const code = await closed.catch((error: Error) => {
+    failure ??= error.message;
+    return 1;
+  });
+  if (held.trim()) onLine(held.trim());
+  if (signal?.aborted) throw new Error("Cancelled before Claude answered");
+  if (failure) throw new Error(failure);
+  if (code) throw new Error(errors.trim().split("\n").at(-1) || `Claude Code stopped with ${code}`);
+}
+
 export const Agent = {
   haiku: (input: AgentRun): Promise<string> => {
     FreeWork.add(FreeWork.JOBS);
     return run({ effort: "medium", ...input, model: "haiku" });
   },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
+  opusLines: (input: AgentStream): Promise<void> => stream({ ...input, model: "opus" }),
 };
