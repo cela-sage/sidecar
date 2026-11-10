@@ -64,7 +64,7 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
   }
   const name = `[${project.token}] DL ${project.name}`;
   later(file.slug, async () => {
-    const ran = await Roles.launch({ agent: Roles.agentOf("DL"), cwd: project.folder, prompt: text, by: "YOU", name });
+    const ran = await Roles.launch({ seat: "DL", cwd: project.folder, prompt: text, by: "YOU", name });
     if ("failed" in ran) {
       console.error(`sidecar: no Domain Lead started for ${file.slug}: ${ran.failed}`);
       return TaskLane.noLead({ slug: file.slug, why: ran.failed });

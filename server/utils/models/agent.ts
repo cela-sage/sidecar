@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { Host } from "../../../lib/host/index.ts";
+import { FreeWork } from "../sessions/free-work.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -92,6 +93,9 @@ async function run({
 }
 
 export const Agent = {
-  haiku: (input: AgentRun): Promise<string> => run({ effort: "low", ...input, model: "haiku" }),
+  haiku: (input: AgentRun): Promise<string> => {
+    FreeWork.add(FreeWork.JOBS);
+    return run({ effort: "medium", ...input, model: "haiku" });
+  },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
 };

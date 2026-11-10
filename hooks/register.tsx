@@ -10,6 +10,8 @@ import { registerPick } from './pick'
 import { registerUsage, tellUsage } from './report-usage'
 import { registerReview, startReview } from './review/hooks'
 import { tellRunning } from './running'
+import { passSeatFile } from './seat-file'
+import { registerSubagents } from './subagents'
 import type { AgentTurn } from '../types'
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
@@ -84,6 +86,7 @@ export const register: Register = (on, options) => {
       void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined)
       void reportUntilHeard($, api).catch(() => undefined)
       void tellUsage($, api).catch(() => undefined)
+      void passSeatFile($, api).catch(() => undefined)
     }
     return next(e)
   })
@@ -114,6 +117,7 @@ export const register: Register = (on, options) => {
 
   registerAsks(on, api)
   registerEffort(on, api)
+  registerSubagents(on, api)
 
   on('prompt.edit', async ($, e, next) => {
     const now = await $.clock.now()

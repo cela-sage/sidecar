@@ -6,6 +6,7 @@ import z from "zod";
 import { Host } from "../../../lib/host/index.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
+import type { Delivery } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
@@ -13,13 +14,13 @@ import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Teams } from "../tasks/teams.ts";
 import { liveSessions } from "./index.ts";
-import { sendToInbox, type SendResult } from "./inbox.ts";
+import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { signed } from "./relay.ts";
 import { Roles } from "./roles.ts";
+import { Seats } from "./seats.ts";
 import { Spawns } from "./spawns.ts";
-import { wake } from "./wake.ts";
 
 export interface RelaySend {
   me: string;
@@ -88,11 +89,16 @@ const errorOf = (error: unknown): string => {
   return String(stderr || message || error).trim();
 };
 
-const woken = async (key: string): Promise<{ hits: RegistryEntry[]; why?: string }> => {
-  const isUp = await wake(key).catch((error: unknown) => errorOf(error));
-  if (typeof isUp === "string") return { hits: [], why: isUp };
-  const entry = isUp ? entryOf(key) : undefined;
-  return { hits: entry ? [entry] : [] };
+const saidOf = (sent: Delivery): RelaySaid => {
+  if (sent.delivered) return "delivered";
+  return sent.reason === "dropped-as-repeat" ? "dropped" : "refused";
+};
+
+const sendWaking = async ({ me, who, text, slug }: RelaySend, key: string, all: RegistryEntry[]): Promise<RelayOutcome> => {
+  const sent = await deliverTo({ key, text, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
+  const entry = entryOf(key);
+  if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
+  return { kind: "unmatched", why: `no live session matches ${JSON.stringify(who)}:`, rows: all.map((one) => rowOf(one, me)) };
 };
 
 const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> => {
@@ -122,20 +128,18 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
       ? keyOf(one.id) === me
       : keyOf(one.id) !== me && (keyOf(one.id) === needle || (one.name || "").toLowerCase().includes(needle)),
   );
-  const isWakeable = !live.length && !!text && !isSelf && isKey(needle) && needle !== me;
-  const { hits, why: wakeWhy } = isWakeable ? await woken(needle) : { hits: live, why: undefined };
-  const [target] = hits;
-  if (hits.length !== 1 || !text || !target) {
+  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me) return sendWaking(asked, needle, all);
+  const [target] = live;
+  if (live.length !== 1 || !text || !target) {
     const why =
-      hits.length === 1
+      live.length === 1
         ? "nothing to send: pass the text after the session"
-        : hits.length
+        : live.length
           ? "ambiguous, pick a key:"
           : `no live session matches ${JSON.stringify(who)}:`;
-    const rows = (hits.length ? hits : all).map((one) => rowOf(one, me));
-    return { kind: "unmatched", why: wakeWhy ? `${wakeWhy}\n${why}` : why, rows };
+    return { kind: "unmatched", why, rows: (live.length ? live : all).map((one) => rowOf(one, me)) };
   }
-  return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: isWakeable };
+  return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: false };
 };
 
 const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated => {
@@ -162,11 +166,15 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const seat = team ? seated(asked) : undefined;
   const { cwd, name, agent } = seat ?? asked;
   if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
+  const held = agent ? Roles.seatOf(agent) : undefined;
+  const terms = held ? Seats.termsOf(held) : undefined;
+  const runsOn = model ?? terms?.model;
+  const runsAt = effort ?? terms?.effort;
   const args = [
     "--bg",
     ...(name ? ["-n", name] : []),
-    ...(model ? ["--model", model] : []),
-    ...(effort ? ["--effort", effort] : []),
+    ...(runsOn ? ["--model", runsOn] : []),
+    ...(runsAt ? ["--effort", runsAt] : []),
     ...(agent ? ["--agent", agent] : []),
     signed({ text, from: me }),
   ];

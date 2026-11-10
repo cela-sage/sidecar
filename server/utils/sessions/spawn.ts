@@ -15,14 +15,15 @@ import { Assistant } from "./assistant.ts";
 import { liveSessions } from "./index.ts";
 import { deliver } from "./inbox.ts";
 import { Roles } from "./roles.ts";
+import { Seats } from "./seats.ts";
 
 type Tier = "sonnet" | "opus" | "sl" | "al";
 
-const TIERS: Record<Tier, { role: LeadRole; model: string; effort: string }> = {
-  sonnet: { role: "IC", model: "sonnet", effort: "high" },
+const TIERS: Record<Tier, { role: LeadRole; model?: string; effort?: string }> = {
+  sonnet: { role: "IC" },
   opus: { role: "IC", model: "opus", effort: "xhigh" },
-  sl: { role: "SL", model: "opus", effort: "xhigh" },
-  al: { role: "AL", model: "opus", effort: "high" },
+  sl: { role: "SL" },
+  al: { role: "AL" },
 };
 
 const SEATS: Record<LeadRole, string> = {
@@ -94,13 +95,11 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
   }
   await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const ran = await Roles.launch({
-    agent: Roles.agentOf("DL"),
+    seat: "DL",
     cwd: home.folder,
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
     name: `[${home.token}] DL ${file.task.domain} ${Titles.subjectOf(prompt)}`,
-    model: "opus",
-    effort: "xhigh",
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (ran.key) void joined(file.slug, ran.key);
@@ -109,7 +108,8 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
 
 const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> => {
   const { tier, prompt } = parse(text);
-  const { role, model, effort } = TIERS[tier];
+  const { role, ...own } = TIERS[tier];
+  const { model, effort } = { ...Seats.termsOf(role), ...own };
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
