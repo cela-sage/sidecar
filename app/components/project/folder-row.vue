@@ -24,14 +24,9 @@ const canPick = ShellPicks.canPick();
       <span v-if="note" class="note">{{ note }}</span>
     </span>
     <UiIcon v-if="issue" class="alert" :icon="CircleAlert" label="Waits on you" size="xs" />
-    <span
-      v-if="issue === 'gone'"
-      class="locate"
-      :data-off="!canPick"
-      :data-tip="canPick ? undefined : ShellPicks.staleFor('folders')"
-    >
+    <ProjectPickGate v-if="issue === 'gone'">
       <UiButton :disabled="!canPick" size="xs" variant="outline" @click="emit('locate')">Locate</UiButton>
-    </span>
+    </ProjectPickGate>
     <UiButton
       v-if="issue === 'taken' && scan.heldBy"
       size="xs"
@@ -87,17 +82,4 @@ const canPick = ShellPicks.canPick();
 
 .alert {
   @apply flex-none text-error;
-}
-
-.locate {
-  @apply flex-none;
-}
-
-.locate[data-off="true"] {
-  @apply cursor-not-allowed;
-}
-
-.locate[data-off="true"] :deep(button) {
-  @apply pointer-events-none;
-}
-</style>
+}</style>

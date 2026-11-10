@@ -151,7 +151,9 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
         <span class="tray-path">{{ homePath(scan.path) }}</span>
         <UiIconButton :icon="X" label="Leave it out" size="xs" @click="np.removeFolder(scan.path)" />
       </div>
-      <UiMenuItem :disabled="!canPick" @click="np.pick()">{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}</UiMenuItem>
+      <ProjectPickGate is-labelled>
+        <UiMenuItem :disabled="!canPick" @click="np.pick()">{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}</UiMenuItem>
+      </ProjectPickGate>
     </div>
 
     <template #foot>

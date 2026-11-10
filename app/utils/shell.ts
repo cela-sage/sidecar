@@ -42,7 +42,7 @@ export const ShellPicks = {
   folders: async (): Promise<string[]> => (await sidecarShell().pickFolders?.()) ?? [],
   image: async (): Promise<string | undefined> => sidecarShell().pickImage?.(),
   pathOf: (file: File): string | undefined => sidecarShell().pathOf?.(file),
-  staleFor: (what: string): string => `The app needs a reinstall to pick ${what}. Run pnpm app:install.`,
+  staleFor: (what: string): string => `Update the app to pick ${what}`,
 };
 
 // Drag regions ignore stacking, so under a grown sheet's islands they would swallow its clicks.

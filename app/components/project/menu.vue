@@ -50,9 +50,9 @@ defineExpose({ openFor });
         <UiMenuItem data-tip="The same flow, from its row" :icon="Pencil" @click="act(close, ({ project }) => flow.openEdit(project.key))"
           >Edit project</UiMenuItem
         >
-        <span class="add" :data-off="!canPick" :data-tip="canPick ? undefined : ShellPicks.staleFor('folders')">
+        <ProjectPickGate>
           <UiMenuItem :disabled="!canPick" :icon="FolderPlus" @click="act(close, addFolder)">Add a folder</UiMenuItem>
-        </span>
+        </ProjectPickGate>
         <span class="rule" aria-hidden="true" />
         <UiMenuItem :icon="BookText" @click="act(close, openRules)">Rules</UiMenuItem>
       </template>
@@ -63,17 +63,4 @@ defineExpose({ openFor });
 <style scoped>
 .rule {
   @apply mx-1.5 my-1 block h-px bg-border;
-}
-
-.add {
-  @apply block;
-}
-
-.add[data-off="true"] {
-  @apply cursor-not-allowed;
-}
-
-.add[data-off="true"] :deep(.menu-item) {
-  @apply pointer-events-none;
-}
-</style>
+}</style>

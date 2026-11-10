@@ -24,8 +24,9 @@ const chrome = useChrome();
 const tile = useTemplateRef<HTMLButtonElement>("tile");
 const isOver = ref(false);
 const picker = ref<HTMLElement>();
+const flow = $projectFlow();
 const canPick = ShellPicks.canPick();
-const stale = ShellPicks.staleFor("images");
+const stale = computed(() => flow.staleTip("images"));
 
 const letter = computed(() => name.slice(0, 1).toUpperCase());
 const kind = computed({
@@ -39,7 +40,7 @@ const openEmoji = (): void => {
 };
 
 const chooseImage = async (): Promise<void> => {
-  if (!canPick) return chrome.toast(stale, "destructive");
+  if (!canPick) return chrome.toast(stale.value, "destructive");
   const picked = await ShellPicks.image();
   if (picked) emit("face", { image: picked });
 };
@@ -55,7 +56,7 @@ const drop = (event: DragEvent): void => {
   if (!file) return;
   const image = ShellPicks.pathOf(file);
   if (image) emit("face", { image });
-  else chrome.toast(stale, "destructive");
+  else chrome.toast(stale.value, "destructive");
 };
 </script>
 

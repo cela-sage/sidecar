@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.154.2
+
+### Fixed
+
+- **An app older than the plugin says Update the app to pick folders.** The command `pnpm app:install` appears only in the tip, and only when the server runs from a checkout, so someone on a released app is never told to run a command they don't have.
+
 ## 0.154.1
 
 ### Fixed

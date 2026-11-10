@@ -18,6 +18,16 @@ export const $projectFlow = defineStore(() => {
   const place = ref<FlowPlace>({ view: "closed" });
   const isRead = ref(false);
   const renamingDomain = ref<string>();
+  const isCheckout = ref(false);
+
+  const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
+  const staleTip = (what: string): string => [ShellPicks.staleFor(what), updateHint.value].filter(Boolean).join(". ");
+
+  if (!ShellPicks.canPick())
+    void $fetch<{ isCheckout: boolean }>("/api/projects/install").then(
+      (install) => (isCheckout.value = install.isCheckout),
+      () => undefined,
+    );
 
   const isNarrow = computed(() => width.value < NARROW_PX);
   const isOpen = computed(() => place.value.view !== "closed");
@@ -36,5 +46,19 @@ export const $projectFlow = defineStore(() => {
     await task.reloadProjects();
   };
 
-  return { close, isNarrow, isOpen, isRead, open, openEdit, openNew, openRules, place, renamingDomain, saveProject };
+  return {
+    close,
+    isNarrow,
+    isOpen,
+    isRead,
+    open,
+    openEdit,
+    openNew,
+    openRules,
+    place,
+    renamingDomain,
+    saveProject,
+    staleTip,
+    updateHint,
+  };
 });

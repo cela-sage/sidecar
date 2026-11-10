@@ -133,9 +133,11 @@ watch(() => project.value?.folders.join(), rescan);
               @locate="locate(scan)"
               @open-project="(other) => flow.openEdit(other)"
             />
-            <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
-              <UiIcon :icon="Plus" size="xs" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
-            </button>
+            <ProjectPickGate is-labelled>
+              <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
+                <UiIcon :icon="Plus" size="xs" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+              </button>
+            </ProjectPickGate>
           </div>
         </template>
 
@@ -227,7 +229,7 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .add {
-  @apply flex h-11 items-center gap-2.5 border-0 border-t border-border bg-transparent px-5 text-left typo-caption font-semibold text-muted first:border-t-0 enabled:hover:bg-sunken enabled:hover:text-fg;
+  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-border bg-transparent px-5 text-left typo-caption font-semibold text-muted first:border-t-0 enabled:hover:bg-sunken enabled:hover:text-fg;
 }
 
 .add-field {

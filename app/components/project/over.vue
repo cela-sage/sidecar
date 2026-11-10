@@ -42,7 +42,7 @@ useEventListener(window, "drop", (event: DragEvent) => {
   if (!acceptsFolders.value) return;
   event.preventDefault();
   dropping.value = 0;
-  if (!canPick) return chrome.toast(ShellPicks.staleFor("folders"), "destructive");
+  if (!canPick) return chrome.toast(flow.staleTip("folders"), "destructive");
   const paths = foldersIn(event);
   if (!paths.length) return;
   void np.addFolders(paths).then(() => flow.openNew());
