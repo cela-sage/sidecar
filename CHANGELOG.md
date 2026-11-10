@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.1
+
+### Added
+
+- **`sidecar domain dismiss <project-domain>`** archives a domain and its channel. It is yours alone, and it is refused while a team sits in the domain, naming the teams.
+
+### Changed
+
+- **Every domain draws.** A project with one domain shows it, in the tree and in `sidecar domain list`, and a domain with one team shows the team under it. A project with domains and a single lead opens like any other.
+
 ## 0.158.0
 
 ### Added
