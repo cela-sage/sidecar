@@ -14,7 +14,7 @@ import {
   selectionIn,
 } from "./blocks.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
-import { findOf, isAddressKey, stepOf } from "./keys.ts";
+import { findOf, isAddressKey, isSearchKey, stepOf } from "./keys.ts";
 import {
   type AgentMessage,
   CHANNEL,
@@ -165,6 +165,9 @@ function onKeyDown(event: KeyboardEvent): void {
   } else if (isAddressKey(event)) {
     event.preventDefault();
     post({ type: "key", key: "address" });
+  } else if (isSearchKey(event)) {
+    event.preventDefault();
+    post({ type: "key", key: "search" });
   } else if (find) {
     // A site with a search of its own, as Docs has, keeps ⌘F the way Chrome lets it.
     setTimeout(() => event.defaultPrevented || post({ type: "key", key: find }));

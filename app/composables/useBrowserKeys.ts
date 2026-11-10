@@ -1,7 +1,7 @@
 import { useEventListener } from "@vueuse/core";
 import type { InjectionKey, Ref } from "vue";
 import { isTyping } from "~~/lib/web/page/blocks";
-import { findOf, isAddressKey, stepOf } from "~~/lib/web/page/keys";
+import { findOf, isAddressKey, isSearchKey, stepOf } from "~~/lib/web/page/keys";
 import type { FindKey } from "~~/lib/web/page/protocol";
 
 export type BrowserKey = (event: KeyboardEvent) => boolean;
@@ -30,6 +30,10 @@ export function useBrowserKeys(): BrowserKey {
 
   const handle: BrowserKey = (event) => {
     if (!(event.metaKey || event.ctrlKey)) return false;
+    if (isSearchKey(event)) {
+      $search().open();
+      return true;
+    }
     const seek = findOf(event);
     if (seek) return SEEK[seek]();
     if (isAddressKey(event)) {

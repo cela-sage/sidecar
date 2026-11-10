@@ -53,6 +53,7 @@ export type WebKey =
   | "reload"
   | "release"
   | "remove"
+  | "search"
   | "undo"
   | "wide";
 

@@ -10,6 +10,8 @@ export interface Landing {
   post?: string;
   tab?: ChannelTab;
   thread?: string;
+  pair?: string;
+  dm?: string;
 }
 
 const MARK_MS = 2400;
@@ -99,6 +101,10 @@ export const $channel = defineStore(() => {
     const root = room.value && ChannelView.rootOf(room.value, id);
     tab.value = "messages";
     if (root && root !== id) thread.value = root;
+    markOf(id);
+  };
+
+  const markOf = (id: string): void => {
     mark.value = id;
     clearTimeout(markTimer);
     markTimer = setTimeout(() => (mark.value = undefined), MARK_MS);
@@ -109,11 +115,14 @@ export const $channel = defineStore(() => {
     landing = undefined;
     tab.value = wanted?.tab ?? ChannelView.tabFor(Tasks.of(sc.catalogue.value).find((one) => one.slug === slug));
     thread.value = wanted?.thread;
-    pair.value = undefined;
+    pair.value = wanted?.pair;
     since.value = seen.value[slug];
     isFirstRead = true;
     if (room.value?.slug !== slug) room.value = undefined;
-    void load().then(() => wanted?.post && jump(wanted.post));
+    void load().then(() => {
+      if (wanted?.post) jump(wanted.post);
+      else if (wanted?.dm) markOf(wanted.dm);
+    });
   };
 
   const land = (to: Landing): void => {

@@ -26,6 +26,16 @@ watch(
   () => void nextTick(() => reply.value?.focus()),
   { immediate: true },
 );
+
+watch(
+  () => channel.mark,
+  async (id) => {
+    if (!id) return;
+    await nextTick();
+    document.querySelector(`[data-region="channel-thread"] [data-post="${id}"]`)?.scrollIntoView({ block: "center" });
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -39,7 +49,7 @@ watch(
     <div class="scroll">
       <div class="log" role="log" aria-label="Replies">
         <template v-for="item in items" :key="item.id">
-          <ChannelPost v-if="item.kind === 'post'" is-pane :item="item" />
+          <ChannelPost v-if="item.kind === 'post'" is-pane :is-focused="item.id === channel.mark" :item="item" />
           <ChannelLine v-else-if="item.kind === 'system'" :item="item" />
           <div v-else class="divider" role="separator">{{ item.text }}</div>
         </template>

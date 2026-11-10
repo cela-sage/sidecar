@@ -112,6 +112,7 @@ export function useWebAgent({ deliver, events, owner, rect, scale }: WebAgentOpt
     else if (key === "hold") chrome.comment.arm(true);
     else if (key === "wide" || key === "narrow") chrome.comment.widen(key === "wide");
     else if (key === "release") chrome.comment.release();
+    else if (key === "search") $search().open();
     else if (key === "reload") web.reload();
     else if (key === "remove") web.removeAimed();
     else if (key === "undo") web.undoRemove();

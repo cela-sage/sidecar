@@ -39,6 +39,14 @@ export const $nav = defineStore(() => {
     return session ? (session.agent?.name ?? nameOf(session)) : place.key;
   };
 
+  const recent = computed((): Place[] => {
+    const seen: Place[] = here.value ? [here.value] : [];
+    for (const place of [...history.value.places].reverse()) {
+      if (!seen.some((one) => Nav.sameAs(one, place)) && exists(place)) seen.push(place);
+    }
+    return seen.slice(here.value ? 1 : 0);
+  });
+
   const back = computed(() => Nav.step(history.value, -1, exists));
   const forward = computed(() => Nav.step(history.value, 1, exists));
 
@@ -57,5 +65,5 @@ export const $nav = defineStore(() => {
     { immediate: true },
   );
 
-  return { back, forward, go, labelOf, move };
+  return { back, forward, go, here, labelOf, move, recent };
 });

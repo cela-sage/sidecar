@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { isSearchKey } from "~~/lib/web/page/keys";
+
+const search = $search();
 const chrome = useChrome();
 const follow = $follow();
 const task = $task();
@@ -78,6 +81,11 @@ function onKeyDown(event: KeyboardEvent): void {
     }
     if (chrome.comment.armed.value) chrome.comment.disarm();
     else chrome.comment.arm();
+    return;
+  }
+  if (isSearchKey(event)) {
+    event.preventDefault();
+    search.open();
     return;
   }
   if (event.key === "Escape") {
@@ -203,4 +211,5 @@ onMounted(() => {
   <ChromeToaster />
   <NoticeStack />
   <PreviewOverlay />
+  <SearchPanel v-if="search.isOpen" />
 </template>

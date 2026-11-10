@@ -16,6 +16,10 @@ export function stepOf(event: KeyboardEvent): -1 | 1 | undefined {
   return undefined;
 }
 
+export function isSearchKey(event: KeyboardEvent): boolean {
+  return (event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "f";
+}
+
 export function isAddressKey(event: KeyboardEvent): boolean {
   return (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "l";
 }

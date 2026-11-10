@@ -3,6 +3,16 @@ const channel = $channel();
 
 const dms = computed(() => (channel.room ? ChannelView.dmsOf(channel.room, channel.cast) : []));
 const open = computed(() => dms.value.find((one) => one.id === channel.pair) ?? dms.value[0]);
+
+watch(
+  () => channel.mark,
+  async (at) => {
+    if (!at) return;
+    await nextTick();
+    document.querySelector(`[data-region="channel-dms"] [data-said="${at}"]`)?.scrollIntoView({ block: "center" });
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -48,7 +58,13 @@ const open = computed(() => dms.value.find((one) => one.id === channel.pair) ?? 
         </header>
         <div class="scroll">
           <div class="log" role="log" :aria-label="`DMs between ${open.names}`">
-            <div v-for="(one, at) in open.messages" :key="at" class="said">
+            <div
+              v-for="(one, at) in open.messages"
+              :key="at"
+              class="said"
+              :data-focused="one.at === channel.mark"
+              :data-said="one.at"
+            >
               <ChannelFace is-openable :size="36" :speaker="one.from" />
               <div class="said-body">
                 <div class="said-head">
@@ -167,6 +183,10 @@ const open = computed(() => dms.value.find((one) => one.id === channel.pair) ?? 
 
 .said {
   @apply grid grid-cols-[--spacing(9)_minmax(0,1fr)] gap-x-2.5;
+}
+
+.said[data-focused="true"] {
+  @apply -mx-2.5 rounded-box bg-sunken p-2.5;
 }
 
 .said-body {
