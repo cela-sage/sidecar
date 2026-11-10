@@ -39,6 +39,7 @@ export const $channel = defineStore(() => {
   const room = ref<Channel>();
   const tab = ref<ChannelTab>("messages");
   const thread = ref<string>();
+  const isMembers = ref(false);
   const mark = ref<string>();
   const pair = ref<string>();
   const since = ref<string>();
@@ -115,6 +116,7 @@ export const $channel = defineStore(() => {
     landing = undefined;
     tab.value = wanted?.tab ?? ChannelView.tabFor(Tasks.of(sc.catalogue.value).find((one) => one.slug === slug));
     thread.value = wanted?.thread;
+    isMembers.value = false;
     pair.value = wanted?.pair;
     since.value = seen.value[slug];
     isFirstRead = true;
@@ -179,11 +181,20 @@ export const $channel = defineStore(() => {
     { immediate: true },
   );
   watch(tab, markSeen);
+  watch(thread, (root) => {
+    if (root) isMembers.value = false;
+  });
+
+  const toggleMembers = (): void => {
+    isMembers.value = !isMembers.value;
+    if (isMembers.value) thread.value = undefined;
+  };
 
   return {
     artifacts,
     cast,
     heard,
+    isMembers,
     isSending,
     jump,
     land,
@@ -199,6 +210,7 @@ export const $channel = defineStore(() => {
     since,
     tab,
     thread,
+    toggleMembers,
     used,
   };
 });

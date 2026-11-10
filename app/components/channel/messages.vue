@@ -65,11 +65,12 @@ watch(
           >Restore</UiButton
         >
       </div>
-      <div v-else-if="channel.room" class="foot" :data-pane="!!channel.thread">
+      <div v-else-if="channel.room" class="foot" :data-pane="!!channel.thread || channel.isMembers">
         <ChannelComposer :placeholder="`Message #${channel.room.slug}`" />
       </div>
     </div>
     <ChannelThread v-if="channel.thread" :root="channel.thread" />
+    <ChannelMembers v-else-if="channel.isMembers" />
   </div>
 </template>
 

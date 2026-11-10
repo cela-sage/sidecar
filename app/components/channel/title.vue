@@ -29,18 +29,20 @@ const topicTip = computed(() =>
       chip
     }}</span>
     <span class="topic" :data-tip="topicTip">{{ topic }}</span>
-    <span v-if="crew?.speakers.length" class="crew" :data-tip="crew.tip">
+    <button
+      v-if="crew?.speakers.length"
+      class="crew plain-button focusable"
+      data-tip="See who is in this channel"
+      type="button"
+      :aria-expanded="channel.isMembers"
+      :data-open="channel.isMembers"
+      @click="channel.toggleMembers()"
+    >
       <span class="stack">
-        <ChannelFace
-          v-for="one in crew.speakers.slice(0, CREW_MAX)"
-          :key="one.key"
-          is-stacked
-          :size="20"
-          :speaker="one"
-        />
+        <ChannelFace v-for="one in crew.speakers.slice(0, CREW_MAX)" :key="one.key" :size="20" :speaker="one" />
       </span>
       <span class="crew-count">{{ crew.speakers.length }}</span>
-    </span>
+    </button>
   </div>
 </template>
 
@@ -66,15 +68,21 @@ const topicTip = computed(() =>
 }
 
 .crew {
-  @apply inline-flex h-7.5 flex-none items-center gap-2 rounded-full border border-border pr-2.5 pl-2;
+  @apply inline-flex h-7.5 flex-none items-center gap-2 rounded-full border border-border bg-raised pr-2.5 pl-2;
+}
+
+.crew[data-open="true"] {
+  @apply bg-sunken;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .crew:hover {
+    @apply bg-sunken;
+  }
 }
 
 .stack {
-  @apply inline-flex items-center;
-}
-
-.stack > :not(:first-child) {
-  @apply -ml-1.25;
+  @apply inline-flex items-center gap-0.75;
 }
 
 .crew-count {
