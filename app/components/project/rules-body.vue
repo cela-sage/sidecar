@@ -99,8 +99,9 @@ const askDraftAgain = (): void => {
 };
 
 const pickRow = (event: Event): void => {
-  if (!(event.target instanceof HTMLSelectElement)) return;
-  const row = rows.value.find((one) => one.id === (event.target as HTMLSelectElement).value);
+  const { target } = event;
+  if (!(target instanceof HTMLSelectElement)) return;
+  const row = rows.value.find((one) => one.id === target.value);
   if (row) choose(row);
 };
 
@@ -182,6 +183,9 @@ events.on("rule.changed", ({ data }) => {
           <span class="band-text">This is a draft, and agents load no project rule until you accept it.</span>
           <UiButton size="xs" @click="save">Accept</UiButton>
         </div>
+      </template>
+      <template #foot>
+        <ProjectRuleAsk v-if="stack" :address="address" :seat="stack.seat" />
       </template>
     </ProjectRuleEditor>
   </div>

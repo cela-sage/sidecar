@@ -15,6 +15,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **Editing a project later** is the same flow as tabs, from its row, and the row's menu adds a folder or opens its rules.
 - **The rule editor.** From a project's, a domain's or a team's row it shows the layers that seat loads, in order, and edits the ones the sidecar keeps, with each repo's `CLAUDE.md` read-only. Draft again over a saved rule asks first.
 - **Each drafted line shows the file it came from** until you edit it.
+- **Ask this seat.** The rule editor answers one question against exactly the layers on screen, and names the layers it used.
 
 ### Changed
 

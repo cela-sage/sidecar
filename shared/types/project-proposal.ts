@@ -71,6 +71,13 @@ export interface RuleStackRow {
   team?: string;
 }
 
+export interface RuleAnswer {
+  question: string;
+  answer: string;
+  seat: string;
+  from: { n: number; name: string; who: string }[];
+}
+
 export interface RuleStack {
   seat: string;
   isDrafting: boolean;
