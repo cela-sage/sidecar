@@ -6,9 +6,16 @@ import type { Speaker } from "~/utils/channel-cast";
 const {
   isOpenable = false,
   isStacked = false,
+  look = "dot",
   size,
   speaker,
-} = defineProps<{ isOpenable?: boolean; isStacked?: boolean; size: number; speaker: Speaker }>();
+} = defineProps<{
+  isOpenable?: boolean;
+  isStacked?: boolean;
+  look?: "dot" | "plain" | "faded";
+  size: number;
+  speaker: Speaker;
+}>();
 
 const nav = $nav();
 const task = $task();
@@ -16,16 +23,21 @@ const tree = useOrgTree();
 
 const card = computed((): AgentCardInfo | undefined => {
   if (!isOpenable || !speaker.face || speaker.presence === "removed") return undefined;
-  const row = Org.placeOf(tree.value, speaker.key)?.row;
   const project = task.projects.find((one) => one.token === speaker.token)?.name ?? speaker.token;
-  return {
-    name: speaker.name,
-    work: speaker.work,
-    mark: speaker.presence === "offline" ? "offline" : (row?.mark ?? "idle"),
-    ...(speaker.role ? { role: speaker.role } : {}),
-    ...(project ? { project } : {}),
-  };
+  return (
+    Org.cardOf(tree.value, speaker.key) ?? {
+      key: speaker.key,
+      name: speaker.name,
+      work: speaker.work,
+      mark: speaker.presence === "offline" ? "offline" : "idle",
+      ...(speaker.role ? { role: speaker.role } : {}),
+      ...(project ? { project } : {}),
+    }
+  );
 });
+
+const presence = computed(() => (look === "dot" || speaker.presence === "removed" ? speaker.presence : undefined));
+const isFaded = computed(() => look === "faded" && speaker.presence === "offline");
 
 const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
 </script>
@@ -41,8 +53,9 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     <OrgAgentIcon
       :card="card"
       :icon="speaker.face.icon"
+      :is-faded="isFaded"
       :is-stacked="isStacked"
-      :presence="speaker.presence"
+      :presence="presence"
       :size="size"
       @open="open"
     />
@@ -50,8 +63,9 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   <OrgAgentIcon
     v-else-if="speaker.face"
     :icon="speaker.face.icon"
+    :is-faded="isFaded"
     :is-stacked="isStacked"
-    :presence="speaker.presence"
+    :presence="presence"
     :size="size"
   />
   <span

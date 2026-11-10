@@ -1,4 +1,5 @@
 import type { TaskState } from "~~/shared/types/task";
+import type { AgentCardInfo } from "./agent-icons.ts";
 import { Rows } from "./org/conversation.ts";
 import { treeOf } from "./org/tree.ts";
 import type { OrgConversation, OrgPlace, OrgProject, OrgTask, OrgTree } from "./org/types.ts";
@@ -50,6 +51,22 @@ const taskIn = (tree: OrgTree, slug: string): OrgTask | undefined =>
 
 const statusOf = (tree: OrgTree, slug: string): TaskState | undefined => taskIn(tree, slug)?.status;
 
+const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
+  const place = placeOf(tree, key);
+  if (!place) return undefined;
+  const { row, group } = place;
+  const team = row.slug ? taskIn(tree, row.slug)?.meta.title : undefined;
+  return {
+    key,
+    name: row.agent?.name ?? row.name,
+    work: row.work ?? row.name,
+    mark: row.mark,
+    ...(row.role ? { role: row.role } : {}),
+    ...(group ? { project: group.project.name } : {}),
+    ...(team ? { team } : {}),
+  };
+};
+
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
   ...tree.unplaced,
@@ -66,6 +83,7 @@ const titles = (tree: OrgTree): Map<string, string> => {
 };
 
 export const Org = {
+  cardOf,
   everyone,
   isForYou,
   mentionable,

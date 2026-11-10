@@ -15,9 +15,11 @@ export interface AgentCell {
 }
 
 export interface AgentCardInfo {
+  key?: string;
   name: string;
   role?: Role;
   project?: string;
+  team?: string;
   work: string;
   mark: Mark;
   step?: string;

@@ -1,15 +1,18 @@
-<script lang="ts" setup>
+<script lang="ts">
 import type { Role } from "~~/shared/types/task";
-import { MARK_LABEL } from "~/components/org/mark.vue";
-import type { AgentCardInfo } from "~/utils/agent-icons";
 
-const ROLE_NAME: Record<Role, string> = {
+export const ROLE_NAME: Record<Role, string> = {
   EA: "Assistant",
   DL: "Domain Lead",
   SL: "Solution Lead",
   AL: "Accountable Lead",
   IC: "Individual Contributor",
 };
+</script>
+
+<script lang="ts" setup>
+import { MARK_LABEL } from "~/components/org/mark.vue";
+import type { AgentCardInfo } from "~/utils/agent-icons";
 
 const { card, icon } = defineProps<{ card: AgentCardInfo; icon: number }>();
 const emit = defineEmits<{ open: [] }>();
@@ -25,14 +28,15 @@ const status = computed(() => (card.mark === "working" && card.step ? card.step 
     <div class="who">
       <OrgAgentIcon :icon="icon" :presence="Org.presenceOf(card.mark)" :size="44" />
       <div class="names">
-        <span class="title">
-          <span class="name">{{ card.name }}</span>
-          <span v-if="card.role" class="role">{{ card.role }}</span>
-        </span>
+        <span class="name">{{ card.name }}</span>
         <span class="line">{{ line }}</span>
       </div>
     </div>
     <dl class="facts">
+      <div v-if="card.team" class="fact">
+        <dt class="mono-meta">Team</dt>
+        <dd class="work">{{ card.team }}</dd>
+      </div>
       <div class="fact">
         <dt class="mono-meta">Works on</dt>
         <dd class="work">{{ card.work }}</dd>
@@ -73,16 +77,8 @@ const status = computed(() => (card.mark === "working" && card.step ? card.step 
   @apply flex min-w-0 flex-1 flex-col gap-0.75;
 }
 
-.title {
-  @apply flex items-center gap-1.75;
-}
-
 .name {
   @apply typo-body-strong font-extrabold text-fg;
-}
-
-.role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
 }
 
 .line {

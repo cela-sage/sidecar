@@ -5,6 +5,7 @@ import type { OrgConversation } from "~/utils/org";
 const { isLeads = false, max = 4, rows } = defineProps<{ isLeads?: boolean; max?: number; rows: OrgConversation[] }>();
 
 const nav = $nav();
+const tree = useOrgTree();
 
 const faced = computed(() => rows.filter((row) => row.agent));
 const shown = computed(() => faced.value.slice(0, max));
@@ -18,12 +19,7 @@ const moreTip = computed(() =>
 
 const tipOf = (row: OrgConversation): string => `${row.agent?.name} · ${Org.presenceOf(row.mark)}`;
 
-const cardOf = (row: OrgConversation): AgentCardInfo => ({
-  name: row.agent?.name ?? row.name,
-  work: row.work ?? row.name,
-  mark: row.mark,
-  ...(row.role ? { role: row.role } : {}),
-});
+const cardOf = (row: OrgConversation): AgentCardInfo | undefined => Org.cardOf(tree.value, row.key);
 
 const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
 </script>
