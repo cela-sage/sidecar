@@ -20,6 +20,7 @@ import { deliver, type DeliverOptions } from "../sessions/inbox.ts";
 import { Ask } from "./ask.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
 import { Domains } from "./domains.ts";
+import { Hires } from "./hires.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskHistory } from "./history.ts";
@@ -422,6 +423,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
     ...(moved ? { move: moved } : {}),
   });
   if (!settle) return { file };
+  if (thread.ask.kind === "hire" && option === 1) Hires.record({ file, said: saidBy(lead), text: question });
   Events.publish({ topic: "task.decided", data: { slug: file.slug, thread: String(thread.id), text, who: lead.who } });
   return { file, decided: { file, question, ask, text } };
 };
@@ -463,6 +465,7 @@ const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): 
     ...marked,
     ...(moved ? { move: moved } : {}),
   });
+  if (thread.ask.kind === "hire" && option === 1) Hires.record({ file, said: saidBy(caller), text: question });
   Events.publish({
     topic: "task.decided",
     data: { slug: file.slug, thread: String(thread.id), text, who: caller.who },
@@ -474,7 +477,7 @@ const tell = async (
   { file, question, ask, text }: Decided,
   sender: Pick<DeliverOptions, "from" | "fromPlugin"> = {},
 ): Promise<boolean> => {
-  const key = ask.from ? TaskCaller.keyByTitle(ask.from) : undefined;
+  const key = ask.from ? TaskCaller.anyKeyByTitle(ask.from) : undefined;
   if (!key) return false;
   const what = ask.kind === "hire" ? "the hire" : "your escalation";
   const { recordedBy, who } = ask.decision ?? {};
