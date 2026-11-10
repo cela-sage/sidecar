@@ -12,4 +12,6 @@ export interface SpawnRequest extends SpawnWhere {
 export interface Spawned {
   key?: string;
   role?: LeadRole;
+  note?: string;
+  landed?: true;
 }

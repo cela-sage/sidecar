@@ -10,9 +10,12 @@ const Body = LaneCli.Asked.extend({
   text: z.string(),
   slug: z.string().min(1).optional(),
   isSelf: z.boolean().optional(),
+  domain: z.string().min(1).optional(),
 });
 
 export default defineEventHandler(async (event): Promise<RelayOutcome> => {
-  const { session, ...asked } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await RelayCli.send({ me: keyOf(session), ...asked }).catch(TaskRoute.refused);
+  const { session, domain, ...asked } = await readValidatedBody(event, (raw) => Body.parse(raw));
+  const me = keyOf(session);
+  const sent = domain ? RelayCli.toDomain({ me, domain, ...asked }) : RelayCli.send({ me, ...asked });
+  return await sent.catch(TaskRoute.refused);
 });

@@ -5,24 +5,31 @@ import type { LeadRole, Project } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Channels } from "../channels/index.ts";
+import type { Author } from "../channels/reach.ts";
 import { ChannelSync } from "../channels/sync.ts";
 import { Projects } from "../projects.ts";
 import { TaskFiles } from "../tasks/file.ts";
+import { Teams } from "../tasks/teams.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { Assistant } from "./assistant.ts";
 import { liveSessions } from "./index.ts";
 import { deliver } from "./inbox.ts";
 import { Roles } from "./roles.ts";
 
-type Tier = "sonnet" | "opus" | "sl";
+type Tier = "sonnet" | "opus" | "sl" | "al";
 
-const TIERS: Record<Tier, { role: LeadRole; model: string }> = {
-  sonnet: { role: "IC", model: "sonnet" },
-  opus: { role: "IC", model: "opus" },
-  sl: { role: "SL", model: "opus" },
+const TIERS: Record<Tier, { role: LeadRole; model: string; effort: string }> = {
+  sonnet: { role: "IC", model: "sonnet", effort: "high" },
+  opus: { role: "IC", model: "opus", effort: "xhigh" },
+  sl: { role: "SL", model: "opus", effort: "xhigh" },
+  al: { role: "AL", model: "opus", effort: "high" },
 };
 
-const SEATS: Record<LeadRole, string> = { IC: "an Individual Contributor", SL: "the Solution Lead" };
+const SEATS: Record<LeadRole, string> = {
+  IC: "an Individual Contributor",
+  SL: "the Solution Lead",
+  AL: "the Accountable Lead",
+};
 
 const isTier = (word: string): word is Tier => Object.hasOwn(TIERS, word);
 
@@ -31,7 +38,7 @@ const parse = (text: string): { tier: Tier; prompt: string } => {
   const word = first.toLowerCase();
   const tier = isTier(word) ? word : undefined;
   const prompt = (tier ? rest : text).trim();
-  if (!prompt) throw new Refusal("/spawn needs a prompt: /spawn [opus|sl] <prompt>", 2);
+  if (!prompt) throw new Refusal("/spawn needs a prompt: /spawn [opus|sl|al] <prompt>", 2);
   return { tier: tier ?? "sonnet", prompt };
 };
 
@@ -64,23 +71,53 @@ interface Note {
   key: string;
   prompt: string;
   slug?: string;
+  domain?: string;
 }
 
-const tellLead = async ({ project, what, key, prompt, slug }: Note): Promise<void> => {
-  const lead = Roles.leadOf(project);
+const tellLead = async ({ project, what, key, prompt, slug, domain }: Note): Promise<void> => {
+  const lead = Roles.leadOf(project, domain);
   if (!lead) return;
   const text = `I just spawned ${what} (${key}) with /spawn from the sidecar. This is only a note, there is nothing for you to do. My ask to it:\n\n${prompt}`;
   const sent = await deliver({ key: lead.key, text, ...(slug ? { slug } : {}), canWake: false });
   if (!sent.delivered) console.error(`[spawn] ${lead.name} did not take the note on ${key}: ${sent.reason}`);
 };
 
+const YOU: Author = { by: "YOU", who: "YOU" };
+
+const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> => {
+  const home = Projects.find(file.task.project);
+  if (!home?.folder) throw new Refusal(`#${file.slug} has no project folder to start a Domain Lead in`, 2);
+  const lead = Roles.leadOf(home, file.task.domain);
+  if (lead) {
+    await Channels.post({ given: file.slug, author: YOU, text: `@${lead.key} ${prompt}` });
+    return { key: lead.key, landed: true };
+  }
+  await Channels.post({ given: file.slug, author: YOU, text: prompt });
+  const ran = await Roles.launch({
+    agent: Roles.agentOf("DL"),
+    cwd: home.folder,
+    prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
+    by: "YOU",
+    name: `[${home.token}] DL ${file.task.domain} ${Titles.subjectOf(prompt)}`,
+    model: "opus",
+    effort: "xhigh",
+  });
+  if ("failed" in ran) throw new Refusal(ran.failed);
+  if (ran.key) void joined(file.slug, ran.key);
+  return { ...(ran.key ? { key: ran.key } : {}), landed: true };
+};
+
 const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> => {
   const { tier, prompt } = parse(text);
-  const { role, model } = TIERS[tier];
+  const { role, model, effort } = TIERS[tier];
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
-  if (!file && role === "SL") throw new Refusal("a Solution Lead belongs to a workstream, so /spawn sl needs one", 2);
+  if (file && Workstreams.isDomain(file.task)) return landOnDomain(file, prompt);
+  if (!file && role !== "IC")
+    throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);
+  if (file && role === "AL" && !Workstreams.isTeam(file.task))
+    throw new Refusal(`${file.slug} is not a team, because it is in no domain`, 2);
   const key = file?.task.project ?? project;
   const home = key ? Projects.find(key) : Assistant.home();
   if (!home?.folder) throw new Refusal(`no project to start it in${key ? `: ${key}` : ""}`, 2);
@@ -89,7 +126,9 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const name = file
     ? Titles.asLead({ was, token: home.token, slug: file.slug, role })
     : Titles.inProject({ was, token: home.token });
-  if (file) await Channels.post({ given: file.slug, author: { by: "YOU", who: "YOU" }, text: prompt });
+  if (file) await Channels.post({ given: file.slug, author: YOU, text: prompt });
+  const seat = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
+  const note = file && seat ? Teams.noteOf({ team: file, seat, held: Teams.heldBy(file, liveSessions(), seat) + 1 }) : undefined;
   const ran = await Roles.launch({
     ...(file ? { agent: Roles.agentOf(role) } : {}),
     cwd: home.folder,
@@ -97,16 +136,23 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
     by: "YOU",
     name,
     model,
-    effort: "xhigh",
+    effort,
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (!ran.key) return {};
 
   const where = file ? `in the workstream ${file.slug}` : `in ${home.name}`;
-  const what = `${file ? SEATS[role] : "a conversation"} on ${model} xhigh ${where}`;
+  const what = `${file ? SEATS[role] : "a conversation"} on ${model} ${effort} ${where}`;
   if (file) void joined(file.slug, ran.key);
-  await tellLead({ project: home, what, key: ran.key, prompt, ...(file ? { slug: file.slug } : {}) });
-  return { key: ran.key, ...(file ? { role } : {}) };
+  await tellLead({
+    project: home,
+    what,
+    key: ran.key,
+    prompt,
+    ...(file ? { slug: file.slug } : {}),
+    ...(file?.task.domain ? { domain: file.task.domain } : {}),
+  });
+  return { key: ran.key, ...(file ? { role } : {}), ...(note ? { note } : {}) };
 };
 
 export const Spawn = { start };

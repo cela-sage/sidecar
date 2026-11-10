@@ -11,7 +11,16 @@ export interface SidecarCommand {
   run: (call: SidecarCall, where: SpawnWhere) => Promise<PromptRun>;
 }
 
-const SEATS: Record<LeadRole, string> = { IC: "an Individual Contributor", SL: "the Solution Lead" };
+const SEATS: Record<LeadRole, string> = {
+  IC: "an Individual Contributor",
+  SL: "the Solution Lead",
+  AL: "the Accountable Lead",
+};
+
+const spawnedText = ({ role, note, landed }: Spawned): string => {
+  const said = landed ? "It landed on the Domain Lead" : `Started ${role ? SEATS[role] : "a conversation"}`;
+  return note ? `${said}. ${note}` : said;
+};
 
 export const useSidecarCommand = (): SidecarCommand => {
   const sc = useSidecar();
@@ -35,7 +44,7 @@ export const useSidecarCommand = (): SidecarCommand => {
     const made = await $fetch<Spawned>("/api/spawn", { method: "POST", body: { text: args, ...where } }).catch(
       fail("The agent did not start"),
     );
-    if (made) chrome.toast(`Started ${made.role ? SEATS[made.role] : "a conversation"}`, "success");
+    if (made) chrome.toast(spawnedText(made), made.note ? "warning" : "success");
     return !!made;
   };
 

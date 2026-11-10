@@ -6,10 +6,18 @@ import z from "zod";
 import { Host } from "../../../lib/host/index.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Projects } from "../projects.ts";
+import { Domains } from "../tasks/domains.ts";
+import { TaskFiles } from "../tasks/file.ts";
+import { Teams } from "../tasks/teams.ts";
+import { liveSessions } from "./index.ts";
 import { sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { signed } from "./relay.ts";
+import { Roles } from "./roles.ts";
 import { Spawns } from "./spawns.ts";
 import { wake } from "./wake.ts";
 
@@ -24,11 +32,28 @@ export interface RelaySend {
 export interface RelayStart {
   me: string;
   text: string;
-  cwd: string;
+  cwd?: string;
   name?: string;
   model?: string;
   effort?: string;
   agent?: string;
+  team?: string;
+}
+
+export interface RelayStarted {
+  key: string;
+  note?: string;
+}
+
+export interface RelayDomain extends Omit<RelaySend, "who"> {
+  domain: string;
+}
+
+interface Seated {
+  name: string;
+  cwd: string;
+  agent: string;
+  note?: string;
 }
 
 const run = promisify(execFile);
@@ -113,7 +138,30 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: isWakeable };
 };
 
-const start = async ({ me, text, cwd, name, model, effort, agent }: RelayStart): Promise<string> => {
+const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated => {
+  const team = TaskFiles.open(slug);
+  if (!Workstreams.isTeam(team.task))
+    throw new Refusal(`${team.slug} is not a team, because it is in no domain`, 2);
+  const home = Projects.find(team.task.project);
+  if (!home?.folder) throw new Refusal(`${team.slug} has no project folder to start in`, 2);
+  const seat = agent ?? Roles.agentOf("IC");
+  const role = Roles.roleOf(seat);
+  const note = Teams.isCapped(role)
+    ? Teams.noteOf({ team, seat: role, held: Teams.heldBy(team, liveSessions(), role) + 1 })
+    : undefined;
+  return {
+    name: name ?? Titles.asLead({ was: Titles.subjectOf(text), token: home.token, slug: team.slug, role }),
+    cwd: cwd ?? home.folder,
+    agent: seat,
+    ...(note ? { note } : {}),
+  };
+};
+
+const start = async (asked: RelayStart): Promise<RelayStarted> => {
+  const { me, text, model, effort, team } = asked;
+  const seat = team ? seated(asked) : undefined;
+  const { cwd, name, agent } = seat ?? asked;
+  if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
   const args = [
     "--bg",
     ...(name ? ["-n", name] : []),
@@ -130,7 +178,15 @@ const start = async ({ me, text, cwd, name, model, effort, agent }: RelayStart):
   const plain = stdout.replace(/\x1b\[[0-9;]*m/g, "");
   const [id = plain.trim()] = plain.match(/\b[0-9a-f]{8}\b/) ?? [];
   if (me && isKey(id)) Spawns.record({ key: id, by: me });
-  return id;
+  return { key: id, ...(seat?.note ? { note: seat.note } : {}) };
 };
 
-export const RelayCli = { list, send, start };
+const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome> => {
+  const file = Domains.bySlug(domain);
+  const home = Projects.find(file.task.project);
+  const lead = home && Roles.leadOf(home, file.task.domain);
+  if (!lead) throw new Refusal(`no Domain Lead of #${file.slug} is running, so start one with relay --new --agent domain-lead`, 2);
+  return send({ ...asked, who: lead.key, slug: file.slug });
+};
+
+export const RelayCli = { list, send, start, toDomain };

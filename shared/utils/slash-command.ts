@@ -96,7 +96,7 @@ const matching = (list: SessionCommand[], query: string): SessionCommand[] => {
 };
 
 const SIDECAR = {
-  spawn: "Start an agent here: /spawn [opus|sl] <prompt>",
+  spawn: "Start an agent here: /spawn [opus|sl|al] <prompt>",
   offline: "Take an agent offline: /offline @name",
   online: "Bring an agent back online: /online @name",
   invite: "Make an agent a guest of this channel, keeping its own workstream: /invite @name",

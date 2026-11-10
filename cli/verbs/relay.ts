@@ -5,11 +5,11 @@ import { Refusal } from "../../lib/sidecar/refusal.ts";
 import type { RelayRow, RelayOutcome } from "../../shared/types/relay.ts";
 import { ServerCall } from "../client.ts";
 
-const USAGE = 'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" [--name t] [--cwd d] [--model m] [--effort e] [--agent a] starts one';
+const USAGE = 'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" [--team s] [--name t] [--cwd d] [--model m] [--effort e] [--agent a] starts one, under a team\'s slug and in its project\'s folder with --team';
 
 const Rows = z.object({ rows: z.custom<RelayRow[]>() });
 const Sent = z.custom<RelayOutcome>();
-const Started = z.object({ key: z.string() });
+const Started = z.object({ key: z.string(), note: z.string().optional() });
 
 const row = ({ key, status, name, cwd, isSelf }: RelayRow): string =>
   `${key}  ${status}  ${name}  ${cwd}${isSelf ? "  (this session)" : ""}`;
@@ -37,26 +37,33 @@ const relay = async (argv: string[]): Promise<number> => {
       model: { type: "string" },
       effort: { type: "string" },
       agent: { type: "string" },
+      team: { type: "string" },
+      domain: { type: "string" },
       help: { type: "boolean" },
     },
     allowPositionals: true,
   });
-  const { help, new: isNew, self: isSelf, slug, ...options } = values;
+  const { help, new: isNew, self: isSelf, slug, domain, ...options } = values;
   if (help) return (console.log(USAGE), 0);
   if (isNew) {
     const [text] = positionals;
     if (!text) throw new Refusal(`nothing to start. ${USAGE}`);
-    const cwd = resolve(options.cwd ?? process.cwd());
-    const { key } = await ask("new", { ...options, text, cwd }, Started);
-    console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd}`);
+    const cwd = options.cwd || !options.team ? resolve(options.cwd ?? process.cwd()) : undefined;
+    const { key, note } = await ask("new", { ...options, text, ...(cwd ? { cwd } : {}) }, Started);
+    console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${options.team}`}`);
+    if (note) console.log(`note  ${note}`);
     return 0;
   }
-  const [who = "", text = ""] = isSelf ? ["", ...positionals] : positionals;
-  if (!who && !isSelf) {
+  const [who = "", text = ""] = isSelf || domain ? ["", ...positionals] : positionals;
+  if (!who && !isSelf && !domain) {
     list((await ask("list", {}, Rows)).rows);
     return 0;
   }
-  const sent = await ask("send", { who, text, ...(slug ? { slug } : {}), ...(isSelf ? { isSelf } : {}) }, Sent);
+  const sent = await ask(
+    "send",
+    { who, text, ...(slug ? { slug } : {}), ...(isSelf ? { isSelf } : {}), ...(domain ? { domain } : {}) },
+    Sent,
+  );
   if (sent.kind === "unmatched") {
     console.error(sent.why);
     list(sent.rows);

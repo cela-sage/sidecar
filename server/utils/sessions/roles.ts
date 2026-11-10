@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
-import type { Project, Role } from "../../../shared/types/task.ts";
+import type { LeadRole, Project, Role } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
+import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
 import { Spawns } from "./spawns.ts";
@@ -28,6 +29,7 @@ const AGENTS: Record<Role, string> = {
   EA: "executive-assistant",
   DL: "domain-lead",
   SL: "solution-lead",
+  AL: "accountable-lead",
   IC: "individual-contributor",
 };
 
@@ -41,11 +43,19 @@ const fileOf = (role: Role): string | undefined =>
     .map((folder) => join(folder, "agents", `${agentOf(role)}.md`))
     .find((path) => existsSync(path));
 
-const leadOf = (project: Project): { key: string; name: string } | undefined => {
+const roleOf = (agent?: string): LeadRole => {
+  const seats: LeadRole[] = ["AL", "SL", "IC"];
+  return seats.find((seat) => agentOf(seat) === agent) ?? "IC";
+};
+
+const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
+  const words = Domains.wordsOf(project.key);
   const [entry] = liveEntries()
     .filter((one) => {
       const title = one.name ? Titles.parse(one.name) : undefined;
-      return title?.role === "DL" && title.token === project.token;
+      if (title?.role !== "DL" || title.token !== project.token) return false;
+      const named = Titles.wordAfterRole(title) ?? "";
+      return !domain || named === domain || !words.includes(named);
     })
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
@@ -73,4 +83,4 @@ const launch = async ({ agent, cwd, prompt, by, name, model, effort }: Launch): 
   return { key };
 };
 
-export const Roles = { agentOf, fileOf, launch, leadOf };
+export const Roles = { agentOf, fileOf, launch, leadOf, roleOf };
