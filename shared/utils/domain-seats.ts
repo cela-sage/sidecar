@@ -5,24 +5,21 @@ export interface DomainPlaces {
   teams: Map<string, string>;
 }
 
-export interface AdriftAsk {
-  title: RoleTitle;
-  isOnline: boolean;
-  places: DomainPlaces;
-}
+const isLead = (title: RoleTitle): boolean => title.role === "DL" || title.role === "SL";
 
+// One seat, one domain: a lead naming none is placed only while the project has a single domain.
 const homeOf = (title: RoleTitle, { words, teams }: DomainPlaces): string | undefined => {
   const said = Titles.wordAfterRole(title) ?? "";
-  return words.has(said) ? said : teams.get(said) || undefined;
+  if (words.has(said)) return said;
+  const team = teams.get(said);
+  if (team) return team;
+  const [only] = words;
+  return isLead(title) && words.size === 1 ? only : undefined;
 };
 
-const isSeatedOn = (title: RoleTitle, word: string, places: DomainPlaces): boolean => {
-  if (title.role !== "DL" && title.role !== "SL") return false;
-  const home = homeOf(title, places);
-  return !home || home === word;
-};
+const isSeatedOn = (title: RoleTitle, word: string, places: DomainPlaces): boolean =>
+  isLead(title) && homeOf(title, places) === word;
 
-const isAdrift = ({ title, isOnline, places }: AdriftAsk): boolean =>
-  title.role === "SL" && !homeOf(title, places) && !isOnline;
+const isAdrift = (title: RoleTitle, places: DomainPlaces): boolean => isLead(title) && !homeOf(title, places);
 
 export const DomainSeats = { homeOf, isAdrift, isSeatedOn };

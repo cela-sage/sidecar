@@ -11,7 +11,7 @@ import { Faces } from "../sessions/faces.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { Spawns } from "../sessions/spawns.ts";
 import { TaskCaller } from "../tasks/caller.ts";
-import { Domains } from "../tasks/domains.ts";
+import { Domains, type DomainRoom } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskHistory } from "../tasks/history.ts";
@@ -29,6 +29,11 @@ export interface Synced {
 export interface Settled {
   done: string[];
   refused: Refused[];
+}
+
+interface Seating {
+  token?: string;
+  room?: DomainRoom;
 }
 
 interface RelaysInput {
@@ -52,12 +57,11 @@ const moverOf = (slug: string): string | undefined => {
   return last?.from ? TaskCaller.keyByTitle(last.from) : undefined;
 };
 
-const joinsOf = ({ file, folded, sessions }: Synced): NewEntry[] => {
+const joinsOf = ({ file, folded, sessions }: Synced, { token, room }: Seating): NewEntry[] => {
   const since = Date.parse(folded.lines.at(-1)?.at ?? "") || 0;
-  const token = Projects.find(file.task.project)?.token;
   const isTeam = Workstreams.isTeam(file.task);
-  const room = Domains.roomOf(file);
-  const fresh = Members.derive({ sessions, slug: file.slug, token, isTeam, ...(room ? { room } : {}) }).filter(
+  const isDomain = Workstreams.isDomain(file.task);
+  const fresh = Members.derive({ sessions, slug: file.slug, token, isTeam, isDomain, ...(room ? { room } : {}) }).filter(
     ({ session }) => !folded.joined.has(session.key),
   );
   const spawners = fresh.length ? Spawns.spawners() : new Map<string, string>();
@@ -98,8 +102,12 @@ const missing = (synced: Synced): NewEntry[] => {
   const removed = keys.filter((key) => !now.has(key) && folded.presence.get(key) !== "removed");
   const archived = Workstreams.isArchived(file.task.state);
   const mover = archived === folded.archived ? undefined : moverOf(file.slug);
+  const room = Domains.roomOf(file);
+  const seating: Seating = { token: Projects.find(file.task.project)?.token, ...(room ? { room } : {}) };
+  const left = archived ? [] : Members.strays({ folded, sessions, ...seating }).filter((key) => !settling.has(key));
   return [
-    ...joinsOf(synced),
+    ...(left.length ? [{ kind: "leave" as const, keys: left }] : []),
+    ...joinsOf(synced, seating),
     ...(offline.length ? [{ kind: "offline" as const, keys: offline }] : []),
     ...(online.length ? [{ kind: "online" as const, keys: online }] : []),
     ...(removed.length ? [{ kind: "removed" as const, keys: removed }] : []),

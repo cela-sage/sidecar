@@ -183,6 +183,11 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     for (const key of keys) folded.presence.set(key, "removed");
     if (keys.length) folded.lines.push({ kind: "removed", id, at, keys });
   },
+  leave: (folded, { id, at, keys: asked }) => {
+    const keys = asked.filter((key) => folded.joined.delete(key));
+    for (const key of keys) folded.presence.delete(key);
+    if (keys.length) folded.lines.push({ kind: "leave", id, at, keys });
+  },
   clear: (folded, { from, to, ...entry }) => {
     if (!folded.joined.has(from)) return;
     rekey(folded, { from, to });

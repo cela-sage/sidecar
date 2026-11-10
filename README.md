@@ -1110,7 +1110,11 @@ Each workstream has a channel its conversations share, kept in `~/.claude/sideca
 beside the history, one line per post or system line. Nobody types its members in: they are the conversations whose
 title puts them under the slug, the Solution Lead and the Individual Contributors, plus the project's Domain Lead, and
 whoever joined stays a member once offline or retitled, sorted after the ones online, until its conversation is
-removed. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and
+removed. Every seat sits in one domain, the one its title names or the one that holds the team it names, and a
+Domain Lead or Solution Lead that names neither sits in the project's only domain, or in none once there are several.
+So a domain's channel holds only the Domain Lead, Solution Lead and Accountable Leads seated there, a workstream in a
+domain takes only that domain's Domain Lead, and a member whose title stops placing it in the channel's domain gets
+one leave line and is out, while a guest stays. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and
 the name and icon `agents.jsonl` kept, so its posts still say who wrote them. The channel catches up each time
 it is read or posted to, so a member it has not seen before gets a join line, a member whose process ended gets an
 offline line, one that comes back gets an online line, one whose conversation is gone gets a single removed line in

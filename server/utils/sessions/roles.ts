@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
+import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
@@ -56,13 +57,12 @@ const seatOf = (agent: string): Role | undefined => {
 };
 
 const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
-  const words = Domains.wordsOf(project.key);
+  const places = Domains.placesOf(project.key);
   const [entry] = liveEntries()
     .filter((one) => {
       const title = one.name ? Titles.parse(one.name) : undefined;
       if (title?.role !== "DL" || title.token !== project.token) return false;
-      const named = Titles.wordAfterRole(title) ?? "";
-      return !domain || named === domain || !words.includes(named);
+      return !domain || DomainSeats.homeOf(title, places) === domain.toLowerCase();
     })
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;

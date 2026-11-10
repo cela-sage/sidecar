@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.8
+
+### Fixed
+
+- **An agent sits in one domain, never several.** A Domain Lead or Solution Lead whose title names no domain used to join every domain's channel, board and tree row; now it sits in the project's only domain, or in none once there are several and shows in the No domain fold. A member whose title places it outside a channel's domain gets a leave line, so the Domain Leads that had piled into every domain walk out of the wrong ones on the next read.
+
 ## 0.158.7
 
 ### Added

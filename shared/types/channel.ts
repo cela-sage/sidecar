@@ -69,6 +69,7 @@ export type SystemLine =
   | (Said & { kind: "offline"; keys: string[]; confirmed?: true })
   | (Said & { kind: "online"; keys: string[] })
   | (Said & { kind: "removed"; keys: string[] })
+  | (Said & { kind: "leave"; keys: string[] })
   | (Said & { kind: "clear"; key: string })
   | (Said & { kind: "branch"; key: string })
   | (Said & { kind: "move"; key: string })

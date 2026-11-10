@@ -104,6 +104,7 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
     `·  ${keys.map(who).join(", ")} ${by ? `taken offline by ${who(by)}` : "went offline"}${confirmed ? ", confirmed" : ""}`,
   online: ({ keys, by }, who) => `·  ${keys.map(who).join(", ")} back online${by ? `, resumed by ${who(by)}` : ""}`,
   removed: ({ keys }, who) => `·  ${keys.map(who).join(", ")} left the channel, so an @ no longer reaches it`,
+  leave: ({ keys }, who) => `·  ${keys.map(who).join(", ")} left, since its title does not place it in this domain`,
   clear: ({ key, by }, who) =>
     `·  ${who(key)}'s context cleared${by ? ` by ${who(by)}` : ""}, so it remembers nothing from before`,
   branch: ({ key }, who) => `·  ${who(key)} branched, and it keeps what it knew`,

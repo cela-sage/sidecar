@@ -1,6 +1,7 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
+import type { DomainPlaces } from "../../../shared/utils/domain-seats.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { TaskFiles } from "./file.ts";
@@ -18,8 +19,7 @@ export interface DomainEmoji {
 
 export interface DomainRoom {
   word: string;
-  teams: string[];
-  words: string[];
+  places: DomainPlaces;
 }
 
 const all = (project?: string): TaskFile[] =>
@@ -68,8 +68,6 @@ const resolve = (given: string, project?: string): TaskFile => {
   throw unknown(given);
 };
 
-const wordsOf = (project: string): string[] => all(project).flatMap((one) => one.task.domain ?? []);
-
 const isOneEmoji = (text: string): boolean => {
   const [first, ...rest] = new Intl.Segmenter().segment(text);
   return !!first && !rest.length && /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u.test(first.segment);
@@ -81,10 +79,20 @@ const setEmoji = ({ slug, emoji }: DomainEmoji): TaskFile => {
   return TaskFiles.reemoji(bySlug(slug), chosen);
 };
 
-const roomOf = (file: TaskFile): DomainRoom | undefined => {
-  const { domain: word, project } = file.task;
-  if (!Workstreams.isDomain(file.task) || !word || !project) return undefined;
-  return { word, teams: teamsOf(file).map((one) => one.slug), words: wordsOf(project) };
+const placesOf = (project: string, files: TaskFile[] = TaskFiles.all()): DomainPlaces => {
+  const theirs = files.filter(({ task }) => task.project === project);
+  const wordOf = ({ task }: TaskFile): string => (task.domain ?? "").toLowerCase();
+  const isLive = ({ task }: TaskFile): boolean => Workstreams.isDomain(task) && !Workstreams.isArchived(task.state);
+  const isPlaced = (one: TaskFile): boolean => !Workstreams.isDomain(one.task) && !!wordOf(one);
+  return {
+    words: new Set(theirs.filter(isLive).map(wordOf)),
+    teams: new Map(theirs.filter(isPlaced).map((one) => [one.slug.toLowerCase(), wordOf(one)])),
+  };
 };
 
-export const Domains = { all, bySlug, named, open, resolve, roomOf, setEmoji, teamsOf, wordsOf };
+const roomOf = ({ task }: TaskFile): DomainRoom | undefined => {
+  const word = task.domain?.toLowerCase();
+  return word && task.project ? { word, places: placesOf(task.project) } : undefined;
+};
+
+export const Domains = { all, bySlug, named, open, placesOf, resolve, roomOf, setEmoji, teamsOf };

@@ -80,13 +80,11 @@ const placesOf = ({ records, open }: Pick<Building, "records" | "open">): Domain
   teams: new Map(open.map((one) => [one.meta.slug.toLowerCase(), wordOf(one.meta)])),
 });
 
-// A Solution Lead's work on a domain ends with its conversation, so offline it is placed once instead of under each.
-const isAdrift = ({ title, session }: Placed, places: DomainPlaces): boolean =>
-  DomainSeats.isAdrift({ title, isOnline: session.presence === "online", places });
+const isAdrift = ({ title }: Placed, places: DomainPlaces): boolean => DomainSeats.isAdrift(title, places);
 
 const seatedOf = (building: Building, word: string): Placed[] => {
   const places = placesOf(building);
-  return building.theirs.filter((one) => DomainSeats.isSeatedOn(one.title, word, places) && !isAdrift(one, places));
+  return building.theirs.filter((one) => DomainSeats.isSeatedOn(one.title, word, places));
 };
 
 const levelsOf = (building: Building): Levels => {

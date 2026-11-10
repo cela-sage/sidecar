@@ -1,6 +1,7 @@
 import type { ChannelMember, RemovedMember } from "../../../shared/types/channel.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Role } from "../../../shared/types/task.ts";
+import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { Titles, type RoleTitle } from "../../../shared/utils/titles.ts";
 import { Faces } from "../sessions/faces.ts";
 import type { DomainRoom } from "../tasks/domains.ts";
@@ -16,10 +17,19 @@ interface DeriveInput {
   slug: string;
   token?: string;
   isTeam?: boolean;
+  isDomain?: boolean;
+  room?: DomainRoom;
+}
+
+interface StrayInput {
+  folded: Folded;
+  sessions: LiveSession[];
+  token?: string;
   room?: DomainRoom;
 }
 
 const ORDER: Role[] = ["DL", "AL", "SL", "IC", "EA"];
+const DOMAIN_SEATS: Role[] = ["DL", "SL", "AL"];
 
 const sameWord = (a = "", b = ""): boolean => a.toLowerCase() === b.toLowerCase();
 
@@ -28,17 +38,16 @@ const rank = (role: Role): number => ORDER.indexOf(role);
 const isProjectLead = (title: RoleTitle, token?: string): boolean =>
   title.role === "DL" && !!token && sameWord(title.token, token);
 
-// A Domain Lead whose title names no domain of the project leads all of them, which is how a small project starts.
-const joinsDomain = (title: RoleTitle, token: string | undefined, { word, teams, words }: DomainRoom): boolean => {
-  const named = Titles.wordAfterRole(title) ?? "";
-  if (isProjectLead(title, token)) return named === word || !words.includes(named);
-  if (title.role !== "SL" && title.role !== "AL") return false;
-  return named === word || teams.some((team) => Titles.belongsTo(title, team));
-};
+const isHome = (title: RoleTitle, token: string | undefined, { word, places }: DomainRoom): boolean =>
+  sameWord(title.token, token) && DomainSeats.homeOf(title, places) === word;
 
-const joinsWorkstream = (title: RoleTitle, { slug, token, isTeam }: DeriveInput): boolean => {
+const joinsDomain = (title: RoleTitle, token: string | undefined, room: DomainRoom): boolean =>
+  !!title.role && DOMAIN_SEATS.includes(title.role) && isHome(title, token, room);
+
+const joinsWorkstream = (title: RoleTitle, { slug, token, isTeam, room }: DeriveInput): boolean => {
   if (Titles.isSlugged(title.role) && Titles.belongsTo(title, slug)) return true;
-  return !isTeam && isProjectLead(title, token);
+  if (isTeam || !isProjectLead(title, token)) return false;
+  return !room || isHome(title, token, room);
 };
 
 const derive = (input: DeriveInput): Candidate[] =>
@@ -46,9 +55,20 @@ const derive = (input: DeriveInput): Candidate[] =>
     if (session.archived && session.presence !== "online") return [];
     const title = session.name ? Titles.parse(session.name) : undefined;
     if (!title?.role) return [];
-    const isIn = input.room ? joinsDomain(title, input.token, input.room) : joinsWorkstream(title, input);
+    const isIn = input.isDomain && input.room ? joinsDomain(title, input.token, input.room) : joinsWorkstream(title, input);
     return isIn ? [{ session, role: title.role }] : [];
   });
+
+// Joining is sticky, so a member whose title now places it in another domain is walked out rather than kept.
+const strays = ({ folded, sessions, token, room }: StrayInput): string[] => {
+  if (!room) return [];
+  const byKey = new Map(sessions.map((one) => [one.key, one]));
+  return [...folded.joined.keys()].filter((key) => {
+    const name = byKey.get(key)?.name;
+    const title = name ? Titles.parse(name) : undefined;
+    return !folded.guests.has(key) && !!title?.role && !isHome(title, token, room);
+  });
+};
 
 // Whoever joined stays a member, offline or retitled, until its conversation is removed and no session is left.
 const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
@@ -90,4 +110,4 @@ const removedOf = (folded: Folded, sessions: LiveSession[]): RemovedMember[] => 
     });
 };
 
-export const Members = { derive, of, rank, removedOf };
+export const Members = { derive, of, rank, removedOf, strays };

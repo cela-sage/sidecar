@@ -11,13 +11,14 @@ import type {
   TeamBoard,
   TeamTask,
 } from "../../../shared/types/turn.ts";
-import { DomainSeats, type DomainPlaces } from "../../../shared/utils/domain-seats.ts";
+import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
 import { Channels } from "../channels/index.ts";
 import { Projects } from "../projects.ts";
 import { TaskCaller } from "../tasks/caller.ts";
+import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Board, type Claimed } from "./board.ts";
 import { liveSessions } from "./index.ts";
@@ -102,21 +103,11 @@ const isDomainOf = (file: TaskFile, { task }: TaskFile): boolean =>
 const runByOf = (team: TaskFile, files: TaskFile[]): string | undefined =>
   files.find((one) => isDomainOf(one, team))?.slug;
 
-const placesOf = (project: string | undefined, files: TaskFile[]): DomainPlaces => {
-  const theirs = files.filter(({ task }) => task.project === project);
-  return {
-    words: new Set(
-      theirs.filter(({ task }) => Workstreams.isDomain(task)).map(({ task }) => (task.domain ?? "").toLowerCase()),
-    ),
-    teams: new Map(theirs.filter(isOpenTeam).map(({ slug, task }) => [slug.toLowerCase(), (task.domain ?? "").toLowerCase()])),
-  };
-};
-
 // An archived conversation can leave an unfinished list on disk for ever, so only a conversation still in the tree counts.
 const listsOf = (domain: TaskFile, files: TaskFile[], sessions: LiveSession[]): DomainList[] => {
   const { project = "", domain: word = "" } = domain.task;
   const token = (Projects.named(project)?.token ?? project).toLowerCase();
-  const places = placesOf(project, files);
+  const places = Domains.placesOf(project, files);
   return sessions
     .filter((one) => {
       const title = titleOf(one);
