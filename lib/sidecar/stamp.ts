@@ -15,6 +15,7 @@ const StampField = [
   "state",
   "lead",
   "domain",
+  "emoji",
   "team",
   "thread",
 ] as const;
@@ -50,7 +51,7 @@ const write = (text: string, patch: StampFields): string => {
 };
 
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.
-const task = ({ domain, kind, lead, project, state }: StampFields): ArtifactTask | undefined => {
+const task = ({ domain, emoji, kind, lead, project, state }: StampFields): ArtifactTask | undefined => {
   const parsed = STATE.safeParse(state);
   if (!parsed.success) return undefined;
   return {
@@ -59,6 +60,7 @@ const task = ({ domain, kind, lead, project, state }: StampFields): ArtifactTask
     ...(lead ? { lead } : {}),
     ...(kind === "permanent" || kind === "domain" ? { kind } : {}),
     ...(domain ? { domain } : {}),
+    ...(emoji ? { emoji } : {}),
   };
 };
 

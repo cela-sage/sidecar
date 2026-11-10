@@ -48,7 +48,7 @@ sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --re
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>"  # a new unassigned task, printing its slug
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
-sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename and list too; opening and renaming are yours alone
+sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename, emoji and list too; opening, renaming and the emoji are yours alone
 sidecar team new "<name>" --domain <d>  # rename, dismiss and move too; a Domain Lead's, each a yes or no raised in the domain's channel that lands on your ✅
 sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] starts one, under a team's slug with --team
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read

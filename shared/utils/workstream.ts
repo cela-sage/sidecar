@@ -1,6 +1,7 @@
 import type { ArtifactTask, TaskState } from "../types/task.ts";
 
 const DESCRIPTION_MAX = 140;
+const NO_EMOJI = "◇";
 
 const isArchived = (state: TaskState): boolean => state === "archived";
 
@@ -14,4 +15,6 @@ const isTeam = ({ kind, domain }: Pick<ArtifactTask, "kind" | "domain">): boolea
 
 const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(task) || isDomain(task);
 
-export const Workstreams = { DESCRIPTION_MAX, closes, isArchived, isDomain, isPermanent, isTeam, neverCloses };
+const emojiOf = ({ emoji }: Pick<ArtifactTask, "emoji">): string => emoji || NO_EMOJI;
+
+export const Workstreams = { DESCRIPTION_MAX, closes, emojiOf, isArchived, isDomain, isPermanent, isTeam, neverCloses };

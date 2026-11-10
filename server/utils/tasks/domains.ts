@@ -11,6 +11,11 @@ export interface OpenDomain {
   note?: string;
 }
 
+export interface DomainEmoji {
+  slug: string;
+  emoji: string;
+}
+
 export interface DomainRoom {
   word: string;
   teams: string[];
@@ -70,6 +75,17 @@ const resolve = (given: string, project?: string): TaskFile => {
 
 const wordsOf = (project: string): string[] => all(project).flatMap((one) => one.task.domain ?? []);
 
+const isOneEmoji = (text: string): boolean => {
+  const [first, ...rest] = new Intl.Segmenter().segment(text);
+  return !!first && !rest.length && /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u.test(first.segment);
+};
+
+const setEmoji = ({ slug, emoji }: DomainEmoji): TaskFile => {
+  const chosen = emoji.trim();
+  if (chosen && !isOneEmoji(chosen)) throw new Refusal(`'${emoji}' is not one emoji, so the domain keeps what it had`, 2);
+  return TaskFiles.reemoji(bySlug(slug), chosen);
+};
+
 const roomOf = (file: TaskFile): DomainRoom | undefined => {
   const { domain: word, project } = file.task;
   if (!Workstreams.isDomain(file.task) || !word || !project) return undefined;
@@ -81,4 +97,4 @@ const levelsOf = (project: string): Levels => {
   return { domains: domains.length > 1, teams: domains.flatMap(teamsOf).length > 1 };
 };
 
-export const Domains = { all, bySlug, levelsOf, named, open, resolve, roomOf, teamsOf, wordsOf };
+export const Domains = { all, bySlug, levelsOf, named, open, resolve, roomOf, setEmoji, teamsOf, wordsOf };

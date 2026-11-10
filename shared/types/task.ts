@@ -61,6 +61,7 @@ export interface ArtifactTask {
   lead?: string;
   kind?: "permanent" | "domain";
   domain?: string;
+  emoji?: string;
 }
 
 export interface TaskFile {

@@ -107,6 +107,11 @@ const renameDomain = async ({ session, given, title }: OnTask & { title: string 
   slug: TaskLane.rename({ given: Domains.bySlug(given).slug, caller: ownerOnly(session), title }).slug,
 });
 
+const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: string }): Promise<{ slug: string }> => {
+  ownerOnly(session);
+  return { slug: Domains.setEmoji({ slug: given, emoji }).slug };
+};
+
 const listDomains = async ({ project }: { project: string }): Promise<DomainsListed> => {
   const home = Projects.named(project);
   if (!home)
@@ -241,6 +246,7 @@ export const LaneCli = {
   openDomain,
   rename,
   renameDomain,
+  setDomainEmoji,
   show,
   state,
 };

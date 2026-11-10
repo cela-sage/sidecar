@@ -133,6 +133,11 @@ const redomain = (file: TaskFile, domain: string): TaskFile => {
   return { ...file, task: { ...file.task, domain } };
 };
 
+const reemoji = (file: TaskFile, emoji: string): TaskFile => {
+  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), { emoji, updated: localDate(new Date()) }));
+  return { ...file, task: { ...file.task, emoji: emoji || undefined } };
+};
+
 const isTaken = (slug: string): boolean =>
   ["html", "ipynb", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
 
@@ -186,6 +191,7 @@ export const TaskFiles = {
   pathOf,
   redescribe,
   redomain,
+  reemoji,
   rekind,
   restamp,
   retitle,
