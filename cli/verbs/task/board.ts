@@ -1,9 +1,14 @@
 import z from "zod";
-import type { BoardItem, TeamBoard, TeamTask } from "../../../shared/types/turn.ts";
+import type { BoardItem, DomainBoard, TeamBoard, TeamTask } from "../../../shared/types/turn.ts";
+import { Boards } from "../../../shared/utils/boards.ts";
 import { ServerCall } from "../../client.ts";
 import type { Run } from "./index.ts";
 
-const Read = z.object({ board: z.custom<TeamBoard>(), names: z.record(z.string(), z.string()) });
+const Read = z.object({
+  board: z.custom<TeamBoard>().optional(),
+  domain: z.custom<DomainBoard>().optional(),
+  names: z.record(z.string(), z.string()),
+});
 const Claimed = z.object({ slug: z.string(), item: z.custom<BoardItem>() });
 
 const noteOf = (task: TeamTask, isNext: boolean): string => {
@@ -14,7 +19,7 @@ const noteOf = (task: TeamTask, isNext: boolean): string => {
 
 const WORD: Record<BoardItem["status"], string> = { pending: "todo ", in_progress: "doing", completed: "done " };
 
-const printed = ({ tasks }: TeamBoard, names: Record<string, string>): string[] => {
+const printed = (tasks: TeamTask[], names: Record<string, string>): string[] => {
   const nextId = tasks.find((one) => one.status === "pending" && !one.owner)?.id;
   return tasks.map((task) => {
     const who = task.owner ? (names[task.owner] ?? task.owner) : "";
@@ -22,8 +27,23 @@ const printed = ({ tasks }: TeamBoard, names: Record<string, string>): string[] 
   });
 };
 
+const teamLines = ({ lead, runBy, tasks }: TeamBoard, names: Record<string, string>): string[] => {
+  if (!lead) return [runBy ? `${Boards.NO_LEAD}: sidecar task ${runBy} board` : Boards.NO_LEAD];
+  const verified = tasks.filter((one) => one.status === "completed").length;
+  return [tasks.length ? `${verified} of ${tasks.length} verified` : "no tasks yet", ...printed(tasks, names)];
+};
+
+const domainLines = ({ lists, teams }: DomainBoard, names: Record<string, string>): string[] => [
+  ...(lists.length ? [] : ["the Domain Lead has no list yet"]),
+  ...lists.flatMap(({ lead, tasks }) => [
+    `${names[lead] ?? lead}  ${tasks.filter((one) => one.status === "completed").length} of ${tasks.length} done`,
+    ...printed(tasks, names).map((line) => `  ${line}`),
+  ]),
+  ...teams.map((team) => `${team.title}  #${team.slug}  ${Boards.teamLine(team)}`),
+];
+
 const board = async ({ slug, values, address }: Run): Promise<number> => {
-  const { board: read, names } = await ServerCall.onTask({
+  const { board: team, domain, names } = await ServerCall.onTask({
     slug,
     address,
     path: "/api/cli/board/read",
@@ -31,12 +51,11 @@ const board = async ({ slug, values, address }: Run): Promise<number> => {
     reply: Read,
   });
   if (values.json) {
-    console.log(JSON.stringify(read));
+    console.log(JSON.stringify(team ?? domain));
     return 0;
   }
-  const verified = read.tasks.filter((one) => one.status === "completed").length;
-  console.log(read.tasks.length ? `${verified} of ${read.tasks.length} verified` : "no tasks yet");
-  for (const line of printed(read, names)) console.log(line);
+  const lines = domain ? domainLines(domain, names) : team ? teamLines(team, names) : [];
+  for (const line of lines) console.log(line);
   return 0;
 };
 

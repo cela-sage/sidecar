@@ -16,6 +16,31 @@ export interface TeamBoard {
   slug: string;
   lead?: string;
   tasks: TeamTask[];
+  runBy?: string;
+}
+
+export interface DomainList {
+  lead: string;
+  tasks: BoardItem[];
+}
+
+export interface DomainTeam {
+  slug: string;
+  title: string;
+  verified: number;
+  total: number;
+  hasLead: boolean;
+}
+
+export interface DomainBoard {
+  slug: string;
+  lists: DomainList[];
+  teams: DomainTeam[];
+}
+
+export interface BoardsRead {
+  teams: Record<string, TeamBoard>;
+  domains: Record<string, DomainBoard>;
 }
 
 export interface TurnLive {

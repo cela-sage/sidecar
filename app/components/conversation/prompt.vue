@@ -32,6 +32,7 @@ const {
 
 const prompt = $prompt();
 const turn = $turn();
+const boards = $boards();
 const dock = $dock();
 const sc = useSidecar();
 const tree = useOrgTree();
@@ -46,6 +47,9 @@ const folder = computed(() => {
 });
 
 const candidates = computed(() => (sc.sessionKey.value ? Org.mentionable(tree.value, sc.sessionKey.value) : []));
+const domainBoards = computed(() =>
+  (sc.sessionKey.value ? Org.domainsOf(tree.value, sc.sessionKey.value) : []).flatMap((slug) => boards.domains[slug] ?? []),
+);
 
 const pieces = computed<ComposerPieceItem[]>(() => [
   ...prompt.blocks.map((one) => ({ id: one.id, icon: TextQuote, label: one.label, tip: one.text.slice(0, 400) })),
@@ -89,6 +93,7 @@ watch(
         :started-at="startedAt"
       />
     </Transition>
+    <ConversationTurnDomain v-for="one in domainBoards" :key="one.slug" class="board" :board="one" />
     <div class="box">
       <ComposerInput
         ref="input"

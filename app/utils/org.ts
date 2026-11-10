@@ -90,6 +90,12 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
 const cardFor = (tree: OrgTree, { presence, ...seat }: CardSeat): AgentCardInfo =>
   cardOf(tree, seat.key) ?? { ...seat, mark: presence === "offline" ? "offline" : "idle" };
 
+const domainsOf = (tree: OrgTree, key: string): string[] =>
+  tree.projects
+    .flatMap((one) => one.domains)
+    .filter((one) => one.leads.some((row) => row.key === key))
+    .map((one) => one.meta.slug);
+
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
   ...tree.unplaced,
@@ -108,6 +114,7 @@ const titles = (tree: OrgTree): Map<string, string> => {
 export const Org = {
   cardFor,
   cardOf,
+  domainsOf,
   everyone,
   isForYou,
   mentionable,

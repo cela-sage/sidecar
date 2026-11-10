@@ -18,7 +18,8 @@ const {
   isRunning,
   isWaiting = false,
   lead,
-} = defineProps<{ item: BoardItem; isRunning: boolean; isWaiting?: boolean; lead?: BoardLead }>();
+  tasks,
+} = defineProps<{ item: BoardItem; isRunning: boolean; isWaiting?: boolean; lead?: BoardLead; tasks?: BoardItem[] }>();
 
 const chrome = useChrome();
 const desk = $desk();
@@ -30,7 +31,7 @@ const trigger = useTemplateRef<HTMLElement>("trigger");
 const menu = useTemplateRef<HTMLElement>("menu");
 
 const word = computed(() => CHOICES.find(({ status }) => status === item.status)?.label);
-const list = computed((): BoardItem[] => (lead ? (turn.team?.tasks ?? []) : turn.board));
+const list = computed((): BoardItem[] => tasks ?? turn.board);
 const when = computed(() => {
   if (lead) return `${lead.name} hears this at its next step, and a task marked Done by you counts as verified.`;
   if (presence.isOffline) return "It's offline, so it hears this when it wakes.";

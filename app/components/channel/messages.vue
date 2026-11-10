@@ -36,6 +36,7 @@ watch(
 <template>
   <div class="messages">
     <div class="column">
+      <ChannelBoard />
       <div class="scroll">
         <div class="log" role="log" aria-label="Messages" data-region="channel-log">
           <UiStateMessage v-if="channel.room && !items.length" align="center" class="empty"

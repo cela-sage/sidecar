@@ -1,11 +1,22 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Channel, ChannelPost } from "../../../shared/types/channel.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
-import type { BoardItem, TeamBoard, TeamTask } from "../../../shared/types/turn.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
+import type {
+  BoardItem,
+  BoardsRead,
+  DomainBoard,
+  DomainList,
+  DomainTeam,
+  TeamBoard,
+  TeamTask,
+} from "../../../shared/types/turn.ts";
+import { DomainSeats, type DomainPlaces } from "../../../shared/utils/domain-seats.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
 import { Channels } from "../channels/index.ts";
+import { Projects } from "../projects.ts";
 import { TaskCaller } from "../tasks/caller.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Board, type Claimed } from "./board.ts";
@@ -36,13 +47,11 @@ const crewOf = (slug: string, sessions: LiveSession[]): LiveSession[] =>
     return !!title && Titles.belongsTo(title, slug);
   });
 
+const byLive = (a: LiveSession, b: LiveSession): number =>
+  Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0);
+
 const leadOf = (crew: LiveSession[]): LiveSession | undefined =>
-  crew
-    .filter((one) => titleOf(one)?.role === "AL")
-    .toSorted(
-      (a, b) =>
-        Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),
-    )[0];
+  crew.filter((one) => titleOf(one)?.role === "AL").toSorted(byLive)[0];
 
 // The AL writes an owner by name in its native list and a claim writes the key, so both read as the key.
 const ownerOf = (owner: string, crew: LiveSession[]): string => {
@@ -72,22 +81,98 @@ const tasksOf = (slug: string, items: BoardItem[], crew: LiveSession[]): TeamTas
   );
 };
 
-const boardOf = (slug: string, sessions: LiveSession[]): TeamBoard => {
+const listOf = (sessionId: string): BoardItem[] => {
+  const live = Board.of(sessionId);
+  return live.length ? live : Board.keptOf(sessionId);
+};
+
+const boardOf = (slug: string, sessions: LiveSession[], runBy?: string): TeamBoard => {
   const crew = crewOf(slug, sessions);
   const lead = leadOf(crew);
   const sessionId = lead && Worked.sessionIdOf(lead.key);
-  if (!lead || !sessionId) return { slug, tasks: [] };
-  const live = Board.of(sessionId);
-  return { slug, lead: lead.key, tasks: tasksOf(slug, live.length ? live : Board.keptOf(sessionId), crew) };
+  if (!lead || !sessionId) return { slug, tasks: [], ...(runBy ? { runBy } : {}) };
+  return { slug, lead: lead.key, tasks: tasksOf(slug, listOf(sessionId), crew) };
 };
 
-const all = (): Record<string, TeamBoard> => {
+const isOpenTeam = ({ task }: TaskFile): boolean => Workstreams.isTeam(task) && !Workstreams.isArchived(task.state);
+
+const isDomainOf = (file: TaskFile, { task }: TaskFile): boolean =>
+  Workstreams.isDomain(file.task) && file.task.project === task.project && file.task.domain === task.domain;
+
+const runByOf = (team: TaskFile, files: TaskFile[]): string | undefined =>
+  files.find((one) => isDomainOf(one, team))?.slug;
+
+const placesOf = (project: string | undefined, files: TaskFile[]): DomainPlaces => {
+  const theirs = files.filter(({ task }) => task.project === project);
+  return {
+    words: new Set(
+      theirs.filter(({ task }) => Workstreams.isDomain(task)).map(({ task }) => (task.domain ?? "").toLowerCase()),
+    ),
+    teams: new Map(theirs.filter(isOpenTeam).map(({ slug, task }) => [slug.toLowerCase(), (task.domain ?? "").toLowerCase()])),
+  };
+};
+
+// An archived conversation can leave an unfinished list on disk for ever, so only a conversation still in the tree counts.
+const listsOf = (domain: TaskFile, files: TaskFile[], sessions: LiveSession[]): DomainList[] => {
+  const { project = "", domain: word = "" } = domain.task;
+  const token = (Projects.named(project)?.token ?? project).toLowerCase();
+  const places = placesOf(project, files);
+  return sessions
+    .filter((one) => {
+      const title = titleOf(one);
+      return (
+        (!one.archived || one.presence === "online") &&
+        title?.role === "DL" &&
+        title.token.toLowerCase() === token &&
+        DomainSeats.isSeatedOn(title, word.toLowerCase(), places)
+      );
+    })
+    .toSorted(byLive)
+    .flatMap((one): DomainList[] => {
+      const sessionId = Worked.sessionIdOf(one.key);
+      const tasks = sessionId ? listOf(sessionId) : [];
+      return tasks.length ? [{ lead: one.key, tasks }] : [];
+    });
+};
+
+const teamLinesOf = (domain: TaskFile, files: TaskFile[], boards: Record<string, TeamBoard>): DomainTeam[] =>
+  files
+    .filter((one) => isOpenTeam(one) && isDomainOf(domain, one))
+    .map(({ slug, title }) => {
+      const tasks = boards[slug]?.tasks ?? [];
+      return {
+        slug,
+        title,
+        verified: tasks.filter(({ status }) => status === "completed").length,
+        total: tasks.length,
+        hasLead: !!boards[slug]?.lead,
+      };
+    });
+
+const all = (): BoardsRead => {
   const sessions = liveSessions();
-  const teams = TaskFiles.all().filter(({ task }) => Workstreams.isTeam(task) && !Workstreams.isArchived(task.state));
-  return Object.fromEntries(teams.map(({ slug }) => [slug, boardOf(slug, sessions)]));
+  const files = TaskFiles.all();
+  const teams = Object.fromEntries(
+    files.filter(isOpenTeam).map((one) => [one.slug, boardOf(one.slug, sessions, runByOf(one, files))]),
+  );
+  const domains = Object.fromEntries(
+    files
+      .filter(({ task }) => Workstreams.isDomain(task))
+      .map((one): [string, DomainBoard] => [
+        one.slug,
+        { slug: one.slug, lists: listsOf(one, files, sessions), teams: teamLinesOf(one, files, teams) },
+      ]),
+  );
+  return { teams, domains };
 };
 
-const of = (slug: string): TeamBoard => boardOf(slug, liveSessions());
+const of = (slug: string): TeamBoard => {
+  const files = TaskFiles.all();
+  const file = files.find((one) => one.slug === slug);
+  return boardOf(slug, liveSessions(), file && isOpenTeam(file) ? runByOf(file, files) : undefined);
+};
+
+const domainOf = (slug: string): DomainBoard => all().domains[slug] ?? { slug, lists: [], teams: [] };
 
 const claim = async ({ given, session, id }: Claim): Promise<{ slug: string; item: BoardItem }> => {
   const file = TaskFiles.open(given, session || undefined);
@@ -105,21 +190,24 @@ const claim = async ({ given, session, id }: Claim): Promise<{ slug: string; ite
 
 let seen = new Map<string, string>();
 
-// An AL ticks with its native TaskUpdate, which never reaches the server, and the list is gone seconds after the last tick.
+// A lead ticks with its native TaskUpdate, which never reaches the server, and the list is gone seconds after the last tick.
 const sweep = (): void => {
   const next = new Map<string, string>();
   for (const { id, name } of liveEntries()) {
     const title = name ? Titles.parse(name) : undefined;
     const slug = title?.role === "AL" ? Titles.wordAfterRole(title) : undefined;
-    if (!slug) continue;
+    if (!slug && title?.role !== "DL") continue;
+    const key = keyOf(id);
     const items = Board.of(id);
     Board.keep(id);
     if (items.some(({ status }) => status !== "completed")) Board.forget(id);
     const signature = JSON.stringify(items);
-    next.set(keyOf(id), signature);
-    if (signature !== seen.get(keyOf(id))) Events.publish({ topic: "board.changed", data: { slug } });
+    next.set(key, signature);
+    if (signature === seen.get(key)) continue;
+    if (slug) Events.publish({ topic: "board.changed", data: { slug } });
+    else Events.publish({ topic: "domain-board.changed", data: { key } });
   }
   seen = next;
 };
 
-export const TeamBoards = { all, claim, of, sweep };
+export const TeamBoards = { all, claim, domainOf, of, sweep };

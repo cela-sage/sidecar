@@ -162,6 +162,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const slug = text(data.slug);
     return slug ? { slug } : undefined;
   },
+  "domain-board.changed": (data) => {
+    const key = text(data.key);
+    return key ? { key } : undefined;
+  },
   "channel.changed": (data) => {
     const slug = text(data.slug);
     const { raised } = data;

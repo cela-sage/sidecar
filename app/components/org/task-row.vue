@@ -40,7 +40,7 @@ const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : 
 const rowDepth = computed(() => (isBare ? depth : depth + 1));
 
 const board = computed(() => (isArchived.value ? undefined : boards.all[one.meta.slug]));
-const hasBoard = computed(() => !!board.value?.tasks.length);
+const hasBoard = computed(() => !!board.value && (!!board.value.tasks.length || !board.value.lead));
 const { at, close, enter, hold, leave } = useHoverCard({
   place: (box) => ({ left: box.right + PEEK_GAP, top: box.top }),
 });

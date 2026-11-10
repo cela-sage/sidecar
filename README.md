@@ -931,7 +931,7 @@ Every write takes only the sidecar's own page, and no sheet needs a restart.
 
 The board Claude keeps sits above the prompt and reads as the terminal's list does: what Claude is on with its
 time and output tokens, up to five open items, then what is left and done, which opens every item. Its first line folds it and
-the fold is remembered for every conversation. It goes when everything is done. With no board the working line carries the time
+the fold is remembered for every conversation. It goes when everything is done. A team's channel shows its Accountable Lead's board, and a domain's channel its Domain Lead's list with one line per team. With no board the working line carries the time
 and tokens. Your message says when you sent it, and a quiet line under a reply says what the turn took,
 `Worked 7 min 14 s · ↓ 67k with 3 agents`, whose tooltip splits the agents and gives new input, cache reads and cost. A turn you
 stopped reads `Stopped after 1 min 12 s · about ↓ 3k`. The right of the faces row holds the branch and any merge request this

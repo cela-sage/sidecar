@@ -30,6 +30,7 @@ export interface Topics {
   "usage.changed": { key: string };
   "relay.sent": RelaySent;
   "board.changed": { slug: string };
+  "domain-board.changed": { key: string };
   "channel.changed": { slug: string; raised: number };
   "channel.raised": ChannelRaised;
   "notices.changed": Record<string, never>;
