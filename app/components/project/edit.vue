@@ -26,7 +26,7 @@ const canPick = ShellPicks.canPick();
 const project = computed(() => task.projects.find((one) => one.key === key));
 const heading = computed(() => `${project.value?.name ?? key}'s folders`);
 const domains = computed(() =>
-  Tasks.of(sc.catalogue.value).filter((one) => one.task.project === key && Workstreams.isDomain(one.task)),
+  Tasks.withDomains(sc.catalogue.value).filter((one) => one.task.project === key && Workstreams.isDomain(one.task)),
 );
 const tokenClash = computed(() =>
   task.projects.find(

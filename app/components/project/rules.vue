@@ -8,19 +8,16 @@ const task = $task();
 const sc = useSidecar();
 
 const projectName = computed(() => task.projects.find((one) => one.key === address.project)?.name ?? address.project);
-const tasks = computed(() => Tasks.of(sc.catalogue.value));
-const domainTitle = computed(
-  () => tasks.value.find((one) => one.task.project === address.project && one.task.domain === address.domain)?.title,
-);
+const tasks = computed(() => Tasks.withDomains(sc.catalogue.value));
 const team = computed(() => tasks.value.find((one) => one.slug === address.team));
-const teamDomain = computed(
-  () =>
-    tasks.value.find(
-      (one) => one.task.project === address.project && Workstreams.isDomain(one.task) && one.task.domain === team.value?.task.domain,
-    )?.title,
-);
+const domainTitle = computed(() => {
+  const word = address.domain ?? team.value?.task.domain;
+  return tasks.value.find(
+    (one) => one.task.project === address.project && Workstreams.isDomain(one.task) && one.task.domain === word,
+  )?.title;
+});
 const crumbs = computed(() =>
-  [projectName.value, domainTitle.value ?? teamDomain.value, team.value?.title].filter((one): one is string => !!one),
+  [projectName.value, domainTitle.value, team.value?.title].filter((one): one is string => !!one),
 );
 </script>
 
