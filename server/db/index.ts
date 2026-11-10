@@ -6,9 +6,11 @@ import { migrate } from "drizzle-orm/node-sqlite/migrator";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { importJson } from "./import-json.ts";
 
-const open = (): NodeSQLiteDatabase => {
+type Connection = NodeSQLiteDatabase & { $client: DatabaseSync };
+
+const open = (): Connection => {
   mkdirSync(Sidecar.home(), { recursive: true });
-  const client = new DatabaseSync(join(Sidecar.home(), "sidecar.db"));
+  const client = new DatabaseSync(join(Sidecar.home(), "sidecar.db"), { allowExtension: true });
   client.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;");
   const db = drizzle({ client });
   migrate(db, { migrationsFolder: join(Sidecar.root(), "server", "db", "migrations") });
@@ -16,6 +18,8 @@ const open = (): NodeSQLiteDatabase => {
   return db;
 };
 
-let opened: NodeSQLiteDatabase | undefined;
+let opened: Connection | undefined;
 
-export const db = (): NodeSQLiteDatabase => (opened ??= open());
+export const db = (): Connection => (opened ??= open());
+
+export const sqlite = (): DatabaseSync => db().$client;

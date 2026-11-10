@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.148.0
+
+### Added
+
+- **Search.** One bar in the top bar, or ⌘⇧F, finds any agent, channel or thread by its words and by what it means, with direct messages among the threads, and opens it in place. The index is FTS5 plus sqlite-vec in `sidecar.db`, follows the bus, and its first fill fetches a small sentence model once into `~/.claude/sidecar/models`. `sidecar search "<words>"` gives agents the same answer and `sidecar search --rebuild` refills it from the tables.
+
 ## 0.147.0
 
 ### Added

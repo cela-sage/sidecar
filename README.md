@@ -51,6 +51,7 @@ sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, 
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
 sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
+sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 sidecar claude plugin config  # the events the mod forwards to the CLI, which the mod reads at every session start
 sidecar claude plugin heard turn|message  # the mod's forward of a turn or a prompt, its text on stdin

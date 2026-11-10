@@ -4,4 +4,6 @@ allowBuilds:
   electron: true
   esbuild: true
   node-pty: true
+  onnxruntime-node: false
+  protobufjs: false
   vite-plugin-vue-tailwind-auto-reference: true

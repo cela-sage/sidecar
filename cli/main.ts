@@ -30,6 +30,8 @@ const USAGE = `usage: sidecar [command]
   run <project> [add "<name>" "<command>" [--folder <dir>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open sidecar picks up
+  search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
+              find agents, channels and threads by their words and what they mean, and rebuild the index
   terminal    follow the sidecar in this terminal: it opens on agent view, Attach on a conversation opens
               it here with claude attach, the next Attach detaches it with Ctrl+Z first, so it keeps running,
               and quitting agent view stops following
@@ -51,6 +53,7 @@ const COMMANDS = {
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),
   title: async () => (await import("./verbs/title.ts")).TitleCommand.run(args, ServerCall.loopback),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
+  search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
   terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
   claude: async () => (await import("./claude/plugin.ts")).ClaudeCommand.run(args),
   help: async () => (console.log(USAGE), 0),

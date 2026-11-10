@@ -13,7 +13,15 @@ export interface Settings {
   agents?: Partial<Record<Role, string>>;
   assistant?: AssistantSettings;
   projects?: Project[];
+  searchModel?: SearchModelSetting;
   user?: string;
+}
+
+export interface SearchModelSetting {
+  name: string;
+  dimensions: number;
+  floor: number;
+  queryPrefix?: string;
 }
 
 const file = (): string => join(Sidecar.home(), "config.json");

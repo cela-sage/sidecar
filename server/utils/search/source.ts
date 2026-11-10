@@ -1,0 +1,77 @@
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { Plain } from "../../../shared/utils/plain.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
+import { ChannelStore } from "../channels/store.ts";
+import { ChannelSync } from "../channels/sync.ts";
+import { Faces } from "../sessions/faces.ts";
+import { liveSessions } from "../sessions/index.ts";
+import { TaskFiles } from "../tasks/file.ts";
+import type { SearchDoc } from "./store.ts";
+
+const YOU = "YOU";
+
+const namesOf = (): ((key: string) => string) => {
+  const faces = Faces.all();
+  return (key) => (key === YOU ? "You" : (faces.get(key)?.name ?? key));
+};
+
+const searchedAs = (key: string, name: string): string => (key === YOU ? (SidecarConfig.read().user ?? "") : name);
+
+const channel = (slug: string): SearchDoc[] => {
+  const folded = ChannelSync.refold(slug);
+  const nameOf = namesOf();
+  const posts = [...folded.posts.values()].map((one): SearchDoc => ({
+    id: `post:${slug}:${one.id}`,
+    kind: "post",
+    slug,
+    ...(one.thread ? { root: one.thread } : {}),
+    by: one.by,
+    who: nameOf(one.by),
+    at: one.at,
+    title: "",
+    names: searchedAs(one.by, nameOf(one.by)),
+    body: Plain.of(one.text),
+  }));
+  const dms = [...folded.dms.values()].map((one): SearchDoc => ({
+    id: `dm:${slug}:${one.at}|${one.from}|${one.to}`,
+    kind: "dm",
+    slug,
+    by: one.from,
+    who: nameOf(one.from),
+    to: one.to,
+    whom: nameOf(one.to),
+    at: one.at,
+    title: "",
+    names: `${searchedAs(one.from, nameOf(one.from))} ${searchedAs(one.to, nameOf(one.to))}`,
+    body: Plain.of(one.text),
+  }));
+  return [...posts, ...dms];
+};
+
+const agents = (): SearchDoc[] =>
+  liveSessions({ scope: "all" }).map((session): SearchDoc => {
+    const title = session.name ?? session.key;
+    const parsed = session.name ? Titles.parse(session.name) : undefined;
+    const name = session.agent?.name ?? title;
+    return {
+      id: `agent:${session.key}`,
+      kind: "agent",
+      by: session.key,
+      who: name,
+      title,
+      names: [name, parsed?.role, parsed?.token].filter(Boolean).join(" "),
+      body: "",
+    };
+  });
+
+const workstreams = (): SearchDoc[] =>
+  TaskFiles.all().map((file): SearchDoc => ({
+    id: `channel:${file.slug}`,
+    kind: "channel",
+    slug: file.slug,
+    title: `${file.slug} ${file.title}`,
+    names: file.task.project ?? "",
+    body: file.description ?? "",
+  }));
+
+export const SearchSource = { agents, channel, channels: ChannelStore.slugs, workstreams };

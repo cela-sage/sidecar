@@ -1,10 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import tailwindAutoReference from "vite-plugin-vue-tailwind-auto-reference";
+
+const require = createRequire(import.meta.url);
+const sqliteVecPlatform = dirname(
+  createRequire(require.resolve("sqlite-vec")).resolve(`sqlite-vec-${process.platform}-${process.arch}/vec0.dylib`),
+);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-09-01",
@@ -40,13 +46,16 @@ export default defineNuxtConfig({
         execFileSync("swiftc", ["-O", "-o", join(folder, "Sidecar"), source], { stdio: "inherit" });
       },
     },
-    // node-pty finds its native binary by a computed path, which the tracer cannot follow.
+    // node-pty and sqlite-vec find their native binaries by a computed path, which the tracer cannot follow.
     externals: {
-      traceInclude: ["pty.node", "spawn-helper"].map((file) =>
-        fileURLToPath(
-          new URL(`node_modules/node-pty/prebuilds/${process.platform}-${process.arch}/${file}`, import.meta.url),
+      traceInclude: [
+        ...["pty.node", "spawn-helper"].map((file) =>
+          fileURLToPath(
+            new URL(`node_modules/node-pty/prebuilds/${process.platform}-${process.arch}/${file}`, import.meta.url),
+          ),
         ),
-      ),
+        ...["package.json", "vec0.dylib"].map((file) => join(sqliteVecPlatform, file)),
+      ],
     },
   },
   css: ["~/assets/css/main.css"],

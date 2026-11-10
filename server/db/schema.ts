@@ -23,6 +23,24 @@ export const documents = sqliteTable(
   (table) => [primaryKey({ columns: [table.kind, table.key] })],
 );
 
+export const searchDocs = sqliteTable(
+  "search_docs",
+  {
+    row: integer().primaryKey({ autoIncrement: true }),
+    id: text().notNull().unique(),
+    kind: text({ enum: ["agent", "channel", "post", "dm"] }).notNull(),
+    slug: text(),
+    root: text(),
+    by: text(),
+    who: text(),
+    to: text(),
+    whom: text(),
+    at: text(),
+    digest: text().notNull(),
+  },
+  (table) => [index("search_docs_kind_slug").on(table.kind, table.slug), index("search_docs_root").on(table.root)],
+);
+
 export const entries = sqliteTable(
   "entries",
   {

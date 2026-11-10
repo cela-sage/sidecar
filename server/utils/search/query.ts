@@ -1,0 +1,274 @@
+import type {
+  AgentResult,
+  ChannelResult,
+  DmResult,
+  SearchAnswer,
+  SearchSegment,
+  ThreadResult,
+} from "../../../shared/types/search.ts";
+import { sqlite } from "../../db/index.ts";
+import type { DocKind } from "./store.ts";
+import type { Near } from "./vectors.ts";
+
+export interface Narrowed {
+  in?: string;
+  from?: string;
+}
+
+export interface Parsed {
+  text: string;
+  terms: string[];
+  isOpen: boolean;
+  narrowed: Narrowed;
+}
+
+export interface Worded {
+  row: number;
+  title: string;
+  body: string;
+  isWeak?: boolean;
+}
+
+interface Fused {
+  row: number;
+  score: number;
+  worded?: Worded;
+}
+
+interface Row {
+  row: number;
+  id: string;
+  kind: DocKind;
+  slug: string;
+  root?: string;
+  by: string;
+  who: string;
+  to: string;
+  whom: string;
+  at: string;
+  title: string;
+  head: string;
+}
+
+export interface MergeInput {
+  worded: Worded[];
+  near: Near[];
+  floor: number;
+}
+
+export type Groups = Pick<SearchAnswer, "agents" | "channels" | "threads">;
+
+const SearchQueryLimits = { minWhole: 3 };
+const PER_KIND = 30;
+const WORD_HITS = 120;
+const RRF_K = 60;
+const WEAK_WEIGHT = 0.35;
+const MAX_TERMS = 8;
+const STOP = new Set(
+  "a about an and are as at be been but by can did do does for from had has have how i if in into is it its me my no not of on or our so than that the their them then there these they this to was we were what when where which who why will with would you your".split(
+    " ",
+  ),
+);
+
+const parse = (q: string): Parsed => {
+  const narrowed: Narrowed = {};
+  const text = q
+    .replace(/(^|\s)(in|from):[#@]?(\S+)/gi, (_, lead: string, key: string, value: string) => {
+      narrowed[key.toLowerCase() === "in" ? "in" : "from"] = value;
+      return lead;
+    })
+    .replace(/(^|\s)(in|from):(?=\s|$)/gi, "$1");
+  const terms = text
+    .split(/\s+/)
+    .filter((one) => /[\p{L}\p{N}]/u.test(one))
+    .slice(0, MAX_TERMS);
+  return { text: text.trim(), terms, isOpen: !/\s$/.test(text), narrowed };
+};
+
+const quoted = (term: string): string => `"${term.replaceAll('"', '""')}"`;
+
+const allOf = ({ terms }: Parsed): string => terms.map(quoted).join(" ");
+
+const prefixedOf = ({ terms }: Parsed): string =>
+  terms.map((one, i) => `${quoted(one)}${i === terms.length - 1 ? "*" : ""}`).join(" ");
+
+const typedOf = ({ terms }: Parsed): string =>
+  (terms.at(-1)?.toLowerCase() ?? "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .at(-1) ?? "";
+
+const startsLikeTyped = (one: Worded, typed: string): boolean =>
+  [one.title, one.body].some((marked) =>
+    segments(marked).some(({ text, hit }) => hit && text.toLowerCase().startsWith(typed)),
+  );
+
+const anyTwoOf = ({ terms }: Parsed): string | undefined => {
+  const kept = terms.filter((one) => !STOP.has(one.toLowerCase()));
+  if (kept.length < 2) return undefined;
+  const pairs = kept.flatMap((a, i) => kept.slice(i + 1).map((b) => `(${quoted(a)} ${quoted(b)})`));
+  return pairs.join(" OR ");
+};
+
+const filterOf = ({ in: slug, from }: Narrowed): { sql: string; params: string[] } => {
+  if (!slug && !from) return { sql: "", params: [] };
+  const parts = ["d.kind IN ('post', 'dm')"];
+  const params: string[] = [];
+  if (slug) {
+    parts.push("d.slug = ?");
+    params.push(slug);
+  }
+  if (from) {
+    parts.push("lower(d.who) = lower(?)");
+    params.push(from);
+  }
+  return { sql: `AND ${parts.join(" AND ")}`, params };
+};
+
+const hits = (expression: string, { sql, params }: ReturnType<typeof filterOf>): Worded[] =>
+  sqlite()
+    .prepare(
+      `SELECT d.row,
+         snippet(search_fts, 0, char(1), char(2), '…', 24) AS title,
+         snippet(search_fts, 2, char(1), char(2), '…', 40) AS body
+       FROM search_fts JOIN search_docs d ON d.row = search_fts.rowid
+       WHERE search_fts MATCH ? ${sql}
+       ORDER BY bm25(search_fts, 6, 4, 1) LIMIT ?`,
+    )
+    .all(expression, ...params, WORD_HITS) as unknown as Worded[];
+
+// The stemmer turns a prefix like kerning into kern*, which finds kernel, so a prefix hit counts only if the word starts as typed.
+const worded = (parsed: Parsed): Worded[] => {
+  if (!parsed.terms.length) return [];
+  const filter = filterOf(parsed.narrowed);
+  const whole = parsed.text.length >= SearchQueryLimits.minWhole ? hits(allOf(parsed), filter) : [];
+  const typed = typedOf(parsed);
+  const prefixed = parsed.isOpen ? hits(prefixedOf(parsed), filter).filter((one) => startsLikeTyped(one, typed)) : [];
+  const twos = anyTwoOf(parsed);
+  const paired = twos ? hits(twos, filter).map((one) => ({ ...one, isWeak: true })) : [];
+  const seen = new Set<number>();
+  return [...whole, ...prefixed, ...paired].filter((one) => !seen.has(one.row) && !!seen.add(one.row));
+};
+
+const amongOf = (narrowed: Narrowed): number[] | undefined => {
+  const { sql, params } = filterOf(narrowed);
+  if (!sql) return undefined;
+  const rows = sqlite()
+    .prepare(`SELECT d.row FROM search_docs d WHERE 1 ${sql}`)
+    .all(...params) as unknown as { row: number }[];
+  return rows.map((one) => one.row);
+};
+
+const fuse = ({ worded: words, near, floor }: MergeInput): Fused[] => {
+  const scored = new Map<number, Fused>();
+  const add = (row: number, rank: number, weight: number, worded?: Worded): void => {
+    const one = scored.get(row) ?? { row, score: 0 };
+    one.score += weight / (RRF_K + rank + 1);
+    if (worded) one.worded = worded;
+    scored.set(row, one);
+  };
+  words.forEach((one, rank) => add(one.row, rank, one.isWeak ? WEAK_WEIGHT : 1, one));
+  near.filter((one) => one.distance <= floor).forEach((one, rank) => add(one.row, rank, 1));
+  return [...scored.values()].sort((a, b) => b.score - a.score);
+};
+
+const readRows = (rows: number[]): Map<number, Row> => {
+  const found = sqlite()
+    .prepare(
+      `SELECT d.row, d.id, d.kind, d.slug, d.root, d.by, d.who, d."to", d.whom, d.at, f.title, substr(f.body, 1, 280) AS head
+       FROM search_docs d JOIN search_fts f ON f.rowid = d.row
+       WHERE d.row IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify(rows)) as unknown as Row[];
+  return new Map(found.map((one) => [one.row, one]));
+};
+
+const repliesOf = (roots: string[]): Map<string, number> => {
+  const found = sqlite()
+    .prepare(
+      `SELECT root, count(*) AS replies FROM search_docs
+       WHERE kind = 'post' AND root IN (SELECT value FROM json_each(?)) GROUP BY root`,
+    )
+    .all(JSON.stringify(roots)) as unknown as { root: string; replies: number }[];
+  return new Map(found.map((one) => [one.root, one.replies]));
+};
+
+const segments = (marked: string): SearchSegment[] =>
+  marked.split(/[\u0001\u0002]/).flatMap((text, i) => (text ? [i % 2 ? { text, hit: true as const } : { text }] : []));
+
+const postOf = (id: string): string => id.slice(id.lastIndexOf(":") + 1);
+
+const SHAPE = {
+  agent: ({ by, who, title }: Row, marks?: Worded): AgentResult => ({
+    kind: "agent",
+    key: by,
+    name: who,
+    line: segments(marks?.title || title),
+  }),
+  channel: ({ slug, title }: Row): ChannelResult => ({ kind: "channel", slug, title: title.slice(slug.length + 1) }),
+  dm: ({ id, slug, by, who, to, whom, at, head }: Row, marks?: Worded): DmResult => ({
+    kind: "dm",
+    id,
+    slug,
+    by,
+    who,
+    to,
+    whom,
+    at,
+    line: segments(marks?.body || head),
+    byMeaning: !marks,
+  }),
+};
+
+const merge = (input: MergeInput): Groups => {
+  const fused = fuse(input);
+  const rows = readRows(fused.map((one) => one.row));
+  const groups: Groups = {
+    agents: { total: 0, rows: [] },
+    channels: { total: 0, rows: [] },
+    threads: { total: 0, rows: [] },
+  };
+  const taken = new Set<string>();
+  const threads: { row: Row; marks?: Worded }[] = [];
+  for (const { row: at, worded: marks } of fused) {
+    const row = rows.get(at);
+    if (!row) continue;
+    if (row.kind === "agent") {
+      groups.agents.total += 1;
+      if (groups.agents.rows.length < PER_KIND) groups.agents.rows.push(SHAPE.agent(row, marks));
+    } else if (row.kind === "channel") {
+      groups.channels.total += 1;
+      if (groups.channels.rows.length < PER_KIND) groups.channels.rows.push(SHAPE.channel(row));
+    } else {
+      const thread = row.kind === "dm" ? row.id : `${row.slug}:${row.root ?? postOf(row.id)}`;
+      if (taken.has(thread)) continue;
+      taken.add(thread);
+      threads.push({ row, ...(marks ? { marks } : {}) });
+    }
+  }
+  groups.threads.total = threads.length;
+  const shown = threads.slice(0, PER_KIND);
+  const replies = repliesOf(shown.flatMap(({ row }) => (row.kind === "post" ? [row.root ?? postOf(row.id)] : [])));
+  groups.threads.rows = shown.map(({ row, marks }): ThreadResult | DmResult => {
+    if (row.kind === "dm") return SHAPE.dm(row, marks);
+    const post = postOf(row.id);
+    const root = row.root ?? post;
+    return {
+      kind: "thread",
+      id: row.id,
+      slug: row.slug,
+      post,
+      root,
+      by: row.by,
+      who: row.who,
+      at: row.at,
+      line: segments(marks?.body || row.head),
+      byMeaning: !marks,
+      inReply: !!row.root,
+      replies: replies.get(root) ?? 0,
+    };
+  });
+  return groups;
+};
+
+export const SearchQuery = { amongOf, merge, parse, worded };
