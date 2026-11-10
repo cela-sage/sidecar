@@ -35,6 +35,7 @@ const create = (api: string, host: DoorHost): Door => ({
         .catch(() => undefined)
     let announced = announce()
     let isClosed = false
+    let isDismissed = false
     const close = () => {
       isClosed = true
       void announced.then(() => host.fetch(asked, { method: 'DELETE' })).catch(() => undefined)
@@ -50,11 +51,15 @@ const create = (api: string, host: DoorHost): Door => ({
             announced = announce()
             return (await announced)?.ok ? 'idle' : 'down'
           }
+          if (res?.status === 410) {
+            isDismissed = true
+            return 'idle'
+          }
           if (!res?.ok) return 'down'
           return (res.status === 200 && Question.answersOf(res.text)) || 'idle'
         },
         rest: () => host.rest(SIDECAR_DOWN_RETRY_MS).catch(() => undefined),
-        isGone: () => signal.aborted,
+        isGone: () => signal.aborted || isDismissed,
       },
     }
   },

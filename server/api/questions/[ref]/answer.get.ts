@@ -2,6 +2,10 @@ import { OpenQuestions, type QuestionAnswers } from "~~/server/utils/sessions/qu
 
 export default defineEventHandler(async (event): Promise<QuestionAnswers | ""> => {
   const ref = getRouterParam(event, "ref") || "";
+  if (OpenQuestions.isDismissed(ref)) {
+    setResponseStatus(event, 410);
+    return "";
+  }
   if (!OpenQuestions.has(ref)) {
     setResponseStatus(event, 404);
     return "";

@@ -30,6 +30,7 @@ const GRACE_MS = 2_000;
 const asked = new Map<string, AskedQuestion>();
 const waiters = new Map<string, Waiter>();
 const held = new Map<string, Held>();
+const dismissed = new Set<string>();
 
 const publish = (data: QuestionChanged): void => Events.publish({ topic: "question.changed", key: data.key, data });
 
@@ -45,6 +46,7 @@ const release = (ref: string): void => {
 };
 
 const close = (ref: string): void => {
+  dismissed.delete(ref);
   release(ref);
   const question = asked.get(ref);
   if (!question) return;
@@ -53,7 +55,15 @@ const close = (ref: string): void => {
   if (![...asked.values()].some((one) => one.key === question.key)) TurnBus.ask(question.key, false);
 };
 
+const dismiss = (ref: string): void => {
+  if (!asked.has(ref)) return;
+  close(ref);
+  dismissed.add(ref);
+};
+
 const has = (ref: string): boolean => asked.has(ref);
+
+const isDismissed = (ref: string): boolean => dismissed.has(ref);
 
 const open = (): AskedQuestion[] => [...asked.values()];
 
@@ -98,4 +108,4 @@ const give = (ref: string, answers: QuestionAnswers, graceMs = GRACE_MS): Promis
     });
   });
 
-export const OpenQuestions = { ask, close, give, has, open, questionsOf, release, wait };
+export const OpenQuestions = { ask, close, dismiss, give, has, isDismissed, open, questionsOf, release, wait };
