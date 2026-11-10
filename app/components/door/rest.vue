@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { MascotState } from "~/components/claude/mascot.vue";
 
-defineProps<{ count: number; mascot: MascotState; step?: string }>();
+defineProps<{ mascot: MascotState; step?: string }>();
 defineEmits<{ open: [] }>();
 </script>
 
@@ -18,9 +18,6 @@ defineEmits<{ open: [] }>();
       <span v-if="step" class="who-line shimmer">{{ step }}</span>
       <span v-else class="who-line" data-quiet="true">acts for you</span>
     </span>
-    <span v-if="count" class="count" data-tip="In the backlog, waiting to be routed"
-      ><OrgMark mark="queued" />{{ count }}</span
-    >
     <span class="ask">Ask</span>
   </button>
 </template>
@@ -48,10 +45,6 @@ defineEmits<{ open: [] }>();
 
 .who-line[data-quiet="true"] {
   @apply font-normal text-muted;
-}
-
-.count {
-  @apply inline-flex h-5.5 flex-none items-center gap-1.25 rounded-full bg-sunken px-2 typo-mono-micro font-semibold text-fg;
 }
 
 .ask {

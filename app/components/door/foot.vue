@@ -21,6 +21,8 @@ const placeholder = computed(() =>
 
 const commands = computed(() => prompt.commandsOf(door.key));
 
+const aboutOf = ({ kind }: DoorContext): string => (kind === "task" ? "this channel" : "this conversation");
+
 const pieces = computed<ComposerPieceItem[]>(() =>
   door.attached
     .filter((one) => one.preview && Attachments.of(door.draft, [one]).length)
@@ -44,9 +46,13 @@ defineExpose({ focus: (): void => field.value?.focus() });
 
 <template>
   <footer class="foot">
-    <span v-if="sending" class="context" data-tip="Goes with your message. Remove it to ask without it">
+    <span
+      v-if="sending"
+      class="context"
+      :data-tip="`${sending.title}. Goes with your message. Remove it to ask without it`"
+    >
       <span class="about mono-meta">about</span>
-      <span class="context-name">{{ sending.title }}</span>
+      <span class="context-name">{{ aboutOf(sending) }}</span>
       <button class="remove plain-button focusable" aria-label="Remove" type="button" @click="keepsContext = false">
         <UiIcon :icon="X" size="xs" />
       </button>
@@ -56,13 +62,13 @@ defineExpose({ focus: (): void => field.value?.focus() });
       class="context plain-button focusable"
       data-region="door-context"
       data-suggested="true"
-      data-tip="Suggested from the screen you are on. Add it to send it with your message"
+      :data-tip="`${context.title}. Suggested from the screen you are on. Add it to send it with your message`"
       type="button"
       @click="keepsContext = true"
     >
       <UiIcon class="add" :icon="Plus" size="xs" />
       <span class="about mono-meta">about</span>
-      <span class="context-name">{{ context.title }}</span>
+      <span class="context-name">{{ aboutOf(context) }}</span>
     </button>
     <div class="compose">
       <ComposerInput

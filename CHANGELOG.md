@@ -9,6 +9,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.151.2
 
+### Changed
+
+- **One place per fact.** Each fact on screen has one home and at most one echo, and hovering a face brings back what left: its name, seat, project, team and status, while its row in the tree lights. The conversation's top bar keeps the face and the subject, a channel's bar keeps the slug and the description, a post's face has no dot, and a chip stays only where the channel does not already say the seat.
+- **The bell holds the one count.** A red mark in the tree opens the bell on its line, See the rest opens it from the notice stack, and a notice is the face, the words and the time. The door's backlog count, the turn bar's live dot and the strip's run status are gone.
+
 ### Fixed
 
 - **A pick made during a turn waits in the page and goes when the turn ends,** so a Stop can no longer drop it from Claude Code's queue. The pill reads `Fable 5.2 · after this turn`, and a second pick replaces the first.

@@ -218,7 +218,7 @@ onMounted(() => {
       </div>
 
       <div ref="rest" class="layer" :data-on="!door.isOpen" :inert="door.isOpen || undefined">
-        <DoorRest :count="inbox.length" :mascot="mascot" :step="step" @open="open()" />
+        <DoorRest :mascot="mascot" :step="step" @open="open()" />
       </div>
     </UiSurface>
   </div>

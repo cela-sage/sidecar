@@ -112,11 +112,7 @@ useShortcuts({
       <template #default="{ close }">
         <div class="menu" role="menu" aria-label="Run configurations" data-region="run-menu">
           <div class="head">
-            <span class="title">Run configurations</span>
-            <span class="where mono-meta">
-              <OrgAvatar v-if="project.project && project.tint" :project="project.project" :tint="project.tint" />
-              {{ project.name }}
-            </span>
+            <span class="title" :data-tip="project.name">Run configurations</span>
           </div>
           <UiTextInput
             ref="field"
@@ -260,10 +256,6 @@ useShortcuts({
 
 .title {
   @apply typo-caption-strong font-bold;
-}
-
-.where {
-  @apply inline-flex items-center gap-1.25 text-muted;
 }
 
 .filter {

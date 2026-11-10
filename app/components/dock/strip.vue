@@ -14,6 +14,10 @@ const run = computed(
   () => runs.value.find((one) => one.status === "failed") ?? runs.value.find((one) => one.status === "running"),
 );
 const failing = computed(() => (run.value?.status === "failed" ? run.value.failing?.[0] : undefined));
+const runTip = computed(() => {
+  if (failing.value) return "Open the failed run";
+  return run.value ? `${run.value.title} · ${run.value.status} · opens its output` : "Open the runs";
+});
 </script>
 
 <template>
@@ -27,7 +31,7 @@ const failing = computed(() => (run.value?.status === "failed" ? run.value.faili
     <button
       class="tool plain-button focusable"
       type="button"
-      :data-tip="`Open ${front.name}'s terminal`"
+      data-tip="Open the terminal"
       @click="dock.open('terminal')"
     >
       <UiIcon :icon="Terminal" size="xs" />
@@ -40,13 +44,12 @@ const failing = computed(() => (run.value?.status === "failed" ? run.value.faili
     <button
       class="tool plain-button focusable"
       type="button"
-      :data-tip="failing ? 'Open the failed run' : `Open ${front.name}'s runs`"
+      :data-tip="runTip"
       @click="dock.open('run', run)"
     >
       <UiIcon :icon="Play" size="xs" />
       <span class="name">Run</span>
-      <RunStatusMark :status="run?.status" />
-      <span v-if="run" class="holds">{{ run.title }} · {{ run.status }}</span>
+      <span v-if="run" class="holds">{{ run.title }}</span>
     </button>
     <span v-if="failing" class="line" data-tip="The line that names the failure">{{ failing }}</span>
 
