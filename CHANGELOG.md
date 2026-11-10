@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.157.0
+
+### Added
+
+- **Scope.** In a domain's or a team's channel the Document tab is Scope, which shows and edits that level's document in the rule store, with Use it for a draft and Use all for every draft of the project. The workstream's `.md` stays under Artifacts.
+- **Opus xhigh writes the scope and rules of the project, each domain and each team** in the proposal, as drafts no agent loads until they are used, and gives each domain an emoji.
+- **Onboard again.** From a project's row, or `sidecar project onboard <key>`, an existing project keeps its folders, face, domains and teams, is offered domains where it has none and a home for each team with none, and gets a scope at every level. A saved rule is never replaced, and an agent runs it only with `--told "<the user's words>"`, which the history keeps.
+
+### Changed
+
+- The project rule of a new project comes from that pass and not from Haiku's draft, and the flow's Use every draft uses the domain scopes with it.
+
 ## 0.156.0
 
 ### Added

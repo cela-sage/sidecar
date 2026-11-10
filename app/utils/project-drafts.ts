@@ -8,6 +8,8 @@ export interface DraftDomain {
   note: string;
   folders: string[];
   rule: string;
+  emoji?: string;
+  isRuleTyped?: boolean;
 }
 
 export interface ProjectDraft {
@@ -50,12 +52,13 @@ const nameFrom = (folder = ""): string => {
   return `${base.slice(0, 1).toUpperCase()}${base.slice(1)}`;
 };
 
-const domainOf = ({ name, note, folders }: ProposedDomain, at: number): DraftDomain => ({
+const domainOf = ({ name, note, folders, emoji, scope }: ProposedDomain, at: number): DraftDomain => ({
   id: `proposed-${at}`,
   name,
   note,
   folders,
-  rule: "",
+  rule: scope ?? "",
+  ...(emoji ? { emoji } : {}),
 });
 
 const merged = (into: DraftDomain, from: DraftDomain): DraftDomain => ({
@@ -100,7 +103,8 @@ const summaryOf = (scans: FolderScan[]): string => {
 
 const costOf = (draft: ProjectDraft): string => {
   const rule = draft.ruleChoice === "left" ? 0 : draft.rule.length;
-  const chars = draft.domains.map((one) => draft.seatChars + rule + one.rule.length);
+  const isLoaded = (one: DraftDomain): boolean => draft.ruleChoice === "used" || !!one.isRuleTyped;
+  const chars = draft.domains.map((one) => draft.seatChars + rule + (isLoaded(one) ? one.rule.length : 0));
   const tokens = chars.reduce((total, one) => total + one, 0) / CHARS_PER_TOKEN;
   return tokens < 1000 ? "under 1k" : `about ${Math.round(tokens / 1000)}k`;
 };

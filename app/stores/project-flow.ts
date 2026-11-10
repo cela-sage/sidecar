@@ -8,6 +8,7 @@ export type FlowPlace =
   | { view: "closed" }
   | { view: "new"; step: FlowStep }
   | { view: "edit"; project: string; tab: EditTab }
+  | { view: "onboard"; project: string }
   | { view: "rules"; address: RuleAddress };
 
 const NARROW_PX = 1100;
@@ -38,6 +39,7 @@ export const $projectFlow = defineStore(() => {
 
   const openNew = (step: FlowStep = "folders"): void => open({ view: "new", step });
   const openEdit = (project: string, tab: EditTab = "folders"): void => open({ view: "edit", project, tab });
+  const openOnboard = (project: string): void => open({ view: "onboard", project });
   const openRules = (address: RuleAddress): void => open({ view: "rules", address });
   const close = (): void => open({ view: "closed" });
 
@@ -54,6 +56,7 @@ export const $projectFlow = defineStore(() => {
     open,
     openEdit,
     openNew,
+    openOnboard,
     openRules,
     place,
     renamingDomain,

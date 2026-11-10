@@ -13,6 +13,7 @@ const isShown = computed(() => flow.isOpen || isEmpty.value);
 const placeNew = computed(() => (flow.place.view === "new" ? flow.place : undefined));
 const placeEdit = computed(() => (flow.place.view === "edit" ? flow.place : undefined));
 const placeRules = computed(() => (flow.place.view === "rules" ? flow.place : undefined));
+const placeOnboard = computed(() => (flow.place.view === "onboard" ? flow.place : undefined));
 const acceptsFolders = computed(() => isEmpty.value || placeNew.value?.step === "folders");
 
 const choose = async (): Promise<void> => {
@@ -67,6 +68,7 @@ onMounted(() => void task.reloadProjects().then(() => (flow.isRead = true)));
     <ProjectFlow v-else-if="placeNew" :step="placeNew.step" />
     <ProjectEdit v-else-if="placeEdit" :project="placeEdit.project" :tab="placeEdit.tab" />
     <ProjectRules v-else-if="placeRules" :address="placeRules.address" />
+    <ProjectOnboard v-else-if="placeOnboard" :project="placeOnboard.project" />
   </div>
 </template>
 

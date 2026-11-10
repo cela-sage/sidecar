@@ -68,6 +68,17 @@ const addDomain = (): void => {
 
 const vFocus = { mounted: (el: HTMLInputElement) => el.focus() };
 
+const picking = ref<{ anchor: HTMLElement; id: string }>();
+
+const openPicker = (event: MouseEvent, domain: DraftDomain): void => {
+  if (event.currentTarget instanceof HTMLElement) picking.value = { anchor: event.currentTarget, id: domain.id };
+};
+
+const pickEmoji = (emoji: string): void => {
+  if (picking.value) np.setDomainEmoji(picking.value.id, emoji);
+  picking.value = undefined;
+};
+
 onMounted(() => {
   if (!np.draft.proposalId && !np.draft.domains.length && !np.draft.isMine) void np.read();
 });
@@ -75,7 +86,7 @@ onMounted(() => {
 
 <template>
   <div class="stage">
-    <ProjectReading v-if="!isReady" />
+    <ProjectReading v-if="!isReady" :phase="np.phase" :proposal="np.proposal" />
 
     <div v-if="np.isReadingStale && isReady" class="stale" role="status">
       <span class="stale-text">
@@ -114,6 +125,16 @@ onMounted(() => {
           @drop.prevent="land(domain.id)"
         >
           <UiIcon v-if="isReady" class="grip" data-tip="Drag onto another domain to merge them" :icon="GripVertical" size="xs" />
+          <button
+            class="emoji plain-button focusable"
+            type="button"
+            :aria-label="`The emoji of ${domain.name}`"
+            data-tip="Change its emoji"
+            :disabled="!isReady"
+            @click="openPicker($event, domain)"
+          >
+            {{ domain.emoji }}
+          </button>
           <span class="domain-body">
             <span class="domain-head">
               <input
@@ -170,6 +191,8 @@ onMounted(() => {
       {{ np.lastMerge.text }}
       <button class="undo plain-button focusable" type="button" @click="np.undoMerge()">Undo</button>
     </div>
+
+    <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
     <UiContextMenu ref="menu" label="Domain" width="w-48">
       <template #default="{ close }">
@@ -244,6 +267,10 @@ onMounted(() => {
 
 .grip {
   @apply flex-none cursor-grab text-subtle;
+}
+
+.emoji {
+  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-border bg-sunken typo-body-lg leading-none;
 }
 
 .domain-body {

@@ -44,7 +44,8 @@ const nextTip = computed(() => {
 
 const nextLabel = computed(() => {
   if (step === "create") return isCreating.value ? "Creating" : `Create ${np.draft.name}`;
-  if (step === "rules" && np.draft.ruleChoice === "proposed") return "Use this rule";
+  if (step === "rules" && np.draft.ruleChoice === "proposed")
+    return np.draft.domains.some((one) => one.rule.trim()) ? "Use every draft" : "Use this rule";
   return "Continue";
 });
 

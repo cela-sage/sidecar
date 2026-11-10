@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { BookText, FolderPlus, Pencil } from "@lucide/vue";
+import { BookText, FolderPlus, Pencil, RefreshCw } from "@lucide/vue";
 import type { Project } from "~~/shared/types/task";
 
 export type ProjectMenuTarget = { project: Project; domain?: { slug: string; word: string } };
@@ -53,6 +53,12 @@ defineExpose({ openFor });
         <ProjectPickGate>
           <UiMenuItem :disabled="!canPick" :icon="FolderPlus" @click="act(close, addFolder)">Add a folder</UiMenuItem>
         </ProjectPickGate>
+        <UiMenuItem
+          data-tip="Keeps what it has, offers what it lacks and writes every scope as a draft"
+          :icon="RefreshCw"
+          @click="act(close, ({ project }) => flow.openOnboard(project.key))"
+          >Onboard again</UiMenuItem
+        >
         <span class="rule" aria-hidden="true" />
         <UiMenuItem :icon="BookText" @click="act(close, openRules)">Rules</UiMenuItem>
       </template>

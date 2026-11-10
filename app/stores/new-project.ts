@@ -167,7 +167,10 @@ export const $newProject = defineStore(() => {
     editDomains([...draft.value.domains, { id: crypto.randomUUID(), name, note: "", folders: [], rule: "" }]);
 
   const setDomainRule = (id: string, rule: string): void =>
-    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, rule } : one)));
+    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, rule, isRuleTyped: true } : one)));
+
+  const setDomainEmoji = (id: string, emoji: string): void =>
+    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, emoji } : one)));
 
   const merge = (fromId: string, intoId: string): void => {
     const { domains } = draft.value;
@@ -252,7 +255,12 @@ export const $newProject = defineStore(() => {
         ...(held.icon ? { icon: held.icon } : {}),
         ...(held.image ? { image: held.image } : {}),
         rule: { text: held.rule, isDraft: held.ruleChoice === "left" },
-        domains: held.domains.map(({ name, note, rule }) => ({ name, note, ...(rule.trim() ? { rule } : {}) })),
+        domains: held.domains.map(({ name, note, rule, emoji, isRuleTyped }) => ({
+          name,
+          note,
+          ...(emoji ? { emoji } : {}),
+          ...(rule.trim() ? { rule, isDraft: held.ruleChoice !== "used" && !isRuleTyped } : {}),
+        })),
       },
     }).catch((error: unknown) => {
       refusal.value = failReason(error) ?? "The project was not created.";
@@ -312,6 +320,7 @@ export const $newProject = defineStore(() => {
     retryLead,
     scan,
     scanned,
+    setDomainEmoji,
     setDomainRule,
     setFace,
     toFix,

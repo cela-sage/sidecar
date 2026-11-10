@@ -1,23 +1,23 @@
 <script lang="ts" setup>
 import { Check } from "@lucide/vue";
-import type { FolderRead, FolderReadState } from "~~/shared/types/project-proposal";
+import type { FolderRead, FolderReadState, ProjectProposal, ProposalPhase } from "~~/shared/types/project-proposal";
 
-const np = $newProject();
+const { phase, proposal } = defineProps<{ phase: ProposalPhase; proposal?: ProjectProposal }>();
 
-const reads = computed(() => np.proposal?.reads ?? []);
+const reads = computed(() => proposal?.reads ?? []);
 const readCount = computed(() => reads.value.filter((one) => one.state === "read").length);
 
 const secondsOf = (ms = 0): number => Math.max(1, Math.round(ms / 1000));
 
 const readLine = computed(() => {
   const files = reads.value.reduce((total, one) => total + one.files, 0);
-  return `${plural(reads.value.length, "folder")}, ${plural(files, "file")}, ${secondsOf(np.proposal?.readMs)} seconds`;
+  return `${plural(reads.value.length, "folder")}, ${plural(files, "file")}, ${secondsOf(proposal?.readMs)} seconds`;
 });
 
 const phases = computed(() => {
-  const read = np.phase === "reading" ? `Reading ${readCount.value} of ${reads.value.length} folders` : `Read ${plural(reads.value.length, "folder")}`;
-  const propose = np.proposal?.isRetry && np.phase === "proposing" ? "Proposing, second try" : "Proposing";
-  const states = { reading: ["run", "wait"], proposing: ["done", "run"], failed: ["done", "wait"], ready: ["done", "done"] }[np.phase];
+  const read = phase === "reading" ? `Reading ${readCount.value} of ${reads.value.length} folders` : `Read ${plural(reads.value.length, "folder")}`;
+  const propose = proposal?.isRetry && phase === "proposing" ? "Proposing, second try" : "Proposing";
+  const states = { reading: ["run", "wait"], proposing: ["done", "run"], failed: ["done", "wait"], ready: ["done", "done"] }[phase];
   return [
     { label: read, state: states[0] },
     { label: propose, state: states[1] },
@@ -26,8 +26,8 @@ const phases = computed(() => {
 });
 
 const progress = computed(() => {
-  if (np.phase === "proposing") return 0.86;
-  if (np.phase === "failed") return 0.74;
+  if (phase === "proposing") return 0.86;
+  if (phase === "failed") return 0.74;
   return reads.value.length ? (readCount.value / reads.value.length) * 0.7 : 0.05;
 });
 
@@ -55,7 +55,7 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
     </div>
     <span class="track" aria-hidden="true"><span class="bar" :style="{ transform: `scaleX(${progress})` }" /></span>
 
-    <div v-if="np.phase === 'reading'" class="list" role="list">
+    <div v-if="phase === 'reading'" class="list" role="list">
       <div v-for="read in reads" :key="read.path" class="read" role="listitem">
         <span class="dot" aria-hidden="true">
           <UiIcon v-if="read.state === 'read'" :icon="Check" size="xs" />
