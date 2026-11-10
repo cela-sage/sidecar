@@ -5,6 +5,17 @@ export interface BoardItem {
   subject: string;
   status: BoardStatus;
   doing?: string;
+  owner?: string;
+}
+
+export interface TeamTask extends BoardItem {
+  isVerifying?: true;
+}
+
+export interface TeamBoard {
+  slug: string;
+  lead?: string;
+  tasks: TeamTask[];
 }
 
 export interface TurnLive {

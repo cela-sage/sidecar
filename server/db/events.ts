@@ -149,6 +149,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const [from, to, said, slug] = [text(data.from), text(data.to), text(data.text), text(data.slug)];
     return from && to && said ? { from, to, text: said, ...(slug ? { slug } : {}) } : undefined;
   },
+  "board.changed": (data) => {
+    const slug = text(data.slug);
+    return slug ? { slug } : undefined;
+  },
   "channel.changed": (data) => {
     const slug = text(data.slug);
     const { raised } = data;

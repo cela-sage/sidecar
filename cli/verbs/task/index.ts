@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { TaskState } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { BoardVerbs } from "./board.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { LaneVerbs } from "./lane.ts";
 
@@ -54,7 +55,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
                              the Assistant or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
-Every verb but post, react, channel, invite, uninvite and confirm lands in the task's history, which Individual Contributor turns join on their own.`;
+  board [--json]             the team's board, its Accountable Lead's list with who owns each task
+  claim [<id>]               take a free task from the team's board, the next free one without an id
+Every verb but post, react, channel, invite, uninvite, confirm, board and claim lands in the task's history, which Individual Contributor turns join on their own.`;
 
 export interface Run {
   slug: string;
@@ -98,6 +101,7 @@ const OPTIONS = {
 } as const;
 
 const isChannelVerb = (verb?: string): verb is keyof typeof ChannelVerbs => !!verb && Object.hasOwn(ChannelVerbs, verb);
+const isBoardVerb = (verb?: string): verb is keyof typeof BoardVerbs => !!verb && Object.hasOwn(BoardVerbs, verb);
 
 const run = async (argv: string[], address: string): Promise<number> => {
   const { positionals, values } = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
@@ -108,6 +112,7 @@ const run = async (argv: string[], address: string): Promise<number> => {
   }
   const one = { slug, words, values, address };
   if (slug !== "new" && isChannelVerb(verb)) return ChannelVerbs[verb](one);
+  if (slug !== "new" && isBoardVerb(verb)) return BoardVerbs[verb](one);
   if (slug === "new") return LaneVerbs.created({ title: positionals.slice(1).join(" "), values, address });
   if (!verb) return LaneVerbs.show(one);
   const act = LaneVerbs.verbs[verb];
