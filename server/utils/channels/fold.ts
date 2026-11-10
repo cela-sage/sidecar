@@ -140,7 +140,14 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     if (folded.joined.has(entry.key)) return;
     folded.joined.set(entry.key, entry);
     folded.presence.set(entry.key, entry.offline ? "offline" : "online");
-    folded.lines.push({ kind: "join", id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
+    folded.lines.push({
+      kind: "join",
+      id: entry.id,
+      at: entry.at,
+      key: entry.key,
+      ...by(entry.by),
+      ...(entry.note ? { note: entry.note } : {}),
+    });
   },
   invite: (folded, { kind, offline, ...entry }) => {
     if (folded.joined.has(entry.key)) return;

@@ -63,7 +63,7 @@ interface Said {
 }
 
 export type SystemLine =
-  | (Said & { kind: "join"; key: string })
+  | (Said & { kind: "join"; key: string; note?: string })
   | (Said & { kind: "invite"; key: string })
   | (Said & { kind: "uninvite"; key: string })
   | (Said & { kind: "offline"; keys: string[]; confirmed?: true })

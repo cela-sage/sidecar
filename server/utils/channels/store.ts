@@ -41,6 +41,7 @@ const Entry = z.discriminatedUnion("kind", [
     title: z.string(),
     role: z.enum(Role),
     offline: z.literal(true).optional(),
+    note: z.string().optional(),
   }),
   z.object({
     ...Said,

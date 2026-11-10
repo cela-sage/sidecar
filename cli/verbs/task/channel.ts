@@ -95,7 +95,8 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
     const loud = broadcast ? "  (also sent to the channel)" : "";
     return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}${reactedWith(reactions, who)}`;
   },
-  join: ({ key, by }, who) => `·  ${who(key)} joined${by ? `, spawned by ${who(by)}` : ""}`,
+  join: ({ key, by, note }, who) =>
+    `·  ${who(key)} joined${by ? `, spawned by ${who(by)}` : ""}${note ? `, ${note}` : ""}`,
   invite: ({ key, by }, who) => `·  ${who(key)} joined as a guest${by ? `, invited by ${who(by)}` : ""}`,
   uninvite: ({ key, by }, who) =>
     `·  ${who(key)} left${by ? `, uninvited by ${who(by)}` : ""}, so an @ no longer reaches it`,

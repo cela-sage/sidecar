@@ -196,10 +196,10 @@ const capital = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 const agents = (by?: string): string[] => (by && by !== you.key ? [by] : []);
 
 const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said } = {
-  join: ({ key, by }, cast) => ({
+  join: ({ key, by, note }, cast) => ({
     keys: [key],
     text: `${speaker(cast, key).name} joined`,
-    meta: by ? `· spawned by ${who(cast, by)}` : "",
+    meta: [...(by ? [`· spawned by ${who(cast, by)}`] : []), ...(note ? [`· ${note}`] : [])].join(" "),
   }),
   invite: ({ key, by }, cast) => ({
     keys: [key],

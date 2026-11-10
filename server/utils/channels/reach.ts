@@ -19,6 +19,7 @@ export interface Named {
   key: string;
   name?: string;
   project?: string;
+  role?: Role;
 }
 
 export interface Roster {
@@ -39,6 +40,7 @@ export interface AimInput {
   thread: ChannelPost[];
   archived: boolean;
   isConversation: (key: string) => boolean;
+  token?: string;
 }
 
 export interface Speaker {
@@ -109,7 +111,7 @@ const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA"
 
 // An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel.
 const aim = (input: AimInput): PostMentions => {
-  const { slug, author, text, members, left, everyone, removed, thread, archived, isConversation } = input;
+  const { slug, author, text, members, left, everyone, removed, thread, archived, isConversation, token } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
   if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
   const inside = new Set(members.map((one) => one.key));
@@ -134,8 +136,11 @@ const aim = (input: AimInput): PostMentions => {
     throw new Refusal(`${ambiguous.map(either).join("; ")}, outside #${slug}, so @ the key of the one you mean`, 2);
   const others = keys.filter((key) => key !== author.by);
   const outside = others.filter((key) => !inside.has(key));
-  if (outside.length && !isPrivileged(author))
-    throw new Refusal(`${listed(outside)} not in #${slug}, and an agent can @ only the channel's members`, 2);
+  const isUp = (key: string): boolean =>
+    everyone.some((one) => one.key === key && one.role === "DL" && !!token && one.project === token);
+  const sideways = outside.filter((key) => !isUp(key));
+  if (sideways.length && !isPrivileged(author))
+    throw new Refusal(`${listed(sideways)} not in #${slug}, and an agent can @ only the channel's members and its Domain Lead`, 2);
   const strangers = outside.filter((key) => !isConversation(key));
   if (strangers.length) throw new Refusal(`no conversation ${listed(strangers)}`, 2);
   const online = all

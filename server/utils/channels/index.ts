@@ -17,7 +17,9 @@ import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
+import { Projects } from "../projects.ts";
 import { TaskFiles } from "../tasks/file.ts";
+import { TeamChanges } from "../tasks/team-changes.ts";
 import { Crew } from "./crew.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
 import { Guests } from "./guests.ts";
@@ -131,6 +133,7 @@ const post = async ({
   const root = thread ? rootOf(folded, thread) : undefined;
   const members = Members.of(folded, sessions);
   const known = new Set(sessions.map((one) => one.key));
+  const token = Projects.find(file.task.project)?.token;
   const mentions = Reach.aim({
     slug: file.slug,
     author,
@@ -138,13 +141,23 @@ const post = async ({
     members,
     left: Members.removedOf(folded, sessions).map(({ key, agent }) => ({ key, name: agent?.name })),
     everyone: sessions.flatMap(({ key, name, agent }) => {
-      const project = name ? Titles.parse(name)?.token : undefined;
-      return agent ? [{ key, name: agent.name, ...(project ? { project } : {}) }] : [];
+      const title = name ? Titles.parse(name) : undefined;
+      return agent
+        ? [
+            {
+              key,
+              name: agent.name,
+              ...(title?.token ? { project: title.token } : {}),
+              ...(title?.role ? { role: title.role } : {}),
+            },
+          ]
+        : [];
     }),
     removed: removedOf(sessions),
     thread: root ? inThread(folded, root.id) : [],
     archived: folded.archived,
     isConversation: (key) => known.has(key),
+    ...(token ? { token } : {}),
   });
   const said = text.trim();
   const saved = ChannelStore.append(file.slug, {
@@ -234,15 +247,18 @@ const notify = async ({ slug, id, isFromPage }: { slug: string; id: string; isFr
   pending.delete(`${slug}/${id}`);
   const folded = ChannelSync.refold(slug);
   const post = folded.posts.get(id);
-  if (!post || folded.told.has(id) || !folded.answeredBy.has(id)) return;
+  if (!post) return;
+  const raise = { channel: slug, post: id };
+  const held = TeamChanges.isHeld(raise);
+  if (!held && (folded.told.has(id) || !folded.answeredBy.has(id))) return;
   ChannelStore.append(slug, { kind: "told", post: id });
   const owed = new Set(folded.owed.filter((one) => one.post === id).map((one) => one.emoji));
-  const stood = (post.reactions ?? []).flatMap(({ emoji, by }) =>
-    by.includes("YOU") && owed.has(emoji) ? [emoji] : [],
-  );
+  const yours = (post.reactions ?? []).flatMap(({ emoji, by }) => (by.includes("YOU") ? [emoji] : []));
+  const stood = held ? yours : yours.filter((one) => owed.has(one));
   if (!stood.length) return;
   const verdict = Emoji.verdictOf(stood.findLast((one) => Emoji.verdictOf(one)) ?? "");
-  const text = `${stood.join(" ")}${verdict ? ` ${verdict},` : ""} on your post ${id}: "${quoted(post.text)}"`;
+  const landed = held && verdict ? TeamChanges.settle(raise, verdict) : undefined;
+  const text = `${stood.join(" ")}${verdict ? ` ${verdict},` : ""} on your post ${id}: "${quoted(post.text)}"${landed ? `. ${landed}` : ""}`;
   const sent = await deliver({
     key: post.by,
     text: Reach.note({
@@ -290,7 +306,9 @@ const react = async ({
   const posted = ChannelSync.refold(file.slug).posts.get(id);
   if (!posted) throw new Error(`post ${id} did not land in #${file.slug}`);
   const timer = `${file.slug}/${id}`;
-  if (author.who === "YOU" && !remove && !before.answered && posted.answered) {
+  const answers = !before.answered && posted.answered;
+  const decides = !!Emoji.verdictOf(emoji) && TeamChanges.isHeld({ channel: file.slug, post: id });
+  if (author.who === "YOU" && !remove && (answers || decides)) {
     const slug = file.slug;
     const later = setTimeout(
       () =>

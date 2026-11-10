@@ -225,13 +225,15 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
     );
   const lead = sessions.find((one) => one.key === author.by);
   const token = (title: string | undefined): string | undefined => (title ? Titles.parse(title)?.token : undefined);
+  const leadTitle = lead?.name ? Titles.parse(lead.name) : undefined;
   const mayConfirm =
     author.who === "YOU" ||
     author.who === "EA" ||
-    (author.who === "DL" && !!token(lead?.name) && token(lead?.name) === token(target.name));
+    (author.who === "DL" && !!token(lead?.name) && token(lead?.name) === token(target.name)) ||
+    (author.who === "AL" && !!leadTitle && Titles.belongsTo(leadTitle, file.slug));
   if (!mayConfirm)
     throw new Refusal(
-      `only ${name}'s own Domain Lead, ${SidecarConfig.user()} or the Assistant confirms it, and you are none of them`,
+      `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or the Assistant confirms it, and you are none of them`,
       2,
     );
   if (target.presence !== "online") throw new Refusal(`${name} is already offline`, 2);

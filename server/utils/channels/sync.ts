@@ -11,9 +11,11 @@ import { Faces } from "../sessions/faces.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { Spawns } from "../sessions/spawns.ts";
 import { TaskCaller } from "../tasks/caller.ts";
+import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskHistory } from "../tasks/history.ts";
+import { Teams, type CappedSeat } from "../tasks/teams.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
 import { Members } from "./members.ts";
 import { ChannelStore, type NewEntry } from "./store.ts";
@@ -53,16 +55,26 @@ const moverOf = (slug: string): string | undefined => {
 const joinsOf = ({ file, folded, sessions }: Synced): NewEntry[] => {
   const since = Date.parse(folded.lines.at(-1)?.at ?? "") || 0;
   const token = Projects.find(file.task.project)?.token;
-  const fresh = Members.derive({ sessions, slug: file.slug, token }).filter(
+  const isTeam = Workstreams.isTeam(file.task);
+  const room = Domains.roomOf(file);
+  const fresh = Members.derive({ sessions, slug: file.slug, token, isTeam, ...(room ? { room } : {}) }).filter(
     ({ session }) => !folded.joined.has(session.key),
   );
   const spawners = fresh.length ? Spawns.spawners() : new Map<string, string>();
+  const freshKeys = new Set(fresh.map((one) => one.session.key));
+  const settled = sessions.filter((one) => !freshKeys.has(one.key));
+  const added: Partial<Record<CappedSeat, number>> = {};
   return fresh
     .sort(
       (a, b) => (a.session.startedAt ?? 0) - (b.session.startedAt ?? 0) || Members.rank(a.role) - Members.rank(b.role),
     )
     .map(({ session, role }) => {
       const by = spawners.get(session.key);
+      const seat = isTeam && Teams.isCapped(role) ? role : undefined;
+      if (seat) added[seat] = (added[seat] ?? 0) + 1;
+      const note = seat
+        ? Teams.noteOf({ team: file, seat, held: Teams.heldBy(file, settled, seat) + (added[seat] ?? 0) })
+        : undefined;
       return {
         kind: "join" as const,
         key: session.key,
@@ -71,6 +83,7 @@ const joinsOf = ({ file, folded, sessions }: Synced): NewEntry[] => {
         ...(by ? { by } : {}),
         ...(session.presence === "offline" ? { offline: true as const } : {}),
         ...(session.startedAt && session.startedAt > since ? { at: new Date(session.startedAt).toISOString() } : {}),
+        ...(note ? { note } : {}),
       };
     });
 };
