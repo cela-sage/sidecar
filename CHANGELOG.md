@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.159.0
+
+### Added
+
+- **Reject and Close on a question card.** Reject answers every question with a no, so the agent reads that you turned it down and goes on without your pick. Close takes the card away and the agent hears the question was dismissed. A permission prompt keeps its own No and has neither.
+
 ## 0.158.9
 
 ### Fixed

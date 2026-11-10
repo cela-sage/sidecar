@@ -29,7 +29,10 @@ interface Answered {
   refusal?: string;
 }
 
+const REJECTION = "No. I turned this question down, so go on without my pick.";
+
 export const $questions = defineStore(() => {
+  const chrome = useChrome();
   const open = ref<Record<string, AskedQuestion>>({});
   const askedAt = ref<Record<string, number>>({});
 
@@ -81,5 +84,15 @@ export const $questions = defineStore(() => {
     live.refusal = reply.refusal;
   };
 
-  return { askedAt, hear, load, open, openIn, pick };
+  const reject = async (ref: string): Promise<void> => {
+    for (const { question } of open.value[ref]?.questions ?? []) await pick({ ref, question, answer: REJECTION });
+  };
+
+  const dismiss = async (ref: string): Promise<void> => {
+    await $fetch(`/api/questions/${encodeURIComponent(ref)}/dismiss`, { method: "POST" }).catch((error: unknown) =>
+      chrome.toast(failReason(error) ?? "Could not close the question", "destructive"),
+    );
+  };
+
+  return { askedAt, dismiss, hear, load, open, openIn, pick, reject };
 });

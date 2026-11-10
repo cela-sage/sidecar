@@ -4,6 +4,7 @@ import type { AskedQuestion } from "~/stores/questions";
 const { ask } = defineProps<{ ask: AskedQuestion }>();
 const questions = $questions();
 const terminal = $terminal();
+const canLeave = computed(() => !ask.questions.some((one) => one.tool));
 </script>
 
 <template>
@@ -17,20 +18,42 @@ const terminal = $terminal();
       :question="one"
       @pick="(answer) => questions.pick({ ref: ask.ref, question: one.question, answer })"
     />
-    <span v-if="ask.isAnswering" class="hint" role="status">Answering it</span>
-    <span v-else class="hint">
-      {{
-        ask.isMissed ? "It didn't reach the question, so answer it in the terminal." : "or answer it in the terminal"
-      }}
-      <button
-        class="link plain-button focusable"
-        data-tip="Attach in your terminal"
-        type="button"
-        @click="terminal.attach(ask.key)"
-      >
-        Attach
-      </button>
-    </span>
+    <div class="foot">
+      <span v-if="ask.isAnswering" class="hint" role="status">Answering it</span>
+      <span v-else class="hint">
+        {{
+          ask.isMissed ? "It didn't reach the question, so answer it in the terminal." : "or answer it in the terminal"
+        }}
+        <button
+          class="link plain-button focusable"
+          data-tip="Attach in your terminal"
+          type="button"
+          @click="terminal.attach(ask.key)"
+        >
+          Attach
+        </button>
+      </span>
+      <template v-if="canLeave">
+        <button
+          class="link plain-button focusable"
+          data-tip="Answers it with a no, and the agent goes on without your pick"
+          :disabled="ask.isAnswering"
+          type="button"
+          @click="questions.reject(ask.ref)"
+        >
+          Reject
+        </button>
+        <button
+          class="link plain-button focusable"
+          data-tip="Takes the card away, and the agent hears the question was dismissed"
+          :disabled="ask.isAnswering"
+          type="button"
+          @click="questions.dismiss(ask.ref)"
+        >
+          Close
+        </button>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -47,11 +70,15 @@ const terminal = $terminal();
   @apply size-1.75 bg-warning;
 }
 
+.foot {
+  @apply flex items-center gap-2;
+}
+
 .hint {
-  @apply typo-caption text-muted;
+  @apply min-w-0 flex-1 typo-caption text-muted;
 }
 
 .link {
-  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold text-muted underline underline-offset-3;
+  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold text-muted underline underline-offset-3 disabled:opacity-60;
 }
 </style>

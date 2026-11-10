@@ -370,7 +370,10 @@ raise still waits in the bell until a reply or a reaction answers it.
 What stops an agent is a card too, in front of the mentions, and it counts its 5 seconds like any other. When they run out
 the stack slides away and the card still waits in the bell and on the tree until it is answered, and the zone brings it
 back. A question from the door is a card with its options as buttons, ending on the free text row of the conversation, and
-several questions come one at a time. A permission prompt shows the tool and its whole input, which the door carries as
+several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your
+pick, and Close takes the card away and tells the agent the question was dismissed. Close is `POST
+/api/questions/:ref/dismiss`, which the hook's poll hears as a 410. A permission prompt has neither, because No already
+says it. A permission prompt shows the tool and its whole input, which the door carries as
 `tool` on the question because the question line cuts at 600 characters, with three lines of it and Read all. Allow once and
 Allow always sleep until a clipped command is read, and No stays live. An escalation or a hire shows its options from
 `GET /api/notices` and decides through the same route as the Document, and a plan approval is an Open-only card. A turn that
