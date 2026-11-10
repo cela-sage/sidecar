@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.154.3
+
+### Fixed
+
+- **The tree shows each project's domains and the teams under them.** `Org.treeOf` now takes the catalogue, because the list it was handed had lost the domain records, so every project came out one level deep.
+- **A domain's channel finds its record.** Its bar has the description and no Backlog chip, its Document tab opens, its members and chips read as a domain's, Back and Forward stop on it, a raise in it names its project, and search offers it.
+- **A project's Domains tab lists its domains,** and the rules crumbs name the domain, not the first team in it.
+
 ## 0.154.2
 
 ### Fixed
