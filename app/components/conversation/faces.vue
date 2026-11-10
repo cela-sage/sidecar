@@ -54,8 +54,13 @@ const counts = computed<Partial<Record<Face, number>>>(() => {
     <ConversationTurnBar />
     <div class="presence">
       <template v-if="session.presence === 'offline'">
-        <span class="state mono-meta">Offline</span>
-        <UiButton :disabled="presence.isResuming" size="xs" variant="outline" @click="presence.resume(session.key)">
+        <UiButton
+          data-tip="Offline. Starts it again with what it knew"
+          :disabled="presence.isResuming"
+          size="xs"
+          variant="outline"
+          @click="presence.resume(session.key)"
+        >
           {{ presence.isResuming ? "Resuming" : "Resume" }}
         </UiButton>
       </template>
@@ -99,10 +104,6 @@ const counts = computed<Partial<Record<Face, number>>>(() => {
 
 .presence {
   @apply ml-2 flex items-center gap-2;
-}
-
-.state {
-  @apply text-muted;
 }
 
 @media (prefers-reduced-motion: reduce) {

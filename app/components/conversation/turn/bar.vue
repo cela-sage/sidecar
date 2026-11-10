@@ -82,7 +82,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
           :aria-expanded="open"
           :data-open="open"
         >
-          <span class="breath breathe" aria-hidden="true" />{{ count }}
+          {{ count }}
         </button>
       </template>
       <div class="panel" role="dialog" aria-label="In the background">
@@ -97,7 +97,6 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
               <span class="group-count">{{ group.rows.length }}</span>
             </div>
             <div v-for="row in group.rows" :key="row.id" class="row">
-              <span class="breath breathe" aria-hidden="true" />
               <div class="words">
                 <span class="name" :data-kind="row.kind">{{ row.name }}</span>
                 <span class="row-meta">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
@@ -146,10 +145,6 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
   .row:hover {
     @apply bg-sunken;
   }
-}
-
-.breath {
-  @apply size-1.5 flex-none rounded-full bg-primary;
 }
 
 .panel {
