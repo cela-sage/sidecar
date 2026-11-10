@@ -8,6 +8,7 @@ import type { Project } from "../../../shared/types/task.ts";
 import * as Events from "../../db/events.ts";
 import { Agent } from "../models/agent.ts";
 import { SCOPE_STANDARD } from "./scope-standard.ts";
+import { LevelSeats } from "./seats.ts";
 
 export interface DraftAsk {
   project: Project;
@@ -63,12 +64,12 @@ const fitted = ({ text, receipts }: DraftedRule): DraftedRule => {
   return { text: fit, receipts: receipts.filter((one) => one.at < lines) };
 };
 
-const of = async (folders: string[]): Promise<DraftedRule | undefined> => {
+const of = async ({ key, folders }: Project): Promise<DraftedRule | undefined> => {
   const sources = folders.flatMap(sourceOf);
   if (!sources.length) return undefined;
   const reply = await Agent.opus({
     effort: "xhigh",
-    prompt: sources.join("\n\n"),
+    prompt: [...sources, ...LevelSeats.sectionOf({ project: key })].join("\n\n"),
     system: SYSTEM(SidecarConfig.user()),
     timeoutMs: TIMEOUT_MS,
   });
@@ -80,8 +81,9 @@ const isReplaceable = (project: string): boolean => {
   return RuleStore.read(address).isDraft || RuleStore.isBlank(address);
 };
 
-const land = async ({ project: { key, folders }, isReplacing }: DraftAsk): Promise<void> => {
-  const drafted = await of(folders);
+const land = async ({ project, isReplacing }: DraftAsk): Promise<void> => {
+  const { key } = project;
+  const drafted = await of(project);
   if (!drafted || (!isReplacing && !isReplaceable(key))) return;
   RuleStore.write({ address: { project: key }, text: drafted.text, isDraft: true });
 };

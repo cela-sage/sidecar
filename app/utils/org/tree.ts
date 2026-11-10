@@ -82,7 +82,7 @@ const placesOf = ({ records, open }: Pick<Building, "records" | "open">): Domain
 
 // A Solution Lead's work on a domain ends with its conversation, so offline it is placed once instead of under each.
 const isAdrift = ({ title, session }: Placed, places: DomainPlaces): boolean =>
-  title.role === "SL" && !DomainSeats.homeOf(title, places) && session.presence !== "online";
+  DomainSeats.isAdrift({ title, isOnline: session.presence === "online", places });
 
 const seatedOf = (building: Building, word: string): Placed[] => {
   const places = placesOf(building);

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.4
+
+### Fixed
+
+- Who sits in a scope now comes only from the seats the sidecar holds for that project, domain or team, by the rule the tree and the board read, and the heading goes when nobody sits there. It is never inferred from a commit log.
+
 ## 0.158.3
 
 ### Changed

@@ -36,6 +36,7 @@ export interface ProposeAsk {
   files: string[];
   domains: ProposedDomain[];
   teams: ProposedTeam[];
+  seats: string[];
   onProject: (line: ProjectLine) => void;
   onDomain: (line: DomainLine) => void;
   onTeam: (line: TeamLine) => void;
@@ -43,7 +44,7 @@ export interface ProposeAsk {
 
 const sectionOf = (heading: string, lines: string[]): string[] => (lines.length ? [`# ${heading}\n\n${lines.join("\n")}`] : []);
 
-const promptOf = ({ reads, files, domains, teams }: ProposeAsk): string =>
+const promptOf = ({ reads, files, domains, teams, seats }: ProposeAsk): string =>
   [
     ...sectionOf(
       "What was read",
@@ -58,6 +59,7 @@ const promptOf = ({ reads, files, domains, teams }: ProposeAsk): string =>
       "Teams",
       teams.map(({ slug, title, home }) => `- ${slug}: ${title}${home ? `, in ${home}` : ", which has no domain yet"}`),
     ),
+    ...seats,
   ].join("\n\n");
 
 const jsonOf = (line: string): unknown => {

@@ -5,6 +5,12 @@ export interface DomainPlaces {
   teams: Map<string, string>;
 }
 
+export interface AdriftAsk {
+  title: RoleTitle;
+  isOnline: boolean;
+  places: DomainPlaces;
+}
+
 const homeOf = (title: RoleTitle, { words, teams }: DomainPlaces): string | undefined => {
   const said = Titles.wordAfterRole(title) ?? "";
   return words.has(said) ? said : teams.get(said) || undefined;
@@ -16,4 +22,7 @@ const isSeatedOn = (title: RoleTitle, word: string, places: DomainPlaces): boole
   return !home || home === word;
 };
 
-export const DomainSeats = { homeOf, isSeatedOn };
+const isAdrift = ({ title, isOnline, places }: AdriftAsk): boolean =>
+  title.role === "SL" && !homeOf(title, places) && !isOnline;
+
+export const DomainSeats = { homeOf, isAdrift, isSeatedOn };

@@ -210,4 +210,4 @@ const sweep = (): void => {
   seen = next;
 };
 
-export const TeamBoards = { all, claim, domainOf, of, sweep };
+export const TeamBoards = { all, claim, domainOf, of, placesOf, sweep };
