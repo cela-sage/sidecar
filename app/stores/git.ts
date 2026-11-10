@@ -66,7 +66,8 @@ export const $git = defineStore(() => {
   const hunkAt = ref(0);
   const linesOf = ref<number>();
   const isArmed = ref(false);
-  const isPushArmed = ref(false);
+  const pushArm = ref<"confirm" | "why">();
+  const isPushArmed = computed(() => pushArm.value === "confirm");
   const rollArm = ref<GitRollArm>();
   const isFetching = ref(false);
   const subject = ref("");
@@ -208,8 +209,14 @@ export const $git = defineStore(() => {
 
   const closeArms = (): void => {
     isArmed.value = false;
-    isPushArmed.value = false;
+    pushArm.value = undefined;
     rollArm.value = undefined;
+  };
+
+  const showPushBlock = (): void => {
+    const isUp = pushArm.value === "why";
+    closeArms();
+    if (!isUp) pushArm.value = "why";
   };
 
   const press = async (): Promise<void> => {
@@ -227,7 +234,7 @@ export const $git = defineStore(() => {
   };
 
   const closePanel = async (): Promise<void> => {
-    if (isArmed.value || isPushArmed.value || rollArm.value) return closeArms();
+    if (isArmed.value || pushArm.value || rollArm.value) return closeArms();
     const url = urlOf("/land");
     if (!url || isRunning.value) return;
     await $fetch(url, { method: "DELETE" }).catch(toastFailure);
@@ -248,10 +255,12 @@ export const $git = defineStore(() => {
   const commit = async (isPush: boolean): Promise<void> => {
     const here = repo.value;
     const url = urlOf("/commit");
+    const pushPlan = here?.commitPush;
+    if (isPush && pushPlan?.kind === "blocked") return showPushBlock();
     if (!here?.tree || !url || !canCommit.value || isRunning.value) return;
-    if (isPush && here.commitPush?.armedLabel && !isPushArmed.value) {
+    if (isPush && pushPlan?.kind === "open" && pushPlan.armedLabel && !isPushArmed.value) {
       closeArms();
-      isPushArmed.value = true;
+      pushArm.value = "confirm";
       return;
     }
     closeArms();
@@ -463,7 +472,7 @@ export const $git = defineStore(() => {
 
   const panel = computed<GitPanel | undefined>(() => {
     if (rollArm.value) return rollPanel.value;
-    if (isPushArmed.value) return repo.value?.commitPush?.panel;
+    if (pushArm.value) return repo.value?.commitPush?.panel;
     return isArmed.value ? repo.value?.plan?.panel : repo.value?.landing;
   });
 
@@ -481,18 +490,23 @@ export const $git = defineStore(() => {
   const NEEDS_STAGE = "Check a file or a hunk first";
   const NEEDS_SUBJECT = "Write a subject first";
 
+  const commitLabel = computed(() => {
+    if (isAmend.value) return "Amend";
+    return stagedCount.value && repo.value?.commitPush?.kind === "blocked" ? "Commit alone" : "Commit";
+  });
+
   const commitButton = computed<GitButton>(() => {
     if (isRunning.value) return { isOff: true, label: isAmend.value ? "Amending" : "Committing", tip: "" };
-    const label = isAmend.value ? "Amend" : "Commit";
+    const label = commitLabel.value;
     if (!stagedCount.value && !isAmend.value) return { isOff: true, label, tip: NEEDS_STAGE };
     if (!subject.value.trim()) return { isOff: true, label, tip: NEEDS_SUBJECT };
-    return { isOff: false, label, tip: isAmend.value ? `Amend ${repo.value?.last?.short ?? ""} · ⌘↵` : "Commit · ⌘↵" };
+    return { isOff: false, label, tip: isAmend.value ? `Amend ${repo.value?.last?.short ?? ""} · ⌘↵` : `${label} · ⌘↵` };
   });
 
   const secondButton = computed<GitSecondButton | undefined>(() => {
     if (isAmend.value) return undefined;
     const pushPlan = repo.value?.commitPush;
-    if (isPushArmed.value && pushPlan?.armedLabel) {
+    if (isPushArmed.value && pushPlan?.kind === "open" && pushPlan.armedLabel) {
       return {
         isOff: false,
         isPrimary: true,
@@ -503,6 +517,15 @@ export const $git = defineStore(() => {
     }
     if (stagedCount.value) {
       if (!pushPlan) return undefined;
+      if (pushPlan.kind === "blocked") {
+        return {
+          isOff: isRunning.value,
+          isPrimary: false,
+          label: pushPlan.label,
+          run: showPushBlock,
+          tip: `${pushPlan.why} · press to see why`,
+        };
+      }
       const hasSubject = !!subject.value.trim();
       return {
         isOff: !hasSubject || isRunning.value,
@@ -546,6 +569,12 @@ export const $git = defineStore(() => {
     closeArms();
     void loadDiff();
   });
+  watch(
+    () => repo.value?.commitPush?.kind,
+    () => {
+      pushArm.value = undefined;
+    },
+  );
   watch(picked, () => {
     hunkAt.value = 0;
     linesOf.value = undefined;

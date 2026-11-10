@@ -1558,7 +1558,8 @@ and each step shows the command it ran and what git answered.
 Under the Working tree chip the Git tab is one tree with a box on every row, a hunk's box in the viewer's seam and a
 box per line when a hunk mixes two things, and what is checked is what is staged. `Commit` runs the repo's hooks from
 a message field that can draft from the staged diff with the fast model, `Commit and push` runs part of the same
-landing under one confirm, Amend only offers a commit that is on no remote, and a roll back keeps the discarded text
+landing under one confirm and, when a check of that landing already fails, says so on the button and offers `Commit
+alone` with nothing committed, Amend only offers a commit that is on no remote, and a roll back keeps the discarded text
 in `~/.claude/sidecar/rollbacks` so Undo restores the file and its stage. A press carries the head and a hash of the
 index, and the server answers 409 when either moved, because an agent can be writing in the same tree. By turn groups the changes by the turn of the conversation that made
 each line, read from the transcript, so one box stages what one turn did across every file it touched. A commit that has not left this repo can be undone,

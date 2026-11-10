@@ -182,9 +182,10 @@ const lastOf = async (root: string, sha: string): Promise<GitLast> => {
 const commitStepCommand = (root: string): string => printed({ args: ["-C", root, "commit", "-F", "-"] });
 
 const commitPushOf = (root: string, facts: GitPlanFacts, work: GitWorkChange[]): GitCommitPush => {
+  const next = Plan.of(Plan.afterACommit(facts));
+  if (next.block) return next.block;
   const staged = work.filter((one) => one.box !== "off").length;
   const stays = work.filter((one) => one.box !== "on").length;
-  const next = Plan.of(Plan.afterACommit(facts));
   const into =
     facts.seat === "worktree"
       ? `${facts.isDetached ? facts.shortHead : facts.ref} into ${facts.main}`
@@ -193,6 +194,7 @@ const commitPushOf = (root: string, facts: GitPlanFacts, work: GitWorkChange[]):
   const intro = next.plan.panel.intro ?? "";
   return {
     armedLabel: next.plan.armedLabel ? "Commit and push? Press again" : undefined,
+    kind: "open",
     panel: {
       intro: `Commits what is checked, ${intro.charAt(0).toLowerCase()}${intro.slice(1)}`,
       meta: `${files}, then ${commitsWord(facts.commits + 1)} · ${into}`,

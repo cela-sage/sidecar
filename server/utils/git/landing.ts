@@ -20,7 +20,7 @@ const land = async ({ cwd, head, onChange }: GitLandOptions): Promise<GitLanding
   const { intro, meta, steps } = planned.plan.panel;
   const landing = Runs.begin(repo.root, { intro, meta, steps, title: "Pushing to the real repo" });
 
-  if (planned.isBlocked) {
+  if (planned.block) {
     Runs.patch(landing, { ...planned.plan.panel, phase: "stopped", retryTip: "Checks the base again" });
     onChange();
     return landing;

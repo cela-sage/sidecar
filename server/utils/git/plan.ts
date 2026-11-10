@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import type { GitPlan, GitStep } from "../../../shared/types/git.ts";
+import type { GitPlan, GitPushBlock, GitStep } from "../../../shared/types/git.ts";
 import type { GitCall } from "./exec.ts";
 
 export type GitMoveKind = "check" | "push" | "land" | "install";
@@ -47,7 +47,7 @@ export interface GitPlanned {
   plan: GitPlan;
   moves: GitMove[];
   facts: GitPlanFacts;
-  isBlocked?: boolean;
+  block?: GitPushBlock;
 }
 
 interface BlockOptions {
@@ -56,6 +56,8 @@ interface BlockOptions {
   args: string[];
   refusal: string;
   intro: string;
+  buttonLabel: string;
+  why: string;
 }
 
 const PUSH_LABEL = "Push to the real repo";
@@ -120,22 +122,29 @@ const stayNote = (uncommitted: number): string | undefined => {
 const tipOf = (facts: GitWorktreeFacts): string =>
   `Pushes ${commitsWord(facts.commits)}${facts.isDetached ? " by their hash" : ""}, then lands them`;
 
-const blocked = (facts: GitWorktreeFacts, { args, intro, label, refusal, sub }: BlockOptions): GitPlanned => {
+const blocked = (
+  facts: GitWorktreeFacts,
+  { args, buttonLabel, intro, label, refusal, sub, why }: BlockOptions,
+): GitPlanned => {
   const check: GitMove = { kind: "check", step: { command: printed({ args }), label, mark: "bad", refusal, sub } };
   const moves = [check, ...movesOf(facts).map(skipped)];
+  const stopped = { isBad: true, meta: "nothing changed", steps: moves.map((one) => one.step) };
   return {
+    block: {
+      kind: "blocked",
+      label: buttonLabel,
+      panel: {
+        ...stopped,
+        intro: `${why}. Commit alone keeps it on ${facts.isDetached ? "a detached HEAD" : facts.ref}.`,
+        title: "Can't push from here",
+      },
+      why,
+    },
     facts,
-    isBlocked: true,
     moves,
     plan: {
       label: PUSH_LABEL,
-      panel: {
-        intro,
-        isBad: true,
-        meta: "nothing changed",
-        steps: moves.map((one) => one.step),
-        title: "Stopped at step 1",
-      },
+      panel: { ...stopped, intro, title: "Stopped at step 1" },
       tip: tipOf(facts),
     },
   };
@@ -196,22 +205,27 @@ const landing = (facts: GitWorktreeFacts): GitPlanned => {
 const fromWorktree = (facts: GitWorktreeFacts): GitPlanned => {
   if (!facts.commits) return nothingLeft(facts);
   if (facts.baseBranch !== facts.main) {
+    const on = facts.baseBranch || "a detached HEAD";
     return blocked(facts, {
       args: ["-C", facts.base, "branch", "--show-current"],
-      intro: `The base checkout is on ${facts.baseBranch || "a detached HEAD"}, so nothing ran. The button only lands on ${facts.main}.`,
+      buttonLabel: `Can't push, base off ${facts.main}`,
+      intro: `The base checkout is on ${on}, so nothing ran. The button only lands on ${facts.main}.`,
       label: "Check the base",
       refusal: facts.baseBranch || "(detached)",
       sub: `it has to be on ${facts.main}`,
+      why: `The base checkout is on ${on}, so the push will not go`,
     });
   }
   const pushWouldStrandBase = !!facts.remote && facts.originIsAncestor && !facts.originHasHead && !facts.mainIsAncestor;
   if (pushWouldStrandBase) {
     return blocked(facts, {
       args: ["-C", facts.root, "merge-base", "--is-ancestor", facts.main, facts.ref],
+      buttonLabel: "Can't push, base ahead of origin",
       intro: `${facts.main} in the base checkout has commits origin does not, so a push would leave the base unable to fast-forward. Nothing ran.`,
       label: "Check the base",
       refusal: `${facts.main} in the base has ${commitsWord(facts.mainLead)} that ${facts.isDetached ? facts.shortHead : facts.ref} does not`,
       sub: `${facts.main} has to be under this branch`,
+      why: `${facts.main} in the base checkout has commits origin does not, so a push would leave the base unable to fast-forward`,
     });
   }
   return landing(facts);

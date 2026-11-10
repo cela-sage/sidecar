@@ -105,10 +105,20 @@ export interface GitPlan {
   panel: GitPanel;
 }
 
-export interface GitCommitPush {
+export interface GitPushOpen {
+  kind: "open";
   armedLabel?: string;
   panel: GitPanel;
 }
+
+export interface GitPushBlock {
+  kind: "blocked";
+  label: string;
+  why: string;
+  panel: GitPanel;
+}
+
+export type GitCommitPush = GitPushOpen | GitPushBlock;
 
 export type GitPhase = "running" | "done" | "stopped";
 

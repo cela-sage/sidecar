@@ -73,6 +73,7 @@ const commit = async ({
   if (!staged && !isAmend) throw Runs.refuse("Nothing is staged.");
   if (!subject.trim()) throw Runs.refuse("A commit needs a subject.");
   if (isAmend && repo.last?.remotes.length) throw Runs.refuse("That commit is already on a remote.");
+  if (isPush && repo.commitPush?.kind === "blocked") throw Runs.refuse(`${repo.commitPush.why}.`);
 
   const message = `${[subject.trim(), body.trim()].filter(Boolean).join("\n\n")}\n`;
   const call = {
@@ -146,7 +147,7 @@ const commit = async ({
       return;
     }
     landing.steps = [...landing.steps.slice(0, 1), ...planned.plan.panel.steps];
-    if (planned.isBlocked) {
+    if (planned.block) {
       Runs.patch(landing, {
         ...stopAs({ intro: planned.plan.panel.intro, meta: "nothing changed" }),
         at: Date.now(),
