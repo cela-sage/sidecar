@@ -492,12 +492,17 @@ while they follow the new key.
 
 ### The conversation as a chat
 
-An answer can draw two things beside its text. A closed ` ```mermaid ` fence draws as the SVG a `.md` page draws, from
+An answer can draw three things beside its text. A closed ` ```mermaid ` fence draws as the SVG a `.md` page draws, from
 `POST /api/diagram`, which runs the page's one renderer and answers 422 for a fence that does not draw. The SVG sits in
 a shadow root so its bare `svg` and `text` rules stay inside it, and the theme's tokens inherit through, so both themes
 come from one draw. The bar has a toggle to the source and the copy button. A fence with no closing line stays code, and
 so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-line or written with a glued `A-->B`,
-because the renderer draws those wrong instead of failing. The path or slug of a page, a markdown document or a notebook
+because the renderer draws those wrong instead of failing. A closed ` ```svg ` or ` ```html ` fence runs live in an
+iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach the sidecar, and
+a CSP meta with `default-src 'none'` keeps it off the network. It takes the theme on `<html data-theme>`, sizes to its
+content and gets `sendPrompt(text)`, which sends the text as your next message in that conversation, only after a press
+inside the frame. A bare `<svg>` block between blank lines draws the same way, and a fence that names its file stays
+code. The path or slug of a page, a markdown document or a notebook
 in the artifact folder, alone on its own line of a paragraph, draws a frame under that line with its title, a fixed
 height and Open. It runs sandboxed, as [Who reaches the API](#who-reaches-the-api) says, it mounts when it first scrolls into view,
 it follows the sidecar's theme, and it takes the pointer only after a press, so a wheel over it scrolls the chat. A path in a sentence or a bullet

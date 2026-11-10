@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.160.0
+
+### Added
+
+- **An svg or html fence runs live in the chat.** It draws in a sandboxed frame with no network and the sidecar's theme, sized to fit, and its `sendPrompt(text)` sends your next message on a click. A bare `<svg>` block between blank lines draws too, and the sidecar rule tells every agent to write the fence.
+
 ## 0.159.0
 
 ### Added

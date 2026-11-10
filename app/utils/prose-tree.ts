@@ -14,6 +14,19 @@ const parser = createMarkdownParser({
 });
 
 const PROBE = "sidecar:open-fence";
+const DRAWN = new Set<unknown>(["html", "mermaid", "svg"]);
+// A fence is matched first so an <svg> written inside one stays its text, and one left open runs to the end.
+const SVG_OR_FENCE =
+  /(?<=^|\n) {0,3}(`{3,}|~{3,})[^\n]*[\s\S]*?(?:\n {0,3}\1[`~]*[ \t]*(?=\n|$)|$)|(?<=^|\n[ \t]*\n) {0,3}(<svg[\s>][\s\S]*?<\/svg>)[ \t]*(?=\n[ \t]*\n|\n?$)/gi;
+
+const fenceOf = (svg: string): string => {
+  const ticks = "`".repeat(Math.max(2, ...(svg.match(/`+/g) ?? []).map((run) => run.length)) + 1);
+  return `${ticks}svg\n${svg}\n${ticks}`;
+};
+
+// The parser keeps html literal, so a reply's own <svg> block becomes an svg fence, which draws as a picture.
+const withSvgFences = (value: string): string =>
+  value.replace(SVG_OR_FENCE, (block, _fence?: string, svg?: string) => (svg ? fenceOf(svg) : block));
 
 const lastFenceOf = (nodes: Node[]): Element | undefined => {
   for (const node of nodes.toReversed()) {
@@ -27,10 +40,12 @@ const lastFenceOf = (nodes: Node[]): Element | undefined => {
 
 // comark hands back an unclosed fence just like a closed one, but only an open fence swallows what is written after it.
 const parse = async (value: string): Promise<MarkdownDocument> => {
-  const tree = await parser(value);
+  const source = withSvgFences(value);
+  const tree = await parser(source);
   const fence = lastFenceOf(tree.nodes);
-  if (fence?.[1].language !== "mermaid") return tree;
-  const probed = await parser(`${value}\n\n${PROBE}`);
+  const language = fence?.[1].language;
+  if (!fence || !DRAWN.has(language)) return tree;
+  const probed = await parser(`${source}\n\n${PROBE}`);
   if (JSON.stringify(lastFenceOf(probed.nodes)).includes(PROBE)) fence[1].isOpen = true;
   return tree;
 };

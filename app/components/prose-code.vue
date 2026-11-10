@@ -5,7 +5,7 @@ const drawn = new Map<string, Promise<DrawnDiagram | undefined>>();
 </script>
 
 <script lang="ts" setup>
-import { Code, Copy, FileText, Workflow } from "@lucide/vue";
+import { AppWindow, Code, Copy, FileText, Workflow } from "@lucide/vue";
 
 const {
   filename,
@@ -30,6 +30,11 @@ const diagram = shallowRef<DrawnDiagram>();
 const showsSource = ref(false);
 
 const caption = computed(() => ProseTree.captionOf({ filename, meta }));
+// A fence that names its file quotes code, so it stays code even when the code is html.
+const visual = computed(() => (VisualFrame.isKind(language) && !isOpen && !caption.value ? language : undefined));
+const picture = computed(() =>
+  diagram.value ? { icon: Workflow, label: "Show the diagram" } : { icon: AppWindow, label: "Show the visual" },
+);
 const isShell = computed(() => canRun && !caption.value && ShellBlock.isShell(language, text.value));
 
 const open = (): void => {
@@ -73,7 +78,7 @@ watch(
 
 <template>
   <ProseShell v-if="isShell" :is-open="isOpen" :language="language" :text="text" />
-  <figure v-else-if="isFramed || diagram" class="code">
+  <figure v-else-if="isFramed || diagram || visual" class="code">
     <figcaption class="bar">
       <button v-if="caption" class="file plain-button focusable" data-tip="Open in Files" type="button" @click="open">
         <UiIcon class="file-icon" :icon="FileText" size="xs" />
@@ -82,16 +87,17 @@ watch(
       </button>
       <span v-else class="language">{{ language }}</span>
       <UiIconButton
-        v-if="diagram"
-        :aria-label="showsSource ? 'Show the diagram' : 'Show the source'"
-        :data-tip="showsSource ? 'Show the diagram' : 'Show the source'"
-        :icon="showsSource ? Workflow : Code"
+        v-if="diagram || visual"
+        :aria-label="showsSource ? picture.label : 'Show the source'"
+        :data-tip="showsSource ? picture.label : 'Show the source'"
+        :icon="showsSource ? picture.icon : Code"
         size="xs"
         @click="showsSource = !showsSource"
       />
       <UiIconButton :icon="Copy" aria-label="Copy" data-tip="Copy" size="xs" @click="copy" />
     </figcaption>
     <ProseDiagram v-if="diagram && !showsSource" :diagram="diagram" />
+    <ProseVisual v-else-if="visual && !showsSource" :kind="visual" :text="text" />
     <pre v-else class="body"><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
   </figure>
   <pre v-else><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>

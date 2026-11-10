@@ -218,6 +218,10 @@ export const $prompt = defineStore(() => {
     return "sent";
   };
 
+  const say = async (key: string, text: string): Promise<void> => {
+    if (await deliver(key, "message", { text })) sent.value = [...sent.value, { key, text, at: Date.now() }];
+  };
+
   const switchMode = async ({ id, command }: { id: string; command: string }): Promise<void> => {
     const key = sc.sessionKey.value;
     const call = { name: command, args: "" };
@@ -336,6 +340,7 @@ export const $prompt = defineStore(() => {
     pick,
     resend,
     run,
+    say,
     send,
     sent,
     stop,
