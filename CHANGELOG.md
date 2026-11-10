@@ -12,6 +12,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **Search.** One bar in the top bar, or ⌘⇧F, finds any agent, channel or thread by its words and by what it means, with direct messages among the threads, and opens it in place. The index is FTS5 plus sqlite-vec in `sidecar.db`, follows the bus, and its first fill fetches a small sentence model once into `~/.claude/sidecar/models`. `sidecar search "<words>"` gives agents the same answer and `sidecar search --rebuild` refills it from the tables.
+- **Domains and teams.** A project holds domains and a domain holds teams, and `sidecar domain list --project <key>` shows them with each team's seats. `sidecar domain new` and `rename` are yours alone. A team is a permanent workstream with a `domain:` line in its stamp, and `sidecar team new`, `rename`, `dismiss` and `move` are a Domain Lead's, each one raised as a yes or no in the domain's channel, `#<project>-<domain>`, and landed by your ✅.
+- **The Accountable Lead, a new seat.** `agents/accountable-lead.md`, Opus high, titled `[Project] AL <team-slug> <subject>`: it writes the team's board, runs its Individual Contributors and verifies what lands. A Domain Lead now reads its domain's channel and enters a team's channel only when invited, and an @ up to it from a team's channel gets through with one read.
+- **A spinoff inside a team is a thread and a document,** so `sidecar task new` from a conversation in a team opens no channel of its own.
+- **`sidecar relay --new --team <slug>`, `relay --domain <project-domain>` and `/spawn al`.** A seat starts under its team's slug, and an ask lands on a domain's Domain Lead. A soft cap of 3 Individual Contributors and 1 Accountable Lead per team shows as a count and a note on the fourth, never a refusal.
 
 ## 0.147.0
 
