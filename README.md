@@ -47,6 +47,7 @@ sidecar check <slug|path>  # run a page in headless Chrome and print its script,
 sidecar task new "<title>"  # a new unassigned task, printing its slug
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
 sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --new "<text>" [--name t] [--cwd d] [--agent a] starts one
+sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
 sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
@@ -1274,7 +1275,7 @@ and the workstream's slug or ticket; status and content changes, from the lane a
 escalations, verdicts and your decisions; and what you type at an Individual Contributor's own prompt or send it from the
 sidecar, while a relayed message stays out, since one from another lead reads the same. A message the sidecar
 sends with a workstream's slug, from the assistant's door while that workstream is open, joins its history whoever it went to. `sidecar task <slug>` run from a Domain Lead also marks
-the history read. The door starts a new Assistant named from the words you typed, and its answer keeps what was said before a Stop hook, so a hook's forced extra turn only adds to it.
+the history read. The door reaches the one Assistant and wakes it when it is offline, and its answer keeps what was said before a Stop hook, so a hook's forced extra turn only adds to it.
 
 History, beside Document in the workstream sheet's bar, opens on where it stands: the fast model's two or three
 sentences over the history, cached in `<slug>.stands.json` until the file changes. Below it each entry has its
@@ -1391,8 +1392,8 @@ The assistant's door sits at the bottom right of every screen, the mascot with w
 how many workstreams wait in the inbox. The pill and the panel are one surface: a click on Ask grows the pill's box into
 the panel's with the drawer curve over `--duration-base`, the collapse shrinks it back over `--duration-snappy`,
 the panel's height eases the same way as its content grows, and reduced motion leaves only the crossfade. ⌥↵ and
-esc open and close it at once, since the motion contract never animates a keyboard toggle. Ask, or ⌥↵, opens it on the assistant, the newest live conversation titled
-with EA, and what you write goes to it through `/api/sessions/:key/message`. What you are looking at, the
+esc open and close it at once, since the motion contract never animates a keyboard toggle. Ask, or ⌥↵, opens it on the one Assistant, the conversation titled
+`[<home>] EA assistant`, awake or asleep, and what you write goes to it through `/api/sessions/:key/message`. What you are looking at, the
 conversation in front or the workstream in front, is offered above the field as a dashed suggestion and never goes with
 a message by itself: a click on it, or taking one of the prompt's suggestions, makes it the chip that goes with
 your message, × takes it off, and it starts again as a suggestion whenever what is in front changes. A workstream's
@@ -1413,12 +1414,12 @@ them to the waiting call, so the terminal's dialog closes and the model reads th
 terminal gives. The terminal stays a place to answer, with an Attach beside the options, and whichever answers
 first wins. A message typed in the field still waits in the queue behind the open question, and an answer
 the session never takes, one with no sidecar mod or already answered, says so and points at the terminal.
-The block goes back to working once the answer lands. The header's Assistant name opens a menu of every
-assistant, each with its mark from the turn bus, as the tree draws it, and its key, and New assistant, whose next
-message starts one with no history. With no assistant running the door
-says so, and your message starts one through `POST /api/assistant`, which runs
-`claude --bg --agent executive-assistant` in the meta project's folder, both set by `assistant: { agent, project }`
-in `~/.claude/sidecar/config.json`. An @ in the field lists everyone in the tree, and picking one writes their
+The block goes back to working once the answer lands. The header's Assistant name opens a menu with the one
+Assistant, its mark from the turn bus, as the tree draws it, and its key. There is one Assistant conversation, titled
+`[<home>] EA assistant`, and `POST /api/assistant` wakes it and delivers while it exists, so your message lands in the
+same conversation with its whole history. With no such conversation at all the door says so and your message starts
+one through the same route, which runs `claude --bg --agent executive-assistant` in the meta project's folder, both set
+by `assistant: { agent, project }` in `~/.claude/sidecar/config.json`, and names it with that title. An @ in the field lists everyone in the tree, and picking one writes their
 title and key into the prompt, so the assistant knows whom you mean while the message still goes to it. When the
 inbox has workstreams and nothing was asked yet, the door opens on it with each one's Route to.
 

@@ -12,9 +12,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **Git in the Review face.** A Git tab beside To review shows the working tree, the branch and, in a worktree, the commits and the diff against the base checkout's main, and one button pushes the branch to origin and fast-forwards the base, with each step's command and answer on screen.
+- **`sidecar brief` and `GET /api/brief`.** One card per project: its purpose from the project rule or its `CLAUDE.md`, its Domain Lead and Accountable Leads with their presence, its domains or workstreams with their state, what waits on you, your decisions since a date, and a digest of each channel since the Assistant's last read, written by a Haiku medium job and cached per channel until a new post lands.
 
 ### Changed
 
+- **The Assistant is one lasting conversation.** The door reaches the conversation titled `[<home>] EA assistant`, waking it when offline, and starts one only when none exists, so New assistant is gone from its menu. Older Assistant conversations stay in the list and the door no longer picks them. Its seat file is Sonnet xhigh and works from `sidecar brief`.
 - **The server keeps the Review ledger, and the mod forwards to it through `sidecar claude plugin review`.** A fix to review now reaches every conversation on the next server restart, with no mod reload. Conversations that started before this release keep their own ledger until they restart.- **Web artifacts, stored comments and opened files move into SQLite.** `~/.claude/sidecar/web/`, `comments/` and `tracked.json` are imported on the first boot and moved into `~/.claude/sidecar/imported/`. `config.json` stays a file you edit.
 - **`sidecar check` asks the server which page a slug names,** so the CLI reads no store of the server's.
 

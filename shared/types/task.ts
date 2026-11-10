@@ -67,6 +67,7 @@ export interface TaskFile {
   slug: string;
   title: string;
   description?: string;
+  domain?: string;
   task: ArtifactTask;
 }
 

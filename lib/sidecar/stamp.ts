@@ -14,6 +14,7 @@ const StampField = [
   "project",
   "state",
   "lead",
+  "domain",
 ] as const;
 type StampField = (typeof StampField)[number];
 export type StampFields = Partial<Record<StampField, string>>;

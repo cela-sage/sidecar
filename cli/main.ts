@@ -20,6 +20,9 @@ const USAGE = `usage: sidecar [command]
               its channel, read and posted to by its crew. sidecar task alone lists the verbs
   relay [<key|name> "<text>" | --new "<text>" [--name t] [--cwd d] [--agent a]]
               list the live conversations, message one, or start one in the background
+  brief [--since <yyyy-mm-dd>] [--json]
+              one card per project: its purpose, accountables, workstreams, what waits on you, your
+              decisions and a digest of each channel since the Assistant's last read
   stamp <slug> [--title t] [--project p] [--state s] [--lead key]
               write the stamp a workstream's lane reads, at the top of its .md
   title --project <project> [--role EA|DL|SL|IC] [--task <slug>] "<subject>"
@@ -44,6 +47,7 @@ const COMMANDS = {
   check: async () => (await import("./verbs/check.ts")).CheckCommand.run(args),
   task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args, ServerCall.loopback),
   relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(args),
+  brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),
   title: async () => (await import("./verbs/title.ts")).TitleCommand.run(args, ServerCall.loopback),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
