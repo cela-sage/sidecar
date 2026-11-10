@@ -3,14 +3,19 @@ import { Undo2 } from "@lucide/vue";
 import type { GitBox, GitChange, GitScope, GitWorkChange } from "~~/shared/types/git";
 import type { TreeEntry } from "~~/shared/types/tree";
 
-const { files, root, scope } = defineProps<{ files: GitChange[]; root: string; scope: GitScope }>();
+const {
+  files,
+  isInert = false,
+  root,
+  scope,
+} = defineProps<{ files: GitChange[]; isInert?: boolean; root: string; scope: GitScope }>();
 
 const git = $git();
 
 const absolute = (path: string): string => `${root}/${path}`;
 const byPath = computed(() => new Map(files.map((one) => [absolute(one.path), one])));
 const tree = usePathsTree(() => [...byPath.value.keys()]);
-const selected = computed(() => (git.current?.scope === scope ? absolute(git.current.path) : undefined));
+const selected = computed(() => (!isInert && git.current?.scope === scope ? absolute(git.current.path) : undefined));
 const isWork = computed(() => scope === "work");
 
 const isWorkRow = (one: GitChange | undefined): one is GitWorkChange => !!one && "box" in one;
@@ -36,6 +41,7 @@ const toggle = (entry: TreeEntry): void => {
 };
 
 const pick = (path: string): void => {
+  if (isInert) return;
   const change = byPath.value.get(path);
   if (change) git.pickRow(change, scope);
 };

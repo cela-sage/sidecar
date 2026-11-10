@@ -11,7 +11,7 @@ const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undef
 const undoTip = computed(() => ("undoTip" in panel ? panel.undoTip : undefined));
 
 const closeTip = computed(() => {
-  if (git.isArmed || git.isPushArmed || git.rollArm) return "Cancel · esc";
+  if (git.isArmed || git.isPushArmed || git.rollArm || git.held) return "Cancel · esc";
   return git.isRunning ? "" : "Close · esc";
 });
 
@@ -26,14 +26,7 @@ const send = (step: GitStep): void =>
       <span class="title" :data-bad="!!panel.isBad">{{ panel.title }}</span>
       <span class="meta">{{ panel.meta }}</span>
       <span class="spacer" />
-      <button
-        v-if="undoLabel"
-        v-press
-        class="undo focusable"
-        type="button"
-        :data-tip="undoTip"
-        @click="git.undoLast()"
-      >
+      <button v-if="undoLabel" v-press class="undo focusable" type="button" :data-tip="undoTip" @click="git.undoLast()">
         {{ undoLabel }}
       </button>
       <UiIconButton
@@ -47,6 +40,19 @@ const send = (step: GitStep): void =>
       />
     </div>
     <p v-if="panel.intro" class="intro">{{ panel.intro }}</p>
+    <div v-if="panel.stand" class="stand">
+      <span class="faces">
+        <span v-for="person in panel.stand.people" :key="person.key" :data-tip="person.tip">
+          <OrgAgentIcon
+            v-if="typeof person.icon === 'number'"
+            :icon="person.icon"
+            :presence="person.isOnline ? 'online' : 'offline'"
+            :size="20"
+          />
+        </span>
+      </span>
+      <span class="stand-text">{{ panel.stand.text }}</span>
+    </div>
     <ol class="steps">
       <li v-for="step in panel.steps" :key="step.command" class="step" :data-mark="step.mark">
         <span class="mark" aria-hidden="true">
@@ -106,6 +112,18 @@ const send = (step: GitStep): void =>
 
 .intro {
   @apply m-0 typo-body text-pretty text-fg;
+}
+
+.stand {
+  @apply flex items-center gap-2.5 rounded-lg bg-sunken px-2.5 py-2;
+}
+
+.faces {
+  @apply inline-flex flex-none items-center gap-1.5;
+}
+
+.stand-text {
+  @apply min-w-0 flex-1 typo-body text-pretty text-fg;
 }
 
 .steps {

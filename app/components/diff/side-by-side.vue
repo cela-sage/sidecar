@@ -10,6 +10,7 @@ import { Check, X } from "@lucide/vue";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
+import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
 import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
 import { EditorPicks, type PickMarks, type Picks } from "~/utils/monaco/picks";
 import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
@@ -27,6 +28,7 @@ const {
   isBusy = false,
   isFill = false,
   marks,
+  blame = [],
 } = defineProps<{
   file: ReviewFile;
   isCompact?: boolean;
@@ -37,9 +39,11 @@ const {
   /** Fills a parent with a height of its own; otherwise the diff is as tall as its lines, up to --transcript-max-h. */
   isFill?: boolean;
   marks?: { old: PickMarks; new: PickMarks };
+  blame?: BlameMark[];
 }>();
 
 const emit = defineEmits<{
+  blame: [line: number];
   box: [side: Side, line: number];
   hunk: [change: number, isAccept: boolean, event: MouseEvent];
 }>();
@@ -73,6 +77,7 @@ let diff: MonacoApi.editor.IStandaloneDiffEditor | undefined;
 let models: MonacoApi.editor.ITextModel[] = [];
 let pens: Notes[] = [];
 let picks: Picks[] = [];
+let blames: Blames | undefined;
 let modelSeq = 0;
 let base: Base = { hash: file.hash, text: textOf(file.current) };
 
@@ -108,7 +113,15 @@ function noteSpot(side: Side, { lines, quote, x, y }: NoteAt): CommentSpot {
   const canAsk = !isReadonly && side === "new";
   return {
     ask: canAsk
-      ? { label, lines, path: file.path, place: shown.value, quote, surface: "review", where: `${span} of ${shown.value}` }
+      ? {
+          label,
+          lines,
+          path: file.path,
+          place: shown.value,
+          quote,
+          surface: "review",
+          where: `${span} of ${shown.value}`,
+        }
       : undefined,
     excerpt: quote,
     file: shown.value,
@@ -269,6 +282,8 @@ async function build(): Promise<void> {
     contentHeight.value = Math.max(...sides.map((one) => one.getContentHeight()));
     placeHunks();
   });
+  blames = EditorBlame.attach({ api, editor: sides[1]!, onLine: (line) => emit("blame", line) });
+  blames.paint(blame);
   paintNotes();
   paintPicks();
 }
@@ -310,6 +325,10 @@ watch(
 );
 watch(notes, paintNotes);
 watch(
+  () => blame,
+  (next) => blames?.paint(next),
+);
+watch(
   () => marks,
   () => void nextTick(paintPicks),
   { deep: true },
@@ -329,6 +348,7 @@ onBeforeUnmount(() => {
   else if (!isReadonly) drafts.delete(file.path);
   for (const pen of pens) pen.dispose();
   for (const pick of picks) pick.dispose();
+  blames?.dispose();
   diff?.dispose();
   for (const model of models) model.dispose();
 });
@@ -397,6 +417,6 @@ onBeforeUnmount(() => {
 }
 
 .hunk {
-  @apply editor-tokens decision-pill pointer-events-auto absolute right-1 z-5;
+  @apply pointer-events-auto absolute right-1 z-5 decision-pill editor-tokens;
 }
 </style>

@@ -1,0 +1,305 @@
+<script lang="ts" setup>
+import { ChevronDown, Search } from "@lucide/vue";
+import { useInfiniteScroll } from "@vueuse/core";
+
+const { isShort } = defineProps<{ isShort: boolean }>();
+
+const git = $git();
+const log = $gitLog();
+const branches = $gitBranches();
+const searchField = useTemplateRef<HTMLInputElement>("searchField");
+const table = useTemplateRef<HTMLElement>("table");
+const pathDraft = ref("");
+
+const graph = computed(() => GitGraph.of(log.rows, log.isFiltering));
+const hasRemote = computed(() => !!git.repo?.hasRemote);
+const authors = computed(() => [...new Set(log.rows.map((one) => one.author))].sort());
+
+const scope = computed(() => {
+  if (!log.isFiltering) return git.repo?.logScope ?? "";
+  const count = log.rows.length;
+  return `${count}${log.hasMore ? "+" : ""} ${count === 1 ? "commit matches" : "commits match"}`;
+});
+
+const branchLabel = computed(() => {
+  if (log.branch) return `Branch: ${log.branch}`;
+  const here = git.repo?.label ?? "HEAD";
+  const main = git.repo?.mainName;
+  return main && main !== here ? `Branch: ${here}, ${main}` : `Branch: ${here}`;
+});
+
+const emptyText = computed(() => {
+  if (log.branch) return `No commit on ${log.branch} matches.`;
+  const main = git.repo?.mainName;
+  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""} matches.`;
+});
+
+const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+
+const applyPath = (close: () => void): void => {
+  log.path = pathDraft.value.trim() || undefined;
+  close();
+};
+
+useInfiniteScroll(table, () => log.more(), { canLoadMore: () => log.hasMore, distance: 120 });
+
+watch(
+  () => log.selected,
+  () => void nextTick(() => table.value?.querySelector('[data-on="true"]')?.scrollIntoView({ block: "nearest" })),
+);
+
+defineExpose({ focus: () => searchField.value?.focus() });
+</script>
+
+<template>
+  <div class="log" :data-short="isShort" data-region="review-git-log">
+    <div class="filters">
+      <label class="search">
+        <UiIcon class="glass" :icon="Search" size="xs" />
+        <input
+          ref="searchField"
+          v-model="log.text"
+          class="search-field"
+          placeholder="Text or hash"
+          aria-label="Filter by text or hash"
+          data-tip="Filter by text or hash · /"
+          @keydown.esc.stop="searchField?.blur()"
+        />
+      </label>
+
+      <UiPopover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
+        <template #trigger>
+          <UiChip data-tip="Filter by branch" :selected="!!log.branch" size="xs">
+            {{ branchLabel }}<UiIcon :icon="ChevronDown" size="xs" />
+          </UiChip>
+        </template>
+        <template #default="{ close }">
+          <div class="menu">
+            <UiMenuItem @click="((log.branch = undefined), close())">This branch and its base</UiMenuItem>
+            <UiMenuItem v-for="one in branches.list.local" :key="one.name" @click="((log.branch = one.name), close())">
+              {{ one.name }}
+            </UiMenuItem>
+          </div>
+        </template>
+      </UiPopover>
+
+      <UiPopover placement="bottom" width="w-56" :estimated-height="240">
+        <template #trigger>
+          <UiChip data-tip="Filter by author" :selected="!!log.author" size="xs">
+            {{ log.author ? `Author: ${log.author}` : "Author" }}<UiIcon :icon="ChevronDown" size="xs" />
+          </UiChip>
+        </template>
+        <template #default="{ close }">
+          <div class="menu">
+            <UiMenuItem @click="((log.author = undefined), close())">Anyone</UiMenuItem>
+            <UiMenuItem v-for="one in authors" :key="one" @click="((log.author = one), close())">{{ one }}</UiMenuItem>
+          </div>
+        </template>
+      </UiPopover>
+
+      <UiPopover placement="bottom" width="w-72" :estimated-height="80">
+        <template #trigger>
+          <UiChip data-tip="Filter by path" :selected="!!log.path" size="xs">
+            {{ log.path ? `Path: ${log.path}` : "Path" }}<UiIcon :icon="ChevronDown" size="xs" />
+          </UiChip>
+        </template>
+        <template #default="{ close }">
+          <input
+            v-model="pathDraft"
+            class="path-field"
+            placeholder="A file or a folder, then ↵"
+            aria-label="Filter by path"
+            @keydown.enter="applyPath(close)"
+          />
+        </template>
+      </UiPopover>
+
+      <span class="spacer" />
+      <span v-if="hasRemote" class="legend mono-meta">
+        <span class="key"><span class="dot" data-hollow="true" />only here</span>
+        <span class="key"><span class="dot" />on origin</span>
+      </span>
+    </div>
+
+    <p v-if="scope" class="scope mono-meta">{{ scope }}</p>
+
+    <div ref="table" class="rows" role="list" aria-label="Commits">
+      <UiStateMessage v-if="!log.rows.length && log.isFiltering" align="center" class="none">{{
+        emptyText
+      }}</UiStateMessage>
+      <div
+        v-for="(row, index) in log.rows"
+        :key="row.sha"
+        class="row"
+        role="listitem"
+        :data-on="row.sha === log.selected"
+        @click="log.pick(row.sha)"
+      >
+        <svg class="graph" :width="graph[index]?.width" height="26" aria-hidden="true">
+          <line
+            v-for="(one, at) in graph[index]?.lines"
+            :key="at"
+            :data-tone="one.tone"
+            :x1="one.x1"
+            :x2="one.x2"
+            :y1="one.y1"
+            :y2="one.y2"
+          />
+          <circle
+            :cx="graph[index]?.x"
+            cy="13"
+            r="4"
+            :data-hollow="!!graph[index]?.isHollow && hasRemote"
+            :data-tone="graph[index]?.tone"
+          />
+        </svg>
+        <span class="what">
+          <span class="subject" :title="row.subject">{{ row.subject }}</span>
+          <span v-for="ref_ in row.refs" :key="ref_.name" class="ref" :data-head="!!ref_.isHead">{{ ref_.name }}</span>
+        </span>
+        <span class="who">{{ row.author }}</span>
+        <span class="when mono-meta">{{ whenOf(row.at) }}</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.log {
+  @apply flex min-h-0 flex-1 flex-col;
+}
+
+.log[data-short="true"] {
+  @apply h-2/5 flex-none;
+}
+
+.filters {
+  @apply flex h-10 flex-none items-center gap-1.5 border-b border-b-border px-3.5;
+}
+
+.search {
+  @apply flex h-6.5 w-50 flex-none items-center gap-1.5 rounded-full border border-border bg-raised px-2.25;
+}
+
+.search:focus-within {
+  @apply border-primary ring-2 ring-primary-soft;
+}
+
+.glass {
+  @apply flex-none text-muted;
+}
+
+.search-field {
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-caption text-fg outline-none;
+}
+
+.menu {
+  @apply flex max-h-60 flex-col overflow-auto;
+}
+
+.path-field {
+  @apply w-full rounded-md border border-border bg-raised px-2 py-1 font-mono typo-caption text-fg outline-none;
+}
+
+.spacer {
+  @apply flex-1;
+}
+
+.legend {
+  @apply inline-flex flex-none items-center gap-2.5 text-muted normal-case;
+}
+
+.key {
+  @apply inline-flex items-center gap-1;
+}
+
+.dot {
+  @apply block size-2.25 rounded-full bg-muted;
+}
+
+.dot[data-hollow="true"] {
+  @apply border border-fg bg-transparent;
+}
+
+.scope {
+  @apply m-0 flex-none truncate px-3.5 pt-1.5 pb-1 text-muted normal-case;
+}
+
+.rows {
+  @apply min-h-0 flex-1 overflow-auto px-2 pb-1;
+}
+
+.none {
+  @apply h-full;
+}
+
+.row {
+  @apply flex h-6.5 cursor-pointer items-center gap-2 rounded-md px-1.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    @apply bg-sunken;
+  }
+}
+
+.row[data-on="true"] {
+  @apply bg-primary-soft;
+}
+
+.graph {
+  @apply flex-none overflow-hidden;
+}
+
+.graph line {
+  stroke-width: 1.5;
+}
+
+.graph [data-tone="ink"] {
+  @apply fill-fg stroke-fg;
+}
+
+.graph [data-tone="main"] {
+  @apply fill-muted stroke-muted;
+}
+
+.graph [data-tone="side"] {
+  @apply fill-subtle stroke-subtle;
+}
+
+.graph circle {
+  stroke-width: 1.5;
+}
+
+.graph circle[data-hollow="true"] {
+  @apply fill-raised;
+}
+
+.what {
+  @apply flex min-w-0 flex-1 items-center gap-1.5;
+}
+
+.subject {
+  @apply min-w-0 truncate typo-body;
+}
+
+.row[data-on="true"] .subject {
+  @apply font-semibold;
+}
+
+.ref {
+  @apply flex-none rounded-full bg-sunken px-1.5 py-px typo-mono-micro font-mono font-semibold whitespace-nowrap text-muted;
+}
+
+.ref[data-head="true"] {
+  @apply bg-fg text-canvas;
+}
+
+.who {
+  @apply w-24 flex-none truncate typo-caption text-muted;
+}
+
+.when {
+  @apply w-11 flex-none text-right text-subtle normal-case;
+}
+</style>

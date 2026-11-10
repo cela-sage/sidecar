@@ -6,6 +6,9 @@ import type { GitGroup } from "~/stores/git";
 const { repo } = defineProps<{ repo: GitRepo }>();
 
 const git = $git();
+const log = $gitLog();
+const branches = $gitBranches();
+const trees = $gitTrees();
 const closed = ref(new Set<string>());
 
 const countOf = (group: GitGroup): number => (group.kind === "commits" ? group.total : group.files.length);
@@ -21,10 +24,26 @@ const allBox = computed(() => GitBoxes.ofAll(repo.work));
 
 const empty = computed(() => {
   if (git.chip === "work") return "The working tree matches HEAD.";
+  if (git.chip === "log") return "Pick a commit to see its files.";
   return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}.`;
 });
 
 const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+
+const listScope = computed(() => {
+  if (git.chip === "compare") return branches.compare?.scope;
+  return git.chip === "against" && repo.against?.total ? repo.against.scope : undefined;
+});
+
+const treeGroups = computed(() => {
+  const detail = trees.detail;
+  return detail
+    ? [
+        { count: detail.total, id: "tree-commits", label: "Commits not on main" },
+        { count: detail.changes.length, id: "tree-changes", label: "Changes" },
+      ]
+    : [];
+});
 </script>
 
 <template>
@@ -53,8 +72,33 @@ const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
         </template>
       </section>
     </template>
+    <template v-else-if="git.chip === 'worktrees'">
+      <section v-for="group in treeGroups" :key="group.id" class="group">
+        <button
+          class="group-head plain-button focusable"
+          type="button"
+          :aria-expanded="!closed.has(group.id)"
+          @click="toggle(group.id)"
+        >
+          <UiIcon class="chevron" :icon="closed.has(group.id) ? ChevronRight : ChevronDown" size="xs" />
+          <span class="label">{{ group.label }}</span>
+          <span class="count mono-meta">{{ group.count }}</span>
+        </button>
+        <template v-if="!closed.has(group.id) && trees.detail">
+          <ul v-if="group.id === 'tree-commits'" class="commits">
+            <li v-for="commit in trees.detail.commits" :key="commit.sha" class="commit">
+              <span class="sha mono-meta">{{ commit.sha }}</span>
+              <span class="subject" :title="commit.subject">{{ commit.subject }}</span>
+              <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
+            </li>
+          </ul>
+          <ReviewGitFiles v-else is-inert :files="trees.detail.changes" :root="trees.detail.path" scope="against" />
+        </template>
+      </section>
+    </template>
     <template v-else>
-      <p v-if="git.chip === 'against' && repo.against?.total" class="scope mono-meta">{{ repo.against.scope }}</p>
+      <ReviewGitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
+      <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
       <UiStateMessage v-if="!git.groups.length" class="empty">{{ empty }}</UiStateMessage>
       <section v-for="group in git.groups" :key="group.id" class="group">
         <button

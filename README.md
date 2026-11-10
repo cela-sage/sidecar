@@ -1565,6 +1565,15 @@ index, and the server answers 409 when either moved, because an agent can be wri
 each line, read from the transcript, so one box stages what one turn did across every file it touched. A commit that has not left this repo can be undone,
 which is `git reset --soft HEAD~1`, so its stage and its message come back as they were.
 
+The Log chip puts the graph in the main panel with the commit's files in the list and its diff below, a hollow dot being
+what is only here, so what a push would send reads at a glance, and it filters by branch, author, path and text or hash.
+Blame runs in the viewer at the shown revision. The branch name opens Branches: switch, a new branch, rename, compare any
+two and Update, which is a fetch and a fast-forward, and a diverged branch is shown and left alone. A switch runs only on
+a clean tree, because git would otherwise carry changes onto the other branch under an agent. Another branch in the base
+pushes to its upstream, or publishes when it has none. The Worktrees chip lists every worktree with its conversation and
+whether it landed, and a landed one with no changes and nobody online can be removed, with the branch kept. A confirm that
+moves the base names who stands on it. None of this forces anything, and a refusal shows the check that made it.
+
 The server keeps the review the sidecar's Review face shows, and the mod only forwards to it through
 `sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
 shell command, the server stores what the file held, and each turn it records which files moved, in

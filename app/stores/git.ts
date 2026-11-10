@@ -5,6 +5,7 @@ import type {
   GitDiff,
   GitLanding,
   GitPanel,
+  GitRepo,
   GitRows,
   GitScope,
   GitStep,
@@ -15,8 +16,8 @@ import type {
 } from "~~/shared/types/git";
 
 export type ReviewTab = "ledger" | "git";
-export type GitChip = "work" | "against";
-export type GitZone = "list" | "diff";
+export type GitChip = "work" | "against" | "log" | "worktrees" | "compare";
+export type GitZone = "commits" | "list" | "diff";
 export type GitRollArm = { kind: "file" } | { kind: "hunk"; change: number };
 
 export interface GitPick {
@@ -43,6 +44,30 @@ export interface GitCommitsGroup {
 
 export type GitGroup = GitFilesGroup | GitCommitsGroup;
 
+export interface GitHeld {
+  id: string;
+  panel: GitPanel;
+  run: () => unknown;
+  label?: string;
+  tip?: string;
+}
+
+export interface GitHost {
+  readonly repo: GitRepo | undefined;
+  readonly held: GitHeld | undefined;
+  chip: GitChip;
+  arm: (next: GitHeld) => void;
+  closeArms: () => void;
+  post: (tail: string, payload?: object) => Promise<void>;
+  refresh: () => Promise<void>;
+  toastFailure: (error: unknown) => void;
+}
+
+export interface GitRevs {
+  rev?: string;
+  to?: string;
+}
+
 export interface GitButton {
   label: string;
   tip: string;
@@ -57,6 +82,9 @@ export interface GitSecondButton extends GitButton {
 export const $git = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
+  const log = $gitLog();
+  const branches = $gitBranches();
+  const trees = $gitTrees();
   const tab = ref<ReviewTab>("ledger");
   const view = shallowRef<GitView>();
   const chip = ref<GitChip>("work");
@@ -69,6 +97,7 @@ export const $git = defineStore(() => {
   const pushArm = ref<"confirm" | "why">();
   const isPushArmed = computed(() => pushArm.value === "confirm");
   const rollArm = ref<GitRollArm>();
+  const held = shallowRef<GitHeld>();
   const isFetching = ref(false);
   const subject = ref("");
   const body = ref("");
@@ -94,8 +123,12 @@ export const $git = defineStore(() => {
   const pick = computed(() => (diff.value && "pick" in diff.value ? diff.value.pick : undefined));
 
   const groups = computed<GitGroup[]>(() => {
-    const against = repo.value?.against;
-    if (chip.value !== "against" || !against?.total) return [];
+    if (chip.value === "log") {
+      const files = log.card?.files;
+      return files ? [{ files, id: "against", kind: "files", label: "Files", scope: "against" }] : [];
+    }
+    const against = chip.value === "compare" ? branches.compare : repo.value?.against;
+    if ((chip.value !== "against" && chip.value !== "compare") || !against?.total) return [];
     return [
       { commits: against.commits, id: "commits", kind: "commits", label: "Commits", total: against.total },
       { files: against.files, id: "against", kind: "files", label: "Files", scope: "against" },
@@ -120,6 +153,12 @@ export const $git = defineStore(() => {
     listed.value.find((one) => one.path === current.value?.path),
   );
 
+  const revsNow = computed<GitRevs>(() => {
+    if (chip.value === "log") return { rev: log.card?.parent, to: log.card?.sha };
+    if (chip.value === "compare") return { rev: branches.compare?.mergeBase, to: branches.compare?.rightSha };
+    return chip.value === "against" ? { rev: repo.value?.against?.mergeBase } : {};
+  });
+
   const loadTurns = async (): Promise<void> => {
     const url = urlOf("/turns");
     if (!url || !isByTurn.value) return;
@@ -134,11 +173,12 @@ export const $git = defineStore(() => {
       diff.value = undefined;
       return;
     }
-    const rev = here.scope === "against" ? repo.value?.against?.mergeBase : undefined;
+    const revs = revsNow.value;
     const got = await $fetch<GitDiff>(url, {
-      query: { from: here.from, path: here.path, rev, scope: here.scope },
+      query: { from: here.from, path: here.path, rev: revs.rev, scope: here.scope, to: revs.to },
     }).catch(() => undefined);
-    const isStill = current.value?.path === here.path && current.value?.scope === here.scope;
+    const isStill =
+      current.value?.path === here.path && current.value?.scope === here.scope && revs.to === revsNow.value.to;
     if (got && isStill && JSON.stringify(got) !== JSON.stringify(diff.value)) diff.value = got;
   };
 
@@ -151,7 +191,13 @@ export const $git = defineStore(() => {
     }
     const got = await $fetch<GitView>(url).catch(() => undefined);
     if (got && key === sc.sessionKey.value) view.value = got;
-    await Promise.all([loadDiff(), loadTurns()]);
+    await Promise.all([loadDiff(), loadTurns(), loadChip()]);
+  };
+
+  const loadChip = async (): Promise<void> => {
+    const here = repo.value;
+    if (chip.value === "log" && here) await log.refresh(`${here.sha}:${here.fetchedAt ?? 0}`);
+    if (chip.value === "worktrees") await trees.load();
   };
 
   const heard = (key: string): void => {
@@ -211,6 +257,12 @@ export const $git = defineStore(() => {
     isArmed.value = false;
     pushArm.value = undefined;
     rollArm.value = undefined;
+    held.value = undefined;
+  };
+
+  const arm = (next: GitHeld): void => {
+    closeArms();
+    held.value = next;
   };
 
   const showPushBlock = (): void => {
@@ -220,6 +272,10 @@ export const $git = defineStore(() => {
   };
 
   const press = async (): Promise<void> => {
+    if (held.value?.label) {
+      await held.value.run();
+      return;
+    }
     const here = repo.value;
     const url = urlOf("/land");
     if (!here?.plan || here.plan.isOff || isRunning.value || !url) return;
@@ -234,7 +290,7 @@ export const $git = defineStore(() => {
   };
 
   const closePanel = async (): Promise<void> => {
-    if (isArmed.value || pushArm.value || rollArm.value) return closeArms();
+    if (isArmed.value || pushArm.value || rollArm.value || held.value) return closeArms();
     const url = urlOf("/land");
     if (!url || isRunning.value) return;
     await $fetch(url, { method: "DELETE" }).catch(toastFailure);
@@ -393,6 +449,24 @@ export const $git = defineStore(() => {
     if (row) pickRow(row, scopeNow.value);
   };
 
+  const move = (by: number): void => {
+    if (chip.value === "worktrees") return trees.move(by);
+    if (zone.value === "commits") return log.move(by);
+    return zone.value === "diff" ? moveHunk(by) : moveRow(by);
+  };
+
+  const goRight = (): void => {
+    if (zone.value === "commits") {
+      if (listed.value.length) zone.value = "list";
+      return;
+    }
+    enterDiff();
+  };
+
+  const goLeft = (): void => {
+    zone.value = chip.value === "log" && zone.value === "list" ? "commits" : "list";
+  };
+
   const moveHunk = (by: number): void => {
     const count = file.value?.changes.length ?? 0;
     if (count) hunkAt.value = Math.min(Math.max(hunkAt.value + by, 0), count - 1);
@@ -471,12 +545,14 @@ export const $git = defineStore(() => {
   });
 
   const panel = computed<GitPanel | undefined>(() => {
+    if (held.value) return held.value.panel;
     if (rollArm.value) return rollPanel.value;
     if (pushArm.value) return repo.value?.commitPush?.panel;
     return isArmed.value ? repo.value?.plan?.panel : repo.value?.landing;
   });
 
   const button = computed<GitButton | undefined>(() => {
+    if (held.value?.label) return { isOff: false, label: held.value.label, tip: held.value.tip ?? "" };
     const plan = repo.value?.plan;
     if (!plan) return undefined;
     if (isRunning.value) return { isOff: true, label: "Pushing", tip: "" };
@@ -500,7 +576,11 @@ export const $git = defineStore(() => {
     const label = commitLabel.value;
     if (!stagedCount.value && !isAmend.value) return { isOff: true, label, tip: NEEDS_STAGE };
     if (!subject.value.trim()) return { isOff: true, label, tip: NEEDS_SUBJECT };
-    return { isOff: false, label, tip: isAmend.value ? `Amend ${repo.value?.last?.short ?? ""} · ⌘↵` : `${label} · ⌘↵` };
+    return {
+      isOff: false,
+      label,
+      tip: isAmend.value ? `Amend ${repo.value?.last?.short ?? ""} · ⌘↵` : `${label} · ⌘↵`,
+    };
   });
 
   const secondButton = computed<GitSecondButton | undefined>(() => {
@@ -565,10 +645,31 @@ export const $git = defineStore(() => {
       : `Amend ${last.short}, it is not on a remote yet · ⌥⌘A`;
   });
 
-  watch(chip, () => {
+  watch(chip, (next) => {
     closeArms();
+    zone.value = next === "log" ? "commits" : "list";
     void loadDiff();
+    void loadChip();
   });
+  watch(
+    () => log.card?.sha,
+    () => void loadDiff(),
+  );
+  watch(
+    () => branches.compare?.rightSha,
+    () => void loadDiff(),
+  );
+  watch(
+    () => [log.isBlame, current.value?.path, revsNow.value.to, chip.value, repo.value?.sha] as const,
+    ([isOn, path]) => {
+      if (!isOn || !path || !current.value) {
+        log.blameLines = [];
+        return;
+      }
+      const rev = chip.value === "work" ? undefined : (revsNow.value.to ?? repo.value?.sha);
+      void log.loadBlame({ path, rev });
+    },
+  );
   watch(
     () => repo.value?.commitPush?.kind,
     () => {
@@ -612,11 +713,13 @@ export const $git = defineStore(() => {
 
   return {
     amendTip,
+    arm,
     body,
     button,
     canCommit,
     capLine,
     chip,
+    closeArms,
     closePanel,
     commit,
     commitButton,
@@ -626,9 +729,12 @@ export const $git = defineStore(() => {
     draft,
     fetchOrigin,
     file,
+    goLeft,
+    goRight,
     groups,
     hasDraft,
     heard,
+    held,
     hunkAt,
     isAmend,
     isArmed,
@@ -640,9 +746,11 @@ export const $git = defineStore(() => {
     isRunning,
     linesOf,
     listed,
+    move,
     panel,
     pick,
     picked,
+    post,
     press,
     pressRollFile,
     pressRollHunk,
@@ -655,6 +763,7 @@ export const $git = defineStore(() => {
     stopDraft,
     subject,
     tab,
+    toastFailure,
     enterDiff,
     moveHunk,
     moveRow,
@@ -679,3 +788,5 @@ export const $git = defineStore(() => {
     zone,
   };
 });
+
+export const useGitHost = (): GitHost => $git();

@@ -1,0 +1,151 @@
+<script lang="ts" setup>
+import { Check } from "@lucide/vue";
+import type { GitTreeRow } from "~~/shared/types/git";
+
+const git = $git();
+const trees = $gitTrees();
+
+const isArmed = (row: GitTreeRow): boolean => git.held?.id === row.path;
+const removeLabel = (row: GitTreeRow): string => (isArmed(row) ? "Remove? Press again" : "Remove");
+const removeTip = (row: GitTreeRow): string =>
+  isArmed(row) ? "Press again to remove · esc cancels" : (row.removal?.tip ?? "");
+const isOnly = computed(() => trees.rows.length === 1);
+</script>
+
+<template>
+  <div class="trees" role="table" aria-label="Worktrees of this repo" data-region="review-git-trees">
+    <div class="row head mono-meta" role="row">
+      <span>worktree</span><span>branch</span><span>conversation</span><span>state</span><span />
+    </div>
+    <div
+      v-for="row in trees.rows"
+      :key="row.path"
+      class="row"
+      role="row"
+      :data-on="row.path === trees.selected"
+      @click="trees.pick(row.path)"
+    >
+      <span class="stack">
+        <span class="path" :title="row.path">{{ row.shown }}</span>
+        <span class="sub">{{ row.sub }}</span>
+      </span>
+      <span class="branch" :title="row.branch">{{ row.branch }}</span>
+      <span class="who">
+        <template v-if="row.person">
+          <OrgAgentIcon
+            v-if="typeof row.person.icon === 'number'"
+            :icon="row.person.icon"
+            :presence="row.person.isOnline ? 'online' : 'offline'"
+            :size="20"
+          />
+          <span class="name">{{ row.person.name ?? row.person.key }}</span>
+        </template>
+        <span v-else class="sub">none</span>
+      </span>
+      <span class="stack">
+        <span class="state" :data-landed="row.isLanded">
+          <UiIcon v-if="row.isLanded" :icon="Check" size="xs" />{{ row.state }}
+        </span>
+        <span class="changes mono-meta">{{ row.changes }}</span>
+      </span>
+      <span class="end">
+        <button
+          v-if="row.removal"
+          v-press
+          class="remove focusable"
+          type="button"
+          :data-armed="isArmed(row)"
+          :data-can="row.removal.canRemove"
+          :data-tip="removeTip(row)"
+          @click.stop="trees.press(row)"
+        >
+          {{ removeLabel(row) }}
+        </button>
+      </span>
+    </div>
+    <p v-if="isOnly" class="note">
+      This repo has only its own checkout. Claude cuts a worktree from it when a conversation works apart.
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.trees {
+  @apply min-h-0 flex-1 overflow-auto px-2 pt-2;
+}
+
+.row {
+  @apply grid min-h-10 cursor-pointer items-center gap-x-2.5 rounded-md px-2;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 150px 120px 132px;
+}
+
+.row.head {
+  @apply min-h-6.5 cursor-default text-subtle lowercase;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:not(.head):hover {
+    @apply bg-sunken;
+  }
+}
+
+.row[data-on="true"] {
+  @apply bg-primary-soft;
+}
+
+.stack {
+  @apply flex min-w-0 flex-col gap-px;
+}
+
+.path {
+  @apply truncate font-mono typo-caption font-semibold;
+}
+
+.sub {
+  @apply typo-caption text-muted;
+}
+
+.branch {
+  @apply min-w-0 truncate font-mono typo-caption;
+}
+
+.who {
+  @apply flex min-w-0 items-center gap-1.75;
+}
+
+.name {
+  @apply min-w-0 truncate typo-body;
+}
+
+.state {
+  @apply inline-flex items-center gap-1 typo-caption text-muted;
+}
+
+.state[data-landed="true"] {
+  @apply text-fg;
+}
+
+.changes {
+  @apply text-muted normal-case;
+}
+
+.end {
+  @apply flex justify-end;
+}
+
+.remove {
+  @apply cursor-pointer rounded-full border border-border-strong bg-raised px-2.5 py-0.75 typo-caption-strong whitespace-nowrap text-fg opacity-50;
+}
+
+.remove[data-can="true"] {
+  @apply opacity-100;
+}
+
+.remove[data-armed="true"] {
+  @apply border-fg bg-fg text-canvas;
+}
+
+.note {
+  @apply m-0 px-2 py-3.5 typo-body text-pretty text-muted;
+}
+</style>

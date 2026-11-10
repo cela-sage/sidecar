@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useShortcuts } from "@cela/design";
-import { FoldVertical, GitBranch, RefreshCw, TextWrap, Undo2 } from "@lucide/vue";
+import { FoldVertical, GitBranch, RefreshCw, TextWrap, Undo2, Users } from "@lucide/vue";
 import { useIntervalFn } from "@vueuse/core";
 import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
 import type { PickMarks } from "~/utils/monaco/picks";
@@ -10,6 +10,10 @@ const chrome = useChrome();
 const shown = useFaceShown();
 const review = useReview();
 const git = $git();
+const log = $gitLog();
+const branches = $gitBranches();
+const trees = $gitTrees();
+const logTable = useTemplateRef<{ focus: () => void }>("logTable");
 const viewer = useTemplateRef<{ reveal: (change: number) => void }>("viewer");
 
 const repo = computed(() => git.repo);
@@ -54,12 +58,17 @@ const paneEmpty = computed(() => {
 });
 
 const heads = computed<[string, string]>(() => {
+  if (git.chip === "log") {
+    if (file.value?.isNew) return ["Did not exist", log.card?.short ?? ""];
+    return [log.card?.parent.slice(0, 7) ?? "", log.card?.short ?? ""];
+  }
+  if (git.chip === "compare") return branches.compare?.heads ?? ["", ""];
   if (git.current?.scope === "against") return repo.value?.against?.heads ?? ["", ""];
   if (git.currentChange?.kind === "U") return ["Did not exist", "Now on disk"];
   return [`HEAD · ${repo.value?.shortHead ?? ""}`, "Now on disk"];
 });
 
-const chips = computed<{ count: number; label: string; tip: string; value: GitChip }[]>(() => {
+const chips = computed<{ count?: number; label: string; tip: string; value: GitChip }[]>(() => {
   const against = repo.value?.against;
   return [
     { count: git.workCount, label: "Working tree", tip: "The working tree against HEAD", value: "work" },
@@ -70,6 +79,23 @@ const chips = computed<{ count: number; label: string; tip: string; value: GitCh
             label: against.label,
             tip: "Each commit and file since the merge base",
             value: "against" as const,
+          },
+        ]
+      : []),
+    { label: "Log", tip: "The commits and their graph · 3", value: "log" },
+    {
+      count: trees.rows.length || repo.value?.treeCount,
+      label: "Worktrees",
+      tip: "Every worktree of this repo · 4",
+      value: "worktrees",
+    },
+    ...(branches.compare
+      ? [
+          {
+            count: branches.compare.total,
+            label: branches.compare.label,
+            tip: "Two branches, commits and files · esc closes it",
+            value: "compare" as const,
           },
         ]
       : []),
@@ -118,6 +144,17 @@ const comment = (event: MouseEvent): void => {
   });
 };
 
+const blameMarks = computed(() => (log.isBlame ? log.blameShown.map(({ text, tip }) => ({ text, tip })) : []));
+
+const openBlamed = (line: number): void => {
+  const mark = log.blameShown[line - 1];
+  if (!mark || mark.isUncommitted) return;
+  git.chip = "log";
+  void log.open(mark.sha);
+};
+
+const isBranchKey = (): boolean => shown.value && git.tab === "git" && !branches.isOpen;
+
 const poll = useIntervalFn(() => void git.refresh(), 3000, { immediate: false });
 
 watch(
@@ -138,20 +175,32 @@ watch(
 useShortcuts(
   {
     A: () => git.toggleAll(),
+    "Alt+B": () => (log.isBlame = !log.isBlame),
     "Alt+Mod+Z": () => git.rollKey(),
-    ArrowDown: { repeat: true, run: () => (git.zone === "diff" ? git.moveHunk(1) : git.moveRow(1)) },
-    ArrowLeft: () => (git.zone = "list"),
-    ArrowRight: () => git.enterDiff(),
-    ArrowUp: { repeat: true, run: () => (git.zone === "diff" ? git.moveHunk(-1) : git.moveRow(-1)) },
-    Escape: { run: () => void git.closePanel(), when: () => !!git.panel },
+    ArrowDown: { repeat: true, run: () => git.move(1) },
+    ArrowLeft: () => git.goLeft(),
+    ArrowRight: () => git.goRight(),
+    ArrowUp: { repeat: true, run: () => git.move(-1) },
+    B: () => branches.toggle(),
+    Digit1: () => (git.chip = "work"),
+    Digit2: { run: () => (git.chip = "against"), when: () => !!repo.value?.against },
+    Digit3: () => (git.chip = "log"),
+    Digit4: () => (git.chip = "worktrees"),
+    Escape: {
+      run: () => (git.panel ? void git.closePanel() : branches.closeCompare()),
+      when: () => !!git.panel || git.chip === "compare",
+    },
     L: () => git.toggleLines(),
+    N: () => branches.startNew(),
+    Slash: { run: () => logTable.value?.focus(), when: () => git.chip === "log" },
+    U: { run: () => void branches.update(), when: () => !!repo.value?.canUpdate },
     "Mod+Z": {
       run: () => void git.undoLast(),
       when: () => !!git.repo?.rolled || git.repo?.landing?.undoKind === "commit",
     },
     Space: () => git.toggleCurrent(),
   },
-  { when: () => shown.value && git.tab === "git" },
+  { when: isBranchKey },
 );
 </script>
 
@@ -220,6 +269,8 @@ useShortcuts(
     </template>
 
     <UiSurface class="pane" data-region="review-git-changes" pad="none" variant="raised">
+      <ReviewGitLog v-if="git.chip === 'log'" ref="logTable" :is-short="!!file" />
+      <ReviewGitTrees v-if="git.chip === 'worktrees'" />
       <template v-if="file && git.current">
         <header
           class="bar"
@@ -252,6 +303,13 @@ useShortcuts(
                 shape="pill"
                 tip="Wrap long lines"
                 @click="review.isWrapped.value = !review.isWrapped.value"
+              />
+              <ChromeAction
+                :icon="Users"
+                :is-on="log.isBlame"
+                shape="pill"
+                tip="Blame, who last touched each line · ⌥B"
+                @click="log.isBlame = !log.isBlame"
               />
             </span>
             <span class="group">
@@ -286,6 +344,8 @@ useShortcuts(
             :is-compact="review.isCompact.value"
             :is-wrapped="review.isWrapped.value"
             :marks="marks"
+            :blame="blameMarks"
+            @blame="openBlamed"
             @box="onBox"
           >
             <template v-if="canPickHunks" #hunk="{ change }">
@@ -294,7 +354,9 @@ useShortcuts(
           </DiffSideBySide>
         </div>
       </template>
-      <UiStateMessage v-else align="center" class="pane-empty">{{ paneEmpty }}</UiStateMessage>
+      <UiStateMessage v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" align="center" class="pane-empty">
+        {{ paneEmpty }}
+      </UiStateMessage>
 
       <ReviewGitPanel v-if="git.panel" :panel="git.panel" />
     </UiSurface>
