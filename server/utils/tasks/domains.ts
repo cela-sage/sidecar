@@ -22,11 +22,6 @@ export interface DomainRoom {
   words: string[];
 }
 
-export interface Levels {
-  domains: boolean;
-  teams: boolean;
-}
-
 const all = (project?: string): TaskFile[] =>
   TaskFiles.all().filter((one) => Workstreams.isDomain(one.task) && (!project || one.task.project === project));
 
@@ -92,9 +87,4 @@ const roomOf = (file: TaskFile): DomainRoom | undefined => {
   return { word, teams: teamsOf(file).map((one) => one.slug), words: wordsOf(project) };
 };
 
-const levelsOf = (project: string): Levels => {
-  const domains = all(project);
-  return { domains: domains.length > 1, teams: domains.flatMap(teamsOf).length > 1 };
-};
-
-export const Domains = { all, bySlug, levelsOf, named, open, resolve, roomOf, setEmoji, teamsOf, wordsOf };
+export const Domains = { all, bySlug, named, open, resolve, roomOf, setEmoji, teamsOf, wordsOf };

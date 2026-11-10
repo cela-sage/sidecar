@@ -19,9 +19,9 @@ const USAGE = `usage: sidecar [command]
               or a hire that notifies you, a verdict or a decision, every one kept in its history, and
               its channel, read and posted to by its crew. sidecar task alone lists the verbs
   domain new "<name>" --project <key> [--note "<line>"] | domain rename <project-domain> "<name>"
-  domain emoji <project-domain> "<emoji>" | domain list --project <key>
-              open, rename or give an emoji to a domain of a project, whose channel is #<project>-<domain>, which is
-              the user's alone, or list its domains and teams
+  domain emoji <project-domain> "<emoji>" | domain dismiss <project-domain> | domain list --project <key>
+              open, rename, give an emoji to or dismiss a domain of a project, whose channel is #<project>-<domain>,
+              which is the user's alone and refused while a team sits in it, or list its domains and teams
   team new "<name>" --domain <d> | team rename <slug> "<name>" | team dismiss <slug> | team move <slug> --domain <d>
               change a team: a Domain Lead's verbs, each a yes or no raised in the domain's channel that lands on your ✅
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" [--team s] [--name t] [--cwd d] [--agent a]]

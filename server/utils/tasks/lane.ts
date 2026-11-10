@@ -252,6 +252,18 @@ const setKind = ({ given, caller, kind }: KindInput): TaskFile => {
   return next;
 };
 
+const dismissDomain = ({ given, caller }: { given: string; caller: Caller }): TaskFile => {
+  const file = Domains.bySlug(given);
+  const teams = Domains.teamsOf(file);
+  if (teams.length)
+    throw new Refusal(
+      `${file.slug} still holds ${teams.map((one) => one.title).join(", ")}, so it stays. Move or dismiss each first: sidecar team move <slug> --domain <d>, or sidecar team dismiss <slug>`,
+      2,
+    );
+  record(TaskFiles.rekind(file, "temporary"), { ...saidBy(caller), kind: "kind", now: "temporary" });
+  return state({ given: file.slug, caller, state: "archived" });
+};
+
 const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   const file = TaskFiles.open(given);
   if (!Workstreams.isPermanent(file.task)) throw new Refusal(`${file.slug} is temporary, and a team is permanent`, 2);
@@ -553,6 +565,7 @@ export const TaskLane = {
   noLead,
   remove,
   describe,
+  dismissDomain,
   rename,
   setDomain,
   setKind,

@@ -82,7 +82,7 @@ const targetOf = ({ given, session }: OnTask): Target => ({
 const placeOf = (file: TaskFile): LanePlace | undefined => {
   const { domain, project } = file.task;
   if (!Workstreams.isTeam(file.task) || !domain || !project) return undefined;
-  const title = Domains.levelsOf(project).domains ? Domains.named(project, domain)?.title : undefined;
+  const title = Domains.named(project, domain)?.title;
   return { ...(title ? { domain: title } : {}), seats: Teams.countsOf(file, liveSessions()) };
 };
 
@@ -95,7 +95,7 @@ const show = async (asked: OnTask): Promise<LaneShown> => {
 const ownerOnly = (session: string): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;
-  throw new Refusal(`a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens or renames one`, 2);
+  throw new Refusal(`a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens, renames or dismisses one`, 2);
 };
 
 const openDomain = async ({ session, ...asked }: Asked & OpenDomain): Promise<{ slug: string }> => {
@@ -105,6 +105,10 @@ const openDomain = async ({ session, ...asked }: Asked & OpenDomain): Promise<{ 
 
 const renameDomain = async ({ session, given, title }: OnTask & { title: string }): Promise<{ slug: string }> => ({
   slug: TaskLane.rename({ given: Domains.bySlug(given).slug, caller: ownerOnly(session), title }).slug,
+});
+
+const dismissDomain = async ({ session, given }: OnTask): Promise<{ slug: string }> => ({
+  slug: TaskLane.dismissDomain({ given, caller: ownerOnly(session) }).slug,
 });
 
 const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: string }): Promise<{ slug: string }> => {
@@ -117,7 +121,6 @@ const listDomains = async ({ project }: { project: string }): Promise<DomainsLis
   if (!home)
     throw new Refusal(`no project '${project}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
   const sessions = liveSessions();
-  const { domains: showsDomains, teams: showsTeams } = Domains.levelsOf(home.key);
   const domains = Domains.all(home.key).map((domain) => ({
     slug: domain.slug,
     title: domain.title,
@@ -128,7 +131,7 @@ const listDomains = async ({ project }: { project: string }): Promise<DomainsLis
       seats: Teams.countsOf(team, sessions),
     })),
   }));
-  return { project: home.key, showsDomains, showsTeams, domains };
+  return { project: home.key, domains };
 };
 
 const state = async ({ state: asked, reason, on, ...rest }: StateAsked): Promise<LaneFiled> => ({
@@ -242,6 +245,7 @@ export const LaneCli = {
   allocate,
   judge,
   kind,
+  dismissDomain,
   listDomains,
   openDomain,
   rename,

@@ -37,8 +37,6 @@ export interface DomainRow {
 
 export interface DomainsListed {
   project: string;
-  showsDomains: boolean;
-  showsTeams: boolean;
   domains: DomainRow[];
 }
 

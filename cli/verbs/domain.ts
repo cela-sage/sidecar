@@ -7,21 +7,20 @@ import { ServerCall } from "../client.ts";
 const USAGE = `usage: sidecar domain new "<name>" --project <key> [--note "<line>"]
        sidecar domain rename <project-domain> "<name>"
        sidecar domain emoji <project-domain> "<emoji>"
+       sidecar domain dismiss <project-domain>
        sidecar domain list --project <key>
-A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming and giving one an emoji is the user's alone.`;
+A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming, giving one an emoji and dismissing it is the user's alone, and a domain that still holds a team is not dismissed.`;
 
 const Slug = z.object({ slug: z.string() });
 const Listed = z.custom<DomainsListed>();
 
 const seatsOf = (seats: TeamSeats[]): string => seats.map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`).join(", ");
 
-const printed = ({ project, showsDomains, showsTeams, domains }: DomainsListed): string[] => {
+const printed = ({ project, domains }: DomainsListed): string[] => {
   if (!domains.length) return [`${project} has no domains yet`];
   return domains.flatMap(({ slug, title, note, teams }) => [
-    ...(showsDomains ? [`${title}  #${slug}${note ? `  ${note}` : ""}`] : []),
-    ...teams.map((team) =>
-      showsTeams ? `  ${team.title}  #${team.slug}  ${seatsOf(team.seats)}` : `  ${seatsOf(team.seats)}`,
-    ),
+    `${title}  #${slug}${note ? `  ${note}` : ""}`,
+    ...teams.map((team) => `  ${team.title}  #${team.slug}  ${seatsOf(team.seats)}`),
   ]);
 };
 
@@ -49,6 +48,11 @@ const emojied = async (given: string, emoji: string): Promise<number> => {
   return 0;
 };
 
+const dismissed = async (given: string): Promise<number> => {
+  console.log(`${(await ask("dismiss", { given })).slug} is dismissed and archived`);
+  return 0;
+};
+
 const listed = async (project: string): Promise<number> => {
   const reply = await ServerCall.post({
     address: ServerCall.loopback,
@@ -69,6 +73,7 @@ const domain = async (argv: string[]): Promise<number> => {
   const [verb, ...words] = positionals;
   if (verb === "rename" && words[0] && words[1]) return renamed(words[0], words.slice(1).join(" "));
   if (verb === "emoji" && words[0]) return emojied(words[0], words[1] ?? "");
+  if (verb === "dismiss" && words[0]) return dismissed(words[0]);
   if (!values.project || (verb !== "new" && verb !== "list")) throw new Refusal(USAGE, 2);
   return verb === "new" ? opened(words.join(" "), values.project, values.note) : listed(values.project);
 };
