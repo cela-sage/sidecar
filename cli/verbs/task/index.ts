@@ -13,7 +13,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"]
                              set its state, one of ${TaskState.join(", ")}; waiting needs --reason
-  assign <project>           put it on a project
+  assign <project|domain>    put it on a project and in a domain, such as cela-product; a project alone takes your
+                             domain, or its only one, and no agent goes on a workstream in no domain
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and

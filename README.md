@@ -1058,7 +1058,7 @@ Contributors and the Domain Lead call so the logic that comments the board and n
 sidecar task new "Hook that blocks committing settings.local.json"  # an unassigned task with the four parts; prints its slug
 sidecar task <slug>                                   # its state, what waits on a decision, your decisions, the history
 sidecar task <slug> state waiting --on "the accountant" --reason "they confirm they have the invoice"
-sidecar task <slug> assign cela
+sidecar task <slug> assign cela-product              # on Cela, in Product; a project alone takes your domain or its only one
 sidecar task <slug> rename "Right-click menu on the Tasks tree"  # a new title, the same slug
 sidecar task <slug> describe "The org tree: who shows where and in what order"  # its one line; --clear takes it away
 sidecar task <slug> kind permanent                    # or temporary, the default; new takes --permanent
@@ -1110,8 +1110,9 @@ Each workstream has a channel its conversations share, kept in `~/.claude/sideca
 beside the history, one line per post or system line. Nobody types its members in: they are the conversations whose
 title puts them under the slug, the Solution Lead and the Individual Contributors, plus the project's Domain Lead, and
 whoever joined stays a member once offline or retitled, sorted after the ones online, until its conversation is
-removed. Every seat sits in one domain, the one its title names or the one that holds the team it names, and a
-Domain Lead or Solution Lead that names neither sits in the project's only domain, or in none once there are several.
+removed. Every seat sits in exactly one domain, the one its title names or the one that holds the workstream it
+names, and never in none: a workstream takes its domain as `assign` puts it on a project, no agent is spawned or
+dropped onto one without a domain, and the Desk never starts a Domain Lead without one.
 So a domain's channel holds only the Domain Lead, Solution Lead and Accountable Leads seated there, a workstream in a
 domain takes only that domain's Domain Lead, and a member whose title stops placing it in the channel's domain gets
 one leave line and is out, while a guest stays. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and

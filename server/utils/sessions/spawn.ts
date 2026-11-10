@@ -8,6 +8,7 @@ import { Channels } from "../channels/index.ts";
 import type { Author } from "../channels/reach.ts";
 import { ChannelSync } from "../channels/sync.ts";
 import { Projects } from "../projects.ts";
+import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Teams } from "../tasks/teams.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
@@ -114,6 +115,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
   if (file && Workstreams.isDomain(file.task)) return landOnDomain(file, prompt);
+  if (file) Domains.demand(file);
   if (!file && role !== "IC")
     throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);
   if (file && role === "AL" && !Workstreams.isTeam(file.task))

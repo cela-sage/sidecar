@@ -7,11 +7,13 @@ import type { HistoryEntry, Move, Said } from "../../../shared/types/history.ts"
 import type {
   AskKind,
   AskThread,
+  Project,
   TaskAsk,
   TaskState,
   Thread,
   WorkstreamKind,
 } from "../../../shared/types/task.ts";
+import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
@@ -58,6 +60,11 @@ export interface DomainInput {
   given: string;
   caller: Caller;
   name: string;
+}
+
+interface Landing {
+  project: Project;
+  domain?: string;
 }
 
 export interface AskInput {
@@ -282,15 +289,48 @@ const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   return next;
 };
 
+const projectOf = (given: string): Project => {
+  const hit = Projects.named(given);
+  if (hit) return hit;
+  throw new Refusal(`no project '${given}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+};
+
+// A workstream takes a domain as it lands on a project, so no agent on it ever sits in none.
+const landingOf = (file: TaskFile, asked: string, caller: Caller): Landing => {
+  const named = Domains.all().find((one) => one.slug === asked.toLowerCase());
+  if (named?.task.project && named.task.domain) return { project: projectOf(named.task.project), domain: named.task.domain };
+  const project = projectOf(asked);
+  if (file.task.project === project.key && file.task.domain) return { project, domain: file.task.domain };
+  const places = Domains.placesOf(project.key);
+  const title = caller.from ? Titles.parse(caller.from) : undefined;
+  const own = title?.role === "DL" && title.token === project.token ? DomainSeats.homeOf(title, places) : undefined;
+  const [only] = places.words;
+  const domain = own ?? (places.words.size === 1 ? only : undefined);
+  return domain ? { project, domain } : { project };
+};
+
 const assign = ({ given, caller, project }: { given: string; caller: Caller; project: string }): TaskFile => {
   const file = TaskFiles.open(given);
-  const hit = Projects.named(project);
-  if (!hit)
-    throw new Refusal(`no project '${project}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+  const landing = landingOf(file, project, caller);
+  const domain = landing.domain ?? "";
+  const moves = domain !== (file.task.domain ?? "");
+  if (moves && Workstreams.isPermanent(file.task))
+    throw new Refusal(`${file.slug} is permanent, so its domain moves with sidecar team move ${file.slug} --domain <d>`, 2);
   const was = file.task.state;
   const now = was === "unassigned" ? "assigned" : was;
-  const next = TaskFiles.restamp(file, { ...file.task, project: hit.key, state: now });
-  record(next, { ...saidBy(caller), kind: "assign", project: hit.key, ...(was === now ? {} : { move: { was, now } }) });
+  const stamped = TaskFiles.restamp(file, { ...file.task, project: landing.project.key, state: now });
+  const next = moves ? TaskFiles.redomain(stamped, domain) : stamped;
+  record(next, {
+    ...saidBy(caller),
+    kind: "assign",
+    project: landing.project.key,
+    ...(was === now ? {} : { move: { was, now } }),
+  });
+  if (moves && domain) {
+    const before = file.task.domain ? Domains.named(landing.project.key, file.task.domain)?.title : undefined;
+    const after = Domains.named(landing.project.key, domain)?.title ?? domain;
+    record(next, { ...saidBy(caller), kind: "domain", ...(before ? { was: before } : {}), now: after });
+  }
   return next;
 };
 

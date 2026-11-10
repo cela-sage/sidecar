@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.9
+
+### Fixed
+
+- **No agent sits in no domain.** `sidecar task <slug> assign` takes a domain, `cela-product`, and a project alone takes the caller's domain or the project's only one. Spawning or dropping an agent onto a workstream with no domain is refused, and the Desk starts a Domain Lead only for a known domain.
+
 ## 0.158.8
 
 ### Fixed

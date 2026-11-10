@@ -56,13 +56,18 @@ const send = async ({
 const schedule = ({ file, project }: HandoffInput): Handed => {
   cancel(file.slug);
   if (!project.folder) return {};
-  const lead = Roles.leadOf(project);
+  const { domain } = file.task;
+  const lead = Roles.leadOf(project, domain);
   const text = `You're the Domain Lead of ${project.name}. I put ${file.title} on it from the Desk, it's ${file.path}. Assess it, then spawn an Individual Contributor or fold it into one already running. sidecar task ${file.slug} has its history.`;
   if (lead) {
     later(file.slug, () => send({ ...lead, text, slug: file.slug }));
     return { lead: lead.name };
   }
-  const name = `[${project.token}] DL ${project.name}`;
+  if (!domain) {
+    TaskLane.noLead({ slug: file.slug, why: `no Domain Lead runs on ${project.name}, so put it in a domain first` });
+    return {};
+  }
+  const name = `[${project.token}] DL ${domain} ${project.name}`;
   later(file.slug, async () => {
     const ran = await Roles.launch({ seat: "DL", cwd: project.folder, prompt: text, by: "YOU", name });
     if ("failed" in ran) {

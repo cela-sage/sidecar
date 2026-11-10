@@ -4,6 +4,7 @@ import { Projects } from "~~/server/utils/projects";
 import { liveSessions } from "~~/server/utils/sessions";
 import { isKey } from "~~/server/utils/sessions/paths";
 import { retitle } from "~~/server/utils/sessions/title";
+import { Domains } from "~~/server/utils/tasks/domains";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import type { LeadJoined } from "~~/shared/types/desk";
 import { Titles } from "~~/shared/utils/titles";
@@ -21,6 +22,7 @@ export default defineEventHandler(async (event): Promise<LeadJoined> => {
       statusMessage: "refused",
       message: `${file.slug} takes no Individual Contributor now`,
     });
+  await Promise.resolve().then(() => Domains.demand(file)).catch(TaskRoute.refused);
   const session = liveSessions({ key }).find((one) => one.key === key);
   if (!session) throw createError({ statusCode: 404, statusMessage: "no such conversation" });
   const was = session.name || session.cwd.split("/").filter(Boolean).at(-1) || key;

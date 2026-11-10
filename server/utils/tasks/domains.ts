@@ -90,9 +90,18 @@ const placesOf = (project: string, files: TaskFile[] = TaskFiles.all()): DomainP
   };
 };
 
+const demand = ({ slug, task }: TaskFile): void => {
+  if (task.domain) return;
+  const known = task.project ? all(task.project).map((one) => one.slug).join(", ") : "";
+  throw new Refusal(
+    `${slug} sits in no domain, so no agent goes on it: sidecar task ${slug} assign <domain>${known ? `, one of ${known}` : ""}`,
+    2,
+  );
+};
+
 const roomOf = ({ task }: TaskFile): DomainRoom | undefined => {
   const word = task.domain?.toLowerCase();
   return word && task.project ? { word, places: placesOf(task.project) } : undefined;
 };
 
-export const Domains = { all, bySlug, named, open, placesOf, resolve, roomOf, setEmoji, teamsOf };
+export const Domains = { all, bySlug, demand, named, open, placesOf, resolve, roomOf, setEmoji, teamsOf };
