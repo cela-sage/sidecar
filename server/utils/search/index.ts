@@ -36,7 +36,8 @@ const DEFAULT_MODEL: Model = {
   queryPrefix: "Represent this sentence for searching relevant passages: ",
 };
 
-const modelOf = (): Model => SidecarConfig.read().searchModel ?? DEFAULT_MODEL;
+let model: Model | undefined;
+const modelOf = (): Model => (model ??= SidecarConfig.read().searchModel ?? DEFAULT_MODEL);
 
 let state: SearchState = { phase: "model", loaded: 0, total: 0 };
 let embed: Embed | undefined;
@@ -44,13 +45,13 @@ let filling: Promise<void> | undefined;
 let isAgain = false;
 let isStarted = false;
 
-const prepare = async (model: Model): Promise<Embed> => {
+const prepare = async (setting: Model): Promise<Embed> => {
   await Vectors.load();
   const kept = Documents.get(KIND, STAMP, Stamp);
-  if (kept && (kept.name !== model.name || kept.dimensions !== model.dimensions)) Vectors.drop();
-  Vectors.create(model.dimensions);
-  Documents.put(KIND, STAMP, { name: model.name, dimensions: model.dimensions });
-  return Embedder.load(model, (fetched) => {
+  if (kept && (kept.name !== setting.name || kept.dimensions !== setting.dimensions)) Vectors.drop();
+  Vectors.create(setting.dimensions);
+  Documents.put(KIND, STAMP, { name: setting.name, dimensions: setting.dimensions });
+  return Embedder.load(setting, (fetched) => {
     state = { phase: "model", ...fetched };
   });
 };
@@ -143,22 +144,25 @@ const start = (): void => {
   if (isStarted) return;
   isStarted = true;
   follow();
-  setImmediate(() => {
-    syncAll();
-    pump();
-  });
+  setImmediate(() => void boot());
+};
+
+const boot = async (): Promise<void> => {
+  await Vectors.load().catch((error: unknown) => console.error("[search] sqlite-vec did not load", error));
+  syncAll();
+  pump();
 };
 
 const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => {
   const began = performance.now();
   const parsed = SearchQuery.parse(q);
-  const model = modelOf();
+  const setting = modelOf();
   const isMeaning = mode !== "words" && state.phase === "ready" && !!embed && parsed.text.length >= MIN_MEANING_CHARS;
-  const [vector] = isMeaning && embed ? await embed([`${model.queryPrefix ?? ""}${parsed.text}`]) : [];
+  const [vector] = isMeaning && embed ? await embed([`${setting.queryPrefix ?? ""}${parsed.text}`]) : [];
   const among = vector ? SearchQuery.amongOf(parsed.narrowed) : undefined;
   const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...(among ? { among } : {}) }) : [];
   const worded = mode === "meaning" ? [] : SearchQuery.worded(parsed);
-  return { ...SearchQuery.merge({ worded, near, floor: model.floor }), state, ms: performance.now() - began };
+  return { ...SearchQuery.merge({ worded, near, floor: setting.floor }), state, ms: performance.now() - began };
 };
 
 const rebuild = async (): Promise<void> => {
