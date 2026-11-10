@@ -1,11 +1,14 @@
 import { execFile } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
+import type { LiveSession } from "../../../shared/types/session.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { TurnBus } from "./busy.ts";
 import { liveSessions } from "./index.ts";
 import { jobs, jobStateOf, refreshJobs } from "./jobs.ts";
 import { Moves } from "./moves.ts";
 import { entryOf, keyFileOf } from "./registry.ts";
+import { Roles } from "./roles.ts";
 import { hasTurn, transcriptIndex } from "./transcripts.ts";
 import { Host } from "../../../lib/host/index.ts";
 
@@ -31,6 +34,17 @@ export const canWake = (key: string): boolean => {
   return !!ref && hasTurn(ref);
 };
 
+const resumeArgs = ({ id, name }: LiveSession): string[] => {
+  const seat = name ? Titles.parse(name)?.role : undefined;
+  return [
+    "--bg",
+    "--resume",
+    id,
+    ...(name ? ["-n", name] : []),
+    ...(seat && Roles.fileOf(seat) ? ["--agent", Roles.agentOf(seat)] : []),
+  ];
+};
+
 // A job holds its first session id for good, so `--resume` on a job's own conversation forks a new key, and only `respawn` keeps it.
 const resume = async (key: string): Promise<boolean> => {
   if (isReady(key)) return true;
@@ -41,7 +55,7 @@ const resume = async (key: string): Promise<boolean> => {
   if (isAsleep) {
     if (!canWake(key)) return false;
     const job = jobHolding(key);
-    await run(Host.binary(), job ? ["respawn", job] : ["--bg", "--resume", session.id], {
+    await run(Host.binary(), job ? ["respawn", job] : resumeArgs(session), {
       cwd: session.cwd,
       env: Host.env(),
       timeout: START_MS,

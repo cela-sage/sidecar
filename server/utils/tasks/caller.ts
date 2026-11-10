@@ -24,6 +24,9 @@ const titleByKey = (key: string): string | undefined => online(key).find((one) =
 
 const keyByTitle = (title: string): string | undefined => online().find((one) => one.name === title)?.key;
 
+const anyKeyByTitle = (title: string): string | undefined =>
+  keyByTitle(title) ?? liveSessions({ scope: "live" }).find((one) => one.name === title)?.key;
+
 // A new id has no title until its move lands, so the process acts under the id the server last followed it to.
 const heldKey = (key: string): string => {
   const running = runningEntries().find((one) => keyOf(one.id) === key);
@@ -46,4 +49,4 @@ const author = (session: string): Author => {
   return who === "YOU" || !key ? OWNER : { by: key, who };
 };
 
-export const TaskCaller = { author, keyByTitle, of, titleByKey };
+export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, titleByKey };
