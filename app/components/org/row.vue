@@ -39,6 +39,7 @@ const claude = $claude();
 const restartsOn = computed(() => (conversation ? claude.restartsOn(conversation) : undefined));
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
 const shownWork = computed(() => (work && work !== (agent?.name ?? name) ? work : undefined));
+const isPressable = computed(() => Org.isForYou(mark));
 const hint = computed(() => {
   const who = agent ? `${agent.name} · ${name} · ${Org.presenceOf(mark)}` : (tip ?? name);
   return doing ? `${who} · ${doing}` : who;
@@ -58,12 +59,14 @@ const hint = computed(() => {
     :data-lit="isLit"
     :data-selected="isSelected"
     :data-task="isTask"
+    :data-press="isPressable"
     :data-work="work !== undefined"
   >
     <OrgGuides :depth="depth" />
     <span v-if="isFront" class="bar" aria-hidden="true" />
+    <OrgMarkPress v-if="isPressable" class="pressed" :aim="conversation ? { keys: [conversation] } : {}" :mark="mark" />
     <button class="open plain-button focusable" type="button" :data-tip="hint" @click="emit('open')">
-      <OrgMark :mark="mark" />
+      <OrgMark v-if="!isPressable" :mark="mark" />
       <span v-if="role" class="role">{{ role }}</span>
       <OrgAgentIcon v-if="agent" :icon="agent.icon" :presence="Org.presenceOf(mark)" :size="16" />
       <span class="name">{{ agent?.name ?? name }}</span>
@@ -168,6 +171,14 @@ const hint = computed(() => {
 
 .open {
   @apply flex h-6.5 min-w-0 flex-1 items-center gap-1.75 border-0 bg-transparent px-1 text-left text-fg;
+}
+
+.pressed {
+  @apply ml-1;
+}
+
+.row[data-press="true"] .open {
+  @apply pl-0.75;
 }
 
 .role {

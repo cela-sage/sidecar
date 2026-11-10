@@ -9,6 +9,8 @@ import type { Slot } from "~/utils/notice-geometry";
 
 const WAKE_MS = 400;
 const WIDTH = 380;
+const PEEK_W = 288;
+const PEEK_GAP = 20;
 const KEPT_SPAN = "3s";
 const COUNT_SPAN = "5s";
 const NO_TIP = "Stops it, and the agent hears no";
@@ -25,6 +27,7 @@ const { card, isApart, isFront, seat } = defineProps<{
   seat: Slot;
 }>();
 const stack = $noticeStack();
+const tree = useOrgTree();
 const logins = $logins();
 const blocked = $blocked();
 const offline = $offline();
@@ -39,6 +42,12 @@ const isWhereClipped = ref(false);
 const isSleeping = ref(true);
 let wake: ReturnType<typeof setTimeout> | undefined;
 
+const agentCard = computed(() => (card.speaker ? Org.cardOf(tree.value, card.speaker.key) : undefined));
+const peek = useHoverCard({
+  place: (box) => ({ left: box.left - PEEK_GAP - PEEK_W, top: box.top }),
+  lights: () => card.speaker?.key,
+});
+const peekAt = peek.at;
 const isConfirmation = computed(() => NoticeGeometry.isConfirmation(card.kind));
 const isReplying = computed(() => stack.replying === card.id);
 const report = computed(() => (card.kind === "mention" && card.raise.finished ? card.raise : undefined));
@@ -228,6 +237,8 @@ onBeforeUnmount(() => clearTimeout(wake));
     :data-sticky="stack.sticky"
     data-region="notice-card"
     role="alert"
+    @mouseenter="agentCard && peek.enter($event)"
+    @mouseleave="agentCard && peek.leave()"
     :style="{
       '--content': isFront || isApart ? 1 : 0,
       '--fade': swipe.isLeaving.value ? 0 : NoticeGeometry.fadeOf(swipe.offset.value, WIDTH),
@@ -240,20 +251,26 @@ onBeforeUnmount(() => clearTimeout(wake));
   >
     <div class="inner">
       <div class="top">
-        <ChannelFace v-if="card.speaker" :size="40" :speaker="card.speaker" />
+        <ChannelFace v-if="card.speaker" look="plain" :size="40" :speaker="card.speaker" />
         <span v-else class="tile" aria-hidden="true"
           ><UiIcon :icon="card.kind === 'stopped' ? CloudOff : KeyRound" size="lg"
         /></span>
         <div class="words">
           <div class="who" :data-icons="hasOpenIcon">
-            <span class="name">{{ card.name }}</span>
-            <span
-              ref="where"
-              class="where"
-              :data-clipped="isWhereClipped"
-              :data-tip="isWhereClipped ? card.where : undefined"
-              >{{ card.where }}</span
-            >
+            <template v-if="card.speaker">
+              <span v-if="card.kind === 'mention'" class="boss">{{ report ? "Finished" : "@boss" }}</span>
+              <span v-else-if="card.kind !== 'login'" class="tag">{{ card.tag }}</span>
+            </template>
+            <template v-else>
+              <span class="name">{{ card.name }}</span>
+              <span
+                ref="where"
+                class="where"
+                :data-clipped="isWhereClipped"
+                :data-tip="isWhereClipped ? card.where : undefined"
+                >{{ card.where }}</span
+              >
+            </template>
             <time class="at" :datetime="card.at">{{ clockOf(card.at) }}</time>
           </div>
           <p
@@ -266,8 +283,9 @@ onBeforeUnmount(() => clearTimeout(wake));
             :style="{ '--lines': lines }"
             @click="expand"
           >
-            <span v-if="card.kind === 'mention'" class="boss">{{ report ? "Finished" : "@boss" }}</span>
-            <span v-else-if="card.kind !== 'login'" class="tag">{{ card.tag }}</span>
+            <template v-if="!card.speaker">
+              <span v-if="card.kind !== 'mention' && card.kind !== 'login'" class="tag">{{ card.tag }}</span>
+            </template>
             <template v-if="!isRead">{{ card.text }}</template>
           </p>
           <button
@@ -317,7 +335,7 @@ onBeforeUnmount(() => clearTimeout(wake));
               >Send</UiButton
             >
           </div>
-          <span class="goes">Goes to {{ card.name }}'s thread in #{{ card.raise.slug }}.</span>
+          <span class="goes">Goes to its thread in the channel.</span>
         </div>
         <div v-else-if="isKept" class="kept">
           <ChannelReactions :reactions="own" @toggle="stack.unreact(card)" />
@@ -420,6 +438,9 @@ onBeforeUnmount(() => clearTimeout(wake));
       @quick="react"
     />
     <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
+    <OrgFloat v-if="agentCard && card.speaker?.face" :at="peekAt" @hold="peek.hold" @leave="peek.leave">
+      <OrgAgentCard :card="agentCard" :icon="card.speaker.face.icon" @open="stack.openLine(card.speaker?.key ?? '')" />
+    </OrgFloat>
   </article>
 </template>
 
@@ -502,7 +523,7 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .at {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply ml-auto flex-none typo-mono-micro text-muted;
 }
 
 .text {

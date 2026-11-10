@@ -1,6 +1,13 @@
 import type { Topics } from "~~/shared/types/events";
 import type { NoticeDoneItem, NoticeFeed, NoticeRow } from "~~/shared/types/notices";
 
+export interface NoticeAim {
+  slugs?: string[];
+  keys?: string[];
+}
+
+const ASK_MS = 2400;
+
 const EMPTY: NoticeFeed = {
   raises: [],
   asks: [],
@@ -19,6 +26,8 @@ export const $notices = defineStore(() => {
   const nav = $nav();
   const chrome = useChrome();
   const feed = ref<NoticeFeed>(EMPTY);
+  const asked = shallowRef<{ line?: string }>();
+  let askTimer: ReturnType<typeof setTimeout> | undefined;
 
   const open = computed(() => Notices.open({ feed: feed.value, sessions: sc.sessions.value, busy: busy.keys }));
   const raises = computed(() => open.value.filter((row) => row.kind === "raise"));
@@ -65,6 +74,21 @@ export const $notices = defineStore(() => {
     });
   };
 
+  const keyOf = ({ target }: NoticeRow): string | undefined => {
+    if (target.kind === "conversation") return target.key;
+    return target.kind === "raise" ? target.raise.from : undefined;
+  };
+
+  const lineFor = ({ slugs = [], keys = [] }: NoticeAim): string | undefined =>
+    open.value.find((row) => (!!row.slug && slugs.includes(row.slug)) || keys.includes(keyOf(row) ?? ""))?.id;
+
+  const showBell = (aim: NoticeAim = {}): void => {
+    const line = lineFor(aim);
+    asked.value = line ? { line } : {};
+    clearTimeout(askTimer);
+    askTimer = setTimeout(() => (asked.value = undefined), ASK_MS);
+  };
+
   const go = ({ id, kind, target }: NoticeRow): void => {
     const stack = $noticeStack();
     if (kind !== "raise" && kind !== "finished" && stack.reveal(id)) return;
@@ -74,5 +98,5 @@ export const $notices = defineStore(() => {
     else void stack.reach(target.raise);
   };
 
-  return { asks, done, earlier, go, hasRaise, heard, hidden, hide, load, markRead, open, raises };
+  return { asked, asks, done, earlier, go, hasRaise, heard, hidden, hide, load, markRead, open, raises, showBell };
 });

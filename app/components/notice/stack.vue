@@ -1,17 +1,10 @@
 <script lang="ts" setup>
-import { useWindowSize } from "@vueuse/core";
-
-const MARGIN = 16;
 const MORE_GAP = 8;
 
 const stack = $noticeStack();
-const win = useWindowSize();
+const notices = $notices();
 
 useNoticeZone();
-
-const height = computed(() =>
-  stack.isListed ? win.height.value - NoticeGeometry.TOP - MARGIN : stack.layout.height,
-);
 </script>
 
 <template>
@@ -23,7 +16,7 @@ const height = computed(() =>
     :inert="stack.sight !== 'out'"
     role="region"
   >
-    <div class="cards" :data-listed="stack.isListed" :style="{ height: `${height}px` }">
+    <div class="cards" :style="{ height: `${stack.layout.height}px` }">
       <TransitionGroup class="track" name="notice" tag="div" :style="{ height: `${stack.layout.height}px` }">
         <NoticeCard
           v-for="(one, at) in stack.shown"
@@ -35,9 +28,14 @@ const height = computed(() =>
         />
       </TransitionGroup>
     </div>
-    <div v-if="stack.left && !stack.isListed" class="more" :style="{ top: `${stack.layout.height + MORE_GAP}px` }">
-      <button class="pill plain-button focusable" data-tip="Open the rest in a list" type="button" @click="stack.list()">
-        {{ stack.left }} more
+    <div v-if="stack.left" class="more" :style="{ top: `${stack.layout.height + MORE_GAP}px` }">
+      <button
+        class="pill plain-button focusable"
+        data-tip="Opens the bell, which lists all of it"
+        type="button"
+        @click="notices.showBell()"
+      >
+        See the rest
       </button>
     </div>
   </div>
@@ -68,12 +66,6 @@ const height = computed(() =>
 .cards {
   @apply relative;
   transition: height var(--duration-moderate) var(--ease-drawer);
-}
-
-.cards[data-listed="true"] {
-  @apply pointer-events-auto overflow-y-auto overscroll-contain pt-4 pb-7;
-  scrollbar-width: thin;
-  mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
 }
 
 .track {

@@ -1,8 +1,10 @@
 <script lang="ts" setup>
 import { ChevronDown, ChevronRight } from "@lucide/vue";
+import type { NoticeAim } from "~/stores/notices";
 import type { Mark, OrgConversation } from "~/utils/org";
 
 const {
+  aim,
   depth = 0,
   faces = [],
   hasChevron = true,
@@ -16,6 +18,7 @@ const {
   tagTip,
   tip,
 } = defineProps<{
+  aim?: NoticeAim;
   depth?: number;
   faces?: OrgConversation[];
   hasChevron?: boolean;
@@ -60,7 +63,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     <slot />
     <span v-if="tag" class="tag" :data-tip="tagTip">{{ tag }}</span>
     <OrgFaces v-if="faces.length" :is-leads="isLeads" :rows="faces" />
-    <span v-if="mark" class="end"><OrgMark :mark="mark" /></span>
+    <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :mark="mark" /></span>
   </div>
 </template>
 

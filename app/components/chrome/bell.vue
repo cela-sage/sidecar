@@ -4,7 +4,7 @@ import type { NoticeRow } from "~~/shared/types/notices";
 
 const notices = $notices();
 const stack = $noticeStack();
-const popover = useTemplateRef<{ close: () => void }>("popover");
+const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
 
 const stopped = computed(() => stack.stoppedCard);
 const count = computed(() => notices.open.length + (stopped.value ? 1 : 0));
@@ -18,6 +18,16 @@ const goStopped = (key: string): void => {
   popover.value?.close();
   stack.openLine(key);
 };
+
+watch(
+  () => notices.asked,
+  async (ask) => {
+    if (!ask) return;
+    popover.value?.open();
+    await nextTick();
+    if (ask.line) document.querySelector(`[data-line="${CSS.escape(ask.line)}"]`)?.scrollIntoView({ block: "nearest" });
+  },
+);
 </script>
 
 <template>
@@ -78,7 +88,14 @@ const goStopped = (key: string): void => {
               <span v-if="stopped.status" class="what">{{ stopped.status }}</span>
             </div>
           </li>
-          <li v-for="row in notices.open" :key="row.id" class="row" :data-kind="row.kind">
+          <li
+            v-for="row in notices.open"
+            :key="row.id"
+            class="row"
+            :data-asked="notices.asked?.line === row.id"
+            :data-kind="row.kind"
+            :data-line="row.id"
+          >
             <button class="open" type="button" @click="go(row)">
               <span class="line">
                 <span class="who">{{ row.who }}</span>
@@ -149,6 +166,10 @@ const goStopped = (key: string): void => {
 
 .row {
   @apply relative flex items-start gap-1 rounded-sm hover:bg-sunken;
+}
+
+.row[data-asked="true"] {
+  @apply bg-sunken;
 }
 
 .open {

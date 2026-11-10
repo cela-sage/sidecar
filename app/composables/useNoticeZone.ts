@@ -2,7 +2,6 @@ import { useEventListener, useWindowSize } from "@vueuse/core";
 import type { Pointer, Wake } from "~/utils/notice-geometry";
 
 const DWELL_MS = 150;
-const MARGIN = 16;
 
 export const useNoticeZone = (): void => {
   const stack = $noticeStack();
@@ -13,10 +12,7 @@ export const useNoticeZone = (): void => {
 
   const viewport = (): { width: number; height: number } => ({ width: win.width.value, height: win.height.value });
 
-  const isInBox = (point: Pointer): boolean => {
-    const height = stack.isListed ? win.height.value - NoticeGeometry.TOP - MARGIN : stack.layout.height;
-    return NoticeGeometry.isInStack(point, viewport(), height);
-  };
+  const isInBox = (point: Pointer): boolean => NoticeGeometry.isInStack(point, viewport(), stack.layout.height);
 
   const settle = (): void => {
     clearTimeout(dwell);
@@ -68,7 +64,7 @@ export const useNoticeZone = (): void => {
 
   // A resting cursor sends no move, so the stack coming out or the edge showing reads where it already is.
   watch(
-    () => [stack.sight, stack.layout.height, stack.isListed] as const,
+    () => [stack.sight, stack.layout.height] as const,
     () => {
       stack.hovered = stack.sight === "out" && !!last && isInBox(last.point);
       if (stack.sight === "edge") aim();

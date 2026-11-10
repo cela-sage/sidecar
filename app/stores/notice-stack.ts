@@ -44,7 +44,6 @@ export const $noticeStack = defineStore(() => {
   const sticky = ref(false);
   const hovered = ref(false);
   const zone = ref<Wake>();
-  const isListed = ref(false);
   const replying = ref<string>();
   const draft = ref("");
   const isSending = ref(false);
@@ -95,9 +94,9 @@ export const $noticeStack = defineStore(() => {
   const isScrimmed = computed(() => !!preview.glance);
   const hasOpen = computed(() => Object.keys(expanded.value).length > 0);
   const isApart = computed(
-    () => hovered.value || sticky.value || isListed.value || hasOpen.value || zone.value === "whole",
+    () => hovered.value || sticky.value || hasOpen.value || zone.value === "whole",
   );
-  const shown = computed(() => (isListed.value ? cards.value : cards.value.slice(0, NoticeGeometry.SHOWN)));
+  const shown = computed(() => cards.value.slice(0, NoticeGeometry.SHOWN));
   const left = computed(() => Math.max(cards.value.length - NoticeGeometry.SHOWN, 0));
 
   const sight = computed<Sight>(() => {
@@ -331,10 +330,6 @@ export const $noticeStack = defineStore(() => {
     sticky.value = wasSticky.value;
   };
 
-  const list = (): void => {
-    isListed.value = true;
-  };
-
   const press = ({ isInside, isControl }: { isInside: boolean; isControl: boolean }): void => {
     wasSticky.value = sticky.value;
     if (isInside) {
@@ -344,7 +339,6 @@ export const $noticeStack = defineStore(() => {
     closeReply();
     fold();
     sticky.value = false;
-    isListed.value = false;
   };
 
   watch(
@@ -387,7 +381,6 @@ export const $noticeStack = defineStore(() => {
     arrived.value = false;
     sticky.value = false;
     hovered.value = false;
-    isListed.value = false;
     zone.value = undefined;
   });
 
@@ -408,14 +401,12 @@ export const $noticeStack = defineStore(() => {
     hovered,
     isApart,
     isCounting,
-    isListed,
     isPending: attached.isPending,
     isScrimmed,
     isSending,
     isTyping,
     layout,
     left,
-    list,
     measure,
     open,
     openLine,

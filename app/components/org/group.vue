@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { NoticeAim } from "~/stores/notices";
 import type { OrgMoving } from "~/stores/org-order";
 import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
@@ -51,6 +52,19 @@ const nameClick = (): void => {
   if (group.alone) openConversation(group.alone);
   else folds.toggle(group.project.key, isOpen.value);
 };
+
+const aimOf = (slugs: string[], tasks: OrgTask[], leads: OrgConversation[]): NoticeAim => ({
+  slugs: [...slugs, ...tasks.map((one) => one.meta.slug)],
+  keys: [...leads, ...tasks.flatMap((one) => one.leads)].map((row) => row.key),
+});
+
+const projectAim = computed(() =>
+  aimOf(group.domains.map((one) => one.meta.slug), Org.tasksOf(group), [
+    ...group.leads,
+    ...group.strays,
+    ...group.conversations,
+  ]),
+);
 
 const nameTip = computed(() =>
   group.alone ? `Opens ${group.alone.agent?.name ?? group.alone.name}'s conversation` : group.project.name,
@@ -112,6 +126,7 @@ const drop = (event: DragEvent): void => {
     <OrgHead
       class="project"
       draggable="true"
+      :aim="projectAim"
       :faces="faces"
       :has-chevron="!group.alone"
       is-leads
@@ -132,6 +147,7 @@ const drop = (event: DragEvent): void => {
     <template v-if="isOpen && !group.alone">
       <template v-for="domain in group.domains" :key="domain.meta.slug">
         <OrgHead
+          :aim="aimOf([domain.meta.slug], domain.teams, domain.leads)"
           :depth="1"
           :faces="domain.leads"
           is-leads
