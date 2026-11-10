@@ -30,7 +30,8 @@ const summaryOf = (text: string): string | undefined => {
 };
 
 const of = ({ key, folder }: Project): Purpose | undefined => {
-  const rule = summaryOf(RuleStore.read({ project: key }).text);
+  const saved = RuleStore.read({ project: key });
+  const rule = saved.isDraft ? undefined : summaryOf(saved.text);
   if (rule) return { text: rule, source: "rule" };
   const file = summaryOf(readTextSafe(join(folder, "CLAUDE.md")) ?? "");
   return file ? { text: file, source: "CLAUDE.md" } : undefined;

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.151.1
+
+### Fixed
+
+- **A draft stays out of the Assistant's card and the brief,** which read a project's purpose from its rule, so a rule nobody has saved reaches no agent at all.
+
 ## 0.151.0
 
 ### Added
