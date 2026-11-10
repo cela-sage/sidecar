@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.148.1
+
+### Fixed
+
+- **A direct message is one search result,** however many channels its pair shares, and it opens on the DMs tab of the channel you are in. The index refills once after this update.
+
 ## 0.148.0
 
 ### Added

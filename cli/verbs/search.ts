@@ -28,7 +28,8 @@ const print = (answer: SearchAnswer): void => {
   for (const one of threads.rows) {
     const tag = one.kind === "dm" ? " · direct message" : one.inReply ? " · in a reply" : "";
     const where = one.kind === "dm" ? `${one.who} to ${one.whom}` : `${one.who} ${one.post}`;
-    console.log(`thread   #${one.slug}  ${where}${one.byMeaning ? " · by meaning" : tag}\n         ${plain(one.line)}`);
+    const slug = one.kind === "dm" ? one.slugs.join(" #") : one.slug;
+    console.log(`thread   #${slug}  ${where}${one.byMeaning ? " · by meaning" : tag}\n         ${plain(one.line)}`);
   }
   console.error(`${agents.total} agents, ${channels.total} channels, ${threads.total} threads in ${ms.toFixed(0)} ms`);
 };

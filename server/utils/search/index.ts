@@ -20,6 +20,8 @@ const AGENTS_MS = 5000;
 const KIND = "search-index";
 const STAMP = "model";
 const Stamp = z.object({ name: z.string(), dimensions: z.number() });
+const SHAPE_KEY = "shape";
+const SHAPE = 2;
 const FOLLOWED = [
   "channel.changed",
   "task.changed",
@@ -89,11 +91,12 @@ const pump = (): void => {
     });
 };
 
-const syncChannel = (slug: string): number =>
-  SearchStore.reconcile(
-    { slug },
-    existsSync(join(Sidecar.artifacts(), `${slug}.md`)) ? SearchSource.channel(slug) : [],
-  );
+const syncChannel = (slug: string): number => {
+  const { posts, dms } = existsSync(join(Sidecar.artifacts(), `${slug}.md`))
+    ? SearchSource.channel(slug)
+    : { posts: [], dms: [] };
+  return SearchStore.reconcile({ slug }, posts) + SearchStore.reconcileDms(slug, dms);
+};
 
 const syncAgents = (): number => SearchStore.reconcile({ kind: "agent" }, SearchSource.agents());
 
@@ -148,7 +151,18 @@ const start = (): void => {
 };
 
 const boot = async (): Promise<void> => {
-  await Vectors.load().catch((error: unknown) => console.error("[search] sqlite-vec did not load", error));
+  const isLoaded = await Vectors.load().then(
+    () => true,
+    (error: unknown) => {
+      console.error("[search] sqlite-vec did not load", error);
+      return false;
+    },
+  );
+  if (isLoaded && Documents.get(KIND, SHAPE_KEY, z.number()) !== SHAPE) {
+    SearchStore.clear();
+    Vectors.drop();
+    Documents.put(KIND, SHAPE_KEY, SHAPE);
+  }
   syncAll();
   pump();
 };

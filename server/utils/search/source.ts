@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
@@ -8,6 +9,11 @@ import { liveSessions } from "../sessions/index.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import type { SearchDoc } from "./store.ts";
 
+export interface ChannelDocs {
+  posts: SearchDoc[];
+  dms: SearchDoc[];
+}
+
 const YOU = "YOU";
 
 const namesOf = (): ((key: string) => string) => {
@@ -17,7 +23,7 @@ const namesOf = (): ((key: string) => string) => {
 
 const searchedAs = (key: string, name: string): string => (key === YOU ? (SidecarConfig.read().user ?? "") : name);
 
-const channel = (slug: string): SearchDoc[] => {
+const channel = (slug: string): ChannelDocs => {
   const folded = ChannelSync.refold(slug);
   const nameOf = namesOf();
   const posts = [...folded.posts.values()].map((one): SearchDoc => ({
@@ -33,9 +39,8 @@ const channel = (slug: string): SearchDoc[] => {
     body: Plain.of(one.text),
   }));
   const dms = [...folded.dms.values()].map((one): SearchDoc => ({
-    id: `dm:${slug}:${one.at}|${one.from}|${one.to}`,
+    id: `dm:${one.at}|${createHash("sha1").update(one.text).digest("hex").slice(0, 8)}`,
     kind: "dm",
-    slug,
     by: one.from,
     who: nameOf(one.from),
     to: one.to,
@@ -45,7 +50,7 @@ const channel = (slug: string): SearchDoc[] => {
     names: `${searchedAs(one.from, nameOf(one.from))} ${searchedAs(one.to, nameOf(one.to))}`,
     body: Plain.of(one.text),
   }));
-  return [...posts, ...dms];
+  return { posts, dms };
 };
 
 const agents = (): SearchDoc[] =>

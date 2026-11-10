@@ -59,6 +59,11 @@ const withoutOffer = (text: string): string => text.replace(OFFER, "$1").trimEnd
 
 const pairOf = (dm: DmResult): string => (dm.by < dm.to ? `${dm.by}:${dm.to}` : `${dm.to}:${dm.by}`);
 
+const slugOf = (result: ThreadResult | DmResult, here?: string): string => {
+  if (result.kind === "thread") return result.slug;
+  return here && result.slugs.includes(here) ? here : (result.slugs[0] ?? "");
+};
+
 const head = (label: string, count: number | string = ""): SearchRow => ({
   type: "head",
   id: `head:${label}`,
@@ -199,4 +204,4 @@ const of = (input: RowsInput): SearchRow[] => {
   return resultRows(input);
 };
 
-export const SearchRows = { of, offerOf, pairOf, withoutOffer };
+export const SearchRows = { of, offerOf, pairOf, slugOf, withoutOffer };

@@ -125,7 +125,7 @@ const pick = (): void => search.pick(row);
         }}</span>
         <span v-if="row.result.kind === 'dm'" class="to">to {{ row.result.whom }}</span>
         <span class="to">in</span>
-        <span class="in-slug">#{{ row.result.slug }}</span>
+        <span class="in-slug">#{{ SearchRows.slugOf(row.result, search.here) }}</span>
         <time class="at">{{ clockOf(row.result.at) }}</time>
         <span class="spacer" />
         <span v-if="metaOf(row.result)" class="meta" :data-tip="metaOf(row.result)?.tip">{{

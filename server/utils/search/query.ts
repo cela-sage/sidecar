@@ -6,6 +6,7 @@ import type {
   SearchSegment,
   ThreadResult,
 } from "../../../shared/types/search.ts";
+import z from "zod";
 import { sqlite } from "../../db/index.ts";
 import type { DocKind } from "./store.ts";
 import type { Near } from "./vectors.ts";
@@ -40,6 +41,7 @@ interface Row {
   id: string;
   kind: DocKind;
   slug: string;
+  slugs: string;
   root?: string;
   by: string;
   who: string;
@@ -58,6 +60,7 @@ export interface MergeInput {
 
 export type Groups = Pick<SearchAnswer, "agents" | "channels" | "threads">;
 
+const Slugs = z.array(z.string());
 const SearchQueryLimits = { minWhole: 3 };
 const PER_KIND = 30;
 const WORD_HITS = 120;
@@ -115,8 +118,8 @@ const filterOf = ({ in: slug, from }: Narrowed): { sql: string; params: string[]
   const parts = ["d.kind IN ('post', 'dm')"];
   const params: string[] = [];
   if (slug) {
-    parts.push("d.slug = ?");
-    params.push(slug);
+    parts.push("(d.slug = ? OR EXISTS (SELECT 1 FROM json_each(d.slugs) WHERE value = ?))");
+    params.push(slug, slug);
   }
   if (from) {
     parts.push("lower(d.who) = lower(?)");
@@ -175,7 +178,7 @@ const fuse = ({ worded: words, near, floor }: MergeInput): Fused[] => {
 const readRows = (rows: number[]): Map<number, Row> => {
   const found = sqlite()
     .prepare(
-      `SELECT d.row, d.id, d.kind, d.slug, d.root, d.by, d.who, d."to", d.whom, d.at, f.title, substr(f.body, 1, 280) AS head
+      `SELECT d.row, d.id, d.kind, d.slug, d.slugs, d.root, d.by, d.who, d."to", d.whom, d.at, f.title, substr(f.body, 1, 280) AS head
        FROM search_docs d JOIN search_fts f ON f.rowid = d.row
        WHERE d.row IN (SELECT value FROM json_each(?))`,
     )
@@ -206,10 +209,10 @@ const SHAPE = {
     line: segments(marks?.title || title),
   }),
   channel: ({ slug, title }: Row): ChannelResult => ({ kind: "channel", slug, title: title.slice(slug.length + 1) }),
-  dm: ({ id, slug, by, who, to, whom, at, head }: Row, marks?: Worded): DmResult => ({
+  dm: ({ id, slugs, by, who, to, whom, at, head }: Row, marks?: Worded): DmResult => ({
     kind: "dm",
     id,
-    slug,
+    slugs: Slugs.parse(JSON.parse(slugs)),
     by,
     who,
     to,

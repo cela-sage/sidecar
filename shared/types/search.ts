@@ -18,7 +18,6 @@ export interface ChannelResult {
 
 interface Said {
   id: string;
-  slug: string;
   by: string;
   who: string;
   at: string;
@@ -28,6 +27,7 @@ interface Said {
 
 export interface ThreadResult extends Said {
   kind: "thread";
+  slug: string;
   post: string;
   root: string;
   inReply: boolean;
@@ -36,6 +36,7 @@ export interface ThreadResult extends Said {
 
 export interface DmResult extends Said {
   kind: "dm";
+  slugs: string[];
   to: string;
   whom: string;
 }

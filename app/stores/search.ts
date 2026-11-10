@@ -28,6 +28,8 @@ export const $search = defineStore(() => {
 
   const isTyped = computed(() => !!text.value.trim());
 
+  const here = computed(() => chips.value.find((one) => one.key === "in")?.value ?? task.slug);
+
   const ask = async (): Promise<void> => {
     const turn = ++asked;
     if (!text.value.trim() && !chips.value.length) {
@@ -120,7 +122,12 @@ export const $search = defineStore(() => {
     channel: ({ result }) => nav.go({ kind: "channel", slug: result.slug }),
     thread: ({ result }) =>
       result.kind === "dm"
-        ? channel.land({ slug: result.slug, tab: "dms", pair: SearchRows.pairOf(result), dm: result.at })
+        ? channel.land({
+            slug: SearchRows.slugOf(result, here.value),
+            tab: "dms",
+            pair: SearchRows.pairOf(result),
+            dm: result.at,
+          })
         : channel.land({
             slug: result.slug,
             post: result.post,
@@ -157,6 +164,7 @@ export const $search = defineStore(() => {
     chips,
     close,
     dropChip,
+    here,
     inputEl,
     isOpen,
     isSelected,

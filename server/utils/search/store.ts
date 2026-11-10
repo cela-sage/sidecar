@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, count, eq, inArray, type SQL } from "drizzle-orm";
+import { and, count, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db, sqlite } from "../../db/index.ts";
 import { searchDocs } from "../../db/schema.ts";
 import { Vectors } from "./vectors.ts";
@@ -41,9 +41,7 @@ const EMBED_CHARS = 2000;
 const digestOf = (doc: SearchDoc): string => createHash("sha1").update(JSON.stringify(doc)).digest("hex");
 
 const whereOf = (scope: Scope): SQL | undefined =>
-  "slug" in scope
-    ? and(eq(searchDocs.slug, scope.slug), inArray(searchDocs.kind, ["post", "dm"]))
-    : eq(searchDocs.kind, scope.kind);
+  "slug" in scope ? and(eq(searchDocs.slug, scope.slug), eq(searchDocs.kind, "post")) : eq(searchDocs.kind, scope.kind);
 
 const remove = (row: number): void => {
   db().delete(searchDocs).where(eq(searchDocs.row, row)).run();
@@ -51,11 +49,11 @@ const remove = (row: number): void => {
   Vectors.remove(row);
 };
 
-const add = (doc: SearchDoc): void => {
+const add = (doc: SearchDoc, slugs?: string[]): void => {
   const { title, names, body, ...kept } = doc;
   const [saved] = db()
     .insert(searchDocs)
-    .values({ ...kept, digest: digestOf(doc) })
+    .values({ ...kept, ...(slugs ? { slugs } : {}), digest: digestOf(doc) })
     .returning({ row: searchDocs.row })
     .all();
   if (!saved) throw new Error(`search doc ${doc.id} was not saved`);
@@ -88,6 +86,54 @@ const reconcile = (scope: Scope, docs: SearchDoc[]): number => {
   return gone.length + fresh.length;
 };
 
+const setSlugs = (row: number, slugs: string[]): void => {
+  db().update(searchDocs).set({ slugs }).where(eq(searchDocs.row, row)).run();
+};
+
+const reconcileDms = (slug: string, messages: SearchDoc[]): number => {
+  const columns = { id: searchDocs.id, row: searchDocs.row, slugs: searchDocs.slugs };
+  const held = db()
+    .select(columns)
+    .from(searchDocs)
+    .where(
+      and(eq(searchDocs.kind, "dm"), sql`EXISTS (SELECT 1 FROM json_each(${searchDocs.slugs}) WHERE value = ${slug})`),
+    )
+    .all();
+  const heldIds = new Set(held.map((one) => one.id));
+  const wanted = new Set(messages.map((one) => one.id));
+  const gone = held.filter((one) => !wanted.has(one.id));
+  const fresh = messages.filter((one) => !heldIds.has(one.id));
+  if (!gone.length && !fresh.length) return 0;
+  const known = new Map(
+    fresh.length
+      ? db()
+          .select(columns)
+          .from(searchDocs)
+          .where(
+            inArray(
+              searchDocs.id,
+              fresh.map((one) => one.id),
+            ),
+          )
+          .all()
+          .map((one) => [one.id, one])
+      : [],
+  );
+  db().transaction(() => {
+    for (const { row, slugs } of gone) {
+      const left = (slugs ?? []).filter((one) => one !== slug);
+      if (left.length) setSlugs(row, left);
+      else remove(row);
+    }
+    for (const one of fresh) {
+      const there = known.get(one.id);
+      if (there) setSlugs(there.row, [...(there.slugs ?? []), slug].sort());
+      else add(one, [slug]);
+    }
+  });
+  return gone.length + fresh.length;
+};
+
 const clear = (): void => {
   db().delete(searchDocs).run();
   sqlite().exec("DELETE FROM search_fts");
@@ -114,4 +160,4 @@ const unread = (limit: number): Unread[] => {
   return rows.map((one) => ({ row: one.row, text: TEXT_OF[one.kind](one).slice(0, EMBED_CHARS) }));
 };
 
-export const SearchStore = { clear, reconcile, size, unread };
+export const SearchStore = { clear, reconcile, reconcileDms, size, unread };
