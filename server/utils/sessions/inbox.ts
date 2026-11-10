@@ -7,6 +7,7 @@ import { isFile, readFrom, readTextSafe } from "../../../lib/files.ts";
 import * as Events from "../../db/events.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
 import { SessionCommands } from "./commands.ts";
+import { Holds } from "./holds.ts";
 import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { claimsMarker, marked, recorded, signed } from "./relay.ts";
@@ -63,6 +64,7 @@ export async function deliver({ key, canWake = true, ...sent }: DeliverOptions):
   const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
   if (!found) return { delivered: false, reason: "no-live-session" };
   if (!(await modHeard(found, asked))) return { delivered: false, reason: "mod-not-ready" };
+  if (!isControl(sent.text)) await Holds.until(key);
   const entry = entryOf(key) ?? found;
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
