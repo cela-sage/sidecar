@@ -7,6 +7,7 @@ import type { RuleReceipt } from "../../../shared/types/project-proposal.ts";
 import type { Project } from "../../../shared/types/task.ts";
 import * as Events from "../../db/events.ts";
 import { Agent } from "../models/agent.ts";
+import { SCOPE_STANDARD } from "./scope-standard.ts";
 
 export interface DraftAsk {
   project: Project;
@@ -23,7 +24,11 @@ const TIMEOUT_MS = 120_000;
 const MARK = /\s*⟦([^⟧]+):(\d+)⟧\s*$/;
 
 const SYSTEM = (user: string): string =>
-  `You draft the project rule for a project of ${user}, the standing instructions every AI agent working on that project loads whichever folder it works in. You get the CLAUDE.md file of each of the project's folders, each under its path with its lines numbered. Answer with the rule as Markdown and nothing else, no preamble and no code fence, in at most ${RuleStore.MAX_CHARS - 1500} characters. Keep what every agent on the project needs: what the project is, its vocabulary, its decisions and its standing rules. Leave out what only one folder needs, since each repo's own CLAUDE.md still loads, and leave out any header that describes the file itself. Use only what the files say and never invent a rule. End every line of your answer that comes from a file with ⟦<that file's path>:<the line number it came from>⟧. A line that is only a heading or blank carries no mark.`;
+  `You draft the project rule for a project of ${user}, the standing document every AI agent working on that project loads whichever folder it works in. You get the CLAUDE.md file of each of the project's folders, each under its path with its lines numbered. Answer with the document and nothing else, no preamble and no code fence, in at most ${RuleStore.MAX_CHARS - 1500} characters.
+
+${SCOPE_STANDARD}
+
+End every line of your answer that draws on a file with one ⟦<that file's path>:<the line number it came from>⟧, at the very end of the line and nowhere else. A line that is only a heading or blank carries no mark.`;
 
 const sourceOf = (folder: string): string[] => {
   const path = join(folder, "CLAUDE.md");

@@ -1,6 +1,7 @@
 import z from "zod";
 import type { FolderRead, ProposedDomain, ProposedTeam } from "../../../shared/types/project-proposal.ts";
 import { Agent } from "../models/agent.ts";
+import { SCOPE_STANDARD } from "../rules/scope-standard.ts";
 
 const OPUS_MS = 15 * 60_000;
 
@@ -12,7 +13,9 @@ Then one line per domain, {"domain":"<one or two plain words>","emoji":"<one emo
 
 Then, when the input lists teams, one line per team, {"team":"<its slug exactly as given>","home":"<the name of the domain it belongs to>","scope":"<the team's document>"}. Never propose a new team.
 
-A document is Markdown and opens on "# <name>". It then holds, in this order: **Owns:** what this level is accountable for, **Leaves to others:** what it does not do and who does, **Who sits in it:** the seats and what each does, and "## Rules" with the standing rules an agent at this level needs. The project's document holds at most 6000 characters and carries what every agent on the project needs. A domain's or a team's holds at most 2500 characters and says only what its level adds. A team's says what the team really built, from its workstream. Write from what the sources say and never invent a rule or a fact, so a part stays short rather than guessed. End every line of the project's document that comes from a CLAUDE.md with ⟦<that file's path>:<the line number>⟧, except a heading or a blank line, and the other documents carry no marks.`;
+${SCOPE_STANDARD}
+
+The project's document holds at most 6000 characters and says what every agent on the project needs. A domain's or a team's holds at most 2500 characters and says only what its level adds. A team's says what the team really built and decided, from its workstream. End every line of the project's document that draws on a CLAUDE.md with one ⟦<that file's path>:<the line number>⟧, at the very end of the line and nowhere else, except a heading or a blank line, and the other documents carry no marks.`;
 
 const Project = z.object({ project: z.literal(true), summary: z.string().default(""), scope: z.string().default("") });
 const Domain = z.object({

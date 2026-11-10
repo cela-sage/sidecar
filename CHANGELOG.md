@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.2
+
+### Fixed
+
+- A scope, and the project rule that Draft again writes, no longer restates a folder's `CLAUDE.md`, which loads by itself. Its rules hold only what no file on the agent's path says, it names the file by path instead, and it carries no person's or client's private details, so a project whose own file says everything gets a short one.
+
 ## 0.158.1
 
 ### Added
