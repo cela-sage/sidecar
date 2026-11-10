@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.153.0
+
+### Added
+
+- **The New project flow.** A sidecar with no project opens on it, and the tree has a `New project` row beside the projects. Pick folders, name it and give it a face, and while you do Haiku reads each folder and Opus xhigh proposes the domains, which you rename, merge, add or remove before anything exists. The project rule is drafted from the folders' own `CLAUDE.md` files, and Create makes the project, its domains and their channels, starts one Domain Lead per domain, and lands on a first status in the door. A closed flow keeps its draft in the tree until Discard.
+- **Editing a project later** is the same flow as tabs, from its row, and the row's menu adds a folder or opens its rules.
+- **The rule editor.** From a project's, a domain's or a team's row it shows the layers that seat loads, in order, and edits the ones the sidecar keeps, with each repo's `CLAUDE.md` read-only. Draft again over a saved rule asks first.
+
+### Changed
+
+- **The first launch no longer asks for a folder in a native dialog,** since the New project flow is the first screen.
+- `POST /api/projects` takes `domains?: { name, note?, rule? }[]` and answers with the domains it made.
+
 ## 0.152.0
 
 ### Added

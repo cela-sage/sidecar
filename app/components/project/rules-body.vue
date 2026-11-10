@@ -1,0 +1,277 @@
+<script lang="ts" setup>
+import { Lock } from "@lucide/vue";
+import { useDebounceFn } from "@vueuse/core";
+import type { RuleAddress } from "~~/lib/sidecar/rules";
+import type { RuleStack, RuleStackRow } from "~~/shared/types/project-proposal";
+
+const SAVE_MS = 600;
+
+const { address } = defineProps<{ address: RuleAddress }>();
+
+const flow = $projectFlow();
+const links = useLinks();
+const events = useEvents();
+const stack = ref<RuleStack>();
+const openId = ref<string>();
+const held = ref("");
+const isDirty = ref(false);
+const isSaved = ref(false);
+const isAsking = ref(false);
+const refusal = ref<string>();
+
+const defaultId = computed(() => {
+  if (address.team) return "team";
+  return address.domain ? "domain" : "project";
+});
+const rows = computed(() => stack.value?.rows ?? []);
+const open = computed(() => rows.value.find((one) => one.id === openId.value));
+const isRepo = computed(() => !!open.value?.id.startsWith("repo:"));
+const isProjectRow = computed(() => open.value?.id === "project");
+const isSavedRule = computed(() => !open.value?.isDraft && !!open.value?.text.trim());
+const hasDraftBand = computed(() => !!open.value?.isDraft && !isAsking.value);
+const isDrafting = computed(() => isProjectRow.value && !!stack.value?.isDrafting);
+const encodedKey = computed(() => encodeURIComponent(address.project));
+
+const lineCount = (row: RuleStackRow): number => (row.text.trim() ? row.text.trim().split("\n").length : 0);
+
+const meta = computed(() => {
+  if (!open.value) return "";
+  if (open.value.path) return homePath(open.value.path);
+  return `the sidecar's store · ${plural(lineCount(open.value), "line")}`;
+});
+
+const load = async (): Promise<void> => {
+  const query = { ...(address.domain ? { domain: address.domain } : {}), ...(address.team ? { team: address.team } : {}) };
+  const read = await $fetch<RuleStack>(`/api/projects/${encodedKey.value}/layers`, { query }).catch((error: unknown) => {
+    refusal.value = failReason(error) ?? "The rules could not be read.";
+    return undefined;
+  });
+  if (!read) return;
+  stack.value = read;
+  if (!read.rows.some((one) => one.id === openId.value)) openId.value = defaultId.value;
+  if (!isDirty.value) held.value = open.value?.text ?? "";
+};
+
+const choose = (row: RuleStackRow): void => {
+  openId.value = row.id;
+  held.value = row.text;
+  isDirty.value = false;
+  isSaved.value = false;
+  isAsking.value = false;
+};
+
+const save = useDebounceFn(async (): Promise<void> => {
+  const row = open.value;
+  if (!row || row.isLocked) return;
+  const query = { ...(row.domain ? { domain: row.domain } : {}), ...(row.team ? { team: row.team } : {}) };
+  await $fetch(`/api/projects/${encodedKey.value}/rule`, { body: { text: held.value }, method: "PUT", query })
+    .then(() => {
+      isDirty.value = false;
+      isSaved.value = true;
+      refusal.value = undefined;
+    })
+    .catch((error: unknown) => {
+      refusal.value = failReason(error) ?? "The rule was not saved.";
+    });
+}, SAVE_MS);
+
+const text = computed({
+  get: () => held.value,
+  set: (next: string) => {
+    held.value = next;
+    isDirty.value = true;
+    isSaved.value = false;
+    void save();
+  },
+});
+
+const draftAgain = async (isReplacing: boolean): Promise<void> => {
+  isAsking.value = false;
+  if (stack.value) stack.value.isDrafting = true;
+  await $fetch(`/api/projects/${encodedKey.value}/rule/draft`, { body: { isReplacing }, method: "POST" }).catch((error: unknown) => {
+    refusal.value = failReason(error) ?? "The draft did not start.";
+  });
+};
+
+const askDraftAgain = (): void => {
+  if (isSavedRule.value) isAsking.value = true;
+  else void draftAgain(false);
+};
+
+const pickRow = (event: Event): void => {
+  if (!(event.target instanceof HTMLSelectElement)) return;
+  const row = rows.value.find((one) => one.id === (event.target as HTMLSelectElement).value);
+  if (row) choose(row);
+};
+
+watch(
+  () => [address.project, address.domain, address.team],
+  () => {
+    openId.value = undefined;
+    void load();
+  },
+  { immediate: true },
+);
+
+events.on("rule.changed", ({ data }) => {
+  if (data.project === address.project) void load();
+});
+</script>
+
+<template>
+  <div class="body">
+    <aside v-if="!flow.isNarrow" class="layers">
+      <span class="eye mono-meta">What {{ stack?.seat }} loads</span>
+      <div class="list" role="list">
+        <button
+          v-for="(row, at) in rows"
+          :key="row.id"
+          class="layer plain-button focusable"
+          type="button"
+          role="listitem"
+          :aria-current="row.id === openId"
+          :data-on="row.id === openId"
+          @click="choose(row)"
+        >
+          <span class="n">{{ at + 1 }}</span>
+          <span class="what">
+            <span class="name">{{ row.name }}</span>
+            <span class="who">{{ row.who }}</span>
+          </span>
+          <span v-if="row.isDraft" class="draft">draft</span>
+          <UiIcon v-if="row.isLocked" class="lock" :icon="Lock" label="Read only" size="xs" />
+          <span class="lines">{{ lineCount(row) }}</span>
+        </button>
+      </div>
+      <p class="foot">Loaded in this order. Only the rules the sidecar keeps can be edited here.</p>
+    </aside>
+    <select v-else class="picker" :value="openId" aria-label="Which layer" @change="pickRow">
+      <option v-for="(row, at) in rows" :key="row.id" :value="row.id">{{ at + 1 }} of {{ rows.length }} · {{ row.name }}</option>
+    </select>
+
+    <ProjectRuleEditor
+      v-if="open"
+      v-model="text"
+      draft-tip="Agents do not load it until you accept it"
+      :is-draft="open.isDraft"
+      :is-drafting="isDrafting"
+      :is-locked="open.isLocked"
+      :is-saved="isSaved"
+      :meta="meta"
+      :title="open.name"
+    >
+      <template #actions>
+        <button v-if="isProjectRow && !isAsking" class="quiet plain-button" type="button" :disabled="isDrafting" data-tip="Reads the folders again and writes a new draft" @click="askDraftAgain">
+          Draft again
+        </button>
+        <button v-if="isRepo" class="quiet plain-button" type="button" data-tip="Opens it in Files" @click="open?.path && links.open(open.path)">
+          Open in Files
+        </button>
+      </template>
+      <template #band>
+        <div v-if="refusal" class="band" role="alert"><UiFieldMessage>{{ refusal }}</UiFieldMessage></div>
+        <div v-else-if="isRepo" class="band" role="status">
+          <span class="band-text">This file lives in the repo and the sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
+        </div>
+        <div v-else-if="isAsking" class="band" role="status">
+          <span class="band-text">A new draft replaces the saved rule, and agents load no project rule until you accept it.</span>
+          <UiButton size="xs" @click="draftAgain(true)">Replace it</UiButton>
+          <UiButton size="xs" variant="outline" @click="isAsking = false">Keep it</UiButton>
+        </div>
+        <div v-else-if="hasDraftBand" class="band" role="status">
+          <span class="band-text">This is a draft, and agents load no project rule until you accept it.</span>
+          <UiButton size="xs" @click="save">Accept</UiButton>
+        </div>
+      </template>
+    </ProjectRuleEditor>
+  </div>
+</template>
+
+<style scoped>
+.body {
+  @apply flex min-h-0 flex-1 gap-4 p-6;
+}
+
+.layers {
+  @apply flex w-72.5 flex-none flex-col gap-1.5 overflow-y-auto;
+}
+
+.eye {
+  @apply px-0.5 text-subtle;
+}
+
+.list {
+  @apply flex flex-col gap-px;
+}
+
+.layer {
+  @apply relative flex min-h-12.5 items-center gap-2.25 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left hover:bg-sunken;
+}
+
+.layer[data-on="true"] {
+  @apply bg-sunken;
+}
+
+.layer[data-on="true"]::before {
+  content: "";
+  @apply absolute top-2.5 bottom-2.5 -left-px w-0.5 rounded-xs bg-fg;
+}
+
+.n {
+  @apply w-4.5 flex-none text-center typo-mono-micro text-subtle;
+}
+
+.what {
+  @apply flex min-w-0 flex-1 flex-col gap-px;
+}
+
+.name {
+  @apply truncate typo-caption font-medium text-fg;
+}
+
+.layer[data-on="true"] .name {
+  @apply font-bold;
+}
+
+.who {
+  @apply truncate typo-micro text-muted;
+}
+
+.draft {
+  @apply flex-none rounded-sm border border-dashed border-border-strong px-1.25 typo-mono-nano font-semibold tracking-wide text-muted;
+}
+
+.lock {
+  @apply flex-none text-subtle;
+}
+
+.lines {
+  @apply flex-none typo-mono-micro text-subtle;
+}
+
+.foot {
+  @apply m-0 mx-0.5 mt-1.5 typo-micro text-muted text-pretty;
+}
+
+.picker {
+  @apply h-9.5 flex-none rounded-lg border border-border-strong bg-raised px-3 typo-caption font-semibold text-fg;
+}
+
+.quiet {
+  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold whitespace-nowrap text-muted hover:text-fg disabled:opacity-50;
+}
+
+.band {
+  @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-border bg-sunken py-1.75 pr-2 pl-3.5;
+}
+
+.band-text {
+  @apply min-w-0 flex-1 typo-caption text-fg text-pretty;
+}
+
+@media (max-width: 1099px) {
+  .body {
+    @apply flex-col;
+  }
+}
+</style>

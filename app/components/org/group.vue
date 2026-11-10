@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ProjectMenuTarget } from "~/components/project/menu.vue";
 import type { NoticeAim } from "~/stores/notices";
 import type { OrgMoving } from "~/stores/org-order";
 import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org";
@@ -12,6 +13,7 @@ const task = $task();
 const desk = $desk();
 const nav = $nav();
 const conversationMenu = $conversationMenu();
+const chrome = useChrome();
 const folds = useOrgFolds();
 const tree = useOrgTree();
 const order = $orgOrder();
@@ -72,6 +74,17 @@ const nameTip = computed(() =>
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
   conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row) });
+
+const flow = $projectFlow();
+const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");
+
+const renameDomain = async (slug: string, title: string): Promise<void> => {
+  flow.renamingDomain = undefined;
+  await $fetch("/api/cli/domain/rename", { body: { session: "", given: slug, title }, method: "POST" }).catch(
+    (error: unknown) => chrome.toast(failReason(error) ?? "The domain was not renamed", "destructive"),
+  );
+  await task.readTasks();
+};
 
 const dragged = computed(() => tree.value.inbox.find((one) => one.slug === desk.dragging));
 
@@ -135,6 +148,7 @@ const drop = (event: DragEvent): void => {
       :mark="group.mark"
       :name="group.project.name"
       :tip="nameTip"
+      @contextmenu.prevent="placeMenu?.openFor($event, { project: group.project })"
       @dragend="order.letGo"
       @dragstart="order.lift($event, asProject)"
       @fold="folds.toggle(group.project.key, isOpen)"
@@ -146,7 +160,19 @@ const drop = (event: DragEvent): void => {
 
     <template v-if="isOpen && !group.alone">
       <template v-for="domain in group.domains" :key="domain.meta.slug">
+        <OrgDraft
+          v-if="flow.renamingDomain === domain.meta.slug"
+          action="Rename"
+          :depth="1"
+          :initial="domain.meta.title"
+          label="Rename the domain"
+          placeholder="Name the domain"
+          tip="Renames it, and its channel keeps its name"
+          @cancel="flow.renamingDomain = undefined"
+          @name="(title) => renameDomain(domain.meta.slug, title)"
+        />
         <OrgHead
+          v-else
           :aim="aimOf([domain.meta.slug], domain.teams, domain.leads)"
           :depth="1"
           :faces="domain.leads"
@@ -156,6 +182,9 @@ const drop = (event: DragEvent): void => {
           :mark="domain.mark"
           :name="domain.meta.title"
           :tip="`Opens #${domain.meta.slug}${domain.meta.description ? ` · ${domain.meta.description}` : ''}`"
+          @contextmenu.prevent="
+            placeMenu?.openFor($event, { project: group.project, domain: { slug: domain.meta.slug, word: domain.word } })
+          "
           @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
           @name="task.show({ slug: domain.meta.slug })"
         />
@@ -254,6 +283,7 @@ const drop = (event: DragEvent): void => {
         </template>
       </template>
     </template>
+    <ProjectMenu ref="placeMenu" />
   </div>
 </template>
 

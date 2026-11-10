@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { sendPinches } from "./pinch.ts";
 
 interface ShellInfo {
@@ -26,6 +26,9 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   onPopupOpen: (cb: (open: PopupOpen) => void): (() => void) => subscribe("popup:open", cb),
   openInChrome: (url: string): Promise<void> => ipcRenderer.invoke("shell:open-external", url),
   partition: info.partition,
+  pathOf: (file: File): string => webUtils.getPathForFile(file),
+  pickFolders: (): Promise<string[]> => ipcRenderer.invoke("shell:pick-folders"),
+  pickImage: (): Promise<string | undefined> => ipcRenderer.invoke("shell:pick-image"),
   placeLights: (rect: Rect): void => ipcRenderer.send("lights:place", rect),
   placePopup: (id: number, rect: Rect): void => ipcRenderer.send("popup:place", { id, rect }),
 });

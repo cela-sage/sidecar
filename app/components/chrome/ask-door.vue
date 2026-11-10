@@ -200,7 +200,8 @@ onMounted(() => {
         <DoorMenu v-if="isPicking" class="menu" @pick="pick" />
 
         <div ref="body" class="body">
-          <DoorInbox v-if="showsInbox" :projects="tree.projects" :rows="inbox" />
+          <DoorFirstStatus v-if="door.firstStatus" :status="door.firstStatus" @fill="fill" />
+          <DoorInbox v-else-if="showsInbox" :projects="tree.projects" :rows="inbox" />
           <DoorGreeting v-else-if="isEmpty" :chips="chips" :greeting="greeting" @fill="fill" />
           <DoorThread :step="step" />
         </div>

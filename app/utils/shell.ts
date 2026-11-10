@@ -14,6 +14,9 @@ export interface SidecarShell {
   onPopupOpen(cb: (open: PopupOpen) => void): () => void;
   openInChrome(url: string): void;
   partition: string;
+  pathOf(file: File): string;
+  pickFolders(): Promise<string[]>;
+  pickImage(): Promise<string | undefined>;
   placeLights(rect: ViewRect): void;
   placePopup(id: number, rect: ViewRect): void;
 }

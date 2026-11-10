@@ -39,6 +39,12 @@ export interface DoorExchange {
   receipts: DoorReceipt[];
 }
 
+export interface FirstStatus {
+  project: string;
+  summary: string;
+  domains: { title: string; key?: string }[];
+}
+
 export interface DoorSend {
   text: string;
   context?: DoorContext;
@@ -74,7 +80,17 @@ export const $door = defineStore(() => {
   const attached = ref<Attachment[]>([]);
   const target = ref<DoorTarget>({ kind: "assistant" });
   const exchanges = ref<DoorExchange[]>([]);
+  const firstStatus = ref<FirstStatus>();
   const following = new Map<string, Following>();
+
+  const showFirstStatus = (status: FirstStatus): void => {
+    firstStatus.value = status;
+    isOpen.value = true;
+  };
+
+  watch(isOpen, (open) => {
+    if (!open) firstStatus.value = undefined;
+  });
 
   const isAssistant = (session: LiveSession): boolean => AssistantTitle.is(session.name);
 
@@ -239,6 +255,7 @@ export const $door = defineStore(() => {
   const send = async (sent: DoorSend): Promise<void> => {
     const text = sent.text.trim();
     if (!text) return;
+    firstStatus.value = undefined;
     const files = attached.value;
     draft.value = "";
     attached.value = [];
@@ -270,11 +287,13 @@ export const $door = defineStore(() => {
     compose,
     composeAsked,
     draft,
+    firstStatus,
     hearChange,
     isOpen,
     key,
     mode,
     send,
+    showFirstStatus,
     target,
     thread,
     undo,

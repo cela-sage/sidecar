@@ -1,0 +1,297 @@
+<script lang="ts" setup>
+import { Check, Folder, X } from "@lucide/vue";
+import type { FlowStep } from "~/stores/project-flow";
+
+const STEPS: { id: FlowStep; label: string }[] = [
+  { id: "folders", label: "Folders" },
+  { id: "face", label: "Face" },
+  { id: "domains", label: "Domains" },
+  { id: "rules", label: "Rules" },
+  { id: "create", label: "Create" },
+];
+
+const { step } = defineProps<{ step: FlowStep }>();
+
+const np = $newProject();
+const flow = $projectFlow();
+const isTrayOpen = ref(false);
+
+const stepAt = computed(() => STEPS.findIndex((one) => one.id === step));
+const currentName = computed(() => STEPS[stepAt.value]?.label ?? "");
+const isCreating = computed(() => !!np.creation);
+const isRunning = computed(() => np.phase === "reading" || np.phase === "proposing");
+const faceReady = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash);
+const ruleReady = computed(() => np.draft.ruleChoice !== "waiting");
+
+const canContinue = computed<boolean>(() => {
+  const gates: Record<FlowStep, boolean> = {
+    folders: np.scanned.length > 0 && np.toFix === 0,
+    face: faceReady.value,
+    domains: np.phase === "ready" && np.draft.domains.length > 0,
+    rules: ruleReady.value,
+    create: !isCreating.value && !np.isMaking,
+  };
+  return gates[step];
+});
+
+const nextTip = computed(() => {
+  if (step === "folders" && np.toFix) return `Fix the ${plural(np.toFix, "folder")} marked first`;
+  if (step === "rules" && np.draft.ruleChoice === "proposed") return "Agents load it from the moment you press Create";
+  if (step === "create") return "Create · ⌘↵";
+  return undefined;
+});
+
+const nextLabel = computed(() => {
+  if (step === "create") return isCreating.value ? "Creating" : `Create ${np.draft.name}`;
+  if (step === "rules" && np.draft.ruleChoice === "proposed") return "Use this rule";
+  return "Continue";
+});
+
+const hasLeft = computed(() => step === "rules" && np.draft.ruleChoice === "proposed");
+
+const goTo = (id: FlowStep): void => flow.openNew(id);
+
+const goNext = (): void => {
+  if (!canContinue.value) return;
+  if (step === "folders") void np.read();
+  if (step === "rules" && np.draft.ruleChoice === "proposed") np.draft.ruleChoice = "used";
+  if (step === "create") return void np.create();
+  const next = STEPS[stepAt.value + 1];
+  if (next) goTo(next.id);
+};
+
+const goBack = (): void => {
+  const back = STEPS[stepAt.value - 1];
+  if (back) goTo(back.id);
+};
+
+const leaveDraft = (): void => {
+  np.draft.ruleChoice = "left";
+  goTo("create");
+};
+
+const allStarted = computed(() => np.creation?.leads.every((one) => one.state === "started"));
+const missing = computed(() => np.creation?.leads.filter((one) => one.state === "failed") ?? []);
+const started = computed(() => np.creation?.leads.filter((one) => one.state === "started").length ?? 0);
+
+const headings: Record<Exclude<FlowStep, "rules">, () => { h2: string; sub: string; meta?: string }> = {
+  folders: () => ({
+    h2: "Which folders are this project?",
+    sub: "One or more. You can add or remove a folder at any step, and later from the project's row.",
+    ...(np.scanned.length > 1 ? { meta: ProjectDrafts.summaryOf(np.scanned) } : {}),
+  }),
+  face: () => ({ h2: "Name it, and give it a face", sub: "An image, an SVG or an emoji. Drop one on the square or pick from disk." }),
+  domains: () => {
+    const count = np.draft.domains.length;
+    if (np.phase === "reading") return { h2: "Reading your folders", sub: "Haiku reads each one, then Opus proposes the domains. You can go back and finish the name while it works." };
+    if (np.phase === "failed") return { h2: "Your folders are read", sub: "The last part did not finish, and nothing was lost." };
+    if (np.phase === "proposing") return { h2: "Proposing your domains", sub: np.proposal?.isRetry ? "Trying again from the digests, which are kept." : "Opus has the digests and is working out how the work divides. You can still go back and change anything." };
+    if (count === 1) return { h2: "One domain, yours to change", sub: `Everything in ${np.draft.name} sits in one place. Nothing is created yet.` };
+    return { h2: `${count ? `${numberWord(count)} domains` : "Your domains"}, yours to change`, sub: `${np.draft.summary ? `${np.draft.summary} ` : ""}Nothing is created yet.` };
+  },
+  create: () => {
+    if (!isCreating.value) return { h2: "Everything Create does", sub: "Nothing else is started. Teams come later, when you and a Domain Lead decide them." };
+    if (missing.value.length) return { h2: `${numberWord(started.value)} of ${np.creation?.leads.length ?? 0} are online`, sub: `${np.draft.name} exists, and you can start the rest now or from their rows later.` };
+    return { h2: `Creating ${np.draft.name}`, sub: "Your Domain Leads are joining their channels." };
+  },
+};
+
+const heading = computed(() => (step === "rules" ? undefined : headings[step]()));
+</script>
+
+<template>
+  <ProjectFrame close-tip="Close · esc. The draft stays in the tree" title="New project" @close="flow.close()">
+    <template #steps>
+      <span v-if="flow.isNarrow" class="count">
+        <span class="count-n">{{ stepAt + 1 }} of {{ STEPS.length }}</span>{{ currentName }}
+      </span>
+      <nav v-else class="steps" aria-label="Steps">
+        <template v-for="(one, at) in STEPS" :key="one.id">
+          <span v-if="at" class="sep" aria-hidden="true" />
+          <button
+            class="step plain-button"
+            type="button"
+            :aria-current="at === stepAt ? 'step' : undefined"
+            :data-at="at === stepAt ? 'now' : at < stepAt ? 'done' : 'later'"
+            :disabled="at >= stepAt"
+            @click="goTo(one.id)"
+          >
+            <span class="step-n">
+              <UiIcon v-if="at < stepAt" :icon="Check" size="xs" />
+              <template v-else>{{ at + 1 }}</template>
+            </span>
+            {{ one.label }}
+          </button>
+        </template>
+      </nav>
+    </template>
+
+    <div v-if="step === 'rules'" class="full"><ProjectStepRules /></div>
+    <div v-else class="scroll">
+      <div class="column">
+        <div v-if="heading" class="said">
+          <div class="said-top">
+            <h2 class="h2">{{ heading.h2 }}</h2>
+            <span v-if="heading.meta" class="meta">{{ heading.meta }}</span>
+          </div>
+          <p class="sub">{{ heading.sub }}</p>
+        </div>
+        <ProjectStepFolders v-if="step === 'folders'" />
+        <ProjectStepFace v-else-if="step === 'face'" />
+        <ProjectStepDomains v-else-if="step === 'domains'" />
+        <ProjectStepCreate v-else />
+      </div>
+    </div>
+
+    <div v-if="isTrayOpen" class="tray surface-raised" role="dialog" aria-label="This project's folders">
+      <div class="tray-head">Folders<span class="tray-n">{{ np.draft.folders.length }}</span></div>
+      <div v-for="scan in np.scanned" :key="scan.path" class="tray-row">
+        <span class="tray-name">{{ scan.name }}</span>
+        <span class="tray-path">{{ homePath(scan.path) }}</span>
+        <UiIconButton :icon="X" label="Leave it out" size="xs" @click="np.removeFolder(scan.path)" />
+      </div>
+      <UiMenuItem @click="np.pick()">Add a folder</UiMenuItem>
+    </div>
+
+    <template #foot>
+      <UiButton
+        v-if="!isCreating"
+        data-tip="Add or remove a folder at any step"
+        :icon="Folder"
+        size="xs"
+        variant="outline"
+        @click="isTrayOpen = !isTrayOpen"
+        >{{ plural(np.draft.folders.length, "folder") }}</UiButton
+      >
+      <span v-if="step !== 'domains' && isRunning && !isCreating" class="run">
+        <svg class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
+          <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
+        </svg>
+        <span class="shimmer">
+          {{ np.phase === "reading" ? `Reading ${np.proposal?.reads.filter((one) => one.state === "read").length ?? 0} of ${np.proposal?.reads.length ?? 0} folders` : "Proposing your domains" }}
+        </span>
+      </span>
+      <span class="grow" />
+      <button v-if="hasLeft" class="quiet plain-button focusable" type="button" data-tip="The Domain Leads then start without it" @click="leaveDraft">
+        Leave it as a draft
+      </button>
+      <UiButton v-if="stepAt > 0 && !isCreating" variant="outline" @click="goBack">Back</UiButton>
+      <UiButton v-if="missing.length && !allStarted" @click="np.land()">Continue without {{ missing[0]?.title }}</UiButton>
+      <UiButton v-else :data-tip="nextTip" :disabled="!canContinue" @click="goNext">{{ nextLabel }}</UiButton>
+    </template>
+  </ProjectFrame>
+</template>
+
+<style scoped>
+.steps {
+  @apply inline-flex flex-none items-center gap-0.5;
+}
+
+.sep {
+  @apply h-px w-3.5 flex-none bg-border-strong;
+}
+
+.step {
+  @apply inline-flex h-7 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 typo-caption font-medium whitespace-nowrap text-muted hover:bg-sunken;
+}
+
+.step[data-at="now"] {
+  @apply font-bold text-fg;
+}
+
+.step[data-at="done"] {
+  @apply font-semibold text-fg;
+}
+
+.step-n {
+  @apply box-border inline-flex size-4.5 flex-none items-center justify-center rounded-full border border-border-strong typo-mono-nano font-semibold text-muted;
+}
+
+.step[data-at="now"] .step-n {
+  @apply border-0 bg-fg text-canvas;
+}
+
+.step[data-at="done"] .step-n {
+  @apply border-fg text-fg;
+}
+
+.count {
+  @apply flex-none typo-caption font-bold;
+}
+
+.count-n {
+  @apply mr-2 typo-mono-micro font-medium text-muted;
+}
+
+.scroll {
+  @apply flex min-h-0 flex-1 justify-center overflow-y-auto px-6 pt-8 pb-4;
+}
+
+.column {
+  @apply flex h-fit w-160 max-w-full flex-col gap-4.5;
+}
+
+.full {
+  @apply min-h-0 flex-1;
+}
+
+.said {
+  @apply flex flex-col gap-1.5;
+}
+
+.said-top {
+  @apply flex items-baseline gap-2.5;
+}
+
+.h2 {
+  @apply m-0 min-w-0 flex-1 typo-heading font-extrabold tracking-tight text-balance;
+}
+
+.meta {
+  @apply flex-none typo-mono-micro text-muted;
+}
+
+.sub {
+  @apply m-0 typo-body text-muted text-pretty;
+}
+
+.tray {
+  @apply absolute bottom-2 left-5 z-9 box-border flex w-110 flex-col px-1 pt-1 pb-1.5;
+}
+
+.tray-head {
+  @apply flex h-8.5 items-center gap-2 px-2.5 typo-caption font-bold;
+}
+
+.tray-n {
+  @apply typo-mono-micro font-medium text-muted;
+}
+
+.tray-row {
+  @apply flex h-8 items-center gap-2 rounded-lg pr-1 pl-2.5;
+}
+
+.tray-name {
+  @apply w-22 flex-none truncate typo-caption font-semibold;
+}
+
+.tray-path {
+  @apply min-w-0 flex-1 truncate typo-mono-micro text-muted;
+}
+
+.run {
+  @apply inline-flex flex-none items-center gap-1.75 typo-caption font-medium;
+}
+
+.spin {
+  @apply size-2.75 flex-none text-primary;
+}
+
+.grow {
+  @apply flex-1;
+}
+
+.quiet {
+  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold whitespace-nowrap text-muted hover:text-fg;
+}
+</style>

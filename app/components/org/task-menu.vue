@@ -1,12 +1,18 @@
 <script lang="ts" setup>
-import { Archive, ArchiveRestore, Pencil, Power, TextAlignStart } from "@lucide/vue";
+import { Archive, ArchiveRestore, BookText, Pencil, Power, TextAlignStart } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
 
 const desk = $desk();
 const task = $task();
+const flow = $projectFlow();
 const tree = useOrgTree();
 const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
 const target = ref<TaskMeta>();
+
+const teamProject = computed(() => {
+  const held = target.value?.task;
+  return held?.project && Workstreams.isTeam(held) ? held.project : undefined;
+});
 
 const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.slug) : undefined));
 const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
@@ -34,6 +40,13 @@ defineExpose({ openFor });
 <template>
   <UiContextMenu ref="menu" data-region="org-task-menu" label="Workstream" width="w-48">
     <template #default="{ close }">
+      <UiMenuItem
+        v-if="teamProject"
+        data-tip="This team's rule, and what its agents load"
+        :icon="BookText"
+        @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
+        >Rules</UiMenuItem
+      >
       <UiMenuItem :icon="Pencil" @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</UiMenuItem>
       <UiMenuItem :icon="TextAlignStart" @click="act(close, (meta) => (task.describing = meta.slug))"
         >Describe</UiMenuItem

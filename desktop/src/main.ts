@@ -337,6 +337,20 @@ if (process.argv.includes("--import")) {
     });
     ipcMain.handle("shell:open-external", (_event, url: unknown) => openExternal(url));
     ipcMain.handle("shell:import-cookies", () => importCookies());
+    ipcMain.handle("shell:pick-folders", async () => {
+      const { filePaths } = await dialog.showOpenDialog({
+        buttonLabel: "Add",
+        properties: ["openDirectory", "createDirectory", "multiSelections"],
+      });
+      return filePaths;
+    });
+    ipcMain.handle("shell:pick-image", async () => {
+      const { filePaths } = await dialog.showOpenDialog({
+        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"] }],
+        properties: ["openFile"],
+      });
+      return filePaths[0];
+    });
     ipcMain.on("popup:place", (_event, { id, rect }: { id: number; rect: Rect }) => placePopup(id, rect));
     ipcMain.on("popup:close", (_event, id: number) => popups.get(id)?.win.close());
     ipcMain.on("lights:place", (_event, rect: Rect) => {

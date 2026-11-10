@@ -1,0 +1,40 @@
+import { useWindowSize } from "@vueuse/core";
+import type { RuleAddress } from "~~/lib/sidecar/rules";
+import type { Project } from "~~/shared/types/task";
+
+export type FlowStep = "folders" | "face" | "domains" | "rules" | "create";
+export type EditTab = "folders" | "face" | "domains" | "rules";
+export type FlowPlace =
+  | { view: "closed" }
+  | { view: "new"; step: FlowStep }
+  | { view: "edit"; project: string; tab: EditTab }
+  | { view: "rules"; address: RuleAddress };
+
+const NARROW_PX = 1100;
+
+export const $projectFlow = defineStore(() => {
+  const task = $task();
+  const { width } = useWindowSize();
+  const place = ref<FlowPlace>({ view: "closed" });
+  const isRead = ref(false);
+  const renamingDomain = ref<string>();
+
+  const isNarrow = computed(() => width.value < NARROW_PX);
+  const isOpen = computed(() => place.value.view !== "closed");
+
+  const open = (next: FlowPlace): void => {
+    place.value = next;
+  };
+
+  const openNew = (step: FlowStep = "folders"): void => open({ view: "new", step });
+  const openEdit = (project: string, tab: EditTab = "folders"): void => open({ view: "edit", project, tab });
+  const openRules = (address: RuleAddress): void => open({ view: "rules", address });
+  const close = (): void => open({ view: "closed" });
+
+  const saveProject = async ({ key, folder: _, ...rest }: Project): Promise<void> => {
+    await $fetch(`/api/projects/${encodeURIComponent(key)}`, { body: rest, method: "PUT" });
+    await task.reloadProjects();
+  };
+
+  return { close, isNarrow, isOpen, isRead, open, openEdit, openNew, openRules, place, renamingDomain, saveProject };
+});

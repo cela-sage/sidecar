@@ -1,12 +1,10 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
-import { app, dialog } from "electron";
-import { SidecarConfig } from "../../lib/sidecar/config.ts";
+import { dirname, join } from "node:path";
+import { app } from "electron";
 import { Desktop } from "../../lib/sidecar/desktop.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Sidecar, configRoot } from "../../lib/sidecar/paths.ts";
-import { Projects } from "../../lib/sidecar/projects.ts";
 
 export interface Bundle {
   app: string;
@@ -57,27 +55,12 @@ const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Pro
   });
 };
 
-const pickFirstProject = async (): Promise<void> => {
-  if (SidecarConfig.read().projects?.length) return;
-  const { canceled, filePaths } = await dialog.showOpenDialog({
-    title: "Pick your first project",
-    message: "Sidecar keeps a project's conversations and workstreams together. Pick the folder of your first one.",
-    buttonLabel: "Use this folder",
-    properties: ["openDirectory", "createDirectory"],
-  });
-  const [folder] = filePaths;
-  if (canceled || !folder) return;
-  const name = basename(folder);
-  Projects.save({ key: Projects.keyOf(name), name, token: name, folders: [folder] });
-};
-
 // Every launch checks what the install put down and repairs it, so the first launch is the install and a moved app heals.
 const install = async (bundle: Bundle): Promise<void> => {
   if (!app.isPackaged) return;
   linkPlugin(bundle);
   linkCli();
   await installServer(bundle).catch((error: unknown) => console.error("[first-run] the LaunchAgent", error));
-  await pickFirstProject();
 };
 
 export const FirstRun = { install };

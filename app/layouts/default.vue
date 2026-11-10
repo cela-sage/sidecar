@@ -133,6 +133,8 @@ useResizeObserver(boardEl, ([entry]) => {
       <div v-if="!task.slug" class="contents" :inert="isDown">
         <slot name="strip" />
       </div>
+
+      <ProjectOver :inert="isDown" />
     </div>
 
     <ListeningScreen v-if="isDown" class="down" state="reconnecting" />

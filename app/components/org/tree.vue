@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useShortcuts } from "@cela/design";
+import { Plus } from "@lucide/vue";
 import { useIntervalFn } from "@vueuse/core";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
@@ -12,6 +13,8 @@ const desk = $desk();
 const nav = $nav();
 const events = useEvents();
 const conversationMenu = $conversationMenu();
+const newProject = $newProject();
+const flow = $projectFlow();
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
 
 const tree = useOrgTree();
@@ -66,6 +69,18 @@ watch(
       @menu="(event, meta) => menu?.openFor(event, meta)"
     />
 
+    <ProjectTreeDraft v-if="newProject.hasDraft" />
+    <button
+      v-else
+      class="door plain-button focusable"
+      type="button"
+      data-tip="Folders in, an organisation out"
+      @click="flow.openNew()"
+    >
+      <span class="door-gap" aria-hidden="true" />
+      <UiIcon :icon="Plus" size="xs" />New project
+    </button>
+
     <template v-if="tree.unplaced.length">
       <span class="section mono-meta" data-gap="true">No project</span>
       <OrgRow
@@ -99,6 +114,14 @@ watch(
 
 .tree > * {
   @apply flex-none;
+}
+
+.door {
+  @apply mt-1.5 flex h-7.5 items-center gap-1.5 rounded-lg border-0 bg-transparent pr-2 pl-1 text-left typo-body font-semibold text-muted hover:bg-sunken hover:text-fg;
+}
+
+.door-gap {
+  @apply w-3.25 flex-none;
 }
 
 .section {

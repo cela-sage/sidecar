@@ -8,6 +8,7 @@ const {
   depth = 0,
   faces = [],
   hasChevron = true,
+  isDraft = false,
   isFront = false,
   isLeads = false,
   isOpen = false,
@@ -22,6 +23,7 @@ const {
   depth?: number;
   faces?: OrgConversation[];
   hasChevron?: boolean;
+  isDraft?: boolean;
   isFront?: boolean;
   isLeads?: boolean;
   isOpen?: boolean;
@@ -41,6 +43,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     role="treeitem"
     :aria-expanded="hasChevron ? isOpen : undefined"
     :data-depth="depth"
+    :data-draft="isDraft"
     :data-front="isFront"
     :data-mark="mark"
     :data-project="isProject"
@@ -86,6 +89,10 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 
 .head[data-depth="2"] {
   @apply pl-15.25;
+}
+
+.head[data-draft="true"]::before {
+  @apply border border-dashed border-border-strong;
 }
 
 .head[data-depth="1"]::before {
