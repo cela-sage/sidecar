@@ -2,7 +2,7 @@
 import { Search, X } from "@lucide/vue";
 import { useEventListener } from "@vueuse/core";
 import type { Speaker } from "~/utils/channel-cast";
-import type { RoomKind } from "~/utils/channel-view";
+import type { RoomKind } from "~/utils/channel-members";
 
 const sc = useSidecar();
 const nav = $nav();
@@ -20,7 +20,7 @@ const kind = computed((): RoomKind => {
 
 const list = computed(() =>
   channel.room
-    ? ChannelView.membersOf(channel.room, channel.cast, { kind: kind.value, query: query.value })
+    ? ChannelMembers.of(channel.room, channel.cast, { kind: kind.value, query: query.value })
     : { total: "0", groups: [] },
 );
 
