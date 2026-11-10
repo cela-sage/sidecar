@@ -1,6 +1,15 @@
 {
   "modules": ["./register.tsx"],
   "hooks": {
-    "SessionStart": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/rule.sh\"" }] }]
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/rule.sh\"" },
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/sidecar\" claude plugin layer project" },
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/sidecar\" claude plugin layer domain" },
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/sidecar\" claude plugin layer team" }
+        ]
+      }
+    ]
   }
 }

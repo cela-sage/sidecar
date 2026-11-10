@@ -1,15 +1,19 @@
 import { readFileSync } from "node:fs";
 import z from "zod";
+import { LayerLevel, Layers } from "../../lib/sidecar/layers.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
-  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step";
+  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team < a SessionStart payload";
 
 const Kind = z.enum(["turn", "message"]);
 const Slugs = z.object({ slugs: z.array(z.string()) });
 const Asked = z.object({ cwd: z.string(), step: z.looseObject({ event: z.string() }) });
 const Reviewed = z.object({ consumed: z.boolean(), tells: z.array(z.string()), toasts: z.array(z.string()) });
+
+const Started = z.object({ transcript_path: z.string(), cwd: z.string(), source: z.string() });
+const Level = z.enum(LayerLevel);
 
 const FORWARD = ["heard", "review"];
 
@@ -52,8 +56,19 @@ const review = async (): Promise<number> => {
   return 0;
 };
 
+const layer = (given: string): number => {
+  const level = Level.safeParse(given);
+  const started = Started.safeParse(jsonOf(readFileSync(0, "utf8")));
+  if (!level.success || !started.success) throw new Refusal("layer is project, domain or team, with a SessionStart payload on stdin", 2);
+  const { transcript_path: transcript, cwd, source } = started.data;
+  const text = Layers.hookText({ level: level.data, transcript, cwd, source });
+  if (text) console.log(text);
+  return 0;
+};
+
 const EVENTS: Record<string, (args: string[]) => number | Promise<number>> = {
   config,
+  layer: ([level = ""]) => layer(level),
   heard: ([kind = ""]) => heard(kind),
   review,
 };
