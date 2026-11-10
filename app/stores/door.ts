@@ -3,14 +3,17 @@ import type { AttachedFile } from "~~/shared/types/files";
 import type { LiveSession } from "~~/shared/types/session";
 import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { TaskState } from "~~/shared/types/task";
+import { AssistantTitle } from "~~/shared/utils/assistant-title";
 import type { CommandCall } from "~~/shared/utils/slash-command";
-import { Titles } from "~~/shared/utils/titles";
 import type { Delivery } from "~~/shared/types/session";
 import type { Attachment } from "~/utils/attachments";
 import type { DoorFollower, DoorStep } from "~/utils/door-turns";
 
-export type DoorTarget = { kind: "assistant"; key?: string } | { kind: "new" };
-export type DoorMode = DoorTarget["kind"];
+export interface DoorTarget {
+  kind: "assistant";
+  key?: string;
+}
+export type DoorMode = DoorTarget["kind"] | "new";
 
 export type DoorContext =
   { kind: "task"; slug: string; title: string } | { kind: "conversation"; key: string; title: string };
@@ -73,8 +76,7 @@ export const $door = defineStore(() => {
   const exchanges = ref<DoorExchange[]>([]);
   const following = new Map<string, Following>();
 
-  const isAssistant = (session: LiveSession): boolean =>
-    (!session.archived || session.presence === "online") && !!session.name && Titles.parse(session.name)?.role === "EA";
+  const isAssistant = (session: LiveSession): boolean => AssistantTitle.is(session.name);
 
   const assistants = computed(() =>
     sc.sessions.value
@@ -86,17 +88,11 @@ export const $door = defineStore(() => {
       ),
   );
 
-  const key = computed(() => {
-    if (target.value.kind !== "assistant") return undefined;
-    return target.value.key ?? assistants.value.find((one) => one.presence === "online")?.key;
-  });
+  const key = computed(() => target.value.key ?? assistants.value[0]?.key);
 
   const assistant = computed(() => assistants.value.find((one) => one.key === key.value));
 
-  const mode = computed<DoorMode>(() => {
-    if (target.value.kind !== "assistant") return target.value.kind;
-    return key.value ? "assistant" : "new";
-  });
+  const mode = computed<DoorMode>(() => (key.value ? "assistant" : "new"));
 
   const thread = computed(() => exchanges.value.filter((one) => one.to === key.value));
 
@@ -224,7 +220,7 @@ export const $door = defineStore(() => {
     const made = exchange(sent.text);
     const slug = slugOf(sent.context);
     const started = await $fetch<Started>("/api/assistant", {
-      body: { text: composed(sent), typed: sent.text, ...(slug ? { slug } : {}) },
+      body: { text: composed(sent), ...(slug ? { slug } : {}) },
       method: "POST",
     }).catch((): Started => ({ started: false, reason: "The sidecar could not reach its server." }));
     if (!started.started)

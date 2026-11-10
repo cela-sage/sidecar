@@ -22,12 +22,7 @@ const who = computed(() => {
 });
 
 const sub = computed<{ text: string; tone: Tone }>(() => {
-  if (door.mode === "new") {
-    const anyLive = door.assistants.some((one) => one.presence === "online");
-    return anyLive
-      ? { text: "a new assistant · starts with no history", tone: "quiet" }
-      : { text: "No assistant is running · your message starts one", tone: "quiet" };
-  }
+  if (door.mode === "new") return { text: "No assistant yet · your message starts one", tone: "quiet" };
   const title = door.assistant ? nameOf(door.assistant) : (door.key ?? "");
   if (isBusy) return { text: `${title} · working`, tone: "live" };
   if (door.assistant?.status === "waiting") return { text: `${title} · waits on you`, tone: "waits" };
@@ -41,7 +36,7 @@ const sub = computed<{ text: string; tone: Tone }>(() => {
     <button
       class="pick plain-button focusable"
       data-region="door-pick"
-      data-tip="Pick an assistant, or start a new one"
+      data-tip="The one Assistant, which keeps the whole history"
       type="button"
       aria-haspopup="menu"
       :aria-expanded="picking"

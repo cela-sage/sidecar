@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { Plus } from "@lucide/vue";
 import type { LiveSession } from "~~/shared/types/session";
 import { Titles } from "~~/shared/utils/titles";
 import type { DoorTarget } from "~/stores/door";
@@ -54,20 +53,6 @@ const rows = computed(() =>
       <span class="name">{{ row.name }}</span>
       <span class="id">{{ row.key }}</span>
     </button>
-    <div class="rule" aria-hidden="true" />
-    <button
-      class="item plain-button focusable"
-      data-region="door-new-assistant"
-      data-tip="Starts a new assistant conversation with your next message"
-      role="menuitemradio"
-      type="button"
-      :aria-checked="door.mode === 'new'"
-      :data-on="door.mode === 'new'"
-      @click="emit('pick', { kind: 'new' })"
-    >
-      <UiIcon class="glyph" :icon="Plus" size="xs" />
-      <span class="name">New assistant</span>
-    </button>
   </div>
 </template>
 
@@ -90,10 +75,6 @@ const rows = computed(() =>
   }
 }
 
-.glyph {
-  @apply flex-none text-muted;
-}
-
 .name {
   @apply min-w-0 flex-1 truncate typo-caption font-medium;
 }
@@ -104,9 +85,5 @@ const rows = computed(() =>
 
 .id {
   @apply max-w-30 flex-none truncate typo-mono-micro text-subtle;
-}
-
-.rule {
-  @apply mx-1.5 my-0.5 h-px bg-border;
 }
 </style>
