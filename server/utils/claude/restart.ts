@@ -1,7 +1,6 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { LiveSession, PresenceChange } from "../../../shared/types/session.ts";
-import { TurnBus } from "../sessions/busy.ts";
-import { Follows } from "../sessions/follows.ts";
+import type { PresenceChange } from "../../../shared/types/session.ts";
+import { isIdle } from "../sessions/idle.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { Lifecycle } from "../sessions/lifecycle.ts";
 import { ClaudeUpdate } from "./update.ts";
@@ -13,11 +12,6 @@ const now = async (key: string): Promise<PresenceChange> => {
   const stopped = await Lifecycle.kill(key);
   if (stopped.stopping) throw new Refusal("It is still stopping, so press Restart again in a moment");
   return Lifecycle.resume(key);
-};
-
-const isIdle = ({ key, status }: LiveSession): boolean => {
-  const turn = TurnBus.snapshot()[key];
-  return status === "idle" && !turn?.doing && !turn?.asking && !Follows.going(key);
 };
 
 // A restart that lands on the old binary again would loop, so each conversation is tried once per version.
