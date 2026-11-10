@@ -1,4 +1,4 @@
-import type { GitBlameLine, GitCommitCard, GitLogPage, GitLogRow } from "~~/shared/types/git";
+import type { GitBlameLine, GitCommitCard, GitLogPage, GitLogRow, GitMaker } from "~~/shared/types/git";
 
 export interface GitBlameShown {
   sha: string;
@@ -14,6 +14,8 @@ export interface GitBlameAsk {
 
 export const $gitLog = defineStore(() => {
   const sc = useSidecar();
+  const chrome = useChrome();
+  const historyPick = useConversationPick("hi:picks");
   const rows = shallowRef<GitLogRow[]>([]);
   const hasMore = ref(false);
   const text = ref("");
@@ -106,6 +108,12 @@ export const $gitLog = defineStore(() => {
     void loadCard(sha);
   };
 
+  const openMaker = ({ key, turn }: GitMaker): void => {
+    $nav().go({ key, kind: "conversation" });
+    historyPick.value = String(turn);
+    chrome.view.set("history");
+  };
+
   const loadBlame = async ({ path: file, rev }: GitBlameAsk): Promise<void> => {
     const url = urlOf("/blame");
     if (!url) return;
@@ -159,6 +167,7 @@ export const $gitLog = defineStore(() => {
     more,
     move,
     open,
+    openMaker,
     path,
     pick,
     refresh,

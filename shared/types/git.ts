@@ -209,6 +209,13 @@ export interface GitLogRef {
   isHead?: boolean;
 }
 
+export interface GitMaker {
+  key: string;
+  turn: number;
+  name?: string;
+  icon?: number;
+}
+
 export interface GitLogRow {
   sha: string;
   short: string;
@@ -218,6 +225,7 @@ export interface GitLogRow {
   subject: string;
   refs: GitLogRef[];
   isLocal: boolean;
+  maker?: GitMaker;
 }
 
 export interface GitLogPage {

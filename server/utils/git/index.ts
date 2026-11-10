@@ -25,6 +25,7 @@ import { Drafts, type GitDraft } from "./draft.ts";
 import { Exec } from "./exec.ts";
 import { Landing, type GitLandOptions } from "./landing.ts";
 import { Logs } from "./log.ts";
+import { Makers } from "./makers.ts";
 import { Repo } from "./repo.ts";
 import { Rollback, type GitRollbackOptions } from "./rollback.ts";
 import { Runs } from "./runs.ts";
@@ -147,9 +148,17 @@ const repoOf = async (cwd: string): Promise<GitRepo> => {
   return read.repo;
 };
 
-const log = async (cwd: string, filter: GitLogFilter): Promise<GitLogPage> => {
+const log = async (cwd: string, filter: GitLogFilter, crew: GitCrew = NO_ONE): Promise<GitLogPage> => {
   const { hasRemote, mainName, root } = await repoOf(cwd);
-  return Logs.page({ filter, hasRemote, mainName, root });
+  const page = await Logs.page({ filter, hasRemote, mainName, root });
+  if (!crew.people.length) return page;
+  const rows = Makers.attach({
+    paths: (await Worktrees.list({ crew: NO_ONE, mainName, root })).map((one) => one.path),
+    people: crew.people,
+    rows: page.rows,
+    turnsOf: (key) => turnsOf({ key }).turns,
+  });
+  return { ...page, rows };
 };
 
 const commitCard = async (cwd: string, sha: string): Promise<GitCommitCard> => {

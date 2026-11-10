@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ChevronDown, Search } from "@lucide/vue";
 import { useInfiniteScroll } from "@vueuse/core";
+import type { GitMaker } from "~~/shared/types/git";
 
 const { isShort } = defineProps<{ isShort: boolean }>();
 
@@ -35,6 +36,9 @@ const emptyText = computed(() => {
 });
 
 const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+
+const makerTip = (maker: GitMaker): string =>
+  `${maker.name ?? "A conversation"} made this · opens that turn in History`;
 
 const applyPath = (close: () => void): void => {
   log.path = pathDraft.value.trim() || undefined;
@@ -157,7 +161,17 @@ defineExpose({ focus: () => searchField.value?.focus() });
           <span class="subject" :title="row.subject">{{ row.subject }}</span>
           <span v-for="ref_ in row.refs" :key="ref_.name" class="ref" :data-head="!!ref_.isHead">{{ ref_.name }}</span>
         </span>
-        <span class="who">{{ row.author }}</span>
+        <button
+          v-if="row.maker"
+          class="maker plain-button focusable"
+          type="button"
+          :data-tip="makerTip(row.maker)"
+          @click.stop="log.openMaker(row.maker)"
+        >
+          <OrgAgentIcon v-if="typeof row.maker.icon === 'number'" :icon="row.maker.icon" :size="16" />
+          <span class="maker-name">{{ row.maker.name ?? row.author }}</span>
+        </button>
+        <span v-else class="who">{{ row.author }}</span>
         <span class="when mono-meta">{{ whenOf(row.at) }}</span>
       </div>
     </div>
@@ -297,6 +311,14 @@ defineExpose({ focus: () => searchField.value?.focus() });
 
 .who {
   @apply w-24 flex-none truncate typo-caption text-muted;
+}
+
+.maker {
+  @apply inline-flex w-24 flex-none cursor-pointer items-center gap-1.5;
+}
+
+.maker-name {
+  @apply min-w-0 truncate typo-caption text-fg;
 }
 
 .when {
