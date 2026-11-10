@@ -158,7 +158,7 @@ const drop = (event: DragEvent): void => {
   @apply m-0 typo-caption text-muted;
 }
 
-@container (max-width: 500px) {
+@media (max-width: 1099px) {
   .form {
     @apply flex-col;
   }

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, CircleAlert, EllipsisVertical, GripVertical, Plus } from "@lucide/vue";
+import { CircleAlert, EllipsisVertical, GripVertical, Plus } from "@lucide/vue";
 import type { DraftDomain } from "~/utils/project-drafts";
 
 const np = $newProject();
@@ -14,38 +14,8 @@ const isAdding = ref(false);
 const addedName = ref("");
 
 const phase = computed(() => np.phase);
-const reads = computed(() => np.proposal?.reads ?? []);
-const readCount = computed(() => reads.value.filter((one) => one.state === "read").length);
 const others = computed(() => np.draft.domains.filter((one) => one.id !== target.value?.id));
 const isReady = computed(() => phase.value === "ready");
-
-const secondsOf = (ms = 0): number => Math.max(1, Math.round(ms / 1000));
-const readLine = computed(() => {
-  const files = reads.value.reduce((total, one) => total + one.files, 0);
-  return `${plural(reads.value.length, "folder")}, ${plural(files, "file")}, ${secondsOf(np.proposal?.readMs)} seconds`;
-});
-
-const phases = computed(() => {
-  const read = phase.value === "reading" ? `Reading ${readCount.value} of ${reads.value.length} folders` : `Read ${plural(reads.value.length, "folder")}`;
-  const propose = np.proposal?.isRetry && phase.value === "proposing" ? "Proposing, second try" : "Proposing";
-  const states = {
-    reading: ["run", "wait"],
-    proposing: ["done", "run"],
-    failed: ["done", "wait"],
-    ready: ["done", "done"],
-  }[phase.value];
-  return [
-    { label: read, state: states[0] },
-    { label: propose, state: states[1] },
-    { label: "Yours to change", state: phase.value === "ready" ? "run" : "wait" },
-  ];
-});
-
-const progress = computed(() => {
-  if (phase.value === "proposing") return 0.86;
-  if (phase.value === "failed") return 0.74;
-  return reads.value.length ? (readCount.value / reads.value.length) * 0.7 : 0.05;
-});
 
 const openMenu = (event: MouseEvent, domain: DraftDomain): void => {
   target.value = domain;
@@ -105,41 +75,7 @@ onMounted(() => {
 
 <template>
   <div class="stage">
-    <template v-if="!isReady || reads.length">
-      <div v-if="!isReady" class="reading">
-        <div class="phases">
-          <template v-for="(one, at) in phases" :key="one.label">
-            <span v-if="at" class="dash" aria-hidden="true" />
-            <span class="phase" :data-state="one.state">
-              <svg v-if="one.state === 'run'" class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-                <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-              </svg>
-              <UiIcon v-else-if="one.state === 'done'" :icon="Check" size="xs" />
-              {{ one.label }}
-            </span>
-          </template>
-        </div>
-        <span class="track" aria-hidden="true"><span class="bar" :style="{ transform: `scaleX(${progress})` }" /></span>
-
-        <div v-if="phase === 'reading'" class="list" role="list">
-          <div v-for="read in reads" :key="read.path" class="read" role="listitem">
-            <span class="dot" aria-hidden="true">
-              <UiIcon v-if="read.state === 'read'" :icon="Check" size="xs" />
-              <svg v-else-if="read.state === 'reading'" class="spin spinner" viewBox="0 0 12 12">
-                <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-              </svg>
-              <span v-else class="circle" />
-            </span>
-            <span class="read-name" :data-on="read.state !== 'waiting'">{{ read.name }}</span>
-            <span class="read-text" :class="{ shimmer: read.state === 'reading' }">
-              {{ read.state === "read" ? read.digest : read.state === "reading" ? `reading ${read.file ?? read.name}` : read.state === "failed" ? "Could not read this one" : "next" }}
-            </span>
-            <span v-if="read.state === 'read'" class="read-count">{{ plural(read.files, "file") }}</span>
-          </div>
-        </div>
-        <button v-else-if="reads.length" class="fold plain-button" type="button" aria-expanded="false">{{ readLine }}</button>
-      </div>
-    </template>
+    <ProjectReading v-if="!isReady" />
 
     <div v-if="np.isReadingStale && isReady" class="stale" role="status">
       <span class="stale-text">
@@ -250,72 +186,8 @@ onMounted(() => {
   @apply relative flex flex-col gap-3;
 }
 
-.reading {
-  @apply flex flex-col gap-3;
-}
-
-.phases {
-  @apply flex items-center gap-2 typo-mono-micro font-medium tracking-wider text-muted;
-}
-
-.dash {
-  @apply h-px w-4.5 flex-none bg-border-strong;
-}
-
-.phase {
-  @apply inline-flex flex-none items-center gap-1.5 text-fg;
-}
-
-.phase[data-state="wait"] {
-  @apply text-subtle;
-}
-
 .spin {
   @apply size-2.75 flex-none text-primary;
-}
-
-.track {
-  @apply relative block h-0.5 rounded-full bg-border;
-}
-
-.bar {
-  @apply absolute inset-y-0 left-0 w-full origin-left rounded-full bg-primary transition-transform duration-(--duration-base) ease-out;
-}
-
-.list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
-}
-
-.read {
-  @apply flex min-h-9 items-center gap-2.5 border-t border-border pr-3.5 pl-3 first:border-t-0;
-}
-
-.dot {
-  @apply inline-flex size-3 flex-none items-center justify-center text-subtle;
-}
-
-.circle {
-  @apply size-1.75 rounded-full border border-border-strong;
-}
-
-.read-name {
-  @apply w-23 flex-none truncate typo-caption font-semibold text-muted;
-}
-
-.read-name[data-on="true"] {
-  @apply text-fg;
-}
-
-.read-text {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
-}
-
-.read-count {
-  @apply flex-none typo-mono-micro text-subtle;
-}
-
-.fold {
-  @apply self-start border-0 bg-transparent p-0 typo-caption font-semibold text-muted;
 }
 
 .stale {
