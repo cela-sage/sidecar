@@ -4,6 +4,7 @@ import type { OrgConversation, OrgTask } from "~/utils/org";
 import { tintOf as agentTint } from "~/utils/tint";
 
 const SOFT_CAP = 3;
+const PEEK_GAP = 8;
 
 const {
   depth,
@@ -26,6 +27,7 @@ const sc = useSidecar();
 const task = $task();
 const desk = $desk();
 const folds = useOrgFolds();
+const boards = $boards();
 const conversationMenu = $conversationMenu();
 
 const isArchived = computed(() => Workstreams.isArchived(one.status));
@@ -36,6 +38,17 @@ const rows = computed(() => (isArchived.value || !isOpen.value ? [] : one.leads)
 const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
 const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
 const rowDepth = computed(() => (isBare ? depth : depth + 1));
+
+const board = computed(() => (isArchived.value ? undefined : boards.all[one.meta.slug]));
+const hasBoard = computed(() => !!board.value?.tasks.length);
+const { at, close, enter, hold, leave } = useHoverCard({
+  place: (box) => ({ left: box.right + PEEK_GAP, top: box.top }),
+});
+
+const lift = (event: DragEvent): void => {
+  close();
+  emit("lift", event);
+};
 
 const hireTip = ({ name, description, state }: SessionAgent): string =>
   [name, description, state === "offline" ? "offline" : undefined].filter(Boolean).join(" · ");
@@ -74,9 +87,11 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @dragend="emit('release')"
     @dragleave="emit('leave')"
     @dragover="emit('over', $event)"
-    @dragstart="emit('lift', $event)"
+    @dragstart="lift"
     @drop="emit('drop', $event)"
     @fold="folds.toggle(`team:${one.meta.slug}`, isOpen)"
+    @mouseenter="hasBoard && enter($event)"
+    @mouseleave="hasBoard && leave()"
     @name="task.show({ slug: one.meta.slug })"
   >
     <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
@@ -90,6 +105,19 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       >Restore</UiButton
     >
   </OrgHead>
+  <Teleport v-if="board && hasBoard" to="body">
+    <Transition name="peek">
+      <div
+        v-if="at"
+        class="peek"
+        :style="{ left: `${at.left}px`, top: `${at.top}px` }"
+        @mouseenter="hold"
+        @mouseleave="leave"
+      >
+        <OrgPeek :board="board" :name="one.meta.title || deslug(one.meta.slug)" />
+      </div>
+    </Transition>
+  </Teleport>
   <template v-for="row in rows" :key="row.key">
     <OrgRow
       :agent="row.agent"
@@ -168,5 +196,26 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 
 .square {
   @apply size-1.75 flex-none rounded-xs bg-tint;
+}
+
+.peek {
+  @apply fixed z-40;
+}
+
+.peek-enter-active,
+.peek-leave-active {
+  @apply transition-opacity duration-(--duration-fast) ease-out;
+}
+
+.peek-enter-from,
+.peek-leave-to {
+  @apply opacity-0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek-enter-active,
+  .peek-leave-active {
+    @apply transition-none;
+  }
 }
 </style>
