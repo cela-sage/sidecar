@@ -8,11 +8,11 @@ const OVERLAP = 128;
 const FLOOR = { major: 4, minor: 5 };
 const CHUNK = 4 * 1024 * 1024;
 
-const ABOUT: Record<string, string> = {
-  "claude-fable-5-1": "The most capable, slower",
-  "claude-opus-5-5": "Hard, long tasks · default",
-  "claude-sonnet-5-5": "Fast, for everyday work",
-  "claude-haiku-5-5": "Fastest, for quick edits",
+const ABOUT: Record<ModelKind, string> = {
+  fable: "The most capable, slower",
+  opus: "Hard, long tasks",
+  sonnet: "Fast, for everyday work",
+  haiku: "Fastest, for quick edits",
 };
 
 let held: { path: string; mtimeMs: number; list: Promise<ModelList> } | undefined;
@@ -28,10 +28,10 @@ const idsIn = async (path: string): Promise<Set<string>> => {
   return ids;
 };
 
-const modelOf = (id: string): SessionModel => ({
+const modelOf = (id: string, about?: string): SessionModel => ({
   id,
   name: ModelIds.nameOf(id),
-  ...(ABOUT[id] ? { about: ABOUT[id] } : {}),
+  ...(about ? { about } : {}),
 });
 
 const listOf = (ids: Set<string>): ModelList => {
@@ -48,9 +48,12 @@ const listOf = (ids: Set<string>): ModelList => {
     .map((family) => ({ family, ids: newestFirst(family) }))
     .filter((one) => one.ids.length);
   return {
-    current: families.flatMap(({ ids: [newest] }) => (newest ? [modelOf(newest)] : [])),
+    current: families.flatMap(({ family, ids: [newest] }) => (newest ? [modelOf(newest, ABOUT[family])] : [])),
     older: families
-      .map(({ family, ids: [, ...rest] }) => ({ family: ModelIds.labelOf(family), models: rest.map(modelOf) }))
+      .map(({ family, ids: [, ...rest] }) => ({
+        family: ModelIds.labelOf(family),
+        models: rest.map((id) => modelOf(id)),
+      }))
       .filter((one) => one.models.length),
   };
 };
