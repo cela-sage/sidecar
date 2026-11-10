@@ -52,10 +52,11 @@ const groupedOf = (
 ): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
   const domains = new Map<string, BriefWorkstream[]>();
   const workstreams: BriefWorkstream[] = [];
-  for (const file of files) {
+  for (const file of files.filter(({ task }) => !Workstreams.isDomain(task))) {
     const row = workstreamOf(file, sessions, token);
-    if (!file.domain) workstreams.push(row);
-    else domains.set(file.domain, [...(domains.get(file.domain) ?? []), row]);
+    const { domain } = file.task;
+    if (!domain) workstreams.push(row);
+    else domains.set(domain, [...(domains.get(domain) ?? []), row]);
   }
   return { domains: [...domains].map(([name, teams]) => ({ name, teams })), workstreams };
 };

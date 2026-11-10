@@ -59,7 +59,7 @@ const describe = (path: string, text: string): TaskFile | undefined => {
   if (!task) return undefined;
   const slug = Resolve.slug(path);
   const title = fields.title || H1.exec(text.replace(COMMENTS, ""))?.[1] || slug;
-  return { path, slug, title, description: fields.description, task, ...(fields.domain ? { domain: fields.domain } : {}) };
+  return { path, slug, title, description: fields.description, task };
 };
 
 const notTask = (given: string, { team, thread }: StampFields): string =>
