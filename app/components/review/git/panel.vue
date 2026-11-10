@@ -8,6 +8,7 @@ const git = $git();
 const prompt = $prompt();
 
 const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
+const undoTip = computed(() => ("undoTip" in panel ? panel.undoTip : undefined));
 
 const closeTip = computed(() => {
   if (git.isArmed || git.isPushArmed || git.rollArm) return "Cancel · esc";
@@ -30,8 +31,8 @@ const send = (step: GitStep): void =>
         v-press
         class="undo focusable"
         type="button"
-        data-tip="Undo the roll back · ⌘Z"
-        @click="git.undoRollback()"
+        :data-tip="undoTip"
+        @click="git.undoLast()"
       >
         {{ undoLabel }}
       </button>

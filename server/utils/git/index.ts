@@ -102,6 +102,8 @@ const rollback = async ({ cwd, ...rest }: GitRollbackOptions): Promise<GitLandin
 
 const undo = (cwd: string): Promise<void> => Rollback.undo(cwd);
 
+const undoCommit = (cwd: string, head: string): Promise<{ body: string; subject: string }> => Commits.undo(cwd, head);
+
 const draft = async (cwd: string, signal: AbortSignal, why?: string): Promise<GitDraft> =>
   Drafts.of(await rootOf(cwd), signal, why);
 
@@ -117,5 +119,6 @@ export const Git = {
   stage,
   turns,
   undo,
+  undoCommit,
   view,
 };

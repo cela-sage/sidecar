@@ -309,6 +309,23 @@ export const $git = defineStore(() => {
 
   const undoRollback = (): Promise<void> => post("/undo");
 
+  const undoCommit = async (): Promise<void> => {
+    const here = repo.value;
+    const url = urlOf("/undo-commit");
+    if (!here || !url) return;
+    const message = await $fetch<{ body: string; subject: string }>(url, {
+      body: { head: here.sha },
+      method: "POST",
+    }).catch(toastFailure);
+    if (message) {
+      subject.value = message.subject;
+      body.value = message.body;
+    }
+    await refresh();
+  };
+
+  const undoLast = (): Promise<void> => (repo.value?.landing?.undoKind === "commit" ? undoCommit() : undoRollback());
+
   const armRollFile = (): void => {
     closeArms();
     rollArm.value = { kind: "file" };
@@ -534,11 +551,13 @@ export const $git = defineStore(() => {
     linesOf.value = undefined;
     void loadDiff();
   });
+  let clearedFor: string | undefined;
   watch(
     () => repo.value?.landing,
     (landing) => {
       const first = landing?.steps[0];
-      if (first?.label !== "Commit" || first.mark !== "done") return;
+      if (first?.label !== "Commit" || first.mark !== "done" || clearedFor === landing?.id) return;
+      clearedFor = landing?.id;
       subject.value = "";
       body.value = "";
       isAmend.value = false;
@@ -623,6 +642,8 @@ export const $git = defineStore(() => {
     toggleRow,
     toggleTurn,
     turnGroups,
+    undoCommit,
+    undoLast,
     undoRollback,
     view,
     workCount,

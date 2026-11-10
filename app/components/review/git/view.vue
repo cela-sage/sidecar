@@ -145,7 +145,10 @@ useShortcuts(
     ArrowUp: { repeat: true, run: () => (git.zone === "diff" ? git.moveHunk(-1) : git.moveRow(-1)) },
     Escape: { run: () => void git.closePanel(), when: () => !!git.panel },
     L: () => git.toggleLines(),
-    "Mod+Z": { run: () => void git.undoRollback(), when: () => !!git.repo?.rolled },
+    "Mod+Z": {
+      run: () => void git.undoLast(),
+      when: () => !!git.repo?.rolled || git.repo?.landing?.undoKind === "commit",
+    },
     Space: () => git.toggleCurrent(),
   },
   { when: () => shown.value && git.tab === "git" },

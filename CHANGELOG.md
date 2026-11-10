@@ -25,7 +25,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Commit in the Review face.** The Git tab stages by file, hunk or line, commits with the repo's hooks and a drafted message, amends a commit that is on no remote, commits and pushes under one confirm, and rolls a file or a hunk back with Undo.
+- **Commit in the Review face.** The Git tab stages by file, hunk or line, commits with the repo's hooks and a drafted message, amends a commit that is on no remote, commits and pushes under one confirm, rolls a file or a hunk back with Undo, groups changes by the turn that made them, and undoes a commit that has not left.
 
 ### Fixed
 

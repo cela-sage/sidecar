@@ -78,7 +78,7 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
       }),
     );
     Rolled.keep(repo.root, { ...kept, files: hashes });
-    Runs.patch(landing, { at: Date.now(), phase: "done", title, undoLabel: "Undo" });
+    Runs.patch(landing, { at: Date.now(), phase: "done", title, undoKind: "rollback", undoLabel: "Undo", undoTip: "Undo the roll back · ⌘Z" });
     return landing;
   };
 

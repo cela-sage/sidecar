@@ -118,6 +118,8 @@ export interface GitLanding extends GitPanel {
   at: number;
   retryTip?: string;
   undoLabel?: string;
+  undoKind?: "commit" | "rollback";
+  undoTip?: string;
 }
 
 export interface GitRepo {

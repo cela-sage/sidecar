@@ -116,7 +116,20 @@ const commit = async ({
       ? { meta: `${repo.last?.short ?? ""} is now ${sha}`, title: "Amended" }
       : { meta: placeOf(after, sha), title: "Committed" };
     if (!isPush) {
-      Runs.patch(landing, { ...done, at: Date.now(), note: await leftNote(repo, after), phase: "done" });
+      const canUndo = !isAmend && !after.last?.remotes.length;
+      Runs.patch(landing, {
+        ...done,
+        at: Date.now(),
+        note: await leftNote(repo, after),
+        phase: "done",
+        ...(canUndo
+          ? {
+              undoKind: "commit" as const,
+              undoLabel: "Undo commit",
+              undoTip: "git reset --soft HEAD~1, so it all comes back staged · ⌘Z",
+            }
+          : {}),
+      });
       return;
     }
     const { planned } = reread;
@@ -176,4 +189,18 @@ const checkAmend = async (cwd: string): Promise<GitLanding | undefined> => {
   return landing;
 };
 
-export const Commits = { checkAmend, commit };
+const undo = async (cwd: string, head: string): Promise<{ body: string; subject: string }> => {
+  const read = await Repo.read(cwd);
+  if (read.kind !== "repo" || !read.repo.last) throw Runs.refuse("There is no commit to undo.");
+  const { last, root, sha } = read.repo;
+  if (sha !== head) throw Runs.refuse("The branch moved since this was shown, so nothing ran. Look again, then press.");
+  if (last.remotes.length) throw Runs.refuse("That commit is already on a remote, so it can't be undone here.");
+  if (!(await Exec.holds(root, "rev-parse", "--verify", "-q", "HEAD~1")))
+    throw Runs.refuse("That is the first commit, so there is nothing to go back to.");
+  const answer = await Exec.ask({ args: ["-C", root, "reset", "--soft", "HEAD~1"] });
+  if (!answer.isOk) throw Runs.refuse(answer.stderr.trim() || "git refused to undo the commit.");
+  Runs.close(root);
+  return { body: last.body, subject: last.subject };
+};
+
+export const Commits = { checkAmend, commit, undo };
