@@ -3,7 +3,7 @@ import type { Role } from "~~/shared/types/task";
 import type { Busy } from "../../../shared/utils/busy.ts";
 import { Titles, type RoleTitle } from "../../../shared/utils/titles.ts";
 import { Tasks, type AgentState } from "../tasks.ts";
-import type { Mark, OrgConversation } from "./types.ts";
+import type { Mark, OrgConversation, OrgProject, OrgTask } from "./types.ts";
 
 export interface Placed {
   session: LiveSession;
@@ -40,7 +40,10 @@ const RANK: Record<Mark, number> = {
   archived: 0,
 };
 const LEAD_ORDER: Role[] = ["DL", "SL", "AL", "IC"];
+const FOR_YOU: Mark[] = ["raised", "needs", "waits"];
 const isTeamSeat = (role?: Role): boolean => role === "IC" || role === "AL";
+
+const isForYou = (mark?: Mark): boolean => !!mark && FOR_YOU.includes(mark);
 
 const worst = (marks: Mark[]): Mark | undefined =>
   marks.reduce<Mark | undefined>((was, one) => (!was || RANK[one] > RANK[was] ? one : was), undefined);
@@ -150,16 +153,39 @@ const onlineOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((ro
 const byName = (a: OrgConversation, b: OrgConversation): number =>
   Number(isOffline(a)) - Number(isOffline(b)) || (a.agent?.name ?? a.name).localeCompare(b.agent?.name ?? b.name);
 
+const byCrew = (a: OrgConversation, b: OrgConversation): number =>
+  Number(b.role === "AL") - Number(a.role === "AL") || byName(a, b);
+
+const openTasksOf = ({ domains, tasks, noDomain }: OrgProject): OrgTask[] => [
+  ...domains.flatMap((one) => one.teams),
+  ...tasks,
+  ...noDomain,
+];
+
+const tasksOf = (group: OrgProject): OrgTask[] => [...openTasksOf(group), ...group.archived];
+
+const rowsOf = (group: OrgProject): OrgConversation[] => [
+  ...group.leads,
+  ...group.strays,
+  ...tasksOf(group).flatMap((one) => one.leads),
+  ...group.conversations,
+];
+
 export const Rows = {
+  byCrew,
   byLead,
   byName,
   conversationOf,
+  isForYou,
   isTeamSeat,
   looseOf,
   onlineOf,
+  openTasksOf,
   ownedOf,
   placedOf,
   presenceOf,
+  rowsOf,
   sameWord,
+  tasksOf,
   worst,
 };

@@ -3,12 +3,15 @@ import type { SessionAgent } from "~~/shared/types/session";
 import type { OrgConversation, OrgTask } from "~/utils/org";
 import { tintOf as agentTint } from "~/utils/tint";
 
+const SOFT_CAP = 3;
+
 const {
   depth,
+  isBare = false,
   isHot = false,
   isMovable = false,
   one,
-} = defineProps<{ depth: number; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
+} = defineProps<{ depth: number; isBare?: boolean; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
 const emit = defineEmits<{
   open: [row: OrgConversation];
   over: [event: DragEvent];
@@ -22,11 +25,17 @@ const emit = defineEmits<{
 const sc = useSidecar();
 const task = $task();
 const desk = $desk();
+const folds = useOrgFolds();
 const conversationMenu = $conversationMenu();
 
-const rows = computed(() => (Workstreams.isArchived(one.status) ? [] : one.leads));
-
+const isArchived = computed(() => Workstreams.isArchived(one.status));
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
+const holdsInView = computed(() => one.meta.slug === task.slug || one.leads.some(front));
+const isOpen = computed(() => isBare || folds.isOpen(`team:${one.meta.slug}`, Org.isForYou(one.mark) || holdsInView.value));
+const rows = computed(() => (isArchived.value || !isOpen.value ? [] : one.leads));
+const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
+const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
+const rowDepth = computed(() => (isBare ? depth : depth + 1));
 
 const hireTip = ({ name, description, state }: SessionAgent): string =>
   [name, description, state === "offline" ? "offline" : undefined].filter(Boolean).join(" · ");
@@ -45,17 +54,21 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @name="desk.renameTask(one.meta, $event)"
   />
   <OrgDescribe v-else-if="task.describing === one.meta.slug" :depth="depth" :meta="one.meta" />
-  <OrgRow
-    v-else
+  <OrgHead
+    v-else-if="!isBare"
     class="landing"
     :data-hot="isHot"
     :data-movable="isMovable"
     :depth="depth"
     :draggable="isMovable"
-    is-task
+    :faces="isArchived ? [] : one.leads"
+    :has-chevron="!isArchived && !!one.leads.length"
     :is-front="one.meta.slug === task.slug"
+    :is-open="isOpen"
     :mark="one.mark"
     :name="one.meta.title || deslug(one.meta.slug)"
+    :tag="tag"
+    :tag-tip="`${ics} Individual Contributors, the soft cap is ${SOFT_CAP}`"
     :tip="Tasks.tipOf(one.meta)"
     @contextmenu.prevent="emit('menu', $event)"
     @dragend="emit('release')"
@@ -63,31 +76,32 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @dragover="emit('over', $event)"
     @dragstart="emit('lift', $event)"
     @drop="emit('drop', $event)"
-    @open="task.show({ slug: one.meta.slug })"
+    @fold="folds.toggle(`team:${one.meta.slug}`, isOpen)"
+    @name="task.show({ slug: one.meta.slug })"
   >
     <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
-    <template v-if="Workstreams.isArchived(one.status)" #after>
-      <UiButton
-        class="restore"
-        data-tip="Brings it back with its channel. Its agents stay offline"
-        size="xs"
-        variant="outline"
-        @click.stop="desk.restore(one.meta)"
-        >Restore</UiButton
-      >
-    </template>
-  </OrgRow>
+    <UiButton
+      v-if="isArchived"
+      class="restore"
+      data-tip="Brings it back with its channel. Its agents stay offline"
+      size="xs"
+      variant="outline"
+      @click.stop="desk.restore(one.meta)"
+      >Restore</UiButton
+    >
+  </OrgHead>
   <template v-for="row in rows" :key="row.key">
     <OrgRow
       :agent="row.agent"
       :conversation="row.key"
-      :depth="depth + 1"
+      :depth="rowDepth"
       :doing="row.doing"
       :is-front="front(row)"
       :mark="row.mark"
       :name="row.name"
-      :role="row.role"
+      :role="row.role === 'AL' ? row.role : undefined"
       :tip="row.title"
+      :work="row.work ?? row.name"
       @contextmenu.prevent="
         conversationMenu.openFor($event, {
           key: row.key,
@@ -102,9 +116,9 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       class="hired"
       role="group"
       :aria-label="`Specialists ${row.name} hired`"
-      :data-depth="depth + 1"
+      :data-depth="rowDepth"
     >
-      <OrgGuides :depth="depth + 1" />
+      <OrgGuides :depth="rowDepth" />
       <span
         v-for="agent in row.agents"
         :key="agent.name"

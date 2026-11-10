@@ -1,13 +1,10 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronRight } from "@lucide/vue";
 import type { OrgMoving } from "~/stores/org-order";
-import type { Mark, OrgConversation, OrgProject, OrgTask } from "~/utils/org";
+import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { group } = defineProps<{ group: OrgProject }>();
 const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
-
-const FOR_YOU: Mark[] = ["raised", "needs", "waits"];
 
 const sc = useSidecar();
 const task = $task();
@@ -21,25 +18,45 @@ const hot = ref(false);
 const hotTask = ref<string>();
 
 const projects = computed(() => tree.value.projects.map((one) => one.project.key));
-const streams = computed(() => group.tasks.map((one) => one.meta.slug));
 const asProject = computed((): OrgMoving => ({ kind: "project", key: group.project.key }));
-const asStream = (one: OrgTask): OrgMoving => ({ kind: "stream", key: one.meta.slug, project: group.project.key });
+const asStream = (one: OrgTask, list: string): OrgMoving => ({ kind: "stream", key: one.meta.slug, project: list });
 const isMoving = (key: string): boolean => order.moving?.key === key;
 
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
+const holdsTask = (one: OrgTask): boolean => one.meta.slug === task.slug || one.leads.some(front);
+
 const holdsInView = computed(
   () =>
-    group.leads.some(front) ||
-    group.conversations.some(front) ||
-    [...group.tasks, ...group.archived].some((one) => one.meta.slug === task.slug || one.leads.some(front)),
+    Org.rowsOf(group).some(front) ||
+    group.domains.some((one) => one.meta.slug === task.slug) ||
+    Org.tasksOf(group).some(holdsTask),
 );
 
-const isOpen = computed(() =>
-  folds.isOpen(group.project.key, (!!group.mark && FOR_YOU.includes(group.mark)) || holdsInView.value),
-);
+const isOpen = computed(() => folds.isOpen(group.project.key, Org.isForYou(group.mark) || holdsInView.value));
+
+const domainFold = (one: OrgDomain): string => `domain:${one.meta.slug}`;
+const isDomainFront = (one: OrgDomain): boolean => one.meta.slug === task.slug;
+const isDomainOpen = (one: OrgDomain): boolean =>
+  folds.isOpen(
+    domainFold(one),
+    Org.isForYou(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
+  );
+
+const noDomainOpens = computed(() => group.noDomain.some((one) => Org.isForYou(one.mark) || holdsTask(one)));
+
+const faces = computed(() => (group.domains.length ? [] : group.leads));
 
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
+
+const nameClick = (): void => {
+  if (group.alone) openConversation(group.alone);
+  else folds.toggle(group.project.key, isOpen.value);
+};
+
+const nameTip = computed(() =>
+  group.alone ? `Opens ${group.alone.agent?.name ?? group.alone.name}'s conversation` : group.project.name,
+);
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
   conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row) });
@@ -116,40 +133,73 @@ const dropOnTask = (event: DragEvent, one: OrgTask): void => {
     @dragover="over"
     @drop="drop"
   >
-    <button
-      class="project plain-button focusable"
+    <OrgHead
+      class="project"
       draggable="true"
-      type="button"
-      :aria-expanded="isOpen"
-      @click="folds.toggle(group.project.key, isOpen)"
+      :faces="faces"
+      :has-chevron="!group.alone"
+      is-leads
+      :is-open="isOpen"
+      is-project
+      :mark="group.mark"
+      :name="group.project.name"
+      :tip="nameTip"
       @dragend="order.letGo"
       @dragstart="order.lift($event, asProject)"
+      @fold="folds.toggle(group.project.key, isOpen)"
+      @name="nameClick"
     >
-      <UiIcon class="chevron" :icon="isOpen ? ChevronDown : ChevronRight" size="xs" />
-      <OrgAvatar :project="group.project" :tint="group.tint" />
-      <span class="project-name">{{ group.project.name }}</span>
-      <span v-if="hot" class="drop mono-meta">{{
-        carried ? `as [${group.project.token}]` : "to its Domain Lead"
-      }}</span>
-      <OrgMark v-if="group.mark" :mark="group.mark" />
-    </button>
+      <template #lead><OrgAvatar :project="group.project" :tint="group.tint" /></template>
+      <span v-if="hot" class="drop mono-meta">{{ carried ? `as [${group.project.token}]` : "to its Domain Lead" }}</span>
+    </OrgHead>
 
-    <template v-if="isOpen">
-      <OrgRow
-        v-for="row in group.leads"
-        :key="row.key"
-        :agent="row.agent"
-        :conversation="row.key"
-        :depth="1"
-        :doing="row.doing"
-        :is-front="front(row)"
-        :mark="row.mark"
-        :name="row.name"
-        :role="row.role"
-        :tip="row.title"
-        @contextmenu.prevent="menuFor($event, row)"
-        @open="openConversation(row)"
-      />
+    <template v-if="isOpen && !group.alone">
+      <template v-for="domain in group.domains" :key="domain.meta.slug">
+        <OrgHead
+          :depth="1"
+          :faces="domain.leads"
+          is-leads
+          :is-front="isDomainFront(domain)"
+          :is-open="isDomainOpen(domain)"
+          :mark="domain.mark"
+          :name="domain.meta.title"
+          :tip="`Opens #${domain.meta.slug}${domain.meta.description ? ` · ${domain.meta.description}` : ''}`"
+          @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
+          @name="task.show({ slug: domain.meta.slug })"
+        />
+        <template v-if="isDomainOpen(domain)">
+          <div
+            v-for="one in domain.teams"
+            :key="one.meta.slug"
+            class="stream"
+            role="none"
+            :data-drop="order.sideOf(one.meta.slug)"
+            :data-ghost="isMoving(one.meta.slug)"
+            @dragleave="order.leave"
+            @dragover="
+              order.aimAt($event, {
+                target: asStream(one, domain.meta.slug),
+                shown: domain.teams.map((team) => team.meta.slug),
+              })
+            "
+            @drop="order.land"
+          >
+            <OrgTaskRow
+              :depth="2"
+              :is-hot="!!carried && hotTask === one.meta.slug"
+              is-movable
+              :one="one"
+              @drop="dropOnTask($event, one)"
+              @leave="hotTask = undefined"
+              @lift="order.lift($event, asStream(one, domain.meta.slug))"
+              @menu="(event) => emit('menu', event, one.meta)"
+              @open="openConversation"
+              @over="overTask($event, one)"
+              @release="order.letGo"
+            />
+          </div>
+        </template>
+      </template>
 
       <div
         v-for="one in group.tasks"
@@ -159,23 +209,46 @@ const dropOnTask = (event: DragEvent, one: OrgTask): void => {
         :data-drop="order.sideOf(one.meta.slug)"
         :data-ghost="isMoving(one.meta.slug)"
         @dragleave="order.leave"
-        @dragover="order.aimAt($event, { target: asStream(one), shown: streams })"
+        @dragover="
+          order.aimAt($event, {
+            target: asStream(one, group.project.key),
+            shown: group.tasks.map((team) => team.meta.slug),
+          })
+        "
         @drop="order.land"
       >
         <OrgTaskRow
           :depth="1"
+          :is-bare="group.isLone"
           :is-hot="!!carried && hotTask === one.meta.slug"
           is-movable
           :one="one"
           @drop="dropOnTask($event, one)"
           @leave="hotTask = undefined"
-          @lift="order.lift($event, asStream(one))"
+          @lift="order.lift($event, asStream(one, group.project.key))"
           @menu="(event) => emit('menu', event, one.meta)"
           @open="openConversation"
           @over="overTask($event, one)"
           @release="order.letGo"
         />
       </div>
+
+      <OrgRow
+        v-for="row in group.strays"
+        :key="row.key"
+        :agent="row.agent"
+        :conversation="row.key"
+        :depth="1"
+        :doing="row.doing"
+        :is-front="front(row)"
+        :mark="row.mark"
+        :name="row.name"
+        :role="row.role === 'AL' ? row.role : undefined"
+        :tip="row.title"
+        :work="row.name"
+        @contextmenu.prevent="menuFor($event, row)"
+        @open="openConversation(row)"
+      />
 
       <OrgRow
         v-for="row in group.conversations"
@@ -191,11 +264,31 @@ const dropOnTask = (event: DragEvent, one: OrgTask): void => {
         :mark="row.mark"
         :name="row.name"
         :tip="row.title"
+        :work="row.name"
         @contextmenu.prevent="menuFor($event, row)"
         @dragend="desk.letGo"
         @dragstart="desk.carry($event, row)"
         @open="openConversation(row)"
       />
+
+      <template v-if="group.noDomain.length">
+        <OrgFold
+          :depth="1"
+          :fold="`nodomain:${group.project.key}`"
+          :label="`${group.noDomain.length} no domain`"
+          :opens="noDomainOpens"
+        />
+        <template v-if="folds.isOpen(`nodomain:${group.project.key}`, noDomainOpens)">
+          <OrgTaskRow
+            v-for="one in group.noDomain"
+            :key="one.meta.slug"
+            :depth="2"
+            :one="one"
+            @menu="(event) => emit('menu', event, one.meta)"
+            @open="openConversation"
+          />
+        </template>
+      </template>
 
       <template v-if="group.archived.length">
         <OrgFold :depth="1" :fold="`archived:${group.project.key}`" :label="`${group.archived.length} archived`" />
@@ -262,21 +355,7 @@ const dropOnTask = (event: DragEvent, one: OrgTask): void => {
 }
 
 .project {
-  @apply flex h-7.5 w-full cursor-grab items-center gap-2 rounded-lg border-0 bg-transparent pr-2 pl-1 text-left text-fg;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .project:hover {
-    @apply bg-sunken;
-  }
-}
-
-.chevron {
-  @apply flex-none text-muted;
-}
-
-.project-name {
-  @apply min-w-0 flex-1 typo-body font-bold;
+  @apply cursor-grab;
 }
 
 .drop {

@@ -1,11 +1,12 @@
 import type { TaskState } from "~~/shared/types/task";
 import { Rows } from "./org/conversation.ts";
 import { treeOf } from "./org/tree.ts";
-import type { OrgConversation, OrgPlace, OrgTask, OrgTree } from "./org/types.ts";
+import type { OrgConversation, OrgPlace, OrgProject, OrgTask, OrgTree } from "./org/types.ts";
 
 export type {
   Mark,
   OrgConversation,
+  OrgDomain,
   OrgInput,
   OrgOrder,
   OrgPlace,
@@ -14,50 +15,45 @@ export type {
   OrgTree,
 } from "./org/types.ts";
 
-const { onlineOf, presenceOf } = Rows;
+const { isForYou, onlineOf, openTasksOf, presenceOf, rowsOf, tasksOf } = Rows;
 
 const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
   const is = (row: OrgConversation): boolean => row.key === key;
   for (const group of tree.projects) {
-    const rows = [
-      ...group.leads,
-      ...[...group.tasks, ...group.archived].flatMap((one) => one.leads),
-      ...group.conversations,
-    ];
-    const row = rows.find(is);
+    const row = rowsOf(group).find(is);
     if (row) return { row, group };
   }
   const row = [...tree.assistants, ...tree.unplaced].find(is);
   return row ? { row } : undefined;
 };
 
+const reachableIn = (group: OrgProject): OrgConversation[] => [
+  ...group.leads,
+  ...group.strays,
+  ...openTasksOf(group).flatMap((one) => onlineOf(one.leads)),
+];
+
 const everyone = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
-  ...tree.projects.flatMap((group) => [...group.leads, ...group.tasks.flatMap((one) => onlineOf(one.leads))]),
+  ...tree.projects.flatMap(reachableIn),
   ...tree.unplaced,
 ];
 
 const mentionable = (tree: OrgTree, key: string): OrgConversation[] => {
   const group = placeOf(tree, key)?.group;
-  const rows = group
-    ? [...group.leads, ...group.tasks.flatMap((one) => onlineOf(one.leads)), ...group.conversations]
-    : everyone(tree);
+  const rows = group ? [...reachableIn(group), ...group.conversations] : everyone(tree);
   return rows.filter((row) => row.key !== key);
 };
 
 const taskIn = (tree: OrgTree, slug: string): OrgTask | undefined =>
-  tree.projects.flatMap((group) => [...group.tasks, ...group.archived]).find((one) => one.meta.slug === slug);
+  tree.projects.flatMap(tasksOf).find((one) => one.meta.slug === slug);
 
 const statusOf = (tree: OrgTree, slug: string): TaskState | undefined => taskIn(tree, slug)?.status;
 
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
   ...tree.unplaced,
-  ...tree.projects.flatMap((group) => [
-    ...group.leads,
-    ...[...group.tasks, ...group.archived].flatMap((one) => one.leads),
-    ...group.conversations,
-  ]),
+  ...tree.projects.flatMap(rowsOf),
 ];
 
 const titles = (tree: OrgTree): Map<string, string> => {
@@ -69,4 +65,18 @@ const titles = (tree: OrgTree): Map<string, string> => {
   return new Map([...keys].flatMap(([title, key]) => (title && key ? [[title, key] as const] : [])));
 };
 
-export const Org = { everyone, mentionable, onlineOf, placeOf, presenceOf, statusOf, taskIn, titles, treeOf };
+export const Org = {
+  everyone,
+  isForYou,
+  mentionable,
+  onlineOf,
+  openTasksOf,
+  placeOf,
+  presenceOf,
+  rowsOf,
+  statusOf,
+  taskIn,
+  tasksOf,
+  titles,
+  treeOf,
+};

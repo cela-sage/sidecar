@@ -10,6 +10,7 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   const seen = $seen();
   const raised = $raised();
   const order = $orgOrder();
+  const boards = $boards();
   return computed(() =>
     Org.treeOf({
       sessions: sc.sessions.value,
@@ -20,6 +21,7 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
       unseen: Object.keys(seen.keys),
       raised: raised.slugs,
       order: order.saved,
+      boards: boards.all,
     }),
   );
 });

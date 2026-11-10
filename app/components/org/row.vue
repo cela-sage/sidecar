@@ -16,6 +16,7 @@ const {
   name,
   role,
   tip,
+  work,
 } = defineProps<{
   agent?: AgentFace;
   conversation?: string;
@@ -29,6 +30,7 @@ const {
   name: string;
   role?: Role;
   tip?: string;
+  work?: string;
 }>();
 const emit = defineEmits<{ open: [] }>();
 
@@ -36,6 +38,7 @@ const conversationMenu = $conversationMenu();
 const claude = $claude();
 const restartsOn = computed(() => (conversation ? claude.restartsOn(conversation) : undefined));
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
+const shownWork = computed(() => (work && work !== (agent?.name ?? name) ? work : undefined));
 const hint = computed(() => {
   const who = agent ? `${agent.name} · ${name} · ${Org.presenceOf(mark)}` : (tip ?? name);
   return doing ? `${who} · ${doing}` : who;
@@ -55,6 +58,7 @@ const hint = computed(() => {
     :data-lit="isLit"
     :data-selected="isSelected"
     :data-task="isTask"
+    :data-work="work !== undefined"
   >
     <OrgGuides :depth="depth" />
     <span v-if="isFront" class="bar" aria-hidden="true" />
@@ -63,6 +67,7 @@ const hint = computed(() => {
       <span v-if="role" class="role">{{ role }}</span>
       <OrgAgentIcon v-if="agent" :icon="agent.icon" :presence="Org.presenceOf(mark)" :size="16" />
       <span class="name">{{ agent?.name ?? name }}</span>
+      <span v-if="shownWork" class="work">{{ shownWork }}</span>
       <span
         v-if="restartsOn"
         class="restarts"
@@ -73,6 +78,15 @@ const hint = computed(() => {
       <slot />
       <span v-if="id" class="id">{{ id }}</span>
     </button>
+    <UiButton
+      v-if="work !== undefined"
+      class="go"
+      data-tip="Opens its conversation"
+      size="xs"
+      variant="outline"
+      @click.stop="emit('open')"
+      >Open</UiButton
+    >
     <slot name="after" />
   </div>
 </template>
@@ -162,6 +176,23 @@ const hint = computed(() => {
 
 .name {
   @apply min-w-0 flex-1 truncate typo-caption font-medium;
+}
+
+.row[data-work="true"] .name {
+  @apply flex-none;
+}
+
+.work {
+  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+}
+
+.go {
+  @apply mr-0.5 flex-none opacity-0;
+}
+
+.row:hover .go,
+.go:focus-visible {
+  @apply opacity-100;
 }
 
 .row[data-task="true"] .name {

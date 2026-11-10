@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { ChevronDown, ChevronRight } from "@lucide/vue";
 
-const { depth, fold, label } = defineProps<{ depth: number; fold: string; label: string }>();
+const { depth, fold, label, opens = false } = defineProps<{ depth: number; fold: string; label: string; opens?: boolean }>();
 
 const folds = useOrgFolds();
-const isOpen = computed(() => folds.isOpen(fold));
+const isOpen = computed(() => folds.isOpen(fold, opens));
 </script>
 
 <template>

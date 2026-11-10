@@ -1,5 +1,6 @@
 import type { AgentFace, LiveSession, SessionAgent } from "~~/shared/types/session";
 import type { Project, Role, TaskState } from "~~/shared/types/task";
+import type { TeamBoard } from "~~/shared/types/turn";
 import type { Busy } from "../../../shared/utils/busy.ts";
 import type { TaskMeta } from "../tasks.ts";
 
@@ -17,6 +18,7 @@ export interface OrgConversation {
   agent?: AgentFace;
   agents?: SessionAgent[];
   doing?: string;
+  work?: string;
 }
 
 export interface OrgTask {
@@ -26,12 +28,25 @@ export interface OrgTask {
   leads: OrgConversation[];
 }
 
+export interface OrgDomain {
+  meta: TaskMeta;
+  word: string;
+  leads: OrgConversation[];
+  teams: OrgTask[];
+  mark?: Mark;
+}
+
 export interface OrgProject {
   project: Project;
   tint: string;
   mark?: Mark;
   leads: OrgConversation[];
+  alone?: OrgConversation;
+  domains: OrgDomain[];
   tasks: OrgTask[];
+  isLone: boolean;
+  noDomain: OrgTask[];
+  strays: OrgConversation[];
   archived: OrgTask[];
   conversations: OrgConversation[];
 }
@@ -59,6 +74,7 @@ export interface OrgInput {
   unseen?: string[];
   raised?: string[];
   order?: OrgOrder;
+  boards?: Record<string, TeamBoard>;
 }
 
 export interface OrgPlace {
