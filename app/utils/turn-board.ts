@@ -1,4 +1,4 @@
-import type { BoardItem } from "~~/shared/types/turn";
+import type { BoardItem, TeamBoard, TeamTask } from "~~/shared/types/turn";
 
 export interface BoardView {
   head?: string;
@@ -8,6 +8,29 @@ export interface BoardView {
   rest: string;
   count: string;
   countTip: string;
+}
+
+export interface TeamPeople {
+  me: string;
+  isWaiting: (key: string) => boolean;
+  leadName: string;
+}
+
+export interface TeamRow {
+  task: TeamTask;
+  note?: string;
+  isWaiting: boolean;
+  isMine: boolean;
+}
+
+export interface TeamView {
+  isEmpty: boolean;
+  isVerified: boolean;
+  count: string;
+  countTip: string;
+  meta: string;
+  mine?: TeamTask;
+  rows: TeamRow[];
 }
 
 const SHOWN = 5;
@@ -37,4 +60,42 @@ const of = (items: BoardItem[], { isRunning, isWhole }: { isRunning: boolean; is
   };
 };
 
-export const TurnBoard = { isLive, of };
+const isFree = ({ status, owner }: BoardItem): boolean => status === "pending" && !owner;
+
+const noteOf = (task: TeamTask, nextId: string | undefined, { leadName, isWaiting }: TeamPeople): string | undefined => {
+  if (task.isVerifying) return `${leadName} verifying`;
+  if (task.owner && task.status !== "completed" && isWaiting(task.owner)) return "waits on you";
+  if (isFree(task)) return task.id === nextId ? "next" : "free";
+  return undefined;
+};
+
+const teamOf = ({ tasks }: TeamBoard, people: TeamPeople): TeamView => {
+  const total = tasks.length;
+  const verified = tasks.filter(({ status }) => status === "completed").length;
+  const nextId = tasks.find(isFree)?.id;
+  const mine = tasks.find(({ owner, status }) => owner === people.me && status !== "completed");
+  const at = mine ? tasks.indexOf(mine) + 1 : 0;
+  const isEmpty = !total;
+  const isVerified = !isEmpty && verified === total;
+  const word = isEmpty
+    ? `${people.leadName} writes the list`
+    : isVerified
+      ? `${people.leadName} clears the team at the milestone`
+      : `${verified} of ${total} verified`;
+  return {
+    isEmpty,
+    isVerified,
+    count: `${verified}/${total}`,
+    countTip: `${verified} of ${total} verified`,
+    meta: mine ? `task ${at} of ${total}` : word,
+    ...(mine ? { mine } : {}),
+    rows: tasks.map((task) => ({
+      task,
+      isMine: task === mine,
+      isWaiting: !!task.owner && task.status !== "completed" && people.isWaiting(task.owner),
+      ...(noteOf(task, nextId, people) ? { note: noteOf(task, nextId, people) } : {}),
+    })),
+  };
+};
+
+export const TurnBoard = { isLive, of, teamOf };

@@ -72,8 +72,9 @@ watch(
 <template>
   <div class="dock" data-region="conversation-prompt" :data-docked="dock.isOpen && dock.isReady">
     <Transition name="arrive">
+      <ConversationTurnTeam v-if="turn.team" class="board" :board="turn.team" :is-running="isBusy" />
       <ConversationTurnBoard
-        v-if="TurnBoard.isLive(turn.board)"
+        v-else-if="TurnBoard.isLive(turn.board)"
         class="board"
         :is-running="isBusy"
         :phase="phase"

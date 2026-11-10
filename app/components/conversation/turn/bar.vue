@@ -17,9 +17,10 @@ const place = computed(() => {
   const { branch, request } = turn.state;
   return [branch, request?.label].filter(Boolean).join(" · ");
 });
-const board = computed(() =>
-  TurnBoard.isLive(turn.board) ? TurnBoard.of(turn.board, { isRunning: false, isWhole: false }) : undefined,
-);
+const board = computed(() => {
+  if (turn.team?.tasks.length) return TurnBoard.teamOf(turn.team, { me: "", isWaiting: () => false, leadName: "" });
+  return TurnBoard.isLive(turn.board) ? TurnBoard.of(turn.board, { isRunning: false, isWhole: false }) : undefined;
+});
 const count = computed(() => TurnFigures.runningCount(turn.running, layout.isFolded));
 const groups = computed(() =>
   GROUPS.map((group) => ({ ...group, rows: turn.running.filter((row) => row.kind === group.kind) })).filter(

@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import type { BoardItem, BoardStatus } from "~~/shared/types/turn";
 
+export interface BoardLead {
+  key: string;
+  name: string;
+}
+
 const CHOICES: { status: BoardStatus; label: string }[] = [
   { status: "pending", label: "Todo" },
   { status: "in_progress", label: "In progress" },
@@ -8,7 +13,12 @@ const CHOICES: { status: BoardStatus; label: string }[] = [
 ];
 const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 
-const { item, isRunning } = defineProps<{ item: BoardItem; isRunning: boolean }>();
+const {
+  item,
+  isRunning,
+  isWaiting = false,
+  lead,
+} = defineProps<{ item: BoardItem; isRunning: boolean; isWaiting?: boolean; lead?: BoardLead }>();
 
 const chrome = useChrome();
 const desk = $desk();
@@ -20,7 +30,9 @@ const trigger = useTemplateRef<HTMLElement>("trigger");
 const menu = useTemplateRef<HTMLElement>("menu");
 
 const word = computed(() => CHOICES.find(({ status }) => status === item.status)?.label);
+const list = computed((): BoardItem[] => (lead ? (turn.team?.tasks ?? []) : turn.board));
 const when = computed(() => {
+  if (lead) return `${lead.name} hears this at its next step, and a task marked Done by you counts as verified.`;
   if (presence.isOffline) return "It's offline, so it hears this when it wakes.";
   return isRunning ? "Claude hears this at its next step, and this turn carries on." : "Claude hears this on its next turn.";
 });
@@ -42,12 +54,13 @@ const pick = async (status: BoardStatus): Promise<void> => {
   popover.value?.close();
   const { id, status: was } = item;
   if (status === was) return;
-  const isLast = status === "completed" && !turn.board.some((one) => one.id !== id && one.status !== "completed");
-  const { length } = turn.board;
-  const deny = await turn.mark(id, status);
+  const isLast = status === "completed" && !list.value.some((one) => one.id !== id && one.status !== "completed");
+  const { length } = list.value;
+  const deny = await turn.mark(id, status, lead?.key);
   if (deny) return chrome.toast(deny, "destructive");
   if (status !== "completed") return;
-  desk.offer(isLast ? `All ${length} done, so the board left` : "Marked done", () => turn.mark(id, was));
+  const done = lead ? `All ${length} verified` : `All ${length} done, so the board left`;
+  desk.offer(isLast ? done : "Marked done", () => turn.mark(id, was, lead?.key));
 };
 </script>
 
@@ -65,7 +78,8 @@ const pick = async (status: BoardStatus): Promise<void> => {
         :aria-label="`${word}. Change its status`"
         :data-open="open"
       >
-        <ConversationTurnStatus :status="item.status" />
+        <OrgMark v-if="isWaiting" mark="needs" />
+        <ConversationTurnStatus v-else :status="item.status" />
       </button>
     </template>
     <div ref="menu" class="menu" aria-label="Status" data-region="turn-mark-menu" role="menu" @keydown="move">
