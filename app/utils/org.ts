@@ -61,6 +61,11 @@ const taskIn = (tree: OrgTree, slug: string): OrgTask | undefined =>
 
 const statusOf = (tree: OrgTree, slug: string): TaskState | undefined => taskIn(tree, slug)?.status;
 
+const seatsOf = (tree: OrgTree, slug: string): OrgConversation[] =>
+  tree.projects.flatMap((one) => one.domains).find((one) => one.meta.slug === slug)?.leads ??
+  taskIn(tree, slug)?.leads ??
+  [];
+
 const domainOf = ({ domains }: OrgProject, key: string): string | undefined => {
   const is = (row: OrgConversation): boolean => row.key === key;
   const held = domains.filter((one) => one.leads.some(is) || one.teams.some((team) => team.leads.some(is)));
@@ -123,6 +128,7 @@ export const Org = {
   placeOf,
   presenceOf,
   rowsOf,
+  seatsOf,
   statusOf,
   taskIn,
   tasksOf,

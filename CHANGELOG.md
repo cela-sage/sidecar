@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.158.7
+
+### Added
+
+- **The Scope tab shows who sits in the level.** Above the text, live, with the names and tags the tree shows, so the document never has to hold a name.
+
 ## 0.158.6
 
 ### Fixed

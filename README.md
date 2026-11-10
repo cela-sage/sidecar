@@ -1215,7 +1215,7 @@ and `channel.changed` carries the new count with every change.
 ### The channel panel
 
 A workstream's row opens its channel over the main panel, with four tabs: Messages, DMs, Document and Artifacts, the third being
-the workstream's document and history as they were. In a domain's or a team's channel the third tab is Scope, which edits that level's document in the rule store, with a Use it for a draft and a Use all for every draft of the project, and the `.md` stays under Artifacts. A workstream lands on Messages and a backlog one, which no project
+the workstream's document and history as they were. In a domain's or a team's channel the third tab is Scope, which edits that level's document in the rule store, with a Use it for a draft and a Use all for every draft of the project, and above the text it shows who sits in the level live, with the names and tags the tree shows, so the document never holds a name. The `.md` stays under Artifacts. A workstream lands on Messages and a backlog one, which no project
 has taken yet, on Document. The channel has no header of its own, since the one top bar names the channel, shows a chip when it is temporary, in the backlog or archived, with no chip on a permanent one, and stacks its
 members' icons, the online ones first by name, with who is offline in the tip.
 

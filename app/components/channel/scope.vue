@@ -120,6 +120,7 @@ events.on("rule.changed", ({ data }) => {
           <span class="band-text">No scope yet. Onboard this project again to have one written, or write it here.</span>
         </div>
       </template>
+      <template #above><ChannelScopeSeats v-if="task.slug" :slug="task.slug" /></template>
     </ProjectRuleEditor>
   </div>
 </template>
