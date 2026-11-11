@@ -18,7 +18,11 @@ const POLICY =
 const BASE = `:root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html,body{margin:0;overflow:hidden;background:transparent}
 body{font:14px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif;color:CanvasText}
-svg{display:block;max-width:100%;height:auto}`;
+svg{display:block;max-width:100%;height:auto}
+[data-prompt],[onclick*=sendPrompt]{cursor:pointer}`;
+
+const QUOTED = /sendPrompt\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/;
+const ESCAPED = /\\(.)/g;
 
 // A sandboxed document throws on storage, and only a click may send, so a widget on a timer never speaks for the user.
 const bridgeOf = (theme: string): string => `(() => {
@@ -41,6 +45,61 @@ const bridgeOf = (theme: string): string => `(() => {
   window.sendPrompt = (text) => {
     if (navigator.userActivation.isActive && String(text).trim()) say({ prompt: String(text).trim() });
   };
+  const PROMPTED = "[data-prompt],[onclick*=sendPrompt]";
+  const NATIVE = "a[href],button,input,select,summary,textarea";
+  const QUOTED = new RegExp(${JSON.stringify(QUOTED.source)});
+  const ESCAPED = new RegExp(${JSON.stringify(ESCAPED.source)}, "g");
+  const partOf = (target) => (target instanceof Element ? target.closest(PROMPTED) : null);
+  const promptOf = (part) =>
+    (part.getAttribute("data-prompt") ?? part.getAttribute("onclick").match(QUOTED)?.[2].replace(ESCAPED, "$1"))?.trim();
+  const arm = () => {
+    for (const part of document.querySelectorAll("[data-prompt]:not([tabindex])")) {
+      if (part.matches(NATIVE)) continue;
+      part.setAttribute("tabindex", "0");
+      part.setAttribute("role", "button");
+    }
+  };
+  new MutationObserver(arm).observe(document.documentElement, { attributeFilter: ["data-prompt"], childList: true, subtree: true });
+  addEventListener("click", (event) => {
+    const part = partOf(event.target);
+    if (part?.hasAttribute("data-prompt")) window.sendPrompt(promptOf(part));
+  });
+  addEventListener("keydown", (event) => {
+    const part = partOf(event.target);
+    if (part !== event.target || !part.hasAttribute("data-prompt") || part.matches(NATIVE)) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    window.sendPrompt(promptOf(part));
+  });
+  let hovered = null;
+  let focused = null;
+  let pointed = null;
+  const point = () => {
+    const part = hovered ?? focused;
+    if (part === pointed) return;
+    pointed = part;
+    const prompt = part && promptOf(part);
+    if (!prompt) return say({ point: false });
+    const { x, y, width, height } = part.getBoundingClientRect();
+    say({ point: { prompt, x, y, width, height } });
+  };
+  addEventListener("pointerover", (event) => {
+    hovered = partOf(event.target);
+    point();
+  });
+  addEventListener("pointerout", (event) => {
+    if (event.relatedTarget) return;
+    hovered = null;
+    point();
+  });
+  addEventListener("focusin", (event) => {
+    focused = event.target.matches(":focus-visible") ? partOf(event.target) : null;
+    point();
+  });
+  addEventListener("focusout", () => {
+    focused = null;
+    point();
+  });
   addEventListener("message", ({ data, source }) => {
     if (source === parent && data?.channel === CHANNEL && data.theme) stamp(data.theme);
   });
@@ -67,4 +126,9 @@ const docOf = ({ kind, text, theme }: VisualSource): string => {
   return text.replace(/<html[^>]*>/i, (open) => `${open}<head>${head}</head>`);
 };
 
-export const VisualFrame = { docOf, isKind };
+const tipOf = (prompt: string): string => {
+  const chars = [...prompt.replace(/\s+/g, " ").trim()];
+  return `Ask: ${chars.length > 60 ? `${chars.slice(0, 59).join("")}…` : chars.join("")}`;
+};
+
+export const VisualFrame = { docOf, isKind, tipOf };

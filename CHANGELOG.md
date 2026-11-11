@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.163.0
+
+### Added
+
+- **A clickable part of a drawing says what it will ask.** A part written with `data-prompt` sends its text on a click or Enter with no script, and on hover or keyboard focus it shows a tip that reads `Ask:` and the text. An `onclick` that calls `sendPrompt` with a plain string shows the same tip, and the sidecar rule now tells agents to write `data-prompt`.
+
 ## 0.162.0
 
 ### Changed

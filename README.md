@@ -501,7 +501,9 @@ because the renderer draws those wrong instead of failing. A closed ` ```svg ` o
 iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach the sidecar, and
 a CSP meta with `default-src 'none'` keeps it off the network. It takes the theme on `<html data-theme>`, sizes to its
 content and gets `sendPrompt(text)`, which sends the text as your next message in that conversation, only after a press
-inside the frame. A bare `<svg>` block between blank lines draws the same way, and a fence that names its file stays
+inside the frame. A part with `data-prompt="<text>"`, or an `onclick` that calls `sendPrompt` with a plain string, sends
+on a click or on Enter, and on hover or focus it shows the sidecar's own tip over it, `Ask:` and the text on one line.
+A bare `<svg>` block between blank lines draws the same way, and a fence that names its file stays
 code. The path or slug of a page, a markdown document or a notebook
 in the artifact folder, alone on its own line of a paragraph, draws a frame under that line with its title, a fixed
 height and Open. It runs sandboxed, as [Who reaches the API](#who-reaches-the-api) says, it mounts when it first scrolls into view,
