@@ -45,7 +45,6 @@ export interface AimInput {
 
 export interface Speaker {
   by: string;
-  role?: Role;
   name?: string;
 }
 
@@ -154,12 +153,7 @@ const aim = (input: AimInput): PostMentions => {
   };
 };
 
-const speakerOf = ({ by, role, name }: Speaker): string => {
-  if (by === "YOU") return SidecarConfig.user();
-  if (role === "EA") return "the Assistant";
-  const who = name ? `${name} \`${by}\`` : `\`${by}\``;
-  return role ? `${who} (${role})` : who;
-};
+const speakerOf = ({ by }: Speaker): string => (by === "YOU" ? SidecarConfig.user() : `\`${by}\``);
 
 const cli = (): string => join(Sidecar.root(), "bin", "sidecar");
 

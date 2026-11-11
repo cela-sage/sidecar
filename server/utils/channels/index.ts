@@ -109,11 +109,8 @@ const raisedIn = (folded: Folded, thread: string): string[] => [
 ];
 
 const speakerOf = (by: string, members: ChannelMember[], sessions: LiveSession[]): Speaker => {
-  const member = members.find((one) => one.key === by);
-  const session = sessions.find((one) => one.key === by);
-  const role = member?.role ?? (session?.name ? Titles.parse(session.name)?.role : undefined);
-  const name = (member?.agent ?? session?.agent)?.name;
-  return { by, ...(role ? { role } : {}), ...(name ? { name } : {}) };
+  const name = (members.find((one) => one.key === by)?.agent ?? sessions.find((one) => one.key === by)?.agent)?.name;
+  return { by, ...(name ? { name } : {}) };
 };
 
 const post = async ({

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.164.1
+
+### Changed
+
+- A channel note opens on the speaker's key alone, `` `100d9c29` in #conversation: ``, since the sidecar draws that key as the agent's tag with its name and role. The reply hint still names the agent to @.
+
 ## 0.164.0
 
 ### Added
