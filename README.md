@@ -214,8 +214,8 @@ Comment, and holding C comments in either.
 
 Every screen is one window: the tree runs its full height on the left and the main panel sits on the right, with the
 assistant's door at the bottom right. The tree's 44px top row holds the traffic lights in the desktop app, Back and
-Forward after them, and at its right end New workstream, the Answers, Default and Verbose chat switch, the theme toggle and the
-three dots of the More menu. A
+Forward after them, and at its right end New workstream, the chat detail icon, the theme toggle and the
+three dots of the More menu. The chat detail icon shows the current mode, Answers, Default or Verbose, and opens a menu to pick another. A
 44px bar sits over the main panel only, starting at the tree's edge, because what it holds, the run widget of the
 conversation in front, belongs to what you picked in the tree. The bar has no terminal toggle: while
 the terminal dock is hidden, a 32px strip at the foot of the main panel names each tool and what it holds, Terminal

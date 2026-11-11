@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.166.1
+
+### Changed
+
+- The Answers, Default and Verbose chat switch is one icon in the tree header again, drawn for the current mode, and a click opens a menu with the three modes, each with its hint and a check on the current one.
+
 ## 0.166.0
 
 ### Added
