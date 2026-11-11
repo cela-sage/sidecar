@@ -111,4 +111,4 @@ const of = ({ turns, results, isBusy }: ToolRowsInput): ToolRow[] => {
   return rows;
 };
 
-export const ToolRows = { of };
+export const ToolRows = { nameOf, of };

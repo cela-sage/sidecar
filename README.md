@@ -527,7 +527,12 @@ the last text of a turn, and the chat tells it from the narration before it only
 turn or when the registry stops calling the session busy, so a reply lands whole. Narration, tool calls and their
 results, and notes such as a task notification, a hook receipt or the interruption mark stay out, and a running turn
 is only the mascot and one phase word that names nothing of its content: Reading your message while it starts,
-Thinking while it thinks and Working otherwise. That is Answers, one of three views. Verbose brings every run back, and Default draws like Verbose until its own look lands. The narration draws as it is written,
+Thinking while it thinks and Working otherwise. That is Answers, one of three views. Verbose brings every run back, and Default folds
+what lies between two answers, the tool calls and the narration between them, into one line that counts what Claude did
+the way the Claude Code terminal reads, Read 2 files, ran 1 shell command, edited 1 file, with the step that runs in a
+shimmer beside it while the turn goes. A click on the line opens the group with its narration as prose and its calls
+as the rows described next, and a group that holds no call stays plain narration. The answer, the last thing Claude
+says before your next message, stays outside the group. In Verbose the narration draws as it is written,
 and the last one becomes the answer in its own row when the turn ends. Each run of tool calls is one list of folded
 rows, a call paired to its result by the provider's id: Read folds consecutive reads into one row whose files open in
 Files at the lines read, Edited and Wrote carry the change's `+` and `−` counts, unfold to the diff with each side's

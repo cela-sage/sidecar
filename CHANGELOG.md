@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.164.0
+
+### Added
+
+- **Default folds the tool calls into one line.** Between two answers, Claude's narration and its tool calls are one group that reads like the Claude Code terminal, Read 2 files, ran 1 shell command, edited 1 file. While the turn runs the line shows the step in progress, and a click opens the group with its narration and the same rows Verbose draws. Answers and Verbose do not change.
+
 ## 0.163.0
 
 ### Added

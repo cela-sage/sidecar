@@ -1,3 +1,4 @@
+import type { ChatDetail } from "~/composables/useChatDetail";
 import type { AskedQuestion } from "~/stores/questions";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { ShellShown } from "~/utils/shell-shown";
@@ -14,13 +15,13 @@ export type ConversationBlock =
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
-  | { kind: "tools"; key: string; turns: ConversationTurn[] }
+  | { kind: "tools" | "group"; key: string; turns: ConversationTurn[] }
   | { kind: "shell"; key: string; shown?: ShellShown; run?: ShellRun };
 
 export interface BlocksOf {
   key: string;
   stream: ConversationTurn[];
-  isDetailed: boolean;
+  detail: ChatDetail;
   open: Partial<Record<string, AskedQuestion>>;
   runs: ShellRun[];
   inBlocks: string[];
@@ -52,26 +53,46 @@ const shellOf = (out: ConversationBlock[], turn: ConversationTurn, id: string): 
 
 const workedBlock = (one: WorkedTurn): ConversationBlock => ({ kind: "worked", key: `worked-${one.at}`, worked: one });
 
-const of = ({ key, stream, isDetailed, open, runs, inBlocks, worked = [] }: BlocksOf): ConversationBlock[] => {
+const spokenOf = (turn: ConversationTurn, key: string): ConversationBlock =>
+  turn.role === "system" ? { kind: "note", key, turn } : { kind: "said", key, turn };
+
+const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
   const over = runs.filter(isOver);
   const untold = [...worked];
+  let between: [ConversationTurn, string][] = [];
+  const endGroup = (): void => {
+    const [first] = between;
+    if (first && between.some(([turn]) => turn.kind === "acting")) {
+      out.push({ kind: "group", key: `group-${first[1]}`, turns: between.map(([turn]) => turn) });
+    } else {
+      out.push(...between.map(([turn, id]) => spokenOf(turn, id)));
+    }
+    between = [];
+  };
   for (const [at, turn] of stream.entries()) {
-    if (!isDetailed && isRun(turn)) continue;
+    if (detail === "answers" && isRun(turn)) continue;
     const id = `${turn.at}-${at}`;
     while (over[0] && over[0].startedAt < turn.at) {
       const run = over.shift();
+      endGroup();
       if (run) out.push({ kind: "shell", key: run.id, run });
     }
     while (untold[0] && untold[0].until < turn.at) {
       const one = untold.shift();
+      endGroup();
       if (one) out.push(workedBlock(one));
     }
+    const ask = turn.kind === "acting" && turn.tool === "AskUserQuestion" && turn.ref ? open[turn.ref] : undefined;
+    if (detail === "default" && isRun(turn) && !ask) {
+      between.push([turn, id]);
+      continue;
+    }
+    endGroup();
     const last = out.at(-1);
     if (turn.kind === "shell-input" || turn.kind === "shell-ran" || turn.kind === "shell-output") {
       shellOf(out, turn, id);
     } else if (turn.kind === "acting") {
-      const ask = turn.tool === "AskUserQuestion" && turn.ref ? open[turn.ref] : undefined;
       if (ask) out.push({ kind: "asking", key: id, ask });
       else if (last?.kind === "tools") last.turns.push(turn);
       else out.push({ kind: "tools", key: id, turns: [turn] });
@@ -98,6 +119,7 @@ const of = ({ key, stream, isDetailed, open, runs, inBlocks, worked = [] }: Bloc
     else if (turn.role === "system") out.push({ kind: "note", key: id, turn });
     else out.push({ kind: "said", key: id, turn });
   }
+  endGroup();
   out.push(...untold.map(workedBlock));
   const claimed = new Set(out.flatMap((block) => (block.kind === "asking" ? [block.ask.ref] : [])));
   for (const ask of Object.values(open)) {

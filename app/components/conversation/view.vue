@@ -84,7 +84,7 @@ const blocks = computed(() =>
   ConversationBlocks.of({
     key: key.value,
     stream: live.stream.value,
-    isDetailed: isDetailed.value,
+    detail: chatDetail.detail.value,
     open: questions.open,
     runs: shell.of(key.value),
     inBlocks: shell.inBlocks,
@@ -200,7 +200,21 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :is-last="block === blocks.at(-1)"
             :turn="block.turn"
           />
-          <Prose v-else-if="block.kind === 'said'" can-run class="said" :conversation="key" :value="block.turn.text" />
+          <Prose
+            v-else-if="block.kind === 'said'"
+            can-run
+            class="said"
+            :conversation="key"
+            :data-arrives="block === blocks.at(-1) && blocks.at(-2)?.kind === 'group'"
+            :value="block.turn.text"
+          />
+          <ConversationGroup
+            v-else-if="block.kind === 'group'"
+            :conversation="key"
+            :is-live="isBusy && block === blocks.at(-1)"
+            :results="live.results.value"
+            :turns="block.turns"
+          />
           <ConversationTurnWorked v-else-if="block.kind === 'worked'" :worked="block.worked" />
           <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
           <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
@@ -345,6 +359,29 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .said {
   @apply typo-body;
+}
+
+.said[data-arrives="true"] {
+  animation: arrive var(--duration-base) var(--ease-out);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .said[data-arrives="true"] {
+    animation: none;
+  }
 }
 
 .busy {
