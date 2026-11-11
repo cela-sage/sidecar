@@ -583,7 +583,9 @@ it touched, sits under, or names in a message of its own, and writes through non
 at its left, a lighter background and a text a size smaller. A conversation's title in backticks draws as that
 conversation's chip like its key does, when exactly one conversation in the tree has it. In a sentence the chip is the
 status mark, the role token, the agent's icon and the name, capped in width and no taller than the line, so it stays one token of its
-paragraph. Hovering it shows a card with the title, what it is doing, and its project and workstream.
+paragraph. Hovering it shows a card with the title, what it is doing, and its project and workstream. An `@name`
+that reaches a conversation in the tree shows the same card on hover, while `@all`, `@boss` and a removed agent keep
+their one-line tip.
 
 An image you paste into Claude Code's own prompt draws in the chat where you sent it. Claude Code writes it as two
 user messages, your words with an `[Image #2]` marker and a second one that holds only
