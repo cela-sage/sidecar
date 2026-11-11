@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { MarkdownDocument as Tree } from "comark";
+import ProseChannel from "./prose-channel.vue";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
 import ProseConversation from "./prose-conversation.vue";
@@ -13,6 +14,7 @@ import ProsePage from "./prose-page.vue";
 
 const COMPONENTS = {
   a: ProseLink,
+  "channel-ref": ProseChannel,
   "command-ref": ProseCommand,
   "conversation-ref": ProseConversation,
   "file-ref": ProseFile,
@@ -73,7 +75,8 @@ watch(
     const media = files ? MediaRefs.withMedia(paged) : paged;
     const referenced = conversation ? FileRefs.withRefs(media) : media;
     const nodes = canRun ? SuggestedCommand.withRefs(referenced) : referenced;
-    tree.value = { ...parsed, nodes: lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes };
+    const lined = lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes;
+    tree.value = { ...parsed, nodes: ChannelRefs.withRefs(lined) };
   },
   { immediate: true },
 );

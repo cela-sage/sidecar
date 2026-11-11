@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.165.0
+
+### Added
+
+- **A #slug is a channel tag.** A # that names a workstream draws as a tag in the agent tag's pill, in a channel note's opener and anywhere else in prose, and a click opens that channel. Hovering it shows the workstream's title, project, domain and kind of channel. A # that names nothing stays text.
+- **An @name shows a card.** A mention that reaches a conversation shows the same card on hover as the agent tag.
+
 ## 0.164.1
 
 ### Changed
