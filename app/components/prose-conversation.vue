@@ -1,10 +1,8 @@
 <script lang="ts" setup>
 import { Terminal } from "@lucide/vue";
-import { MARK_LABEL } from "~/components/org/mark.vue";
+import { peekBelow } from "~/components/conversation/peek.vue";
 
 const { conversation } = defineProps<{ conversation: string }>();
-
-const CARD_W = 300;
 
 const sc = useSidecar();
 const terminal = $terminal();
@@ -12,21 +10,7 @@ const conversationMenu = $conversationMenu();
 const tree = useOrgTree();
 
 const place = computed(() => Org.placeOf(tree.value, conversation));
-const session = computed(() => sc.sessions.value.find((one) => one.key === conversation));
 const isHeld = computed(() => terminal.holds(conversation));
-const task = computed(() => {
-  const slug = place.value?.row.slug;
-  return slug ? Tasks.of(sc.catalogue.value).find((one) => one.slug === slug) : undefined;
-});
-const step = computed(() => {
-  const mark = place.value?.row.mark;
-  return session.value?.detail || (mark ? MARK_LABEL[mark] : "");
-});
-const meta = computed(() =>
-  [conversation, place.value?.group?.project.name, task.value && (task.value.title || deslug(task.value.slug))]
-    .filter(Boolean)
-    .join(" · "),
-);
 
 const open = (): void => {
   if (sc.sessionKey.value === conversation) return;
@@ -34,10 +18,7 @@ const open = (): void => {
   void navigateTo(`/c/${conversation}`, { replace: true });
 };
 
-const { at, close, enter, hold, leave } = useHoverCard({
-  place: (box) => ({ left: Math.max(8, Math.min(box.left - 6, window.innerWidth - CARD_W - 8)), top: box.bottom + 4 }),
-  lights: () => conversation,
-});
+const { at, close, enter, hold, leave } = useHoverCard({ place: peekBelow, lights: () => conversation });
 
 const menuFor = (event: MouseEvent): void => {
   const row = place.value?.row;
@@ -69,43 +50,16 @@ const menuFor = (event: MouseEvent): void => {
         <UiIcon :icon="Terminal" size="xs" />
       </span>
     </button>
-    <Teleport to="body">
-      <Transition name="peek">
-        <span
-          v-if="at"
-          class="peek"
-          role="group"
-          :aria-label="place.row.title"
-          :style="{ left: `${at.left}px`, top: `${at.top}px` }"
-          @mouseenter="hold"
-          @mouseleave="leave"
-        >
-          <span class="peek-head">
-            <OrgAvatar v-if="place.group" :project="place.group.project" :tint="place.group.tint" />
-            <span class="peek-title">{{ place.row.title }}</span>
-          </span>
-          <span class="peek-step">
-            <OrgMark :mark="place.row.mark" />
-            <span class="peek-line" :data-working="place.row.mark === 'working'">{{ step }}</span>
-          </span>
-          <span class="peek-meta mono-meta">{{ meta }}</span>
-        </span>
-      </Transition>
-    </Teleport>
+    <OrgFloat :at="at" @hold="hold" @leave="leave">
+      <ConversationPeek :conversation="conversation" />
+    </OrgFloat>
   </span>
   <span v-else><slot /></span>
 </template>
 
 <style scoped>
 .chip {
-  @apply relative -top-px inline-flex h-4.5 items-center rounded-full border border-border bg-raised px-1.5 align-middle leading-none transition-colors duration-(--duration-fast) ease-out;
-  max-width: min(100%, --spacing(68));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .chip:hover {
-    @apply border-border-strong bg-sunken;
-  }
+  @apply tag-pill;
 }
 
 .open {
@@ -130,47 +84,5 @@ const menuFor = (event: MouseEvent): void => {
 
 .held {
   @apply inline-flex flex-none text-subtle;
-}
-
-.peek {
-  @apply fixed z-40 flex w-75 flex-col items-start gap-2 rounded-xl border border-border bg-raised px-3.5 py-3 text-left shadow-lg;
-}
-
-.peek-head,
-.peek-step {
-  @apply flex w-full min-w-0 items-center gap-2;
-}
-
-.peek-title {
-  @apply min-w-0 flex-1 truncate typo-caption font-bold text-fg;
-}
-
-.peek-line {
-  @apply min-w-0 flex-1 typo-caption leading-snug font-medium text-fg;
-}
-
-.peek-line[data-working="true"] {
-  @apply shimmer;
-}
-
-.peek-meta {
-  @apply w-full truncate text-muted normal-case;
-}
-
-.peek-enter-active,
-.peek-leave-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
-}
-
-.peek-enter-from,
-.peek-leave-to {
-  @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .peek-enter-active,
-  .peek-leave-active {
-    @apply transition-none;
-  }
 }
 </style>
