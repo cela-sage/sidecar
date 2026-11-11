@@ -57,11 +57,11 @@ const menuFor = (event: MouseEvent): void => {
 }
 
 .open {
-  @apply inline-flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-left text-fg;
+  @apply inline-flex h-3.5 min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-left text-fg;
 }
 
 .role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico leading-none font-semibold tracking-wide text-muted;
 }
 
 .chip:hover .role {
@@ -69,10 +69,10 @@ const menuFor = (event: MouseEvent): void => {
 }
 
 .name {
-  @apply max-w-40 min-w-0 truncate typo-caption font-semibold;
+  @apply max-w-40 min-w-0 truncate typo-caption leading-3.5 font-semibold;
 }
 
 .held {
-  @apply inline-flex flex-none text-subtle;
+  @apply inline-flex size-3.5 flex-none items-center justify-center text-subtle;
 }
 </style>
