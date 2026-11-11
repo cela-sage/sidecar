@@ -1,21 +1,15 @@
 <script lang="ts" setup>
-import { ListTree } from "@lucide/vue";
-import type { ActionShape } from "~/components/chrome/action.vue";
-
-const { shape = "island", size } = defineProps<{ shape?: ActionShape; size?: "sm" | "md" }>();
+import type { ChatDetail } from "~/composables/useChatDetail";
 
 const chat = useChatDetail();
-const isDetailed = computed(() => chat.detail.value === "detailed");
+
+const options: { hint: string; label: string; value: ChatDetail }[] = [
+  { hint: "Your messages and Claude's answers, nothing else", label: "Answers", value: "answers" },
+  { hint: "The chat with its tool calls tidied up", label: "Default", value: "default" },
+  { hint: "Every tool call on its own row, with its input and output", label: "Verbose", value: "verbose" },
+];
 </script>
 
 <template>
-  <ChromeAction
-    data-region="detail-toggle"
-    :icon="ListTree"
-    :is-on="isDetailed"
-    :shape="shape"
-    :size="size"
-    :tip="isDetailed ? 'Detailed chat · switch to Simple' : 'Simple chat · switch to Detailed'"
-    @click="chat.toggle"
-  />
+  <UiSegmented v-model="chat.detail.value" data-region="detail-toggle" :options="options" />
 </template>

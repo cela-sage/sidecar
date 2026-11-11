@@ -214,7 +214,7 @@ Comment, and holding C comments in either.
 
 Every screen is one window: the tree runs its full height on the left and the main panel sits on the right, with the
 assistant's door at the bottom right. The tree's 44px top row holds the traffic lights in the desktop app, Back and
-Forward after them, and at its right end New workstream, the Simple and Detailed chat switch, the theme toggle and the
+Forward after them, and at its right end New workstream, the Answers, Default and Verbose chat switch, the theme toggle and the
 three dots of the More menu. A
 44px bar sits over the main panel only, starting at the tree's edge, because what it holds, the run widget of the
 conversation in front, belongs to what you picked in the tree. The bar has no terminal toggle: while
@@ -525,17 +525,17 @@ the last text of a turn, and the chat tells it from the narration before it only
 turn or when the registry stops calling the session busy, so a reply lands whole. Narration, tool calls and their
 results, and notes such as a task notification, a hook receipt or the interruption mark stay out, and a running turn
 is only the mascot and one phase word that names nothing of its content: Reading your message while it starts,
-Thinking while it thinks and Working otherwise. Detailed brings every run back. The narration draws as it is written,
+Thinking while it thinks and Working otherwise. That is Answers, one of three views. Verbose brings every run back, and Default draws like Verbose until its own look lands. The narration draws as it is written,
 and the last one becomes the answer in its own row when the turn ends. Each run of tool calls is one list of folded
 rows, a call paired to its result by the provider's id: Read folds consecutive reads into one row whose files open in
 Files at the lines read, Edited and Wrote carry the change's `+` and `−` counts, unfold to the diff with each side's
 line numbers and open the file in Review, Ran shows the command with its description beside it and unfolds to the
 output, and a failed call says so in red. The notes draw too, and the busy line says what the turn is doing. The
 server clips what it carries, a run's output to its head and tail and a diff to 240 lines, and leaves a read's file
-and an edit's receipt out. The switch is the list icon beside the theme toggle in the tree's header, one setting for
-every conversation, remembered in the browser as `cela-chat-detail`, and the open conversation redraws at once. A
-pending AskUserQuestion or permission prompt draws under the newest row while it waits on you in Simple, and in
-Detailed where its call sits, as the door draws it, with its header, options and picks, and a click answers it through
+and an edit's receipt out. The switch is the three-way control beside the theme toggle in the tree's header, one setting for
+every conversation, remembered in the browser as `cela-chat-view` and starting on Default, and the open conversation
+redraws at once. A pending AskUserQuestion or permission prompt draws under the newest row while it waits on you in
+Answers, and in Default and Verbose where its call sits, as the door draws it, with its header, options and picks, and a click answers it through
 the same `POST /api/questions/:ref/answer`. Every run stays in History in both, where a turn opens with its tools, and
 every edit in Review.
 

@@ -77,7 +77,7 @@ const mode = computed(() => {
   return newest && newest.at > move.at ? live.mode.value : move.mode;
 });
 
-const isDetailed = computed(() => chatDetail.detail.value === "detailed");
+const isDetailed = computed(() => chatDetail.detail.value !== "answers");
 const cast = computed(() => ChannelCast.castOf({ slug: "", members: [], removed: [] }, sc.sessions.value));
 
 const blocks = computed(() =>

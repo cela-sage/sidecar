@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.162.0
+
+### Changed
+
+- **The chat switch has three views, Answers, Default and Verbose.** Answers is the old Simple view and Verbose the old Detailed one. Default is the new first view and draws like Verbose until its own look lands. The choice is stored under a new key, `cela-chat-view`, so everyone starts on Default and an old choice is not carried over.
+
 ## 0.160.1
 
 ### Fixed
