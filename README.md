@@ -582,10 +582,11 @@ path and Copy filename. The chat reads such a file through `files/stat`, `files/
 it touched, sits under, or names in a message of its own, and writes through none of them. A markdown quote draws with a grey bar
 at its left, a lighter background and a text a size smaller. A conversation's title in backticks draws as that
 conversation's chip like its key does, when exactly one conversation in the tree has it. In a sentence the chip is the
-status mark, the role token, the agent's icon and the name, capped in width and no taller than the line, so it stays one token of its
+agent's icon with its presence dot, or the status mark when the conversation has no agent, then the role token and the
+name, capped in width and no taller than the line, so it stays one token of its
 paragraph. Hovering it shows a card with the title, what it is doing, and its project and workstream. An `@name`
-that reaches a conversation in the tree shows the same card on hover, while `@all`, `@boss` and a removed agent keep
-their one-line tip. A `#slug` that names a workstream draws as its channel's tag, the same pill with a # and the
+that reaches an agent draws its icon with the presence dot before the name, and when it reaches a conversation in the
+tree it shows the same card on hover, while `@all`, `@boss` and a removed agent keep their one-line tip. A `#slug` that names a workstream draws as its channel's tag, the same pill with a # and the
 slug, and a click opens that channel. Hovering it shows the workstream's title with its project, its domain and what
 kind of channel it is. A # that names no workstream stays text, and so does one inside a word, a link or code.
 

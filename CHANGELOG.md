@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.165.1
+
+### Changed
+
+- The agent tag and an `@name` lead with the agent's icon and its presence dot, so the tag reads icon, role, name, and the status mark shows only for a conversation with no agent.
+
 ## 0.165.0
 
 ### Added

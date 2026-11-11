@@ -24,6 +24,14 @@ const { at, enter, hold, leave } = useHoverCard({ place: peekBelow, lights: () =
     @mouseenter="conversation && enter($event)"
     @mouseleave="conversation && leave()"
   >
+    <OrgAgentIcon
+      v-if="mark.speaker?.face"
+      class="face"
+      :icon="mark.speaker.face.icon"
+      :name="mark.speaker.name"
+      :presence="mark.speaker.presence"
+      :size="14"
+    />
     <template v-if="mark.label">{{ mark.label }}</template>
     <slot v-else />
     <OrgFloat v-if="conversation" :at="at" @hold="hold" @leave="leave">
@@ -36,6 +44,10 @@ const { at, enter, hold, leave } = useHoverCard({ place: peekBelow, lights: () =
 <style scoped>
 .mention {
   @apply rounded-sm bg-primary-soft px-0.75 font-semibold text-primary-deep;
+}
+
+.face {
+  @apply -top-px mr-1;
 }
 
 .mention[data-tone="boss"] {
