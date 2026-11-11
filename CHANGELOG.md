@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.166.0
+
+### Added
+
+- **The channel card says what the channel is.** Hovering a channel tag shows the workstream's description, the members as faces with a count, and the newest post with who wrote it and when.
+
+### Changed
+
+- A channel tag leads with its domain's emoji, 🚀 #conversation, and a domain with no emoji shows the # alone.
+
+### Fixed
+
+- Every element of the agent tag, a mention and the channel tag sits centred on one line.
+
 ## 0.165.1
 
 ### Changed

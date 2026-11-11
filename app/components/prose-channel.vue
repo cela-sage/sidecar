@@ -7,6 +7,7 @@ const sc = useSidecar();
 const channel = $channel();
 
 const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug));
+const emoji = computed(() => meta.value && Tasks.domainOf(sc.catalogue.value, meta.value)?.task.emoji);
 
 const { at, close, enter, hold, leave } = useHoverCard({ place: peekBelow });
 
@@ -26,6 +27,7 @@ const open = (): void => {
     @mouseenter="enter"
     @mouseleave="leave"
   >
+    <span v-if="emoji" class="emoji" aria-hidden="true">{{ emoji }}</span>
     <span class="hash" aria-hidden="true">#</span>
     <span class="name">{{ slug }}</span>
     <OrgFloat :at="at" @hold="hold" @leave="leave">
@@ -40,11 +42,15 @@ const open = (): void => {
   @apply tag-pill gap-1.5 text-left text-fg;
 }
 
+.emoji {
+  @apply inline-flex size-3.5 flex-none items-center justify-center typo-caption leading-none;
+}
+
 .hash {
-  @apply flex-none typo-mono-meta font-semibold text-muted;
+  @apply inline-flex h-3.5 flex-none items-center typo-mono-meta leading-none font-semibold text-muted;
 }
 
 .name {
-  @apply max-w-40 min-w-0 truncate typo-caption font-semibold;
+  @apply max-w-40 min-w-0 truncate typo-caption leading-3.5 font-semibold;
 }
 </style>

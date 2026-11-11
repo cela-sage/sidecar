@@ -75,6 +75,13 @@ const capital = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 const of = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isTask);
 const withDomains = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isWorkstream);
 
+const domainOf = (catalogue: ArtifactMeta[], { task }: TaskMeta): TaskMeta | undefined =>
+  task.domain
+    ? withDomains(catalogue).find(
+        (one) => Workstreams.isDomain(one.task) && one.task.project === task.project && one.task.domain === task.domain,
+      )
+    : undefined;
+
 const tintOf = (key: string | undefined, keys: string[]): string => {
   const at = key ? keys.indexOf(key) : -1;
   return at < 0 ? "slate" : (TINTS[at % TINTS.length] ?? "slate");
@@ -153,6 +160,7 @@ const railOf = (sessions: LiveSession[], slug: string): LiveSession[] =>
 export const Tasks = {
   agentOrder,
   agentStateOf,
+  domainOf,
   of,
   order,
   railOf,
