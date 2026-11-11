@@ -18,7 +18,7 @@ const POLICY =
 const BASE = `:root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html,body{margin:0;overflow:hidden;background:transparent}
 body{font:14px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif;color:CanvasText}
-svg{display:block;max-width:100%;height:auto}
+svg{display:block;max-width:100%;height:auto;margin-inline:auto}
 [data-prompt],[onclick*=sendPrompt]{cursor:pointer}`;
 
 const QUOTED = /sendPrompt\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/;
@@ -109,6 +109,12 @@ const bridgeOf = (theme: string): string => `(() => {
     event.preventDefault();
     if (/^https?:/.test(anchor.href)) say({ link: anchor.href });
   }, true);
+  addEventListener("DOMContentLoaded", () => {
+    for (const svg of document.querySelectorAll("body > svg:not([width])")) {
+      const { width } = svg.viewBox.baseVal;
+      if (width) svg.setAttribute("width", String(width));
+    }
+  });
   let told = 0;
   const measure = () => {
     const height = Math.ceil(document.documentElement.getBoundingClientRect().height);

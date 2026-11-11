@@ -500,7 +500,7 @@ so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-
 because the renderer draws those wrong instead of failing. A closed ` ```svg ` or ` ```html ` fence runs live in an
 iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach the sidecar, and
 a CSP meta with `default-src 'none'` keeps it off the network. It takes the theme on `<html data-theme>`, sizes to its
-content and gets `sendPrompt(text)`, which sends the text as your next message in that conversation, only after a press
+content, draws a top-level `<svg>` with no `width` at its `viewBox` width, centred and never wider than the frame, and gets `sendPrompt(text)`, which sends the text as your next message in that conversation, only after a press
 inside the frame. A part with `data-prompt="<text>"`, or an `onclick` that calls `sendPrompt` with a plain string, sends
 on a click or on Enter, and on hover or focus it shows the sidecar's own tip over it, `Ask:` and the text on one line.
 A bare `<svg>` block between blank lines draws the same way, and a fence that names its file stays
