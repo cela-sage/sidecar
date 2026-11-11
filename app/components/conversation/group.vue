@@ -45,7 +45,13 @@ const toggle = async (): Promise<void> => {
     <div ref="body" class="body">
       <div class="inner">
         <div v-if="hasOpened" class="items">
-          <div v-for="(item, at) in items" :key="item.key" class="item" :style="{ '--at': at }">
+          <div
+            v-for="(item, at) in items"
+            :key="item.key"
+            class="item"
+            :data-kind="item.kind"
+            :style="{ '--at': at }"
+          >
             <ConversationTools v-if="item.kind === 'tools'" :is-busy="isLive" :results="results" :turns="item.turns" />
             <p v-else-if="item.kind === 'note'" class="note mono-meta">{{ item.turn.text }}</p>
             <Prose v-else can-run :conversation="conversation" :value="item.turn.text" />
@@ -127,7 +133,7 @@ const toggle = async (): Promise<void> => {
 }
 
 .items {
-  @apply mt-1 mb-1.5 ml-0.5 flex flex-col gap-2.5 border-l border-l-border py-0.5 pl-3.75;
+  @apply mt-1 mb-1.5 ml-0.5 flex flex-col border-l border-l-border py-0.5 pl-3.75;
 }
 
 .item {
@@ -137,6 +143,10 @@ const toggle = async (): Promise<void> => {
 .group[data-open="true"] .item {
   @apply translate-y-0 opacity-100 duration-(--duration-snappy);
   transition-delay: calc(min(var(--at), 6) * var(--duration-instant));
+}
+
+.item[data-kind="say"] {
+  @apply my-1;
 }
 
 .note {
