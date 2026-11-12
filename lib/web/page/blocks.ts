@@ -215,7 +215,7 @@ export const pathOf = (node: Element): string => {
   const doc = node.ownerDocument;
   for (let n: Element | undefined = node; n && n !== doc?.body; n = n.parentElement ?? undefined) {
     if (n.id) {
-      const id = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(n.id) : n.id;
+      const id = "CSS" in globalThis && CSS.escape ? CSS.escape(n.id) : n.id;
       parts.unshift(`#${id}`);
       break;
     }
