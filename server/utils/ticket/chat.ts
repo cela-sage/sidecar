@@ -33,6 +33,8 @@ const TIMEOUT_MS = 10 * 60_000;
 const TOOLS = ["Read", "Glob", "Grep"];
 const PROPOSAL = /^<description>\n([\s\S]*?)\n<\/description>\s*$/m;
 const FIRST_PASS = "This ticket is now set to refine. Make your first pass.";
+const CARRY =
+  "This conversation has grown past its line, so it continues in a new one that starts with only what you write now. Write what the next you needs: what the ticket is for, what was decided and by whom, the questions still open, and each file you read with what it settled. Write only that.";
 
 const live = new Set<string>();
 
@@ -94,21 +96,34 @@ const read = (given: string): Chat => {
   };
 };
 
+// The sidecar compacts a chat itself: past its line the old session writes what the next one needs, and the next one starts from that.
+const carriedFrom = async (session: string): Promise<string | undefined> => {
+  const asked = { prompt: CARRY, system: systemOf(), cwd: home(), resume: session, timeoutMs: TIMEOUT_MS };
+  const reply = await Agent.sonnetTalk(asked).catch(() => undefined);
+  return reply?.text.trim() || undefined;
+};
+
 // A run that failed may have lost its session, so the turn after it starts a new one and reads the description again.
 const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   const last = stored(file.slug).findLast((one) => one.who === "assistant");
-  const session = last?.failed ? undefined : last?.session;
+  const held = last?.failed ? undefined : last?.session;
+  mkdirSync(home(), { recursive: true });
+  const isFull = !!held && (last?.used ?? 0) >= LIMIT;
+  const carried = held && isFull ? await carriedFrom(held) : undefined;
+  const session = isFull ? undefined : held;
   const { body } = TicketSource.split(readFileSync(file.path, "utf8"));
   const seen = createHash("sha256").update(body).digest("hex").slice(0, 16);
   const isNews = !session || seen !== last?.read;
   const project = file.task.project ? Projects.named(file.task.project) : undefined;
-  mkdirSync(home(), { recursive: true });
   const reply = await Agent.sonnetTalk({
-    prompt: `${headerOf(file, isNews ? body.trim() : undefined)}\n\n${text}`,
+    prompt: [
+      headerOf(file, isNews ? body.trim() : undefined),
+      ...(carried ? [`What you kept from this ticket's conversation so far:\n${carried}`] : []),
+      text,
+    ].join("\n\n"),
     system: systemOf(),
     cwd: home(),
     addDirs: project?.folders ?? [],
-    env: { CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(LIMIT) },
     timeoutMs: TIMEOUT_MS,
     tools: TOOLS,
     ...(session ? { resume: session } : {}),

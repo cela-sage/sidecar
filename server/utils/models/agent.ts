@@ -26,7 +26,6 @@ export interface AgentRun {
 }
 
 export interface AgentTalk extends AgentRun {
-  env?: Record<string, string>;
   resume?: string;
 }
 
@@ -108,13 +107,12 @@ const failureOf = (reply: Result, stderr: string): string =>
 
 // A failed run still prints its result event, which carries the reason, such as not being logged in.
 const print = async (input: Asked): Promise<Result & { result: string }> => {
-  const { prompt, cwd = tmpdir(), env, maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
+  const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
   const pending = execFileAsync(Host.binary(), [...flagsOf(input), "--output-format", "json"], {
     cwd,
     maxBuffer: 16 * 1024 * 1024,
     signal,
     timeout: timeoutMs,
-    ...(env ? { env: { ...process.env, ...env } } : {}),
   });
   pending.child.stdin?.end(prompt);
   const { stderr, stdout } = await pending.catch((error: Failure) => {
