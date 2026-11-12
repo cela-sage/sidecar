@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Spawned, SpawnRequest } from "../../../shared/types/spawn.ts";
-import type { LeadRole, Project } from "../../../shared/types/task.ts";
+import type { LeadRole, Project, TaskFile } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Channels } from "../channels/index.ts";
@@ -11,7 +11,6 @@ import { Projects } from "../projects.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Teams } from "../tasks/teams.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
 import { Assistant } from "./assistant.ts";
 import { liveSessions } from "./index.ts";
 import { deliver } from "./inbox.ts";
