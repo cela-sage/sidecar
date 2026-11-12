@@ -420,9 +420,6 @@
     "max-lines": {
       "count": 1
     },
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -488,9 +485,6 @@
     },
     "max-lines": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 2
     },
     "sidecar/comment-in-body": {
       "count": 1

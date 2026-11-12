@@ -186,8 +186,12 @@ export const useHistory = (): History => {
     try {
       const slice = await $fetch<ReceiptsSlice>(`/api/sessions/${at}/receipts`);
       const newest = slice.turns.at(-1);
-      const writes = slice.turns.reduce((sum, one) => sum + one.wrote.length + one.deleted.length, 0);
-      const work = slice.turns.reduce((sum, one) => sum + one.ran.length + (one.by?.length ?? 0), 0);
+      let writes = 0;
+      let work = 0;
+      for (const one of slice.turns) {
+        writes += one.wrote.length + one.deleted.length;
+        work += one.ran.length + (one.by?.length ?? 0);
+      }
       const next = [slice.offset, slice.turns.length, writes, work].join(":");
       if (mine !== ticket || next === mark) return;
       const isStale = !versions.value || writes !== touched || !!newest?.wrote.length || !!newest?.deleted.length;

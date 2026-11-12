@@ -323,7 +323,8 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     if (!root?.defaultView) return;
     const docs = framesIn(root);
 
-    indexed = docs.reduce<Indexed[]>((into, doc) => indexBlocks(doc, into), []);
+    indexed = [];
+    for (const doc of docs) indexBlocks(doc, indexed);
     applyInset(root, inset());
     measure(root, indexed);
 
