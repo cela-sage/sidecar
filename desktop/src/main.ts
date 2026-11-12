@@ -64,10 +64,11 @@ const chromeUserAgent = (): string => {
 // Stripped for webviews alone, so an inline script runs in the real page's world, but a sidecar page keeps its own, or a site could frame it.
 const stripPagePolicy = (ses: Electron.Session): void => {
   ses.webRequest.onHeadersReceived((details, done) => {
-    const headers = details.responseHeaders ?? {};
     const isOwn = OwnHost.isOrigin({ host: new URL(SIDECAR_URL).host, origin: new URL(details.url).origin });
-    if (!isOwn) for (const name of Object.keys(headers)) if (/^content-security-policy/i.test(name)) delete headers[name];
-    done({ responseHeaders: headers });
+    const kept = Object.entries(details.responseHeaders ?? {}).filter(
+      ([name]) => isOwn || !/^content-security-policy/i.test(name),
+    );
+    done({ responseHeaders: Object.fromEntries(kept) });
   });
 };
 
