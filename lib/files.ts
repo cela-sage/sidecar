@@ -25,10 +25,10 @@ export const mtimeOf = (path: string): number | undefined => {
   }
 };
 
-export const isFileAsync = (path: string): Promise<boolean> =>
-  stat(path)
-    .then((found) => found.isFile())
-    .catch(() => false);
+export const isFileAsync = async (path: string): Promise<boolean> => {
+  const found = await stat(path).catch(() => undefined);
+  return !!found?.isFile();
+};
 
 export function isFile(path?: string): boolean {
   if (!path) return false;
