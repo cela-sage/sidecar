@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useEventListener } from "@vueuse/core";
 import type { WebviewTag } from "~/composables/useWebviewShell";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import { type AgentMessage, isEnvelope } from "~~/lib/web/page/protocol";
@@ -88,9 +87,6 @@ const onIpc = (event: { args: unknown[]; channel: string }): void => {
   const [message] = event.args;
   if (isEnvelope<AgentMessage>(message)) receive(message);
 };
-
-// Zooming the window resizes it, and the webview follows the new zoom.
-useEventListener(window, "resize", () => void measureScale());
 
 useBrowserKeys();
 

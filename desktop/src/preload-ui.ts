@@ -1,6 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { isObject } from "../../lib/text.ts";
-import { sendPinches } from "./pinch.ts";
 
 interface ShellInfo {
   fullScreen: boolean;
@@ -48,5 +47,3 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   placeLights: (rect: Rect): void => ipcRenderer.send("lights:place", rect),
   placePopup: (id: number, rect: Rect): void => ipcRenderer.send("popup:place", { id, rect }),
 });
-
-sendPinches();

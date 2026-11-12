@@ -1429,13 +1429,12 @@ The sidecar runs only as a small Electron shell around the Nuxt app, packaged to
 A Web artifact is a real top-level page on Chromium, so Gmail, Reddit and anything that refuses framing work,
 and the comment layer, the pins and Ask Claude draw over it. Since Electron has no find bar of its
 own, ⌘F there turns the title island into one for any artifact, searching the page and its frames, with ↵ or
-⌘G for the next match and ⇧↵ or ⇧⌘G for the previous, and a site with its own ⌘F, such as Docs, keeps it. ⌘+, ⌘− and ⌘0, or a trackpad pinch, zoom the whole app the way a Chrome tab
-zooms, the page inside it included, and the zoom is kept across launches, while a file preview keeps its own
-pinch and zoom pill. The tree's top row and the bar over the main panel are the app's title bar, so either drags the
+⌘G for the next match and ⇧↵ or ⇧⌘G for the previous, and a site with its own ⌘F, such as Docs, keeps it. A trackpad pinch magnifies the page the
+way Safari does, smoothly and up to five times, without laying it out again, and nothing zooms the app's layout, while a
+file preview keeps its own pinch and zoom pill. The tree's top row and the bar over the main panel are the app's title bar, so either drags the
 window and a double click there zooms or minimises it as System Settings says, except while an artifact is
 fullscreen, since its islands sit over them. The window keeps at least 760 by 560. The traffic lights sit at the left
-of the tree's top row, on the room the page reserves for them and reports to the shell, which moves them with the
-zoom, and that room goes while the window is fullscreen, where macOS hides the lights. On first launch the shell copies
+of the tree's top row, on the room the page reserves for them and reports to the shell, and that room goes while the window is fullscreen, where macOS hides the lights. On first launch the shell copies
 your Chrome cookies into its own session, decrypting them with a key it reads from the login Keychain once
 (the one macOS prompt you will see), so you arrive signed in to the same accounts as in Chrome.
 Re-import Chrome cookies in the View menu reads them again later. The cookies are a copy rather than shared live,

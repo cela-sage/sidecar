@@ -8,7 +8,6 @@ import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
 import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
-import { Zoom } from "../../shared/utils/zoom.ts";
 import { importChromeCookies } from "./cookies.ts";
 import { FirstRun } from "./first-run.ts";
 
@@ -141,15 +140,13 @@ const guardWebview = (contents: WebContents): void => {
   contents.on("did-create-window", (child, { url }) => openPopup({ child, url, opener: contents.getTitle() }));
 };
 
-// The rect comes in CSS pixels of a page that may be zoomed, and the screen takes device-independent ones.
 const screenBounds = (rect: Rect): Electron.Rectangle => {
   const area = mainWindow?.getContentBounds();
-  const zoom = mainWindow?.webContents.getZoomFactor() ?? 1;
   return {
-    height: Math.round(rect.height * zoom),
-    width: Math.round(rect.width * zoom),
-    x: Math.round((area?.x ?? 0) + rect.x * zoom),
-    y: Math.round((area?.y ?? 0) + rect.y * zoom),
+    height: Math.round(rect.height),
+    width: Math.round(rect.width),
+    x: Math.round((area?.x ?? 0) + rect.x),
+    y: Math.round((area?.y ?? 0) + rect.y),
   };
 };
 
@@ -165,26 +162,27 @@ const reglue = (): void => {
   for (const [id, { rect }] of popups) if (rect) placePopup(id, rect);
 };
 
-// macOS draws the three buttons 52 by 12 whatever the page's zoom, so they centre on the room the page reports.
+// macOS draws the three buttons 52 by 12, so they centre on the room the page reports.
 const LIGHTS = { height: 12, width: 52 };
 let lights: Rect | undefined;
 
 const placeLights = (): void => {
   if (!lights || !mainWindow) return;
-  const zoom = mainWindow.webContents.getZoomFactor();
   mainWindow.setWindowButtonPosition({
-    x: Math.round((lights.x + lights.width / 2) * zoom - LIGHTS.width / 2),
-    y: Math.round((lights.y + lights.height / 2) * zoom - LIGHTS.height / 2),
+    x: Math.round(lights.x + lights.width / 2 - LIGHTS.width / 2),
+    y: Math.round(lights.y + lights.height / 2 - LIGHTS.height / 2),
   });
   mainWindow.setWindowButtonVisibility(true);
 };
 
-const zoomWindow = (to: (factor: number) => number): void => {
-  const contents = mainWindow?.webContents;
-  if (!contents) return;
-  contents.setZoomFactor(to(contents.getZoomFactor()));
-  placeLights();
-  reglue();
+// Electron keeps pinch-to-zoom off and its limits live in the page's renderer, so each load turns it on again.
+const allowPinchZoom = (contents: WebContents): void => {
+  contents.on("did-finish-load", () => void contents.setVisualZoomLevelLimits(1, 5).catch(() => undefined));
+};
+
+// ⌘+ used to zoom the whole app and Chromium keeps that per host across launches, so a load drops a zoom an older build saved.
+const keepActualSize = (contents: WebContents): void => {
+  contents.on("did-finish-load", () => contents.setZoomFactor(1));
 };
 
 // Leave the parent before closing: a child of a fullscreen window drags its exit-fullscreen transition on close and crashes AppKit.
@@ -237,6 +235,8 @@ const createWindow = (): void => {
   });
   win.on("move", reglue);
   win.on("resize", reglue);
+  allowPinchZoom(win.webContents);
+  keepActualSize(win.webContents);
   mainWindow = win;
   void win.loadURL(`${SIDECAR_URL}/`);
 };
@@ -289,7 +289,6 @@ const menu = (): Menu => {
     const url = BrowserWindow.getAllWindows()[0]?.webContents.getURL();
     if (url) void shell.openExternal(url);
   };
-  const zoomIn = (): void => zoomWindow((factor) => Zoom.step(factor, 1));
   return Menu.buildFromTemplate([
     { role: "appMenu" },
     { role: "fileMenu" },
@@ -303,11 +302,6 @@ const menu = (): Menu => {
           label: "Reload",
         },
         { role: "toggleDevTools" },
-        { type: "separator" },
-        { accelerator: "CmdOrCtrl+0", click: () => zoomWindow(() => 1), label: "Actual Size" },
-        { accelerator: "CmdOrCtrl+Plus", click: zoomIn, label: "Zoom In" },
-        { accelerator: "CmdOrCtrl+=", click: zoomIn, label: "Zoom In", visible: false },
-        { accelerator: "CmdOrCtrl+-", click: () => zoomWindow((factor) => Zoom.step(factor, -1)), label: "Zoom Out" },
         { type: "separator" },
         { click: open, label: "Open in Chrome" },
         { click: () => void importCookies(), label: "Re-import Chrome cookies" },
@@ -353,7 +347,9 @@ const launch = async (): Promise<void> => {
   app.userAgentFallback = chromeUserAgent();
 
   app.on("web-contents-created", (_event, contents) => {
-    if (contents.getType() === "webview") guardWebview(contents);
+    if (contents.getType() !== "webview") return;
+    guardWebview(contents);
+    allowPinchZoom(contents);
   });
   app.on("web-contents-created", (_event, contents) => forceWebviewPrefs(contents));
 
@@ -387,7 +383,6 @@ const launch = async (): Promise<void> => {
     lights = rect;
     placeLights();
   });
-  ipcMain.on("zoom:pinch", (_event, deltaY: number) => zoomWindow((factor) => Zoom.pinch(factor, deltaY)));
 
   Menu.setApplicationMenu(menu());
 
