@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
 import z from "zod";
-import { mtimeOf, readTextSafe } from "../../lib/files.ts";
+import { isDir, mtimeOf, readTextSafe } from "../../lib/files.ts";
 import { Json } from "../../lib/json.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { errorText, lines } from "../../lib/text.ts";
@@ -173,7 +173,7 @@ const commit = (key: string, { message, by, at }: { message: string; by: string;
    turn and a directory in the next. Either shape blocks the other: rm on a directory throws EISDIR
    and mkdir under a file throws ENOTDIR, and one such path aborted the whole build. */
 const clearShape = (root: string, target: string): void => {
-  if (statSync(target, { throwIfNoEntry: false })?.isDirectory()) rmSync(target, { force: true, recursive: true });
+  if (isDir(target)) rmSync(target, { force: true, recursive: true });
   for (let dir = dirname(target); dir.startsWith(root) && dir !== root; dir = dirname(dir)) {
     const found = statSync(dir, { throwIfNoEntry: false });
     if (!found) continue;
