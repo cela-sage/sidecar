@@ -66,7 +66,7 @@ const attach = ({ api, editor }: SideZonesOptions): SideZones => {
         suppressMouseDown: true,
       },
       host,
-      widget: { getDomNode: () => host, getId: () => `side-question.${id}`, getPosition: () => null },
+      widget: { getDomNode: () => host, getId: () => `side-question.${id}`, getPosition: () => null }, // external contract: Monaco
     };
     placed.set(id, one);
     editor.addOverlayWidget(one.widget);

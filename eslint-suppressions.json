@@ -1056,11 +1056,6 @@
       "count": 1
     }
   },
-  "app/utils/define-store/module.ts": {
-    "sidecar/no-null": {
-      "count": 1
-    }
-  },
   "app/utils/diff.ts": {
     "no-restricted-syntax": {
       "count": 3
@@ -1098,9 +1093,6 @@
   },
   "app/utils/monaco/side-zones.ts": {
     "sidecar/max-params": {
-      "count": 1
-    },
-    "sidecar/no-null": {
       "count": 1
     }
   },

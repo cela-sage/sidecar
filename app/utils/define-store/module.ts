@@ -18,7 +18,7 @@ export default defineNuxtModule({
       transform(code, file) {
         if (!file.includes("/app/stores/")) return;
         const next = injectStoreId(code);
-        if (next !== code) return { code: next, map: null };
+        if (next !== code) return { code: next, map: null }; // external contract: Rollup reads null as "keep the source map"
       },
     });
   },
