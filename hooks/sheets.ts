@@ -8,18 +8,18 @@ interface McpAsk {
   tool: `mcp__${string}__${string}`
 }
 
-function askOf(args: string): { id: string; body: string } {
+const askOf = (args: string): { id: string; body: string } => {
   const [, id = '', body = ''] = /^(\S+) ?([\s\S]*)$/.exec(args) ?? []
   return { id, body }
-}
+};
 
-function urlIn(result: unknown): string | undefined {
+const urlIn = (result: unknown): string | undefined => {
   return typeof result === 'object' && result && 'authUrl' in result ? String(result.authUrl) : undefined
-}
+};
 
-function reasonOf(error: unknown, fallback: string): string {
+const reasonOf = (error: unknown, fallback: string): string => {
   return error instanceof Error ? error.message : fallback
-}
+};
 
 export async function tellMcpTools($: EngineInterface, api: string, args: string): Promise<void> {
   const tools = await $.tool.list()
