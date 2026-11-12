@@ -39,14 +39,6 @@ let cache: { at: number; root: string; jobs: JobEntry[]; view?: Set<string> } | 
 let reading: Promise<JobEntry[]> | undefined;
 let queued: Promise<JobEntry[]> | undefined;
 
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && !!value.trim() ? value.trim() : undefined;
-}
-
-function num(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
-
 function lane(value: unknown): SessionLane["name"] {
   return LANES.find((one) => one === value) || "done";
 }
@@ -57,13 +49,13 @@ export function jobStateOf(key: string): Record<string, unknown> | undefined {
 
 // A stopped job's line is just the word "stopped", which says nothing the lane does not.
 function detailOf(record: Record<string, unknown> | undefined): string | undefined {
-  const line = text(record?.detail);
+  const line = Json.text(record?.detail);
   return line === record?.state ? undefined : line;
 }
 
 // A job's `sessionId` stays its first for good, and a clear moves only `resumeSessionId`, so with no process to ask this is where it is now.
 const currentSession = (state: Record<string, unknown> | undefined, first: string): string =>
-  text(state?.resumeSessionId) ?? first;
+  Json.text(state?.resumeSessionId) ?? first;
 
 // A job that resumed another job's conversation shares its key, and only the one with a process can be stopped.
 const oneByKey = (rows: JobEntry[]): JobEntry[] => {
@@ -88,26 +80,26 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
   for (const row of parsed) {
     if (!isObject(row)) continue;
     const record = row as Record<string, unknown>;
-    const listed = text(record.sessionId);
-    const job = text(record.id);
+    const listed = Json.text(record.sessionId);
+    const job = Json.text(record.id);
     if (!listed || !job || !isKey(job)) continue;
     const state = jobStateOf(job);
-    const pid = num(record.pid);
+    const pid = Json.number(record.pid);
     const id = pid ? listed : currentSession(state, listed);
     if (!isSessionId(id)) continue;
     out.push({
       key: keyOf(id),
       job,
       id,
-      cwd: text(record.cwd),
-      name: text(record.name),
+      cwd: Json.text(record.cwd),
+      name: Json.text(record.name),
       // The CLI's JSON leaves out the job list's one-line status, so it comes off the state file.
       detail: detailOf(state),
       lane: { name: lane(record.state) },
       pid,
       status: statusOf(record.status),
-      needs: text(state?.needs),
-      startedAt: num(record.startedAt),
+      needs: Json.text(state?.needs),
+      startedAt: Json.number(record.startedAt),
       background: record.kind === "background",
     });
   }
@@ -125,7 +117,7 @@ function liveBySession(): Map<string, Record<string, unknown>> {
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
     const record = readJsonRecord(join(registryHome(), name));
-    const id = text(record?.sessionId);
+    const id = Json.text(record?.sessionId);
     if (record && id) out.set(id, record);
   }
   return out;
@@ -137,24 +129,24 @@ const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): 
   if (!isKey(name)) return undefined;
   const record = jobStateOf(name);
   if (!record) return undefined;
-  const first = text(record.sessionId);
+  const first = Json.text(record.sessionId);
   if (!first || !isSessionId(first) || keyOf(first) !== name) return undefined;
   const id = currentSession(record, first);
   if (!isSessionId(id)) return undefined;
   const held = live.get(id);
-  const pid = num(held?.pid);
+  const pid = Json.number(held?.pid);
   return {
     key: keyOf(id),
     job: name,
     id,
-    cwd: text(record.cwd),
-    name: text(record.name),
+    cwd: Json.text(record.cwd),
+    name: Json.text(record.name),
     detail: detailOf(record),
     lane: { name: lane(record.state), derived: true },
     pid: pid && isAlive(pid) ? pid : undefined,
     status: pid && isAlive(pid) ? statusOf(held?.status) : undefined,
-    needs: text(record.needs),
-    startedAt: num(held?.startedAt),
+    needs: Json.text(record.needs),
+    startedAt: Json.number(held?.startedAt),
   };
 };
 

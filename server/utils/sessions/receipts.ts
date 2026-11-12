@@ -127,9 +127,13 @@ function subagentEvents(ref: TranscriptRef, spawns: Map<string, Spawn>): Event[]
 // `toolUseId` names the exact Agent call that spawned this one, so its name needs no guessing.
 function agentName({ dir, file, spawns }: { dir: string; file: string; spawns: Map<string, Spawn> }): string {
   const meta = readJsonRecord(join(dir, file.replace(/\.jsonl$/, ".meta.json")));
-  const spawned = spawns.get(text(meta?.toolUseId) || "");
+  const spawned = spawns.get(Json.text(meta?.toolUseId) || "");
   return (
-    text(meta?.name) || spawned?.agent || text(meta?.agentType) || file.replace(/^agent-|\.jsonl$/g, "") || "agent"
+    Json.text(meta?.name) ||
+    spawned?.agent ||
+    Json.text(meta?.agentType) ||
+    file.replace(/^agent-|\.jsonl$/g, "") ||
+    "agent"
   );
 }
 
@@ -146,16 +150,16 @@ function walk(
   for (const entry of entries) {
     if (entry.type === "assistant") {
       for (const block of contentBlocks(entry.message)) {
-        const id = text(block.id);
-        const name = text(block.name);
+        const id = Json.text(block.id);
+        const name = Json.text(block.name);
         if (block.type !== "tool_use" || !id || !name) continue;
         const input = asRecord(block.input);
         if (!input) continue;
         // Recorded on the call, not the result: an agent still running has no result yet.
         if (name === "Agent") {
           const spawn: Spawn = {
-            agent: text(input.name) || text(input.subagent_type) || "agent",
-            description: text(input.description),
+            agent: Json.text(input.name) || Json.text(input.subagent_type) || "agent",
+            description: Json.text(input.description),
           };
           spawns.set(id, spawn);
           const at = atOf(entry.timestamp);
@@ -172,7 +176,7 @@ function walk(
     const at = atOf(entry.timestamp);
     if (!at) continue;
     if (result) {
-      const id = text(result.tool_use_id);
+      const id = Json.text(result.tool_use_id);
       const call = id ? pending.get(id) : undefined;
       if (id) pending.delete(id);
       // A subagent's own boundaries are its parent's turn, so only the session's file opens turns.
@@ -183,7 +187,7 @@ function walk(
             at,
             by,
             failed: result.is_error === true,
-            cwd: text(entry.cwd),
+            cwd: Json.text(entry.cwd),
             result: entry.toolUseResult,
           }),
         );
@@ -200,10 +204,10 @@ type CallArgs = { call: Pending; at: number; by: string; failed: boolean; cwd?: 
 
 function eventsOf({ call, at, by, failed, cwd, result }: CallArgs): Event[] {
   if (call.name === "Bash" || call.name === "bash") {
-    const command = text(call.input.command);
+    const command = Json.text(call.input.command);
     if (!command) return [];
     const ran: ReceiptCommand = { command };
-    const description = text(call.input.description);
+    const description = Json.text(call.input.description);
     if (description) ran.description = description;
     if (failed) ran.failed = true;
     if (call.input.run_in_background === true) ran.background = true;
@@ -234,7 +238,7 @@ function touchOf({
   const detail = asRecord(result);
   const prior = typeof detail?.originalFile === "string" ? detail.originalFile : undefined;
   if (call.name === "Write" || call.name === "NotebookEdit") {
-    const content = typeof detail?.content === "string" ? detail.content : text(call.input.content);
+    const content = typeof detail?.content === "string" ? detail.content : Json.text(call.input.content);
     return { path, kind: "write", prior, content, created: detail?.type === "create" || undefined };
   }
   const old = call.input.old_string;
@@ -247,10 +251,10 @@ function touchOf({
 function filePathOf(call: Pending, result: unknown): string | undefined {
   const detail = asRecord(result);
   const path =
-    text(detail?.filePath) ||
-    text(asRecord(detail?.file)?.filePath) ||
-    text(call.input.file_path) ||
-    text(call.input.notebook_path);
+    Json.text(detail?.filePath) ||
+    Json.text(asRecord(detail?.file)?.filePath) ||
+    Json.text(call.input.file_path) ||
+    Json.text(call.input.notebook_path);
   return path && isAbsolute(path) ? path : undefined;
 }
 
@@ -325,7 +329,7 @@ function promptOf(message: unknown, blocks: Record<string, unknown>[]): string |
       ? raw
       : blocks
           .filter((one) => one.type === "text")
-          .map((one) => text(one.text) || "")
+          .map((one) => Json.text(one.text) || "")
           .join("");
   const stripped = joined.replace(REMINDER, "").trim();
   if (!stripped || NOISE.test(stripped)) return undefined;
@@ -353,10 +357,6 @@ function contentBlocks(message: unknown): Record<string, unknown>[] {
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return isObject(value) ? value : undefined;
-}
-
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && !!value.trim() ? value.trim() : undefined;
 }
 
 function push(list: string[], value: string): void {

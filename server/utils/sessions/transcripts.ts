@@ -32,10 +32,6 @@ export interface TranscriptIdentity {
 
 type Window = "head" | "tail";
 
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && !!value.trim() ? value.trim() : undefined;
-}
-
 export function readWindow(path: string, from: Window, bytes: number): { text: string; whole: boolean } | undefined {
   try {
     const fd = openSync(path, "r");
@@ -94,8 +90,8 @@ export function readRecords(path: string, from: Window, bytes: number): Record<s
 function ownRoot(path: string): { cwd?: string; gitBranch?: string } {
   for (const entry of readRecords(path, "head", HEAD_BYTES)) {
     if (entry.isSidechain === true) continue;
-    const cwd = text(entry.cwd);
-    if (cwd) return { cwd, gitBranch: text(entry.gitBranch) };
+    const cwd = Json.text(entry.cwd);
+    if (cwd) return { cwd, gitBranch: Json.text(entry.gitBranch) };
   }
   return {};
 }
@@ -106,9 +102,9 @@ function latestNames(path: string): string[] {
   let agent: string | undefined;
   let ai: string | undefined;
   for (const entry of readRecords(path, "tail", TAIL_BYTES)) {
-    custom = text(entry.customTitle) || custom;
-    agent = text(entry.agentName) || agent;
-    ai = text(entry.aiTitle) || ai;
+    custom = Json.text(entry.customTitle) || custom;
+    agent = Json.text(entry.agentName) || agent;
+    ai = Json.text(entry.aiTitle) || ai;
   }
   return [custom, agent, ai].filter((name): name is string => !!name);
 }
@@ -123,7 +119,7 @@ export function customTitleOf({ path, size }: TranscriptRef): string | undefined
   if (!read) return seen.title;
   let { title } = seen;
   for (const line of splitLines(read.text)) {
-    if (line.includes('"customTitle"')) title = text(Json.recordOf(line)?.customTitle) || title;
+    if (line.includes('"customTitle"')) title = Json.text(Json.recordOf(line)?.customTitle) || title;
   }
   titled.set(path, { scanned: read.end, title });
   return title;
@@ -132,7 +128,7 @@ export function customTitleOf({ path, size }: TranscriptRef): string | undefined
 export function titleBefore({ path, size }: TranscriptRef, other: string): string | undefined {
   let title: string | undefined;
   for (const line of splitLines(readRange(path, 0, size)?.text ?? "")) {
-    const named = line.includes('"customTitle"') ? text(Json.recordOf(line)?.customTitle) : undefined;
+    const named = line.includes('"customTitle"') ? Json.text(Json.recordOf(line)?.customTitle) : undefined;
     if (named && named !== other) title = named;
   }
   return title;
@@ -141,7 +137,7 @@ export function titleBefore({ path, size }: TranscriptRef, other: string): strin
 // Each row a /branch copies names the session it forked from, and a conversation that was never forked has none.
 export function forkedFromOf({ path }: TranscriptRef): string | undefined {
   for (const entry of readRecords(path, "head", HEAD_BYTES)) {
-    const from = text((entry.forkedFrom as Record<string, unknown> | undefined)?.sessionId);
+    const from = Json.text((entry.forkedFrom as Record<string, unknown> | undefined)?.sessionId);
     if (from) return from;
   }
   return undefined;
@@ -149,7 +145,7 @@ export function forkedFromOf({ path }: TranscriptRef): string | undefined {
 
 function modelOf(entry: Record<string, unknown>): string | undefined {
   const message = entry.message as Record<string, unknown> | undefined;
-  const model = text(message?.model);
+  const model = Json.text(message?.model);
   return model === "<synthetic>" ? undefined : model;
 }
 

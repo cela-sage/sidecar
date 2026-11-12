@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionStatus } from "../../../shared/types/session.ts";
 import { readJsonRecord } from "../../../lib/files.ts";
+import { Json } from "../../../lib/text.ts";
 import { Moves } from "./moves.ts";
 import { isSessionId, keyOf, registryHome } from "./paths.ts";
 
@@ -17,14 +18,6 @@ export interface RegistryEntry {
   startedAt?: number;
   version?: string;
   messagingSocketPath?: string;
-}
-
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && !!value.trim() ? value.trim() : undefined;
-}
-
-function num(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
 // Waiting is a permission prompt or a question on screen, so the turn is paused on the person.
@@ -46,21 +39,21 @@ export function isAlive(pid: number): boolean {
 function parse(path: string): RegistryEntry | undefined {
   const record = readJsonRecord(path);
   if (!record) return undefined;
-  const pid = num(record.pid);
-  const id = text(record.sessionId);
+  const pid = Json.number(record.pid);
+  const id = Json.text(record.sessionId);
   if (!pid || !id || !isSessionId(id)) return undefined;
   return {
     pid,
     id,
-    cwd: text(record.cwd),
-    name: text(record.name),
+    cwd: Json.text(record.cwd),
+    name: Json.text(record.name),
     status: statusOf(record.status),
-    statusUpdatedAt: num(record.statusUpdatedAt),
-    waitingFor: text(record.waitingFor),
-    updatedAt: num(record.updatedAt) || num(record.startedAt),
-    startedAt: num(record.startedAt),
-    version: text(record.version),
-    messagingSocketPath: text(record.messagingSocketPath),
+    statusUpdatedAt: Json.number(record.statusUpdatedAt),
+    waitingFor: Json.text(record.waitingFor),
+    updatedAt: Json.number(record.updatedAt) || Json.number(record.startedAt),
+    startedAt: Json.number(record.startedAt),
+    version: Json.text(record.version),
+    messagingSocketPath: Json.text(record.messagingSocketPath),
   };
 }
 

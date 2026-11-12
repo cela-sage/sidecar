@@ -6,7 +6,7 @@ import { SessionAgentState, type SessionAgent, type SessionAgentChange } from ".
 import { mtimeOf, readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";
 import { readRecords, type TranscriptRef } from "./transcripts.ts";
-import { isObject } from "../../../lib/text.ts";
+import { isObject, Json } from "../../../lib/text.ts";
 
 const Change = z.object({
   id: z.string().min(1),
@@ -18,10 +18,6 @@ const heard = new Map<string, Map<string, SessionAgentState>>();
 // The longest a tool call runs before the harness ends it, so an open turn silent past it is a loop that died.
 const STALE_MS = z.coerce.number().positive().catch(600_000).parse(process.env.SIDECAR_SPECIALIST_STALE_MS);
 const TAIL_BYTES = 64 * 1024;
-
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && !!value.trim() ? value.trim() : undefined;
-}
 
 // A turn stays open until the model's last message ends without asking for a tool.
 function ranOf(transcript: string): SessionAgentState {
@@ -36,11 +32,11 @@ function ranOf(transcript: string): SessionAgentState {
 type Who = Omit<SessionAgent, "id" | "state">;
 
 function whoOf(record: Record<string, unknown> = {}): Who | undefined {
-  const name = text(record.name);
-  const color = text(record.color);
+  const name = Json.text(record.name);
+  const color = Json.text(record.color);
   // The lead carries no colour because it is the session itself, not one of its agents.
   if (!name || !color) return undefined;
-  const description = text(record.description);
+  const description = Json.text(record.description);
   return { name, color, ...(description ? { description } : {}) };
 }
 
@@ -72,7 +68,7 @@ function fromTeam(key: string): SessionAgent[] {
   if (!Array.isArray(members)) return [];
   return members.flatMap((member: unknown) => {
     const record = isObject(member) ? member : {};
-    const [id, who] = [text(record.agentId) ?? "", whoOf(record)];
+    const [id, who] = [Json.text(record.agentId) ?? "", whoOf(record)];
     return who ? [{ id, ...who, state: heard.get(key)?.get(id) ?? "idle" }] : [];
   });
 }

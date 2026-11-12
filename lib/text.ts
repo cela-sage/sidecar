@@ -79,4 +79,10 @@ const recordOfLine = (line: string): Record<string, unknown> | undefined => {
   return isObject(value) ? value : undefined;
 };
 
-export const Json = { of: jsonOf, parse: parseJson, recordOf: recordOfLine };
+const trimmedText = (value: unknown): string | undefined =>
+  typeof value === "string" && !!value.trim() ? value.trim() : undefined;
+
+const finiteNumber = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
+export const Json = { of: jsonOf, number: finiteNumber, parse: parseJson, recordOf: recordOfLine, text: trimmedText };
