@@ -3,8 +3,7 @@ import type { DockKind, DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/task";
 import type { OrgConversation } from "~/utils/org";
 
-const DOCK_TOOLS = ["terminal", "run", "claude"] as const;
-export type DockTool = (typeof DOCK_TOOLS)[number];
+export type DockTool = "terminal" | "run" | "claude";
 
 const TOOL_OF: Record<DockKind, DockTool> = { shell: "terminal", run: "run", session: "claude" };
 

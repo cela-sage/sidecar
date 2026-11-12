@@ -15,7 +15,6 @@ const wait = (ms: number): Promise<void> => {
 };
 
 export const $follow = defineStore(() => {
-  const sc = useSidecar();
   const chrome = useChrome();
   const router = useRouter();
   const nuxtApp = useNuxtApp();

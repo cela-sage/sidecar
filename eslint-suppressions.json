@@ -911,9 +911,6 @@
     }
   },
   "app/stores/dock.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-console": {
       "count": 1
     },
@@ -928,9 +925,6 @@
   },
   "app/stores/follow.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
