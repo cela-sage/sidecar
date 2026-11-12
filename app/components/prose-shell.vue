@@ -9,7 +9,7 @@ const FOLDED_PX = 260;
 
 const conversation = inject(ProseKeys.conversation, undefined);
 const ends = inject(ProseKeys.shellEnds, undefined);
-const chrome = useChrome();
+const copy = useCopy();
 const presence = $presence();
 const sc = useSidecar();
 const shell = $shell();
@@ -72,15 +72,6 @@ const press = (): void => {
   void shell.run({ key: conversation, command: command.value, isInBlock: true });
 };
 
-const copy = async (): Promise<void> => {
-  try {
-    await navigator.clipboard.writeText(text);
-    chrome.toast("Copied");
-  } catch {
-    chrome.toast("The clipboard refused the copy", "destructive");
-  }
-};
-
 const measure = (): void => {
   isTall.value = !!body.value && body.value.scrollHeight > FOLDED_PX;
 };
@@ -137,7 +128,7 @@ useResizeObserver(body, measure);
       >
         {{ runLabel }}
       </UiButton>
-      <UiIconButton aria-label="Copy" data-tip="Copy" :icon="Copy" size="xs" @click="copy" />
+      <UiIconButton aria-label="Copy" data-tip="Copy" :icon="Copy" size="xs" @click="copy(text)" />
     </figcaption>
     <div v-if="warn" class="warn" role="status">{{ warn }}</div>
     <div ref="body" class="body" :data-folded="isTall && !isRead">

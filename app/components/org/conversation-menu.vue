@@ -3,7 +3,7 @@ import { ArrowUpRight, AtSign, Copy, Eraser, ListTree, Pencil, Play, Power, Tras
 import type { ConversationTarget } from "~/stores/conversation-menu";
 
 const sc = useSidecar();
-const chrome = useChrome();
+const copy = useCopy();
 const desk = $desk();
 const prompt = $prompt();
 const presence = $presence();
@@ -24,14 +24,7 @@ const open = (one: ConversationTarget): void => {
   void navigateTo(`/c/${one.key}`, { replace: true });
 };
 
-const copyId = async ({ key }: ConversationTarget): Promise<void> => {
-  try {
-    await navigator.clipboard.writeText(key);
-    chrome.toast(`Copied ${key}`);
-  } catch {
-    chrome.toast("The clipboard refused the copy", "destructive");
-  }
-};
+const copyId = ({ key }: ConversationTarget): Promise<void> => copy(key, `Copied ${key}`);
 
 const act = (close: () => void, run: (one: ConversationTarget) => unknown): void => {
   const one = target.value;

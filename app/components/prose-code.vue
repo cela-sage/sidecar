@@ -15,7 +15,7 @@ const {
 const slots = useSlots();
 const isFramed = inject(ProseKeys.framed, false);
 const canRun = inject(ProseKeys.canRun, false);
-const chrome = useChrome();
+const copy = useCopy();
 const links = useLinks();
 
 // The fence's raw text sits in `code`'s array children, since comark renders nothing inside a fence as markdown.
@@ -39,15 +39,6 @@ const isShell = computed(() => canRun && !caption.value && ShellBlock.isShell(la
 const open = (): void => {
   const at = caption.value;
   if (at) void links.open(at.path, at.lines ? { lines: at.lines } : {});
-};
-
-const copy = async (): Promise<void> => {
-  try {
-    await navigator.clipboard.writeText(text.value);
-    chrome.toast("Copied");
-  } catch {
-    chrome.toast("The clipboard refused the copy", "destructive");
-  }
 };
 
 watch(
@@ -95,7 +86,7 @@ watch(
         size="xs"
         @click="showsSource = !showsSource"
       />
-      <UiIconButton :icon="Copy" aria-label="Copy" data-tip="Copy" size="xs" @click="copy" />
+      <UiIconButton :icon="Copy" aria-label="Copy" data-tip="Copy" size="xs" @click="copy(text)" />
     </figcaption>
     <ProseDiagram v-if="diagram && !showsSource" :diagram="diagram" />
     <ProseVisual v-else-if="visual && !showsSource" :kind="visual" :text="text" />

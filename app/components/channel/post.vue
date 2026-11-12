@@ -18,7 +18,7 @@ const emit = defineEmits<{ thread: [id: string] }>();
 const channel = $channel();
 const nav = $nav();
 const notices = $notices();
-const chrome = useChrome();
+const copy = useCopy();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
@@ -78,15 +78,6 @@ const openPicker = (anchor: HTMLElement): void => {
 const openMore = (anchor: HTMLElement): void => {
   picker.value = undefined;
   more.value = more.value === anchor ? undefined : anchor;
-};
-
-const copy = async (text: string, said: string): Promise<void> => {
-  try {
-    await navigator.clipboard.writeText(text);
-    chrome.toast(said);
-  } catch {
-    chrome.toast("The clipboard refused the copy", "destructive");
-  }
 };
 
 const pick = (key: MoreItem["key"]): void => {

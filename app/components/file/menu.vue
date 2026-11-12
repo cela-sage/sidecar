@@ -1,20 +1,11 @@
 <script lang="ts" setup>
 import { ArrowUpRight, Copy, FileText } from "@lucide/vue";
 
-const chrome = useChrome();
+const copy = useCopy();
 const links = useLinks();
 const fileMenu = $fileMenu();
 const menu = useTemplateRef<{ openAt: (x: number, y: number) => void; close: () => void }>("menu");
 const path = ref<string>();
-
-const copy = async (text: string, what: string): Promise<void> => {
-  try {
-    await navigator.clipboard.writeText(text);
-    chrome.toast(`Copied the ${what}`);
-  } catch {
-    chrome.toast("The clipboard refused the copy", "destructive");
-  }
-};
 
 const act = (close: () => void, run: (at: string) => unknown): void => {
   const at = path.value;
@@ -40,8 +31,8 @@ watch(
         <span class="where mono-meta">{{ homePath(path) }}</span>
       </div>
       <UiMenuItem :icon="ArrowUpRight" @click="act(close, (at) => links.open(at))">Open</UiMenuItem>
-      <UiMenuItem :icon="Copy" @click="act(close, (at) => copy(at, 'path'))">Copy path</UiMenuItem>
-      <UiMenuItem :icon="FileText" @click="act(close, (at) => copy(basename(at), 'filename'))"
+      <UiMenuItem :icon="Copy" @click="act(close, (at) => copy(at, 'Copied the path'))">Copy path</UiMenuItem>
+      <UiMenuItem :icon="FileText" @click="act(close, (at) => copy(basename(at), 'Copied the filename'))"
         >Copy filename</UiMenuItem
       >
     </template>

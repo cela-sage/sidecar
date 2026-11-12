@@ -13,7 +13,7 @@ const FOOT = {
   typed: "You typed, so the model gets what printed before that and the exit code. You still see everything here.",
 };
 
-const chrome = useChrome();
+const copyText = useCopy();
 const links = useLinks();
 const prompt = $prompt();
 const shell = $shell();
@@ -40,14 +40,9 @@ const foot = computed(() => {
 });
 const isFootStrong = computed(() => isRunning.value && (!!run?.isFrozen || !!terminal.value?.isFocused.value));
 
-const copy = async (): Promise<void> => {
+const copy = (): Promise<void> => {
   const text = (showsTerminal.value && terminal.value?.text()) || (shown && ShellLooks.outputText(shown)) || "";
-  try {
-    await navigator.clipboard.writeText(text);
-    chrome.toast("Copied");
-  } catch {
-    chrome.toast("The clipboard refused the copy", "destructive");
-  }
+  return copyText(text);
 };
 
 watch(
