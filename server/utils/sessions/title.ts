@@ -1,5 +1,6 @@
-import { appendFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { writeAtomic } from "../../../lib/files.ts";
 import { jobOf, jobStateOf, refreshJobs } from "./jobs.ts";
 import { jobsHome } from "./paths.ts";
 import { transcriptIndex } from "./transcripts.ts";
@@ -21,8 +22,7 @@ export async function retitle({ key, title }: Retitle): Promise<boolean> {
   }
   if (state) {
     const path = join(jobsHome(), job, "state.json");
-    writeFileSync(`${path}.tmp`, JSON.stringify({ ...state, name: title, nameSource: "user" }, undefined, 2));
-    renameSync(`${path}.tmp`, path);
+    writeAtomic({ path, text: JSON.stringify({ ...state, name: title, nameSource: "user" }, undefined, 2) });
     await refreshJobs();
   }
   return true;

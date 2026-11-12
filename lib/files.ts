@@ -1,4 +1,18 @@
-import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+
+export interface AtomicWrite {
+  path: string;
+  text: string;
+  mode?: number;
+}
+
+export const writeAtomic = ({ path, text, mode }: AtomicWrite): void => {
+  mkdirSync(dirname(path), { recursive: true });
+  const temp = `${path}.${process.pid}.tmp`;
+  writeFileSync(temp, text, { mode });
+  renameSync(temp, path);
+};
 
 export function isFile(path?: string): boolean {
   if (!path) return false;

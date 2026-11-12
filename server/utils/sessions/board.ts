@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
+import { readTextSafe, writeAtomic } from "../../../lib/files.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/turn.ts";
 import { Documents } from "../../db/documents.ts";
@@ -67,14 +67,8 @@ const of = (sessionId: string): BoardItem[] => {
     .toSorted((a, b) => Number(a.id) - Number(b.id));
 };
 
-const written = (file: string, text: string): void => {
-  const temp = `${file}.${process.pid}.tmp`;
-  writeFileSync(temp, text);
-  renameSync(temp, file);
-};
-
 const fieldsOn = (file: string, fields: Partial<Pick<BoardItem, "owner" | "status">>): BoardItem | undefined => {
-  written(file, JSON.stringify({ ...JSON.parse(readTextSafe(file) ?? "{}"), ...fields }, null, 2));
+  writeAtomic({ path: file, text: JSON.stringify({ ...JSON.parse(readTextSafe(file) ?? "{}"), ...fields }, null, 2) });
   return itemOf(file);
 };
 
@@ -100,8 +94,7 @@ const underLock = async <T>(file: string, write: () => T): Promise<T | undefined
 const restored = (sessionId: string, name: string): void => {
   const dir = folderOf(sessionId);
   if (finished?.sessionId !== sessionId || !finished.files.has(name) || existsSync(join(dir, name))) return;
-  mkdirSync(dir, { recursive: true });
-  for (const [one, text] of finished.files) written(join(dir, one), text);
+  for (const [one, text] of finished.files) writeAtomic({ path: join(dir, one), text });
   finished = undefined;
 };
 

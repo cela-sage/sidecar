@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import z from "zod";
+import { writeAtomic } from "../../../lib/files.ts";
 
 const Settings = z.record(z.string(), z.unknown());
 
@@ -16,12 +16,11 @@ const update = (path: string, change: (settings: SettingsObject) => void): void 
   const before = JSON.stringify(settings);
   change(settings);
   if (JSON.stringify(settings) === before) return;
-  mkdirSync(dirname(real), { recursive: true });
-  const tmp = `${real}.${process.pid}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(settings, undefined, 2)}\n`, {
+  writeAtomic({
+    path: real,
+    text: `${JSON.stringify(settings, undefined, 2)}\n`,
     mode: existsSync(real) ? statSync(real).mode : 0o644,
   });
-  renameSync(tmp, real);
 };
 
 const put = (settings: SettingsObject, key: string, value: unknown): void => {

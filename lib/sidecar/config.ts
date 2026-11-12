@@ -1,7 +1,6 @@
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { ProjectRow, Role } from "../../shared/types/task.ts";
-import { readTextSafe } from "../files.ts";
+import { readTextSafe, writeAtomic } from "../files.ts";
 import { errorText } from "../text.ts";
 import { Sidecar } from "./paths.ts";
 
@@ -62,10 +61,7 @@ const problem = (): string | undefined => {
 const write = (patch: Settings): void => {
   const broken = problem();
   if (broken) throw new Error(`${broken}, so nothing was written to it`);
-  mkdirSync(dirname(file()), { recursive: true });
-  const next = `${file()}.next`;
-  writeFileSync(next, `${JSON.stringify({ ...read(), ...patch }, null, 2)}\n`);
-  renameSync(next, file());
+  writeAtomic({ path: file(), text: `${JSON.stringify({ ...read(), ...patch }, null, 2)}\n` });
 };
 
 const user = (): string => read().user?.trim() || "the user";
