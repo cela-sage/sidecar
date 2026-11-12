@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.167.0
+
+### Added
+
+- **The 7d plan bar shows Fable.** A second segment inside the week's share is Fable's, half of the week's share and at most half of the bar, and hovering the row shows the weekly and the Fable percentages.
+
 ## 0.166.1
 
 ### Changed

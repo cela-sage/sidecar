@@ -22,7 +22,7 @@ const switchModel = async (): Promise<void> => {
 
 <template>
   <section v-if="rows.length" class="plan" aria-label="Plan usage, every project">
-    <div v-for="row in rows" :key="row.kind" class="row" :data-tip="`${row.name} window, every project`">
+    <div v-for="row in rows" :key="row.kind" class="row" :data-tip="Usage.tip(row)">
       <div class="head">
         <span class="label">{{ row.label }}</span>
         <span class="reset">{{ Usage.reset(row, now.getTime()) }}</span>
@@ -30,6 +30,7 @@ const switchModel = async (): Promise<void> => {
       </div>
       <span class="bar" aria-hidden="true">
         <span class="used" :style="{ width: widthOf(row.percent) }" />
+        <span v-if="row.hasFable" class="fable" :style="{ width: widthOf(row.fable) }" />
         <span v-if="row.hitsAt" class="ahead" :style="{ left: widthOf(row.percent) }" />
       </span>
     </div>
@@ -79,6 +80,10 @@ const switchModel = async (): Promise<void> => {
 
 .used {
   @apply absolute inset-y-0 left-0 rounded-full bg-fg;
+}
+
+.fable {
+  @apply absolute inset-y-0 left-0 rounded-full bg-primary;
 }
 
 .ahead {

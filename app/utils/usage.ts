@@ -7,8 +7,8 @@ const DAY = 24 * HOUR;
 const PACE_AFTER = 0.1;
 
 const WINDOWS = {
-  five_hour: { label: "5h", name: "5-hour", ms: 5 * HOUR, isPaced: true },
-  seven_day: { label: "7d", name: "7-day", ms: 7 * DAY, isPaced: false },
+  five_hour: { label: "5h", name: "5-hour", ms: 5 * HOUR, isPaced: true, hasFable: false },
+  seven_day: { label: "7d", name: "7-day", ms: 7 * DAY, isPaced: false, hasFable: true },
 } as const;
 
 export interface PlanRow {
@@ -18,6 +18,8 @@ export interface PlanRow {
   percent: number;
   resetsAt: number;
   hitsAt?: number;
+  hasFable: boolean;
+  fable: number;
 }
 
 export interface PlanNote {
@@ -51,15 +53,23 @@ const hitOf = ({ percent, resetsAt, ms, now }: { percent: number; resetsAt: numb
   return hitsAt < resetsAt ? hitsAt : undefined;
 };
 
+// Fable draws half of what the week has used, and its allowance stops at half of the week.
+const fableOf = (percentUsed: number): number => Math.round(Math.min(percentUsed / 2, 50));
+
 const rows = (limits: RateLimit[], now: number): PlanRow[] =>
   limits.flatMap(({ kind, percentUsed, resetsAt }) => {
     const reset = Date.parse(resetsAt ?? "");
     if (!isKnown(kind) || !(reset > now)) return [];
-    const { label, name, ms, isPaced } = WINDOWS[kind];
+    const { label, name, ms, isPaced, hasFable } = WINDOWS[kind];
     const percent = Math.round(percentUsed);
     const hitsAt = isPaced ? hitOf({ percent: percentUsed, resetsAt: reset, ms, now }) : undefined;
-    return [{ kind, label, name, percent, resetsAt: reset, hitsAt }];
+    return [{ kind, label, name, percent, resetsAt: reset, hitsAt, hasFable, fable: fableOf(percentUsed) }];
   });
+
+const tip = ({ name, percent, hasFable, fable }: PlanRow): string =>
+  hasFable
+    ? `${name} window, every project · Weekly ${percent}% · Fable ${fable}% of its 50% cap`
+    : `${name} window, every project`;
 
 const reset = ({ resetsAt }: PlanRow, now: number): string =>
   `Resets ${stamp(resetsAt, now)} · ${until(resetsAt - now)}`;
@@ -104,4 +114,4 @@ const compacted = ({ compaction: { at, sizes, text }, time, measured = [] }: Usa
   return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${time.format(at)}` : text;
 };
 
-export const Usage = { compacted, kilo, note, reset, rows };
+export const Usage = { compacted, kilo, note, reset, rows, tip };

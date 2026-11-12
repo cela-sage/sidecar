@@ -238,7 +238,9 @@ conversation gave, less a window that has already reset, and the block is absent
 reports none. The 5-hour row projects its share to the reset once a tenth of the window has passed, and when it would
 run out first it draws the rest of the bar dashed and says when, with Use Sonnet 5.5 here, which switches the
 conversation in front the way the model menu does and attaches your terminal for the confirmation Claude Code asks
-there. A window at 100% says when Claude picks up again.
+there. A window at 100% says when Claude picks up again. The 7d bar carries Fable on top of the week's share as a
+second, stacked segment, drawn as half of the week's share and never past half of the bar, since Fable may use at most
+half of the weekly allowance. Hovering the row shows both figures, the weekly one and Fable's.
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, parsed by their titles, `[<project>] <role> <subject>` with
