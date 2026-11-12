@@ -235,4 +235,11 @@ const sweep = (): void => {
   seen = next;
 };
 
-export const TeamBoards = { all, claim, domainOf, of, sweep };
+export const TeamBoards = {
+  all,
+  claim,
+  domainOf,
+  leadOf: (slug: string, sessions: LiveSession[]): LiveSession | undefined => leadOf(crewOf(slug, sessions)),
+  of,
+  sweep,
+};
