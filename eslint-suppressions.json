@@ -1430,9 +1430,6 @@
   "server/utils/sessions/board.ts": {
     "sidecar/max-params": {
       "count": 2
-    },
-    "sidecar/no-null": {
-      "count": 1
     }
   },
   "server/utils/sessions/compaction.ts": {

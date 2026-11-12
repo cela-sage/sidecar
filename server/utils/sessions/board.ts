@@ -67,7 +67,10 @@ const of = (sessionId: string): BoardItem[] => {
 };
 
 const fieldsOn = (file: string, fields: Partial<Pick<BoardItem, "owner" | "status">>): BoardItem | undefined => {
-  writeAtomic({ path: file, text: JSON.stringify({ ...JSON.parse(readTextSafe(file) ?? "{}"), ...fields }, null, 2) });
+  writeAtomic({
+    path: file,
+    text: JSON.stringify({ ...JSON.parse(readTextSafe(file) ?? "{}"), ...fields }, undefined, 2),
+  });
   return itemOf(file);
 };
 
