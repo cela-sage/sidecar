@@ -1,1 +1,1 @@
-export const ALWAYS_ALLOW = 'Allow always'
+export const ALWAYS_ALLOW = "Allow always";

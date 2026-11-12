@@ -1,131 +1,144 @@
-import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import { atom, read, update } from "claude-code";
+import type { EngineInterface, Register } from "claude-code";
 
-import type { AgentTurn, RunningTurn } from '../../types'
-import { settleBlocked } from '../blocked'
-import { forward } from '../forward'
-import { tellRunning } from '../running'
-import { markSeen } from '../seen'
-import { flushShells } from '../shell'
-import { closeTurn, openTurn } from '../turns'
+import type { AgentTurn, RunningTurn } from "../../types";
+import { settleBlocked } from "../blocked";
+import { forward } from "../forward";
+import { tellRunning } from "../running";
+import { markSeen } from "../seen";
+import { flushShells } from "../shell";
+import { closeTurn, openTurn } from "../turns";
 
 export interface ReviewHooks {
-  api: string
-  answered: (sessionId: string, answer: string) => Promise<unknown>
-  turned: (sessionId: string, turn: AgentTurn) => Promise<unknown>
+  api: string;
+  answered: (sessionId: string, answer: string) => Promise<unknown>;
+  turned: (sessionId: string, turn: AgentTurn) => Promise<unknown>;
 }
 
-interface Reviewed { consumed: boolean; tells: string[]; toasts: string[] }
+interface Reviewed {
+  consumed: boolean;
+  tells: string[];
+  toasts: string[];
+}
 
 // The server keeps the review, so an edit waits on a server that is down only this long before it runs unreviewed.
-const REVIEW_WAIT_MS = 2000
+const REVIEW_WAIT_MS = 2000;
 
 // A plugin hooks each event once, so the main loop's turn id reaches the sidecar's Stop through here, held by the host so a reload keeps it.
-const runningTurn = atom({ plugin: 'sidecar', key: 'running' } as const, {} as RunningTurn)
+const runningTurn = atom({ plugin: "sidecar", key: "running" } as const, {} as RunningTurn);
 
-let cwd = ''
+let cwd = "";
 
 export async function stopTurn($: EngineInterface): Promise<void> {
-  const { turnId } = await read($, runningTurn)
-  if (turnId) await $.turn.abort({ turnId }).catch(() => undefined)
+  const { turnId } = await read($, runningTurn);
+  if (turnId) await $.turn.abort({ turnId }).catch(() => undefined);
 }
 
 // Bookkeeping must never fail the edit itself, so a broken baseline only costs the review.
-const quietly = (work: Promise<unknown>): Promise<unknown> => work.catch(() => undefined)
+const quietly = (work: Promise<unknown>): Promise<unknown> => work.catch(() => undefined);
 
 const isTexts = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every(one => typeof one === 'string')
+  Array.isArray(value) && value.every((one) => typeof one === "string");
 
 const reviewedOf = (stdout?: string): Reviewed | undefined => {
   try {
-    const said: unknown = JSON.parse(stdout ?? '')
-    if (typeof said !== 'object' || !said || !('consumed' in said) || !('tells' in said) || !('toasts' in said)) return undefined
-    const { consumed, tells, toasts } = said
-    return typeof consumed === 'boolean' && isTexts(tells) && isTexts(toasts) ? { consumed, tells, toasts } : undefined
+    const said: unknown = JSON.parse(stdout ?? "");
+    if (typeof said !== "object" || !said || !("consumed" in said) || !("tells" in said) || !("toasts" in said))
+      return undefined;
+    const { consumed, tells, toasts } = said;
+    return typeof consumed === "boolean" && isTexts(tells) && isTexts(toasts) ? { consumed, tells, toasts } : undefined;
   } catch {
-    return undefined
+    return undefined;
   }
-}
+};
 
 async function review($: EngineInterface, step: Record<string, unknown>): Promise<Reviewed | undefined> {
-  const stdin = JSON.stringify({ cwd, step })
-  const stdout = await forward($, { event: 'review', stdin, sessionId: await $.session.id(), waitMs: REVIEW_WAIT_MS })
-  const reply = reviewedOf(stdout)
-  for (const text of reply?.tells ?? []) await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } })
-  for (const text of reply?.toasts ?? []) $.ui.toast(text)
-  return reply
+  const stdin = JSON.stringify({ cwd, step });
+  const stdout = await forward($, { event: "review", stdin, sessionId: await $.session.id(), waitMs: REVIEW_WAIT_MS });
+  const reply = reviewedOf(stdout);
+  for (const text of reply?.tells ?? [])
+    await $.session.append({ message: { type: "user", content: [{ type: "text", text }] } });
+  for (const text of reply?.toasts ?? []) $.ui.toast(text);
+  return reply;
 }
 
 async function around<T>($: EngineInterface, path: string, run: () => Promise<T>): Promise<T> {
-  await quietly(review($, { event: 'baseline', path }))
-  const ran = await run()
-  await quietly(review($, { event: 'touched', path }))
-  return ran
+  await quietly(review($, { event: "baseline", path }));
+  const ran = await run();
+  await quietly(review($, { event: "touched", path }));
+  return ran;
 }
 
 export const startReview = (at: string): void => {
-  cwd = at
-}
+  cwd = at;
+};
 
 // One hooks module per plugin, so register.tsx hands its `on` over, and turn.complete says how a subagent ended since the agent list already dropped it.
 export const registerReview = (on: Parameters<Register>[0], { api, answered, turned }: ReviewHooks): void => {
-  on('turn.start', async ($, e, next) => {
-    const { agentId } = e
-    const sessionId = $.session.id()
+  on("turn.start", async ($, e, next) => {
+    const { agentId } = e;
+    const sessionId = $.session.id();
     if (!agentId) {
-      await update($, runningTurn, () => ({ turnId: e.turnId }))
-      void quietly(tellRunning($, api, { turn: true }))
-    } else void quietly(sessionId.then(id => turned(id, { id: agentId, state: 'working' })))
-    if (!agentId) await quietly(openTurn($, api, e.turnId))
-    await quietly(review($, { event: 'turn' }))
-    await quietly(markSeen($))
-    return next(e)
-  })
+      await update($, runningTurn, () => ({ turnId: e.turnId }));
+      void quietly(tellRunning($, api, { turn: true }));
+    } else void quietly(sessionId.then((id) => turned(id, { id: agentId, state: "working" })));
+    if (!agentId) await quietly(openTurn($, api, e.turnId));
+    await quietly(review($, { event: "turn" }));
+    await quietly(markSeen($));
+    return next(e);
+  });
 
-  on('turn.complete', async ($, e, next) => {
-    const { agentId } = e
-    const sessionId = $.session.id()
-    const state = e.reason === 'aborted' ? 'offline' : 'idle'
+  on("turn.complete", async ($, e, next) => {
+    const { agentId } = e;
+    const sessionId = $.session.id();
+    const state = e.reason === "aborted" ? "offline" : "idle";
     if (!agentId) {
-      void quietly(tellRunning($, api, { turn: false }))
-      await update($, runningTurn, () => ({}))
-    } else void quietly(sessionId.then(id => turned(id, { id: agentId, state })))
-    await quietly(review($, { event: 'recheck' }))
-    if (!e.agentId && e.reason === 'answer' && e.answer.trim()) void quietly(sessionId.then(id => answered(id, e.answer)))
-    const done = await next(e)
-    void quietly(closeTurn($, api, e))
-    if (!agentId) void quietly(flushShells($, api))
-    if (!agentId) void quietly(settleBlocked($, api))
-    return done
-  })
+      void quietly(tellRunning($, api, { turn: false }));
+      await update($, runningTurn, () => ({}));
+    } else void quietly(sessionId.then((id) => turned(id, { id: agentId, state })));
+    await quietly(review($, { event: "recheck" }));
+    if (!e.agentId && e.reason === "answer" && e.answer.trim())
+      void quietly(sessionId.then((id) => answered(id, e.answer)));
+    const done = await next(e);
+    void quietly(closeTurn($, api, e));
+    if (!agentId) void quietly(flushShells($, api));
+    if (!agentId) void quietly(settleBlocked($, api));
+    return done;
+  });
 
-  on('tool.call', { tool: 'Edit' }, ($, e, next) => around($, e.file_path, () => next(e))).catch(($, e, next) => next(e))
+  on("tool.call", { tool: "Edit" }, ($, e, next) => around($, e.file_path, () => next(e))).catch(($, e, next) =>
+    next(e),
+  );
 
-  on('tool.call', { tool: 'Write' }, ($, e, next) => around($, e.file_path, () => next(e))).catch(($, e, next) => next(e))
+  on("tool.call", { tool: "Write" }, ($, e, next) => around($, e.file_path, () => next(e))).catch(($, e, next) =>
+    next(e),
+  );
 
-  on('tool.call', { tool: 'NotebookEdit' }, ($, e, next) => around($, e.notebook_path, () => next(e))).catch(
+  on("tool.call", { tool: "NotebookEdit" }, ($, e, next) => around($, e.notebook_path, () => next(e))).catch(
     ($, e, next) => next(e),
-  )
+  );
 
-  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const ran = await next(e)
-    const files = ran.isError || ran.deny ? undefined : ran.result?.bashEditDiff?.files
-    if (!files?.length) return ran
-    await quietly(review($, { event: 'patch', files: files.map(file => ({ path: file.filePath, hunks: file.hunks })) }))
-    return ran
-  }).catch(($, e, next) => next(e))
-}
+  on("tool.call", { tool: "Bash" }, async ($, e, next) => {
+    const ran = await next(e);
+    const files = ran.isError || ran.deny ? undefined : ran.result?.bashEditDiff?.files;
+    if (!files?.length) return ran;
+    await quietly(
+      review($, { event: "patch", files: files.map((file) => ({ path: file.filePath, hunks: file.hunks })) }),
+    );
+    return ran;
+  }).catch(($, e, next) => next(e));
+};
 
 // The sidecar's Review buttons arrive as relayed messages; running them here keeps them out of the conversation.
 export async function receiveReview($: EngineInterface, text: string): Promise<boolean> {
-  const body = text.trim()
-  if (!body.startsWith('{')) return false
-  let action: unknown
+  const body = text.trim();
+  if (!body.startsWith("{")) return false;
+  let action: unknown;
   try {
-    action = JSON.parse(body)
+    action = JSON.parse(body);
   } catch {
-    return false
+    return false;
   }
-  const reply = await review($, { event: 'act', action }).catch(() => undefined)
-  return !!reply?.consumed
+  const reply = await review($, { event: "act", action }).catch(() => undefined);
+  return !!reply?.consumed;
 }

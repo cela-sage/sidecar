@@ -1,132 +1,132 @@
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register } from "claude-code";
 
-import { openDoor, registerAsks } from './asks'
-import { Commands } from './commands'
-import { registerDelivery } from './delivery'
-import { registerEffort } from './effort'
-import { configure, forward } from './forward'
-import { registerLogin } from './login'
-import { registerPick } from './pick'
-import { registerUsage, tellUsage } from './report-usage'
-import { registerReview, startReview } from './review/hooks'
-import { tellRunning } from './running'
-import { passSeatFile } from './seat-file'
-import { registerSubagents } from './subagents'
-import type { AgentTurn } from '../types'
+import { openDoor, registerAsks } from "./asks";
+import { Commands } from "./commands";
+import { registerDelivery } from "./delivery";
+import { registerEffort } from "./effort";
+import { configure, forward } from "./forward";
+import { registerLogin } from "./login";
+import { registerPick } from "./pick";
+import { registerUsage, tellUsage } from "./report-usage";
+import { registerReview, startReview } from "./review/hooks";
+import { tellRunning } from "./running";
+import { passSeatFile } from "./seat-file";
+import { registerSubagents } from "./subagents";
+import type { AgentTurn } from "../types";
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
 interface Sidecar {
-  point: (id: string) => Promise<void>
-  hear: (kind: 'turn' | 'message', text: string, id: string) => Promise<unknown>
-  turned: (turn: AgentTurn, id: string) => Promise<void>
+  point: (id: string) => Promise<void>;
+  hear: (kind: "turn" | "message", text: string, id: string) => Promise<unknown>;
+  turned: (turn: AgentTurn, id: string) => Promise<void>;
 }
 
 // A burst of keys points once, and a keystroke never waits on the network.
-const POINT_EVERY_MS = 2000
-const REPORT_AGAIN_S = 15
-const HEARD_WAIT_MS = 30_000
+const POINT_EVERY_MS = 2000;
+const REPORT_AGAIN_S = 15;
+const HEARD_WAIT_MS = 30_000;
 
-let sidecar: Sidecar | undefined
-let pointed = 0
+let sidecar: Sidecar | undefined;
+let pointed = 0;
 
 // The server delivers to a process only once its mod has reported, so a first report the server missed while down goes again.
 const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> => {
-  const id = await $.session.id()
-  const body = JSON.stringify(Commands.describe(await $.command.list()))
+  const id = await $.session.id();
+  const body = JSON.stringify(Commands.describe(await $.command.list()));
   const send = () =>
     $.http
       .fetch(`${api}/api/sessions/${id.slice(0, 8)}/commands`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        method: "POST",
+        headers: { "content-type": "application/json" },
         body,
       })
-      .catch(() => undefined)
+      .catch(() => undefined);
   while (!(await send()))
-    await $.process.run(['sleep', String(REPORT_AGAIN_S)], { timeoutMs: 2000 * REPORT_AGAIN_S }).catch(() => undefined)
-}
+    await $.process.run(["sleep", String(REPORT_AGAIN_S)], { timeoutMs: 2000 * REPORT_AGAIN_S }).catch(() => undefined);
+};
 
 // Chrome reads the named *.localhost; the mod's own calls take bare localhost, the loopback host it is known to reach.
-const loopbackOf = (url: string): string => url.replace(/^(https?:\/\/)[^/:]+\.localhost\b/, '$1localhost')
+const loopbackOf = (url: string): string => url.replace(/^(https?:\/\/)[^/:]+\.localhost\b/, "$1localhost");
 
 // Only what the user typed at this prompt, since a relayed message reads the same and may be another lead's.
 export const register: Register = (on, options) => {
-  const url = String(options.url ?? 'http://sidecar.localhost:4747').replace(/\/$/, '')
-  const api = loopbackOf(url)
+  const url = String(options.url ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
+  const api = loopbackOf(url);
   registerReview(on, {
     api,
-    answered: async (id, answer) => sidecar?.hear('turn', answer, id),
+    answered: async (id, answer) => sidecar?.hear("turn", answer, id),
     turned: async (id, turn) => sidecar?.turned(turn, id),
-  })
-  registerLogin(on, api)
+  });
+  registerLogin(on, api);
 
-  on('session.start', async ($, e, next) => {
-    void configure($, { cli: `${$.plugin.root}/bin/sidecar`, url }).catch(() => undefined)
+  on("session.start", async ($, e, next) => {
+    void configure($, { cli: `${$.plugin.root}/bin/sidecar`, url }).catch(() => undefined);
     sidecar = {
-      point: async id => {
+      point: async (id) => {
         await $.http
           .fetch(`${api}/api/follow`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ key: id.slice(0, 8), source: 'prompt' }),
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ key: id.slice(0, 8), source: "prompt" }),
           })
-          .catch(() => undefined)
+          .catch(() => undefined);
       },
       hear: (kind, text, sessionId) =>
-        forward($, { event: 'heard', args: [kind], stdin: text, sessionId, waitMs: HEARD_WAIT_MS }),
+        forward($, { event: "heard", args: [kind], stdin: text, sessionId, waitMs: HEARD_WAIT_MS }),
       turned: async (turn, id) => {
         await $.http
           .fetch(`${api}/api/sessions/${id.slice(0, 8)}/agents`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
+            method: "POST",
+            headers: { "content-type": "application/json" },
             body: JSON.stringify(turn),
           })
-          .catch(() => undefined)
+          .catch(() => undefined);
       },
-    }
-    openDoor($, api)
-    startReview(e.cwd)
+    };
+    openDoor($, api);
+    startReview(e.cwd);
     if (e.isInteractive) {
-      void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined)
-      void reportUntilHeard($, api).catch(() => undefined)
-      void tellUsage($, api).catch(() => undefined)
-      void passSeatFile($, api).catch(() => undefined)
+      void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined);
+      void reportUntilHeard($, api).catch(() => undefined);
+      void tellUsage($, api).catch(() => undefined);
+      void passSeatFile($, api).catch(() => undefined);
     }
-    return next(e)
-  })
+    return next(e);
+  });
 
-  registerUsage(on, api)
+  registerUsage(on, api);
 
-  on('session.end', async ($, e, next) => {
-    if (e.reason === 'clear')
+  on("session.end", async ($, e, next) => {
+    if (e.reason === "clear")
       await $.http
-        .fetch(`${api}/api/sessions/${e.sessionId.slice(0, 8)}/clearing`, { method: 'POST' })
-        .catch(() => undefined)
-    return next(e)
-  })
+        .fetch(`${api}/api/sessions/${e.sessionId.slice(0, 8)}/clearing`, { method: "POST" })
+        .catch(() => undefined);
+    return next(e);
+  });
 
-  registerPick(on)
-  registerDelivery(on, api)
+  registerPick(on);
+  registerDelivery(on, api);
 
-  on('prompt.submit', async ($, e, next) => {
-    const own = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
+  on("prompt.submit", async ($, e, next) => {
+    const own = e.origin.kind === "composer" || e.origin.kind === "bridge";
     if (sidecar && own && !e.command && !e.isMeta && e.text.trim()) {
-      const { hear } = sidecar
-      void $.session.id().then(id => hear('message', e.text, id))
+      const { hear } = sidecar;
+      void $.session.id().then((id) => hear("message", e.text, id));
     }
-    return next(e)
-  })
+    return next(e);
+  });
 
-  registerAsks(on, api)
-  registerEffort(on, api)
-  registerSubagents(on, api)
+  registerAsks(on, api);
+  registerEffort(on, api);
+  registerSubagents(on, api);
 
-  on('prompt.edit', async ($, e, next) => {
-    const now = await $.clock.now()
+  on("prompt.edit", async ($, e, next) => {
+    const now = await $.clock.now();
     if (sidecar && now - pointed >= POINT_EVERY_MS) {
-      pointed = now
-      const { point } = sidecar
-      void $.session.id().then(point)
+      pointed = now;
+      const { point } = sidecar;
+      void $.session.id().then(point);
     }
-    return next(e)
-  })
-}
+    return next(e);
+  });
+};
