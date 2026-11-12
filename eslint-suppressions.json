@@ -475,15 +475,7 @@
       "count": 1
     }
   },
-  "hooks/answers.ts": {
-    "func-style": {
-      "count": 12
-    }
-  },
   "hooks/asks.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -491,9 +483,6 @@
   "hooks/blocked.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "func-style": {
-      "count": 5
     },
     "sidecar/max-params": {
       "count": 3
@@ -521,15 +510,7 @@
     }
   },
   "hooks/effort.ts": {
-    "func-style": {
-      "count": 3
-    },
     "sidecar/comment-in-body": {
-      "count": 2
-    }
-  },
-  "hooks/forward.ts": {
-    "func-style": {
       "count": 2
     }
   },
@@ -552,9 +533,6 @@
   "hooks/pick.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 2
     },
     "sidecar/comment-in-body": {
       "count": 1
@@ -585,9 +563,6 @@
     }
   },
   "hooks/report-usage.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 1
     },
@@ -598,9 +573,6 @@
   "hooks/review/hooks.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 4
     },
     "no-restricted-syntax": {
       "count": 3
@@ -613,29 +585,13 @@
     }
   },
   "hooks/running.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "hooks/seat-file.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "hooks/seen.ts": {
-    "func-style": {
       "count": 1
     }
   },
   "hooks/sheets.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 3
     },
     "no-restricted-syntax": {
       "count": 1
@@ -648,30 +604,16 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "func-style": {
-      "count": 6
-    },
     "sidecar/max-params": {
       "count": 3
     }
   },
-  "hooks/subagents.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "hooks/tell.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
   },
   "hooks/turns.ts": {
-    "func-style": {
-      "count": 3
-    },
     "no-nested-ternary": {
       "count": 1
     },

@@ -240,4 +240,6 @@ export default withNuxt(
     },
   },
   { files: ["cli/**", "tools/**"], rules: { "no-console": "off" } },
+  // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.
+  { files: ["hooks/**"], rules: { "func-style": "off" } },
 ).onResolved(warningsAsErrors);

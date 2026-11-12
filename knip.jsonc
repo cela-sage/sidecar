@@ -15,7 +15,8 @@
         "lib/web/page/{agent,framed}.ts",
         "server/scripts/versions.ts",
         "tools/*.ts",
-        "tools/icons/*.ts"
+        "tools/icons/*.ts",
+        "tools/mod/*.ts"
       ],
       // Used by name where knip does not look: the mod loader, <MarkdownDocument>, a CSS @import and nuxi typecheck.
       "ignoreDependencies": ["claude-code", "@comark/vue", "tailwindcss", "vue-tsc"],
