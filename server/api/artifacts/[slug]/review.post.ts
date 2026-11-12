@@ -1,3 +1,4 @@
+import z from "zod";
 import { isStoredArtifact, readArtifact, writeArtifact } from "~~/server/utils/artifacts";
 import {
   applyReviewChange,
@@ -6,30 +7,25 @@ import {
   toAnchor,
   type ArtifactReviewFail,
 } from "~~/server/utils/threads";
-import type { ArtifactReviewReply, ArtifactReviewRequest } from "~~/shared/types/artifact";
-import { isObject } from "~~/lib/text";
+import type { ArtifactReviewReply } from "~~/shared/types/artifact";
 
 const REFUSAL_STATUS: Record<ArtifactReviewFail, number> = { invalid: 400, "no-seed": 404, "not-found": 409 };
 
-const payloadOf = (raw: unknown): ArtifactReviewRequest | undefined => {
-  if (!isObject(raw)) return undefined;
-  const rec = raw as Record<string, unknown>;
-  const action = rec.action;
-  if (action !== "create" && action !== "reply" && action !== "resolve") return undefined;
-  const id = typeof rec.id === "string" && rec.id ? rec.id : undefined;
-  const body = typeof rec.body === "string" ? rec.body : undefined;
-  const by = typeof rec.by === "string" && rec.by ? rec.by : undefined;
-  if (action === "create") return { action, anchor: toAnchor(rec.anchor), body };
-  if (action === "reply") return { action, body, by, id };
-  return { action, id };
-};
+const Text = z.string().optional().catch(undefined);
+const Named = z.string().min(1).optional().catch(undefined);
+const Request = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("create"), anchor: z.unknown().optional().transform(toAnchor), body: Text }),
+  z.object({ action: z.literal("reply"), body: Text, by: Named, id: Named }),
+  z.object({ action: z.literal("resolve"), id: Named }),
+]);
 
 export default defineEventHandler(async (event): Promise<ArtifactReviewReply> => {
   const slug = getRouterParam(event, "slug");
   if (!slug) throw createError({ statusCode: 400, statusMessage: "missing slug" });
 
-  const body = payloadOf(await readBody(event));
-  if (!body) throw createError({ statusCode: 400, statusMessage: "invalid review" });
+  const read = Request.safeParse(await readBody(event));
+  if (!read.success) throw createError({ statusCode: 400, statusMessage: "invalid review" });
+  const body = read.data;
 
   const source = await readArtifact(slug);
   if (!source) throw createError({ statusCode: 404, statusMessage: `no artifact matching '${slug}'` });

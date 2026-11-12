@@ -1,27 +1,30 @@
+import z from "zod";
 import { ArtifactLists } from "~~/lib/sidecar/lists";
 import { openRecord } from "~~/server/utils/web/records";
 import { addressOf } from "~~/lib/web/target";
 import { isKey } from "~~/server/utils/sessions/paths";
 import type { WebOpenReply } from "~~/shared/types/web";
-import { isObject } from "~~/lib/text";
 
-const fieldOf = (body: Record<string, unknown>, name: string): string => {
-  const value = body[name];
-  return typeof value === "string" ? value.trim() : "";
-};
+const Trimmed = z.string().trim().catch("");
+const Body = z
+  .object({
+    url: Trimmed,
+    session: Trimmed.transform((text) => text.toLowerCase()),
+    title: Trimmed,
+    reuse: z.boolean().catch(false),
+  })
+  .catch({ url: "", session: "", title: "", reuse: false });
 
 export default defineEventHandler(async (event): Promise<WebOpenReply> => {
-  const raw: unknown = await readBody(event);
-  const body = isObject(raw) ? raw : {};
-  const url = addressOf(fieldOf(body, "url"));
+  const body = Body.parse(await readBody(event));
+  const url = addressOf(body.url);
   if (!url) throw createError({ statusCode: 400, statusMessage: "type an address or something to search for" });
-  const session = fieldOf(body, "session").toLowerCase();
-  const isOurs = isKey(session);
+  const isOurs = isKey(body.session);
   const { isNew, record: entry } = openRecord({
-    reuse: body.reuse === true && isOurs ? ArtifactLists.entries(session) : [],
-    title: fieldOf(body, "title") || undefined,
+    reuse: body.reuse && isOurs ? ArtifactLists.entries(body.session) : [],
+    ...(body.title ? { title: body.title } : {}),
     url,
   });
-  if (isOurs) ArtifactLists.record(entry.slug, session);
+  if (isOurs) ArtifactLists.record(entry.slug, body.session);
   return { isNew, slug: entry.slug, url: entry.url };
 });

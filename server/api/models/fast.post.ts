@@ -1,48 +1,26 @@
+import z from "zod";
 import { Models } from "../../utils/models";
-import type { FastChatMessage, FastModelReply, FastModelRequest, FastTask } from "../../../shared/types/models";
-import { isObject } from "~~/lib/text";
+import type { FastModelReply } from "../../../shared/types/models";
 
-const isTask = (value: unknown): value is FastTask => {
-  return value === "edit" || value === "tune" || value === "answer" || value === "chat";
-};
-
-const isChatMessage = (value: unknown): value is FastChatMessage => {
-  if (!isObject(value)) return false;
-  const record = value as Record<string, unknown>;
-  const validRole = record.role === "user" || record.role === "assistant";
-  return validRole && typeof record.text === "string";
-};
-
-const parseRequest = (raw: unknown): FastModelRequest | undefined => {
-  if (!isObject(raw)) return undefined;
-  const record = raw as Record<string, unknown>;
-  if (!isTask(record.task)) return undefined;
-  if (typeof record.instruction !== "string" || !record.instruction.trim()) return undefined;
-  if (typeof record.selection !== "string") return undefined;
-
-  const context = typeof record.context === "string" ? record.context : undefined;
-  if (record.context && !context) return undefined;
-  if (record.task === "tune" && !context?.trim()) return undefined;
-
-  let history: FastChatMessage[] | undefined;
-  if (record.history) {
-    if (!Array.isArray(record.history) || !record.history.every(isChatMessage)) return undefined;
-    history = record.history;
-  }
-
-  return {
-    task: record.task,
-    instruction: record.instruction,
-    selection: record.selection,
+const Message = z.object({ role: z.enum(["user", "assistant"]), text: z.string() });
+const Unset = z.literal([null, 0, false, ""]); // external contract
+const Request = z
+  .object({
+    task: z.enum(["edit", "tune", "answer", "chat"]),
+    instruction: z.string().refine((text) => !!text.trim()),
+    selection: z.string(),
+    context: z.union([z.string(), Unset]).optional(),
+    history: z.union([z.array(Message), Unset]).optional(),
+  })
+  .refine(({ task, context }) => task !== "tune" || (typeof context === "string" && !!context.trim()))
+  .transform(({ context, history, ...rest }) => ({
+    ...rest,
     ...(context ? { context } : {}),
     ...(history ? { history } : {}),
-  };
-};
+  }));
 
 export default defineEventHandler(async (event): Promise<FastModelReply> => {
-  const request = parseRequest(await readBody(event));
-  if (!request) {
-    throw createError({ statusCode: 400, statusMessage: "Invalid request body" });
-  }
-  return Models.fast(request);
+  const request = Request.safeParse(await readBody(event));
+  if (!request.success) throw createError({ statusCode: 400, statusMessage: "Invalid request body" });
+  return Models.fast(request.data);
 });

@@ -1,3 +1,4 @@
+import z from "zod";
 import { readTextSafe } from "~~/lib/files.ts";
 import { OwnPage } from "~~/server/utils/own-page";
 import { artifactsOf, keysWithArtifacts } from "~~/server/utils/sessions/artifact-lists";
@@ -5,35 +6,20 @@ import { sendToInbox } from "~~/server/utils/sessions/inbox";
 import { keyOf } from "~~/server/utils/sessions/paths";
 import { keyFileOf, liveEntries } from "~~/server/utils/sessions/registry";
 import type { DeliveryRefusal } from "~~/shared/types/session";
-import { isObject } from "~~/lib/text";
 
-type Kind = "approval" | "comment";
-
-interface MessageBody {
-  slug: string;
-  kind: Kind;
-  text: string;
-}
+const Body = z.object({
+  slug: z.string().trim().min(1),
+  kind: z.enum(["approval", "comment"]),
+  text: z.string().min(1),
+});
 
 type MessageResponse =
   { delivered: true; session: string } | { delivered: false; reason: "unknown-slug" | DeliveryRefusal };
 
-const isKind = (value: unknown): value is Kind => {
-  return value === "approval" || value === "comment";
-};
-
-const payloadOf = (raw: unknown): MessageBody | undefined => {
-  if (!isObject(raw)) return undefined;
-  const record = raw as Record<string, unknown>;
-  const slug = typeof record.slug === "string" ? record.slug.trim() : "";
-  const text = typeof record.text === "string" ? record.text : "";
-  if (!slug || !text || !isKind(record.kind)) return undefined;
-  return { slug, kind: record.kind, text };
-};
-
 export default defineEventHandler(async (event): Promise<MessageResponse> => {
-  const body = payloadOf(await readBody(event));
-  if (!body) return { delivered: false, reason: "refused-by-inbox" };
+  const read = Body.safeParse(await readBody(event));
+  if (!read.success) return { delivered: false, reason: "refused-by-inbox" };
+  const body = read.data;
 
   const keys = keysWithArtifacts().filter((key) => artifactsOf(key).includes(body.slug));
   if (!keys.length) return { delivered: false, reason: "unknown-slug" };
