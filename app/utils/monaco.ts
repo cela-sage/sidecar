@@ -1,5 +1,5 @@
 import type * as MonacoApi from "monaco-editor";
-import { OneDarkVivid } from "./monaco/one-dark-vivid";
+import { EditorTheme } from "./monaco/theme";
 
 let loading: Promise<typeof MonacoApi> | undefined;
 
@@ -63,7 +63,7 @@ const load = (): Promise<typeof MonacoApi> => {
       defaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
     }
     monaco.json.jsonDefaults.setDiagnosticsOptions({ allowComments: true, trailingCommas: "ignore", validate: true });
-    monaco.editor.defineTheme(OneDarkVivid.name, OneDarkVivid.theme);
+    monaco.editor.defineTheme(EditorTheme.name, EditorTheme.theme);
     monaco.editor.registerLinkOpener({ open: (uri) => opener(uri.toString(true)) });
     return monaco;
   })();

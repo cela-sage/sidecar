@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Eye, FileDiff, FoldVertical, Link2, Redo2, TextWrap, Undo2 } from "@lucide/vue";
 import { useEventListener } from "@vueuse/core";
-import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import { EditorTheme } from "~/utils/monaco/theme";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
 
 const sc = useSidecar();
@@ -278,7 +278,7 @@ const rejectFile = (event: MouseEvent): void => {
           This conversation isn't running, so nothing here can be applied. Resume it to act on the review.
         </p>
 
-        <div class="heads mono-meta" :data-preview="isPreviewing" :style="OneDarkVivid.cssVars">
+        <div class="heads mono-meta" :data-preview="isPreviewing" :style="EditorTheme.cssVars">
           <span>{{ file.isNew ? "Did not exist" : "Original, as last approved" }}</span>
           <span>{{ file.isDeleted ? "Deleted on disk" : "Now on disk" }}</span>
         </div>

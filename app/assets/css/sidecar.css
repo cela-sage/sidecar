@@ -313,7 +313,7 @@ body {
   @apply text-tint-rose;
 }
 
-/* Monaco draws its gutter outside any component's scope; the --ed-* palette comes from OneDarkVivid.cssVars. */
+/* Monaco draws its gutter outside any component's scope; the --ed-* palette comes from EditorTheme.cssVars. */
 .monaco-pick-out {
   @apply opacity-42;
 }

@@ -5,7 +5,7 @@ import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
 import { EditorNotes, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
-import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import { EditorTheme } from "~/utils/monaco/theme";
 import type { FileContent, FileSave, FileUnshown } from "~~/shared/types/files";
 
 interface Disk {
@@ -226,7 +226,7 @@ onMounted(async () => {
     lineNumbersMinChars: 3,
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
-    theme: OneDarkVivid.name,
+    theme: EditorTheme.name,
     wordWrap: "on",
   });
   pen = EditorNotes.attach({ api, editor, onNote: openNote, onOffer: offerNote });
@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="editor" data-region="files-editor" :style="OneDarkVivid.cssVars">
+  <div class="editor" data-region="files-editor" :style="EditorTheme.cssVars">
     <header class="bar">
       <span class="path">{{ file }}</span>
       <template v-if="!isPreviewing">

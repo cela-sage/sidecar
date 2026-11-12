@@ -2,7 +2,7 @@
 import { useShortcuts } from "@cela/design";
 import { FoldVertical, GitBranch, RefreshCw, TextWrap, Undo2, Users } from "@lucide/vue";
 import { useIntervalFn } from "@vueuse/core";
-import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import { EditorTheme } from "~/utils/monaco/theme";
 import type { PickMarks } from "~/utils/monaco/picks";
 import type { GitChip } from "~/stores/git";
 
@@ -329,7 +329,7 @@ useShortcuts(
           </div>
         </header>
 
-        <div class="heads mono-meta" :style="OneDarkVivid.cssVars">
+        <div class="heads mono-meta" :style="EditorTheme.cssVars">
           <span>{{ heads[0] }}</span>
           <span>{{ heads[1] }}</span>
         </div>

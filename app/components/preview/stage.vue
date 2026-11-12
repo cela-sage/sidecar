@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useElementSize } from "@vueuse/core";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
-import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import { EditorTheme } from "~/utils/monaco/theme";
 import type { PreviewScroll } from "~/utils/preview";
 import { framesIn, measure, readAnchors } from "~~/lib/web/page/blocks";
 import type { FileKind } from "~~/shared/utils/file-kind";
@@ -193,7 +193,7 @@ defineExpose({ follow, scrollerOf });
     data-region="preview-stage"
     :data-kind="kind"
     :data-loaded="isLoaded"
-    :style="OneDarkVivid.cssVars"
+    :style="EditorTheme.cssVars"
     @focusin="emit('engage')"
     @pointerdown="emit('engage')"
     @pointerenter="emit('engage')"

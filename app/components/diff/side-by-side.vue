@@ -6,7 +6,7 @@ import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
 import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
 import { EditorPicks, type PickMarks, type Picks } from "~/utils/monaco/picks";
-import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import { EditorTheme } from "~/utils/monaco/theme";
 import type { FileSave } from "~~/shared/types/files";
 import type { ReviewFile } from "~~/shared/types/review";
 
@@ -258,7 +258,7 @@ const build = async (): Promise<void> => {
     renderSideBySide: true,
     scrollbar: { alwaysConsumeMouseWheel: isFill },
     scrollBeyondLastLine: false,
-    theme: OneDarkVivid.name,
+    theme: EditorTheme.name,
     useInlineViewWhenSpaceIsLimited: false,
     wordWrap: isWrapped ? "on" : "off",
   });
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
     class="sbs"
     data-region="diff-side-by-side"
     :data-fill="isFill"
-    :style="[OneDarkVivid.cssVars, isFill ? {} : { height: `${contentHeight}px` }]"
+    :style="[EditorTheme.cssVars, isFill ? {} : { height: `${contentHeight}px` }]"
   >
     <div ref="host" class="host" />
     <SideQuestionZones v-if="asking" :api="asking.api" :editor="asking.editor" :place="shown" surface="review" />

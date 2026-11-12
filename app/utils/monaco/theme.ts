@@ -111,4 +111,4 @@ const cssVars = {
   "--ed-warn": VIVID.whiskey,
 } as const;
 
-export const OneDarkVivid = { CHROME, VIVID, cssVars, name: "one-dark-vivid", theme };
+export const EditorTheme = { CHROME, VIVID, cssVars, name: "one-dark-vivid", theme };

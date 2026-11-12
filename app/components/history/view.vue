@@ -3,7 +3,7 @@
 import { useShortcuts } from "@cela/design";
 import { ChevronDown, ChevronUp, FoldVertical, History as HistoryIcon, TextWrap } from "@lucide/vue";
 import { useNow } from "@vueuse/core";
-import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import { EditorTheme } from "~/utils/monaco/theme";
 
 const sc = useSidecar();
 const shown = useFaceShown();
@@ -250,11 +250,11 @@ useShortcuts(
         </UiSurface>
 
         <template v-if="turn.files.length">
-          <div class="heads mono-meta" :style="OneDarkVivid.cssVars">
+          <div class="heads mono-meta" :style="EditorTheme.cssVars">
             <span>{{ sides[0] }}</span>
             <span>{{ sides[1] }}</span>
           </div>
-          <div ref="bodyEl" class="changes" :style="OneDarkVivid.cssVars" @scroll.passive="onScroll">
+          <div ref="bodyEl" class="changes" :style="EditorTheme.cssVars" @scroll.passive="onScroll">
             <HistoryFile
               v-for="file in turn.files"
               :key="file.path"

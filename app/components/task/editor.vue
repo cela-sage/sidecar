@@ -3,7 +3,7 @@
 import { useDebounceFn, useEventListener, useResizeObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { TunePhase } from "~/components/task/tune.vue";
-import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
+import { EditorTheme } from "~/utils/monaco/theme";
 import { SideZones } from "~/utils/monaco/side-zones";
 import type { ArtifactEditReply, ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
@@ -321,7 +321,7 @@ onMounted(async () => {
     minimap: { enabled: false },
     quickSuggestions: false,
     scrollBeyondLastLine: false,
-    theme: OneDarkVivid.name,
+    theme: EditorTheme.name,
     wordBasedSuggestions: "off",
     wordWrap: "on",
   });
@@ -363,7 +363,7 @@ defineExpose({ finish });
 </script>
 
 <template>
-  <div class="editor" data-region="task-editor" :style="OneDarkVivid.cssVars">
+  <div class="editor" data-region="task-editor" :style="EditorTheme.cssVars">
     <div class="code">
       <div v-if="isStale" class="stale editor-tokens">
         <span class="mono-meta">changed on disk</span>
