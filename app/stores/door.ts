@@ -67,6 +67,7 @@ const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> =
     "never read it, since Claude Code dropped it as a repeat of your last message. Change the words and send it again",
 };
 
+// A receipt draws from the catalogue, and keeps the last title it saw for a task that leaves it.
 export const $door = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
@@ -148,7 +149,6 @@ export const $door = defineStore(() => {
     });
   };
 
-  // A receipt draws from the catalogue, and keeps the last title it saw for a task that leaves it.
   watch(
     () => sc.catalogue.value,
     (catalogue) => {

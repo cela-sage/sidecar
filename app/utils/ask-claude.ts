@@ -128,13 +128,13 @@ const withLineRefs = (nodes: Node[], file: string): Node[] => {
   });
 };
 
+// The side Claude never saw this conversation, so the session must not read its answer as its own.
 const handoverOf = ({ anchor, draft, turns }: SideThread): string => {
   const quote = anchor.quote.replace(/\s+/g, " ").trim();
   const short = quote.length > QUOTE_MAX ? `${quote.slice(0, QUOTE_MAX - 1)}…` : quote;
   const exchanges = turns.flatMap((turn) =>
     turn.answer ? [`I asked: ${turn.question}`, `Claude answered: ${turn.answer}`] : [],
   );
-  // The side Claude never saw this conversation, so the session must not read its answer as its own.
   const thread = [`I asked a blank Claude on the side about ${anchor.where} (“${short}”).`, ...exchanges].join("\n");
   return draft.trim() ? `${thread}\n\n${draft.trim()}` : thread;
 };

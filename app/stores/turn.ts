@@ -5,6 +5,7 @@ const POLL_MS = 1000;
 const SETTLE_MS = 1500;
 const EMPTY: TurnState = { board: [], running: [], usd: 0 };
 
+// The bus rests after a quiet moment in a turn, so a model still writing is told apart by the registry.
 export const $turn = defineStore(() => {
   const sc = useSidecar();
   const busy = $busy();
@@ -39,7 +40,6 @@ export const $turn = defineStore(() => {
   });
   const running = computed(() => (presence.isOffline ? [] : state.value.running));
   const live = computed(() => (presence.isOffline ? undefined : state.value.live));
-  // The bus rests after a quiet moment in a turn, so a model still writing is told apart by the registry.
   const isRunning = computed(
     () => !presence.isOffline && (!!busy.keys[key.value]?.doing || session.value?.status === "busy"),
   );
@@ -107,7 +107,6 @@ export const $turn = defineStore(() => {
     { immediate: true },
   );
 
-  // The mod says a turn is over before the transcript writes its end, so its row stays hidden until the settling read.
   watch(isOpen, (isNow) => {
     void read();
     if (isNow) return;

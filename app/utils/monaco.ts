@@ -39,11 +39,11 @@ const BY_NAME: Record<string, string> = {
 };
 
 // Loaded on first use, so the editor's few megabytes never weigh on a face that does not show a file.
+// The package maps `monaco-editor/<path>` onto `esm/vs/<path>.js`, so a deep import drops both.
 const load = (): Promise<typeof MonacoApi> => {
   loading ??= (async () => {
     const [monaco, editor, json, css, html, ts] = await Promise.all([
       import("monaco-editor"),
-      // The package maps `monaco-editor/<path>` onto `esm/vs/<path>.js`, so a deep import drops both.
       import("monaco-editor/editor/editor.worker?worker"),
       import("monaco-editor/language/json/json.worker?worker"),
       import("monaco-editor/language/css/css.worker?worker"),
@@ -59,7 +59,6 @@ const load = (): Promise<typeof MonacoApi> => {
         return new editor.default();
       },
     };
-    // A file opens without its project, so type errors would only be unresolved imports; syntax errors stay.
     for (const defaults of [monaco.typescript.typescriptDefaults, monaco.typescript.javascriptDefaults]) {
       defaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
     }

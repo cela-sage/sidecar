@@ -31,7 +31,6 @@ export const $web = defineStore(() => {
   const edition = ref(0);
   let undo: { put: () => Promise<void>; toast: number } | undefined;
   let aim: number | undefined;
-  // A frame the sidecar just (re)made lands where it was sent, so a redirect there replaces that page rather than adding one.
   let isLanding = true;
 
   const reload = (): void => {
@@ -58,6 +57,7 @@ export const $web = defineStore(() => {
     if (!trail.value.urls.length && held) trail.value = held;
   };
 
+  // A frame the sidecar just (re)made lands where it was sent, so a redirect there replaces that page rather than adding one.
   const arrive = ({ how, url }: { how: WebArrival; url: string }): void => {
     trail.value = Trail.arrive(trail.value, { aim, how: isLanding ? "replace" : how, url });
     aim = undefined;

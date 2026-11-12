@@ -51,6 +51,7 @@ export interface RestoreQuery {
 const SPAWN = /^spawned\s/;
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
+// The store lists no entry without a version, so a file made and removed inside the turn has none at all.
 const kindOf = ({
   entry,
   version,
@@ -67,9 +68,7 @@ const kindOf = ({
   isCapped: boolean;
 }): TurnFileKind => {
   if (version) return version.deleted ? "deleted" : version.created ? "created" : "changed";
-  // A finished turn the store committed with no difference left the file as it found it.
   if (isSettled && entry && !entry.skipped && entry.versions.length > 0) return "unchanged";
-  // The store lists no entry without a version, so a file made and removed inside the turn has none at all.
   if (isSettled && !entry && !isCapped && isWritten && isDeleted) return "unchanged";
   return isDeleted ? "deleted" : "changed";
 };
@@ -94,7 +93,6 @@ const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
   const turns = receipts.map((receipt): Turn => {
     const deleted = new Set(receipt.deleted);
     const state = stateOf({ receipt, newest, status });
-    // The receipt decides which files a turn touched, so a file the store skipped still shows.
     const paths = [...new Set([...receipt.wrote, ...receipt.deleted])];
     const names = paths.map((path) => basename(path));
     const files = paths.map((path, at): TurnFile => {
@@ -149,7 +147,6 @@ const restoreOf = ({ turn, file, versions }: RestoreQuery): RestorePlan => {
   const blocked = (tip: string): RestorePlan => ({ isEnabled: false, tip });
   const point = pointOf(turn);
   const label = turn.isOpen ? "This work" : `Turn ${turn.turn}`;
-  // Claude may still be writing the file, so a restore now could land under its next edit.
   if (turn.state === "running") return blocked(`${label} is still running. Restore once it ends.`);
   if (turn.state === "waiting") return blocked(`${label} is waiting on you. Restore once it ends.`);
   if (file.kind === "unchanged")
@@ -158,7 +155,6 @@ const restoreOf = ({ turn, file, versions }: RestoreQuery): RestorePlan => {
   const own = entry?.versions.find((one) => one.turn === turn.turn);
   if (!entry || !own) {
     if (entry?.skipped) return blocked(`${file.name} was never versioned, so there's nothing to put back.`);
-    // An agent's late edits reach the receipts before the store, which only rebuilds when the transcript grows.
     if (turn.isOpen) return blocked(`${file.name} isn't in the version store yet.`);
     return blocked(`The version store kept no copy of ${file.name} from ${point}, so there's nothing to put back.`);
   }

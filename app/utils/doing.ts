@@ -23,7 +23,6 @@ export const doingOf = ({ turn, awaiting, wrote, long }: Doing): MascotState => 
   if (tool.startsWith("mcp__") || OFFLOAD.has(tool)) return "running";
   if (tool === "Bash" && long) return "running";
   if (WRITE.has(tool)) return "coding";
-  // Once it has written, reading is part of the same job rather than a fresh investigation.
   if (wrote) return "coding";
   return "investigating";
 };

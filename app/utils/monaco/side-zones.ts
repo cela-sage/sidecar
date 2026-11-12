@@ -31,6 +31,7 @@ interface Placed {
 const START_HEIGHT = 120;
 
 // Monaco's own peek view does the same: the zone only holds the room, and an overlay widget carries what you click.
+// setValue keeps the zones yet destroys every decoration, and a turn rewriting the file does exactly that.
 const attach = ({ api, editor }: SideZonesOptions): SideZones => {
   const placed = new Map<string, Placed>();
   const lit = editor.createDecorationsCollection();
@@ -113,12 +114,10 @@ const attach = ({ api, editor }: SideZonesOptions): SideZones => {
     editor.onDidLayoutChange(() => {
       for (const one of placed.values()) frame(one.host);
     }),
-    // A new model is a new view, which keeps the overlay widgets but drops every zone and decoration.
     editor.onDidChangeModel(() => {
       for (const one of placed.values()) addZone(one);
       light(shown);
     }),
-    // setValue keeps the zones yet destroys every decoration, and a turn rewriting the file does exactly that.
     editor.onDidChangeModelContent((event) => {
       if (event.isFlush) light(shown);
     }),

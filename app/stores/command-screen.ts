@@ -44,7 +44,6 @@ export const $commandScreen = defineStore(() => {
     await show(key, one.name);
   };
 
-  // A command sent mid-turn runs when the turn ends, and a job's status lags by its cache, so a turn counts by the transcript too.
   watch(
     () => sc.sessions.value,
     (sessions) => {

@@ -43,12 +43,12 @@ const HINT: MonacoApi.IMarkdownString = {
     .join(" ")}`,
 };
 
+// A selection that ends at the start of a line does not take that line.
 const linesOf = (editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan => {
   const selection = editor.getSelection();
   const start = selection?.startLineNumber ?? 1;
   const end = selection?.endLineNumber ?? start;
   if (selection && !selection.isEmpty() && (!line || (line >= start && line <= end))) {
-    // A selection that ends at the start of a line does not take that line.
     return [start, selection.endColumn === 1 && end > start ? end - 1 : end];
   }
   const at = line ?? selection?.positionLineNumber ?? 1;
@@ -56,6 +56,7 @@ const linesOf = (editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan 
 };
 
 // A comment icon in the glyph margin follows the pointer, so a note is one click from any line; ⌘K and the menu have it too.
+// Registered after Monaco's own ⌘K chords, so it wins the first key and those chords go quiet here.
 const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes => {
   const hovered = editor.createDecorationsCollection();
   const noted = editor.createDecorationsCollection();
@@ -93,7 +94,6 @@ const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
   };
 
   const listeners = [
-    // Offered once the drag or the keys let go, so the chip never chases a selection still being made.
     editor.onMouseUp(offer),
     editor.onKeyUp(offer),
     editor.onDidScrollChange(() => {
@@ -118,7 +118,6 @@ const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
       contextMenuGroupId: "navigation",
       contextMenuOrder: 0,
       id: "sidecar.note",
-      // Registered after Monaco's own ⌘K chords, so it wins the first key and those chords go quiet here.
       keybindings: [api.KeyMod.CtrlCmd | api.KeyCode.KeyK],
       label: "Note for Claude",
       run: () => note(),

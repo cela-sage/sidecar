@@ -1054,11 +1054,6 @@
       "count": 1
     }
   },
-  "app/stores/artifact.ts": {
-    "sidecar/comment-in-body": {
-      "count": 3
-    }
-  },
   "app/stores/channel.ts": {
     "no-restricted-syntax": {
       "count": 3
@@ -1071,9 +1066,6 @@
   },
   "app/stores/command-screen.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -1100,15 +1092,9 @@
     },
     "no-restricted-syntax": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 4
     }
   },
   "app/stores/door.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 2
     }
@@ -1119,9 +1105,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 5
     }
   },
   "app/stores/git-branches.ts": {
@@ -1194,24 +1177,13 @@
     "no-restricted-syntax": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
-      "count": 2
-    },
     "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/stores/web.ts": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
   "app/utils/ask-claude.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     },
     "sidecar/max-params": {
       "count": 1
@@ -1264,9 +1236,6 @@
     }
   },
   "app/utils/define-store/module.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/no-null": {
       "count": 1
     }
@@ -1274,20 +1243,9 @@
   "app/utils/diff.ts": {
     "no-restricted-syntax": {
       "count": 3
-    },
-    "sidecar/comment-in-body": {
-      "count": 3
-    }
-  },
-  "app/utils/doing.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/utils/door-turns.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1295,9 +1253,6 @@
   "app/utils/fail.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/utils/file-refs.ts": {
@@ -1320,20 +1275,7 @@
       "count": 1
     }
   },
-  "app/utils/monaco.ts": {
-    "sidecar/comment-in-body": {
-      "count": 2
-    }
-  },
-  "app/utils/monaco/notes.ts": {
-    "sidecar/comment-in-body": {
-      "count": 3
-    }
-  },
   "app/utils/monaco/side-zones.ts": {
-    "sidecar/comment-in-body": {
-      "count": 2
-    },
     "sidecar/max-params": {
       "count": 1
     },
@@ -1481,9 +1423,6 @@
     },
     "no-restricted-syntax": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 5
     }
   },
   "app/utils/usage.ts": {

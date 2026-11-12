@@ -41,6 +41,7 @@ const assertNever = (value: never): never => {
   throw new Error(`unhandled ${JSON.stringify(value)}`);
 };
 
+// `--- a/x` and `+++ b/x` open with the same characters as a real removal.
 const parse = (patch: string): DiffRow[] => {
   const rows: DiffRow[] = [];
   for (const line of patch.split("\n")) {
@@ -49,7 +50,6 @@ const parse = (patch: string): DiffRow[] => {
       rows.push({ kind: "hunk", text: line.replace(/^@@[^@]*@@\s?/, "") || line });
       continue;
     }
-    // `--- a/x` and `+++ b/x` open with the same characters as a real removal.
     if (
       /^(diff |index |--- |\+\+\+ |new file|deleted file|similarity|rename |old mode|new mode|Binary files)/.test(line)
     ) {
@@ -96,11 +96,11 @@ const gapOf = ({ reason, file, to }: { reason: DiffGap; file: FileVersions; to: 
   }
 };
 
+// A binary patch reports its counts as "-", which reaches us as 0, so the patch outranks them.
 const read = ({ file, to, diff }: DiffReading): DiffState => {
   if (!diff) return { kind: "unknown", reason: "the diff request never came back" };
   if (!diff.computed) return gapOf({ reason: diff.reason, file, to });
   const rows = parse(diff.patch);
-  // A binary patch reports its counts as "-", which reaches us as 0, so the patch outranks them.
   if (rows.length) return { kind: "changed", rows, added: diff.added, removed: diff.removed };
   return { kind: "unchanged" };
 };
@@ -140,7 +140,6 @@ const stateNote = (state: DiffState): DiffNote | undefined => {
       return { tone: "quiet", text: "no change between these two points" };
     case "absent":
       return { tone: "quiet", text: state.reason };
-    // Each reason stands as its own sentence, so nothing reads "could not" twice in one line.
     case "unknown":
       return { tone: "loud", text: state.reason };
     default:

@@ -18,13 +18,13 @@ export interface DockProject {
 
 const NO_PROJECT = "none";
 
+// A tab another window follows with stays that window's, so this one mounts no screen that would answer or resize it, unless both show that conversation.
 export const $dock = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
   const tree = useOrgTree();
   const router = useRouter();
   const chrome = useChrome();
-  // Before both lists land, a conversation reads as No project, and its shell would open in the wrong folder.
   const isReady = computed(() => sc.ready.value && task.projects.length > 0);
   void task.loadProjects();
   const isOpen = useLocalStorage("sc:dock-open", false);
@@ -33,7 +33,6 @@ export const $dock = defineStore(() => {
   const order = useLocalStorage<Record<string, string[]>>("sc:dock-order", {});
   const thisWindow = crypto.randomUUID();
   const all = ref<DockTab[]>([]);
-  // A tab another window follows with stays that window's, so this one mounts no screen that would answer or resize it, unless both show that conversation.
   const tabs = computed(() =>
     all.value.filter(
       (one) => !one.window || one.window === thisWindow || one.key === router.currentRoute.value.params.key,
@@ -41,9 +40,9 @@ export const $dock = defineStore(() => {
   );
   const picked = ref<Record<string, string>>({});
   const size = ref<DockSize>({ cols: 100, rows: 16 });
-  // A move between conversations leaves the keyboard where it is, so typing meant for the composer never lands in an agent's terminal.
   const isQuiet = ref(false);
 
+  // Before both lists land, a conversation reads as No project, and its shell would open in the wrong folder.
   const projectOf = (key: string): DockProject => {
     const group = Org.placeOf(tree.value, key)?.group;
     if (group) {
@@ -182,9 +181,10 @@ export const $dock = defineStore(() => {
   };
 
   // No other window may let go of this one's tab, so it goes as this window closes, and a reload attaches anew.
-  useEventListener(window, "pagehide", () => {
+  const letGoOfMine = (): void => {
     for (const tab of all.value) if (tab.window === thisWindow) navigator.sendBeacon(closeUrl(tab));
-  });
+  };
+  useEventListener(window, "pagehide", letGoOfMine);
 
   // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
   const attach = async (key: string, typed?: string): Promise<void> => {

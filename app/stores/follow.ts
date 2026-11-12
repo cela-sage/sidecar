@@ -20,7 +20,6 @@ export const $follow = defineStore(() => {
   const router = useRouter();
   const nuxtApp = useNuxtApp();
   const target = ref<FollowTarget>({ source: "none" });
-  /** The artifact Claude Code asked to show, held until Artifacts mounts and opens it. */
   const opening = ref<string>();
   const isSwitching = ref(false);
   let switches = 0;
@@ -32,20 +31,18 @@ export const $follow = defineStore(() => {
     return isLanding;
   };
 
+  // The route, not sessionKey, because Listening keeps the last conversation's key while showing none.
   const show = (place: FollowPlace): void => {
     const face = FACES.find((one) => one === (place.slug ? "artifacts" : place.face));
     if (face) chrome.view.set(face);
     opening.value = place.slug;
-    // The route, not sessionKey, because Listening keeps the last conversation's key while showing none.
     if (!place.key || place.key === router.currentRoute.value.params.key) return;
-    // Following leaves no trail, so Back never walks through every conversation Claude Code pointed at.
     void navigateTo(`/c/${place.key}`, { replace: true });
   };
 
   const switchTo = async (change: () => void): Promise<void> => {
     const mine = ++switches;
     isSwitching.value = true;
-    // The veil's fade-in, so the old page is covered before it changes.
     await wait(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-fast")));
     if (mine !== switches) return;
     const rendered = new Promise<void>((done) => nuxtApp.hooks.hookOnce("page:finish", () => done()));
@@ -71,6 +68,7 @@ export const $follow = defineStore(() => {
     let source: EventSource | undefined;
     let retry = 0;
     let isBaseline = !claimLanding(router.currentRoute.value.path) && !isEager;
+    // A restarting server can answer with its loading page, which closes an EventSource for good.
     const connect = (): void => {
       source = Stream.open("/api/follow/stream");
       source.addEventListener("follow", (event: MessageEvent<string>) => {
@@ -78,7 +76,6 @@ export const $follow = defineStore(() => {
         if (!isBaseline) heard(target.value, isEager);
         isBaseline = false;
       });
-      // A restarting server can answer with its loading page, which closes an EventSource for good.
       source.addEventListener("error", () => {
         if (source?.readyState === EventSource.CLOSED) retry = window.setTimeout(connect, 2000);
       });

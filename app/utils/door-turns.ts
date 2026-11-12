@@ -46,7 +46,6 @@ const hear = (thread: DoorTurnsExchange[], follower: DoorFollower, turn: BusyTur
     one.answer = one.isFolded ? undefined : statedOf(follower);
     return true;
   }
-  // What was said before a Stop hook is what the turn meant to end on, so a hook's forced extra turn only adds to it.
   if (turn.kind === "stop") {
     follower.stated = statedOf(follower);
     follower.said = undefined;
