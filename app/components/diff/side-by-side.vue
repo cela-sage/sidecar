@@ -10,7 +10,10 @@ import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
 import type { FileSave } from "~~/shared/types/files";
 import type { ReviewFile } from "~~/shared/types/review";
 
-type Base = { hash?: string; text: string };
+interface Base {
+  hash?: string;
+  text: string;
+}
 
 // Module-wide, so an unsaved edit outlives switching files.
 const drafts = new Map<string, { base: Base; text: string }>();
@@ -19,7 +22,10 @@ const drafts = new Map<string, { base: Base; text: string }>();
 <script lang="ts" setup>
 type Side = "old" | "new";
 
-type HunkAt = { change: number; top: number };
+interface HunkAt {
+  change: number;
+  top: number;
+}
 
 const {
   file,

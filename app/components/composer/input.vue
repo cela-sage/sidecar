@@ -49,7 +49,11 @@ const emit = defineEmits<{ escape: []; files: [files: File[]]; fill: []; remove:
 
 const PICKS_MAX = 30;
 
-type Segment = { text: string; kind: "text" | "mention" | "file"; tone?: Tone };
+interface Segment {
+  text: string;
+  kind: "text" | "mention" | "file";
+  tone?: Tone;
+}
 
 const box = useTemplateRef<HTMLTextAreaElement>("box");
 const mirror = useTemplateRef<HTMLElement>("mirror");

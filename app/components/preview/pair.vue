@@ -5,7 +5,9 @@ import type { FileKind } from "~~/shared/utils/file-kind";
 export type PreviewSide = { src: string } | { empty: string };
 
 type Side = "after" | "before";
-type Followable = { follow: (at: PreviewScroll) => void };
+interface Followable {
+  follow: (at: PreviewScroll) => void;
+}
 
 const { kind, before, after, isSynced } = defineProps<{
   kind: FileKind;

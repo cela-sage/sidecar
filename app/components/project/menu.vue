@@ -2,7 +2,10 @@
 import { BookText, FolderPlus, Pencil, RefreshCw } from "@lucide/vue";
 import type { Project } from "~~/shared/types/task";
 
-export type ProjectMenuTarget = { project: Project; domain?: { slug: string; word: string } };
+export interface ProjectMenuTarget {
+  project: Project;
+  domain?: { slug: string; word: string };
+}
 
 const flow = $projectFlow();
 const chrome = useChrome();

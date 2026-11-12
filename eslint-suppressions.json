@@ -86,9 +86,6 @@
     }
   },
   "app/components/composer/input.vue": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }
@@ -137,9 +134,6 @@
     }
   },
   "app/components/diff/side-by-side.vue": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
     },
@@ -159,9 +153,6 @@
   },
   "app/components/files/editor.vue": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     },
     "max-lines": {
@@ -216,9 +207,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "prefer-const": {
       "count": 1
     }
@@ -235,11 +223,6 @@
   },
   "app/components/project/flow.vue": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/project/menu.vue": {
-    "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     }
   },
