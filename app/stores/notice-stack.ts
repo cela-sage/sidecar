@@ -266,17 +266,12 @@ export const $noticeStack = defineStore(() => {
 
   const react = async (card: MentionCard, emoji: string): Promise<void> => {
     const { slug, post } = card.raise;
-    const done = await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
-      method: "POST",
-      body: { post, emoji },
-    }).then(
-      () => true,
-      (error: unknown) => {
-        chrome.toast(failReason(error) ?? "Could not react", "destructive");
-        return false;
-      },
-    );
-    if (!done) return;
+    try {
+      await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, { method: "POST", body: { post, emoji } });
+    } catch (error) {
+      chrome.toast(failReason(error) ?? "Could not react", "destructive");
+      return;
+    }
     kept.value = { ...kept.value, [card.id]: { ...card, emoji } };
     timers.set(
       card.id,

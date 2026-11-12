@@ -18,14 +18,13 @@ export const $commandScreen = defineStore(() => {
   const expected = new Map<string, Expected>();
 
   const show = async (key: string, name: string): Promise<void> => {
-    const isOpen = await dock.attach(key).then(
-      () => true,
-      (error: unknown) => {
-        chrome.toast(failReason(error) ?? `/${name} opened a screen, and the terminal did not open`, "destructive");
-        return false;
-      },
-    );
-    if (isOpen) chrome.toast(`/${name} opened a screen, so it is in the terminal below`, "success");
+    try {
+      await dock.attach(key);
+    } catch (error) {
+      chrome.toast(failReason(error) ?? `/${name} opened a screen, and the terminal did not open`, "destructive");
+      return;
+    }
+    chrome.toast(`/${name} opened a screen, so it is in the terminal below`, "success");
   };
 
   // The page's list can be 5 seconds old, so a screen that just closed would read as this command's.

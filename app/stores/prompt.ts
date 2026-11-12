@@ -192,14 +192,14 @@ export const $prompt = defineStore(() => {
     void loadCommands(key);
   };
 
-  const dockIn = (key: string, command: CommandCall): Promise<PromptRun> => {
-    return dock.attach(key, SlashCommand.line(command)).then(
-      (): PromptRun => "docked",
-      (error: unknown): PromptRun => {
-        chrome.toast(failReason(error) ?? `/${command.name} did not open in the terminal`, "destructive");
-        return "failed";
-      },
-    );
+  const dockIn = async (key: string, command: CommandCall): Promise<PromptRun> => {
+    try {
+      await dock.attach(key, SlashCommand.line(command));
+    } catch (error) {
+      chrome.toast(failReason(error) ?? `/${command.name} did not open in the terminal`, "destructive");
+      return "failed";
+    }
+    return "docked";
   };
 
   const run = async (key: string | undefined, command: CommandCall, where: SpawnWhere = {}): Promise<PromptRun> => {

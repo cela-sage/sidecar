@@ -133,10 +133,12 @@ export const $channel = defineStore(() => {
     since.value = seen.value[slug];
     isFirstRead = true;
     if (room.value?.slug !== slug) room.value = undefined;
-    void load().then(() => {
+    const settle = async (): Promise<void> => {
+      await load();
       if (wanted?.post) jump(wanted.post);
       else if (wanted?.dm) markOf(wanted.dm);
-    });
+    };
+    void settle();
   };
 
   const land = (to: Landing): void => {
@@ -149,32 +151,30 @@ export const $channel = defineStore(() => {
     const slug = task.slug;
     if (!slug || isSending.value || !saying.text.trim()) return false;
     isSending.value = true;
-    const sent = await send({ slug, ...saying }).then(
-      () => true,
-      (error: unknown) => {
-        chrome.toast(failReason(error) ?? "Could not post in the channel", "destructive");
-        return false;
-      },
-    );
-    isSending.value = false;
-    if (sent) await load();
-    return sent;
+    try {
+      await send({ slug, ...saying });
+    } catch (error) {
+      chrome.toast(failReason(error) ?? "Could not post in the channel", "destructive");
+      return false;
+    } finally {
+      isSending.value = false;
+    }
+    await load();
+    return true;
   };
 
   const react = async ({ post: id, emoji, remove = false }: Reacting): Promise<boolean> => {
     const slug = task.slug;
     if (!slug) return false;
-    const done = await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
-      method: "POST",
-      body: { post: id, emoji, ...(remove ? { remove } : {}) },
-    }).then(
-      () => true,
-      (error: unknown) => {
-        chrome.toast(failReason(error) ?? "Could not react", "destructive");
-        return false;
-      },
-    );
-    if (!done) return false;
+    try {
+      await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
+        method: "POST",
+        body: { post: id, emoji, ...(remove ? { remove } : {}) },
+      });
+    } catch (error) {
+      chrome.toast(failReason(error) ?? "Could not react", "destructive");
+      return false;
+    }
     if (!remove) used.value = { ...used.value, [emoji]: (used.value[emoji] ?? 0) + 1 };
     await load();
     return true;

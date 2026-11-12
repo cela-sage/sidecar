@@ -120,10 +120,12 @@ export const $commandForms = defineStore(() => {
         chrome.toast("There is no answer to copy there", "warning");
         return "shown";
       }
-      await navigator.clipboard
-        .writeText(answer.text)
-        .then(() => chrome.toast("Copied the answer", "success"))
-        .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+      try {
+        await navigator.clipboard.writeText(answer.text);
+        chrome.toast("Copied the answer", "success");
+      } catch {
+        chrome.toast("The clipboard refused the copy", "destructive");
+      }
       return "shown";
     };
 

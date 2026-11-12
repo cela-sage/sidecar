@@ -664,34 +664,11 @@
       "count": 1
     }
   },
-  "app/stores/channel.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "app/stores/command-forms.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "app/stores/command-screen.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/stores/desk.ts": {
     "max-lines": {
       "count": 1
     },
-    "no-restricted-syntax": {
-      "count": 2
-    },
     "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/stores/dock.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -702,11 +679,6 @@
   },
   "app/stores/follow.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/stores/git-branches.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -726,21 +698,10 @@
   "app/stores/notice-stack.ts": {
     "max-lines": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "app/stores/project-flow.ts": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "app/stores/prompt.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
       "count": 1
     },
     "sidecar/max-params": {
@@ -757,15 +718,7 @@
       "count": 2
     }
   },
-  "app/stores/terminal.ts": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "app/stores/turn.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }

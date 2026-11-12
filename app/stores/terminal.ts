@@ -24,10 +24,12 @@ export const $terminal = defineStore(() => {
 
   const copy = async (key: string): Promise<Attached> => {
     const line = `claude attach ${key}`;
-    await navigator.clipboard
-      .writeText(line)
-      .then(() => chrome.toast(`Copied ${line}. sidecar terminal isn't following, so paste it yourself`))
-      .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+    try {
+      await navigator.clipboard.writeText(line);
+      chrome.toast(`Copied ${line}. sidecar terminal isn't following, so paste it yourself`);
+    } catch {
+      chrome.toast("The clipboard refused the copy", "destructive");
+    }
     return "copied";
   };
 
@@ -47,14 +49,14 @@ export const $terminal = defineStore(() => {
       switching.value = undefined;
       chrome.toast("sidecar terminal didn't attach it. Check the terminal it runs in", "destructive");
     }, SWITCH_MS);
-    const sent = await $fetch("/api/attach", { method: "POST", body: { key } }).then(
-      () => true,
-      () => false,
-    );
-    if (sent) return "sent";
-    switching.value = undefined;
-    await load();
-    return copy(key);
+    try {
+      await $fetch("/api/attach", { method: "POST", body: { key } });
+    } catch {
+      switching.value = undefined;
+      await load();
+      return copy(key);
+    }
+    return "sent";
   };
 
   return { attach, heard, holds, load, state, switching };

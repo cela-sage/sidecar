@@ -131,16 +131,20 @@ export const $turn = defineStore(() => {
   const mark = async (id: string, status: BoardStatus, on = key.value): Promise<string | undefined> => {
     const held = `${on}:${id}`;
     marking.value = { ...marking.value, [held]: status };
-    const deny = await $fetch(`/api/sessions/${encodeURIComponent(on)}/board/${encodeURIComponent(id)}`, {
-      method: "POST",
-      body: { status },
-    }).then(
-      () => undefined,
-      (error: unknown) => failReason(error) ?? "The mark did not save",
-    );
-    await Promise.all([read(), boards.read()]);
-    if (marking.value[held] === status) marking.value = Object.fromEntries(Object.entries(marking.value).filter(([one]) => one !== held));
-    return deny;
+    try {
+      await $fetch(`/api/sessions/${encodeURIComponent(on)}/board/${encodeURIComponent(id)}`, {
+        method: "POST",
+        body: { status },
+      });
+      return undefined;
+    } catch (error) {
+      return failReason(error) ?? "The mark did not save";
+    } finally {
+      await Promise.all([read(), boards.read()]);
+      if (marking.value[held] === status) {
+        marking.value = Object.fromEntries(Object.entries(marking.value).filter(([one]) => one !== held));
+      }
+    }
   };
 
   return { board, fold, isFolded, isRunning, isWhole, live, mark, now, running, shownWorked, state, stop, team };

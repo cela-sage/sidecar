@@ -24,11 +24,11 @@ export const $projectFlow = defineStore(() => {
   const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
   const staleTip = (what: string): string => [ShellPicks.staleFor(what), updateHint.value].filter(Boolean).join(". ");
 
-  if (!ShellPicks.canPick())
-    void $fetch<{ isCheckout: boolean }>("/api/projects/install").then(
-      (install) => (isCheckout.value = install.isCheckout),
-      () => undefined,
-    );
+  const readInstall = async (): Promise<void> => {
+    const install = await $fetch<{ isCheckout: boolean }>("/api/projects/install").catch(() => undefined);
+    if (install) isCheckout.value = install.isCheckout;
+  };
+  if (!ShellPicks.canPick()) void readInstall();
 
   const isNarrow = computed(() => width.value < NARROW_PX);
   const isOpen = computed(() => place.value.view !== "closed");

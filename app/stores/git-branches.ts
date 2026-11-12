@@ -147,7 +147,10 @@ export const $gitBranches = defineStore(() => {
       id: `switch:${row.name}`,
       label: `Switch to ${row.name}? Press again`,
       panel: switchPanel(row.name),
-      run: () => git.post("/switch", { name: row.name }).then(() => git.closeArms()),
+      run: async () => {
+        await git.post("/switch", { name: row.name });
+        return git.closeArms();
+      },
       tip: "Press again to switch · esc cancels",
     });
   };

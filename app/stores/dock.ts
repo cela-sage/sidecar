@@ -143,13 +143,13 @@ export const $dock = defineStore(() => {
     const at = mine.findIndex((one) => one.id === tab.id);
     const next = mine[at + 1] ?? mine[at - 1];
     const wasShown = shownOf(tab.project, toolOf(tab))?.id === tab.id;
-    const isClosed = await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" })
-      .then(() => true)
-      .catch((error: unknown) => {
-        chrome.toast(failReason(error) ?? `${tab.title} didn't close`, "destructive");
-        return false;
-      });
-    if (isClosed && wasShown && next) pick(next);
+    try {
+      await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" });
+    } catch (error) {
+      chrome.toast(failReason(error) ?? `${tab.title} didn't close`, "destructive");
+      return;
+    }
+    if (wasShown && next) pick(next);
   };
 
   const shellIn = (where: DockProject): Promise<DockTab> => {

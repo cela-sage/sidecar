@@ -55,10 +55,12 @@ export const $desk = defineStore(() => {
   };
 
   const unplace = async (meta: TaskMeta): Promise<void> => {
-    await move(meta.slug).then(
-      () => chrome.toast(`${titleOf(meta)} is back in the backlog`),
-      () => chrome.toast(`Could not put ${titleOf(meta)} back in the backlog`, "destructive"),
-    );
+    try {
+      await move(meta.slug);
+      chrome.toast(`${titleOf(meta)} is back in the backlog`);
+    } catch {
+      chrome.toast(`Could not put ${titleOf(meta)} back in the backlog`, "destructive");
+    }
     await task.readTasks();
   };
 
@@ -173,8 +175,15 @@ export const $desk = defineStore(() => {
     );
   };
 
-  const attempt = async (run: Promise<unknown>, what: string): Promise<boolean> =>
-    (await run.then(() => true, failing(what))) ?? false;
+  const attempt = async (run: Promise<unknown>, what: string): Promise<boolean> => {
+    try {
+      await run;
+      return true;
+    } catch (error) {
+      failing(what)(error);
+      return false;
+    }
+  };
 
   const shelve = (meta: TaskMeta, state: TaskState, what: string): Promise<boolean> =>
     attempt(task.move(meta.slug, state), what);
