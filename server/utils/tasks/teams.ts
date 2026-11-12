@@ -27,11 +27,17 @@ const capOf = (seat: CappedSeat): number => SidecarConfig.read().softCap?.[seat]
 
 const isCapped = (role?: string): role is CappedSeat => role === "IC" || role === "AL";
 
-const heldBy = (team: TaskFile, sessions: LiveSession[], seat: CappedSeat): number =>
+export interface HeldByOptions {
+  team: TaskFile;
+  sessions: LiveSession[];
+  seat: CappedSeat;
+}
+
+const heldBy = ({ team, sessions, seat }: HeldByOptions): number =>
   Members.derive({ sessions, slug: team.slug, isTeam: true }).filter((one) => one.role === seat).length;
 
 const countsOf = (team: TaskFile, sessions: LiveSession[]): TeamCount[] =>
-  SEATS.map((seat) => ({ seat, held: heldBy(team, sessions, seat), cap: capOf(seat) }));
+  SEATS.map((seat) => ({ seat, held: heldBy({ team, sessions, seat }), cap: capOf(seat) }));
 
 const noteOf = ({ team, seat, held }: NoteInput): string | undefined => {
   const cap = capOf(seat);

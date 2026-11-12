@@ -83,7 +83,11 @@ const joinsOf = ({ file, folded, sessions }: Synced, { token, room }: Seating): 
       const seat = isTeam && Teams.isCapped(role) ? role : undefined;
       if (seat) added[seat] = (added[seat] ?? 0) + 1;
       const note = seat
-        ? Teams.noteOf({ team: file, seat, held: Teams.heldBy(file, settled, seat) + (added[seat] ?? 0) })
+        ? Teams.noteOf({
+            team: file,
+            seat,
+            held: Teams.heldBy({ team: file, sessions: settled, seat }) + (added[seat] ?? 0),
+          })
         : undefined;
       return {
         kind: "join" as const,

@@ -959,11 +959,6 @@
       "count": 1
     }
   },
-  "server/utils/tasks/teams.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "shared/types/git.ts": {
     "max-lines": {
       "count": 1

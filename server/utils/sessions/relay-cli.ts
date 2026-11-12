@@ -156,7 +156,7 @@ const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated
   const seat = agent ?? Roles.agentOf("IC");
   const role = Roles.roleOf(seat);
   const note = Teams.isCapped(role)
-    ? Teams.noteOf({ team, seat: role, held: Teams.heldBy(team, liveSessions(), role) + 1 })
+    ? Teams.noteOf({ team, seat: role, held: Teams.heldBy({ team, sessions: liveSessions(), seat: role }) + 1 })
     : undefined;
   return {
     name: name ?? Titles.asLead({ was: Titles.subjectOf(text), token: home.token, slug: team.slug, role }),
