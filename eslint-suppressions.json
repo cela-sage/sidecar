@@ -1671,9 +1671,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 8
     },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
     "max-lines": {
       "count": 1
     }
@@ -1689,9 +1686,6 @@
     }
   },
   "server/utils/sessions/inbox.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "prefer-const": {
       "count": 1
     }
@@ -1730,9 +1724,6 @@
   "server/utils/sessions/receipts.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
     },
     "max-lines": {
       "count": 1
@@ -1789,9 +1780,6 @@
   "server/utils/sessions/speaker.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
     }
   },
   "server/utils/sessions/stop-all.ts": {

@@ -34,7 +34,7 @@ interface Verdict {
   transcript: Mark;
 }
 
-export type SendOptions = {
+export interface SendOptions {
   socketPath: string;
   token: string;
   text: string;
@@ -43,7 +43,7 @@ export type SendOptions = {
   isRelay?: boolean;
   fromPlugin?: string;
   isMarked?: boolean;
-};
+}
 
 export type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" | "dropped-as-repeat" };
 

@@ -54,9 +54,15 @@ export const turnsOf = ({ key, afterTurn = 0 }: ReceiptsQuery): { turns: ParsedT
   return { turns: turns.filter((one) => one.receipt.turn > afterTurn), offset: ref.size };
 };
 
-type Boundary = { at: number; prompt: string };
+interface Boundary {
+  at: number;
+  prompt: string;
+}
 
-type Spawn = { agent: string; description?: string };
+interface Spawn {
+  agent: string;
+  description?: string;
+}
 
 type Event = { at: number; by: string } & (
   | { kind: "read"; path: string }
@@ -139,7 +145,10 @@ const agentName = ({ dir, file, spawns }: { dir: string; file: string; spawns: M
   );
 };
 
-type Pending = { name: string; input: Record<string, unknown> };
+interface Pending {
+  name: string;
+  input: Record<string, unknown>;
+}
 
 // An Agent call is recorded at the call because a running agent has no result yet, and only the session's own file opens turns.
 const walk = (
@@ -201,7 +210,14 @@ const walk = (
   return { boundaries, events, spawns };
 };
 
-type CallArgs = { call: Pending; at: number; by: string; failed: boolean; cwd?: string; result: unknown };
+interface CallArgs {
+  call: Pending;
+  at: number;
+  by: string;
+  failed: boolean;
+  cwd?: string;
+  result: unknown;
+}
 
 const eventsOf = ({ call, at, by, failed, cwd, result }: CallArgs): Event[] => {
   if (call.name === "Bash" || call.name === "bash") {

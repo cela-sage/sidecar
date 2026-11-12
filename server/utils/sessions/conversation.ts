@@ -43,7 +43,7 @@ export interface ShellDetail {
   isQuiet?: boolean;
 }
 
-export type ConversationTurn = {
+export interface ConversationTurn {
   role: "user" | "assistant" | "system";
   text: string;
   at: number;
@@ -72,22 +72,22 @@ export type ConversationTurn = {
   sizes?: CompactSizes;
   shell?: ShellDetail;
   fault?: Fault;
-};
+}
 
-export type ConversationSlice = {
+export interface ConversationSlice {
   turns: ConversationTurn[];
   offset: number;
-};
+}
 
 export type ConversationGrowth = TranscriptGrowth & ConversationSlice;
 
-export type ConversationQuery = {
+export interface ConversationQuery {
   key: string;
   /** The transcript a caller already found, which spares a read of every transcript on disk. */
   path?: string;
   since?: number;
   until?: number;
-};
+}
 
 export const QUEUE_ECHO_MS = 60_000;
 
@@ -140,7 +140,7 @@ const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
   return [];
 };
 
-type Spoken = { text: string; at: number; queued?: boolean; joined?: boolean; via?: TurnVia };
+interface Spoken { text: string; at: number; queued?: boolean; joined?: boolean; via?: TurnVia }
 
 const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
   if (row.kind === "input") return { role: "system", text: row.command, at, kind: "shell-input" };
@@ -265,7 +265,7 @@ export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] =
   ];
 };
 
-type Said = {
+interface Said {
   text: string;
   kind: TurnKind;
   tool?: string;
@@ -274,7 +274,7 @@ type Said = {
   ref?: string;
   bg?: true;
   ask?: Question[];
-};
+}
 
 const optionsOf = (raw: unknown): QuestionOption[] => {
   if (!Array.isArray(raw)) return [];

@@ -4,7 +4,9 @@ import { ShellRow, type ShellPiece } from "../../../shared/utils/shell-row.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
 import { isObject } from "../../../lib/text.ts";
 
-export type SystemNote = { label: string };
+export interface SystemNote {
+  label: string;
+}
 
 // The queue records no origin, so the harness's own tag is the only thing telling system from typed.
 const TAGS: [RegExp, (hit: RegExpMatchArray) => string][] = [
