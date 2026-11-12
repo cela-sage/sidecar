@@ -17,6 +17,9 @@ interface Base {
 
 // Module-wide, so an unsaved edit outlives switching files.
 const drafts = new Map<string, { base: Base; text: string }>();
+
+// Module-wide too, so two cards of one file never share a model URI.
+let modelSeq = 0;
 </script>
 
 <script lang="ts" setup>
@@ -85,7 +88,6 @@ let models: MonacoApi.editor.ITextModel[] = [];
 let pens: Notes[] = [];
 let picks: Picks[] = [];
 let blames: Blames | undefined;
-let modelSeq = 0;
 const textOf = (lines: readonly string[]): string => {
   return lines.join("\n");
 };
