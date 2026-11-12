@@ -84,15 +84,19 @@ void task.loadProjects();
 
 <style scoped>
 .ticket {
-  @apply absolute inset-0 grid grid-cols-1 bg-raised;
+  @apply absolute inset-0 grid grid-cols-1 gap-2;
 }
 
 .ticket[data-aside="true"] {
-  @apply grid-cols-[--spacing(64)_minmax(0,1fr)_--spacing(90)];
+  @apply grid-cols-[--spacing(66)_minmax(0,1fr)_--spacing(94)];
 }
 
 .ticket[data-aside="true"][data-beside="true"] {
-  @apply grid-cols-[--spacing(64)_minmax(0,1fr)_minmax(0,1fr)];
+  @apply grid-cols-[--spacing(66)_minmax(0,1fr)_minmax(0,1fr)];
+}
+
+.ticket[data-aside="true"] > * {
+  @apply overflow-hidden rounded-2xl border-0 bg-raised shadow-sm;
 }
 
 .main {

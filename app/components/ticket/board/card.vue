@@ -1,8 +1,11 @@
 <script lang="ts" setup>
-import { TicketBoard } from "~/utils/ticket/board";
 import { Clock } from "@lucide/vue";
-import type { TaskState } from "~~/shared/types/task";
+import type { Speaker } from "~/utils/channel-cast";
 import type { TaskMeta } from "~/utils/tasks";
+import { TicketBoard } from "~/utils/ticket/board";
+import type { LiveSession } from "~~/shared/types/session";
+import type { TaskState } from "~~/shared/types/task";
+import { Titles } from "~~/shared/utils/titles";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ open: []; sign: [] }>();
@@ -12,6 +15,7 @@ const WAITS: Partial<Record<TaskState, string>> = {
   waiting: "Waits on someone else",
 };
 
+const sc = useSidecar();
 const boards = $boards();
 
 const label = computed(() => TicketBoard.labelOf(meta));
@@ -21,36 +25,66 @@ const isBacklog = computed(() => meta.task.state === "backlog");
 const isDone = computed(() => meta.task.state === "finished");
 const hasSteps = computed(() => steps.value.length > 0 && (meta.task.state === "review" || isDone.value));
 const subtasks = computed(() => (meta.task.state === "running" ? TicketBoard.subtasksOf(boards.all, meta) : []));
-const segmentsTip = computed(() => {
+const subtasksSay = computed(() => {
   const done = subtasks.value.filter((one) => one.status === "completed").length;
   return `${done} of ${plural(subtasks.value.length, "subtask")} done`;
 });
+
+const speakerOf = (session: LiveSession): Speaker => ({
+  key: session.key,
+  kind: "agent",
+  name: session.agent?.name ?? nameOf(session),
+  work: "",
+  isMember: false,
+  presence: session.presence,
+  ...(session.agent ? { face: session.agent } : {}),
+});
+
+const lead = computed(() => {
+  const { team } = meta.task;
+  const seat = team
+    ? Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL")
+    : undefined;
+  return seat ? speakerOf(seat) : undefined;
+});
+const owners = computed(() =>
+  [...new Set(subtasks.value.flatMap((one) => one.owner ?? []))].flatMap((key) => {
+    const session = sc.sessions.value.find((one) => one.key === key);
+    return session ? [speakerOf(session)] : [];
+  }),
+);
 </script>
 
 <template>
   <article class="card" :data-needs="TicketBoard.waitsOnYou(meta)">
     <header class="head">
       <TicketKind :bug="!!meta.task.bug" />
-      <span v-if="meta.task.team" class="team mono-meta">#{{ meta.task.team }}</span>
       <span class="grow" />
       <TicketPriority v-if="meta.task.priority" :level="meta.task.priority" />
     </header>
-    <button class="title plain-button focusable" type="button" :data-tip="Tasks.tipOf(meta)" @click="emit('open')">
-      {{ meta.title }}
+    <button class="open plain-button focusable" type="button" :data-tip="Tasks.tipOf(meta)" @click="emit('open')">
+      <span class="title typo-body-medium">{{ meta.title }}</span>
     </button>
-    <div v-if="waits" class="track">
+    <div v-if="subtasks.length" class="track">
+      <span class="segments" role="img" :aria-label="subtasksSay" :data-tip="subtasksSay">
+        <i v-for="one in subtasks" :key="one.id" :data-status="one.status" />
+      </span>
+      <span class="faces">
+        <ChannelFace v-for="one in owners" :key="one.key" is-bare :size="16" :speaker="one" />
+      </span>
+    </div>
+    <div v-else-if="waits" class="track" :data-tip="waits">
       <UiIcon :icon="Clock" size="xs" />
-      <span class="wait">{{ waits }}</span>
+      <span class="wait typo-caption">{{ waits }}</span>
     </div>
     <div v-else-if="hasSteps" class="track">
-      <TicketSteps :steps="steps" />
+      <TicketPills :steps="steps" />
     </div>
-    <div v-else-if="subtasks.length" class="track segments" :data-tip="segmentsTip">
-      <i v-for="one in subtasks" :key="one.id" class="segment" :data-status="one.status" />
-    </div>
-    <footer v-if="isBacklog || isDone" class="foot">
+    <footer class="foot">
       <UiBadge v-if="isBacklog" size="xs" :tone="label.tone">{{ label.name }}</UiBadge>
+      <span v-if="meta.task.team" class="team typo-caption">#{{ meta.task.team }}</span>
       <span class="grow" />
+      <ChannelFace v-if="lead" is-bare :size="16" :speaker="lead" />
       <UiButton
         v-if="isDone"
         data-tip="Your sign-off takes it off the board"
@@ -66,16 +100,16 @@ const segmentsTip = computed(() => {
 
 <style scoped>
 .card {
-  @apply flex min-w-0 flex-none flex-col gap-2 rounded-box border border-border bg-raised p-3 shadow-sm transition-shadow duration-(--duration-press) ease-out hover:shadow-md;
+  @apply flex min-w-0 flex-none flex-col gap-2 rounded-xl bg-raised p-3 shadow-sm transition-shadow duration-(--duration-press) ease-out hover:shadow-md;
 }
 
 .card[data-needs="true"] {
-  @apply border-transparent bg-error-soft;
+  @apply bg-error-soft;
 }
 
 .head,
-.track,
-.foot {
+.foot,
+.track {
   @apply flex min-w-0 items-center gap-1.5 text-muted;
 }
 
@@ -83,39 +117,60 @@ const segmentsTip = computed(() => {
   @apply min-h-4;
 }
 
-.team {
-  @apply min-w-0 truncate text-subtle;
+.foot,
+.track {
+  @apply min-h-5;
+}
+
+.track {
+  @apply gap-2;
 }
 
 .grow {
   @apply flex-1;
 }
 
+.open {
+  @apply block w-full rounded-sm border-0 bg-transparent p-0 text-left;
+}
+
 .title {
-  @apply line-clamp-2 border-0 bg-transparent p-0 text-left typo-body font-medium text-fg hover:underline;
+  @apply line-clamp-2 text-fg;
 }
 
-.wait {
-  @apply min-w-0 truncate typo-caption;
-}
-
-.foot {
-  @apply min-h-5;
+.open:hover .title {
+  @apply underline underline-offset-4;
 }
 
 .segments {
-  @apply h-4 gap-0.5;
+  @apply flex min-w-0 flex-1 gap-0.5;
 }
 
-.segment {
-  @apply h-1 min-w-0 flex-1 rounded-full bg-border-strong;
+.segments i {
+  @apply h-1 flex-1 rounded-full bg-border-strong;
 }
 
-.segment[data-status="in_progress"] {
-  @apply bg-secondary;
+.segments i[data-status="in_progress"] {
+  @apply bg-primary;
 }
 
-.segment[data-status="completed"] {
+.segments i[data-status="completed"] {
   @apply bg-success;
+}
+
+.faces {
+  @apply inline-flex flex-none;
+}
+
+.faces > :deep(* + *) {
+  @apply -ml-1;
+}
+
+.wait {
+  @apply min-w-0 flex-1 truncate;
+}
+
+.team {
+  @apply min-w-0 truncate;
 }
 </style>

@@ -42,12 +42,14 @@ void task.loadProjects();
 <template>
   <section class="board" data-region="board" :aria-label="`Board of ${project?.name ?? ticket.project}`">
     <header class="bar">
-      <h1 class="name typo-heading">Board</h1>
+      <h1 class="name typo-heading-md">Board</h1>
       <UiPopover placement="bottom" width="w-56">
         <template #trigger>
-          <UiChip data-tip="Shows the tickets of one team" :selected="!!ticket.filter.team" size="xs">
-            Team {{ ticket.filter.team ? `#${ticket.filter.team}` : "All" }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <button class="chip plain-button focusable" type="button" data-tip="Shows the tickets of one team">
+            <span class="typo-caption">Team</span>
+            <strong class="typo-caption-strong">{{ ticket.filter.team ? `#${ticket.filter.team}` : "All" }}</strong>
+            <UiIcon :icon="ChevronDown" size="xs" />
+          </button>
         </template>
         <template #default="{ close }">
           <UiMenuItem :aria-pressed="!ticket.filter.team" @click="filter({ team: '' }, close)">All</UiMenuItem>
@@ -63,9 +65,11 @@ void task.loadProjects();
       </UiPopover>
       <UiPopover placement="bottom" width="w-56">
         <template #trigger>
-          <UiChip data-tip="Shows the tickets of one domain" :selected="!!ticket.filter.domain" size="xs">
-            Domain {{ ticket.filter.domain ?? "All" }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <button class="chip plain-button focusable" type="button" data-tip="Shows the tickets of one domain">
+            <span class="typo-caption">Domain</span>
+            <strong class="typo-caption-strong">{{ ticket.filter.domain ?? "All" }}</strong>
+            <UiIcon :icon="ChevronDown" size="xs" />
+          </button>
         </template>
         <template #default="{ close }">
           <UiMenuItem :aria-pressed="!ticket.filter.domain" @click="filter({ domain: '' }, close)">All</UiMenuItem>
@@ -80,7 +84,7 @@ void task.loadProjects();
         </template>
       </UiPopover>
       <span class="grow" />
-      <span class="count mono-meta">{{ count }} tickets</span>
+      <span class="count typo-mono-micro">{{ count }} tickets</span>
       <UiPopover placement="bottom" width="w-80">
         <template #trigger>
           <UiButton
@@ -109,8 +113,8 @@ void task.loadProjects();
     <div class="columns">
       <section v-for="column in ticket.columns" :key="column.key" class="column" :aria-label="column.title">
         <header class="column-head">
-          <h2 class="typo-caption font-semibold">{{ column.title }}</h2>
-          <span class="mono-meta">{{ column.tickets.length }}</span>
+          <h2 class="typo-caption-strong">{{ column.title }}</h2>
+          <span class="typo-mono-micro">{{ column.tickets.length }}</span>
         </header>
         <div class="cards scrollbar-none">
           <TicketBoardCard
@@ -128,7 +132,7 @@ void task.loadProjects();
 
 <style scoped>
 .board {
-  @apply absolute inset-0 flex flex-col gap-2 bg-canvas p-2 pb-(--float-clear);
+  @apply absolute inset-0 flex flex-col gap-2;
 }
 
 .bar {
@@ -136,7 +140,15 @@ void task.loadProjects();
 }
 
 .name {
-  @apply mr-2;
+  @apply m-0 mr-2;
+}
+
+.chip {
+  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-muted transition-colors duration-(--duration-press) ease-out hover:bg-sunken;
+}
+
+.chip strong {
+  @apply text-fg;
 }
 
 .grow {
