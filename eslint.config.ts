@@ -163,7 +163,18 @@ const restricted = [
 ];
 
 export default withNuxt(
-  { ignores: [".claude/", ".output*/", ".data/", ".claude-plugin/types/", "dist/"] },
+  {
+    ignores: [
+      ".claude/",
+      ".output*/",
+      ".data/",
+      ".claude-plugin/types/",
+      "dist/",
+      "desktop/dist/",
+      "desktop/out/",
+      "desktop/src/generated/",
+    ],
+  },
   {
     name: "sidecar/code-style",
     plugins: {

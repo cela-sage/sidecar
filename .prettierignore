@@ -6,6 +6,9 @@ pnpm-lock.yaml
 *.html
 *.svg
 /.claude/
+/desktop/dist/
+/desktop/out/
+/desktop/src/generated/
 eslint-suppressions.json
 structure-suppressions.json
 
