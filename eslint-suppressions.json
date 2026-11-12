@@ -1042,9 +1042,6 @@
   "server/api/sessions/message.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
     }
   },
   "server/api/tasks/[slug]/channel.get.ts": {
@@ -1689,16 +1686,6 @@
     },
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "tools/server.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
-  "types/index.d.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
     }
   }
 }

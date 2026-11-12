@@ -12,7 +12,11 @@ import { Projects } from "../lib/sidecar/projects.ts";
 import { Runtime } from "../lib/sidecar/runtime.ts";
 import { SidecarServer } from "../lib/sidecar/server.ts";
 
-type Proc = { pid: number; ppid: number; args: string };
+interface Proc {
+  pid: number;
+  ppid: number;
+  args: string;
+}
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ADDRESS = SidecarServer.url;
@@ -180,7 +184,6 @@ const canBuild = (): boolean => {
   else return true;
   return false;
 };
-
 
 // launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
 const launch = async (): Promise<number> => {

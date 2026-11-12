@@ -1,10 +1,24 @@
-export type RunningTurn = { turnId?: string };
+export interface RunningTurn {
+  turnId?: string;
+}
 
-export type AgentTurn = { id: string; state: "working" | "idle" | "offline" };
+export interface AgentTurn {
+  id: string;
+  state: "working" | "idle" | "offline";
+}
 
-export type ShellLanding = { id: string; input: string; ms: number; output: string; isStopped: boolean };
+export interface ShellLanding {
+  id: string;
+  input: string;
+  ms: number;
+  output: string;
+  isStopped: boolean;
+}
 
-export type ShellQueue = { waiting: string[]; landing: ShellLanding[] };
+export interface ShellQueue {
+  waiting: string[];
+  landing: ShellLanding[];
+}
 
 declare module "claude-code" {
   interface PluginState {

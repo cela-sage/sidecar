@@ -9,11 +9,11 @@ import { isObject } from "~~/lib/text";
 
 type Kind = "approval" | "comment";
 
-type MessageBody = {
+interface MessageBody {
   slug: string;
   kind: Kind;
   text: string;
-};
+}
 
 type MessageResponse =
   { delivered: true; session: string } | { delivered: false; reason: "unknown-slug" | DeliveryRefusal };
