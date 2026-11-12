@@ -42,7 +42,7 @@ flowchart LR
 
 **The mod** is a Claude Code hooks module, `hooks/register.tsx`, loaded through `hooks/hooks.json` with the repo root as the plugin (`.claude-plugin/plugin.json`). It reports each session to the server over HTTP, unwraps what the server delivers (`hooks/delivery.ts`), races AskUserQuestion and permission dialogs against the app (`hooks/asks.ts`, `hooks/question.ts`, `hooks/permission.ts`) and forwards `heard` and `review` events to the CLI (`hooks/forward.ts`), which asks `sidecar claude plugin config` which events it takes. `hooks.json` also runs `hooks/rule.sh`, which adds `rules/sidecar.md` to each session, and `sidecar claude plugin layer project|domain|team`, which adds the rules on the conversation's path.
 
-**The page agent** is `lib/web/page/agent.ts`, built into `desktop/src/generated/agent.ts` by `desktop/build.ts` and injected into the real page's world. It indexes blocks, selections and links (`lib/web/page/blocks.ts`) and posts `AgentMessage`s up through the preload to `app/components/web/frame.vue`, which answers with `SidecarMessage`s. The protocol is `lib/web/page/protocol.ts`. `lib/web/page/framed.ts` is a second script the server puts first in a sandboxed page framed in the chat (`server/utils/framed-page.ts`).
+**The page agent** is `lib/web/page/agent.ts`, which `desktop/build.ts` bundles into `desktop/src/generated/agent.ts`, a file only the build writes and `desktop/.gitignore` keeps out of git, and the preload injects it into the real page's world. It indexes blocks, selections and links (`lib/web/page/blocks.ts`) and posts `AgentMessage`s up through the preload to `app/components/web/frame.vue`, which answers with `SidecarMessage`s. The protocol is `lib/web/page/protocol.ts`. `lib/web/page/framed.ts` is a second script the server puts first in a sandboxed page framed in the chat (`server/utils/framed-page.ts`).
 
 ## Where state lives
 
@@ -206,7 +206,7 @@ Code the server, the CLI, the mod and the shell all import, with no Nuxt in it.
 | `web/`      | the page agent and its protocol, and parsing an address                                                                                                                                                                                                                                                                                                                                 | `web/page/agent.ts` |
 | `browser/`  | headless Chrome over CDP, for `sidecar check`                                                                                                                                                                                                                                                                                                                                           | `browser/chrome.ts` |
 | `host/`     | the Claude Code binary, its env and the current session id                                                                                                                                                                                                                                                                                                                              | `host/claude.ts`    |
-| loose files | `files.ts` (safe reads, `writeAtomic`), `text.ts` (`errorText`), `pty.ts`                                                                                                                                                                                                                                                                                                               | `files.ts`          |
+| loose files | `files.ts` (safe reads, `writeAtomic`), `json.ts` (`Json`, parsing JSON text through a schema), `text.ts` (`errorText`, `isObject`), `pty.ts`                                                                                                                                                                                                                                           | `files.ts`          |
 
 ### cli
 
@@ -219,6 +219,80 @@ Code the server, the CLI, the mod and the shell all import, with no Nuxt in it.
 ### Outside the kinds
 
 `desktop/` is the Electron package, `tools/` holds the dev scripts behind `pnpm server:*`, `pnpm app:install` and the build's rule size check, `native/owner-check.swift` is the Touch ID helper `nuxt build` compiles, `agents/` holds the role definitions the plugin ships, `rules/sidecar.md` is what every session is told, and `types/index.d.ts` types the mod's turn reports.
+
+## Names
+
+A path says what a file holds before anyone opens it, so it reads kind, domain, thing, as in `server/utils/conversation/turn/receipts.ts`. Every file's target path is in the target tree, `~/.claude/sidecar/artifacts/sidecar-target-tree.md`, and each domain pass moves its files there. `pnpm check:structure` counts the misses of the first five rules.
+
+1. A shared first word is a folder, and a file never repeats its folder's word, so `app/stores/git-log.ts` becomes `app/stores/git/log.ts`.
+2. A file never sits beside a folder of its own word. A domain with one file in a kind is `<domain>.ts`, and a domain with more is a folder.
+3. A folder holds at most 15 files.
+4. `index.ts` is a domain's surface. It lists what the domain exports and holds no logic.
+5. A domain goes one group deep, as in `conversation/turn/`.
+6. One word per domain, singular, the same in every kind folder, taken from the list below. A new domain adds its row here first.
+7. A file is named for the thing it holds, a noun the product uses, in kebab-case. `useScrollAnchor.ts` becomes `conversation/scroll-anchor.ts` and still exports `useScrollAnchor`.
+8. `shared` is code the browser also runs, and every wire type lives in `shared/types`. `lib` is Node code with no Nuxt in it. No folder is named after the product.
+9. A URL under `server/api` and a CLI verb keep their words, because running agents and old hooks call them. `/api/sessions` stands for `conversation`, and `/api/tasks` and `sidecar task` stand for `workstream`.
+
+A component's tag comes from its path, with a repeated word dropped, so `channel/post/bar.vue` is `<ChannelPostBar>`, the same as `channel/post-bar.vue`. A composable keeps its export and a store its variable, which is its id. `app/components/prose/` is taken, because `@comark/nuxt` registers it as global components with no prefix. Nitro auto-imports all of `server/utils`, but composables, `app/utils`, stores and `shared` reach only their top level. So a folder there auto-imports through its `index.ts` once `nuxt.config.ts` has `*/index.ts` in `imports.dirs` and in `nitro.imports.dirs`, and nested stores need `pinia.storesDirs`.
+
+| Word            | What it is                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `account`       | the Claude account, its logins and its plan                                                                     |
+| `artifact`      | a page or notebook in the artifacts folder, the catalogue, and each conversation's list of pages                |
+| `attachment`    | a file pasted, attached or uploaded with a message                                                              |
+| `board`         | a conversation's task board and its marks, where `task` is one item on it                                       |
+| `brief`         | the Assistant's card per project                                                                                |
+| `channel`       | a workstream's channel: posts, reactions, members, guests and who a mention reaches                             |
+| `chrome`        | the window frame: title bar, nav, toasts, theme                                                                 |
+| `claude`        | the installed Claude Code: its binary, version, update and restart                                              |
+| `command`       | a slash command and its sheet, in the app, the server and the mod                                               |
+| `comment`       | the threads on a page                                                                                           |
+| `composer`      | the prompt box, its mentions and the notes tray                                                                 |
+| `config`        | `config.json`, the settings edited by hand                                                                      |
+| `conversation`  | one Claude Code conversation as the app shows it, in the groups `list`, `reach`, `turn`, `process` and `config` |
+| `desk`          | the asks waiting on you, and handing a workstream to a lead                                                     |
+| `desktop`       | the Electron shell as the app and `lib` see it: `window.sidecarShell` and the bundle id                         |
+| `diff`          | two texts side by side and their hunks                                                                          |
+| `dock`          | the terminal dock and its tabs                                                                                  |
+| `door`          | the Assistant's panel                                                                                           |
+| `edit`          | a ⌘K proposal written into a page                                                                               |
+| `editor`        | the code editor in Files, Monaco today                                                                          |
+| `emoji`         | emoji and their groups                                                                                          |
+| `event`         | the event log and the streams that carry it                                                                     |
+| `face`          | the view a conversation shows: chat, files, git or review                                                       |
+| `file`          | a file on disk as the app shows it: the tree, the editor, the files a conversation touched                      |
+| `follow`        | pointing the app at a conversation                                                                              |
+| `frame`         | a page drawn inside the app: in the chat, the reader or a preview                                               |
+| `git`           | the Git tab and every git command                                                                               |
+| `link`          | a link a conversation printed, and the local files a link opened                                                |
+| `markdown`      | Markdown rendered: a `.md` page on the server, a message in the app                                             |
+| `model`         | the model and effort a conversation runs on, and the fast model the server asks                                 |
+| `notebook`      | a `.ipynb` and its Jupyter kernel                                                                               |
+| `notice`        | the bell and its cards                                                                                          |
+| `org`           | the tree of projects, domains, teams, workstreams and conversations                                             |
+| `owner`         | the Touch ID gate and the asks only the owner answers                                                           |
+| `permission`    | a tool call waiting on a yes, and the allow and deny rules in `settings.json`                                   |
+| `preview`       | the overlay that shows a page or a picture large                                                                |
+| `project`       | a project, its folders, purpose and domains, and New project                                                    |
+| `question`      | an AskUserQuestion: the app's answer and the mod's long-poll                                                    |
+| `review`        | the ledger of Claude's edits                                                                                    |
+| `rule`          | the `rule.md` a project, domain or team loads                                                                   |
+| `run`           | a run configuration and its output                                                                              |
+| `search`        | the semantic index                                                                                              |
+| `server`        | the sidecar server as a process: its address, launchd, the lock, running as Node                                |
+| `shell`         | a `!` command run from the chat                                                                                 |
+| `side-question` | a blank Claude asked beside a comment                                                                           |
+| `team`          | a permanent workstream in a domain: its seats, hires, raises and board sweep                                    |
+| `terminal`      | a pty and its screen                                                                                            |
+| `text`          | words and numbers formatted for the reader                                                                      |
+| `title`         | the conversation title grammar the tree and the channels read                                                   |
+| `usage`         | a conversation's context and cost, and the plan's limits                                                        |
+| `version`       | each version of a file a conversation wrote, and restoring one                                                  |
+| `web`           | a Web artifact, a real page in a `<webview>`                                                                    |
+| `workstream`    | a workstream and its lane: state, escalate, history, spinoff, trash                                             |
+
+`conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`, and `task` stays only for an item on a board. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 
 ## Five walks through the code
 
