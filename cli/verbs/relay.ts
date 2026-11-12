@@ -5,7 +5,8 @@ import { Refusal } from "../../lib/sidecar/refusal.ts";
 import type { RelayRow, RelayOutcome } from "../../shared/types/relay.ts";
 import { ServerCall } from "../client.ts";
 
-const USAGE = 'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" [--team s] [--name t] [--cwd d] [--model m] [--effort e] [--agent a] starts one, under a team\'s slug and in its project\'s folder with --team';
+const USAGE =
+  'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" [--team s] [--name t] [--cwd d] [--model m] [--effort e] [--agent a] starts one, under a team\'s slug and in its project\'s folder with --team';
 
 const Rows = z.object({ rows: z.custom<RelayRow[]>() });
 const Sent = z.custom<RelayOutcome>();
@@ -55,7 +56,11 @@ const relay = async (argv: string[]): Promise<number> => {
     const [text] = positionals;
     if (!text) throw new Refusal(`nothing to start. ${USAGE}`);
     const cwd = options.cwd || !options.team ? resolve(options.cwd ?? process.cwd()) : undefined;
-    const { key, note } = await ask({ verb: "new", body: { ...options, text, ...(cwd ? { cwd } : {}) }, reply: Started });
+    const { key, note } = await ask({
+      verb: "new",
+      body: { ...options, text, ...(cwd ? { cwd } : {}) },
+      reply: Started,
+    });
     console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${options.team}`}`);
     if (note) console.log(`note  ${note}`);
     return 0;
@@ -77,7 +82,9 @@ const relay = async (argv: string[]): Promise<number> => {
   }
   if (sent.woke) console.log(`woke  ${sent.row.key}`);
   if (sent.said === "dropped")
-    console.error("Claude Code dropped it as a repeat of your last message there, so change the words and send it again");
+    console.error(
+      "Claude Code dropped it as a repeat of your last message there, so change the words and send it again",
+    );
   console.log(`${sent.said}  ${row(sent.row)}`);
   return sent.said === "delivered" ? 0 : 2;
 };

@@ -1,9 +1,15 @@
 import { parseArgs } from "node:util";
 import { Host } from "../../lib/host/index.ts";
 
-const USAGE = 'sidecar title --project <project> [--role EA|DL|SL|AL|IC] [--task <slug>] "<subject>" names this conversation [project] role task subject, which is the shape the tree reads';
+const USAGE =
+  'sidecar title --project <project> [--role EA|DL|SL|AL|IC] [--task <slug>] "<subject>" names this conversation [project] role task subject, which is the shape the tree reads';
 
-const titleOf = ({ project, role, task, subject }: Record<"project" | "subject", string> & { role?: string; task?: string }): string =>
+const titleOf = ({
+  project,
+  role,
+  task,
+  subject,
+}: Record<"project" | "subject", string> & { role?: string; task?: string }): string =>
   `[${project}] ${[role, task, subject].filter(Boolean).join(" ")}`;
 
 const run = async (argv: string[], address: string): Promise<number> => {

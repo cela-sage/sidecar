@@ -15,19 +15,46 @@ const Reply = z.custom<{ proposal?: ProjectProposal; report?: OnboardReport }>()
 const listed = (title: string, rows: string[]): string[] =>
   rows.length ? [`${title}:`, ...rows.map((row) => `  ${row}`)] : [];
 
-const printed = ({ project, domainsOpened, teamsMoved, teamsWithoutHome, written, kept, emojis }: OnboardReport): string =>
+const printed = ({
+  project,
+  domainsOpened,
+  teamsMoved,
+  teamsWithoutHome,
+  written,
+  kept,
+  emojis,
+}: OnboardReport): string =>
   [
     `onboarded ${project}`,
-    ...listed("domains opened", domainsOpened.map(({ slug, title }) => `${title}  #${slug}`)),
-    ...listed("teams moved", teamsMoved.map(({ slug, domain }) => `#${slug} to ${domain}`)),
+    ...listed(
+      "domains opened",
+      domainsOpened.map(({ slug, title }) => `${title}  #${slug}`),
+    ),
+    ...listed(
+      "teams moved",
+      teamsMoved.map(({ slug, domain }) => `#${slug} to ${domain}`),
+    ),
     ...listed("teams with no home", teamsWithoutHome),
-    ...listed("emoji", emojis.map(({ name, emoji }) => `${emoji} ${name}`)),
-    ...listed("drafts written", written.map(({ level, name }) => `${level} ${name}`)),
-    ...listed("saved rules kept as they are", kept.map(({ level, name }) => `${level} ${name}`)),
+    ...listed(
+      "emoji",
+      emojis.map(({ name, emoji }) => `${emoji} ${name}`),
+    ),
+    ...listed(
+      "drafts written",
+      written.map(({ level, name }) => `${level} ${name}`),
+    ),
+    ...listed(
+      "saved rules kept as they are",
+      kept.map(({ level, name }) => `${level} ${name}`),
+    ),
   ].join("\n");
 
 const onboard = async (argv: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({ args: argv, allowPositionals: true, options: { told: { type: "string" } } });
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { told: { type: "string" } },
+  });
   const [verb, project] = positionals;
   if (verb !== "onboard" || !project) throw new Refusal(USAGE, 2);
   const { told } = values;

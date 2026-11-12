@@ -60,7 +60,9 @@ export interface PlistSetOptions {
 
 const setPlist = ({ xml, key, value }: PlistSetOptions): string => {
   const re = new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`);
-  return re.test(xml) ? xml.replace(re, `$1${value}$2`) : xml.replace("</dict>", `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
+  return re.test(xml)
+    ? xml.replace(re, `$1${value}$2`)
+    : xml.replace("</dict>", `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
 };
 
 const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "rules", "server", "shared", "types"];
@@ -69,7 +71,9 @@ const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "
 const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
   const shared = {
     allowOverwrite: true,
-    banner: { js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);' },
+    banner: {
+      js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);',
+    },
     bundle: true,
     external: ["node-pty"],
     format: "esm",
@@ -144,7 +148,8 @@ const packDmg = (app: string): string => {
 };
 
 // Overwrite Electron's own icon in place, so the name in Info.plist still resolves and no stale icon is cached under a new name.
-const replaceIcon = (app: string): void => cpSync(join(root, "icon.icns"), join(app, "Contents", "Resources", "electron.icns"));
+const replaceIcon = (app: string): void =>
+  cpSync(join(root, "icon.icns"), join(app, "Contents", "Resources", "electron.icns"));
 
 // Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
 const resign = (app: string): void => {

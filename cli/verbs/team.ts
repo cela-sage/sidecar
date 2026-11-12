@@ -11,7 +11,9 @@ A Domain Lead runs these, each raises a yes or no in the domain's channel, and t
 
 const Done = z.object({ said: z.string() });
 
-interface Values { domain?: string }
+interface Values {
+  domain?: string;
+}
 
 const needs = (word: string | undefined, what: string): string => {
   if (word?.trim()) return word;
@@ -19,8 +21,16 @@ const needs = (word: string | undefined, what: string): string => {
 };
 
 const ASKS: Record<string, (words: string[], values: Values) => object> = {
-  new: (words, { domain }) => ({ verb: "new", name: needs(words.join(" "), "the name"), domain: needs(domain, "--domain") }),
-  rename: ([slug, ...words]) => ({ verb: "rename", slug: needs(slug, "the team"), name: needs(words.join(" "), "the name") }),
+  new: (words, { domain }) => ({
+    verb: "new",
+    name: needs(words.join(" "), "the name"),
+    domain: needs(domain, "--domain"),
+  }),
+  rename: ([slug, ...words]) => ({
+    verb: "rename",
+    slug: needs(slug, "the team"),
+    name: needs(words.join(" "), "the name"),
+  }),
   dismiss: ([slug]) => ({ verb: "dismiss", slug: needs(slug, "the team") }),
   move: ([slug], { domain }) => ({ verb: "move", slug: needs(slug, "the team"), domain: needs(domain, "--domain") }),
 };

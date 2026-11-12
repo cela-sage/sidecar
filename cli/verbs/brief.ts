@@ -66,10 +66,19 @@ const cardText = (card: BriefCard): string[] => {
   return [
     `## ${label}`,
     ...purposeLines(card),
-    ...section("accountable", card.accountable.map((one) => `    ${personText(one)}`)),
+    ...section(
+      "accountable",
+      card.accountable.map((one) => `    ${personText(one)}`),
+    ),
     ...section("domains and teams", domains),
-    ...section("workstreams", card.workstreams.map((one) => `    ${workstreamText(one)}`)),
-    ...section(`waits on you (${card.waiting.length})`, card.waiting.map((one) => `    ${waitingText(one)}`)),
+    ...section(
+      "workstreams",
+      card.workstreams.map((one) => `    ${workstreamText(one)}`),
+    ),
+    ...section(
+      `waits on you (${card.waiting.length})`,
+      card.waiting.map((one) => `    ${waitingText(one)}`),
+    ),
     ...section(
       "your decisions",
       card.decisions.map(({ at, slug, text }) => `    ${at.slice(0, 10)} #${slug}: ${text}`),

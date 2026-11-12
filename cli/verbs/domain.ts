@@ -14,7 +14,8 @@ A domain holds a project's teams, and its channel is #<project>-<domain>. Openin
 const Slug = z.object({ slug: z.string() });
 const Listed = z.custom<DomainsListed>();
 
-const seatsOf = (seats: TeamSeats[]): string => seats.map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`).join(", ");
+const seatsOf = (seats: TeamSeats[]): string =>
+  seats.map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`).join(", ");
 
 const printed = ({ project, domains }: DomainsListed): string[] => {
   if (!domains.length) return [`${project} has no domains yet`];
@@ -81,7 +82,9 @@ const domain = async (argv: string[]): Promise<number> => {
   if (verb === "emoji" && words[0]) return emojied(words[0], words[1] ?? "");
   if (verb === "dismiss" && words[0]) return dismissed(words[0]);
   if (!values.project || (verb !== "new" && verb !== "list")) throw new Refusal(USAGE, 2);
-  return verb === "new" ? opened({ name: words.join(" "), project: values.project, note: values.note }) : listed(values.project);
+  return verb === "new"
+    ? opened({ name: words.join(" "), project: values.project, note: values.note })
+    : listed(values.project);
 };
 
 const run = (argv: string[]): Promise<number> =>

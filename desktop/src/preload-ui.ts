@@ -7,8 +7,17 @@ interface ShellInfo {
   partition: string;
 }
 
-interface Rect { height: number; width: number; x: number; y: number }
-interface PopupOpen { id: number; opener: string; origin: string }
+interface Rect {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+interface PopupOpen {
+  id: number;
+  opener: string;
+  origin: string;
+}
 
 const isShellInfo = (value: unknown): value is ShellInfo =>
   isObject(value) && typeof value.fullScreen === "boolean" && typeof value.partition === "string";
@@ -25,7 +34,8 @@ const subscribe = <T>(channel: string, cb: (payload: T) => void): (() => void) =
 
 contextBridge.exposeInMainWorld("sidecarShell", {
   closePopup: (id: number): void => ipcRenderer.send("popup:close", id),
-  importCookies: (): Promise<{ failed: number; set: number; skipped: number }> => ipcRenderer.invoke("shell:import-cookies"),
+  importCookies: (): Promise<{ failed: number; set: number; skipped: number }> =>
+    ipcRenderer.invoke("shell:import-cookies"),
   isFullScreen: info.fullScreen,
   onFullScreen: (cb: (full: boolean) => void): (() => void) => subscribe("window:full-screen", cb),
   onPopupClosed: (cb: (id: number) => void): (() => void) => subscribe("popup:closed", cb),

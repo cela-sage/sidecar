@@ -21,7 +21,10 @@ const problem = (): string | undefined => {
   const { projects } = SidecarConfig.read();
   if (!projects) return undefined;
   const [issue] = Configured.safeParse(projects).error?.issues ?? [];
-  return issue && `the projects list in ${SidecarConfig.file()} does not fit, ${issue.path.join(".") || "the list"}: ${issue.message}`;
+  return (
+    issue &&
+    `the projects list in ${SidecarConfig.file()} does not fit, ${issue.path.join(".") || "the list"}: ${issue.message}`
+  );
 };
 
 let told: string | undefined;
@@ -52,7 +55,10 @@ const named = (given: string): Project | undefined =>
   list().find((one) => [one.key.toLowerCase(), one.name.toLowerCase()].includes(given.toLowerCase()));
 
 const keyOf = (name: string): string =>
-  name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "project";
 
 const save = (row: ProjectRow): Project => {
   const all = rows();

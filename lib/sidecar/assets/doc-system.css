@@ -1,9 +1,15 @@
 /* Styles only against generic vars so any themes.css [data-ds] set can drive it —
    a literal colour here would break every design system except the one it suits. */
 
-*, *::before, *::after { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
@@ -28,15 +34,22 @@ body {
 /* `.flow` opts a wrapper in: without it, nesting content one level deep silently
    loses this spacing, because the rule only ever matched direct children */
 .page > * + *,
-.page .flow > * + * { margin-top: 18px; }
+.page .flow > * + * {
+  margin-top: 18px;
+}
 
 @media (max-width: 640px) {
-  .page { padding: 44px 18px 80px; }
+  .page {
+    padding: 44px 18px 80px;
+  }
 }
 
 /* ---------- type ---------- */
 
-h1, h2, h3, h4 {
+h1,
+h2,
+h3,
+h4 {
   font-family: var(--display, var(--sans));
   color: var(--ink);
   line-height: 1.2;
@@ -45,18 +58,42 @@ h1, h2, h3, h4 {
   margin: 0;
 }
 
-h1 { font-size: clamp(1.9rem, 1.5rem + 1.8vw, 2.6rem); }
-h2 { font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.6rem); margin-top: 52px; }
-h3 { font-size: 1.1rem; margin-top: 34px; }
+h1 {
+  font-size: clamp(1.9rem, 1.5rem + 1.8vw, 2.6rem);
+}
+h2 {
+  font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.6rem);
+  margin-top: 52px;
+}
+h3 {
+  font-size: 1.1rem;
+  margin-top: 34px;
+}
 
-p { margin: 0; }
-p + p { margin-top: 14px; }
+p {
+  margin: 0;
+}
+p + p {
+  margin-top: 14px;
+}
 
-a { color: var(--accent); text-underline-offset: 2px; }
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
 
-strong { font-weight: 680; color: var(--ink); }
+strong {
+  font-weight: 680;
+  color: var(--ink);
+}
 
-code, kbd, samp, pre { font-family: var(--mono); font-size: 0.875em; }
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
 
 code {
   background: var(--surface-2);
@@ -74,12 +111,26 @@ pre {
   line-height: 1.55;
 }
 
-pre code { background: none; border: 0; padding: 0; }
+pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+}
 
-hr { border: 0; border-top: 1px solid var(--border); margin: 44px 0; }
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 44px 0;
+}
 
-ul, ol { margin: 0; padding-left: 1.15em; }
-li + li { margin-top: 6px; }
+ul,
+ol {
+  margin: 0;
+  padding-left: 1.15em;
+}
+li + li {
+  margin-top: 6px;
+}
 
 /* ---------- masthead ---------- */
 
@@ -108,7 +159,9 @@ li + li { margin-top: 6px; }
   border-bottom: 1px solid var(--border);
 }
 
-.section-head h2 { margin-top: 0; }
+.section-head h2 {
+  margin-top: 0;
+}
 
 .section-head .num {
   font-family: var(--mono);
@@ -125,10 +178,21 @@ li + li { margin-top: 6px; }
   padding: 16px 20px;
 }
 
-.toc ol { margin: 0; padding-left: 1.1em; }
-.toc li { font-size: 0.94rem; color: var(--muted); }
-.toc a { color: var(--ink); text-decoration: none; }
-.toc a:hover { color: var(--accent); }
+.toc ol {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.toc li {
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.toc a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.toc a:hover {
+  color: var(--accent);
+}
 
 /* ---------- panels ---------- */
 
@@ -141,7 +205,9 @@ li + li { margin-top: 6px; }
   overflow-x: auto;
 }
 
-.panel > h3:first-child { margin-top: 0; }
+.panel > h3:first-child {
+  margin-top: 0;
+}
 
 .panel-title {
   font-family: var(--mono);
@@ -172,11 +238,26 @@ li + li { margin-top: 6px; }
   margin-bottom: 6px;
 }
 
-.callout--take     { border-left-color: var(--accent); background: var(--accent-soft); }
-.callout--tension  { border-left-color: var(--warn);   background: var(--warn-soft); }
-.callout--verified { border-left-color: var(--ok);     background: var(--ok-soft); }
-.callout--risk     { border-left-color: var(--bad);    background: var(--bad-soft); }
-.callout--note     { border-left-color: var(--info);   background: var(--info-soft); }
+.callout--take {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+.callout--tension {
+  border-left-color: var(--warn);
+  background: var(--warn-soft);
+}
+.callout--verified {
+  border-left-color: var(--ok);
+  background: var(--ok-soft);
+}
+.callout--risk {
+  border-left-color: var(--bad);
+  background: var(--bad-soft);
+}
+.callout--note {
+  border-left-color: var(--info);
+  background: var(--info-soft);
+}
 
 /* ---------- pull quote ---------- */
 
@@ -201,11 +282,18 @@ li + li { margin-top: 6px; }
   background: var(--surface);
 }
 
-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+}
 
-thead { background: var(--surface-2); }
+thead {
+  background: var(--surface-2);
+}
 
-th, td {
+th,
+td {
   text-align: left;
   padding: 10px 14px;
   border-bottom: 1px solid var(--border);
@@ -222,7 +310,9 @@ th {
   white-space: nowrap;
 }
 
-tbody tr:last-child td { border-bottom: 0; }
+tbody tr:last-child td {
+  border-bottom: 0;
+}
 
 /* ---------- chips ---------- */
 
@@ -242,10 +332,26 @@ tbody tr:last-child td { border-bottom: 0; }
   white-space: nowrap;
 }
 
-.chip--met  { border-color: var(--ok);     background: var(--ok-soft);     color: var(--ok); }
-.chip--new  { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.chip--open { border-color: var(--warn);   background: var(--warn-soft);   color: var(--warn); }
-.chip--gone { border-color: var(--bad);    background: var(--bad-soft);    color: var(--bad); }
+.chip--met {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.chip--new {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.chip--open {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.chip--gone {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
 
 /* ---------- decision forks ---------- */
 
@@ -283,7 +389,10 @@ tbody tr:last-child td { border-bottom: 0; }
   padding: 2px 8px;
 }
 
-.fork .opt h4 { margin: 0 0 6px; font-size: 1rem; }
+.fork .opt h4 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
 
 /* ---------- phases / timeline ---------- */
 
@@ -293,7 +402,9 @@ tbody tr:last-child td { border-bottom: 0; }
   position: relative;
 }
 
-.phase + .phase { margin-top: 0; }
+.phase + .phase {
+  margin-top: 0;
+}
 
 .phase::before {
   content: "";
@@ -366,19 +477,33 @@ tbody tr:last-child td { border-bottom: 0; }
   box-shadow: var(--shadow-sm);
 }
 
-.theme-toggle:hover { color: var(--ink); border-color: var(--border-strong); }
+.theme-toggle:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
 
 .theme-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.theme-toggle svg { width: 16px; height: 16px; }
-.theme-toggle .i-sun  { display: none; }
-.theme-toggle .i-moon { display: block; }
+.theme-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+.theme-toggle .i-sun {
+  display: none;
+}
+.theme-toggle .i-moon {
+  display: block;
+}
 
-:root[data-theme="dark"] .theme-toggle .i-sun  { display: block; }
-:root[data-theme="dark"] .theme-toggle .i-moon { display: none; }
+:root[data-theme="dark"] .theme-toggle .i-sun {
+  display: block;
+}
+:root[data-theme="dark"] .theme-toggle .i-moon {
+  display: none;
+}
 
 /* ---------- receipts ---------- */
 
@@ -387,7 +512,7 @@ tbody tr:last-child td { border-bottom: 0; }
   align-items: baseline;
   gap: 5px;
   font-family: var(--mono);
-  font-size: .68rem;
+  font-size: 0.68rem;
   line-height: 1.4;
   color: var(--muted);
   background: var(--surface-2);
@@ -399,23 +524,35 @@ tbody tr:last-child td { border-bottom: 0; }
   vertical-align: baseline;
 }
 
-a.receipt:hover { color: var(--accent); border-color: var(--accent); }
-a.receipt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a.receipt:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+a.receipt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 /* Marks a judgement, so a reader never reads it as a sourced finding. */
 .rec-label,
 .open-label {
   font-family: var(--mono);
-  font-size: .62rem;
-  letter-spacing: .08em;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   border-radius: 99px;
   padding: 2px 8px;
   white-space: nowrap;
 }
 
-.rec-label  { background: var(--accent-soft); color: var(--accent); }
-.open-label { background: var(--warn-soft);   color: var(--warn); }
+.rec-label {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.open-label {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
 
 .sources {
   margin-top: 48px;
@@ -423,35 +560,48 @@ a.receipt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   border-top: 1px solid var(--border);
 }
 
-.sources h2 { font-size: 1rem; margin-bottom: 4px; }
+.sources h2 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
 
 .sources .as-of {
   font-family: var(--mono);
-  font-size: .7rem;
+  font-size: 0.7rem;
   color: var(--faint);
   margin-bottom: 14px;
 }
 
-.sources ol { margin: 0; padding-left: 20px; }
+.sources ol {
+  margin: 0;
+  padding-left: 20px;
+}
 
 .sources li {
-  font-size: .85rem;
+  font-size: 0.85rem;
   color: var(--muted);
   margin-bottom: 7px;
   overflow-wrap: anywhere;
 }
 
-.sources li .what { color: var(--ink); }
+.sources li .what {
+  color: var(--ink);
+}
 
 /* ---------- interaction ---------- */
 
 /* Hidden only once script has added .js, so a page that never runs it still reads. */
-.js .reveal { opacity: 0; transform: translateY(12px); }
+.js .reveal {
+  opacity: 0;
+  transform: translateY(12px);
+}
 
 .js .reveal.is-in {
   opacity: 1;
   transform: none;
-  transition: opacity .5s ease-out, transform .5s ease-out;
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.5s ease-out;
   transition-delay: calc(var(--d, 0) * 60ms);
 }
 
@@ -464,7 +614,7 @@ a.receipt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
 
 [role="tab"] {
   font: inherit;
-  font-size: .85rem;
+  font-size: 0.85rem;
   color: var(--muted);
   background: none;
   border: 0;
@@ -474,10 +624,18 @@ a.receipt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   margin-bottom: -1px;
 }
 
-[role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-[role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+[role="tab"][aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+[role="tab"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 
-[data-tip] { position: relative; }
+[data-tip] {
+  position: relative;
+}
 
 [data-tip]::after {
   content: attr(data-tip);
@@ -487,49 +645,121 @@ a.receipt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   transform: translateX(-50%);
   white-space: nowrap;
   font-family: var(--sans);
-  font-size: .75rem;
+  font-size: 0.75rem;
   padding: 4px 9px;
   border-radius: var(--radius-sm);
   background: var(--ink);
   color: var(--bg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity .15s;
+  transition: opacity 0.15s;
   z-index: 5;
 }
 
 [data-tip]:hover::after,
-[data-tip]:focus-visible::after { opacity: 1; }
+[data-tip]:focus-visible::after {
+  opacity: 1;
+}
 
 /* ---------- hand-authored SVG diagrams ---------- */
 
 /* Every shape needs a class from this set. An SVG shape whose class matches no
    rule falls back to a black fill, which reads as a black box under dark text. */
 
-.diagram { max-width: 100%; height: auto; display: block; }
-.diagram text { font-family: var(--sans); font-size: 12.5px; fill: var(--ink); }
-.diagram .sm { font-size: 10.5px; fill: var(--muted); }
+.diagram {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.diagram text {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  fill: var(--ink);
+}
+.diagram .sm {
+  font-size: 10.5px;
+  fill: var(--muted);
+}
 
-.diagram .bx { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.25; }
-.diagram .bx-2 { fill: var(--surface-2); stroke: var(--border-strong); stroke-width: 1.25; }
-.diagram .zone { fill: none; stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+.diagram .bx {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+}
+.diagram .bx-2 {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+}
+.diagram .zone {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
 
-.diagram .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
-.diagram .ah { fill: var(--muted); }
-.diagram .ln-new { stroke: var(--accent); stroke-width: 1.75; fill: none; }
-.diagram .ah-new { fill: var(--accent); }
-.diagram .ln-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+.diagram .ln {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  fill: none;
+}
+.diagram .ah {
+  fill: var(--muted);
+}
+.diagram .ln-new {
+  stroke: var(--accent);
+  stroke-width: 1.75;
+  fill: none;
+}
+.diagram .ah-new {
+  fill: var(--accent);
+}
+.diagram .ln-bad {
+  stroke: var(--bad);
+  stroke-width: 2;
+  fill: none;
+}
 
-.diagram .t-accent { fill: var(--accent); }
-.diagram .t-ok { fill: var(--ok); }
-.diagram .t-bad { fill: var(--bad); }
+.diagram .t-accent {
+  fill: var(--accent);
+}
+.diagram .t-ok {
+  fill: var(--ok);
+}
+.diagram .t-bad {
+  fill: var(--bad);
+}
 
-.diagram .f-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.25; }
-.diagram .f-warn { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.25; }
-.diagram .f-info { fill: var(--info-soft); stroke: var(--info); stroke-width: 1.25; }
-.diagram .f-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.25; }
-.diagram .f-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.25; }
-.diagram .f-gone { fill: var(--surface-2); stroke: var(--border-strong); stroke-width: 1.25; }
+.diagram .f-ok {
+  fill: var(--ok-soft);
+  stroke: var(--ok);
+  stroke-width: 1.25;
+}
+.diagram .f-warn {
+  fill: var(--warn-soft);
+  stroke: var(--warn);
+  stroke-width: 1.25;
+}
+.diagram .f-info {
+  fill: var(--info-soft);
+  stroke: var(--info);
+  stroke-width: 1.25;
+}
+.diagram .f-bad {
+  fill: var(--bad-soft);
+  stroke: var(--bad);
+  stroke-width: 1.25;
+}
+.diagram .f-accent {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.25;
+}
+.diagram .f-gone {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+}
 
 /* ---------- code blocks ---------- */
 
@@ -558,9 +788,19 @@ a.receipt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   font-weight: var(--weight-display);
 }
 
-.code-tag { font-size: 0.66rem; border-radius: 999px; padding: 2px 9px; }
-.code-tag--now { background: var(--bad-soft); color: var(--bad); }
-.code-tag--new { background: var(--ok-soft); color: var(--ok); }
+.code-tag {
+  font-size: 0.66rem;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.code-tag--now {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.code-tag--new {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
 
 /* pre carries its own border, radius and background, which draws a seam here */
 .code pre {
@@ -582,22 +822,44 @@ a.receipt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   display: block;
 }
 
-.codepair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.codepair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
 
 /* Highlighting is baked in by scripts/highlight-ts.ts before publishing, because
    the artifact policy blocks every highlighter library. */
-.code .t-com { color: var(--faint); font-style: italic; }
-.code .t-str { color: var(--ok); }
-.code .t-num { color: var(--warn); }
-.code .t-key { color: var(--accent); }
-.code .t-typ { color: var(--info); }
-.code .t-fn { color: var(--ink); font-weight: var(--weight-display); }
-.code .t-op { color: var(--muted); }
+.code .t-com {
+  color: var(--faint);
+  font-style: italic;
+}
+.code .t-str {
+  color: var(--ok);
+}
+.code .t-num {
+  color: var(--warn);
+}
+.code .t-key {
+  color: var(--accent);
+}
+.code .t-typ {
+  color: var(--info);
+}
+.code .t-fn {
+  color: var(--ink);
+  font-weight: var(--weight-display);
+}
+.code .t-op {
+  color: var(--muted);
+}
 
 /* ---------- motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

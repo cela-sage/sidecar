@@ -18,12 +18,19 @@ const PARTITION = "persist:sidecar";
 const WEBVIEW_PRELOAD = join(__dirname, "preload-webview.cjs");
 const UI_PRELOAD = join(__dirname, "preload-ui.cjs");
 const REPO = join(__dirname, "..", "..");
-const SERVER_ENTRY = app.isPackaged ? join(process.resourcesPath, "output", "server", "index.mjs") : join(REPO, ".output", "server", "index.mjs");
+const SERVER_ENTRY = app.isPackaged
+  ? join(process.resourcesPath, "output", "server", "index.mjs")
+  : join(REPO, ".output", "server", "index.mjs");
 const SIDECAR_ROOT = app.isPackaged ? join(process.resourcesPath, "plugin") : REPO;
 const STOP_ALL_URL = `${SIDECAR_URL}/api/sessions/stop-all`;
 const STOP_ALL_MS = 40_000;
 
-interface Rect { height: number; width: number; x: number; y: number }
+interface Rect {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
 
 let server: ChildProcess | undefined;
 let mainWindow: BrowserWindow | undefined;
@@ -31,7 +38,9 @@ let mainWindow: BrowserWindow | undefined;
 const popups = new Map<number, { rect?: Rect; win: BrowserWindow }>();
 
 const answers = async (): Promise<boolean> => {
-  const reply = await fetch(`${SIDECAR_URL}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined);
+  const reply = await fetch(`${SIDECAR_URL}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
+    () => undefined,
+  );
   const body: unknown = reply?.ok ? await reply.json().catch(() => ({})) : undefined;
   return Json.record(body)?.name === NAME;
 };
@@ -288,7 +297,11 @@ const menu = (): Menu => {
     {
       label: "View",
       submenu: [
-        { accelerator: "CmdOrCtrl+R", click: () => BrowserWindow.getAllWindows()[0]?.webContents.reload(), label: "Reload" },
+        {
+          accelerator: "CmdOrCtrl+R",
+          click: () => BrowserWindow.getAllWindows()[0]?.webContents.reload(),
+          label: "Reload",
+        },
         { role: "toggleDevTools" },
         { type: "separator" },
         { accelerator: "CmdOrCtrl+0", click: () => zoomWindow(() => 1), label: "Actual Size" },

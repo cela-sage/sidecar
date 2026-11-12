@@ -44,7 +44,13 @@ const review = async (): Promise<number> => {
   if (!read.success) throw new Refusal("review reads {cwd, step} as JSON on stdin", 2);
   const body = { session: ServerCall.sessionOf(), ...read.data };
   const isOnce = read.data.step.event === "act";
-  const reply = await ServerCall.post({ address: ServerCall.loopback, path: "/api/cli/review", body, reply: Reviewed, isOnce });
+  const reply = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/review",
+    body,
+    reply: Reviewed,
+    isOnce,
+  });
   console.log(JSON.stringify(reply));
   return 0;
 };
@@ -52,7 +58,8 @@ const review = async (): Promise<number> => {
 const layer = (given: string): number => {
   const level = Level.safeParse(given);
   const started = Started.safeParse(Json.of(readFileSync(0, "utf8")));
-  if (!level.success || !started.success) throw new Refusal("layer is project, domain or team, with a SessionStart payload on stdin", 2);
+  if (!level.success || !started.success)
+    throw new Refusal("layer is project, domain or team, with a SessionStart payload on stdin", 2);
   const { transcript_path: transcript, cwd, source } = started.data;
   const text = Layers.hookText({ level: level.data, transcript, cwd, source });
   if (text) console.log(text);

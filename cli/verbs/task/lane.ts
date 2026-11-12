@@ -1,12 +1,5 @@
 import z from "zod";
-import type {
-  LaneAsked,
-  LaneDecided,
-  LaneFiled,
-  LaneJudged,
-  LanePlace,
-  LaneShown,
-} from "../../../lib/sidecar/lane.ts";
+import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LanePlace, LaneShown } from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
 import { TaskState, WorkstreamKind, type AskThread, type TaskFile } from "../../../shared/types/task.ts";
@@ -145,7 +138,9 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
   console.log(
     [
       `#${n} is on ${file.slug}, ${file.task.state}, and ${where}.`,
-      ...(decisions.length ? [`${SidecarConfig.userAtStart()} already decided, on this task:`, ...decisions.map(lineOf)] : []),
+      ...(decisions.length
+        ? [`${SidecarConfig.userAtStart()} already decided, on this task:`, ...decisions.map(lineOf)]
+        : []),
       `It settles with sidecar task ${file.slug} decide <n|"words">, and you hear the decision.`,
     ].join("\n"),
   );

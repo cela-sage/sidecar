@@ -14,7 +14,12 @@ const Attached = z.object({ sessionId: z.string() });
 
 const slugOf = async (given: string): Promise<string> => {
   const body = { given: ServerCall.givenOf(given), session: ServerCall.sessionOf() };
-  const { slug } = await ServerCall.post({ address: ServerCall.loopback, path: "/api/cli/resolve", body, reply: Resolved });
+  const { slug } = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/resolve",
+    body,
+    reply: Resolved,
+  });
   return slug;
 };
 
@@ -25,7 +30,9 @@ const eventsOf = async (slug: string): Promise<PageEvent[]> => {
   });
   try {
     const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
-    const created = Created.safeParse(await cdp.send({ method: "Target.createTarget", params: { url: "about:blank" } }));
+    const created = Created.safeParse(
+      await cdp.send({ method: "Target.createTarget", params: { url: "about:blank" } }),
+    );
     if (!created.success) throw new Refusal("Chrome made no tab, so nothing was checked");
     const { targetId } = created.data;
     const attached = Attached.safeParse(
@@ -54,7 +61,9 @@ const run = async ([given]: string[]): Promise<number> => {
     const slug = await slugOf(given);
     const events = await eventsOf(slug);
     for (const { kind, detail } of events) console.log(`${kind}: ${detail}`);
-    console.log(events.length ? `${slug}: ${events.length} failure(s), fix them before you send the path` : `${slug}: runs clean`);
+    console.log(
+      events.length ? `${slug}: ${events.length} failure(s), fix them before you send the path` : `${slug}: runs clean`,
+    );
     return events.length ? 1 : 0;
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;

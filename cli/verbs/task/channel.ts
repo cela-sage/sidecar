@@ -189,7 +189,8 @@ const react = async (run: ChannelRun): Promise<number> => {
   const code = Emoji.codeOf(shown);
   const what = code ? `${shown} :${code}:` : shown;
   const first =
-    done.first && (done.first === "YOU" ? SidecarConfig.user() : `${done.names[done.first] ?? "someone"} \`${done.first}\``);
+    done.first &&
+    (done.first === "YOU" ? SidecarConfig.user() : `${done.names[done.first] ?? "someone"} \`${done.first}\``);
   const taken = first ? `, and ${first} took it first, so check with them before you start` : "";
   if (!done.changed)
     console.log(

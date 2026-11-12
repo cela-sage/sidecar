@@ -113,7 +113,12 @@ const setDetails = (row: CookieRow, value: string): CookiesSetDetails => {
 const widenedTwins = (rows: CookieRow[]): CookiesSetDetails[] => {
   const inChrome = new Set(rows.map((row) => `${row.host_key}|${row.name}|${row.path}`));
   return rows
-    .filter((row) => !isDomainCookie(row) && !row.name.startsWith("__Host-") && !inChrome.has(`.${row.host_key}|${row.name}|${row.path}`))
+    .filter(
+      (row) =>
+        !isDomainCookie(row) &&
+        !row.name.startsWith("__Host-") &&
+        !inChrome.has(`.${row.host_key}|${row.name}|${row.path}`),
+    )
     .map((row) => ({
       domain: row.host_key,
       expirationDate: 1,
@@ -155,7 +160,10 @@ const rowsOf = (copy: string): CookieRow[] => {
   return rows;
 };
 
-export const importChromeCookies = async (session: Session, { profile = "Default" }: { profile?: string }): Promise<CookieImport> => {
+export const importChromeCookies = async (
+  session: Session,
+  { profile = "Default" }: { profile?: string },
+): Promise<CookieImport> => {
   const db = join(profileDir(profile), "Cookies");
   if (!existsSync(db)) throw new Error(`no Chrome cookie database at ${db}`);
   const key = cookieKey();

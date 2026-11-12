@@ -23,7 +23,9 @@ const printed = (tasks: TeamTask[], names: Record<string, string>): string[] => 
   const nextId = tasks.find((one) => one.status === "pending" && !one.owner)?.id;
   return tasks.map((task) => {
     const who = task.owner ? (names[task.owner] ?? task.owner) : "";
-    return [`#${task.id}`, WORD[task.status], task.subject, who, noteOf(task, task.id === nextId)].filter(Boolean).join("  ");
+    return [`#${task.id}`, WORD[task.status], task.subject, who, noteOf(task, task.id === nextId)]
+      .filter(Boolean)
+      .join("  ");
   });
 };
 

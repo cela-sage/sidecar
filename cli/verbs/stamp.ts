@@ -3,7 +3,8 @@ import z from "zod";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { ServerCall } from "../client.ts";
 
-const USAGE = "sidecar stamp <slug> [--title t] [--description d] [--project p] [--state s] [--lead key] writes the stamp a workstream's lane reads, at the top of ~/.claude/sidecar/artifacts/<slug>.md";
+const USAGE =
+  "sidecar stamp <slug> [--title t] [--description d] [--project p] [--state s] [--lead key] writes the stamp a workstream's lane reads, at the top of ~/.claude/sidecar/artifacts/<slug>.md";
 
 const Stamped = z.object({ path: z.string() });
 
