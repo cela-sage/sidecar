@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { readTextSafe } from "../../../lib/files.ts";
 import { until } from "../../../lib/polling.ts";
 import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
-import { errorText } from "../../../lib/text.ts";
+import { errorText, failureText } from "../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "./paths.ts";
 import { Links } from "./links.ts";
 import { isAlive, liveEntries } from "./registry.ts";
@@ -71,10 +71,7 @@ const kill = async (pid: number): Promise<boolean> => {
 };
 
 const claude = (verb: "stop" | "rm", key: string): Promise<string | undefined> =>
-  run(Host.binary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).then(
-    () => undefined,
-    (error: Error & { stderr?: string }) => (error.stderr || error.message).trim(),
-  );
+  run(Host.binary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).then(() => undefined, failureText);
 
 const unlisted = async (job: string): Promise<boolean> => {
   return until(async () => !(await refreshJobs()).some((one) => one.job === job), {

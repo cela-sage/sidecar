@@ -13,6 +13,7 @@ import { liveEntries } from "./registry.ts";
 import { Seats } from "./seats.ts";
 import { Spawns } from "./spawns.ts";
 import { Host } from "../../../lib/host/index.ts";
+import { failureText } from "../../../lib/text.ts";
 
 export interface Launch {
   seat?: Role;
@@ -89,9 +90,9 @@ const launch = async ({
     "--",
     prompt,
   ];
-  const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS }).catch(
-    (error: Error & { stderr?: string }) => ({ failed: (error.stderr || error.message).trim() }),
-  );
+  const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS }).catch((error: unknown) => ({
+    failed: failureText(error),
+  }));
   if ("failed" in ran) return ran;
   const [key] = ran.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
   if (!key) return {};

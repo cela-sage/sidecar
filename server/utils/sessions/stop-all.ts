@@ -7,6 +7,7 @@ import { TurnBus } from "./busy.ts";
 import { refreshJobs } from "./jobs.ts";
 import { Presences } from "./presence.ts";
 import { Host } from "../../../lib/host/index.ts";
+import { failureText } from "../../../lib/text.ts";
 
 export interface StopOptions {
   goneMs?: number;
@@ -41,10 +42,7 @@ const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> =>
     encoding: "utf8",
     env: Host.env(),
     timeout: COMMAND_MS,
-  }).then(
-    () => undefined,
-    (error: Error & { stderr?: string }) => (error.stderr || error.message).trim(),
-  );
+  }).then(() => undefined, failureText);
   const still = await stillUp(keys, goneMs);
   const stopped = keys.filter((key) => !still.includes(key));
   for (const key of stopped) TurnBus.republish(key);
