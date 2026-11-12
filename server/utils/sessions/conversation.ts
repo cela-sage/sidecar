@@ -140,7 +140,13 @@ const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
   return [];
 };
 
-interface Spoken { text: string; at: number; queued?: boolean; joined?: boolean; via?: TurnVia }
+interface Spoken {
+  text: string;
+  at: number;
+  queued?: boolean;
+  joined?: boolean;
+  via?: TurnVia;
+}
 
 const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
   if (row.kind === "input") return { role: "system", text: row.command, at, kind: "shell-input" };
@@ -180,7 +186,8 @@ const joinedOf = ({ attachment, timestamp }: Record<string, unknown>): Conversat
 const ranIn = (content: unknown, at: number): ConversationTurn[] => {
   if (typeof content !== "string") return [];
   const ran = ShellRow.ranOf(content);
-  if (ran) return [{ role: "system", text: ran.id, at, kind: "shell-ran", shell: { ms: ran.ms, isQuiet: ran.isQuiet } }];
+  if (ran)
+    return [{ role: "system", text: ran.id, at, kind: "shell-ran", shell: { ms: ran.ms, isQuiet: ran.isQuiet } }];
   return spoke({ text: content, at }).filter((turn) => turn.kind === "command" || turn.kind === "printed");
 };
 
@@ -208,7 +215,10 @@ const effortOf = ({ effort }: Record<string, unknown>): string | undefined =>
 const modeOf = ({ permissionMode }: Record<string, unknown>): string | undefined =>
   typeof permissionMode === "string" && permissionMode ? permissionMode : undefined;
 
-const inMode = (mode?: string) => (turn: ConversationTurn): ConversationTurn => (mode ? { ...turn, mode } : turn);
+const inMode =
+  (mode?: string) =>
+  (turn: ConversationTurn): ConversationTurn =>
+    mode ? { ...turn, mode } : turn;
 
 const turnOf = (line: string): ConversationTurn[] => {
   const entry = Json.recordOf(line);

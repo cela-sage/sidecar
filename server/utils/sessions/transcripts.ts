@@ -46,7 +46,11 @@ export interface TranscriptRangeOptions {
   to: number;
 }
 
-export const readWindow = ({ path, from, bytes }: TranscriptWindowOptions): { text: string; whole: boolean } | undefined => {
+export const readWindow = ({
+  path,
+  from,
+  bytes,
+}: TranscriptWindowOptions): { text: string; whole: boolean } | undefined => {
   try {
     const fd = openSync(path, "r");
     try {
@@ -172,7 +176,12 @@ export const saidBy = (entry: Record<string, unknown>): string => {
 export const isTurn = (entry: Record<string, unknown>): boolean => {
   if (entry.isSidechain === true) return false;
   if (entry.type === "assistant") return !!modelOf(entry);
-  return entry.type === "user" && entry.isMeta !== true && !!saidBy(entry).trim() && !/^<(command-name|local-command-)/.test(saidBy(entry));
+  return (
+    entry.type === "user" &&
+    entry.isMeta !== true &&
+    !!saidBy(entry).trim() &&
+    !/^<(command-name|local-command-)/.test(saidBy(entry))
+  );
 };
 
 // A /clear writes its command, a caveat and the sidecar's note, and none of those is a conversation to resume.

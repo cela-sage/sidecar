@@ -103,7 +103,11 @@ const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWak
   const sent = await deliverTo({ key, text, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
   const entry = entryOf(key);
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
-  return { kind: "unmatched", why: `no live session matches ${JSON.stringify(who)}:`, rows: all.map((one) => rowOf(one, me)) };
+  return {
+    kind: "unmatched",
+    why: `no live session matches ${JSON.stringify(who)}:`,
+    rows: all.map((one) => rowOf(one, me)),
+  };
 };
 
 const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> => {
@@ -133,7 +137,8 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
       ? keyOf(one.id) === me
       : keyOf(one.id) !== me && (keyOf(one.id) === needle || (one.name || "").toLowerCase().includes(needle)),
   );
-  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me) return sendWaking({ asked, key: needle, all });
+  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me)
+    return sendWaking({ asked, key: needle, all });
   const [target] = live;
   if (live.length !== 1 || !text || !target) {
     const unmatched = live.length ? "ambiguous, pick a key:" : `no live session matches ${JSON.stringify(who)}:`;
@@ -145,8 +150,7 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
 
 const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated => {
   const team = TaskFiles.open(slug);
-  if (!Workstreams.isTeam(team.task))
-    throw new Refusal(`${team.slug} is not a team, because it is in no domain`, 2);
+  if (!Workstreams.isTeam(team.task)) throw new Refusal(`${team.slug} is not a team, because it is in no domain`, 2);
   const home = Projects.find(team.task.project);
   if (!home?.folder) throw new Refusal(`${team.slug} has no project folder to start in`, 2);
   const seat = agent ?? Roles.agentOf("IC");
@@ -194,7 +198,11 @@ const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome
   const file = Domains.bySlug(domain);
   const home = Projects.find(file.task.project);
   const lead = home && Roles.leadOf(home, file.task.domain);
-  if (!lead) throw new Refusal(`no Domain Lead of #${file.slug} is running, so start one with relay --new --agent domain-lead`, 2);
+  if (!lead)
+    throw new Refusal(
+      `no Domain Lead of #${file.slug} is running, so start one with relay --new --agent domain-lead`,
+      2,
+    );
   return send({ ...asked, who: lead.key, slug: file.slug });
 };
 

@@ -85,7 +85,9 @@ const isControl = (text: string): boolean => {
 };
 
 const markOf = (id: string): Mark | undefined => {
-  const path = listDir(projectsHome()).map((project) => join(projectsHome(), project, `${id}.jsonl`)).find(isFile);
+  const path = listDir(projectsHome())
+    .map((project) => join(projectsHome(), project, `${id}.jsonl`))
+    .find(isFile);
   return path ? { path, size: statSync(path).size } : undefined;
 };
 
@@ -127,7 +129,15 @@ export const sendToInbox = async (options: SendOptions): Promise<SendResult> => 
 };
 
 // With no marker the mod leaves a delivery alone so it never runs as a control, and a vanished listener's leftover socket gets the hang budget.
-const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = true }: SendOptions): Promise<SendResult> =>
+const write = ({
+  socketPath,
+  token,
+  text,
+  slug,
+  from,
+  fromPlugin,
+  isMarked = true,
+}: SendOptions): Promise<SendResult> =>
   new Promise((resolve) => {
     let settled = false;
     const socket = createConnection({ path: socketPath });

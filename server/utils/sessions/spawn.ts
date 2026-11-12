@@ -129,7 +129,8 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
     : Titles.inProject({ was, token: home.token });
   if (file) await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const seat = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
-  const note = file && seat ? Teams.noteOf({ team: file, seat, held: Teams.heldBy(file, liveSessions(), seat) + 1 }) : undefined;
+  const note =
+    file && seat ? Teams.noteOf({ team: file, seat, held: Teams.heldBy(file, liveSessions(), seat) + 1 }) : undefined;
   const ran = await Roles.launch({
     ...(file ? { agent: Roles.agentOf(role) } : {}),
     cwd: home.folder,

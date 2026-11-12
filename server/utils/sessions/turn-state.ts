@@ -6,9 +6,7 @@ import { Worked } from "./worked.ts";
 
 const Post = z.object({
   spent: z.record(z.string(), z.number()).default({}),
-  live: z
-    .object({ startedAt: z.number(), own: z.number(), agents: z.number(), agentTokens: z.number() })
-    .optional(),
+  live: z.object({ startedAt: z.number(), own: z.number(), agents: z.number(), agentTokens: z.number() }).optional(),
   ended: z.literal(true).optional(),
 });
 

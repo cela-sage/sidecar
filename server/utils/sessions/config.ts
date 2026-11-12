@@ -30,7 +30,12 @@ const list = async (key: string): Promise<ConfigList> => {
 };
 
 const set = async (key: string, change: ConfigSet): Promise<ConfigChange> => {
-  const { answer } = await Asked.session({ key, name: "sidecar-config-set", args: JSON.stringify(change), schema: Change });
+  const { answer } = await Asked.session({
+    key,
+    name: "sidecar-config-set",
+    args: JSON.stringify(change),
+    schema: Change,
+  });
   return answer ?? { deny: "This conversation did not answer" };
 };
 

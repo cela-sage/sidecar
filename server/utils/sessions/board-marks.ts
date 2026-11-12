@@ -20,7 +20,11 @@ const noteOf = (marks: z.infer<typeof Held>): string =>
 const tell = async (key: string): Promise<boolean> => {
   const marks = heldBy(key);
   if (!Object.keys(marks).length) return false;
-  const { delivered } = await deliver({ key, text: JSON.stringify({ do: "tell", text: noteOf(marks) }), canWake: false });
+  const { delivered } = await deliver({
+    key,
+    text: JSON.stringify({ do: "tell", text: noteOf(marks) }),
+    canWake: false,
+  });
   if (delivered) Documents.drop(KIND, key);
   return delivered;
 };

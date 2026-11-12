@@ -90,7 +90,8 @@ const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
   if (entry.type !== "assistant" || !isObject(entry.message)) return undefined;
   const { id, model, usage, content, stop_reason: stop } = entry.message;
   if (typeof id !== "string" || !isObject(usage)) return undefined;
-  const { input_tokens, output_tokens, cache_creation, cache_creation_input_tokens, cache_read_input_tokens, speed } = usage;
+  const { input_tokens, output_tokens, cache_creation, cache_creation_input_tokens, cache_read_input_tokens, speed } =
+    usage;
   const written = count(cache_creation_input_tokens);
   const writtenLong = count(Json.record(cache_creation)?.ephemeral_1h_input_tokens);
   const isFast = speed === "fast";
@@ -156,7 +157,15 @@ const closedOf = ({ open, isStopped, ms = open.until - open.at }: WorkedCloseOpt
   const cut = isStopped && last ? messages.get(last) : undefined;
   const extra = cut ? Math.max(0, Math.ceil(cut.chars / CHARS_PER_TOKEN) - cut.output) : 0;
   const total = summed([...messages.values()]);
-  return { at, until, ms, isStopped, ...total, output: total.output + extra, usd: total.usd + extra * (cut?.perOutput ?? 0) };
+  return {
+    at,
+    until,
+    ms,
+    isStopped,
+    ...total,
+    output: total.output + extra,
+    usd: total.usd + extra * (cut?.perOutput ?? 0),
+  };
 };
 
 const isFinished = (open: Opened): boolean => open.stop === "end_turn" || open.stop === "stop_sequence";
@@ -178,7 +187,8 @@ const requestOf = (entry: Record<string, unknown>, branch: string | undefined): 
 
 const foldEntry = (fold: Fold, entry: Record<string, unknown>): void => {
   if (entry.isSidechain === true) return;
-  if (typeof entry.gitBranch === "string" && entry.gitBranch) fold.branch = entry.gitBranch === "HEAD" ? undefined : entry.gitBranch;
+  if (typeof entry.gitBranch === "string" && entry.gitBranch)
+    fold.branch = entry.gitBranch === "HEAD" ? undefined : entry.gitBranch;
   if (entry.type === "pr-link") {
     fold.request = requestOf(entry, fold.branch) ?? fold.request;
     return;
@@ -279,22 +289,20 @@ const of = (key: string): WorkedTurn[] => {
   const rows = [
     ...fold.closed.map((one) => ({ ...one, isOpen: false })),
     ...(open ? [{ ...closedOf({ open, isStopped: !isFinished(open) }), isOpen: true }] : []),
-  ].map(
-    ({ at, until, ms, isOpen, isStopped, output, newInput, cacheReads, usd, pricedAs }): WorkedTurn => ({
-      at,
-      until,
-      ms,
-      isOpen,
-      isStopped,
-      own: output,
-      agents: 0,
-      agentTokens: 0,
-      newInput,
-      cacheReads,
-      usd,
-      ...(pricedAs ? { pricedAs } : {}),
-    }),
-  );
+  ].map(({ at, until, ms, isOpen, isStopped, output, newInput, cacheReads, usd, pricedAs }): WorkedTurn => ({
+    at,
+    until,
+    ms,
+    isOpen,
+    isStopped,
+    own: output,
+    agents: 0,
+    agentTokens: 0,
+    newInput,
+    cacheReads,
+    usd,
+    ...(pricedAs ? { pricedAs } : {}),
+  }));
   const startedIn = (at: number): WorkedTurn | undefined => rows.findLast((row) => row.at <= at);
   for (const agent of agentsOf(ref)) {
     const row = startedIn(agent.at);

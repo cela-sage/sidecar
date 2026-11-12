@@ -46,8 +46,7 @@ const compact = async (key: string): Promise<boolean> => {
   return sent.delivered;
 };
 
-const compactedSince = (key: string, at: number): boolean =>
-  (UsageStore.held(key)?.compactions?.at(-1)?.at ?? 0) >= at;
+const compactedSince = (key: string, at: number): boolean => (UsageStore.held(key)?.compactions?.at(-1)?.at ?? 0) >= at;
 
 const hasSettled = ({ at }: { at: number }): boolean => Date.now() - at >= settleMs();
 
@@ -147,7 +146,8 @@ const retire = (key: string, afterwards: After): void => set(key, { kind: "retir
 const clear = (key: string, afterwards: After): void =>
   set(key, { kind: "clear", at: Date.now(), afterwards, sleepsAfter: plans.get(Moves.latest(key))?.kind === "retire" });
 
-const after = (key: string, afterwards: () => Promise<void>): void => set(key, { kind: "after", at: Date.now(), afterwards });
+const after = (key: string, afterwards: () => Promise<void>): void =>
+  set(key, { kind: "after", at: Date.now(), afterwards });
 
 // Words sent while it compacts would start the task on the old context, so they wait behind an idle or sleeping one.
 const next = (given: string): void => {

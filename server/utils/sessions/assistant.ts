@@ -39,7 +39,8 @@ const lasting = (): LiveSession | undefined =>
 
 const wakeAndTell = async (session: LiveSession, { text, slug, sending }: StartInput): Promise<Started> => {
   const sent = await deliver({ key: session.key, text, ...(slug ? { slug } : {}), ...sending });
-  if (!sent.delivered) return { started: false, reason: `${session.name ?? session.key} did not take it: ${sent.reason}.` };
+  if (!sent.delivered)
+    return { started: false, reason: `${session.name ?? session.key} did not take it: ${sent.reason}.` };
   TaskLane.heard({
     caller: { who: "YOU", from: session.name ?? session.key },
     kind: "message",
