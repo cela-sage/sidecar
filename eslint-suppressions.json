@@ -427,9 +427,6 @@
   "cli/verbs/brief.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "sidecar/no-null": {
-      "count": 1
     }
   },
   "cli/verbs/domain.ts": {
@@ -450,16 +447,10 @@
   "cli/verbs/task/channel.ts": {
     "sidecar/max-params": {
       "count": 2
-    },
-    "sidecar/no-null": {
-      "count": 1
     }
   },
   "cli/verbs/task/lane.ts": {
     "sidecar/max-params": {
-      "count": 1
-    },
-    "sidecar/no-null": {
       "count": 1
     }
   },
@@ -470,9 +461,6 @@
   },
   "desktop/build.ts": {
     "sidecar/max-params": {
-      "count": 1
-    },
-    "sidecar/no-null": {
       "count": 1
     }
   },
@@ -498,9 +486,6 @@
       "count": 3
     },
     "sidecar/max-params": {
-      "count": 1
-    },
-    "sidecar/no-null": {
       "count": 1
     }
   },
@@ -766,11 +751,6 @@
   "lib/browser/page-events.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
-    }
-  },
-  "lib/sidecar/config.ts": {
-    "sidecar/no-null": {
-      "count": 1
     }
   },
   "lib/sidecar/layers.ts": {

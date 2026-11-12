@@ -107,7 +107,7 @@ const run = async (args: string[]): Promise<number> => {
     return undefined;
   });
   if (!brief) return 1;
-  console.log(values.json ? JSON.stringify(brief, null, 2) : text(brief));
+  console.log(values.json ? JSON.stringify(brief, undefined, 2) : text(brief));
   return 0;
 };
 

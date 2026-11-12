@@ -192,7 +192,7 @@ const channel = async (run: ChannelRun): Promise<number> => {
   const fields = { ...(values.upto ? { upto: values.upto } : {}), ...(values.new ? { fresh: true } : {}) };
   const { taken, names } = await ask({ run, verb: "read", fields, reply: Read });
   if (values.json) {
-    console.log(JSON.stringify(taken, null, 2));
+    console.log(JSON.stringify(taken, undefined, 2));
     return 0;
   }
   const who = whoOf(taken, names);

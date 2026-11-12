@@ -177,7 +177,7 @@ const leaveParentOnClose = (child: BrowserWindow): void => {
   child.once("close", (event) => {
     if (!child.getParentWindow()) return;
     event.preventDefault();
-    child.setParentWindow(null);
+    child.setParentWindow(null); // external contract: Electron takes null to detach a child window
     child.close();
   });
 };

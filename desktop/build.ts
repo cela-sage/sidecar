@@ -177,7 +177,7 @@ const packageApp = async (): Promise<string> => {
   cpSync(dist, join(payload, "dist"), { recursive: true });
   writeFileSync(
     join(payload, "package.json"),
-    `${JSON.stringify({ main: "dist/main.cjs", name: "sidecar-desktop", productName: NAME, version: VERSION }, null, 2)}\n`,
+    `${JSON.stringify({ main: "dist/main.cjs", name: "sidecar-desktop", productName: NAME, version: VERSION }, undefined, 2)}\n`,
   );
 
   await bundleServer(app);

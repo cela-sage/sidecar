@@ -60,7 +60,7 @@ const problem = (): string | undefined => {
 const write = (patch: Settings): void => {
   const broken = problem();
   if (broken) throw new Error(`${broken}, so nothing was written to it`);
-  writeAtomic({ path: file(), text: `${JSON.stringify({ ...read(), ...patch }, null, 2)}\n` });
+  writeAtomic({ path: file(), text: `${JSON.stringify({ ...read(), ...patch }, undefined, 2)}\n` });
 };
 
 const user = (): string => read().user?.trim() || "the user";

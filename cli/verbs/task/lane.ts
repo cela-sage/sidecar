@@ -108,7 +108,7 @@ const printed = ({ file, entries, asks, place }: LaneShown): string => {
 const show = async (run: Run): Promise<number> => {
   const reply = await ask({ run, verb: "show", reply: Shown, isOnce: false });
   const { file, entries, asks } = reply;
-  console.log(run.values.json ? JSON.stringify({ ...file, entries, asks }, null, 2) : printed(reply));
+  console.log(run.values.json ? JSON.stringify({ ...file, entries, asks }, undefined, 2) : printed(reply));
   return 0;
 };
 
