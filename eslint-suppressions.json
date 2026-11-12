@@ -1561,7 +1561,7 @@
   },
   "desktop/build.ts": {
     "func-style": {
-      "count": 9
+      "count": 8
     },
     "no-console": {
       "count": 3
@@ -1606,7 +1606,7 @@
       "count": 1
     },
     "func-style": {
-      "count": 23
+      "count": 22
     },
     "max-lines": {
       "count": 1
