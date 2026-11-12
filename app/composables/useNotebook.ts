@@ -1,6 +1,7 @@
 import type { ComputedRef, MaybeRefOrGetter, Ref } from "vue";
 import z from "zod";
 import type { Maybe } from "~/composables/useSidecar";
+import { Json } from "~~/lib/json";
 import type { CellRun, KernelState } from "~~/shared/types/notebook";
 
 export interface NotebookView {
@@ -69,7 +70,7 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
   const run = (cell: string): Promise<void> => post("run", { cells: [cell] });
 
   const take = (message: MessageEvent<string>): void => {
-    const raw: unknown = JSON.parse(message.data);
+    const raw = Json.of(message.data);
     const said = KERNEL.safeParse(raw).data;
     if (said) {
       kernel.value = said.state;

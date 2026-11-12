@@ -1,5 +1,6 @@
 import type { MaybeRefOrGetter } from "vue";
 import z from "zod";
+import { Json } from "~~/lib/json";
 
 const Change = z.object({ hash: z.string() });
 
@@ -8,7 +9,7 @@ export const useArtifactChanges = (slug: MaybeRefOrGetter<string | undefined>, o
   let known: string | undefined;
 
   const take = (message: MessageEvent<string>): void => {
-    const hash = Change.safeParse(JSON.parse(message.data)).data?.hash;
+    const hash = Json.parse(Change, message.data)?.hash;
     if (!hash) return;
     if (known && hash !== known) onChange();
     known = hash;
