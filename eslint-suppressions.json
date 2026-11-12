@@ -1142,12 +1142,6 @@
     }
   },
   "app/stores/door.ts": {
-    "import/no-duplicates": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 2
     },
@@ -1996,9 +1990,6 @@
   "lib/files.ts": {
     "func-style": {
       "count": 4
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "lib/sidecar/comments.ts": {

@@ -1,11 +1,10 @@
 import type { Started } from "~~/shared/types/assistant";
 import type { AttachedFile } from "~~/shared/types/files";
-import type { LiveSession } from "~~/shared/types/session";
+import type { Delivery, LiveSession } from "~~/shared/types/session";
 import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { TaskState } from "~~/shared/types/task";
 import { AssistantTitle } from "~~/shared/utils/assistant-title";
 import type { CommandCall } from "~~/shared/utils/slash-command";
-import type { Delivery } from "~~/shared/types/session";
 import type { Attachment } from "~/utils/attachments";
 import type { DoorFollower, DoorStep } from "~/utils/door-turns";
 
