@@ -7,6 +7,20 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.171.0
+
+### Changed
+
+- **The board's columns keep one width,** and the board scrolls sideways when the window is narrower than its six columns.
+- **A card drags between Backlog and Todo.** Those two moves are yours, so the two columns outline themselves while you carry a card and the others fade. Todo asks who tests it, and says why when the ticket is not refined or has no team. Past Todo a ticket moves by its lead and its testers, so those cards do not drag.
+- **The tool window is its own island.** Terminal, Run and Claude open it from the left stripe as a dark island under the pane, and its header lists only that tool's tabs, since the stripe picks the tool.
+- A channel's title, topic and members head its own pane, so the top bar holds no title.
+- The chat detail, Answers, Default or Verbose, moved into the three dots.
+
+### Removed
+
+- The Domain board in a domain's channel, since the board holds the domain's tickets. A Domain Lead's conversation still shows it.
+
 ## 0.170.0
 
 ### Changed

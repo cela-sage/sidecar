@@ -214,10 +214,10 @@ Comment, and holding C comments in either.
 
 Every screen is one window: the tree runs its full height on the left and the main panel sits on the right, with the
 assistant's door at the bottom right. The tree's 44px top row holds the traffic lights in the desktop app, Back and
-Forward after them, and at its right end New workstream, the chat detail icon, the theme toggle and the
-three dots of the More menu. The chat detail icon shows the current mode, Answers, Default or Verbose, and opens a menu to pick another. A
+Forward after them, and at its right end New workstream, the theme toggle and the
+three dots of the More menu, whose first rows pick the chat detail, Answers, Default or Verbose. A
 44px bar sits over the main panel only, starting at the tree's edge, because what it holds, the run widget of the
-conversation in front, belongs to what you picked in the tree. Terminal and Run sit at the foot of the left stripe: each opens the dock on
+conversation in front, belongs to what you picked in the tree. Terminal, Run and Claude sit at the foot of the left stripe: each opens the dock on
 its tool and closes it again, Run shows a dot while a run is live, and ⌥F12 opens the dock where you left it. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
 History, switched in place so Back never leaves the conversation, with a count beside Artifacts and, once Review
 has read it, Review. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
@@ -804,9 +804,9 @@ same way an Attach to the follower detaches the dock's tab for that conversation
 
 ### The terminal dock
 
-Each project has its own terminal, docked at the bottom of the conversation's main panel and opened from Terminal or Run
-at the foot of the left stripe, or with ⌥F12. Its header switches between Terminal, Run and Claude, names the project
-in front, and lists that tool's tabs, and Hide puts the dock away. Terminal holds plain shells and never attaches: each
+Each project has its own terminal, a dark island of its own under the conversation's main panel, opened from Terminal,
+Run or Claude at the foot of the left stripe, or with ⌥F12. The stripe picks the tool, so the island's header lists
+only that tool's tabs, and Hide puts it away. Terminal holds plain shells and never attaches: each
 shell is your login shell in the project's folder, named after what runs in it, New terminal (⌘T in the desktop app)
 opens another, and the first time Terminal shows a project it opens one. A tab shows an × while you
 hover it and while it is selected: closing a shell ends it, closing a run that still runs stops it first as Stop
@@ -1098,7 +1098,7 @@ sidecar task <slug> done                              # a lead's: finished, wait
 
 The window is one frame. A bar runs across the top with Back and Forward, the project in front, the folder and the
 branch of the conversation in front, the search, and the tools. A stripe on the left switches between Org, Board and
-Files, with Terminal and Run at its foot, and a stripe on the right holds the faces of the conversation in front, or
+Files, with Terminal, Run and Claude at its foot, and a stripe on the right holds the faces of the conversation in front, or
 on the board its assistant and the reviews that wait on you. The tree and the main pane sit between them as two
 islands, and a line at the bottom says where you are, how many tickets wait on you and how much of the 5-hour and
 7-day plan is used.
@@ -1114,7 +1114,10 @@ front in six columns: Backlog, Todo, In progress, Blocked, Review and Done. The 
 board to another project. A card holds the ticket or bug
 icon, its team, its priority, its title and where it stands, and it is tinted while it waits on you: blocked on your
 answer, or at your step of its review. Team and Domain above the columns filter them, and New ticket files a draft in
-the backlog.
+the backlog. The columns keep one width, so the board scrolls sideways in a narrow window. A card drags between
+Backlog and Todo, the two moves that are yours: those columns outline themselves while you carry a card, and Todo asks
+who tests it, or says why when the ticket is not refined or has no team. Past Todo a ticket moves by its lead and its
+testers, so those cards do not drag.
 
 A ticket in the backlog carries a label, draft, to refine or refined, drawn as a stepper in its header, and the icon
 in the header marks it a bug, which needs no refinement. Priority and Team are set there too. Setting to refine starts

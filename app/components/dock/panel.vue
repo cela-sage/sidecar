@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { useShortcuts } from "@cela/design";
-import { Asterisk, ChevronDown, Play, Plus, Terminal, X } from "@lucide/vue";
-import type { Component } from "vue";
+import { ChevronDown, Plus, Terminal, X } from "@lucide/vue";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
 import type { DockOffer } from "~/utils/dock-follow";
@@ -11,17 +10,13 @@ interface Kept {
   count: number;
 }
 
-const TOOLS: { icon: Component; label: string; value: DockTool }[] = [
-  { icon: Terminal, label: "Terminal", value: "terminal" },
-  { icon: Play, label: "Run", value: "run" },
-  { icon: Asterisk, label: "Claude", value: "claude" },
-];
+const NAMES: Record<DockTool, string> = { terminal: "Terminal", run: "Run", claude: "Claude" };
 const HOLDS: Record<DockTool, string> = { terminal: "terminals", run: "runs", claude: "conversations" };
 const OFFERS: Record<DockOffer, { label: string; tip: string }> = {
   wake: { label: "Wake", tip: "Wakes this conversation and attaches it here" },
   attach: { label: "Attach", tip: "Attaches this conversation here" },
 };
-const HEIGHT = 300;
+const HEIGHT = 224;
 
 const route = useRoute();
 const dock = $dock();
@@ -93,43 +88,28 @@ useShortcuts({
   "Alt+F12": () => dock.toggle(),
   "Mod+T": { run: () => void openShell(), when: () => dock.isOpen && isTerminal.value },
 });
-
-const pick = (value: DockTool): void => {
-  dock.tool = value;
-};
 </script>
 
 <template>
-  <template v-if="dock.isOpen && dock.isReady">
-    <PaneResizer
-      v-model="dock.height"
-      axis="y"
-      edge="end"
-      :initial="HEIGHT"
-      label="Resize the terminal"
-      :max="1200"
-      :min="140"
-    />
-    <section
-      class="dock"
-      data-region="dock"
-      :aria-label="`${TOOLS.find((one) => one.value === dock.tool)?.label}, ${front.name}`"
-      :style="{ height: `${dock.height}px` }"
-    >
-      <header class="bar">
-        <UiSegmented :model-value="dock.tool" :options="TOOLS" @update:model-value="pick" />
-        <span class="rule" aria-hidden="true" />
-        <span
-          class="project"
-          :data-tip="
-            isTerminal
-              ? `${front.name}'s shells: every conversation in ${front.name} shares them`
-              : `${front.name}'s ${HOLDS[dock.tool]}`
-          "
-        >
-          <OrgAvatar v-if="front.project && front.tint" :project="front.project" :tint="front.tint" />
-          <span class="project-name">{{ front.name }}</span>
-        </span>
+  <Teleport defer to="#tool-window">
+    <div v-if="dock.isOpen && dock.isReady" class="low">
+      <PaneResizer
+        v-model="dock.height"
+        axis="y"
+        edge="end"
+        :initial="HEIGHT"
+        label="Resize the tool window"
+        :max="1200"
+        :min="140"
+      />
+      <section
+        class="dock"
+        data-region="dock"
+        data-theme="dark"
+        :aria-label="`${NAMES[dock.tool]}, ${front.name}`"
+        :style="{ height: `${dock.height}px` }"
+      >
+        <header class="bar">
         <div
           class="tabs"
           role="tablist"
@@ -214,36 +194,29 @@ const pick = (value: DockTool): void => {
         <UiIconButton :icon="ChevronDown" label="Hide" size="xs" tip="Hide · ⌥F12" @click="dock.isOpen = false" />
       </header>
 
-      <div class="body" data-theme="dark">
+      <div class="body">
         <RunFailure v-if="shown && failing.length" :lines="failing" :tab="shown" />
         <div class="screens">
           <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
           <UiStateMessage v-if="!shown" class="empty" align="center">{{ EMPTY[dock.tool]() }}</UiStateMessage>
         </div>
       </div>
-    </section>
-  </template>
+      </section>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
+.low {
+  @apply flex flex-col pt-1;
+}
+
 .dock {
-  @apply flex flex-none flex-col overflow-hidden border-t border-t-border;
+  @apply flex flex-none flex-col overflow-hidden rounded-2xl bg-raised text-fg shadow-sm;
 }
 
 .bar {
-  @apply flex h-10.5 flex-none items-center gap-2 border-b border-b-border pr-2 pl-2.5;
-}
-
-.rule {
-  @apply mx-0.5 h-4.5 w-px flex-none bg-border;
-}
-
-.project {
-  @apply flex flex-none items-center gap-1.5 px-1;
-}
-
-.project-name {
-  @apply typo-caption-strong font-bold;
+  @apply flex h-12 flex-none items-center gap-2 px-3;
 }
 
 .tabs {
@@ -251,15 +224,15 @@ const pick = (value: DockTool): void => {
 }
 
 .tab {
-  @apply relative inline-flex h-7 flex-none items-center rounded-lg border border-transparent typo-mono-meta text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply relative inline-flex h-7 flex-none items-center rounded-lg typo-mono-meta text-muted transition-colors duration-(--duration-press) ease-out;
 }
 
 .tab:hover {
-  @apply bg-sunken text-fg;
+  @apply bg-fg/5 text-fg;
 }
 
 .tab[data-selected="true"] {
-  @apply border-border bg-sunken text-fg;
+  @apply bg-fg/10 text-fg;
 }
 
 .tab[data-dragging="true"] {
@@ -311,7 +284,7 @@ const pick = (value: DockTool): void => {
 }
 
 .body {
-  @apply flex min-h-0 flex-1 flex-col bg-raised;
+  @apply flex min-h-0 flex-1 flex-col;
 }
 
 .screens {

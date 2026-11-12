@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Folder, Network, Play, SquareKanban, Terminal } from "@lucide/vue";
+import { Asterisk, Folder, Network, Play, SquareKanban, Terminal } from "@lucide/vue";
 import type { StripeTool } from "~/components/chrome/shell/stripe.vue";
 import type { DockTool } from "~/stores/dock";
 
@@ -88,6 +88,15 @@ const low = computed((): StripeTool[] => [
     isOff: isAway.value,
     isLive: run.value?.status === "running",
     go: () => (isShown("run") ? dock.toggle() : dock.open("run", run.value)),
+  },
+  {
+    key: "claude",
+    name: "Claude",
+    tip: "Claude, the conversation in front attached to a terminal",
+    icon: Asterisk,
+    isOn: isShown("claude"),
+    isOff: isAway.value,
+    go: () => (isShown("claude") ? dock.toggle() : dock.open("claude")),
   },
 ]);
 </script>
