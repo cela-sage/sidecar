@@ -150,14 +150,16 @@ const start = (): void => {
   setImmediate(() => void boot());
 };
 
+const loadVectors = async (): Promise<boolean> => {
+  await Vectors.load();
+  return true;
+};
+
 const boot = async (): Promise<void> => {
-  const isLoaded = await Vectors.load().then(
-    () => true,
-    (error: unknown) => {
-      console.error("[search] sqlite-vec did not load", error);
-      return false;
-    },
-  );
+  const isLoaded = await loadVectors().catch((error: unknown) => {
+    console.error("[search] sqlite-vec did not load", error);
+    return false;
+  });
   if (isLoaded && Documents.get(KIND, SHAPE_KEY, z.number()) !== SHAPE) {
     SearchStore.clear();
     Vectors.drop();

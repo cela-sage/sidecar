@@ -93,17 +93,17 @@ const finish = (key: string): void => {
   Events.publish({ topic: "rule.changed", key: "", data: { project: key } });
 };
 
+const finishAfter = async (key: string, landing: Promise<void>): Promise<void> => {
+  await landing;
+  finish(key);
+};
+
 const start = ({ project, isReplacing = false }: DraftAsk): Promise<void> => {
   const { key, name } = project;
   if (!isReplacing && !isReplaceable(key))
     throw new Refusal(`the rule of ${name} was saved, so a draft would take it away from its agents`, 2);
   const failed = (error: unknown): void => console.error(`[rule] draft of ${key}`, error);
-  const pending =
-    running.get(key) ??
-    land({ project, isReplacing })
-      .catch(failed)
-      .then(() => finish(key))
-      .catch(failed);
+  const pending = running.get(key) ?? finishAfter(key, land({ project, isReplacing }).catch(failed)).catch(failed);
   running.set(key, pending);
   return pending;
 };

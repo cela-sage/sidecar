@@ -109,14 +109,15 @@ const without = (files: Book["files"], paths: readonly string[]): Book["files"] 
 const only = (files: Book["files"], paths: readonly string[]): Book["files"] =>
   Object.fromEntries(Object.entries(files).filter(([path]) => paths.includes(path)));
 
+const writeAfter = async (port: Port, previous: Promise<void>): Promise<void> => {
+  await previous;
+  const { dir, turn, files, undo, redo } = port.book.get();
+  if (!dir) return;
+  await port.write(`${dir}/review.json`, JSON.stringify({ turn, files, undo, redo }));
+};
+
 const save = (port: Port): Promise<void> => {
-  saving = saving
-    .then(async () => {
-      const { dir, turn, files, undo, redo } = port.book.get();
-      if (!dir) return;
-      await port.write(`${dir}/review.json`, JSON.stringify({ turn, files, undo, redo }));
-    })
-    .catch(() => undefined);
+  saving = writeAfter(port, saving).catch(() => undefined);
   return saving;
 };
 

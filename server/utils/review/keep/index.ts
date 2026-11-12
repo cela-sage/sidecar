@@ -60,9 +60,14 @@ const portOf = (session: string, said: Said): Port => ({
   toast: (text) => void said.toasts.push(text),
 });
 
+const after = async <T>(previous: Promise<unknown> | undefined, work: () => Promise<T>): Promise<T> => {
+  await previous;
+  return work();
+};
+
 // Two edits of one session would each save a book the other has not seen, so a session's steps run one at a time.
 const inTurn = <T>(session: string, work: () => Promise<T>): Promise<T> => {
-  const run = (queues.get(session) ?? Promise.resolve()).then(work, work);
+  const run = after(queues.get(session), work);
   queues.set(
     session,
     run.catch(() => undefined),

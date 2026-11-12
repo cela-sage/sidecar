@@ -1225,9 +1225,6 @@
     "max-lines": {
       "count": 1
     },
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1253,9 +1250,6 @@
     }
   },
   "server/utils/git/worktrees.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1288,16 +1282,8 @@
       "count": 4
     }
   },
-  "server/utils/project-proposals/read.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "server/utils/review/keep/book.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
       "count": 1
     },
     "sidecar/max-params": {
@@ -1310,9 +1296,6 @@
     }
   },
   "server/utils/review/keep/index.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1325,11 +1308,6 @@
       "count": 1
     }
   },
-  "server/utils/rules/draft.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "server/utils/rules/stack.ts": {
     "sidecar/max-params": {
       "count": 2
@@ -1337,11 +1315,6 @@
   },
   "server/utils/search/embedder.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/utils/search/index.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -1550,16 +1523,6 @@
   },
   "server/utils/tasks/teams.ts": {
     "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/web/icon.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/utils/web/preview.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },

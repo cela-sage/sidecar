@@ -65,6 +65,11 @@ export const linkPreview = ({ url, userAgent }: PreviewInput): Promise<LinkPrevi
   const preview = lookUp({ url, userAgent }).catch(() => undefined);
   const entry: Kept = { preview, until: Date.now() + MISS_FOR };
   kept.set(url.href, entry);
-  void preview.then((found) => (entry.until = Date.now() + (found ? HIT_FOR : MISS_FOR)));
+  void keepFor(entry);
   return preview;
+};
+
+const keepFor = async (entry: Kept): Promise<void> => {
+  const found = await entry.preview;
+  entry.until = Date.now() + (found ? HIT_FOR : MISS_FOR);
 };

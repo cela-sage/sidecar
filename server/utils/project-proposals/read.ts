@@ -30,10 +30,8 @@ export interface FolderDigest {
 
 const logOf = async (folder: string): Promise<FolderSource[]> => {
   const args = ["-C", folder, "log", "--oneline", `-${LOG_COMMITS}`];
-  const text = await run("git", args, { timeout: GIT_MS }).then(
-    ({ stdout }) => stdout.trim(),
-    () => "",
-  );
+  const done = await run("git", args, { timeout: GIT_MS }).catch(() => undefined);
+  const text = done?.stdout.trim() ?? "";
   return text ? [{ file: "git log", text }] : [];
 };
 

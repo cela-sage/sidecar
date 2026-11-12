@@ -46,6 +46,8 @@ const mainOf = async (dir: string): Promise<string | undefined> => {
 const countOf = async (dir: string, range: string): Promise<number> =>
   Number(await Exec.read(dir, "rev-list", "--count", ...range.split(" ")).catch(() => "0"));
 
+const branchOf = async (dir: string): Promise<string> => (await Exec.read(dir, "branch", "--show-current")).trim();
+
 const worktreeFacts = async ({
   against,
   base,
@@ -59,7 +61,7 @@ const worktreeFacts = async ({
   const origin = `origin/${main}`;
   const hasOrigin = !!remote && (await Exec.holds(root, "rev-parse", "--verify", "-q", `refs/remotes/${origin}`));
   const [baseBranch, mainIsAncestor, originIsAncestor, originHasHead, mainLead, originLead] = await Promise.all([
-    Exec.read(base, "branch", "--show-current").then((one) => one.trim()),
+    branchOf(base),
     Exec.holds(root, "merge-base", "--is-ancestor", main, "HEAD"),
     hasOrigin ? Exec.holds(root, "merge-base", "--is-ancestor", origin, "HEAD") : true,
     hasOrigin ? Exec.holds(root, "merge-base", "--is-ancestor", "HEAD", origin) : false,

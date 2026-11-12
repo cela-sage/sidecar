@@ -90,6 +90,9 @@ const isHeldOnABranch = async (root: string, ref: GitTreeRef, isLanded: boolean)
   return !!(await Exec.read(root, "for-each-ref", "--contains", ref.head, "refs/heads")).trim();
 };
 
+const aheadOf = async (root: string, range: string): Promise<number> =>
+  Number(await Exec.read(root, "rev-list", "--count", range));
+
 const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeFacts[]> => {
   const refs = await refsOf(root);
   const placed = peopleAt(refs, crew.people);
@@ -100,7 +103,7 @@ const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeF
       const [status, isLanded, ahead] = await Promise.all([
         isThere ? Status.plain(ref.path, refs) : Promise.resolve(""),
         mainName ? Exec.holds(root, "merge-base", "--is-ancestor", ref.head, mainName) : Promise.resolve(false),
-        mainName ? Exec.read(root, "rev-list", "--count", `${mainName}..${ref.head}`).then(Number) : Promise.resolve(0),
+        mainName ? aheadOf(root, `${mainName}..${ref.head}`) : Promise.resolve(0),
       ]);
       return {
         ahead,

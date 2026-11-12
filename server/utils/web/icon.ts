@@ -97,6 +97,11 @@ export const siteIcon = ({ origin, userAgent }: IconInput): Promise<SiteIcon | u
   const icon = lookUp({ origin, userAgent }).catch(() => undefined);
   const entry: Kept = { icon, until: Date.now() + WAIT * 4 };
   kept.set(origin, entry);
-  void icon.then((found) => (entry.until = Date.now() + (found ? HIT_FOR : MISS_FOR)));
+  void keepFor(entry);
   return icon;
+};
+
+const keepFor = async (entry: Kept): Promise<void> => {
+  const found = await entry.icon;
+  entry.until = Date.now() + (found ? HIT_FOR : MISS_FOR);
 };
