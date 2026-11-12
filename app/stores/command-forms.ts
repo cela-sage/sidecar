@@ -22,6 +22,7 @@ const exportName = (now: Date): string => `conversation-${now.toISOString().slic
 export const $commandForms = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
+  const copyText = useCopy();
   const account = $account();
   const look = useTheme();
   const configAsked = ref<string>();
@@ -120,12 +121,7 @@ export const $commandForms = defineStore(() => {
         chrome.toast("There is no answer to copy there", "warning");
         return "shown";
       }
-      try {
-        await navigator.clipboard.writeText(answer.text);
-        chrome.toast("Copied the answer", "success");
-      } catch {
-        chrome.toast("The clipboard refused the copy", "destructive");
-      }
+      await copyText(answer.text, "Copied the answer");
       return "shown";
     };
 

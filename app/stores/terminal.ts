@@ -5,6 +5,7 @@ export type Attached = "docked" | "sent" | "copied";
 export const $terminal = defineStore(() => {
   const SWITCH_MS = 8000;
   const chrome = useChrome();
+  const copyText = useCopy();
   const dock = $dock();
   const state = ref<TerminalState>({ following: false });
   const switching = ref<string>();
@@ -24,12 +25,7 @@ export const $terminal = defineStore(() => {
 
   const copy = async (key: string): Promise<Attached> => {
     const line = `claude attach ${key}`;
-    try {
-      await navigator.clipboard.writeText(line);
-      chrome.toast(`Copied ${line}. sidecar terminal isn't following, so paste it yourself`);
-    } catch {
-      chrome.toast("The clipboard refused the copy", "destructive");
-    }
+    await copyText(line, `Copied ${line}. sidecar terminal isn't following, so paste it yourself`);
     return "copied";
   };
 
