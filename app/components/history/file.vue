@@ -43,16 +43,13 @@ const note = computed(() => (body.kind === "reading" || body.kind === "pending" 
 
 const said = computed(() => {
   if (!notice) return "";
-  switch (notice.kind) {
-    case "restored":
-      return `Put ${file.name} back the way it was before ${point.value}.`;
-    case "undone":
-      return `${file.name} is back to what it was before the restore.`;
-    case "conflict":
-      return `${file.name} changed outside this conversation since, by hand or from another session. Restoring overwrites that.`;
-    case "failed":
-      return `Couldn't restore ${file.name}, because ${notice.reason}.`;
-  }
+  const lines: Record<RestoreNotice["kind"], string> = {
+    restored: `Put ${file.name} back the way it was before ${point.value}.`,
+    undone: `${file.name} is back to what it was before the restore.`,
+    conflict: `${file.name} changed outside this conversation since, by hand or from another session. Restoring overwrites that.`,
+    failed: `Couldn't restore ${file.name}, because ${"reason" in notice ? notice.reason : ""}.`,
+  };
+  return lines[notice.kind];
 });
 
 const tell = computed(() => {

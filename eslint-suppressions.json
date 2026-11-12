@@ -161,14 +161,6 @@
       "count": 3
     }
   },
-  "app/components/history/file.vue": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
-    "vue/return-in-computed-property": {
-      "count": 1
-    }
-  },
   "app/components/history/view.vue": {
     "max-lines": {
       "count": 1
