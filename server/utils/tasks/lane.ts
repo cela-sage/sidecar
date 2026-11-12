@@ -365,7 +365,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
   };
   const thread: AskThread = {
     id: uid8(),
-    n: doc.threads.reduce((max, one) => Math.max(max, Number(one.n) || 0), 0) + 1,
+    n: Math.max(0, ...doc.threads.map((one) => Number(one.n) || 0)) + 1,
     by: "claude",
     at,
     updated: at,

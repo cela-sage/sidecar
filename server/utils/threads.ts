@@ -129,7 +129,7 @@ const changeThreads = (input: ThreadChangeInput): ThreadChange => {
     if (!body) return { ok: false, reason: "invalid" };
     const thread: ReviewThread = {
       id: uid8(),
-      n: threads.reduce((max, one) => Math.max(max, one.n), 0) + 1,
+      n: Math.max(0, ...threads.map((one) => one.n)) + 1,
       by: "user",
       at: nowIso(),
       updated: nowIso(),

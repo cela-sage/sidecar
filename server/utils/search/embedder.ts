@@ -31,11 +31,12 @@ const load = async (model: Model, onFetch: (fetched: Fetched) => void): Promise<
     progress_callback: ({ status, file, loaded, total }: Progress) => {
       if (status !== "progress" || !file || !total) return;
       files.set(file, { loaded: loaded ?? 0, total });
-      const seen = [...files.values()];
-      onFetch({
-        loaded: seen.reduce((sum, one) => sum + one.loaded, 0),
-        total: seen.reduce((sum, one) => sum + one.total, 0),
-      });
+      const sum: Fetched = { loaded: 0, total: 0 };
+      for (const one of files.values()) {
+        sum.loaded += one.loaded;
+        sum.total += one.total;
+      }
+      onFetch(sum);
     },
   });
   return async (texts) => {

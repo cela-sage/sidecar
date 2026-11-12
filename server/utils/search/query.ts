@@ -182,8 +182,8 @@ const fuse = ({ worded: words, near, floor }: MergeInput): Fused[] => {
     if (worded) one.worded = worded;
     scored.set(row, one);
   };
-  words.forEach((one, rank) => add(one.row, rank, one.isWeak ? WEAK_WEIGHT : 1, one));
-  near.filter((one) => one.distance <= floor).forEach((one, rank) => add(one.row, rank, 1));
+  for (const [rank, one] of words.entries()) add(one.row, rank, one.isWeak ? WEAK_WEIGHT : 1, one);
+  for (const [rank, one] of near.filter((each) => each.distance <= floor).entries()) add(one.row, rank, 1);
   return [...scored.values()].sort((a, b) => b.score - a.score);
 };
 
