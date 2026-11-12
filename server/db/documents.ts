@@ -60,7 +60,7 @@ const put = ({ kind, key, value, at = Date.now() }: DocumentPutOptions): void =>
     .run();
 };
 
-const claim = (kind: string, key: string, value: unknown, at = Date.now()): void => {
+const claim = ({ kind, key, value, at = Date.now() }: DocumentPutOptions): void => {
   db().insert(documents).values({ kind, key, at, value }).onConflictDoNothing().run();
 };
 

@@ -50,7 +50,7 @@ const nameFor = (taken: Set<string>): string => {
 };
 
 // The first face drawn for a key stands, so a draw holds even when two callers race.
-const write = (one: Drawn): void => Documents.claim(KIND, one.key, one);
+const write = (one: Drawn): void => Documents.claim({ kind: KIND, key: one.key, value: one });
 
 const draw = ({ key, project }: DrawInput): AgentFace => {
   const all = drawn();
