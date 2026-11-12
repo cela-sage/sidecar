@@ -14,10 +14,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, type BuildOptions } from "esbuild";
 import { Desktop } from "../lib/sidecar/desktop.ts";
+import { generate } from "./generate.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
-const agentEntry = join(root, "..", "lib", "web", "page", "agent.ts");
 const NAME = Desktop.name;
 const BUNDLE_ID = Desktop.bundleId;
 const VERSION = "0.1.0";
@@ -50,19 +50,6 @@ function bundleLauncher(app: string): void {
       }),
     }),
   );
-}
-
-// The comment agent, bundled to one script with no imports so the webview preload can inject it inline into the page.
-async function bundleAgent(): Promise<string> {
-  const out = await build({
-    bundle: true,
-    entryPoints: [agentEntry],
-    format: "esm",
-    platform: "browser",
-    target: "chrome120",
-    write: false,
-  });
-  return out.outputFiles[0]?.text ?? "";
 }
 
 function setPlist(xml: string, key: string, value: string): string {
@@ -189,9 +176,7 @@ async function packageApp(): Promise<string> {
 }
 
 async function main(): Promise<void> {
-  mkdirSync(join(root, "src", "generated"), { recursive: true });
-  const agentSource = await bundleAgent();
-  writeFileSync(join(root, "src", "generated", "agent.ts"), `export const agentSource = ${JSON.stringify(agentSource)};\n`);
+  await generate();
   await build({
     bundle: true,
     entryPoints: {
