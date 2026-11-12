@@ -51,7 +51,9 @@ const of = ({ cast, catalogue, channel }: PostedInput): Posted => {
       .toSorted((a, b) => b.at.localeCompare(a.at));
     return rows.length ? [{ rows, title }] : [];
   });
-  return { sections, total: sections.reduce((sum, one) => sum + one.rows.length, 0) };
+  let total = 0;
+  for (const one of sections) total += one.rows.length;
+  return { sections, total };
 };
 
 export const ChannelArtifacts = { of };

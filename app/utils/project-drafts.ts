@@ -104,8 +104,9 @@ const summaryOf = (scans: FolderScan[]): string => {
 const costOf = (draft: ProjectDraft): string => {
   const rule = draft.ruleChoice === "left" ? 0 : draft.rule.length;
   const isLoaded = (one: DraftDomain): boolean => draft.ruleChoice === "used" || !!one.isRuleTyped;
-  const chars = draft.domains.map((one) => draft.seatChars + rule + (isLoaded(one) ? one.rule.length : 0));
-  const tokens = chars.reduce((total, one) => total + one, 0) / CHARS_PER_TOKEN;
+  let chars = 0;
+  for (const one of draft.domains) chars += draft.seatChars + rule + (isLoaded(one) ? one.rule.length : 0);
+  const tokens = chars / CHARS_PER_TOKEN;
   return tokens < 1000 ? "under 1k" : `about ${Math.round(tokens / 1000)}k`;
 };
 

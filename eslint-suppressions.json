@@ -814,11 +814,6 @@
       "count": 1
     }
   },
-  "app/utils/channel-artifacts.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/utils/channel-members.ts": {
     "sidecar/max-params": {
       "count": 2
@@ -831,9 +826,6 @@
   },
   "app/utils/channel-view.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
       "count": 1
     },
     "sidecar/max-params": {
@@ -870,11 +862,6 @@
       "count": 1
     }
   },
-  "app/utils/git-graph.ts": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "app/utils/media-refs.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
@@ -909,9 +896,6 @@
     }
   },
   "app/utils/org/conversation.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 2
     }
@@ -936,11 +920,6 @@
       "count": 1
     }
   },
-  "app/utils/project-drafts.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/utils/prose-tree.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -949,15 +928,9 @@
   "app/utils/review.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "app/utils/search-rows.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -995,19 +968,11 @@
   "app/utils/tree.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "app/utils/turn-board.ts": {
     "sidecar/max-params": {
       "count": 1
-    }
-  },
-  "app/utils/turns.ts": {
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "app/utils/usage.ts": {

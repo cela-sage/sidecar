@@ -117,6 +117,12 @@ const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
         churn: version ? { added: version.added, removed: version.removed } : undefined,
       };
     });
+    let added = 0;
+    let removed = 0;
+    for (const one of files) {
+      added += one.churn?.added ?? 0;
+      removed += one.churn?.removed ?? 0;
+    }
     return {
       turn: receipt.turn,
       at: receipt.at,
@@ -126,8 +132,8 @@ const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
       isOpen: !receipt.prompt,
       state,
       files,
-      added: files.reduce((sum, one) => sum + (one.churn?.added ?? 0), 0),
-      removed: files.reduce((sum, one) => sum + (one.churn?.removed ?? 0), 0),
+      added,
+      removed,
       commands: receipt.ran.filter((one) => !SPAWN.test(one.command)).length,
     };
   });

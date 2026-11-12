@@ -45,8 +45,11 @@ const isTeamSeat = (role?: Role): boolean => role === "IC" || role === "AL";
 
 const isForYou = (mark?: Mark): boolean => !!mark && FOR_YOU.includes(mark);
 
-const worst = (marks: Mark[]): Mark | undefined =>
-  marks.reduce<Mark | undefined>((was, one) => (!was || RANK[one] > RANK[was] ? one : was), undefined);
+const worst = (marks: Mark[]): Mark | undefined => {
+  let was: Mark | undefined;
+  for (const one of marks) if (!was || RANK[one] > RANK[was]) was = one;
+  return was;
+};
 
 const sameWord = (a = "", b = ""): boolean => a.toLowerCase() === b.toLowerCase();
 

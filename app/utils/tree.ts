@@ -18,13 +18,13 @@ const byName = (a: TreeEntry, b: TreeEntry): number => {
 // JetBrains' commit tree: the shared folder on top, and a folder that only holds one folder merged into it as `a/b`.
 const fromPaths = (paths: readonly string[]): PathTree | undefined => {
   if (!paths.length) return undefined;
-  const shared = paths
-    .map((path) => path.split("/").slice(0, -1))
-    .reduce((common, parts) => {
-      let n = 0;
-      while (n < common.length && n < parts.length && common[n] === parts[n]) n++;
-      return common.slice(0, n);
-    });
+  const [first = [], ...rest] = paths.map((path) => path.split("/").slice(0, -1));
+  let shared = first;
+  for (const parts of rest) {
+    let n = 0;
+    while (n < shared.length && n < parts.length && shared[n] === parts[n]) n++;
+    shared = shared.slice(0, n);
+  }
   const root = shared.join("/") || "/";
   const top: Folder = { dirs: new Map(), files: [] };
   for (const path of paths) {

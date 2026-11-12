@@ -152,10 +152,14 @@ const reactionsOf = (post: ChannelPost, cast: Cast): ReactionItem[] =>
     return { emoji, ...(code ? { code } : {}), count: by.length, own, names, gone };
   });
 
-const lastPostOf = (channel: Channel, by: string): string | undefined =>
-  [...channel.lines, ...Object.values(channel.threads).flat()]
-    .filter((one): one is ChannelPost => one.kind === "post" && one.by === by)
-    .reduce<ChannelPost | undefined>((last, one) => (!last || one.at >= last.at ? one : last), undefined)?.id;
+const lastPostOf = (channel: Channel, by: string): string | undefined => {
+  const posts = [...channel.lines, ...Object.values(channel.threads).flat()].filter(
+    (one): one is ChannelPost => one.kind === "post" && one.by === by,
+  );
+  let last: ChannelPost | undefined;
+  for (const one of posts) if (!last || one.at >= last.at) last = one;
+  return last?.id;
+};
 
 const postOf = (post: ChannelPost, context: Context, picked: string[] = []): PostItem => {
   const { channel, cast, raised } = context;

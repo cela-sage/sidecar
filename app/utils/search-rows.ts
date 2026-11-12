@@ -171,7 +171,7 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     if (!wants(groupKind) || !group.total || (narrowed && groupKind !== "threads")) return;
     out.push(head(label, group.total));
     const cap = kind === "all" && !narrowed ? CAPS[groupKind] : group.rows.length;
-    group.rows.slice(0, cap).forEach((one, at) => out.push(toRow(one, at)));
+    for (const [at, one] of group.rows.slice(0, cap).entries()) out.push(toRow(one, at));
     if (group.total > cap) out.push(more(`${group.total - cap} more ${plural}`, groupKind));
   };
   const agentsLabel = answer.agents.rows[0]?.knows ? "Who knows" : "Agents";

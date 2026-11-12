@@ -55,27 +55,27 @@ const of = (rows: GitLogRow[], isFlat: boolean): GitGraphRow[] => {
     const tone = toneOf(row.sha, at);
     const lines: GitGraphLine[] = [];
     if (expected >= 0) lines.push({ tone, x1: xOf(at), x2: xOf(at), y1: 0, y2: MID });
-    lanes.forEach((sha, lane) => {
-      if (!sha || lane === at) return;
+    for (const [lane, sha] of lanes.entries()) {
+      if (!sha || lane === at) continue;
       if (sha === row.sha) {
         lines.push({ tone, x1: xOf(lane), x2: xOf(at), y1: 0, y2: MID });
         lanes[lane] = undefined;
-        return;
+        continue;
       }
       lines.push({ tone: toneOf(sha, lane), x1: xOf(lane), x2: xOf(lane), y1: 0, y2: HEIGHT });
-    });
+    }
     lanes[at] = undefined;
-    row.parents.forEach((parent, index) => {
+    for (const [index, parent] of row.parents.entries()) {
       const known = lanes.indexOf(parent);
       if (!index && known < 0) {
         lanes[at] = parent;
         lines.push({ tone: toneOf(parent, at), x1: xOf(at), x2: xOf(at), y1: MID, y2: HEIGHT });
-        return;
+        continue;
       }
       const target = known >= 0 ? known : freeLane(lanes, at);
       lanes[target] = parent;
       lines.push({ tone: toneOf(parent, target), x1: xOf(at), x2: xOf(target), y1: MID, y2: HEIGHT });
-    });
+    }
     while (lanes.length && !lanes[lanes.length - 1]) lanes.pop();
     const used = Math.min(Math.max(at + 1, lanes.length), MAX_LANES);
     return { isHollow: row.isLocal, lines, tone, width: xOf(used), x: xOf(at) };

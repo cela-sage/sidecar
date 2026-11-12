@@ -52,7 +52,7 @@ const rows = ({ file, isCompact, unfolded }: ReviewRowsOptions): ReviewRow[] => 
       out.push({ kind: "same", key: `s${i}`, old: i++, new: j++ });
     }
   };
-  file.changes.forEach((change, index) => {
+  for (const [index, change] of file.changes.entries()) {
     same(change.oldStart - i, false);
     const height = Math.max(change.oldEnd - change.oldStart, change.newEnd - change.newStart);
     for (let k = 0; k < height; k++) {
@@ -62,7 +62,7 @@ const rows = ({ file, isCompact, unfolded }: ReviewRowsOptions): ReviewRow[] => 
     }
     i = change.oldEnd;
     j = change.newEnd;
-  });
+  }
   same(file.original.length - i, true);
   return out;
 };
@@ -75,10 +75,12 @@ const hunkOf = (file: ReviewFile, change: number): ReviewPicks => {
 };
 
 const counts = (file: ReviewFile): { added: number; removed: number } => {
-  return file.changes.reduce(
-    (sum, c) => ({ added: sum.added + c.newEnd - c.newStart, removed: sum.removed + c.oldEnd - c.oldStart }),
-    { added: 0, removed: 0 },
-  );
+  const sum = { added: 0, removed: 0 };
+  for (const c of file.changes) {
+    sum.added += c.newEnd - c.newStart;
+    sum.removed += c.oldEnd - c.oldStart;
+  }
+  return sum;
 };
 
 const spanOf = (lines: readonly number[]): string => {
