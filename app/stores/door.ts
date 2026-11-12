@@ -4,9 +4,8 @@ import type { Delivery, LiveSession } from "~~/shared/types/session";
 import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { TaskState } from "~~/shared/types/task";
 import { AssistantTitle } from "~~/shared/utils/assistant-title";
-import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Attachment } from "~/utils/attachments";
-import type { DoorFollower, DoorStep } from "~/utils/door-turns";
+import type { DoorFollower, DoorFollowOptions, DoorRunCommandOptions, DoorStep } from "~/utils/door-turns";
 
 export interface DoorTarget {
   kind: "assistant";
@@ -119,7 +118,7 @@ export const $door = defineStore(() => {
     if (live) Object.assign(live, patch);
   };
 
-  const follow = (id: string, to: string, isTaken = false): Promise<void> => {
+  const follow = ({ id, to, isTaken = false }: DoorFollowOptions): Promise<void> => {
     const source = Stream.open(`/api/sessions/${encodeURIComponent(to)}/stream`);
     const states = new Map(Tasks.of(sc.catalogue.value).map((one) => [one.slug, one.task.state]));
     const follower: DoorFollower = { id, isOurs: isTaken, isWaiting: false };
@@ -141,7 +140,7 @@ export const $door = defineStore(() => {
     source.addEventListener("turn", (event: MessageEvent<string>) => {
       const turn = parseTurn(event.data);
       const thread = exchanges.value.filter((one) => one.to === to);
-      if (turn && DoorTurns.hear(thread, follower, turn)) stop();
+      if (turn && DoorTurns.hear({ thread, follower, turn })) stop();
     });
     return new Promise((ready) => {
       source.addEventListener("open", () => ready(), { once: true });
@@ -208,7 +207,7 @@ export const $door = defineStore(() => {
 
   const ask = async (sent: DoorSend, to: string): Promise<void> => {
     const made = exchange(sent.text, to);
-    await follow(made.id, to);
+    await follow({ id: made.id, to });
     update(made.id, { isWaking: isOffline(sc.sessions.value, to) });
     const reply = await tell({ key: to, text: composed(sent), slug: slugOf(sent.context) });
     update(made.id, { isWaking: false });
@@ -218,10 +217,10 @@ export const $door = defineStore(() => {
     update(made.id, { step: "failed", failure: `${name} ${FAILED[reply.reason]}.` });
   };
 
-  const runCommand = async (command: CommandCall, to: string | undefined, where: SpawnWhere = {}): Promise<void> => {
+  const runCommand = async ({ command, to, where = {} }: DoorRunCommandOptions): Promise<void> => {
     const made = exchange(SlashCommand.line(command), to);
     update(made.id, { isWaking: !!to && isOffline(sc.sessions.value, to) });
-    const ran = await prompt.run(to, command, where);
+    const ran = await prompt.run({ key: to, command, where });
     update(made.id, { isWaking: false });
     if (ran === "sent" || ran === "shown") return update(made.id, { step: "answered" });
     if (ran === "docked")
@@ -248,7 +247,7 @@ export const $door = defineStore(() => {
     }
     made.to = started.key;
     target.value = { kind: "assistant", key: started.key };
-    void follow(made.id, started.key, true);
+    void follow({ id: made.id, to: started.key, isTaken: true });
   };
 
   const send = async (sent: DoorSend): Promise<void> => {
@@ -261,7 +260,7 @@ export const $door = defineStore(() => {
     Attachments.release(files);
     const to = mode.value === "assistant" ? key.value : undefined;
     const command = SlashCommand.parse(text);
-    if (command && (to || SlashCommand.sidecarOf([], command))) return runCommand(command, to, sent.where);
+    if (command && (to || SlashCommand.sidecarOf([], command))) return runCommand({ command, to, where: sent.where });
     if (to) return ask({ ...sent, text, files }, to);
     return start({ ...sent, text, files });
   };

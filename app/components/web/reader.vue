@@ -146,7 +146,7 @@ watch(
     answered.clear();
     shown = "";
     chrome.comment.disarm();
-    if (left) sides.leave(conversation, "artifact", left);
+    if (left) sides.leave({ key: conversation, surface: "artifact", place: left });
     void refresh(false);
   },
   { immediate: true },
@@ -155,7 +155,7 @@ watch(
 onScopeDispose(() => {
   web.reset();
   chrome.comment.disarm();
-  sides.leave(conversation, "artifact", slug);
+  sides.leave({ key: conversation, surface: "artifact", place: slug });
 });
 </script>
 

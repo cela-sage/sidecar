@@ -6,7 +6,13 @@ const srcOf = (src: string, theme: string): string => {
   return `${url.pathname}${url.search}`;
 };
 
-const tell = (frame: HTMLIFrameElement | undefined, theme: string, zoom = 1): void => {
+export interface PageFrameTellOptions {
+  frame?: HTMLIFrameElement;
+  theme: string;
+  zoom?: number;
+}
+
+const tell = ({ frame, theme, zoom = 1 }: PageFrameTellOptions): void => {
   const state: FramedState = { channel: FRAMED_CHANNEL, theme, zoom };
   frame?.contentWindow?.postMessage(state, "*");
 };

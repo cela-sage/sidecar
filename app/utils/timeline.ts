@@ -54,7 +54,13 @@ const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
   };
 };
 
-const merged = (row: TimelineRow, entry: HistoryEntry, key: number): TimelineRow => {
+export interface TimelineMergedOptions {
+  row: TimelineRow;
+  entry: HistoryEntry;
+  key: number;
+}
+
+const merged = ({ row, entry, key }: TimelineMergedOptions): TimelineRow => {
   const folded = [...row.folded, key];
   if (entry.kind === "turn") return { ...row, folded, chips: [`${folded.length} turns`] };
   if (entry.kind !== "content") return row;
@@ -69,7 +75,7 @@ const rows = (entries: HistoryEntry[], { decisionsOnly = false }: { decisionsOnl
     if (!entry || entry.kind === "read") continue;
     if (decisionsOnly && !HistoryLines.of(entry).isDecision) continue;
     const last = out.at(-1);
-    if (last && !decisionsOnly && sameRun(last, entry)) out[out.length - 1] = merged(last, entry, key);
+    if (last && !decisionsOnly && sameRun(last, entry)) out[out.length - 1] = merged({ row: last, entry, key });
     else out.push(rowOf(entry, key));
   }
   return out;

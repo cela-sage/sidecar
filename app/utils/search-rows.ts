@@ -156,18 +156,26 @@ const recentRows = ({ recent, here }: RowsInput): SearchRow[] => {
   ];
 };
 
+export interface SearchRowsForOptions<T extends { kind: string }> {
+  group: { total: number; rows: T[] };
+  label: string;
+  plural: string;
+  groupKind: Exclude<SearchKind, "all">;
+  toRow: (one: T, at: number) => SearchRow;
+}
+
 const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
   if (!answer) return [];
   const narrowed = !!chips.length;
   const wants = (one: SearchKind): boolean => kind === "all" || kind === one;
   const out: SearchRow[] = [];
-  const rowsFor = <T extends { kind: string }>(
-    group: { total: number; rows: T[] },
-    label: string,
-    plural: string,
-    groupKind: Exclude<SearchKind, "all">,
-    toRow: (one: T, at: number) => SearchRow,
-  ): void => {
+  const rowsFor = <T extends { kind: string }>({
+    group,
+    label,
+    plural,
+    groupKind,
+    toRow,
+  }: SearchRowsForOptions<T>): void => {
     if (!wants(groupKind) || !group.total || (narrowed && groupKind !== "threads")) return;
     out.push(head(label, group.total));
     const cap = kind === "all" && !narrowed ? CAPS[groupKind] : group.rows.length;
@@ -175,24 +183,27 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     if (group.total > cap) out.push(more(`${group.total - cap} more ${plural}`, groupKind));
   };
   const agentsLabel = answer.agents.rows[0]?.knows ? "Who knows" : "Agents";
-  rowsFor(answer.agents, agentsLabel, "agents", "agents", (result) => ({
-    type: "agent",
-    id: `a:${result.key}`,
-    result,
-    selectable: true,
-  }));
-  rowsFor(answer.channels, "Channels", "channels", "channels", (result) => ({
-    type: "channel",
-    id: `c:${result.slug}`,
-    result,
-    selectable: true,
-  }));
-  rowsFor(answer.threads, "Threads", "threads", "threads", (result) => ({
-    type: "thread",
-    id: `t:${result.id}`,
-    result,
-    selectable: true,
-  }));
+  rowsFor({
+    group: answer.agents,
+    label: agentsLabel,
+    plural: "agents",
+    groupKind: "agents",
+    toRow: (result) => ({ type: "agent", id: `a:${result.key}`, result, selectable: true }),
+  });
+  rowsFor({
+    group: answer.channels,
+    label: "Channels",
+    plural: "channels",
+    groupKind: "channels",
+    toRow: (result) => ({ type: "channel", id: `c:${result.slug}`, result, selectable: true }),
+  });
+  rowsFor({
+    group: answer.threads,
+    label: "Threads",
+    plural: "threads",
+    groupKind: "threads",
+    toRow: (result) => ({ type: "thread", id: `t:${result.id}`, result, selectable: true }),
+  });
   return out;
 };
 

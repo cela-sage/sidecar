@@ -94,11 +94,23 @@ const agentsOf = ({ agents = [], presence }: LiveSession): SessionAgent[] =>
 const finishedOf = (session: LiveSession, { unseen }: Heard): Mark =>
   unseen.has(session.key) ? "unseen" : "idle";
 
+export interface ConversationMarkOptions {
+  session: LiveSession;
+  heard: Heard;
+  marks: Record<AgentState, Mark>;
+}
+
 // A process that is gone has no turn to be working or waiting, whatever the bus last heard.
-const markOf = (session: LiveSession, heard: Heard, marks: Record<AgentState, Mark>): Mark =>
+const markOf = ({ session, heard, marks }: ConversationMarkOptions): Mark =>
   session.presence === "offline" ? "offline" : marks[stateOf(session, heard)];
 
-const looseOf = (session: LiveSession, heard: Heard, name?: string): OrgConversation => {
+export interface ConversationLooseOptions {
+  session: LiveSession;
+  heard: Heard;
+  name?: string;
+}
+
+const looseOf = ({ session, heard, name }: ConversationLooseOptions): OrgConversation => {
   const title = session.name || session.cwd.split("/").filter(Boolean).at(-1) || session.key;
   const marks: Record<AgentState, Mark> = {
     working: "working",
@@ -110,7 +122,7 @@ const looseOf = (session: LiveSession, heard: Heard, name?: string): OrgConversa
     key: session.key,
     title,
     name: name ?? title,
-    mark: markOf(session, heard, marks),
+    mark: markOf({ session, heard, marks }),
     ...(session.agent ? { agent: session.agent } : {}),
     ...(doing ? { doing } : {}),
   };
@@ -136,7 +148,7 @@ const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Pla
     title: session.name ?? "",
     name: nameOf(placed, slug),
     role: title.role,
-    mark: markOf(session, heard, marks),
+    mark: markOf({ session, heard, marks }),
     ...(slug ? { slug } : {}),
     ...(session.agent ? { agent: session.agent } : {}),
     ...(isLead && session.agents?.length ? { agents: agentsOf(session) } : {}),

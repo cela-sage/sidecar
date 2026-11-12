@@ -47,8 +47,8 @@ export const $nav = defineStore(() => {
     return seen.slice(here.value ? 1 : 0);
   });
 
-  const back = computed(() => Nav.step(history.value, -1, exists));
-  const forward = computed(() => Nav.step(history.value, 1, exists));
+  const back = computed(() => Nav.step({ history: history.value, by: -1, exists }));
+  const forward = computed(() => Nav.step({ history: history.value, by: 1, exists }));
 
   const move = (by: 1 | -1): void => {
     const stop = by < 0 ? back.value : forward.value;

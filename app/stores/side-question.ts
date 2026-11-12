@@ -8,6 +8,12 @@ export interface SideAsk {
   question: string;
 }
 
+export interface SideQuestionPlaceOptions {
+  key?: string;
+  surface: SideSurface;
+  place: string;
+}
+
 // Memory only, like /btw, and a fetch outlives the card that started it, so an answer waits for you to come back.
 export const $sideQuestion = defineStore(() => {
   const threads = ref<SideThread[]>([]);
@@ -19,7 +25,7 @@ export const $sideQuestion = defineStore(() => {
     return threads.value.find((one) => one.id === id);
   };
 
-  const at = (key: string | undefined, surface: SideSurface, place: string): SideThread[] => {
+  const at = ({ key, surface, place }: SideQuestionPlaceOptions): SideThread[] => {
     return threads.value.filter(
       (one) => one.key === key && one.anchor.surface === surface && one.anchor.place === place,
     );
@@ -129,8 +135,8 @@ export const $sideQuestion = defineStore(() => {
   };
 
   // Open threads survive leaving the place, so a slow answer is there when you come back; settled ones go.
-  const leave = (key: string | undefined, surface: SideSurface, place: string): void => {
-    const settled = new Set(at(key, surface, place).filter((one) => one.status !== "open"));
+  const leave = ({ key, surface, place }: SideQuestionPlaceOptions): void => {
+    const settled = new Set(at({ key, surface, place }).filter((one) => one.status !== "open"));
     if (settled.size) threads.value = threads.value.filter((one) => !settled.has(one));
   };
 

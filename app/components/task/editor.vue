@@ -175,7 +175,7 @@ const openTune = (): void => {
     sections: from && to && from !== to ? [from, to] : ["one paragraph", "the next"],
     instruction: "",
   };
-  zones?.place(ZONE, last.last, zone);
+  zones?.place({ id: ZONE, afterLine: last.last, host: zone });
   zones?.light([{ isPointed: false, lines: [first.first, last.last] }]);
 };
 

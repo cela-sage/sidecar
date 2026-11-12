@@ -85,6 +85,8 @@ export interface Crew {
 }
 
 export interface StreamOptions {
+  channel: Channel;
+  cast: Cast;
   since?: string;
   now?: Date;
 }
@@ -121,7 +123,13 @@ const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
   return post.reach.boss && post.answered ? "answered" : "none";
 };
 
-const reachOf = (post: ChannelPost, cast: Cast, picked: string[]): string | undefined => {
+export interface ChannelViewReachOptions {
+  post: ChannelPost;
+  cast: Cast;
+  picked: string[];
+}
+
+const reachOf = ({ post, cast, picked }: ChannelViewReachOptions): string | undefined => {
   const { all, boss, notified, missed, repeated, outside } = post.reach;
   if (boss) return undefined;
   const away = new Set([...picked, ...outside.map((one) => one.key)]);
@@ -161,10 +169,16 @@ const lastPostOf = (channel: Channel, by: string): string | undefined => {
   return last?.id;
 };
 
-const postOf = (post: ChannelPost, context: Context, picked: string[] = []): PostItem => {
+export interface ChannelViewPostOptions {
+  post: ChannelPost;
+  context: Context;
+  picked?: string[];
+}
+
+const postOf = ({ post, context, picked = [] }: ChannelViewPostOptions): PostItem => {
   const { channel, cast, raised } = context;
   const replies = post.thread ? [] : (channel.threads[post.id] ?? []);
-  const reach = reachOf(post, cast, picked);
+  const reach = reachOf({ post, cast, picked });
   const lines = everyLine(channel).filter((one) => one.at <= post.at).length;
   const head = post.thread && post.broadcast ? headOf(channel, post.thread) : undefined;
   const { text, paths, pages } = shownOf(post);
@@ -198,74 +212,79 @@ const who = (cast: Cast, by: string): string => (by === you.key ? "you" : speake
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const agents = (by?: string): string[] => (by && by !== you.key ? [by] : []);
 
-const SAY: { [K in Kind]: (line: SystemOf<K>, cast: Cast, title: string) => Said } = {
-  join: ({ key, by, note }, cast) => ({
+export interface ChannelViewSayOptions<K extends Kind> {
+  line: SystemOf<K>;
+  cast: Cast;
+  title: string;
+}
+
+const SAY: { [K in Kind]: (options: ChannelViewSayOptions<K>) => Said } = {
+  join: ({ line: { key, by, note }, cast }) => ({
     keys: [key],
     text: `${speaker(cast, key).name} joined`,
     meta: [...(by ? [`· spawned by ${who(cast, by)}`] : []), ...(note ? [`· ${note}`] : [])].join(" "),
   }),
-  invite: ({ key, by }, cast) => ({
+  invite: ({ line: { key, by }, cast }) => ({
     keys: [key],
     text: `${speaker(cast, key).name} joined as a guest`,
     meta: `· invited by ${by ? who(cast, by) : "someone"}, and it keeps its own workstream`,
   }),
-  uninvite: ({ key, by }, cast) => ({
+  uninvite: ({ line: { key, by }, cast }) => ({
     keys: [key],
     text: `${speaker(cast, key).name} left`,
     meta: `· uninvited by ${by ? who(cast, by) : "someone"}, so an @ no longer reaches it`,
   }),
-  offline: ({ keys, by }, cast) => ({
+  offline: ({ line: { keys, by }, cast }) => ({
     keys,
     text: `${namesOf(cast, keys)} went offline`,
     meta: by ? `· taken offline by ${who(cast, by)}` : "",
   }),
-  online: ({ keys, by }, cast) => ({
+  online: ({ line: { keys, by }, cast }) => ({
     keys,
     text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} back online`,
     meta: by ? `· resumed by ${who(cast, by)}` : "",
   }),
-  removed: ({ keys }, cast) => ({
+  removed: ({ line: { keys }, cast }) => ({
     keys,
     text: `${namesOf(cast, keys)} ${keys.length === 1 ? "was" : "were"} removed`,
     meta: "· the posts stay, and an @ no longer reaches them",
   }),
-  leave: ({ keys }, cast) => ({
+  leave: ({ line: { keys }, cast }) => ({
     keys,
     text: `${namesOf(cast, keys)} left`,
     meta: "· its title does not place it in this domain",
   }),
-  clear: ({ key, by }, cast) => ({
+  clear: ({ line: { key, by }, cast }) => ({
     keys: [key],
     text: `${capital(by ? who(cast, by) : "someone")} cleared ${speaker(cast, key).name}'s context`,
     meta: "· it remembers nothing from before",
   }),
-  branch: ({ key }, cast) => ({
+  branch: ({ line: { key }, cast }) => ({
     keys: [key],
     text: `${speaker(cast, key).name} branched`,
     meta: "· it keeps what it knew, and an @ still reaches it",
   }),
-  move: ({ key }, cast) => ({
+  move: ({ line: { key }, cast }) => ({
     keys: [key],
     text: `${speaker(cast, key).name} moved to another conversation`,
     meta: "· it keeps its name, and an @ still reaches it",
   }),
-  archive: ({ by }, cast, title) => ({
+  archive: ({ line: { by }, cast, title }) => ({
     keys: agents(by),
     text: by ? `${capital(who(cast, by))} archived ${title}` : `${title} was archived`,
     meta: "· restore it from Archived in the tree",
   }),
-  restore: ({ by }, cast, title) => ({
+  restore: ({ line: { by }, cast, title }) => ({
     keys: agents(by),
     text: by ? `${capital(who(cast, by))} restored ${title}` : `${title} was restored`,
     meta: "· its agents stay offline",
   }),
 };
 
-const say = <K extends Kind>(kind: K, line: SystemOf<K>, cast: Cast, title: string): Said =>
-  SAY[kind](line, cast, title);
+const say = <K extends Kind>(kind: K, options: ChannelViewSayOptions<K>): Said => SAY[kind](options);
 
 const systemOf = (line: SystemLine, { channel, cast }: Context): SystemItem => {
-  const { keys, text, meta } = say(line.kind, line, cast, channel.title);
+  const { keys, text, meta } = say(line.kind, { line, cast, title: channel.title });
   return { kind: "system", id: line.id, at: line.at, who: keys.map((key) => speaker(cast, key)), text, meta };
 };
 
@@ -275,17 +294,23 @@ const firstNewOf = (lines: ChannelLine[], since?: string): string | undefined =>
   since ? lines.find((line) => line.at > since && !(line.kind === "post" && line.by === you.key))?.id : undefined;
 
 // Who went offline only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
-const streamOf = (channel: Channel, cast: Cast, { since, now = new Date() }: StreamOptions = {}): ChannelItem[] => {
+const streamOf = ({ channel, cast, since, now = new Date() }: StreamOptions): ChannelItem[] => {
   const context = contextOf(channel, cast);
   const shown = channel.lines.filter((line) => line.kind === "post" || isToday(line.at, now));
   const first = firstNewOf(shown, since);
   return shown.flatMap((line): ChannelItem[] => [
     ...(line.id === first ? [{ kind: "divider" as const, id: `new:${line.id}`, text: "New" }] : []),
-    line.kind === "post" ? postOf(line, context) : systemOf(line, context),
+    line.kind === "post" ? postOf({ post: line, context }) : systemOf(line, context),
   ]);
 };
 
-const paneOf = (channel: Channel, cast: Cast, root: string): ChannelItem[] => {
+export interface ChannelViewPaneOptions {
+  channel: Channel;
+  cast: Cast;
+  root: string;
+}
+
+const paneOf = ({ channel, cast, root }: ChannelViewPaneOptions): ChannelItem[] => {
   const context = contextOf(channel, cast);
   const head = headOf(channel, root);
   if (!head) return [];
@@ -293,13 +318,13 @@ const paneOf = (channel: Channel, cast: Cast, root: string): ChannelItem[] => {
   const asked = [head, ...replies].filter((one) => one.reach.boss && !!one.answered);
   const count = replies.length === 1 ? "1 reply" : `${replies.length} replies`;
   const items: ChannelItem[] = [
-    postOf(head, context),
+    postOf({ post: head, context }),
     { kind: "divider", id: `count:${root}`, text: replies.length ? count : "No replies yet" },
   ];
   for (const reply of replies) {
     const answered = reply.by === you.key ? asked.filter((one) => one.answered === reply.at) : [];
     const picked = [...new Set(answered.map((one) => one.by))].filter((key) => reply.reach.notified.includes(key));
-    items.push(postOf(reply, context, picked));
+    items.push(postOf({ post: reply, context, picked }));
     if (picked.length)
       items.push({
         kind: "system",

@@ -449,14 +449,6 @@
   "app/stores/desk.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/stores/door.ts": {
-    "sidecar/max-params": {
-      "count": 2
     }
   },
   "app/stores/follow.ts": {
@@ -466,9 +458,6 @@
   },
   "app/stores/git.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -485,9 +474,6 @@
   "app/stores/prompt.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 4
     }
   },
   "app/stores/search.ts": {
@@ -495,26 +481,8 @@
       "count": 1
     }
   },
-  "app/stores/side-question.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "app/stores/turn.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "app/utils/ask-claude.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/utils/channel-members.ts": {
-    "sidecar/max-params": {
       "count": 2
     }
   },
@@ -526,23 +494,10 @@
   "app/utils/channel-view.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 7
-    }
-  },
-  "app/utils/conversation-blocks.ts": {
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "app/utils/conversation-refs.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/door-turns.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -566,51 +521,8 @@
       "count": 1
     }
   },
-  "app/utils/monaco/side-zones.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/utils/nav.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "app/utils/notice-cards.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 5
-    }
-  },
-  "app/utils/notice-geometry.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/utils/org/conversation.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "app/utils/org/tree.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/utils/page-find.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/utils/page-frame.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/utils/picture-view.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -624,28 +536,13 @@
       "count": 1
     }
   },
-  "app/utils/search-rows.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "app/utils/shell.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     }
   },
-  "app/utils/stream.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "app/utils/suggested-command.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/timeline.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -661,16 +558,6 @@
   },
   "app/utils/tree.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/turn-board.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/utils/usage.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },

@@ -86,7 +86,13 @@ const isElsewhere = (after: string, file: string): boolean => {
   return !!named && named.split("/").at(-1) !== file;
 };
 
-const refsIn = (text: string, file: string, next = ""): Array<string | LineRef> => {
+export interface AskClaudeRefsInOptions {
+  text: string;
+  file: string;
+  next?: string;
+}
+
+const refsIn = ({ text, file, next = "" }: AskClaudeRefsInOptions): Array<string | LineRef> => {
   const out: Array<string | LineRef> = [];
   let last = 0;
   for (const match of text.matchAll(LINE_REF)) {
@@ -104,7 +110,7 @@ const refsIn = (text: string, file: string, next = ""): Array<string | LineRef> 
 
 const linesNamed = (file: string, answer?: string): LineSpan[] => {
   if (!answer) return [];
-  return refsIn(answer, file).flatMap((part) => (typeof part === "string" ? [] : [part.lines]));
+  return refsIn({ text: answer, file }).flatMap((part) => (typeof part === "string" ? [] : [part.lines]));
 };
 
 const textOf = (node?: Node): string => {
@@ -118,7 +124,7 @@ const textOf = (node?: Node): string => {
 const withLineRefs = (nodes: Node[], file: string): Node[] => {
   return nodes.flatMap((node, at): Node[] => {
     if (typeof node === "string") {
-      return refsIn(node, file, textOf(nodes[at + 1])).map((part) =>
+      return refsIn({ text: node, file, next: textOf(nodes[at + 1]) }).map((part) =>
         typeof part === "string" ? part : ["line-ref", { from: part.lines[0], to: part.lines[1] }, part.text],
       );
     }

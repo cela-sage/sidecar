@@ -68,7 +68,7 @@ useEventListener(window, "message", (event: MessageEvent) => {
   if (said.data.point) pointed.value = said.data.point;
 });
 
-watch(look.theme, (theme) => PageFrame.tell(frame.value ?? undefined, theme));
+watch(look.theme, (theme) => PageFrame.tell({ frame: frame.value ?? undefined, theme }));
 watch(ask, (element) => holdTip(element ?? undefined), { flush: "post" });
 </script>
 

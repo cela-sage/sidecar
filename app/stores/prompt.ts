@@ -72,7 +72,13 @@ const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> =
   "mod-not-ready": "This conversation hasn't finished starting, so it never got the message. Try again in a moment",
 };
 
-const post = (key: string, path: string, body?: Record<string, string>): Promise<Delivery> =>
+export interface PromptPostOptions {
+  key: string;
+  path: string;
+  body?: Record<string, string>;
+}
+
+const post = ({ key, path, body }: PromptPostOptions): Promise<Delivery> =>
   $fetch<Delivery>(`/api/sessions/${encodeURIComponent(key)}/${path}`, { body, method: "POST" }).catch(
     (): Delivery => ({ delivered: false, reason: "refused-by-inbox" }),
   );
@@ -85,6 +91,24 @@ const compose = ({ text, files, blocks }: Draft): string =>
 
 const bangOf = ({ text, files, blocks }: Draft): string | undefined =>
   files.length || blocks.length ? undefined : ShellBlock.bangOf(text);
+
+export interface PromptDeliverOptions {
+  key: string;
+  path: "message" | "command";
+  body: Record<string, string>;
+}
+
+export interface PromptLandOptions {
+  key: string;
+  model: string;
+  isResent?: boolean;
+}
+
+export interface PromptRunOptions {
+  key?: string;
+  command: CommandCall;
+  where?: SpawnWhere;
+}
 
 export const $prompt = defineStore(() => {
   const sc = useSidecar();
@@ -160,9 +184,9 @@ export const $prompt = defineStore(() => {
     draft.files = draft.files.filter((one) => one.path !== id);
   };
 
-  const deliver = async (key: string, path: "message" | "command", body: Record<string, string>): Promise<boolean> => {
+  const deliver = async ({ key, path, body }: PromptDeliverOptions): Promise<boolean> => {
     wakingKey.value = isOffline(sc.sessions.value, key) ? key : undefined;
-    const reply = await post(key, path, body);
+    const reply = await post({ key, path, body });
     wakingKey.value = undefined;
     if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
     return reply.delivered;
@@ -202,7 +226,7 @@ export const $prompt = defineStore(() => {
     return "docked";
   };
 
-  const run = async (key: string | undefined, command: CommandCall, where: SpawnWhere = {}): Promise<PromptRun> => {
+  const run = async ({ key, command, where = {} }: PromptRunOptions): Promise<PromptRun> => {
     const claude = key ? await loadCommands(key) : [];
     const ours = SlashCommand.sidecarOf(claude, command);
     if (ours) return sidecar.run(ours, where);
@@ -211,7 +235,7 @@ export const $prompt = defineStore(() => {
     if (form && (!known || SlashCommand.isEngines(known))) return form(key);
     if (!key) return "failed";
     if (known && SlashCommand.needsTerminal(known)) return dockIn(key, command);
-    if (!(await deliver(key, "command", { ...command }))) return "failed";
+    if (!(await deliver({ key, path: "command", body: { ...command } }))) return "failed";
     commandScreen.expect(key, command.name);
     if (command.name === "effort" && SessionModels.effortOf(command.args))
       leveled.value = { ...leveled.value, [key]: { level: command.args, at: Date.now() } };
@@ -219,20 +243,21 @@ export const $prompt = defineStore(() => {
   };
 
   const say = async (key: string, text: string): Promise<void> => {
-    if (await deliver(key, "message", { text })) sent.value = [...sent.value, { key, text, at: Date.now() }];
+    if (await deliver({ key, path: "message", body: { text } }))
+      sent.value = [...sent.value, { key, text, at: Date.now() }];
   };
 
   const switchMode = async ({ id, command }: { id: string; command: string }): Promise<void> => {
     const key = sc.sessionKey.value;
     const call = { name: command, args: "" };
-    if (!key || (await run(key, call)) !== "sent") return;
+    if (!key || (await run({ key, command: call })) !== "sent") return;
     const at = Date.now();
     sent.value = [...sent.value, { key, text: SlashCommand.line(call), at }];
     moved.value = { ...moved.value, [key]: { mode: id, at } };
   };
 
   const sendText = async (key: string, text: string): Promise<PromptRun> =>
-    (await deliver(key, "message", { text })) ? "sent" : "failed";
+    (await deliver({ key, path: "message", body: { text } })) ? "sent" : "failed";
 
   const send = async (where: SpawnWhere = {}): Promise<void> => {
     const key = sc.sessionKey.value;
@@ -253,7 +278,7 @@ export const $prompt = defineStore(() => {
     }
     const command = SlashCommand.parse(said);
     isSending.value = true;
-    const ran = command ? await run(key, command, where) : await sendText(key, said);
+    const ran = command ? await run({ key, command, where }) : await sendText(key, said);
     isSending.value = false;
     if (ran === "failed") return;
     if (ran === "sent")
@@ -277,12 +302,12 @@ export const $prompt = defineStore(() => {
   const stop = async (): Promise<void> => {
     const key = sc.sessionKey.value;
     if (!key) return;
-    const reply = await post(key, "stop");
+    const reply = await post({ key, path: "stop" });
     if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
   };
 
-  const land = async (key: string, model: string, isResent = false): Promise<boolean> => {
-    const reply = await post(key, "model", { model });
+  const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
+    const reply = await post({ key, path: "model", body: { model } });
     if (!reply.delivered) {
       chrome.toast(FAILED[reply.reason], "destructive");
       return false;
@@ -294,13 +319,13 @@ export const $prompt = defineStore(() => {
 
   const resend = async (key: string): Promise<void> => {
     const pick = chosen.value[key];
-    if (pick && !pick.isResent) await land(key, pick.model, true);
+    if (pick && !pick.isResent) await land({ key, model: pick.model, isResent: true });
   };
 
   const pick = async (model: string): Promise<boolean> => {
     const key = sc.sessionKey.value;
     if (!key) return false;
-    if (!busy.keys[key]?.doing) return land(key, model);
+    if (!busy.keys[key]?.doing) return land({ key, model });
     holding.value = { ...holding.value, [key]: model };
     return true;
   };
@@ -311,7 +336,7 @@ export const $prompt = defineStore(() => {
       for (const key of keys) {
         const model = holding.value[key];
         holding.value = Object.fromEntries(Object.entries(holding.value).filter(([other]) => other !== key));
-        if (model) void land(key, model);
+        if (model) void land({ key, model });
       }
     },
   );

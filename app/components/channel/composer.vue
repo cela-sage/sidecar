@@ -64,7 +64,7 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
     chrome.toast(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
     return false;
   }
-  const ran = await prompt.run(aim.key, { name: typed.name, args: aim.rest });
+  const ran = await prompt.run({ key: aim.key, command: { name: typed.name, args: aim.rest } });
   if (ran === "docked") chrome.toast(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
   if (ran === "sent") chrome.toast(`Ran /${typed.name} in ${aim.name}`, "success");
   return ran !== "failed";

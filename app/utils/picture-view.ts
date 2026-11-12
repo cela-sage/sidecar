@@ -27,7 +27,13 @@ const fitOf = ({ isSvg, natural, window }: { isSvg: boolean; natural: Size; wind
   return isSvg ? scale : Math.min(scale, 1);
 };
 
-const between = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), high);
+export interface PictureViewBetweenOptions {
+  value: number;
+  low: number;
+  high: number;
+}
+
+const between = ({ value, low, high }: PictureViewBetweenOptions): number => Math.min(Math.max(value, low), high);
 
 const clamp = ({ pan, shown, window }: { pan: Point; shown: Size; window: Size }): Point => {
   const slack = (shown.width - window.width) / 2;
@@ -35,8 +41,8 @@ const clamp = ({ pan, shown, window }: { pan: Point; shown: Size; window: Size }
   const low = window.height - middle - shown.height / 2;
   const high = shown.height / 2 - middle;
   return {
-    x: slack > 0 ? between(pan.x, -slack, slack) : 0,
-    y: low <= high ? between(pan.y, low, high) : 0,
+    x: slack > 0 ? between({ value: pan.x, low: -slack, high: slack }) : 0,
+    y: low <= high ? between({ value: pan.y, low, high }) : 0,
   };
 };
 

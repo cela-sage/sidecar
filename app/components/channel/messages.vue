@@ -13,7 +13,12 @@ const now = useNow({ interval: 60_000 });
 const day = computed(() => now.value.toDateString());
 const items = computed(() =>
   channel.room
-    ? ChannelView.streamOf(channel.room, channel.cast, { since: channel.since, now: new Date(day.value) })
+    ? ChannelView.streamOf({
+        channel: channel.room,
+        cast: channel.cast,
+        since: channel.since,
+        now: new Date(day.value),
+      })
     : [],
 );
 const closed = computed(() => (channel.room ? ChannelView.closedOf(channel.room, channel.cast) : ""));

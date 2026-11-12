@@ -48,7 +48,13 @@ const STACK = { width: 380, right: 16, below: 44 };
 
 const isConfirmation = (kind: CardKind): boolean => kind !== "mention";
 
-const isInStack = ({ x, y }: Pointer, { width }: Viewport, height: number): boolean =>
+export interface NoticeGeometryInStackOptions {
+  pointer: Pointer;
+  viewport: Viewport;
+  height: number;
+}
+
+const isInStack = ({ pointer: { x, y }, viewport: { width }, height }: NoticeGeometryInStackOptions): boolean =>
   x >= width - STACK.width - STACK.right && y >= TOP && y <= TOP + height + STACK.below;
 
 const LINE = { oneRow: 60, one: 30, two: 46 };

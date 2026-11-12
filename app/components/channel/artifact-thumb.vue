@@ -8,7 +8,7 @@ const isSeen = useSeenOnce(root);
 const isLoaded = ref(false);
 const src = PageFrame.srcOf(`/artifact/${encodeURIComponent(slug)}?cells=static`, look.theme.value);
 
-const tell = (): void => PageFrame.tell(frame.value ?? undefined, look.theme.value);
+const tell = (): void => PageFrame.tell({ frame: frame.value ?? undefined, theme: look.theme.value });
 
 const onLoad = (): void => {
   isLoaded.value = true;

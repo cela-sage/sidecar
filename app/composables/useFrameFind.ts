@@ -12,7 +12,7 @@ export const useFrameFind = (docs: () => Document[]): void => {
   const target: FindTarget = {
     clear: () => {
       hits = [];
-      PageFind.paint(docs(), []);
+      PageFind.paint({ docs: docs(), ranges: [] });
     },
     focus: () => docs()[0]?.defaultView?.focus(),
     search: (query, { forward, fresh }) => {
@@ -22,11 +22,11 @@ export const useFrameFind = (docs: () => Document[]): void => {
         at = 0;
       } else if (hits.length) at = (at + (forward ? 1 : -1) + hits.length) % hits.length;
       const active = hits[at];
-      PageFind.paint(docs(), hits, active);
+      PageFind.paint({ docs: docs(), ranges: hits, active });
       if (active) PageFind.reveal(active);
       find.result = { active: active ? at + 1 : 0, matches: hits.length };
     },
-    stop: () => PageFind.paint(docs(), []),
+    stop: () => PageFind.paint({ docs: docs(), ranges: [] }),
   };
 
   let detach: (() => void) | undefined;

@@ -1,4 +1,6 @@
+import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { BusyTurn } from "~~/shared/utils/busy";
+import type { CommandCall } from "~~/shared/utils/slash-command";
 
 export type DoorStep = "working" | "answered" | "failed";
 export type DoorLine = "live" | "queued";
@@ -19,11 +21,29 @@ export interface DoorFollower {
   stated?: string;
 }
 
+export interface DoorFollowOptions {
+  id: string;
+  to: string;
+  isTaken?: boolean;
+}
+
+export interface DoorRunCommandOptions {
+  command: CommandCall;
+  to?: string;
+  where?: SpawnWhere;
+}
+
 const statedOf = ({ stated, said }: DoorFollower): string | undefined =>
   [stated, said].filter(Boolean).join("\n\n") || undefined;
 
+export interface DoorTurnsHearOptions {
+  thread: DoorTurnsExchange[];
+  follower: DoorFollower;
+  turn: BusyTurn;
+}
+
 // Sent mid-turn, a message lands queued, and once handed over it joins the turn already running, which answers the earlier ones with it.
-const hear = (thread: DoorTurnsExchange[], follower: DoorFollower, turn: BusyTurn): boolean => {
+const hear = ({ thread, follower, turn }: DoorTurnsHearOptions): boolean => {
   const at = thread.findIndex((one) => one.id === follower.id);
   const one = thread[at];
   if (!one) return false;

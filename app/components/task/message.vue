@@ -22,7 +22,7 @@ const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> =
 };
 
 const run = async (command: CommandCall): Promise<void> => {
-  const ran = await prompt.run(conversation, command, { slug });
+  const ran = await prompt.run({ key: conversation, command, where: { slug } });
   if (ran === "failed") return;
   words.value = "";
   if (ran === "docked") return chrome.toast(`/${command.name} is open in ${name}'s terminal below`, "success");

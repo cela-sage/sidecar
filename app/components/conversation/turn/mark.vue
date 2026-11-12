@@ -61,11 +61,11 @@ const pick = async (status: BoardStatus): Promise<void> => {
   if (status === was) return;
   const isLast = status === "completed" && !list.value.some((one) => one.id !== id && one.status !== "completed");
   const { length } = list.value;
-  const deny = await turn.mark(id, status, lead?.key);
+  const deny = await turn.mark({ id, status, on: lead?.key });
   if (deny) return chrome.toast(deny, "destructive");
   if (status !== "completed") return;
   const done = lead ? `All ${length} verified` : `All ${length} done, so the board left`;
-  desk.offer(isLast ? done : "Marked done", () => turn.mark(id, was, lead?.key));
+  desk.offer(isLast ? done : "Marked done", () => turn.mark({ id, status: was, on: lead?.key }));
 };
 </script>
 

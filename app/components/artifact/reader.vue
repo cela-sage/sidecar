@@ -236,14 +236,14 @@ onMounted(() => {
 
 watch(
   () => slug,
-  (_, left) => sides.leave(conversation, "artifact", left),
+  (_, left) => sides.leave({ key: conversation, surface: "artifact", place: left }),
 );
 
 onScopeDispose(() => {
   window.removeEventListener("keydown", onWin);
   inlineArmed.value = false;
   chrome.comment.disarm();
-  sides.leave(conversation, "artifact", slug);
+  sides.leave({ key: conversation, surface: "artifact", place: slug });
 });
 </script>
 

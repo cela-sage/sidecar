@@ -115,12 +115,24 @@ export interface CardsInput {
 
 type Context = Pick<CardsInput, "sessions" | "projectOf">;
 
-const speakerOf = (sessions: LiveSession[], key: string, slug = ""): Speaker =>
+export interface NoticeCardsSpeakerOptions {
+  sessions: LiveSession[];
+  key: string;
+  slug?: string;
+}
+
+const speakerOf = ({ sessions, key, slug = "" }: NoticeCardsSpeakerOptions): Speaker =>
   ChannelCast.speaker(ChannelCast.castOf({ slug, members: [], removed: [] }, sessions), key);
 
-const speakerByTitle = (sessions: LiveSession[], from = "", slug = ""): Speaker => {
+export interface NoticeCardsSpeakerByTitleOptions {
+  sessions: LiveSession[];
+  from?: string;
+  slug?: string;
+}
+
+const speakerByTitle = ({ sessions, from = "", slug = "" }: NoticeCardsSpeakerByTitleOptions): Speaker => {
   const session = sessions.find((one) => one.key === from || one.name === from);
-  if (session) return speakerOf(sessions, session.key, slug);
+  if (session) return speakerOf({ sessions, key: session.key, slug });
   const parsed = Titles.parse(from);
   const after = parsed?.role ? parsed.words.slice(parsed.words.indexOf(parsed.role) + 1) : (parsed?.words ?? []);
   const name = (Titles.isSlugged(parsed?.role) ? after.slice(1) : after).join(" ") || from || "An agent";
@@ -132,13 +144,19 @@ const tokenOf = (session: LiveSession | undefined): string | undefined =>
 
 const whereOf = (project: string | undefined, place: string): string => [project, place].filter(Boolean).join(" · ");
 
-const sessionWhere = (session: LiveSession | undefined, { projectOf }: Context, fallback = ""): string =>
+export interface NoticeCardsSessionWhereOptions {
+  session?: LiveSession;
+  context: Context;
+  fallback?: string;
+}
+
+const sessionWhere = ({ session, context: { projectOf }, fallback = "" }: NoticeCardsSessionWhereOptions): string =>
   whereOf(projectOf({ token: tokenOf(session) }), session ? Notices.whereOf(session) : fallback);
 
 const mentionOf = (row: NoticeRow, { sessions, projectOf }: Context): MentionCard[] => {
   if (row.target.kind !== "raise") return [];
   const { raise } = row.target;
-  const speaker = speakerOf(sessions, raise.from, raise.slug);
+  const speaker = speakerOf({ sessions, key: raise.from, slug: raise.slug });
   const where = whereOf(projectOf({ slug: raise.slug }), row.where);
   return [{ id: row.id, kind: "mention", at: raise.at, name: speaker.name, where, text: row.what, speaker, raise }];
 };
@@ -159,14 +177,14 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
   const step = stepOf(ask);
   if (!step) return [];
   const session = context.sessions.find((one) => one.key === ask.key);
-  const speaker = speakerOf(context.sessions, ask.key);
+  const speaker = speakerOf({ sessions: context.sessions, key: ask.key });
   const { question } = step;
   const base = {
     id: `question:${ask.ref}`,
     at: ask.at,
     name: speaker.name,
     speaker,
-    where: sessionWhere(session, context),
+    where: sessionWhere({ session, context }),
     ref: ask.ref,
     key: ask.key,
     ask,
@@ -189,7 +207,7 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
 // A block more than an hour old is for the list, or the first load after a release would raise a month of them.
 const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
   if (row.isGone || Date.now() - row.at > BLOCK_RAISED_MS) return [];
-  const speaker = speakerOf(context.sessions, row.key);
+  const speaker = speakerOf({ sessions: context.sessions, key: row.key });
   const session = context.sessions.find((one) => one.key === row.key);
   const line = BLOCK_LINES[row.state] ?? `Auto mode: ${row.reason}. Approving adds no rule.`;
   return [
@@ -200,7 +218,7 @@ const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
       at: new Date(row.at).toISOString(),
       name: speaker.name,
       speaker,
-      where: sessionWhere(session, context),
+      where: sessionWhere({ session, context }),
       key: row.key,
       tag: row.tool ?? "Bash",
       text: row.command,
@@ -210,10 +228,16 @@ const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
   ];
 };
 
-const decisionOf = (row: NoticeRow, asks: DeskAsk[], { sessions, projectOf }: Context): EscalationCard[] => {
+export interface NoticeCardsDecisionOptions {
+  row: NoticeRow;
+  asks: DeskAsk[];
+  context: Context;
+}
+
+const decisionOf = ({ row, asks, context: { sessions, projectOf } }: NoticeCardsDecisionOptions): EscalationCard[] => {
   const ask = asks.find((one) => Notices.askId(one.slug, one.thread) === row.id);
   if (!ask) return [];
-  const speaker = speakerByTitle(sessions, ask.from, ask.slug);
+  const speaker = speakerByTitle({ sessions, from: ask.from, slug: ask.slug });
   const where = whereOf(projectOf({ slug: ask.slug }), `#${ask.slug}`);
   const tag = ask.kind === "hire" ? "Hire" : "Escalation";
   const { slug, thread, options, question: text } = ask;
@@ -237,12 +261,12 @@ const decisionOf = (row: NoticeRow, asks: DeskAsk[], { sessions, projectOf }: Co
 const waitsOf = (row: NoticeRow, context: Context): WaitsCard[] => {
   if (row.target.kind !== "conversation") return [];
   const { key } = row.target;
-  const speaker = speakerOf(context.sessions, key);
-  const where = sessionWhere(
-    context.sessions.find((one) => one.key === key),
+  const speaker = speakerOf({ sessions: context.sessions, key });
+  const where = sessionWhere({
+    session: context.sessions.find((one) => one.key === key),
     context,
-    row.where,
-  );
+    fallback: row.where,
+  });
   const text = "Its plan waits on your answer, and only its conversation can take this one.";
   return [{ id: row.id, kind: "waits", at: row.at, name: speaker.name, speaker, where, tag: "Plan", text, key }];
 };
@@ -265,14 +289,20 @@ const loginOf = ({ keys, since }: NonNullable<CardsInput["login"]>): LoginCard[]
   ];
 };
 
-const lineOfStopped = (row: StoppedRow, batch: StoppedBatch | undefined, context: Context): StoppedLine => {
-  const speaker = speakerOf(context.sessions, row.key);
+export interface NoticeCardsLineOfStoppedOptions {
+  row: StoppedRow;
+  batch?: StoppedBatch;
+  context: Context;
+}
+
+const lineOfStopped = ({ row, batch, context }: NoticeCardsLineOfStoppedOptions): StoppedLine => {
+  const speaker = speakerOf({ sessions: context.sessions, key: row.key });
   const session = context.sessions.find((one) => one.key === row.key);
   const result = batch?.results[row.key];
   const base = {
     key: row.key,
     name: speaker.name,
-    where: sessionWhere(session, context),
+    where: sessionWhere({ session, context }),
     speaker,
     cause: Faults.shortOf(row.words),
   };
@@ -301,7 +331,7 @@ const stoppedOf = ({ rows, batch }: NonNullable<CardsInput["stopped"]>, context:
     ? batch.rows.filter((one) => batch.results[one.key]?.why === "failed" || !hasFailed(batch))
     : rows;
   if (!shown.length) return [];
-  const lines = shown.map((row) => lineOfStopped(row, batch, context));
+  const lines = shown.map((row) => lineOfStopped({ row, batch, context }));
   const [first] = lines;
   const many = lines.length > 1;
   const causes = new Set(lines.map((one) => one.cause));
@@ -353,7 +383,7 @@ const cardsOf = ({
   return [
     ...rows.flatMap((row): StackCard[] => {
       if (row.kind === "raise") return mentionOf(row, context);
-      if (row.kind === "escalation" || row.kind === "hire") return decisionOf(row, asks, context);
+      if (row.kind === "escalation" || row.kind === "hire") return decisionOf({ row, asks, context });
       return row.kind === "prompt" && !isExplained(row) ? waitsOf(row, context) : [];
     }),
     ...asked.flatMap((ask) => askedOf(ask, context)),

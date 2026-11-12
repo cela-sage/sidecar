@@ -13,7 +13,7 @@ export const useNoticeZone = (): void => {
 
   const viewport = (): { width: number; height: number } => ({ width: win.width.value, height: win.height.value });
 
-  const isInBox = (point: Pointer): boolean => NoticeGeometry.isInStack(point, viewport(), stack.layout.height);
+  const isInBox = (point: Pointer): boolean => NoticeGeometry.isInStack({ pointer: point, viewport: viewport(), height: stack.layout.height });
 
   const settle = (): void => {
     clearTimeout(dwell);

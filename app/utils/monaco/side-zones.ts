@@ -15,7 +15,7 @@ export interface SideZones {
   dispose: () => void;
   fit: (id: string, height: number) => void;
   light: (spans: SideLight[]) => void;
-  place: (id: string, afterLine: number, host: HTMLElement) => void;
+  place: (options: SideZonesPlaceOptions) => void;
   remove: (id: string) => void;
   reveal: (lines: LineSpan) => void;
 }
@@ -29,6 +29,12 @@ interface Placed {
 }
 
 const START_HEIGHT = 120;
+
+export interface SideZonesPlaceOptions {
+  id: string;
+  afterLine: number;
+  host: HTMLElement;
+}
 
 // Monaco's own peek view does the same: the zone only holds the room, and an overlay widget carries what you click.
 // setValue keeps the zones yet destroys every decoration, and a turn rewriting the file does exactly that.
@@ -49,7 +55,7 @@ const attach = ({ api, editor }: SideZonesOptions): SideZones => {
     });
   };
 
-  const place = (id: string, afterLine: number, host: HTMLElement): void => {
+  const place = ({ id, afterLine, host }: SideZonesPlaceOptions): void => {
     if (placed.has(id)) return;
     host.style.position = "absolute";
     host.style.top = "-100000px";

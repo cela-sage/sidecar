@@ -10,7 +10,7 @@ const query = ref("");
 
 const list = computed(() =>
   channel.room
-    ? ChannelMembers.of(channel.room, channel.cast, { kind: channel.kind, query: query.value })
+    ? ChannelMembers.of({ channel: channel.room, cast: channel.cast, kind: channel.kind, query: query.value })
     : { total: "0", groups: [] },
 );
 

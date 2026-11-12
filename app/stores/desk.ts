@@ -14,6 +14,12 @@ interface Retitle {
   failed: string;
 }
 
+export interface DeskShelveOptions {
+  meta: TaskMeta;
+  state: TaskState;
+  what: string;
+}
+
 export const $desk = defineStore(() => {
   const UNDO_MS = 8000;
   const sc = useSidecar();
@@ -185,14 +191,14 @@ export const $desk = defineStore(() => {
     }
   };
 
-  const shelve = (meta: TaskMeta, state: TaskState, what: string): Promise<boolean> =>
+  const shelve = ({ meta, state, what }: DeskShelveOptions): Promise<boolean> =>
     attempt(task.move(meta.slug, state), what);
 
   const archive = async (meta: TaskMeta): Promise<void> => {
     const was = meta.task.state;
-    if (!(await shelve(meta, "archived", `Could not archive ${titleOf(meta)}`))) return;
+    if (!(await shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)}` }))) return;
     offer(`${titleOf(meta)} is archived. Restore it from Archived.`, () =>
-      shelve(meta, was, `Could not bring ${titleOf(meta)} back`),
+      shelve({ meta, state: was, what: `Could not bring ${titleOf(meta)} back` }),
     );
   };
 
@@ -200,9 +206,9 @@ export const $desk = defineStore(() => {
     const at = `/api/tasks/${encodeURIComponent(meta.slug)}/history`;
     const { entries } = await $fetch<{ entries: HistoryEntry[] }>(at).catch(() => ({ entries: [] }));
     const back = Tasks.stateBeforeArchive(entries);
-    if (!(await shelve(meta, back, `Could not restore ${titleOf(meta)}`))) return;
+    if (!(await shelve({ meta, state: back, what: `Could not restore ${titleOf(meta)}` }))) return;
     offer(`${titleOf(meta)} is back, with its channel. Its agents stay offline.`, () =>
-      shelve(meta, "archived", `Could not archive ${titleOf(meta)} again`),
+      shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)} again` }),
     );
   };
 

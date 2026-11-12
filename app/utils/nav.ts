@@ -27,7 +27,13 @@ const visit = (history: NavHistory, place: Place): NavHistory => {
   return { places, at: places.length - 1 };
 };
 
-const step = (history: NavHistory, by: 1 | -1, exists: (place: Place) => boolean): Stop | undefined => {
+export interface NavStepOptions {
+  history: NavHistory;
+  by: 1 | -1;
+  exists: (place: Place) => boolean;
+}
+
+const step = ({ history, by, exists }: NavStepOptions): Stop | undefined => {
   for (let at = history.at + by; at >= 0 && at < history.places.length; at += by) {
     const place = history.places[at];
     if (place && exists(place)) return { at, place };

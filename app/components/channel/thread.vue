@@ -7,7 +7,9 @@ const { root } = defineProps<{ root: string }>();
 const channel = $channel();
 const reply = useTemplateRef<{ focus: () => void }>("reply");
 
-const items = computed(() => (channel.room ? ChannelView.paneOf(channel.room, channel.cast, root) : []));
+const items = computed(() =>
+  channel.room ? ChannelView.paneOf({ channel: channel.room, cast: channel.cast, root }) : [],
+);
 
 const close = (): void => {
   channel.thread = undefined;

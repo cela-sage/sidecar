@@ -87,7 +87,7 @@ const pickLevel = (level: string): void => {
   if (SessionModels.lacks(level, current)) return;
   close();
   if ((isPicked || level !== running.value?.id) && sc.sessionKey.value)
-    void prompt.run(sc.sessionKey.value, { name: "effort", args: level });
+    void prompt.run({ key: sc.sessionKey.value, command: { name: "effort", args: level } });
 };
 </script>
 

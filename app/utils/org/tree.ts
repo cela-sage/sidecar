@@ -47,8 +47,15 @@ const workOf = (row: OrgConversation, board?: TeamBoard): string => {
   return board.tasks.find(({ owner, status }) => owner === row.key && status !== "completed")?.subject ?? "";
 };
 
+export interface TreeTaskOptions {
+  meta: TaskMeta;
+  placed: Placed[];
+  heard: Heard;
+  board?: TeamBoard;
+}
+
 // A running lead outranks its workstream's state and raise, because the exclamation comes back when the turn ends.
-const taskOf = (meta: TaskMeta, placed: Placed[], heard: Heard, board?: TeamBoard): OrgTask => {
+const taskOf = ({ meta, placed, heard, board }: TreeTaskOptions): OrgTask => {
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
   const leads = placed
     .filter((one) => isTeamSeat(one.title.role) && Titles.belongsTo(one.title, meta.slug))
@@ -142,7 +149,7 @@ const treeOf = ({
     const records = inProject.filter((one) => Workstreams.isDomain(one.task));
     const built = inProject
       .filter((one) => !Workstreams.isDomain(one.task))
-      .map((one) => taskOf(one, theirs, heard, boards[one.slug]));
+      .map((one) => taskOf({ meta: one, placed: theirs, heard, board: boards[one.slug] }));
     const claimed = new Set(built.flatMap((one) => one.leads.map((row) => row.key)));
     const leads = theirs
       .filter((one) => one.title.role === "DL" || one.title.role === "SL")
@@ -163,7 +170,7 @@ const treeOf = ({
         .map((session) => ({ session, name: undefined })),
     ]
       .sort((a, b) => Tasks.agentOrder(a.session, b.session))
-      .map(({ session, name }) => looseOf(session, heard, name));
+      .map(({ session, name }) => looseOf({ session, heard, name }));
     const levels = levelsOf({ records, open, theirs, heard, order });
     const [lead] = leads;
     const isAlone = leads.length === 1 && !records.length && ![...built, ...strays, ...conversations].length;
@@ -191,7 +198,7 @@ const treeOf = ({
     .sort(Tasks.agentOrder)
     .map((session) => {
       const role = placed.find((one) => one.session.key === session.key);
-      return role ? conversationOf(role, heard) : looseOf(session, heard);
+      return role ? conversationOf(role, heard) : looseOf({ session, heard });
     });
   return {
     assistants,

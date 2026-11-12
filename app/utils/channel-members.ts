@@ -37,6 +37,8 @@ export interface MemberChip {
 }
 
 export interface MembersQuery {
+  channel: Channel;
+  cast: Cast;
   kind: RoomKind;
   query?: string;
 }
@@ -56,13 +58,19 @@ const capNote = (over: number, lead?: string): string =>
 const matches = (one: Speaker, query: string): boolean =>
   [one.name, one.work].some((text) => text.toLowerCase().includes(query));
 
-const countOf = (role: Role, kind: RoomKind, count: number): Pick<MemberGroup, "count" | "countTip"> => {
+export interface ChannelMembersCountOptions {
+  role: Role;
+  kind: RoomKind;
+  count: number;
+}
+
+const countOf = ({ role, kind, count }: ChannelMembersCountOptions): Pick<MemberGroup, "count" | "countTip"> => {
   if (role === "IC" && kind === "team")
     return { count: `${count} of ${SOFT_CAP}`, countTip: `The soft cap is ${SOFT_CAP} per team` };
   return role === "AL" && kind === "domain" ? { count: String(count) } : {};
 };
 
-const of = (channel: Channel, cast: Cast, { kind, query = "" }: MembersQuery): MemberList => {
+const of = ({ channel, cast, kind, query = "" }: MembersQuery): MemberList => {
   const asked = query.trim().toLowerCase();
   const all = channel.members.map((one) => ({ one, speaker: ChannelCast.speaker(cast, one.key) }));
   const shown = all
@@ -79,7 +87,7 @@ const of = (channel: Channel, cast: Cast, { kind, query = "" }: MembersQuery): M
       {
         label: speakers.length > 1 ? many : one,
         rows: speakers.map((speaker) => ({ speaker })),
-        ...countOf(role, kind, speakers.length),
+        ...countOf({ role, kind, count: speakers.length }),
         ...(isOver ? { note: capNote(speakers.length - SOFT_CAP, lead) } : {}),
       },
     ];

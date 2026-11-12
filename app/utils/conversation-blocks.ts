@@ -35,7 +35,13 @@ const openShell = (out: ConversationBlock[]): ShellShown | undefined => {
   return block?.kind === "shell" ? block.shown : undefined;
 };
 
-const shellOf = (out: ConversationBlock[], turn: ConversationTurn, id: string): void => {
+export interface ConversationBlocksShellOptions {
+  out: ConversationBlock[];
+  turn: ConversationTurn;
+  id: string;
+}
+
+const shellOf = ({ out, turn, id }: ConversationBlocksShellOptions): void => {
   if (turn.kind === "shell-input") {
     out.push({ kind: "shell", key: id, shown: { command: turn.text } });
     return;
@@ -91,7 +97,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf
     endGroup();
     const last = out.at(-1);
     if (turn.kind === "shell-input" || turn.kind === "shell-ran" || turn.kind === "shell-output") {
-      shellOf(out, turn, id);
+      shellOf({ out, turn, id });
     } else if (turn.kind === "acting") {
       if (ask) out.push({ kind: "asking", key: id, ask });
       else if (last?.kind === "tools") last.turns.push(turn);

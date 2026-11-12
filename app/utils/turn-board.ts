@@ -62,7 +62,13 @@ const of = (items: BoardItem[], { isRunning, isWhole }: { isRunning: boolean; is
 
 const isFree = ({ status, owner }: BoardItem): boolean => status === "pending" && !owner;
 
-const noteOf = (task: TeamTask, nextId: string | undefined, { leadName, isWaiting }: TeamPeople): string | undefined => {
+export interface TurnBoardNoteOptions {
+  task: TeamTask;
+  nextId?: string;
+  people: TeamPeople;
+}
+
+const noteOf = ({ task, nextId, people: { leadName, isWaiting } }: TurnBoardNoteOptions): string | undefined => {
   if (task.isVerifying) return `${leadName} verifying`;
   if (task.owner && task.status !== "completed" && isWaiting(task.owner)) return "waits on you";
   if (isFree(task)) return task.id === nextId ? "next" : "free";
@@ -90,7 +96,7 @@ const teamOf = ({ tasks }: TeamBoard, people: TeamPeople): TeamView => {
       task,
       isMine: task === mine,
       isWaiting: !!task.owner && task.status !== "completed" && people.isWaiting(task.owner),
-      ...(noteOf(task, nextId, people) ? { note: noteOf(task, nextId, people) } : {}),
+      ...(noteOf({ task, nextId, people }) ? { note: noteOf({ task, nextId, people }) } : {}),
     })),
   };
 };

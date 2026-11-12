@@ -90,11 +90,13 @@ const kilo = (tokens: number): string => {
 // The mod's record and the transcript's summary row are written within moments of each other.
 const MEASURED_WITHIN_MS = MINUTE;
 
-const compacted = (
-  { at, sizes, text }: { at: number; sizes?: { before: number; after: number }; text: string },
-  time: Intl.DateTimeFormat,
-  measured: MeasuredCompaction[] = [],
-): string => {
+export interface UsageCompactedOptions {
+  compaction: { at: number; sizes?: { before: number; after: number }; text: string };
+  time: Intl.DateTimeFormat;
+  measured?: MeasuredCompaction[];
+}
+
+const compacted = ({ compaction: { at, sizes, text }, time, measured = [] }: UsageCompactedOptions): string => {
   const [own] = measured
     .filter((one) => Math.abs(one.at - at) <= MEASURED_WITHIN_MS)
     .toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at));

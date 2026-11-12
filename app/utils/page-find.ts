@@ -61,7 +61,13 @@ const search = (doc: Document, query: string): Range[] => {
   return ranges;
 };
 
-const paint = (docs: Document[], ranges: Range[], active?: Range): void => {
+export interface PageFindPaintOptions {
+  docs: Document[];
+  ranges: Range[];
+  active?: Range;
+}
+
+const paint = ({ docs, ranges, active }: PageFindPaintOptions): void => {
   for (const doc of docs) {
     const win = doc.defaultView;
     if (!win?.CSS.highlights) continue;

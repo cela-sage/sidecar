@@ -77,7 +77,7 @@ const placedNotes = computed(() => {
 const linked = computed(() => new Set(placedNotes.value.map((row) => row.item.thread).filter(Boolean)));
 
 const asked = computed(() =>
-  sides.at(sc.sessionKey.value, "artifact", slug ?? "").map((thread) => {
+  sides.at({ key: sc.sessionKey.value, surface: "artifact", place: slug ?? "" }).map((thread) => {
     const mark = markOf(thread.anchor);
     return { mark, thread, top: mark?.top ?? thread.anchor.top ?? 0 };
   }),

@@ -23,7 +23,7 @@ const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const isLoaded = ref(false);
 const framed = PageFrame.srcOf(src, look.theme.value);
 
-const tell = (): void => PageFrame.tell(frame.value ?? undefined, look.theme.value, zoom.value);
+const tell = (): void => PageFrame.tell({ frame: frame.value ?? undefined, theme: look.theme.value, zoom: zoom.value });
 
 const onLoad = (): void => {
   isLoaded.value = true;

@@ -36,7 +36,7 @@ const preview = (): void => {
   overlay.open({ byline: byline?.value, kind: "page", path: file.value, src: pageSrc.value, title: title.value });
 };
 
-const tell = (): void => PageFrame.tell(frame.value ?? undefined, look.theme.value);
+const tell = (): void => PageFrame.tell({ frame: frame.value ?? undefined, theme: look.theme.value });
 
 const onLoad = (): void => {
   isLoaded.value = true;

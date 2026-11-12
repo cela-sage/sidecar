@@ -44,7 +44,7 @@ export const $usage = defineStore(() => {
   };
 
   const compact = (key: string, focus: string): Promise<unknown> =>
-    prompt.run(key, { name: "compact", args: focus.trim() });
+    prompt.run({ key, command: { name: "compact", args: focus.trim() } });
 
   watch(
     () => sc.sessionKey.value,

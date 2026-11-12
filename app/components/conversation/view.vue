@@ -192,7 +192,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             v-else-if="block.kind === 'summary'"
             :at="block.turn.at"
             :conversation="key"
-            :label="Usage.compacted(block.turn, clock, usage.front?.compactions)"
+            :label="Usage.compacted({ compaction: block.turn, time: clock, measured: usage.front?.compactions })"
           />
           <ConversationStopped
             v-else-if="block.kind === 'fault'"

@@ -21,7 +21,9 @@ const sizes = new ResizeObserver((entries) => {
   }
 });
 
-const threads = computed(() => sides.at(sc.sessionKey.value, surface, place).filter((one) => !!one.anchor.lines));
+const threads = computed(() =>
+  sides.at({ key: sc.sessionKey.value, surface, place }).filter((one) => !!one.anchor.lines),
+);
 const byId = computed(() => new Map(threads.value.map((one) => [one.id, one])));
 
 const sync = (now: SideThread[]): void => {
@@ -38,7 +40,7 @@ const sync = (now: SideThread[]): void => {
       host.className = "side-zone";
       host.dataset.sideZone = one.id;
       host.dataset.surface = surface;
-      zones.place(one.id, one.anchor.lines?.[1] ?? 1, host);
+      zones.place({ id: one.id, afterLine: one.anchor.lines?.[1] ?? 1, host });
       sizes.observe(host);
       return { host, id: one.id };
     });
@@ -60,11 +62,11 @@ watch(
 watchEffect(() => zones.light(threads.value.flatMap(lightsOf)));
 watch(
   () => place,
-  (_, left) => sides.leave(sc.sessionKey.value, surface, left),
+  (_, left) => sides.leave({ key: sc.sessionKey.value, surface, place: left }),
 );
 
 onBeforeUnmount(() => {
-  sides.leave(sc.sessionKey.value, surface, place);
+  sides.leave({ key: sc.sessionKey.value, surface, place });
   sizes.disconnect();
   zones.dispose();
 });

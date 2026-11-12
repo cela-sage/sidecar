@@ -79,6 +79,12 @@ export interface GitSecondButton extends GitButton {
   run: () => void;
 }
 
+export interface GitStepOptions {
+  label: string;
+  sub: string;
+  command: string;
+}
+
 export const $git = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
@@ -508,7 +514,7 @@ export const $git = defineStore(() => {
     }
   };
 
-  const step = (label: string, sub: string, command: string): GitStep => ({ command, label, mark: "todo", sub });
+  const step = ({ label, sub, command }: GitStepOptions): GitStep => ({ command, label, mark: "todo", sub });
 
   const rollPanel = computed<GitPanel | undefined>(() => {
     const arm = rollArm.value;
@@ -522,7 +528,7 @@ export const $git = defineStore(() => {
       return {
         intro: `${where.subject} back to what HEAD has, and ${others === 1 ? "the other hunk stays" : `the other ${others} hunks stay`} as they are. ${KEPT}`,
         meta: where.place,
-        steps: [step("Reverse the hunk", "this hunk only", pick.value?.hunkCommand ?? "")],
+        steps: [step({ label: "Reverse the hunk", sub: "this hunk only", command: pick.value?.hunkCommand ?? "" })],
         title: `Roll back 1 hunk of ${here.path}`,
       };
     }
@@ -531,7 +537,7 @@ export const $git = defineStore(() => {
       return {
         intro: `It has no version in HEAD to go back to, so rolling it back deletes it. ${KEPT}`,
         meta: "git has never seen it",
-        steps: [step("Delete the file", "untracked", command)],
+        steps: [step({ label: "Delete the file", sub: "untracked", command })],
         title: `Delete ${here.path}`,
       };
     }
@@ -539,7 +545,7 @@ export const $git = defineStore(() => {
     return {
       intro: `${counts ? `${counts.added} added and ${counts.removed} removed lines go` : "Its changes go"} from the working tree, and what is staged in this file goes with them. ${KEPT}`,
       meta: `back to HEAD at ${repo.value?.shortHead ?? ""}`,
-      steps: [step("Go back to HEAD", "the whole file", command)],
+      steps: [step({ label: "Go back to HEAD", sub: "the whole file", command })],
       title: `Roll back ${here.path}`,
     };
   });

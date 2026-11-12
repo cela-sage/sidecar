@@ -5,6 +5,12 @@ const POLL_MS = 1000;
 const SETTLE_MS = 1500;
 const EMPTY: TurnState = { board: [], running: [], usd: 0 };
 
+export interface TurnMarkOptions {
+  id: string;
+  status: BoardStatus;
+  on?: string;
+}
+
 // The bus rests after a quiet moment in a turn, so a model still writing is told apart by the registry.
 export const $turn = defineStore(() => {
   const sc = useSidecar();
@@ -128,7 +134,7 @@ export const $turn = defineStore(() => {
   };
 
   // A read already on its way when the press came would put the row back, so the press holds it until its own read.
-  const mark = async (id: string, status: BoardStatus, on = key.value): Promise<string | undefined> => {
+  const mark = async ({ id, status, on = key.value }: TurnMarkOptions): Promise<string | undefined> => {
     const held = `${on}:${id}`;
     marking.value = { ...marking.value, [held]: status };
     try {
