@@ -76,13 +76,13 @@ export async function openTurn($: EngineInterface, api: string, turnId: string):
   void tell($, api, 'turn', report())
 }
 
+// Claude Code makes one more request after a turn with its own id, which no one asked for and the transcript does not hold.
 export async function* countedStep(
   $: EngineInterface,
   api: string,
   { turnId, agentId }: { turnId: string; agentId?: string },
   chunks: AsyncIterable<TurnStepChunk>,
 ): AsyncGenerator<TurnStepChunk, void> {
-  // Claude Code makes one more request after a turn with its own id, which no one asked for and the transcript does not hold.
   const count = agentId ? agentCount(agentId) : turnId === ledger?.turnId ? ledger.own : undefined
   for await (const chunk of chunks) {
     if (count) {

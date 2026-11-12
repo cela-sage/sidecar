@@ -17,7 +17,9 @@ type On = Parameters<Register>[0]
 
 // Held by the host rather than the module, since a reload between a delivery and its row resets module variables.
 const relayed = atom({ plugin: 'sidecar', key: 'relayed' } as const, [] as string[])
+// During a turn the frame comes by the delivery door, whose origin no longer says who sent it, so what session.receive saw decides.
 const typed = atom({ plugin: 'sidecar', key: 'typed' } as const, [] as string[])
+// Left behind, the entry would take the frame off a stranger's same words at the next idle prompt.
 const spent = (body: string) => (list: string[]): string[] => list.filter((one, at) => at !== list.indexOf(body))
 
 const tellVerdict = async ($: EngineInterface, api: string, args: string): Promise<void> => {
@@ -39,8 +41,8 @@ const tellConfig = async ($: EngineInterface, api: string, name: string, args: s
 const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
   tell($, api, 'commands', Commands.describe(await $.command.list()))
 
+// A delivery from the sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
 export const registerDelivery = (on: On, api: string): void => {
-  // A delivery from the sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
   on('session.receive', async ($, e, next) => {
     const body = Relay.unwrap(e.text)
     if (!body) return next(e)
@@ -113,7 +115,6 @@ export const registerDelivery = (on: On, api: string): void => {
     return next({ ...e, text: body })
   })
 
-  // Claude Code frames the delivery as another session's only when it stores the row, after session.receive.
   on('session.append', { door: 'prompt', origin: { kind: 'peer' } }, async ($, e, next) => {
     const [block, ...rest] = e.message.content
     const text = block?.type === 'text' && !rest.length ? block.text : undefined
@@ -124,7 +125,6 @@ export const registerDelivery = (on: On, api: string): void => {
     return next({ ...e, message: { ...e.message, content: [{ type: 'text', text: body }] } })
   })
 
-  // During a turn the frame comes by this door instead, whose origin no longer says who sent it, so what session.receive saw decides.
   on('session.append', { door: 'delivery', origin: { kind: 'peer' } }, async ($, e, next) => {
     const [block, ...rest] = e.message.content
     const text = block?.type === 'text' && !rest.length ? block.text : undefined
@@ -132,7 +132,6 @@ export const registerDelivery = (on: On, api: string): void => {
     if (!said) return next(e)
     const isSaid = (one: string): boolean => Relay.asFramed(one) === said.words
     const kept = (await read($, relayed)).find(isSaid)
-    // Left behind, the entry would take the frame off a stranger's same words at the next idle prompt.
     if (kept) await update($, relayed, spent(kept))
     const his = (await read($, typed)).find(isSaid)
     if (!his) return next(e)

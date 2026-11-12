@@ -18,6 +18,7 @@ export function openDoor($: EngineInterface, api: string): void {
   });
 }
 
+// The engine runs PermissionRequest beside the terminal's dialog and ignores it once the dialog is answered, so it only waits.
 export const registerAsks = (on: On, api: string): void => {
   on("tool.call", { tool: "AskUserQuestion" }, async ($, e, next) => {
     if (!e.tool_use_id || !door) return next(e);
@@ -29,7 +30,6 @@ export const registerAsks = (on: On, api: string): void => {
     return { result: { questions: e.questions, answers: raced.answers } };
   });
 
-  // The engine runs this beside the terminal's dialog and ignores it once the dialog is answered, so it only waits.
   on("classic.PermissionRequest", async ($, e, next) => {
     if (!door || OWN_FLOW.has(e.tool_name)) return next(e);
     const beneath = await next(e);

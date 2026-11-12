@@ -32,8 +32,8 @@ export async function whilePicking<T>($: EngineInterface, api: string, run: () =
   }
 }
 
+// The sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
 export const registerPick = (on: On): void => {
-  // The sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
   on('classic.PreModelSwitch', async ($, e, next) => {
     const answer = await next(e)
     return picking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: 'allow' } : answer

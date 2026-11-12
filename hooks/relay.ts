@@ -29,10 +29,10 @@ export const Relay = {
     return MARKER.test(body) ? body.replace(MARKER, '').trim() : undefined
   },
 
+  // The harness appends its note last, so an earlier copy is one the user quoted.
   unframe(row: string): string | undefined {
     if (!FRAME_HEAD.test(row)) return undefined
     const inner = row.replace(FRAME_HEAD, '')
-    // The harness appends its note last, so an earlier copy is one the user quoted.
     const cut = inner.lastIndexOf(FRAME_NOTE)
     return (cut < 0 ? inner : inner.slice(0, cut)).trim()
   },

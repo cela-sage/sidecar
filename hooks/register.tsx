@@ -45,10 +45,13 @@ const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> 
     await $.process.run(['sleep', String(REPORT_AGAIN_S)], { timeoutMs: 2000 * REPORT_AGAIN_S }).catch(() => undefined)
 }
 
+// Chrome reads the named *.localhost; the mod's own calls take bare localhost, the loopback host it is known to reach.
+const loopbackOf = (url: string): string => url.replace(/^(https?:\/\/)[^/:]+\.localhost\b/, '$1localhost')
+
+// Only what the user typed at this prompt, since a relayed message reads the same and may be another lead's.
 export const register: Register = (on, options) => {
   const url = String(options.url ?? 'http://sidecar.localhost:4747').replace(/\/$/, '')
-  // Chrome reads the named *.localhost; the mod's own calls take bare localhost, the loopback host it is known to reach.
-  const api = url.replace(/^(https?:\/\/)[^/:]+\.localhost\b/, '$1localhost')
+  const api = loopbackOf(url)
   registerReview(on, {
     api,
     answered: async (id, answer) => sidecar?.hear('turn', answer, id),
@@ -93,7 +96,6 @@ export const register: Register = (on, options) => {
 
   registerUsage(on, api)
 
-  // The server follows any move by the pid, and this report earns a clear its note and witnesses a hop shorter than a poll.
   on('session.end', async ($, e, next) => {
     if (e.reason === 'clear')
       await $.http
@@ -105,7 +107,6 @@ export const register: Register = (on, options) => {
   registerPick(on)
   registerDelivery(on, api)
 
-  // Only what the user typed at this prompt, since a relayed message reads the same and may be another lead's.
   on('prompt.submit', async ($, e, next) => {
     const own = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
     if (sidecar && own && !e.command && !e.isMeta && e.text.trim()) {

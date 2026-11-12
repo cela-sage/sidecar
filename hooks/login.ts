@@ -11,7 +11,7 @@ const tell = async ($: EngineInterface, api: string, method: 'POST' | 'DELETE'):
   if (key) await $.http.fetch(`${api}/api/logins/${key}`, { method }).catch(() => undefined)
 }
 
-// Claude Code reads a new login on the next message but never runs the failed one again, so the ask waits here for it.
+// Claude Code never reruns a message that failed for want of a login and hands that turn no text, so the last ask waits here.
 export const registerLogin = (on: On, api: string): void => {
   let asked: string | undefined
   let failed: string | undefined
@@ -30,7 +30,6 @@ export const registerLogin = (on: On, api: string): void => {
     return next(e)
   })
 
-  // The engine hands this turn no text, so a turn that failed while no login is held is the one that asked for it.
   on('turn.complete', { reason: 'error' }, async ($, e, next) => {
     if (e.agentId || !asked || (await isSignedIn($))) return next(e)
     failed = asked

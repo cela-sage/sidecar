@@ -439,11 +439,6 @@
       "count": 1
     }
   },
-  "hooks/asks.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "hooks/blocked.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
@@ -461,9 +456,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
     },
-    "sidecar/comment-in-body": {
-      "count": 4
-    },
     "sidecar/max-params": {
       "count": 2
     }
@@ -473,17 +465,9 @@
       "count": 1
     }
   },
-  "hooks/effort.ts": {
-    "sidecar/comment-in-body": {
-      "count": 2
-    }
-  },
   "hooks/login.ts": {
     "no-restricted-syntax": {
       "count": 3
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     },
     "sidecar/max-params": {
       "count": 1
@@ -496,9 +480,6 @@
   },
   "hooks/pick.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     },
     "sidecar/max-params": {
@@ -514,22 +495,11 @@
     "no-restricted-syntax": {
       "count": 2
     },
-    "sidecar/comment-in-body": {
-      "count": 3
-    },
     "sidecar/max-params": {
       "count": 1
     }
   },
-  "hooks/relay.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "hooks/report-usage.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -540,9 +510,6 @@
     },
     "no-restricted-syntax": {
       "count": 3
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     },
     "sidecar/max-params": {
       "count": 1
@@ -582,9 +549,6 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     },
     "sidecar/max-params": {

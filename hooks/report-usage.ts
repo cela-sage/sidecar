@@ -25,13 +25,13 @@ export async function tellUsage(
   return report
 }
 
+// The engine measures nothing after a compaction until the next response, so the sizes come from the compaction itself.
 export const registerUsage = (on: On, api: string): void => {
   on('session.measure', async ($, e, next) => {
     void tellUsage($, api).catch(() => undefined)
     return next(e)
   })
 
-  // The engine measures nothing after a compaction until the next response, so the sizes come from the compaction itself.
   on('session.compact', async ($, e, next) => {
     if (e.trigger === 'precompute' || e.agentId) return next(e)
     isCompacting = true

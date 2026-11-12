@@ -18,6 +18,7 @@ async function heldLevel($: EngineInterface): Promise<EffortLevel | undefined> {
   return isLevel(held) ? held : undefined
 }
 
+// A bare /effort in the terminal draws Claude Code's own dialog, whose pick a held level would silently override.
 async function letGoOfLevel($: EngineInterface): Promise<void> {
   await $.store.delete(keyOf(await $.session.id()))
 }
@@ -36,14 +37,13 @@ export async function answerEffort($: EngineInterface, args: string): Promise<st
   return held ? `Effort level: ${held}, for this session only` : undefined
 }
 
+// A subagent keeps its own level, and a model without effort carries none to rewrite.
 export const registerEffort = (on: On, api: string): void => {
-  // A subagent keeps its own level, and a model without effort carries none to rewrite.
   on('turn.step', async function* ($, e, next) {
     const level = e.effort && !e.agentId ? await heldLevel($) : undefined
     yield* countedStep($, api, e, next(level ? { ...e, effort: level } : e))
   })
 
-  // A bare /effort in the terminal draws Claude Code's own dialog, whose pick a held level would silently override.
   on('command.run', { command: 'effort' }, async ($, e, next) => {
     const said = await answerEffort($, e.args)
     if (said) return { text: said }
