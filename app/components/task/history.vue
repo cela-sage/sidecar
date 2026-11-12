@@ -30,13 +30,13 @@ const readLine = computed(() =>
     : "The Domain Lead reads it the next time the workstream needs it",
 );
 
-function pick(index: number): void {
+const pick = (index: number): void => {
   task.picked = rows.value[index]?.folded[0] ?? -1;
-}
+};
 
-function step(by: number): void {
+const step = (by: number): void => {
   pick(Math.min(Math.max(Math.max(at.value, 0) + by, 0), rows.value.length - 1));
-}
+};
 
 watch(
   rows,

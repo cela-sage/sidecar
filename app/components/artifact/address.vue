@@ -37,7 +37,7 @@ watch(isEditing, (on) => {
   if (on) find.close();
 });
 
-function onSeekKey(event: KeyboardEvent): void {
+const onSeekKey = (event: KeyboardEvent): void => {
   if (event.key === "Enter") {
     event.preventDefault();
     find.step(event.shiftKey ? -1 : 1);
@@ -46,7 +46,7 @@ function onSeekKey(event: KeyboardEvent): void {
     event.stopPropagation();
     find.leave();
   }
-}
+};
 
 // The host reads quieter than the path, as the design draws it; the field under it carries the caret and the selection.
 const lead = computed(() =>
@@ -56,9 +56,9 @@ const lead = computed(() =>
 );
 const tail = computed(() => draft.value.slice(lead.value.length));
 
-function track(): void {
+const track = (): void => {
   requestAnimationFrame(() => (scrolled.value = field.value?.scrollLeft ?? 0));
-}
+};
 </script>
 
 <template>

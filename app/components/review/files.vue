@@ -10,28 +10,28 @@ const byPath = computed(() => new Map((review.snapshot.value?.files ?? []).map((
 const tree = usePathsTree(() => [...byPath.value.keys()]);
 const isIdle = computed(() => !!review.snapshot.value?.live && !review.busy.value);
 
-function toneOf(entry: TreeEntry): string | undefined {
+const toneOf = (entry: TreeEntry): string | undefined => {
   const file = byPath.value.get(entry.path);
   if (!file) return undefined;
   if (file.isDeleted) return "deleted";
   return file.isNew ? "added" : "modified";
-}
+};
 
-function countOf(path: string): number {
+const countOf = (path: string): number => {
   return Review.under(review.snapshot.value?.files ?? [], path).length;
-}
+};
 
-function whatOf(entry: TreeEntry): string {
+const whatOf = (entry: TreeEntry): string => {
   return entry.kind === "dir" ? `the ${plural(countOf(entry.path), "file")} in ${entry.name}/` : entry.name;
-}
+};
 
 // The first press only arms, so the composer waits for the one that rejects.
-function reject(event: MouseEvent, path: string): void {
+const reject = (event: MouseEvent, path: string): void => {
   const isConfirmed = review.confirming.value === path;
   const count = countOf(path);
   void review.decideUnder(path, false);
   if (isConfirmed) emit("rejected", { event, path, count });
-}
+};
 </script>
 
 <template>

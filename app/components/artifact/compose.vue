@@ -9,17 +9,17 @@ const emit = defineEmits<{ save: [text: string] }>();
 const draft = defineModel<string>({ default: "" });
 const box = ref<{ $el: HTMLTextAreaElement }>();
 
-function submit(): void {
+const submit = (): void => {
   const text = draft.value.trim();
   if (!text || disabled) return;
   emit("save", text);
-}
+};
 
-function onKey(event: KeyboardEvent): void {
+const onKey = (event: KeyboardEvent): void => {
   if (event.key !== "Enter" || event.shiftKey) return;
   event.preventDefault();
   submit();
-}
+};
 
 defineExpose({ focus: (): void => box.value?.$el.focus() });
 </script>

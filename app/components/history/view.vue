@@ -66,32 +66,32 @@ const quiet = computed(() => {
   return "No files changed in this turn. Claude read and answered.";
 });
 
-function pick(next: number): void {
+const pick = (next: number): void => {
   kept.value = undefined;
   history.pick(next);
-}
+};
 
-function step(by: number): void {
+const step = (by: number): void => {
   const rows = visible.value;
   const next = rows[Math.min(Math.max(Math.max(at.value, 0) + by, 0), rows.length - 1)];
   if (next && next.turn !== turn.value?.turn) pick(next.turn);
-}
+};
 
-function toggleChanges(): void {
+const toggleChanges = (): void => {
   kept.value = isChangesOnly.value ? undefined : turn.value?.turn;
   isChangesOnly.value = !isChangesOnly.value;
-}
+};
 
-function showFile(path: string): void {
+const showFile = (path: string): void => {
   const body = bodyEl.value;
   const section = body?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`);
   if (!body || !section) return;
   body.scrollTop = section.offsetTop;
   inView.value = path;
-}
+};
 
 // Follows whichever file header the diff has scrolled under, so the list marks what is on screen.
-function onScroll(): void {
+const onScroll = (): void => {
   const body = bodyEl.value;
   if (!body) return;
   let current = turn.value?.files[0]?.path;
@@ -100,7 +100,7 @@ function onScroll(): void {
     current = section.dataset.path;
   }
   inView.value = current;
-}
+};
 
 watch(
   () => turn.value?.turn,

@@ -19,12 +19,12 @@ const parts = computed(() => {
   return { head: link.slice(0, cut), tail: link.slice(cut) };
 });
 
-async function lookUp(link: string): Promise<void> {
+const lookUp = async (link: string): Promise<void> => {
   const from = sc.artifact.value?.kind === "web" ? web.page?.url : undefined;
   const got = await $fetch<LinkPreview>("/api/web/preview", { query: { from, url: link } }).catch(() => undefined);
   looked.set(link, got ?? false);
   if (artifact.link === link) card.value = got;
-}
+};
 
 watch(
   () => artifact.link,

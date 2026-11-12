@@ -8,9 +8,9 @@ const away = computed(() => {
   return at ? { ...at, label: Web.shortOf(at.page, { from: address.value }) } : undefined;
 });
 
-function goAway(): void {
+const goAway = (): void => {
   if (away.value) web.visit(new URL(away.value.page));
-}
+};
 </script>
 
 <template>

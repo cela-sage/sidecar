@@ -89,12 +89,12 @@ const notebook = useNotebook(() => (isNotebook.value ? slug : undefined));
 useBrowserKeys();
 useFrameFind(docs);
 
-function onMarks(next: FrameMark[]): void {
+const onMarks = (next: FrameMark[]): void => {
   marks.value = next;
   measured.value = true;
-}
+};
 
-function toSelection(hit: FrameHit): FrameSelection {
+const toSelection = (hit: FrameHit): FrameSelection => {
   return {
     bottom: hit.top + hit.height,
     left: hit.left + hit.width / 2,
@@ -111,45 +111,45 @@ function toSelection(hit: FrameHit): FrameSelection {
     quote: hit.text,
     top: hit.top,
   };
-}
+};
 
-function bump(): void {
+const bump = (): void => {
   anchor.hold();
   frameReady.value = false;
   edition.value += 1;
-}
+};
 
-function closeInline(): void {
+const closeInline = (): void => {
   awaiting.value = false;
   panel.value = undefined;
   frame.value?.clearPick();
-}
+};
 
-function takePending(next: FramePending[]): void {
+const takePending = (next: FramePending[]): void => {
   pendingEdits.value = next.filter((edit) => !closedIds.has(edit.id));
-}
+};
 
-function onReady(): void {
+const onReady = (): void => {
   frameReady.value = true;
   anchor.restore();
   awaiting.value = pendingEdits.value.length > 0;
   if (isNotebook.value && live.value) notebook.attach(docs());
-}
+};
 
 // The comment popover and the edit panel both anchor to the pick, so only one may be open.
-function openInline(): void {
+const openInline = (): void => {
   const hit = chrome.comment.pick.value;
   if (!hit || !isPage.value) return;
   chrome.comment.close();
   panel.value = toSelection(hit);
-}
+};
 
-function onApplied(): void {
+const onApplied = (): void => {
   awaiting.value = true;
   bump();
-}
+};
 
-async function settle(action: "accept" | "revert", edit: FramePending): Promise<void> {
+const settle = async (action: "accept" | "revert", edit: FramePending): Promise<void> => {
   const at = sc.slug.value;
   if (!at) return;
   anchor.hold();
@@ -168,13 +168,13 @@ async function settle(action: "accept" | "revert", edit: FramePending): Promise<
     frameReady.value = true;
     chrome.toast(failReason(error) ?? "That change could not be settled", "destructive");
   }
-}
+};
 
-async function onDisk(): Promise<void> {
+const onDisk = async (): Promise<void> => {
   const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
   if (got && sc.slug.value === slug) sc.artifact.value = got;
   if (live.value) bump();
-}
+};
 
 useArtifactChanges(
   () => (held.value ? slug : undefined),
@@ -222,13 +222,13 @@ watch([() => sc.slug.value, () => versions.at.value], () => {
   chrome.comment.disarm();
 });
 
-function onWin(event: KeyboardEvent): void {
+const onWin = (event: KeyboardEvent): void => {
   if (event.key !== "Escape" || !shown.value) return;
   const [edit] = pendingEdits.value;
   if (!edit) return;
   event.preventDefault();
   void settle("revert", edit);
-}
+};
 
 onMounted(() => {
   window.addEventListener("keydown", onWin);

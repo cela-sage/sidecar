@@ -9,10 +9,10 @@ const well = ref<HTMLElement>();
 const brokenIcon = ref(false);
 const favicon = computed(() => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(origin)}&sz=32`);
 
-function measure(): void {
+const measure = (): void => {
   const box = well.value?.getBoundingClientRect();
   if (box) emit("place", { height: box.height, width: box.width, x: box.left, y: box.top });
-}
+};
 
 onMounted(() => {
   nextTick(measure);

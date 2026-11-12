@@ -12,10 +12,10 @@ const lastLabel = computed(() => {
   return ago ? `Last conversation · ${ago}` : "Last conversation";
 });
 
-function resume(key: string): void {
+const resume = (key: string): void => {
   sc.sessionKey.value = key;
   void navigateTo(`/c/${key}`);
-}
+};
 </script>
 
 <template>

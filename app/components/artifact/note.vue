@@ -36,32 +36,32 @@ const replies = computed<Array<{ at: string; by: string; id: string; text: strin
   return fromThread;
 });
 
-function toastFail(error: unknown): void {
+const toastFail = (error: unknown): void => {
   chrome.toast(failReason(error) ?? "That note could not be sent", "destructive");
-}
+};
 
-function filePath(): string | undefined {
+const filePath = (): string | undefined => {
   return item?.file || sc.artifact.value?.path;
-}
+};
 
-function elementPath(): string | undefined {
+const elementPath = (): string | undefined => {
   return item?.path || thread?.anchor?.sel;
-}
+};
 
-function elementText(): string {
+const elementText = (): string => {
   return item?.block || thread?.anchor?.text || quote.value || "";
-}
+};
 
-function modelContext(): string {
+const modelContext = (): string => {
   return [elementText(), elementPath(), filePath()].filter(Boolean).join("\n");
-}
+};
 
-async function refresh(threads: ReviewThread[]): Promise<void> {
+const refresh = async (threads: ReviewThread[]): Promise<void> => {
   if (!sc.artifact.value) return;
   sc.artifact.value = { ...sc.artifact.value, threads };
-}
+};
 
-async function onReply(text: string): Promise<void> {
+const onReply = async (text: string): Promise<void> => {
   if (busy.value) return;
   busy.value = "reply";
   try {
@@ -90,9 +90,9 @@ async function onReply(text: string): Promise<void> {
   } finally {
     busy.value = undefined;
   }
-}
+};
 
-async function ask(): Promise<void> {
+const ask = async (): Promise<void> => {
   if (busy.value) return;
   busy.value = "ask";
   const history = replies.value.map((row) => ({
@@ -129,9 +129,9 @@ async function ask(): Promise<void> {
   } finally {
     busy.value = undefined;
   }
-}
+};
 
-async function resolve(): Promise<void> {
+const resolve = async (): Promise<void> => {
   if (busy.value) return;
   busy.value = "resolve";
   try {
@@ -149,7 +149,7 @@ async function resolve(): Promise<void> {
   } finally {
     busy.value = undefined;
   }
-}
+};
 </script>
 
 <template>

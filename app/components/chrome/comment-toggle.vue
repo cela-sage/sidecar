@@ -7,10 +7,10 @@ const { shape } = defineProps<{ shape: ActionShape }>();
 const chrome = useChrome();
 const task = $task();
 
-function toggle(): void {
+const toggle = (): void => {
   if (chrome.comment.armed.value) chrome.comment.disarm();
   else chrome.comment.arm();
-}
+};
 </script>
 
 <template>

@@ -79,21 +79,21 @@ let pens: Notes[] = [];
 let picks: Picks[] = [];
 let blames: Blames | undefined;
 let modelSeq = 0;
+const textOf = (lines: readonly string[]): string => {
+  return lines.join("\n");
+};
+
 let base: Base = { hash: file.hash, text: textOf(file.current) };
 
 const shown = computed(() => homePath(file.path));
 const notes = computed(() => tray.items.value.filter((item) => item.file === shown.value && !!item.path));
 
-function textOf(lines: readonly string[]): string {
-  return lines.join("\n");
-}
-
-function editorOf(side: Side): MonacoApi.editor.ICodeEditor | undefined {
+const editorOf = (side: Side): MonacoApi.editor.ICodeEditor | undefined => {
   return side === "old" ? diff?.getOriginalEditor() : diff?.getModifiedEditor();
-}
+};
 
 // The two panes scroll together, so a hunk's top in whichever pane holds its lines is where its arrows sit.
-function placeHunks(): void {
+const placeHunks = (): void => {
   const original = editorOf("old");
   const modified = editorOf("new");
   if ((isReadonly && !hasHunkSlot) || !original || !modified) return;
@@ -103,9 +103,9 @@ function placeHunks(): void {
     const line = (change.newEnd > change.newStart ? change.newStart : change.oldStart) + 1;
     return { change: index, top: pane.getTopForLineNumber(line) - pane.getScrollTop() };
   });
-}
+};
 
-function noteSpot(side: Side, { lines, quote, x, y }: NoteAt): CommentSpot {
+const noteSpot = (side: Side, { lines, quote, x, y }: NoteAt): CommentSpot => {
   const span = EditorNotes.spanOf(lines);
   const where = side === "old" ? `original ${span}` : span;
   const label = `${basename(file.path)}:${lines[0] === lines[1] ? lines[0] : lines.join("-")}`;
@@ -133,22 +133,22 @@ function noteSpot(side: Side, { lines, quote, x, y }: NoteAt): CommentSpot {
     x,
     y,
   };
-}
+};
 
-function openNote(side: Side, at: NoteAt): void {
+const openNote = (side: Side, at: NoteAt): void => {
   chrome.comment.open(noteSpot(side, at));
-}
+};
 
 let offered: CommentOffer | undefined;
 
 // The popover's place comes from the chip when it opens, so the spot's own is a placeholder.
-function offerNote(side: Side, at?: NoteOffer): void {
+const offerNote = (side: Side, at?: NoteOffer): void => {
   chrome.comment.withdraw(offered);
   offered = at && { end: at.end, spot: noteSpot(side, { ...at, x: 0, y: 0 }) };
   if (offered) chrome.comment.offer(offered);
-}
+};
 
-function paintNotes(): void {
+const paintNotes = (): void => {
   (["old", "new"] as const).forEach((side, index) => {
     const spans = notes.value.flatMap((item) => {
       const isOriginal = item.path?.startsWith("original") ?? false;
@@ -157,14 +157,14 @@ function paintNotes(): void {
     });
     pens[index]?.paint(spans);
   });
-}
+};
 
-function markDirty(): void {
+const markDirty = (): void => {
   isDirty.value = !!models[1] && models[1].getValue() !== base.text;
-}
+};
 
 // A draft is kept over what the disk now says, and the save that follows is refused until the edit is undone.
-function followDisk(modified: MonacoApi.editor.ITextModel): void {
+const followDisk = (modified: MonacoApi.editor.ITextModel): void => {
   const next = textOf(file.current);
   const mine = modified.getValue();
   if (mine === base.text || mine === next) {
@@ -172,9 +172,9 @@ function followDisk(modified: MonacoApi.editor.ITextModel): void {
     if (mine !== next) modified.setValue(next);
   }
   markDirty();
-}
+};
 
-async function save(): Promise<void> {
+const save = async (): Promise<void> => {
   const modified = models[1];
   const conversation = sc.sessionKey.value;
   if (!modified || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
@@ -199,9 +199,9 @@ async function save(): Promise<void> {
   } finally {
     isSaving.value = false;
   }
-}
+};
 
-function setModels(): void {
+const setModels = (): void => {
   if (!api || !diff) return;
   const [original, modified] = models;
   if (original && modified) {
@@ -222,9 +222,9 @@ function setModels(): void {
   models[1]!.onDidChangeContent(markDirty);
   diff.setModel({ modified: models[1]!, original: models[0]! });
   followDisk(models[1]!);
-}
+};
 
-async function build(): Promise<void> {
+const build = async (): Promise<void> => {
   api = await Monaco.load();
   if (!host.value || diff) return;
   diff = api.editor.createDiffEditor(host.value, {
@@ -286,22 +286,22 @@ async function build(): Promise<void> {
   blames.paint(blame);
   paintNotes();
   paintPicks();
-}
+};
 
-function reveal(change: number): void {
+const reveal = (change: number): void => {
   const hunk = file.changes[change];
   if (!hunk) return;
   const hasNew = hunk.newEnd > hunk.newStart;
   const pane = editorOf(hasNew ? "new" : "old");
   pane?.revealLineInCenterIfOutsideViewport((hasNew ? hunk.newStart : hunk.oldStart) + 1);
-}
+};
 
 defineExpose({ reveal });
 
-function paintPicks(): void {
+const paintPicks = (): void => {
   picks[0]?.paint(marks?.old ?? { boxes: [], faint: [] });
   picks[1]?.paint(marks?.new ?? { boxes: [], faint: [] });
-}
+};
 
 useIntersectionObserver(
   host,

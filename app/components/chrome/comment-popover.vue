@@ -11,9 +11,9 @@ const asking = computed(() => !!spot.ask && draft.value.trim().endsWith("?"));
 const pen = useTemplateRef<HTMLElement>("pen");
 let cameFrom: HTMLElement | undefined;
 
-function focusPen(): void {
+const focusPen = (): void => {
   pen.value?.querySelector("textarea")?.focus();
-}
+};
 
 onMounted(async () => {
   cameFrom = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
@@ -28,17 +28,17 @@ watch(chrome.comment.held, (down) => {
 
 onBeforeUnmount(() => cameFrom?.focus());
 
-function onKey(event: KeyboardEvent): void {
+const onKey = (event: KeyboardEvent): void => {
   if (event.key !== "Enter" || event.shiftKey) return;
   event.preventDefault();
   if ((event.metaKey || event.ctrlKey) && spot.ask) chrome.comment.ask(draft.value);
   else chrome.comment.save(draft.value);
-}
+};
 
 // The pick is left standing: the artifact page reads it to place the edit panel, then closes this one.
-function onEdit(): void {
+const onEdit = (): void => {
   inlineAsk.value = true;
-}
+};
 </script>
 
 <template>

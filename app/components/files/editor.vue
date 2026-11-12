@@ -63,16 +63,16 @@ const isPreviewing = computed(() => {
 });
 const src = computed(() => Preview.srcOf({ conversation, path, version: String(version.value) }));
 
-function markDirty(): void {
+const markDirty = (): void => {
   const model = editor?.getModel();
   const opened = disk.get(path);
   isDirty.value = !!model && !!opened && model.getValue() !== opened.text;
   if (isDirty.value) unsaved.add(path);
   else unsaved.delete(path);
-}
+};
 
 // A draft is kept over what the disk now says, and the save that follows is refused until it is reloaded.
-function show(got: Extract<FileContent, { text: string }>): void {
+const show = (got: Extract<FileContent, { text: string }>): void => {
   if (!editor || !api) return;
   const uri = api.Uri.file(got.path);
   const previous = editor.getModel();
@@ -91,10 +91,10 @@ function show(got: Extract<FileContent, { text: string }>): void {
   markDirty();
   paintNotes();
   revealAsked();
-}
+};
 
 // Taken once, so reopening the file later lands where the reader left it rather than on the old ask.
-function revealAsked(): void {
+const revealAsked = (): void => {
   const asked = fileLines.value;
   const model = editor?.getModel();
   if (!editor || !api || !model || asked?.path !== path) return;
@@ -103,9 +103,9 @@ function revealAsked(): void {
   const [from = 1, to = 1] = asked.lines.map((line) => Math.min(Math.max(line, 1), last));
   editor.revealLinesInCenter(from, to);
   editor.setSelection(new api.Range(from, 1, to, model.getLineMaxColumn(to)));
-}
+};
 
-async function pull(): Promise<void> {
+const pull = async (): Promise<void> => {
   const mine = ++ticket;
   const got = await $fetch<FileContent>(`/api/sessions/${encodeURIComponent(conversation)}/files/content`, {
     query: { path },
@@ -115,9 +115,9 @@ async function pull(): Promise<void> {
   content.value = got;
   version.value++;
   if ("text" in got) show(got);
-}
+};
 
-async function save(): Promise<void> {
+const save = async (): Promise<void> => {
   const at = path;
   const model = editor?.getModel();
   const opened = disk.get(at);
@@ -146,16 +146,16 @@ async function save(): Promise<void> {
   } finally {
     isSaving.value = false;
   }
-}
+};
 
 // Forgetting what was opened makes the next read a fresh open, so the disk text replaces the draft.
-async function discard(): Promise<void> {
+const discard = async (): Promise<void> => {
   disk.delete(path);
   unsaved.delete(path);
   await pull();
-}
+};
 
-function noteSpot({ lines, quote, x, y }: NoteAt): CommentSpot {
+const noteSpot = ({ lines, quote, x, y }: NoteAt): CommentSpot => {
   const span = EditorNotes.spanOf(lines);
   const label = `${basename(path)}:${lines[0] === lines[1] ? lines[0] : lines.join("-")}`;
   return {
@@ -170,23 +170,23 @@ function noteSpot({ lines, quote, x, y }: NoteAt): CommentSpot {
     x,
     y,
   };
-}
+};
 
-function openNote(at: NoteAt): void {
+const openNote = (at: NoteAt): void => {
   chrome.comment.open(noteSpot(at));
-}
+};
 
 let offered: CommentOffer | undefined;
 
 // The popover's place comes from the chip when it opens, so the spot's own is a placeholder.
-function offerNote(at?: NoteOffer): void {
+const offerNote = (at?: NoteOffer): void => {
   chrome.comment.withdraw(offered);
   offered = at && { end: at.end, spot: noteSpot({ ...at, x: 0, y: 0 }) };
   if (offered) chrome.comment.offer(offered);
-}
+};
 
 // No file field, as Review's file note: the tell already names it, and a line note's file is what paints the gutter.
-function noteFile(event: MouseEvent): void {
+const noteFile = (event: MouseEvent): void => {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   chrome.comment.open({
     kind: "file",
@@ -195,20 +195,20 @@ function noteFile(event: MouseEvent): void {
     x: Math.max(12, Math.min(box.right - 432, window.innerWidth - 432)),
     y: Math.min(box.bottom + 8, window.innerHeight - 312),
   });
-}
+};
 
-function paintNotes(): void {
+const paintNotes = (): void => {
   pen?.paint(
     noted.value.flatMap((item) => {
       const lines = EditorNotes.parse(item.path ?? "");
       return lines ? [{ lines, text: item.text }] : [];
     }),
   );
-}
+};
 
-function onUnload(event: BeforeUnloadEvent): void {
+const onUnload = (event: BeforeUnloadEvent): void => {
   if (unsaved.size) event.preventDefault();
-}
+};
 
 onMounted(async () => {
   api = await Monaco.load();

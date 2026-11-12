@@ -38,10 +38,10 @@ const settled = computed(() => {
   return decided.sort((a, b) => (a.ask?.decision?.at ?? "").localeCompare(b.ask?.decision?.at ?? "")).at(-1);
 });
 
-function showHistory(thread: ReviewThread): void {
+const showHistory = (thread: ReviewThread): void => {
   task.picked = task.entries.findLastIndex((entry) => entry.kind === "decide" && entry.thread === thread.id);
   task.face = "history";
-}
+};
 
 const faces = computed(() => [
   { label: "Document", value: "document" as const },
@@ -59,9 +59,9 @@ const eyebrow = computed(() =>
 );
 const saved = computed(() => (savedAt.value ? `editing · saved ${savedAt.value}` : "editing · markdown"));
 
-async function done(): Promise<void> {
+const done = async (): Promise<void> => {
   if (!editor.value || (await editor.value.finish())) task.isEditing = false;
-}
+};
 
 watch(
   () => meta.slug,

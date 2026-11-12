@@ -43,20 +43,20 @@ const { width } = useElementSize(root);
 const placed = computed(() => anchorThreads({ anchors, marks, threads }));
 
 // A file outside the catalogue has no slug, so its notes are told apart by the file alone.
-function isGutterNote(item: TrayItem): boolean {
+const isGutterNote = (item: TrayItem): boolean => {
   if (item.kind !== "comment") return false;
   if (!item.mark && !item.block && !item.quote) return false;
   if (item.file && file && item.file !== file) return false;
   return slug ? !item.source || item.source === slug : !!file && item.file === file;
-}
+};
 
-function markOf(item: Pick<TrayItem, "block" | "mark" | "quote">): FrameMark | undefined {
+const markOf = (item: Pick<TrayItem, "block" | "mark" | "quote">): FrameMark | undefined => {
   return (
     marks.find((mark) => item.mark && mark.key === item.mark && (!item.block || mark.text === item.block)) ??
     marks.find((mark) => item.block && mark.text === item.block) ??
     marks.find((mark) => item.quote && mark.text.includes(item.quote))
   );
-}
+};
 
 const resolvedIds = computed(
   () => new Set(threads.filter((thread) => thread.status === "resolved").map((thread) => thread.id)),
@@ -98,7 +98,7 @@ const pageCards = computed(() => {
 
 const isFloating = computed(() => place === "float");
 
-function perchOf({ mark, top }: { mark?: FrameMark; top: number }): Record<string, string> {
+const perchOf = ({ mark, top }: { mark?: FrameMark; top: number }): Record<string, string> => {
   if (!isFloating.value || !mark) return { top: `${top}px` };
   const from = mark.left + mark.width + CLEAR;
   const left = Math.min(from + TETHER, width.value - tokenPx("--notes-w") - tokenPx("--gutter"));
@@ -110,7 +110,7 @@ function perchOf({ mark, top }: { mark?: FrameMark; top: number }): Record<strin
     left: `${left}px`,
     top: `${at}px`,
   };
-}
+};
 
 // Threads the rewrite left behind still have to be reachable, so they collect under one chip.
 const adrift = computed<Pin | undefined>(() => {

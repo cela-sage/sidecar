@@ -24,7 +24,7 @@ const sizes = new ResizeObserver((entries) => {
 const threads = computed(() => sides.at(sc.sessionKey.value, surface, place).filter((one) => !!one.anchor.lines));
 const byId = computed(() => new Map(threads.value.map((one) => [one.id, one])));
 
-function sync(now: SideThread[]): void {
+const sync = (now: SideThread[]): void => {
   const kept = hosts.value.filter(({ host, id }) => {
     if (now.some((one) => one.id === id)) return true;
     sizes.unobserve(host);
@@ -43,14 +43,14 @@ function sync(now: SideThread[]): void {
       return { host, id: one.id };
     });
   hosts.value = [...kept, ...fresh];
-}
+};
 
-function lightsOf(one: SideThread): SideLight[] {
+const lightsOf = (one: SideThread): SideLight[] => {
   if (one.status !== "open" || !one.anchor.lines) return [];
   const answer = one.turns.findLast((turn) => !!turn.answer)?.answer;
   const pointed = SideQuestion.linesNamed(basename(place), answer).map((lines) => ({ isPointed: true, lines }));
   return [{ isPointed: false, lines: one.anchor.lines }, ...pointed];
-}
+};
 
 watch(
   () => threads.value.map((one) => one.id).join(),

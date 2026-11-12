@@ -21,10 +21,10 @@ const stageAfter = useTemplateRef<Followable>("stageAfter");
 // Only the side being handled leads, so the follower's own scroll event never echoes back.
 let leader = "after" as Side;
 
-function onScrolled(side: Side, at: PreviewScroll): void {
+const onScrolled = (side: Side, at: PreviewScroll): void => {
   if (!isSynced || side !== leader) return;
   (side === "before" ? stageAfter : stageBefore).value?.follow(at);
-}
+};
 </script>
 
 <template>

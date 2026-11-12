@@ -6,19 +6,19 @@ const tray = useTray();
 const notes = $notes();
 
 // A note box saves on its own Enter and prevents it, so only a ⌘↵ nobody handled lands here.
-function onKey(event: KeyboardEvent): void {
+const onKey = (event: KeyboardEvent): void => {
   if (event.key !== "Enter" || event.defaultPrevented || !(event.metaKey || event.ctrlKey)) return;
   event.preventDefault();
   void notes.send();
-}
+};
 
 onMounted(() => {
   window.addEventListener("keydown", onKey);
   onScopeDispose(() => window.removeEventListener("keydown", onKey));
   // The chips are deliberately not persisted, so a refresh would drop typed words with no receipt.
-  function warn(event: BeforeUnloadEvent): void {
+  const warn = (event: BeforeUnloadEvent): void => {
     if (tray.items.value.some((item) => !item.isSent)) event.preventDefault();
-  }
+  };
   window.addEventListener("beforeunload", warn);
   onScopeDispose(() => window.removeEventListener("beforeunload", warn));
 });

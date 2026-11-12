@@ -19,24 +19,24 @@ const shown = ref<Shown>({ kind: "globe" });
 let asked = 0;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
-function loads(src: string): Promise<boolean> {
+const loads = (src: string): Promise<boolean> => {
   return new Promise((done) => {
     const image = new Image();
     image.onload = () => done(image.naturalWidth > 0);
     image.onerror = () => done(false);
     image.src = src;
   });
-}
+};
 
-function isSameSite(url: string, target: URL): boolean {
+const isSameSite = (url: string, target: URL): boolean => {
   try {
     return new URL(url).origin === target.origin;
   } catch {
     return false;
   }
-}
+};
 
-async function settle(): Promise<void> {
+const settle = async (): Promise<void> => {
   const ask = ++asked;
   const typed = address.trim();
   const target = parseTarget(typed);
@@ -56,7 +56,7 @@ async function settle(): Promise<void> {
   } finally {
     clearTimeout(slow);
   }
-}
+};
 
 watch(
   () => [address, page?.icon, page?.url],

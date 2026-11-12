@@ -23,11 +23,11 @@ const render = useDebounceFn(async (): Promise<void> => {
   html.value = page;
 }, RENDER_MS);
 
-function onLoad(): void {
+const onLoad = (): void => {
   const doc = frame.value?.contentDocument;
   doc?.documentElement.setAttribute("data-theme", look.theme.value);
   frame.value?.contentWindow?.scrollTo(0, scroll);
-}
+};
 
 watch(() => text, render, { immediate: true });
 watch(look.theme, (theme) => frame.value?.contentDocument?.documentElement.setAttribute("data-theme", theme));

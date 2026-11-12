@@ -43,24 +43,24 @@ const tag = computed(() => {
   return `v${index + 1} · t${turn}${onHead.value ? " · head" : ""}`;
 });
 
-function pick(version: FileVersion): void {
+const pick = (version: FileVersion): void => {
   at.value = version.turn === head?.turn ? undefined : version.turn;
-}
+};
 
-function ageOf(version: FileVersion): string {
+const ageOf = (version: FileVersion): string => {
   return version.at ? relativeAge(new Date(version.at).toISOString()) : "";
-}
+};
 
-function titleOf(version: FileVersion, index: number): string {
+const titleOf = (version: FileVersion, index: number): string => {
   const age = ageOf(version);
   const head = `${version.by} · t${version.turn}${age ? ` · ${age} ago` : ""} · +${version.added} −${version.removed}`;
   // The baseline belongs to the first version, so its sentence rides there rather than on every tab.
   return index === 0 && note.value ? `${head}\n${note.value.text}` : head;
-}
+};
 
-function tellOf(version: FileVersion, index: number): string {
+const tellOf = (version: FileVersion, index: number): string => {
   return `On v${index + 1} of ${slug}, written at turn ${version.turn} by ${version.by}`;
-}
+};
 </script>
 
 <template>

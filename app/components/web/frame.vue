@@ -35,22 +35,22 @@ const view = ref<WebviewTag>();
 const src = ref<string>();
 const { closePopup, onFound, placePopup, popup } = useWebviewShell(view);
 
-function onTarget({ url }: { url: string }): void {
+const onTarget = ({ url }: { url: string }): void => {
   artifact.link = url || undefined;
-}
+};
 
 const rect = (): DOMRect | undefined => view.value?.getBoundingClientRect();
 const scale = ref(1);
 
 // A webview keeps a zoom per site, so the page's pixels drift from the sidecar's and its boxes need converting.
-async function measureScale(): Promise<void> {
+const measureScale = async (): Promise<void> => {
   const ratio: unknown = await view.value?.executeJavaScript("devicePixelRatio").catch(() => undefined);
   if (typeof ratio === "number" && ratio > 0) scale.value = ratio / window.devicePixelRatio;
-}
+};
 
-function start(): void {
+const start = (): void => {
   src.value = web.page?.url ?? url;
-}
+};
 
 const { receive } = useWebAgent({
   deliver: (envelope) => view.value?.send(IPC, envelope),
@@ -64,30 +64,30 @@ const { receive } = useWebAgent({
   scale: () => scale.value,
 });
 
-function onReady(): void {
+const onReady = (): void => {
   if (web.state === "starting") web.state = "live";
   if (find.isOpen) find.rerun();
   void measureScale();
-}
+};
 
-function onStop(): void {
+const onStop = (): void => {
   web.isBusy = false;
   emit("load");
-}
+};
 
 // -3 is an aborted load, which a site's own redirect or a cancelled subresource raises and the page recovers from.
-function onFail(event: { errorCode: number; isMainFrame: boolean }): void {
+const onFail = (event: { errorCode: number; isMainFrame: boolean }): void => {
   if (!event.isMainFrame || event.errorCode === -3) return;
   web.state = "down";
   web.isBusy = false;
-}
+};
 
 // The webview carries the agent's messages over its host channel, since a real page cannot postMessage the sidecar window.
-function onIpc(event: { args: unknown[]; channel: string }): void {
+const onIpc = (event: { args: unknown[]; channel: string }): void => {
   if (event.channel !== IPC) return;
   const message = event.args[0] as Envelope<AgentMessage>;
   if (message?.channel === CHANNEL) receive(message);
-}
+};
 
 // Zooming the window resizes it, and the webview follows the new zoom.
 useEventListener(window, "resize", () => void measureScale());

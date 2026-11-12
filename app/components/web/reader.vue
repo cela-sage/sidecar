@@ -71,7 +71,7 @@ const awaiting = computed(() =>
 
 const claudeSaid = (thread: ReviewThread): number => thread.replies.filter((reply) => reply.by === "claude").length;
 
-async function refresh(reloaded: boolean): Promise<void> {
+const refresh = async (reloaded: boolean): Promise<void> => {
   const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
   if (!got || sc.slug.value !== slug) return;
   sc.artifact.value = got;
@@ -82,7 +82,7 @@ async function refresh(reloaded: boolean): Promise<void> {
     answered.set(thread.id, claudeSaid(thread));
   }
   if (next.length) fresh.value = [...new Set([...fresh.value, ...next])];
-}
+};
 
 const recheck = useDebounceFn(() => void refresh(true), 1200);
 
@@ -94,22 +94,22 @@ watch(
   },
 );
 
-async function removeEntry(): Promise<void> {
+const removeEntry = async (): Promise<void> => {
   if (!entry.value) return;
   await web.remove(entry.value);
   if (route.params.slug) await navigateTo(`/c/${conversation}`);
-}
+};
 
-function onMarks(next: FrameMark[]): void {
+const onMarks = (next: FrameMark[]): void => {
   marks.value = next;
   measured.value = true;
   const text = next.map((mark) => mark.text).join("\n");
   if (shown && text !== shown && awaiting.value) void recheck();
   shown = text;
-}
+};
 
 // The record keeps the last page, its title and the way back to it, so the list and a reopen land where the person left off.
-async function onPage(how: WebArrival): Promise<void> {
+const onPage = async (how: WebArrival): Promise<void> => {
   const at = web.page;
   if (!at) return;
   web.seed(entry.value?.trail);
@@ -122,7 +122,7 @@ async function onPage(how: WebArrival): Promise<void> {
   sc.catalogue.value = sc.catalogue.value.map((meta): ArtifactMeta =>
     meta.slug === slug ? { ...meta, title: at.title || meta.title, url: at.url } : meta,
   );
-}
+};
 
 // Re-asserted after every pull, like the conversation key: the poll re-picks a slug whenever the held one is unknown.
 watch(

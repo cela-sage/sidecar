@@ -11,12 +11,12 @@ const chrome = useChrome();
 let lit: HTMLElement | undefined;
 let seen: CommentTarget | undefined;
 
-function flatten(text: string, max: number): string {
+const flatten = (text: string, max: number): string => {
   const line = text.replace(/\s+/g, " ").trim();
   return line.length > max ? `${line.slice(0, max - 1)}…` : line;
-}
+};
 
-function describe(el: HTMLElement): CommentTarget | undefined {
+const describe = (el: HTMLElement): CommentTarget | undefined => {
   const kind = el.dataset.cmt;
   if (!kind) return undefined;
   const label = el.dataset.cmtLabel || flatten(el.innerText, 60);
@@ -26,19 +26,19 @@ function describe(el: HTMLElement): CommentTarget | undefined {
     label,
     tell: el.dataset.cmtTell || `On ${kind} “${label}”`,
   };
-}
+};
 
-function target(event: MouseEvent): HTMLElement | undefined {
+const target = (event: MouseEvent): HTMLElement | undefined => {
   if (!(event.target instanceof Element)) return undefined;
   return event.target.closest<HTMLElement>("[data-cmt]") ?? undefined;
-}
+};
 
-function fromFrame(event: Event): boolean {
+const fromFrame = (event: Event): boolean => {
   const node = event.target;
   return node instanceof HTMLIFrameElement || (node instanceof Element && !!node.closest("iframe"));
-}
+};
 
-function onMove(event: MouseEvent): void {
+const onMove = (event: MouseEvent): void => {
   if (!chrome.comment.armed.value || chrome.comment.spot.value) return;
   if (fromFrame(event)) return;
   const el = target(event);
@@ -60,18 +60,18 @@ function onMove(event: MouseEvent): void {
     x: Math.min(event.clientX + 14, window.innerWidth - 360),
     y: event.clientY + 16,
   });
-}
+};
 
 // pointer events fire before mouse events, so this is the only place a card's own drag can be stopped.
-function onPointerDown(event: PointerEvent): void {
+const onPointerDown = (event: PointerEvent): void => {
   if (!(event.target instanceof Element && event.target.closest("[data-region='select-ask']")))
     chrome.comment.offer(undefined);
   if (fromFrame(event)) return;
   if (!chrome.comment.armed.value || chrome.comment.spot.value || !target(event)) return;
   event.stopPropagation();
-}
+};
 
-function onDown(event: MouseEvent): void {
+const onDown = (event: MouseEvent): void => {
   if (!chrome.comment.armed.value || chrome.comment.spot.value) return;
   if (fromFrame(event)) return;
   const el = target(event);
@@ -86,15 +86,15 @@ function onDown(event: MouseEvent): void {
     x: Math.min(Math.max(12, event.clientX - 210), window.innerWidth - 432),
     y: Math.min(event.clientY + 14, window.innerHeight - 300),
   });
-}
+};
 
 // The element's own click would still fire after the popover opened over it.
-function onClick(event: MouseEvent): void {
+const onClick = (event: MouseEvent): void => {
   if (fromFrame(event)) return;
   if (!chrome.comment.armed.value || !target(event)) return;
   event.preventDefault();
   event.stopPropagation();
-}
+};
 
 // A target belongs to the conversation it was picked in, and the tray is keyed on that.
 watch(() => route.fullPath, chrome.comment.disarm);

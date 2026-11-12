@@ -55,31 +55,31 @@ const isFramed = computed(() => kind === "markdown" || kind === "notebook" || ki
 const width = computed(() => (natural.value ? Math.min(natural.value, room.value) : room.value));
 const title = computed(() => decodeURIComponent(src.split("?")[0]?.split("/").pop() ?? ""));
 
-function positionOf(el: Element): PreviewScroll {
+const positionOf = (el: Element): PreviewScroll => {
   const x = el.scrollWidth - el.clientWidth;
   const y = el.scrollHeight - el.clientHeight;
   return { x: x > 0 ? el.scrollLeft / x : 0, y: y > 0 ? el.scrollTop / y : 0 };
-}
+};
 
 // A page scrolls inside its own frame, sized to the pane, so its 100vh sections keep their height.
-function scrollerOf(): Element | undefined {
+const scrollerOf = (): Element | undefined => {
   return (isFramed.value ? frame.value?.contentDocument?.scrollingElement : scroller.value) ?? undefined;
-}
+};
 
-function follow(at: PreviewScroll): void {
+const follow = (at: PreviewScroll): void => {
   const el = scrollerOf();
   if (!el) return;
   el.scrollLeft = at.x * (el.scrollWidth - el.clientWidth);
   el.scrollTop = at.y * (el.scrollHeight - el.clientHeight);
-}
+};
 
-function onScroll(): void {
+const onScroll = (): void => {
   const el = scrollerOf();
   if (el) emit("scrolled", positionOf(el));
-}
+};
 
 // The content point under the pointer is put back under it once the new size has laid out.
-async function zoomAt(event: WheelEvent): Promise<void> {
+const zoomAt = async (event: WheelEvent): Promise<void> => {
   const box = content.value?.getBoundingClientRect();
   const was = zoom.value;
   const next = Zoom.pinch(was, event.deltaY);
@@ -92,24 +92,24 @@ async function zoomAt(event: WheelEvent): Promise<void> {
   if (!after || !scroller.value) return;
   scroller.value.scrollLeft += after.left + x * next - event.clientX;
   scroller.value.scrollTop += after.top + y * next - event.clientY;
-}
+};
 
-function onWheel(event: WheelEvent): void {
+const onWheel = (event: WheelEvent): void => {
   emit("engage");
   if (!(event.ctrlKey || event.metaKey) || !Preview.isZoomable(kind)) return;
   event.preventDefault();
   void zoomAt(event);
-}
+};
 
-function onMedia(event: Event): void {
+const onMedia = (event: Event): void => {
   const el = event.target;
   natural.value = el instanceof HTMLImageElement ? el.naturalWidth : el instanceof HTMLVideoElement ? el.videoWidth : 0;
   isLoaded.value = true;
-}
+};
 
-function frameDoc(): Document | undefined {
+const frameDoc = (): Document | undefined => {
   return kind === "pdf" ? undefined : (frame.value?.contentDocument ?? undefined);
-}
+};
 
 const browser = useBrowserFrame({
   base: () => file && file.slice(0, file.lastIndexOf("/")),
@@ -120,19 +120,19 @@ const browser = useBrowserFrame({
 });
 
 // CSS zoom on the page's root reflows it the way the browser's own zoom does.
-function zoomFrame(): void {
+const zoomFrame = (): void => {
   const doc = frameDoc();
   if (doc) doc.documentElement.style.zoom = zoom.value === 1 ? "" : String(zoom.value);
-}
+};
 
-function unhook(): void {
+const unhook = (): void => {
   for (const off of teardown) off();
   teardown = [];
   pick.detach();
   browser.detach();
-}
+};
 
-function onFrameLoad(): void {
+const onFrameLoad = (): void => {
   unhook();
   isLoaded.value = true;
   const doc = frameDoc();
@@ -158,7 +158,7 @@ function onFrameLoad(): void {
   });
   browser.attach();
   if (file) pick.attach();
-}
+};
 
 watch(
   () => src,

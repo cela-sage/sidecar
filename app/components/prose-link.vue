@@ -33,12 +33,12 @@ const bareFileOf = (event: MouseEvent): string | undefined => {
 };
 
 // The href stays real so Copy link still gives it, and only the click is taken over.
-function onClick(event: MouseEvent): void {
+const onClick = (event: MouseEvent): void => {
   if (!href || !links.owns(href)) return;
   event.preventDefault();
   card.value = undefined;
   void links.open(bareFileOf(event) ?? href);
-}
+};
 
 const lookUp = async (link: string): Promise<LinkPreview | undefined> => {
   if (looked.has(link)) return looked.get(link) || undefined;

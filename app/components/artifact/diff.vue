@@ -14,13 +14,13 @@ const highlighted = useHighlightedRows(rows, lang);
 
 let offered: CommentOffer | undefined;
 
-function withdraw(): void {
+const withdraw = (): void => {
   chrome.comment.withdraw(offered);
   offered = undefined;
-}
+};
 
 // A past version has nowhere to show an answer, so the chip offers a note for the session.
-function offer(): void {
+const offer = (): void => {
   withdraw();
   const selection = selectionIn(document);
   if (!selection?.block || !list.value?.contains(selection.block)) return;
@@ -38,15 +38,15 @@ function offer(): void {
     },
   };
   chrome.comment.offer(offered);
-}
+};
 
-function onRelease(): void {
+const onRelease = (): void => {
   requestAnimationFrame(offer);
-}
+};
 
-function onScroll(): void {
+const onScroll = (): void => {
   if (offered) offer();
-}
+};
 
 useEventListener(document, "selectionchange", () => {
   if (offered && document.getSelection()?.isCollapsed !== false) withdraw();

@@ -32,26 +32,26 @@ const where = computed(() => {
   return pin.label || "somewhere on the page";
 });
 
-function initialOf(by: string): string {
+const initialOf = (by: string): string => {
   return authorOf(by).charAt(0).toUpperCase();
-}
+};
 
-function step(by: number): void {
+const step = (by: number): void => {
   at.value = (at.value + by + pin.threads.length) % pin.threads.length;
   draft.value = "";
-}
+};
 
-function reply(): void {
+const reply = (): void => {
   const text = draft.value.trim();
   const one = thread.value;
   if (!text || !one) return;
   tray.add({ id: replyId.value, kind: "reply", quote: one.anchor?.quote, source: slug, text });
   draft.value = "";
   chrome.toast("In the tray · Send notes hands it to Claude");
-}
+};
 
 // Nothing here writes the artifact, so resolving asks Claude in a sentence rather than flipping state.
-function resolve(): void {
+const resolve = (): void => {
   const one = thread.value;
   if (!one) return;
   tray.add({
@@ -62,13 +62,13 @@ function resolve(): void {
     text: `Resolve note ${one.n}.`,
   });
   chrome.toast("Resolve requested · Send notes hands it to Claude");
-}
+};
 
-function onKey(event: KeyboardEvent): void {
+const onKey = (event: KeyboardEvent): void => {
   if (event.key !== "Enter" || event.shiftKey) return;
   event.preventDefault();
   reply();
-}
+};
 </script>
 
 <template>

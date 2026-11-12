@@ -36,17 +36,17 @@ defineSlots<{
 // What the person flipped from the default, so a new folder still opens or stays shut as the tree says.
 const flipped = ref(new Set<string>());
 
-function isOpen(dir: string): boolean {
+const isOpen = (dir: string): boolean => {
   return isOpenByDefault !== flipped.value.has(dir);
-}
+};
 
-function toggle(dir: string): void {
+const toggle = (dir: string): void => {
   const next = new Set(flipped.value);
   if (next.has(dir)) next.delete(dir);
   else next.add(dir);
   flipped.value = next;
   if (isOpen(dir)) source.open(dir);
-}
+};
 
 const rows = computed<Row[]>(() => {
   const root = source.root.value;

@@ -10,50 +10,19 @@
       "count": 4
     }
   },
-  "app/components/artifact/address.vue": {
-    "func-style": {
-      "count": 2
-    }
-  },
-  "app/components/artifact/compose.vue": {
-    "func-style": {
-      "count": 2
-    }
-  },
   "app/components/artifact/diff.vue": {
-    "func-style": {
-      "count": 4
-    },
     "vue/no-v-html": {
       "count": 1
-    }
-  },
-  "app/components/artifact/frame.vue": {
-    "func-style": {
-      "count": 5
-    }
-  },
-  "app/components/artifact/gutter.vue": {
-    "func-style": {
-      "count": 3
     }
   },
   "app/components/artifact/inline.vue": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 6
-    },
     "sidecar/comment-in-body": {
       "count": 1
     },
     "sidecar/no-null": {
-      "count": 1
-    }
-  },
-  "app/components/artifact/link-status.vue": {
-    "func-style": {
       "count": 1
     }
   },
@@ -64,17 +33,11 @@
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
-    "func-style": {
-      "count": 9
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
   },
   "app/components/artifact/reader.vue": {
-    "func-style": {
-      "count": 11
-    },
     "max-lines": {
       "count": 1
     },
@@ -90,23 +53,12 @@
       "count": 1
     }
   },
-  "app/components/artifact/thread.vue": {
-    "func-style": {
-      "count": 5
-    }
-  },
   "app/components/artifact/versions.vue": {
-    "func-style": {
-      "count": 4
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
   },
   "app/components/artifacts/view.vue": {
-    "func-style": {
-      "count": 3
-    },
     "max-lines": {
       "count": 1
     }
@@ -145,15 +97,7 @@
       "count": 1
     }
   },
-  "app/components/chrome/comment-mode.vue": {
-    "func-style": {
-      "count": 8
-    }
-  },
   "app/components/chrome/comment-popover.vue": {
-    "func-style": {
-      "count": 3
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -161,20 +105,7 @@
       "count": 1
     }
   },
-  "app/components/chrome/comment-toggle.vue": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "app/components/chrome/toaster.vue": {
-    "func-style": {
-      "count": 5
-    }
-  },
   "app/components/claude/mascot.vue": {
-    "func-style": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }
@@ -185,11 +116,6 @@
     },
     "max-lines": {
       "count": 1
-    }
-  },
-  "app/components/composer/notes.vue": {
-    "func-style": {
-      "count": 2
     }
   },
   "app/components/conversation/config.vue": {
@@ -253,9 +179,6 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 2
     },
-    "func-style": {
-      "count": 14
-    },
     "import/first": {
       "count": 10
     },
@@ -279,20 +202,12 @@
       "count": 1
     }
   },
-  "app/components/file/tree.vue": {
-    "func-style": {
-      "count": 2
-    }
-  },
   "app/components/files/editor.vue": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 12
     },
     "import/first": {
       "count": 8
@@ -302,9 +217,6 @@
     }
   },
   "app/components/files/view.vue": {
-    "func-style": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 3
     }
@@ -318,18 +230,10 @@
     }
   },
   "app/components/history/view.vue": {
-    "func-style": {
-      "count": 5
-    },
     "max-lines": {
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
-  "app/components/listening/screen.vue": {
-    "func-style": {
       "count": 1
     }
   },
@@ -365,9 +269,6 @@
     }
   },
   "app/components/pane/resizer.vue": {
-    "func-style": {
-      "count": 5
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -379,17 +280,11 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     },
-    "func-style": {
-      "count": 1
-    },
     "prefer-const": {
       "count": 1
     }
   },
   "app/components/preview/stage.vue": {
-    "func-style": {
-      "count": 11
-    },
     "no-nested-ternary": {
       "count": 1
     }
@@ -458,11 +353,6 @@
       "count": 3
     }
   },
-  "app/components/prose-link.vue": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "app/components/prose-shell.vue": {
     "no-restricted-syntax": {
       "count": 1
@@ -471,11 +361,6 @@
   "app/components/prose.vue": {
     "import/first": {
       "count": 1
-    }
-  },
-  "app/components/review/files.vue": {
-    "func-style": {
-      "count": 4
     }
   },
   "app/components/review/git/log.vue": {
@@ -492,9 +377,6 @@
     }
   },
   "app/components/review/ledger.vue": {
-    "func-style": {
-      "count": 4
-    },
     "max-lines": {
       "count": 1
     },
@@ -519,9 +401,6 @@
     }
   },
   "app/components/side-question/card.vue": {
-    "func-style": {
-      "count": 8
-    },
     "max-lines": {
       "count": 1
     },
@@ -535,15 +414,9 @@
   "app/components/side-question/zones.vue": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 2
     }
   },
   "app/components/task/editor.vue": {
-    "func-style": {
-      "count": 13
-    },
     "max-lines": {
       "count": 1
     },
@@ -558,62 +431,16 @@
     }
   },
   "app/components/task/escalation.vue": {
-    "func-style": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
-    }
-  },
-  "app/components/task/history.vue": {
-    "func-style": {
-      "count": 2
-    }
-  },
-  "app/components/task/preview.vue": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "app/components/task/sheet.vue": {
-    "func-style": {
-      "count": 2
-    }
-  },
-  "app/components/task/tune.vue": {
-    "func-style": {
-      "count": 2
-    }
-  },
-  "app/components/web/elsewhere.vue": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "app/components/web/favicon.vue": {
-    "func-style": {
-      "count": 3
     }
   },
   "app/components/web/frame.vue": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 7
-    },
     "vue/attributes-order": {
       "count": 1
-    }
-  },
-  "app/components/web/popup-sheet.vue": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "app/components/web/reader.vue": {
-    "func-style": {
-      "count": 4
     }
   },
   "app/composables/chrome/comment-spot.ts": {

@@ -44,29 +44,29 @@ const went = computed(() => {
   return `${asked} went with it${thread.draft.trim() ? ", and so did what you typed" : ""}.`;
 });
 
-function focusField(): void {
+const focusField = (): void => {
   field.value?.querySelector("textarea")?.focus({ preventScroll: true });
-}
+};
 
-function ask(): void {
+const ask = (): void => {
   const question = draft.value.trim();
   if (!question || isBusy.value) return;
   sides.follow(thread.id, question);
-}
+};
 
-async function resolve(): Promise<void> {
+const resolve = async (): Promise<void> => {
   sides.resolve(thread.id);
   await nextTick();
   undoButton.value?.$el.focus({ preventScroll: true });
-}
+};
 
-async function undo(): Promise<void> {
+const undo = async (): Promise<void> => {
   sides.undo(thread.id);
   await nextTick();
   focusField();
-}
+};
 
-async function send(): Promise<void> {
+const send = async (): Promise<void> => {
   if (!canSend.value) return;
   isSending.value = true;
   try {
@@ -77,10 +77,10 @@ async function send(): Promise<void> {
   } finally {
     isSending.value = false;
   }
-}
+};
 
 // Stopped here, every key stays the card's: Monaco's ⌘K, the tray's ⌘↵ and the app's Esc all sit above it.
-function onKey(event: KeyboardEvent): void {
+const onKey = (event: KeyboardEvent): void => {
   event.stopPropagation();
   const mod = event.metaKey || event.ctrlKey;
   if (event.key === "Escape") {
@@ -94,21 +94,21 @@ function onKey(event: KeyboardEvent): void {
     event.preventDefault();
     void resolve();
   }
-}
+};
 
-function onFieldKey(event: KeyboardEvent): void {
+const onFieldKey = (event: KeyboardEvent): void => {
   if (event.key !== "Enter" || event.shiftKey || event.metaKey || event.ctrlKey) return;
   event.preventDefault();
   ask();
-}
+};
 
-function onFoldedKey(event: KeyboardEvent): void {
+const onFoldedKey = (event: KeyboardEvent): void => {
   event.stopPropagation();
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
     event.preventDefault();
     void undo();
   }
-}
+};
 
 watch(
   () => [thread.turns.length, thread.turns.at(-1)?.answer, thread.turns.at(-1)?.failure],

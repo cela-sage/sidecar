@@ -23,11 +23,11 @@ const panel = ref<HTMLElement>();
 const left = computed(() => Math.max(0, props.selection.left - PANEL_W / 2));
 const top = computed(() => props.selection.bottom + 8);
 
-function contextOf(): string {
+const contextOf = (): string => {
   return [props.selection.mark.text, props.selection.path, sc.artifact.value?.path].filter(Boolean).join("\n");
-}
+};
 
-async function ask(): Promise<void> {
+const ask = async (): Promise<void> => {
   const text = instruction.value.trim();
   if (!text || pending.value) return;
   const { live = true, selection, slug } = props;
@@ -64,20 +64,20 @@ async function ask(): Promise<void> {
   } finally {
     pending.value = false;
   }
-}
+};
 
-function dismiss(): void {
+const dismiss = (): void => {
   if (props.held) return;
   emit("done");
-}
+};
 
-function dismissIdle(): void {
+const dismissIdle = (): void => {
   // Disable-on-pending blurs the field; that must not abort the in-flight edit.
   if (pending.value) return;
   dismiss();
-}
+};
 
-function onFieldKey(event: KeyboardEvent): void {
+const onFieldKey = (event: KeyboardEvent): void => {
   if (event.key === "Escape") {
     dismiss();
     return;
@@ -85,12 +85,12 @@ function onFieldKey(event: KeyboardEvent): void {
   if (event.key !== "Enter" || event.shiftKey) return;
   event.preventDefault();
   void ask();
-}
+};
 
-function outside(node: EventTarget | undefined): boolean {
+const outside = (node: EventTarget | undefined): boolean => {
   const el = node as { closest?: (sel: string) => Element | null } | undefined;
   return !el?.closest?.("[data-region='inline-panel']");
-}
+};
 
 onMounted(() => {
   void nextTick(() => field.value?.$el.focus());

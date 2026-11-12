@@ -13,30 +13,30 @@ const timers = new Map<number, ReturnType<typeof setTimeout> | undefined>();
 const shown = computed(() => chrome.toasts.value.slice(-VISIBLE));
 const queued = computed(() => chrome.toasts.value.length - shown.value.length);
 
-function drop(id: number): void {
+const drop = (id: number): void => {
   clearTimeout(timers.get(id));
   timers.delete(id);
   chrome.toasts.value = chrome.toasts.value.filter((row) => row.id !== id);
-}
+};
 
-function arm(row: Toast): void {
+const arm = (row: Toast): void => {
   clearTimeout(timers.get(row.id));
   if (row.stays) return void timers.set(row.id, undefined);
   timers.set(
     row.id,
     setTimeout(() => drop(row.id), row.open ? OPEN_DWELL_MS : DWELL_MS),
   );
-}
+};
 
-function press(row: Toast): void {
+const press = (row: Toast): void => {
   row.open?.();
   drop(row.id);
-}
+};
 
 // Held, not paused: a reader who leaves gets the full dwell again rather than its remainder.
-function hold(id: number): void {
+const hold = (id: number): void => {
   clearTimeout(timers.get(id));
-}
+};
 
 // Every toast is armed on arrival, including one queued behind the visible three,
 // so nothing can pile up unseen while the lane is full.
@@ -53,9 +53,9 @@ onScopeDispose(() => {
 });
 
 // A leaver goes absolute so the lane can close up, so it keeps the top it had in the flow.
-function pin(el: Element): void {
+const pin = (el: Element): void => {
   if (el instanceof HTMLElement) el.style.top = `${el.offsetTop}px`;
-}
+};
 </script>
 
 <template>

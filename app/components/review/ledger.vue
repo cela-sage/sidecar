@@ -49,7 +49,7 @@ const empty = computed(() => {
 const isReading = computed(() => !!sc.sessionKey.value && !review.snapshot.value);
 
 // The tray chip carries the quote and the lines.
-function comment(event: MouseEvent, lines?: ReviewPicks, isRejected = false): void {
+const comment = (event: MouseEvent, lines?: ReviewPicks, isRejected = false): void => {
   const here = file.value;
   if (!here) return;
   const isNew = !!lines?.new.length;
@@ -69,9 +69,9 @@ function comment(event: MouseEvent, lines?: ReviewPicks, isRejected = false): vo
     tell: isRejected ? `I rejected ${about}, because:` : `About ${about}:`,
     ...Review.spotNear(event),
   });
-}
+};
 
-function rejectedRow({ event, path, count }: ReviewRowRejected): void {
+const rejectedRow = ({ event, path, count }: ReviewRowRejected): void => {
   const isFile = files.value.some((one) => one.path === path);
   const about = isFile ? homePath(path) : `${homePath(path)}/ (${plural(count, "file")})`;
   chrome.comment.open({
@@ -80,7 +80,7 @@ function rejectedRow({ event, path, count }: ReviewRowRejected): void {
     tell: `I rejected ${about}, because:`,
     ...Review.spotNear(event),
   });
-}
+};
 
 // Captured, so a diff pane's own Monaco never takes ⌘Z, and the comment box keeps it for its text.
 useEventListener(
@@ -106,19 +106,19 @@ useEventListener(
   { capture: true },
 );
 
-function decideHunk(change: number, isAccept: boolean, event: MouseEvent): void {
+const decideHunk = (change: number, isAccept: boolean, event: MouseEvent): void => {
   const here = file.value;
   if (!here) return;
   void review.decideHunk(change, isAccept);
   if (!isAccept) comment(event, Review.hunkOf(here, change), true);
-}
+};
 
 // The first press only arms the confirm, so the composer waits for the one that rejects.
-function rejectFile(event: MouseEvent): void {
+const rejectFile = (event: MouseEvent): void => {
   const isConfirmed = review.confirming.value === file.value?.path;
   void review.decideFile(false);
   if (isConfirmed) comment(event, undefined, true);
-}
+};
 </script>
 
 <template>

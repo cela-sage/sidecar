@@ -29,13 +29,13 @@ const blink = `${(4.4 + Math.random() * 3.2).toFixed(2)}s`;
 const blinkIn = `${(Math.random() * 2.5).toFixed(2)}s`;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function perform(): void {
+const perform = (): void => {
   move.value = MOVES[Math.floor(Math.random() * MOVES.length)];
   timer = setTimeout(() => {
     move.value = undefined;
     timer = setTimeout(perform, REST_MS[0] + Math.random() * (REST_MS[1] - REST_MS[0]));
   }, 900);
-}
+};
 
 watch(
   () => state,

@@ -42,14 +42,14 @@ watch(selected, (slug) => {
 });
 
 // A link or Claude asked for the artifact already open, maybe on another page, which its record now names.
-async function showAgain(slug: string): Promise<void> {
+const showAgain = async (slug: string): Promise<void> => {
   const meta = sc.catalogue.value.find((one) => one.slug === slug);
   if (meta?.kind !== "web") return;
   const got = await $fetch<ArtifactMeta>(`/api/artifacts/${slug}`).catch(() => undefined);
   const at = web.page?.url;
   if (got?.url && selected.value === slug && (!at || Web.addressOf(got.url) !== Web.addressOf(at)))
     web.visit(new URL(got.url));
-}
+};
 
 // A page made after the catalogue loaded is not in it yet, so the catalogue is read again before giving up.
 watch(
@@ -76,19 +76,19 @@ const isOpening = ref(false);
 const hostOf = (meta: ArtifactMeta): string => (meta.url ? new URL(meta.url).host : "");
 const nameOf = (meta: ArtifactMeta): string => meta.title || deslug(meta.slug);
 
-function removeTip({ threadCount = 0 }: ArtifactMeta): string {
+const removeTip = ({ threadCount = 0 }: ArtifactMeta): string => {
   if (!threadCount) return "Remove it · {cmd backspace}";
   return threadCount === 1
     ? "Remove it and its thread · {cmd backspace}"
     : `Remove it and its ${threadCount} threads · {cmd backspace}`;
-}
+};
 
 // The entry open in the sheet was removed, wherever that happened, so the sheet moves to the next one.
 watch(picked, (now, before) => {
   if (before && !now && before.slug === selected.value) selected.value = entries.value[0]?.slug;
 });
 
-async function openUrl(): Promise<void> {
+const openUrl = async (): Promise<void> => {
   const url = address.value.trim();
   const key = sc.sessionKey.value;
   if (!url || !key || isOpening.value) return;
@@ -103,7 +103,7 @@ async function openUrl(): Promise<void> {
   } finally {
     isOpening.value = false;
   }
-}
+};
 </script>
 
 <template>

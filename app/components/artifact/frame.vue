@@ -64,7 +64,7 @@ const docs = (): Document[] => {
 
 const browser = useBrowserFrame({ base: () => file && file.slice(0, file.lastIndexOf("/")), docs });
 
-function reset(): void {
+const reset = (): void => {
   loadGen += 1;
   loaded.value = false;
   height.value = 0;
@@ -72,9 +72,9 @@ function reset(): void {
   browser.detach();
   emit("anchors", []);
   emit("pending", []);
-}
+};
 
-function onLoad(): void {
+const onLoad = (): void => {
   const doc = frame.value?.contentDocument;
   if (!doc) return;
   const gen = loadGen;
@@ -88,29 +88,29 @@ function onLoad(): void {
     if (gen !== loadGen) return;
     emit("ready");
   });
-}
+};
 
 // The artifact carries its own theme stamp, so the frame follows the sidecar's toggle rather than the OS.
-function syncTheme(doc: Document): void {
+const syncTheme = (doc: Document): void => {
   doc.documentElement.setAttribute("data-theme", look.theme.value);
-}
+};
 
 // The page ships its own theme toggle and the frame is sized to its content: both would be a second one over the app.
-function suppressPageChrome(doc: Document): void {
+const suppressPageChrome = (doc: Document): void => {
   if (doc.getElementById(SUPPRESS_ID)) return;
   const style = doc.createElement("style");
   style.id = SUPPRESS_ID;
   style.textContent = ".theme-toggle{display:none !important}html{overflow:hidden !important}";
   doc.head?.append(style);
-}
+};
 
-function injectEditStyle(doc: Document): void {
+const injectEditStyle = (doc: Document): void => {
   if (doc.getElementById(EDIT_ID)) return;
   const style = doc.createElement("style");
   style.id = EDIT_ID;
   style.textContent = `del[data-sc-edit]{color:var(--error);text-decoration:line-through}ins[data-sc-edit]{background:color-mix(in oklch,var(--success) 16%,transparent);color:var(--success);text-decoration:none}`;
   doc.head?.append(style);
-}
+};
 
 watch(look.theme, () => {
   const doc = frame.value?.contentDocument;

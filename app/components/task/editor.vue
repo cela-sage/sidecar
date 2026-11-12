@@ -72,7 +72,7 @@ const read = (): Promise<FileContent> =>
 
 const clock = (): string => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-async function write(text: string): Promise<boolean> {
+const write = async (text: string): Promise<boolean> => {
   const opened = disk.value;
   if (!opened || text === opened.text) return true;
   const reply = await $fetch<FileSave>(`${base.value}/source`, {
@@ -95,41 +95,41 @@ async function write(text: string): Promise<boolean> {
   isStale.value = false;
   emit("saved", clock());
   return true;
-}
+};
 
 // The text is taken now, since an unmount disposes the model before the queued write runs.
-function save(): Promise<boolean> {
+const save = (): Promise<boolean> => {
   const model = editor?.getModel();
   if (!model) return saving;
   const text = model.getValue();
   saving = saving.then(() => write(text));
   return saving;
-}
+};
 
 const autosave = useDebounceFn(() => {
   if (tune.value?.phase !== "proposed") void save();
 }, SAVE_MS);
 
-async function discard(): Promise<void> {
+const discard = async (): Promise<void> => {
   const got = await read();
   if (!("text" in got)) return;
   disk.value = { hash: got.hash, text: got.text };
   editor?.getModel()?.setValue(got.text);
   isStale.value = false;
-}
+};
 
-function rangeOf(first: number, last: number): MonacoApi.Range | undefined {
+const rangeOf = (first: number, last: number): MonacoApi.Range | undefined => {
   const model = editor?.getModel();
   return api && model ? new api.Range(first, 1, last, model.getLineMaxColumn(last)) : undefined;
-}
+};
 
-function mark(className?: string): void {
+const mark = (className?: string): void => {
   const held = tune.value;
   const range = held && rangeOf(held.first, held.last);
   marks?.set(className && range ? [{ options: { inlineClassName: className }, range }] : []);
-}
+};
 
-function closeTune(): void {
+const closeTune = (): void => {
   asking?.abort();
   zones?.remove(ZONE);
   zones?.light([]);
@@ -138,9 +138,9 @@ function closeTune(): void {
   tune.value = undefined;
   pending.value = undefined;
   editor?.focus();
-}
+};
 
-function openTune(): void {
+const openTune = (): void => {
   if (tune.value) return handle.value?.focus();
   const model = editor?.getModel();
   const at = editor?.getSelection();
@@ -171,9 +171,9 @@ function openTune(): void {
   };
   zones?.place(ZONE, last.last, zone);
   zones?.light([{ isPointed: false, lines: [first.first, last.last] }]);
-}
+};
 
-async function runTune(): Promise<void> {
+const runTune = async (): Promise<void> => {
   const held = tune.value;
   if (!held || held.phase !== "typed" || !held.instruction.trim()) return;
   held.phase = "tuning";
@@ -221,16 +221,16 @@ async function runTune(): Promise<void> {
   Object.assign(held, { id: applied.id, phase: "proposed", proposal });
   editor?.updateOptions({ readOnly: true });
   mark("monaco-tune-old");
-}
+};
 
-function stopTune(): void {
+const stopTune = (): void => {
   asking?.abort();
   if (tune.value?.phase !== "tuning") return;
   tune.value.phase = "typed";
   mark();
-}
+};
 
-async function settle(action: "accept" | "revert"): Promise<void> {
+const settle = async (action: "accept" | "revert"): Promise<void> => {
   const held = tune.value;
   if (!held?.id) return closeTune();
   const ok = await $fetch(`${base.value}/edit`, { body: { action, id: held.id }, method: "POST" })
@@ -250,9 +250,9 @@ async function settle(action: "accept" | "revert"): Promise<void> {
     if (model && model.getValue() !== got.text) model.setValue(got.text);
   }
   closeTune();
-}
+};
 
-function insertImage(link: string): void {
+const insertImage = (link: string): void => {
   const model = editor?.getModel();
   const at = editor?.getSelection();
   if (!api || !model || !at) return;
@@ -267,9 +267,9 @@ function insertImage(link: string): void {
   const row = at.startLineNumber + before.length;
   const column = (before ? 1 : at.startColumn) + 2;
   editor?.setSelection(new api.Range(row, column, row, column + PASTED.length));
-}
+};
 
-async function paste(event: ClipboardEvent): Promise<void> {
+const paste = async (event: ClipboardEvent): Promise<void> => {
   const images = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"));
   if (!images.length || tune.value?.phase === "proposed") return;
   event.preventDefault();
@@ -285,12 +285,12 @@ async function paste(event: ClipboardEvent): Promise<void> {
     });
     if (got) insertImage(got.link);
   }
-}
+};
 
-async function finish(): Promise<boolean> {
+const finish = async (): Promise<boolean> => {
   if (tune.value && tune.value.phase !== "proposed") closeTune();
   return save();
-}
+};
 
 useResizeObserver(zone, ([entry]) => zones?.fit(ZONE, Math.ceil(entry?.borderBoxSize[0]?.blockSize ?? 0)));
 

@@ -46,9 +46,9 @@ const pageOf = computed(() => (selected.value ? pages.value.get(selected.value) 
 // A new turn can create or delete files, so the folders already open are listed again.
 watch(latest, () => folder.refresh());
 
-function markOf(entry: TreeEntry): SessionFile | undefined {
+const markOf = (entry: TreeEntry): SessionFile | undefined => {
   return entry.kind === "file" ? touched.value.get(entry.path) : undefined;
-}
+};
 </script>
 
 <template>

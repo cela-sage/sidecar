@@ -43,14 +43,14 @@ const asked = computed(() =>
 );
 const later = computed(() => (decision.value ? Timeline.span(thread.at, decision.value.at) : ""));
 
-function send(answer: Answer): void {
+const send = (answer: Answer): void => {
   if (!isSending) emit("decide", answer);
-}
+};
 
-function sendWords(): void {
+const sendWords = (): void => {
   const text = words.value.trim();
   if (text) send({ text });
-}
+};
 </script>
 
 <template>

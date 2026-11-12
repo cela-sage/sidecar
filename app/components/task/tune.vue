@@ -33,7 +33,7 @@ const ESCAPE: Record<TunePhase, () => void> = {
   proposed: () => emit("discard"),
 };
 
-function onKey(event: KeyboardEvent): void {
+const onKey = (event: KeyboardEvent): void => {
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopPropagation();
@@ -44,11 +44,11 @@ function onKey(event: KeyboardEvent): void {
   event.preventDefault();
   if (phase === "typed" && instruction.value.trim()) emit("tune");
   if (phase === "proposed") emit("keep");
-}
+};
 
-function focus(): void {
+const focus = (): void => {
   (field.value ?? card.value)?.focus();
-}
+};
 
 onMounted(() => void nextTick(focus));
 watch(

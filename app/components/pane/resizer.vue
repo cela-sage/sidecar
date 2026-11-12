@@ -31,13 +31,13 @@ let startSize = 0;
 
 const at = (event: PointerEvent): number => (axis === "x" ? event.clientX : event.clientY);
 
-function bound(next: number): number {
+const bound = (next: number): number => {
   const parent = handle.value?.parentElement;
   const room = (axis === "x" ? parent?.clientWidth : parent?.clientHeight) ?? Number.POSITIVE_INFINITY;
   return Math.round(Math.max(min, Math.min(next, max, room - MAIN_MIN[axis])));
-}
+};
 
-function onDown(event: PointerEvent): void {
+const onDown = (event: PointerEvent): void => {
   if (event.button !== 0) return;
   event.preventDefault();
   start = at(event);
@@ -46,18 +46,18 @@ function onDown(event: PointerEvent): void {
   handle.value?.setPointerCapture(event.pointerId);
   // A frame or an editor under the pointer would swallow the drag, so they go inert until it ends.
   document.documentElement.dataset.paneDragging = axis;
-}
+};
 
-function onMove(event: PointerEvent): void {
+const onMove = (event: PointerEvent): void => {
   if (isDragging.value) size.value = bound(startSize + sign * (at(event) - start));
-}
+};
 
-function onUp(): void {
+const onUp = (): void => {
   isDragging.value = false;
   delete document.documentElement.dataset.paneDragging;
-}
+};
 
-function onKey(event: KeyboardEvent): void {
+const onKey = (event: KeyboardEvent): void => {
   const [less, more] = KEYS[axis];
   const next: Record<string, number> = {
     [less]: size.value - sign * STEP,
@@ -68,7 +68,7 @@ function onKey(event: KeyboardEvent): void {
   if (!(event.key in next)) return;
   event.preventDefault();
   size.value = bound(next[event.key] ?? size.value);
-}
+};
 
 onScopeDispose(onUp);
 </script>
