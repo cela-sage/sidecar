@@ -1365,9 +1365,6 @@
     }
   },
   "app/utils/conversation-turn.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "func-style": {
       "count": 2
     }
@@ -2615,9 +2612,6 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     },
-    "no-empty": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     }
@@ -2965,7 +2959,7 @@
       "count": 1
     },
     "func-style": {
-      "count": 6
+      "count": 4
     },
     "sidecar/comment-in-body": {
       "count": 1
@@ -3039,7 +3033,7 @@
       "count": 5
     },
     "func-style": {
-      "count": 12
+      "count": 11
     },
     "max-lines": {
       "count": 1
@@ -3101,13 +3095,13 @@
   },
   "server/utils/sessions/jobs.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
     },
     "func-style": {
-      "count": 11
+      "count": 9
     },
     "no-restricted-syntax": {
       "count": 2
@@ -3150,7 +3144,7 @@
       "count": 4
     },
     "func-style": {
-      "count": 21
+      "count": 19
     },
     "max-lines": {
       "count": 1
@@ -3170,10 +3164,10 @@
   },
   "server/utils/sessions/registry.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "func-style": {
-      "count": 11
+      "count": 9
     }
   },
   "server/utils/sessions/relay-cli.ts": {
@@ -3293,7 +3287,7 @@
       "count": 4
     },
     "func-style": {
-      "count": 17
+      "count": 15
     },
     "sidecar/max-params": {
       "count": 3
@@ -3399,14 +3393,8 @@
     }
   },
   "server/utils/threads.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "func-style": {
       "count": 14
-    },
-    "no-inline-comments": {
-      "count": 1
     },
     "no-restricted-syntax": {
       "count": 1
