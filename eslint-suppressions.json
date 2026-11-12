@@ -180,9 +180,6 @@
   "app/components/notice/card.vue": {
     "max-lines": {
       "count": 1
-    },
-    "vue/attributes-order": {
-      "count": 1
     }
   },
   "app/components/notice/choices.vue": {
@@ -337,9 +334,6 @@
   },
   "app/components/web/frame.vue": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "vue/attributes-order": {
       "count": 1
     }
   },

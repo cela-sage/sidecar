@@ -111,8 +111,8 @@ watch(
     <webview
       v-if="src"
       ref="view"
-      allowpopups
       :key="`${slug}:${web.edition}`"
+      allowpopups
       :data-popup="!!popup"
       :data-state="web.state"
       :partition="partition"

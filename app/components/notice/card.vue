@@ -237,8 +237,6 @@ onBeforeUnmount(() => clearTimeout(wake));
     :data-sticky="stack.sticky"
     data-region="notice-card"
     role="alert"
-    @mouseenter="agentCard && peek.enter($event)"
-    @mouseleave="agentCard && peek.leave()"
     :style="{
       '--content': isFront || isApart ? 1 : 0,
       '--fade': swipe.isLeaving.value ? 0 : NoticeGeometry.fadeOf(swipe.offset.value, WIDTH),
@@ -248,6 +246,8 @@ onBeforeUnmount(() => clearTimeout(wake));
       '--y': `${seat.top}px`,
       '--z': seat.z,
     }"
+    @mouseenter="agentCard && peek.enter($event)"
+    @mouseleave="agentCard && peek.leave()"
   >
     <div class="inner">
       <div class="top">
