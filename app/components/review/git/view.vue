@@ -112,7 +112,7 @@ const marks = computed(() => {
   const pick = git.pick;
   if (!here || !pick || pick.isWhole) return undefined;
   const out: { new: PickMarks; old: PickMarks } = { new: { boxes: [], faint: [] }, old: { boxes: [], faint: [] } };
-  here.changes.forEach((hunk, change) => {
+  for (const [change, hunk] of here.changes.entries()) {
     for (const row of GitPicks.rowsOf(hunk)) {
       const isOn = GitPicks.isRowOn(row, pick.staged);
       if (!isOn && row.old >= 0) out.old.faint.push(row.old + 1);
@@ -121,7 +121,7 @@ const marks = computed(() => {
       if (row.new >= 0) out.new.boxes.push({ isOn, line: row.new + 1 });
       else out.old.boxes.push({ isOn, line: row.old + 1 });
     }
-  });
+  }
   return out;
 });
 

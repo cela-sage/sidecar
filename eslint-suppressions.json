@@ -122,9 +122,6 @@
   "app/components/diff/side-by-side.vue": {
     "max-lines": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "app/components/dock/panel.vue": {
@@ -147,7 +144,7 @@
   },
   "app/components/files/view.vue": {
     "no-restricted-syntax": {
-      "count": 3
+      "count": 2
     }
   },
   "app/components/history/view.vue": {
@@ -198,11 +195,6 @@
       "count": 2
     }
   },
-  "app/components/project/reading.vue": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/components/project/rules-body.vue": {
     "no-restricted-syntax": {
       "count": 1
@@ -233,9 +225,6 @@
   },
   "app/components/review/git/view.vue": {
     "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
       "count": 1
     }
   },

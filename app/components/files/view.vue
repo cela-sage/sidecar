@@ -27,7 +27,11 @@ const EMPTY: Record<Exclude<Scope, "all">, string> = {
 const session = computed(() => sc.sessions.value.find((s) => s.key === sc.sessionKey.value));
 const touched = computed(() => new Map((files.value?.files ?? []).map((file) => [file.path, file])));
 // The dot is solid for whatever the most recent turn that touched a file read or edited.
-const latest = computed(() => (files.value?.files ?? []).reduce((at, one) => Math.max(at, one.lastTurn), 0));
+const latest = computed(() => {
+  let at = 0;
+  for (const one of files.value?.files ?? []) at = Math.max(at, one.lastTurn);
+  return at;
+});
 
 const folder = useFolderTree({
   key: () => sc.sessionKey.value ?? "",

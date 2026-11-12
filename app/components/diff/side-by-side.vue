@@ -156,14 +156,14 @@ const offerNote = (side: Side, at?: NoteOffer): void => {
 };
 
 const paintNotes = (): void => {
-  (["old", "new"] as const).forEach((side, index) => {
+  for (const [index, side] of (["old", "new"] as const).entries()) {
     const spans = notes.value.flatMap((item) => {
       const isOriginal = item.path?.startsWith("original") ?? false;
       const lines: LineSpan | undefined = EditorNotes.parse(item.path ?? "");
       return lines && isOriginal === (side === "old") ? [{ lines, text: item.text }] : [];
     });
     pens[index]?.paint(spans);
-  });
+  }
 };
 
 const markDirty = (): void => {

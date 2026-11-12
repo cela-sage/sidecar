@@ -10,7 +10,8 @@ const readCount = computed(() => reads.value.filter((one) => one.state === "read
 const secondsOf = (ms = 0): number => Math.max(1, Math.round(ms / 1000));
 
 const readLine = computed(() => {
-  const files = reads.value.reduce((total, one) => total + one.files, 0);
+  let files = 0;
+  for (const one of reads.value) files += one.files;
   return `${plural(reads.value.length, "folder")}, ${plural(files, "file")}, ${secondsOf(proposal?.readMs)} seconds`;
 });
 
