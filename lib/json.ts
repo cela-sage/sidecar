@@ -12,11 +12,11 @@ const jsonOf = (text = ""): unknown => {
 const parseJson = <S extends z.ZodType>(schema: S, text?: string): z.output<S> | undefined =>
   schema.safeParse(jsonOf(text)).data;
 
+const record = (value: unknown): Record<string, unknown> | undefined => (isObject(value) ? value : undefined);
+
 const recordOfLine = (line: string): Record<string, unknown> | undefined => {
   const trimmed = line.trim();
-  if (trimmed[0] !== "{") return undefined;
-  const value = jsonOf(trimmed);
-  return isObject(value) ? value : undefined;
+  return trimmed[0] === "{" ? record(jsonOf(trimmed)) : undefined;
 };
 
 const trimmedText = (value: unknown): string | undefined =>
@@ -25,4 +25,11 @@ const trimmedText = (value: unknown): string | undefined =>
 const finiteNumber = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
-export const Json = { of: jsonOf, number: finiteNumber, parse: parseJson, recordOf: recordOfLine, text: trimmedText };
+export const Json = {
+  of: jsonOf,
+  number: finiteNumber,
+  parse: parseJson,
+  record,
+  recordOf: recordOfLine,
+  text: trimmedText,
+};

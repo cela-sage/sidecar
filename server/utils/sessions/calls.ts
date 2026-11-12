@@ -1,4 +1,5 @@
 import type { DiffHunk, ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
+import { Json } from "../../../lib/json.ts";
 import { isObject, splitLines } from "../../../lib/text.ts";
 
 export interface ToolResult {
@@ -98,7 +99,7 @@ const resultOf = (meta: unknown, content: unknown): ToolResult | undefined => {
   const first = Array.isArray(content) ? content[0] : undefined;
   if (!isObject(first) || first.type !== "tool_result" || typeof first.tool_use_id !== "string") return undefined;
   const failed = first.is_error === true ? (true as const) : undefined;
-  const shaped = isObject(meta) ? meta : undefined;
+  const shaped = Json.record(meta);
   const diff = shaped ? diffOf(shaped) : undefined;
   const isQuiet = !failed && (!!diff || isObject(shaped?.file));
   const out = isQuiet ? "" : clip(textOf(first.content)).trim();

@@ -173,7 +173,7 @@ const walk = (
         const id = Json.text(block.id);
         const name = Json.text(block.name);
         if (block.type !== "tool_use" || !id || !name) continue;
-        const input = asRecord(block.input);
+        const input = Json.record(block.input);
         if (!input) continue;
         if (name === "Agent") {
           const spawn: Spawn = {
@@ -260,7 +260,7 @@ const touchOf = ({
   call: Pending;
   result: unknown;
 }): Omit<FileTouch, "by" | "at"> => {
-  const detail = asRecord(result);
+  const detail = Json.record(result);
   const prior = typeof detail?.originalFile === "string" ? detail.originalFile : undefined;
   if (call.name === "Write" || call.name === "NotebookEdit") {
     const content = typeof detail?.content === "string" ? detail.content : Json.text(call.input.content);
@@ -274,10 +274,10 @@ const touchOf = ({
 
 // The result's echo beats the call's argument: a relative file_path was resolved by the tool.
 const filePathOf = (call: Pending, result: unknown): string | undefined => {
-  const detail = asRecord(result);
+  const detail = Json.record(result);
   const path =
     Json.text(detail?.filePath) ||
-    Json.text(asRecord(detail?.file)?.filePath) ||
+    Json.text(Json.record(detail?.file)?.filePath) ||
     Json.text(call.input.file_path) ||
     Json.text(call.input.notebook_path);
   return path && isAbsolute(path) ? path : undefined;
@@ -348,7 +348,7 @@ const shellWords = (segment: string): string[] => {
 };
 
 const promptOf = (message: unknown, blocks: Record<string, unknown>[]): string | undefined => {
-  const raw = asRecord(message)?.content;
+  const raw = Json.record(message)?.content;
   const joined =
     typeof raw === "string"
       ? raw
@@ -375,13 +375,9 @@ const records = (path: string): Record<string, unknown>[] => {
 };
 
 const contentBlocks = (message: unknown): Record<string, unknown>[] => {
-  const content = asRecord(message)?.content;
+  const content = Json.record(message)?.content;
   if (!Array.isArray(content)) return [];
   return content.filter((one): one is Record<string, unknown> => isObject(one));
-};
-
-const asRecord = (value: unknown): Record<string, unknown> | undefined => {
-  return isObject(value) ? value : undefined;
 };
 
 const push = (list: string[], value: string): void => {
