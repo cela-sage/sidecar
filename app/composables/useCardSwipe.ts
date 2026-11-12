@@ -63,7 +63,11 @@ export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe): 
 
   const release = (): void => {
     isHeld.value = false;
-    const gone = NoticeGeometry.isSwiped({ offset: offset.value, width: widthOf(), velocity: NoticeGeometry.velocityOf(samples) });
+    const gone = NoticeGeometry.isSwiped({
+      offset: offset.value,
+      width: widthOf(),
+      velocity: NoticeGeometry.velocityOf(samples),
+    });
     samples = [];
     setTimeout(() => (didSwipe = false));
     if (!gone) {
@@ -75,7 +79,8 @@ export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe): 
     leaving.start();
   };
 
-  const isControl = (event: Event): boolean => event.target instanceof Element && !!event.target.closest(NoticeGeometry.CONTROL);
+  const isControl = (event: Event): boolean =>
+    event.target instanceof Element && !!event.target.closest(NoticeGeometry.CONTROL);
 
   const down = (event: PointerEvent): void => {
     if (!isOn() || isLeaving.value || event.button !== 0 || isControl(event)) return;

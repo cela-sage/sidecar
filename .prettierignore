@@ -31,8 +31,6 @@ structure-suppressions.json
 /app/components/project/step/domains.vue
 /app/components/prose-code.vue
 /app/components/review/ledger.vue
-/app/composables/useCardSwipe.ts
-/app/composables/useNoticeZone.ts
 /cli/claude/plugin.ts
 /cli/verbs/brief.ts
 /cli/verbs/check.ts

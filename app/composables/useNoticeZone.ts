@@ -19,7 +19,8 @@ export const useNoticeZone = (): void => {
 
   const viewport = (): { width: number; height: number } => ({ width: win.width.value, height: win.height.value });
 
-  const isInBox = (point: Pointer): boolean => NoticeGeometry.isInStack({ pointer: point, viewport: viewport(), height: stack.layout.height });
+  const isInBox = (point: Pointer): boolean =>
+    NoticeGeometry.isInStack({ pointer: point, viewport: viewport(), height: stack.layout.height });
 
   const settle = (): void => {
     dwell.stop();
@@ -39,7 +40,14 @@ export const useNoticeZone = (): void => {
 
   const aim = (): void => {
     if (!last || last.isControl || stack.isScrimmed || !stack.cards.length) return wake(undefined);
-    wake(NoticeGeometry.wakeAt({ point: last.point, win: viewport(), sight: stack.sight, stackHeight: stack.layout.height }));
+    wake(
+      NoticeGeometry.wakeAt({
+        point: last.point,
+        win: viewport(),
+        sight: stack.sight,
+        stackHeight: stack.layout.height,
+      }),
+    );
   };
 
   const onMove = (event: PointerEvent): void => {
@@ -64,7 +72,8 @@ export const useNoticeZone = (): void => {
 
   const onDown = (event: PointerEvent): void => {
     if (event.target instanceof Element && event.target.closest("[role=dialog]")) return;
-    if (stack.replying && !(event.target instanceof Element && event.target.closest("[data-region=notice-reply]"))) stack.closeReply();
+    if (stack.replying && !(event.target instanceof Element && event.target.closest("[data-region=notice-reply]")))
+      stack.closeReply();
     const isControl = event.target instanceof Element && !!event.target.closest(NoticeGeometry.CONTROL);
     stack.press({ isInside: stack.sight === "out" && isInBox({ x: event.clientX, y: event.clientY }), isControl });
   };
