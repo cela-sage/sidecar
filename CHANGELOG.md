@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.169.0
+
+### Changed
+
+- **The window is one frame.** One bar across the top holds Back and Forward, the project in front, the search and the tools. A left stripe switches between Org, Board and Files. A right stripe holds the conversation's faces, where the tab row was, and on the board its assistant and the reviews that wait on you. The tree and the main pane are two islands on the canvas, and a status line says where you are, what waits on you and the plan's usage.
+- The board fills the stage with no tree beside it, a ticket is three islands, and a card shows its lead, its subtasks' owners and its review steps as pills.
+- The Board row under a project in the tree is gone, since the left stripe opens the board and the project chip switches it.
+- The plan's usage moved from under the tree to the status line.
+
+### Fixed
+
+- The sidecar compacts a ticket's chat itself: past 128K the old session writes what the next one needs, and the next one starts from that.
+
 ## 0.168.0
 
 ### Added

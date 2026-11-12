@@ -1,0 +1,65 @@
+<script lang="ts">
+import type { Component } from "vue";
+
+export interface StripeTool {
+  key: string;
+  name: string;
+  tip: string;
+  icon: Component;
+  isOn: boolean;
+  isOff?: boolean;
+  badge?: number;
+  go: () => void;
+}
+</script>
+
+<script lang="ts" setup>
+const { label, tools } = defineProps<{ label: string; tools: StripeTool[] }>();
+</script>
+
+<template>
+  <nav class="stripe" :aria-label="label">
+    <button
+      v-for="tool in tools"
+      :key="tool.key"
+      class="tool plain-button focusable"
+      type="button"
+      :aria-label="tool.name"
+      :aria-pressed="tool.isOn"
+      :data-tip="tool.tip"
+      :disabled="tool.isOff"
+      @click="tool.go()"
+    >
+      <UiIcon :icon="tool.icon" size="sm" />
+      <span v-if="tool.badge" class="count typo-mono-micro">{{ tool.badge }}</span>
+    </button>
+  </nav>
+</template>
+
+<style scoped>
+.stripe {
+  @apply flex min-h-0 flex-col items-center gap-1 pb-1;
+}
+
+.tool {
+  @apply relative grid size-8 flex-none place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors duration-(--duration-press) ease-out hover:bg-sunken hover:text-fg;
+}
+
+.tool[aria-pressed="true"] {
+  @apply bg-raised text-fg shadow-sm;
+}
+
+.tool:disabled {
+  @apply text-subtle hover:bg-transparent hover:text-subtle;
+}
+
+.count {
+  @apply absolute -top-0.5 -right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-sunken px-1 text-muted;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool {
+    @apply transition-none;
+  }
+}
+</style>

@@ -7,8 +7,7 @@ export const $layout = defineStore(() => {
     return undefined;
   });
   const listCap = computed(() => (width.value < 1200 ? 232 : undefined));
-  const hasCounts = computed(() => width.value >= 1320);
   const isFolded = computed(() => width.value < 1100);
 
-  return { hasCounts, isFolded, listCap, sideCap, width };
+  return { isFolded, listCap, sideCap, width };
 });

@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { TicketBoard } from "~/utils/ticket/board";
-import { SquareKanban } from "@lucide/vue";
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
 import type { NoticeAim } from "~/stores/notices";
 import type { OrgMoving } from "~/stores/org-order";
@@ -12,7 +10,6 @@ const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
 
 const sc = useSidecar();
 const task = $task();
-const ticket = $ticket();
 const desk = $desk();
 const nav = $nav();
 const conversationMenu = $conversationMenu();
@@ -21,10 +18,6 @@ const folds = useOrgFolds();
 const tree = useOrgTree();
 const order = $orgOrder();
 const hot = ref(false);
-
-const waitsOnYou = computed(
-  () => TicketBoard.ticketsOf(sc.catalogue.value, group.project.key).filter(TicketBoard.waitsOnYou).length,
-);
 
 const projects = computed(() => tree.value.projects.map((one) => one.project.key));
 const asProject = computed((): OrgMoving => ({ kind: "project", key: group.project.key }));
@@ -175,16 +168,6 @@ const drop = (event: DragEvent): void => {
     </OrgHead>
 
     <template v-if="isOpen && !group.alone">
-      <button
-        class="board plain-button focusable"
-        type="button"
-        :data-front="ticket.project === group.project.key"
-        data-tip="Every ticket of the project, in six columns"
-        @click="nav.go({ kind: 'board', project: group.project.key })"
-      >
-        <UiIcon :icon="SquareKanban" size="xs" />Board
-        <span v-if="waitsOnYou" class="waits mono-meta">{{ waitsOnYou }}</span>
-      </button>
       <template v-for="domain in group.domains" :key="domain.meta.slug">
         <OrgDraft
           v-if="flow.renamingDomain === domain.meta.slug"
@@ -367,18 +350,6 @@ const drop = (event: DragEvent): void => {
 
 .project {
   @apply cursor-grab;
-}
-
-.board {
-  @apply flex h-7.5 items-center gap-1.5 rounded-lg border-0 bg-transparent pr-2 pl-6 text-left typo-body text-muted hover:bg-sunken hover:text-fg;
-}
-
-.board[data-front="true"] {
-  @apply bg-sunken text-fg;
-}
-
-.waits {
-  @apply ml-auto text-error;
 }
 
 .drop {

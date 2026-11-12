@@ -1099,8 +1099,15 @@ sidecar task <slug> done                              # a lead's: finished, wait
 
 ### The ticket board
 
-A temporary workstream on a project is a ticket, and Board, the first row under a project in the tree, shows the
-project's tickets in six columns: Backlog, Todo, In progress, Blocked, Review and Done. A card holds the ticket or bug
+The window is one frame. A bar runs across the top with Back and Forward, the project in front, the search, and the
+tools. A stripe on the left switches between Org, Board and Files, and a stripe on the right holds the faces of the
+conversation in front, or on the board its assistant and the reviews that wait on you. The tree and the main pane sit
+between them as two islands, and a line at the bottom says where you are, how many tickets wait on you and how much
+of the 5-hour and 7-day plan is used.
+
+A temporary workstream on a project is a ticket, and Board, in the left stripe, shows the tickets of the project in
+front in six columns: Backlog, Todo, In progress, Blocked, Review and Done. The project chip in the bar switches the
+board to another project. A card holds the ticket or bug
 icon, its team, its priority, its title and where it stands, and it is tinted while it waits on you: blocked on your
 answer, or at your step of its review. Team and Domain above the columns filter them, and New ticket files a draft in
 the backlog.

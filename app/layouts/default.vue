@@ -82,63 +82,76 @@ useResizeObserver(boardEl, ([entry]) => {
     :data-lights="frame.hasLights"
     :style="{ '--side-w': `${side}px`, ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}) }"
   >
-    <aside
-      class="side"
-      aria-label="Every workstream and conversation"
-      data-region="workspace-tree"
-      :data-listed="artifact.isFull && artifact.isListed"
-      :inert="isDown"
-    >
-      <ChromeWindowRow class="window">
-        <ChromeTools />
-      </ChromeWindowRow>
-      <OrgTree />
-      <UsagePlan />
-    </aside>
+    <ChromeBar :inert="isDown">
+      <template #title>
+        <ChannelTitle v-if="task.slug" />
+        <slot v-else-if="!ticket.project" name="title" />
+      </template>
+      <slot name="bar" />
+    </ChromeBar>
 
-    <PaneResizer v-model="tree" :initial="TREE_W" label="Resize the tree" :max="480" :min="TREE_MIN" />
+    <ChromeShellViews :inert="isDown" />
 
-    <div class="column">
-      <ChromeBar :inert="isDown">
-        <template #title>
-          <ChannelTitle v-if="task.slug" />
-          <TicketBoardTitle v-else-if="ticket.project" />
-          <slot v-else name="title" />
-        </template>
-        <slot name="bar" />
-      </ChromeBar>
+    <div class="stage">
+      <aside
+        v-show="!ticket.project"
+        class="side"
+        aria-label="Every workstream and conversation"
+        data-region="workspace-tree"
+        :data-listed="artifact.isFull && artifact.isListed"
+        :inert="isDown"
+      >
+        <OrgTree />
+      </aside>
 
-      <div class="body">
-        <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
-        <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
-          <slot />
-        </div>
-        <ChannelFront v-if="task.slug" :inert="isDown" />
-        <TicketFront v-else-if="ticket.slug" :inert="isDown" />
-        <TicketBoardFront v-else-if="ticket.project" :inert="isDown" />
+      <PaneResizer
+        v-show="!ticket.project"
+        v-model="tree"
+        :initial="TREE_W"
+        label="Resize the tree"
+        :max="480"
+        :min="TREE_MIN"
+      />
 
-        <!-- One row, so the notes take whatever width the board leaves rather than
+      <div v-show="!ticket.project" class="column">
+        <div class="body">
+          <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
+          <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
+            <slot />
+          </div>
+          <ChannelFront v-if="task.slug" :inert="isDown" />
+
+          <!-- One row, so the notes take whatever width the board leaves rather than
              the two hugging opposite corners and colliding in the middle. -->
-        <div class="foot" data-region="dock-row">
-          <div ref="boardEl" class="foot-board" data-region="board-corner">
-            <slot name="board" />
-          </div>
+          <div class="foot" data-region="dock-row">
+            <div ref="boardEl" class="foot-board" data-region="board-corner">
+              <slot name="board" />
+            </div>
 
-          <div ref="dockEl" class="foot-dock" data-region="dock-corner">
-            <slot name="dock" />
-          </div>
+            <div ref="dockEl" class="foot-dock" data-region="dock-corner">
+              <slot name="dock" />
+            </div>
 
-          <ChromeAskDoor v-if="!isDown" />
+            <ChromeAskDoor v-if="!isDown && !ticket.project" />
+          </div>
         </div>
+
+        <!-- Under the body rather than over it, so the notes and the door ride above it on the prompt's line. -->
+        <div v-if="!task.slug && !ticket.project" class="contents" :inert="isDown">
+          <slot name="strip" />
+        </div>
+
+        <ProjectOver :inert="isDown" />
       </div>
 
-      <!-- Under the body rather than over it, so the notes and the door ride above it on the prompt's line. -->
-      <div v-if="!task.slug && !ticket.project" class="contents" :inert="isDown">
-        <slot name="strip" />
-      </div>
-
-      <ProjectOver :inert="isDown" />
+      <!-- The tree and the column stay mounted under it, so the conversation, its draft and its place are as they were. -->
+      <TicketFront v-if="ticket.slug" class="desk" :inert="isDown" />
+      <TicketBoardFront v-else-if="ticket.project" class="desk" :inert="isDown" />
+      <div v-if="ticket.project && !ticket.slug && !isDown" class="desk-door"><ChromeAskDoor /></div>
     </div>
+
+    <ChromeShellSides :inert="isDown" />
+    <ChromeShellStatus :inert="isDown" />
 
     <ListeningScreen v-if="isDown" class="down" state="reconnecting" />
   </div>
@@ -146,11 +159,15 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane overflow-hidden bg-raised;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(11)_minmax(0,1fr)_--spacing(11)] grid-rows-[--spacing(11)_minmax(0,1fr)_--spacing(7)] overflow-hidden bg-canvas;
+}
+
+.stage {
+  @apply relative grid min-h-0 min-w-0 grid-cols-pane gap-x-1;
 }
 
 .side {
-  @apply flex min-h-0 flex-col overflow-hidden border-r border-r-border bg-canvas;
+  @apply flex min-h-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
 }
 
 /* Over a grown sheet the tree floats at its left edge, so another task opens without leaving fullscreen. */
@@ -158,8 +175,16 @@ useResizeObserver(boardEl, ([entry]) => {
   @apply fixed top-14 bottom-2 left-2 z-28 w-85 rounded-box border border-border shadow-lg;
 }
 
-.side[data-listed="true"] .window {
-  @apply hidden;
+.desk {
+  --float-clear: --spacing(4);
+}
+
+.desk-door {
+  @apply pointer-events-none absolute right-2 bottom-2 z-20 flex;
+}
+
+.desk-door > :deep(*) {
+  @apply pointer-events-auto;
 }
 
 /* Placed by track, since the floating tree leaves the grid and auto-placement would slide both into its column. */
@@ -174,7 +199,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-3 flex min-h-0 min-w-0 flex-col bg-raised;
+  @apply relative col-start-3 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
 }
 
