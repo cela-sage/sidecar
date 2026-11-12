@@ -1,4 +1,4 @@
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import type { Ref } from "vue";
 
 export interface HoverCardAt {
@@ -25,7 +25,6 @@ const GRACE_MS = 120;
 export const useHoverCard = ({ place, lights }: HoverCardOptions): HoverCard => {
   const menu = $conversationMenu();
   const at = ref<HoverCardAt>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const peek = (anchor: HTMLElement): void => {
     at.value = place(anchor.getBoundingClientRect());
@@ -33,26 +32,32 @@ export const useHoverCard = ({ place, lights }: HoverCardOptions): HoverCard => 
     if (key) menu.peeking = key;
   };
 
+  const dwell = useTimeoutFn(peek, DWELL_MS, { immediate: false });
+  const grace = useTimeoutFn(() => close(), GRACE_MS, { immediate: false });
+
+  const hold = (): void => {
+    dwell.stop();
+    grace.stop();
+  };
+
   const close = (): void => {
-    clearTimeout(timer);
+    hold();
     at.value = undefined;
     const key = lights?.();
     if (key && menu.peeking === key) menu.peeking = undefined;
   };
 
   const enter = ({ currentTarget }: MouseEvent): void => {
-    clearTimeout(timer);
+    hold();
     if (at.value || !(currentTarget instanceof HTMLElement)) return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    timer = setTimeout(() => peek(currentTarget), DWELL_MS);
+    dwell.start(currentTarget);
   };
-
-  const hold = (): void => clearTimeout(timer);
 
   // The pointer gets a beat to cross from the anchor onto the card, so it does not close in the gap.
   const leave = (): void => {
-    clearTimeout(timer);
-    timer = setTimeout(close, GRACE_MS);
+    hold();
+    grace.start();
   };
 
   onScopeDispose(close);

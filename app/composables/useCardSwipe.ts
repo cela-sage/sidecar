@@ -1,4 +1,4 @@
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import type { Ref } from "vue";
 import type { Sample } from "~/utils/notice-geometry";
 
@@ -44,7 +44,7 @@ export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe): 
   const isLeaving = ref(false);
   let didSwipe = false;
   let samples: Sample[] = [];
-  let leaving: ReturnType<typeof setTimeout> | undefined;
+  const leaving = useTimeoutFn(onDismiss, LEAVE_MS, { immediate: false });
   let origin: Press | undefined;
   let wheel: Gesture | undefined;
 
@@ -72,7 +72,7 @@ export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe): 
     }
     isLeaving.value = true;
     offset.value = widthOf() + 40;
-    leaving = setTimeout(onDismiss, LEAVE_MS);
+    leaving.start();
   };
 
   const isControl = (event: Event): boolean => event.target instanceof Element && !!event.target.closest(NoticeGeometry.CONTROL);
@@ -142,10 +142,7 @@ export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe): 
   useEventListener(window, "pointerup", up);
   useEventListener(window, "pointercancel", up);
   useEventListener(card, "wheel", turn, { passive: false });
-  onBeforeUnmount(() => {
-    clearTimeout(leaving);
-    clearTimeout(wheel?.end);
-  });
+  onBeforeUnmount(() => clearTimeout(wheel?.end));
 
   return { isHeld, isLeaving, isSwipe: (): boolean => didSwipe, offset };
 };

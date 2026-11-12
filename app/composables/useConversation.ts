@@ -1,3 +1,4 @@
+import { useTimeoutFn } from "@vueuse/core";
 import type { ComputedRef, ShallowRef } from "vue";
 import type { MascotState } from "~/components/claude/mascot.vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
@@ -56,7 +57,14 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   );
   const step = computed(() => stepOf({ turn: doing.value, awaiting: awaiting.value }));
   const phase = computed(() => phaseOf({ turn: doing.value, awaiting: awaiting.value }));
-  let ageing: ReturnType<typeof setTimeout> | undefined;
+  const ageMs = ref(0);
+  const ageing = useTimeoutFn(
+    () => {
+      long.value = true;
+    },
+    ageMs,
+    { immediate: false },
+  );
   const open = new Map<string, number>();
   const received = new Set<ConversationTurn>();
   const heard = new Set<string>();
@@ -65,16 +73,12 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   // Timed from the call's own start and cancelled by its result, so silence in the transcript proves nothing.
   const block = (turn: ConversationTurn): void => {
     doing.value = turn;
-    clearTimeout(ageing);
+    ageing.stop();
     long.value = !!turn.bg;
     const since = turn.ref ? open.get(turn.ref) : undefined;
     if (!long.value && since) {
-      ageing = setTimeout(
-        () => {
-          long.value = true;
-        },
-        Math.max(0, since + LONG_MS - Date.now()),
-      );
+      ageMs.value = Math.max(0, since + LONG_MS - Date.now());
+      ageing.start();
     }
   };
 
@@ -82,7 +86,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const finish = (ref?: string): void => {
     if (!ref) return;
     open.delete(ref);
-    if (ref === doing.value?.ref) clearTimeout(ageing);
+    if (ref === doing.value?.ref) ageing.stop();
   };
 
   let offset = 0;
@@ -110,7 +114,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     wrote.value = false;
     long.value = false;
     open.clear();
-    clearTimeout(ageing);
+    ageing.stop();
   };
 
   // Runs stay out of `turns`, so a replay of one is recognised here instead.
@@ -264,7 +268,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     wrote.value = false;
     long.value = false;
     open.clear();
-    clearTimeout(ageing);
+    ageing.stop();
     offset = 0;
     if (!key) return;
     const snap = await $fetch<ConversationSnapshot>(`/api/sessions/${encodeURIComponent(key)}/conversation`).catch(
@@ -294,7 +298,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     );
     onScopeDispose(() => {
       ticket += 1;
-      clearTimeout(ageing);
       disconnect();
     });
   });

@@ -1,4 +1,4 @@
-import { useEventListener, useWindowSize } from "@vueuse/core";
+import { useEventListener, useTimeoutFn, useWindowSize } from "@vueuse/core";
 import type { Pointer, Wake } from "~/utils/notice-geometry";
 
 const DWELL_MS = 150;
@@ -7,7 +7,13 @@ const DWELL_MS = 150;
 export const useNoticeZone = (): void => {
   const stack = $noticeStack();
   const win = useWindowSize();
-  let dwell: ReturnType<typeof setTimeout> | undefined;
+  const dwell = useTimeoutFn(
+    (to: Wake) => {
+      stack.zone = to;
+    },
+    DWELL_MS,
+    { immediate: false },
+  );
   let waking: Wake | undefined;
   let last: { point: Pointer; isControl: boolean } | undefined;
 
@@ -16,7 +22,7 @@ export const useNoticeZone = (): void => {
   const isInBox = (point: Pointer): boolean => NoticeGeometry.isInStack({ pointer: point, viewport: viewport(), height: stack.layout.height });
 
   const settle = (): void => {
-    clearTimeout(dwell);
+    dwell.stop();
     waking = undefined;
   };
 
@@ -28,7 +34,7 @@ export const useNoticeZone = (): void => {
       return;
     }
     waking = to;
-    dwell = setTimeout(() => (stack.zone = to), DWELL_MS);
+    dwell.start(to);
   };
 
   const aim = (): void => {

@@ -1,4 +1,4 @@
-import { useLocalStorage } from "@vueuse/core";
+import { useIntervalFn, useLocalStorage } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { DiffState } from "~/utils/diff";
@@ -309,9 +309,8 @@ export const useHistory = (): History => {
     watch(() => picked.value?.turn, forgetNotices);
     const tick = (): void => void (isShown.value && sc.sessionKey.value && refresh(sc.sessionKey.value));
     watch(isShown, tick);
-    const timer = window.setInterval(tick, REFRESH_MS);
+    useIntervalFn(tick, REFRESH_MS);
     onScopeDispose(() => {
-      window.clearInterval(timer);
       ticket += 1;
     });
   });

@@ -1,3 +1,4 @@
+import { useIntervalFn } from "@vueuse/core";
 import type { MaybeRefOrGetter } from "vue";
 import type { SessionFiles } from "~~/shared/types/files";
 import type { Maybe } from "./useSidecar";
@@ -17,8 +18,7 @@ export const useFiles = (key: MaybeRefOrGetter<string | undefined>): Maybe<Sessi
 
   onMounted(() => {
     void pull();
-    const timer = window.setInterval(() => isShown.value && void pull(), REFRESH_MS);
-    onScopeDispose(() => window.clearInterval(timer));
+    useIntervalFn(() => isShown.value && void pull(), REFRESH_MS);
   });
 
   watch(isShown, (now) => now && void pull());
