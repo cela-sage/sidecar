@@ -7,7 +7,7 @@ import z from "zod";
 
 const BASELINE = "structure-suppressions.json";
 const MAX_FILES = 15;
-const SKIPPED = ["server/api/", "server/routes/", "app/pages/", ".claude/"];
+const SKIPPED = ["server/api/", "server/routes/", "app/pages/"];
 const TWO_PART_KINDS = ["app", "server", "shared"];
 
 const Baseline = z.record(z.string(), z.array(z.string()));

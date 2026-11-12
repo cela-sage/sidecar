@@ -6,4 +6,5 @@ node_modules
 .DS_Store
 .claude-plugin/types
 /dist
+/.claude/worktrees/
 /public/icons/*.png
