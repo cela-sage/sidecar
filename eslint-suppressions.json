@@ -190,9 +190,6 @@
   "app/components/composer/notes.vue": {
     "func-style": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/components/conversation/config.vue": {
@@ -394,9 +391,6 @@
       "count": 11
     },
     "no-nested-ternary": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -644,7 +638,7 @@
       "count": 8
     },
     "sidecar/comment-in-body": {
-      "count": 6
+      "count": 2
     },
     "sidecar/max-params": {
       "count": 1
@@ -653,9 +647,6 @@
   "app/composables/useArtifactAddress.ts": {
     "func-style": {
       "count": 5
-    },
-    "sidecar/comment-in-body": {
-      "count": 2
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -686,9 +677,6 @@
     "func-style": {
       "count": 4
     },
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -703,9 +691,6 @@
   },
   "app/composables/useCardSwipe.ts": {
     "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     },
     "sidecar/kebab-case-file": {
@@ -725,7 +710,7 @@
       "count": 5
     },
     "sidecar/comment-in-body": {
-      "count": 4
+      "count": 3
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -742,7 +727,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 12
+      "count": 3
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -756,7 +741,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 17
+      "count": 11
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -844,7 +829,7 @@
       "count": 2
     },
     "sidecar/comment-in-body": {
-      "count": 11
+      "count": 10
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -854,9 +839,6 @@
     }
   },
   "app/composables/useHoverCard.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -880,9 +862,6 @@
       "count": 5
     },
     "no-nested-ternary": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     },
     "sidecar/kebab-case-file": {
@@ -932,9 +911,6 @@
     },
     "no-restricted-syntax": {
       "count": 8
-    },
-    "sidecar/comment-in-body": {
-      "count": 3
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -989,25 +965,19 @@
       "count": 6
     },
     "sidecar/comment-in-body": {
-      "count": 10
+      "count": 8
     },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useSidecarCommand.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useSlashMenu.ts": {
     "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     },
     "sidecar/kebab-case-file": {
@@ -1026,9 +996,6 @@
     }
   },
   "app/composables/useTaskNotices.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -1046,7 +1013,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 4
+      "count": 3
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -1060,7 +1027,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 3
+      "count": 1
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -1100,9 +1067,6 @@
   "app/stores/command-forms.ts": {
     "no-restricted-syntax": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 3
     }
   },
   "app/stores/command-screen.ts": {
@@ -1110,7 +1074,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 4
+      "count": 1
     }
   },
   "app/stores/desk.ts": {
@@ -1138,12 +1102,12 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 6
+      "count": 4
     }
   },
   "app/stores/door.ts": {
     "sidecar/comment-in-body": {
-      "count": 2
+      "count": 1
     },
     "sidecar/max-params": {
       "count": 2
@@ -1157,7 +1121,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 6
+      "count": 5
     }
   },
   "app/stores/git-branches.ts": {
@@ -1181,11 +1145,6 @@
       "count": 1
     }
   },
-  "app/stores/notes.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "app/stores/notice-stack.ts": {
     "max-lines": {
       "count": 1
@@ -1194,11 +1153,6 @@
       "count": 2
     },
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "app/stores/org-order.ts": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -1221,40 +1175,19 @@
       "count": 4
     }
   },
-  "app/stores/questions.ts": {
-    "sidecar/comment-in-body": {
-      "count": 2
-    }
-  },
   "app/stores/search.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },
-  "app/stores/seen.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "app/stores/side-question.ts": {
-    "sidecar/comment-in-body": {
-      "count": 4
-    },
     "sidecar/max-params": {
       "count": 2
-    }
-  },
-  "app/stores/task.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/stores/terminal.ts": {
     "no-restricted-syntax": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/stores/turn.ts": {
@@ -1262,7 +1195,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 3
+      "count": 2
     },
     "sidecar/max-params": {
       "count": 1
@@ -1270,7 +1203,7 @@
   },
   "app/stores/web.ts": {
     "sidecar/comment-in-body": {
-      "count": 6
+      "count": 1
     }
   },
   "app/utils/ask-claude.ts": {
@@ -1399,7 +1332,7 @@
   },
   "app/utils/monaco/side-zones.ts": {
     "sidecar/comment-in-body": {
-      "count": 3
+      "count": 2
     },
     "sidecar/max-params": {
       "count": 1
@@ -1624,9 +1557,6 @@
     },
     "no-restricted-syntax": {
       "count": 4
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "desktop/build.ts": {
@@ -2055,7 +1985,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 6
+      "count": 5
     }
   },
   "lib/web/page/blocks.ts": {
@@ -2426,7 +2356,7 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 12
+      "count": 10
     }
   },
   "server/utils/artifacts.ts": {

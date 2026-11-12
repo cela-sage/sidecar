@@ -5,6 +5,7 @@ import type { AST, Linter, Rule, SourceCode } from "eslint";
 import withNuxt from "./.nuxt/eslint.config.mjs";
 
 type EsNode = ReturnType<SourceCode["getAncestors"]>[number];
+type EsComment = ReturnType<SourceCode["getAllComments"]>[number];
 
 interface Located {
   loc?: AST.SourceLocation | null; // external contract: ESTree
@@ -41,6 +42,28 @@ const isFunction = (node: EsNode): node is Extract<EsNode, { params: unknown }> 
 
 const bodyRange = (node: EsNode): [number, number] | undefined => (isFunction(node) ? node.body.range : undefined);
 
+const declaresFunction = (node?: EsNode): boolean => {
+  if (!node) return false;
+  if (node.type === "ExportNamedDeclaration" || node.type === "ExportDefaultDeclaration") {
+    return declaresFunction(node.declaration ?? undefined);
+  }
+  if (node.type === "VariableDeclaration") {
+    return node.declarations.every(
+      ({ init }) => init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression",
+    );
+  }
+  return node.type === "FunctionDeclaration";
+};
+
+const leadsFunction = (sourceCode: SourceCode, comment: EsComment): boolean => {
+  const token = sourceCode.getTokenAfter(comment);
+  if (!token) return false;
+  const [start] = token.range;
+  let node = sourceCode.getNodeByRangeIndex(start) ?? undefined;
+  while (node?.parent && node.parent.type !== "Program" && node.parent.range?.[0] === start) node = node.parent;
+  return declaresFunction(node);
+};
+
 const commentInBody: Rule.RuleModule = {
   meta: {
     type: "suggestion",
@@ -61,7 +84,7 @@ const commentInBody: Rule.RuleModule = {
           const range = bodyRange(ancestor);
           return !!range && range[0] < start && end < range[1];
         });
-        if (inBody) context.report({ loc: comment.loc, messageId: "inBody" });
+        if (inBody && !leadsFunction(sourceCode, comment)) context.report({ loc: comment.loc, messageId: "inBody" });
       }
     },
   }),
