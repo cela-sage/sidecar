@@ -9,13 +9,26 @@ import { Lists } from "./lists.ts";
 const MAX_FILES = 15;
 const SKIPPED = ["server/api/", "server/routes/", "app/pages/"];
 const TWO_PART_KINDS = ["app", "server", "shared"];
+const KIND_ROOTS = new Set([
+  "server/utils",
+  "server/plugins",
+  "app/components",
+  "app/stores",
+  "app/composables",
+  "app/utils",
+  "shared/types",
+  "shared/utils",
+  "lib",
+  "cli",
+  "hooks",
+]);
 
 type Misses = Record<string, string[]>;
 
 const RULES = {
   "shared-first-word": "a shared first word is a folder",
   "file-beside-folder": "a file never sits beside a folder of its own word",
-  "crowded-folder": `a folder holds at most ${MAX_FILES} files`,
+  "crowded-folder": `a folder inside a domain holds at most ${MAX_FILES} files`,
   "index-with-logic": "index.ts lists a domain's surface and holds no logic",
   "too-deep": "a domain goes one group deep",
 };
@@ -86,7 +99,9 @@ const measure = (paths: string[]): Misses => {
   return {
     "shared-first-word": sharing,
     "file-beside-folder": paths.filter((path) => folders.has(`${dirname(path)}/${firstWord(path)}`)),
-    "crowded-folder": [...byFolder].filter(([, files]) => files.length > MAX_FILES).map(([folder]) => folder),
+    "crowded-folder": [...byFolder]
+      .filter(([folder, files]) => files.length > MAX_FILES && !KIND_ROOTS.has(folder))
+      .map(([folder]) => folder),
     "index-with-logic": paths.filter((path) => /\/index\.m?tsx?$/.test(path) && holdsLogic(path)),
     "too-deep": paths.filter((path) => depthInKind(path) > 2),
   };

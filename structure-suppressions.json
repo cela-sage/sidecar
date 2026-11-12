@@ -108,7 +108,6 @@
       "app/utils/org.ts"
     ],
     "crowded-folder": [
-      "app/components",
       "app/components/channel",
       "app/components/chrome",
       "app/components/conversation",
@@ -116,17 +115,10 @@
       "app/components/org",
       "app/components/project",
       "app/components/task",
-      "app/composables",
-      "app/stores",
-      "app/utils",
-      "hooks",
       "lib/sidecar",
-      "server/utils",
       "server/utils/git",
       "server/utils/sessions",
-      "server/utils/tasks",
-      "shared/types",
-      "shared/utils"
+      "server/utils/tasks"
     ],
     "index-with-logic": [
       "app/utils/define-store/index.ts",

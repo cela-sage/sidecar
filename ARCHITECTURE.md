@@ -226,7 +226,7 @@ A path says what a file holds before anyone opens it, so it reads kind, domain, 
 
 1. A shared first word is a folder, and a file never repeats its folder's word, so `app/stores/git-log.ts` becomes `app/stores/git/log.ts`.
 2. A file never sits beside a folder of its own word. A domain with one file in a kind is `<domain>.ts`, and a domain with more is a folder.
-3. A folder holds at most 15 files.
+3. A folder inside a domain holds at most 15 files. A kind root such as `app/utils` holds one entry per domain, so it has no limit.
 4. `index.ts` is a domain's surface. It lists what the domain exports and holds no logic.
 5. A domain goes one group deep, as in `conversation/turn/`.
 6. One word per domain, singular, the same in every kind folder, taken from the list below. A new domain adds its row here first.
