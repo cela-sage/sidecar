@@ -1568,11 +1568,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/inbox.ts": {
-    "prefer-const": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/index.ts": {
     "sidecar/max-params": {
       "count": 1

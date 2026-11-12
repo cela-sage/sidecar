@@ -136,7 +136,6 @@ export const sendToInbox = async (options: SendOptions): Promise<SendResult> => 
 const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = true }: SendOptions): Promise<SendResult> =>
   new Promise((resolve) => {
     let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const socket = createConnection({ path: socketPath });
     const finish = (ok: boolean): void => {
       if (settled) return;
@@ -145,7 +144,7 @@ const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = tru
       if (!ok) socket.destroy();
       resolve(ok ? { ok: true } : { ok: false, reason: "refused-by-inbox" });
     };
-    timer = setTimeout(() => finish(false), HANG_BUDGET_MS);
+    const timer = setTimeout(() => finish(false), HANG_BUDGET_MS);
     socket.on("error", () => finish(false));
     socket.on("connect", () => {
       const auth = JSON.stringify({ type: "auth", token });
