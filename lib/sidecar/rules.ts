@@ -28,10 +28,13 @@ const COMMENTS = /<!--[\s\S]*?-->/g;
 
 const isWord = (word: string): boolean => /^[a-z0-9][a-z0-9_-]*$/i.test(word);
 
-const pathOf = ({ project, domain, team }: RuleAddress): string => {
-  const level = domain ? ["domains", domain] : team ? ["teams", team] : [];
-  return join(Sidecar.home(), "projects", project, ...level, "rule.md");
+const levelOf = ({ domain, team }: RuleAddress): string[] => {
+  if (domain) return ["domains", domain];
+  return team ? ["teams", team] : [];
 };
+
+const pathOf = (address: RuleAddress): string =>
+  join(Sidecar.home(), "projects", address.project, ...levelOf(address), "rule.md");
 
 const updatedAtOf = (path: string): string | undefined => {
   const mtime = mtimeOf(path);

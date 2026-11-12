@@ -89,9 +89,15 @@ const post = async (run: ChannelRun): Promise<number> => {
 const reactedWith = (reactions: ChannelReaction[] | undefined, who: (key: string) => string): string =>
   reactions?.length ? `  [${reactions.map(({ emoji, by }) => `${emoji} ${by.map(who).join(", ")}`).join(" · ")}]` : "";
 
+const raisedOf = ({ reach, answered }: Line<"post">): string => {
+  if (!reach.boss) return "";
+  return answered ? "  (@boss, answered)" : `  (@boss, waits on ${SidecarConfig.user()})`;
+};
+
 const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) => string) => string } = {
-  post: ({ id, by, text, thread, broadcast, reach, answered, reactions }, who) => {
-    const raised = reach.boss ? (answered ? "  (@boss, answered)" : `  (@boss, waits on ${SidecarConfig.user()})`) : "";
+  post: (line, who) => {
+    const { id, by, text, thread, broadcast, reactions } = line;
+    const raised = raisedOf(line);
     const loud = broadcast ? "  (also sent to the channel)" : "";
     return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}${reactedWith(reactions, who)}`;
   },

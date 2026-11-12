@@ -56,9 +56,14 @@ const placeOf = (title: RoleTitle, { key }: Project): Place => {
   return domain?.project === key && Workstreams.isDomain(domain) ? { domain: domain.domain } : {};
 };
 
+const scopeOf = ({ domain, team }: RuleAddress): string => {
+  if (domain) return ` --domain ${domain}`;
+  return team ? ` --team ${team}` : "";
+};
+
 const ruleOf = (level: LayerLevel, address: RuleAddress, of: string): Layer[] => {
   const text = RuleStore.loaded(address);
-  const scope = address.domain ? ` --domain ${address.domain}` : address.team ? ` --team ${address.team}` : "";
+  const scope = scopeOf(address);
   return text ? [{ level, of, edit: `sidecar rule ${address.project}${scope}`, text }] : [];
 };
 

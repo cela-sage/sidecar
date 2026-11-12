@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
-import type { SearchAnswer, SearchSegment } from "../../shared/types/search.ts";
+import type { DmResult, SearchAnswer, SearchSegment, ThreadResult } from "../../shared/types/search.ts";
 import { SearchMode } from "../../shared/types/search.ts";
 import { ServerCall } from "../client.ts";
 
@@ -11,6 +11,11 @@ const USAGE = `usage: sidecar search "<words>" [in:#channel] [from:@name] [--mod
 const Answer = z.custom<SearchAnswer>();
 
 const plain = (line: SearchSegment[]): string => line.map((one) => one.text).join("");
+
+const tagOf = (one: ThreadResult | DmResult): string => {
+  if (one.kind === "dm") return " · direct message";
+  return one.inReply ? " · in a reply" : "";
+};
 
 const STATE: Record<SearchAnswer["state"]["phase"], (state: SearchAnswer["state"]) => string> = {
   model: () => "the search model is still coming down, so this searched words only",
@@ -29,7 +34,7 @@ const print = (answer: SearchAnswer): void => {
   }
   for (const one of channels.rows) console.log(`channel  #${one.slug}  ${one.title}`);
   for (const one of threads.rows) {
-    const tag = one.kind === "dm" ? " · direct message" : one.inReply ? " · in a reply" : "";
+    const tag = tagOf(one);
     const where = one.kind === "dm" ? `${one.who} to ${one.whom}` : `${one.who} ${one.post}`;
     const slug = one.kind === "dm" ? one.slugs.join(" #") : one.slug;
     console.log(`thread   #${slug}  ${where}${one.byMeaning ? " · by meaning" : tag}\n         ${plain(one.line)}`);

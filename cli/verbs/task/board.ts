@@ -42,8 +42,13 @@ const domainLines = ({ lists, teams }: DomainBoard, names: Record<string, string
   ...teams.map((team) => `${team.title}  #${team.slug}  ${Boards.teamLine(team)}`),
 ];
 
+const linesOf = ({ board: team, domain, names }: z.infer<typeof Read>): string[] => {
+  if (domain) return domainLines(domain, names);
+  return team ? teamLines(team, names) : [];
+};
+
 const board = async ({ slug, values, address }: Run): Promise<number> => {
-  const { board: team, domain, names } = await ServerCall.onTask({
+  const read = await ServerCall.onTask({
     slug,
     address,
     path: "/api/cli/board/read",
@@ -51,11 +56,10 @@ const board = async ({ slug, values, address }: Run): Promise<number> => {
     reply: Read,
   });
   if (values.json) {
-    console.log(JSON.stringify(team ?? domain));
+    console.log(JSON.stringify(read.board ?? read.domain));
     return 0;
   }
-  const lines = domain ? domainLines(domain, names) : team ? teamLines(team, names) : [];
-  for (const line of lines) console.log(line);
+  for (const line of linesOf(read)) console.log(line);
   return 0;
 };
 

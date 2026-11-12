@@ -428,9 +428,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "no-nested-ternary": {
-      "count": 1
-    },
     "sidecar/no-null": {
       "count": 1
     }
@@ -450,20 +447,7 @@
       "count": 1
     }
   },
-  "cli/verbs/search.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "cli/verbs/task/board.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "cli/verbs/task/channel.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 2
     },
@@ -790,20 +774,12 @@
     }
   },
   "lib/sidecar/layers.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
   },
   "lib/sidecar/lock.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "lib/sidecar/rules.ts": {
-    "no-nested-ternary": {
       "count": 1
     }
   },

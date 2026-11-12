@@ -49,6 +49,11 @@ const digestText = (one: BriefDigest): string[] => [
 
 const section = (heading: string, lines: string[]): string[] => (lines.length ? [`  ${heading}`, ...lines] : []);
 
+const purposeLines = ({ key, purpose, purposeSource }: BriefCard): string[] => {
+  if (purpose) return [`  purpose (${purposeSource}): ${purpose}`];
+  return key ? ["  purpose: unknown"] : [];
+};
+
 const cardText = (card: BriefCard): string[] => {
   const label = card.key ? `${card.name} [${card.key}]` : card.name;
   const domains = card.domains.flatMap(({ name, teams }) => [
@@ -57,7 +62,7 @@ const cardText = (card: BriefCard): string[] => {
   ]);
   return [
     `## ${label}`,
-    ...(card.purpose ? [`  purpose (${card.purposeSource}): ${card.purpose}`] : card.key ? ["  purpose: unknown"] : []),
+    ...purposeLines(card),
     ...section("accountable", card.accountable.map((one) => `    ${personText(one)}`)),
     ...section("domains and teams", domains),
     ...section("workstreams", card.workstreams.map((one) => `    ${workstreamText(one)}`)),
