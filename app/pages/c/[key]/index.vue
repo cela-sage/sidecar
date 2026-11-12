@@ -10,6 +10,7 @@ const chrome = useChrome();
 const follow = $follow();
 const task = $task();
 const dock = $dock();
+const ticket = $ticket();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(
@@ -57,8 +58,14 @@ watch(
   { immediate: true },
 );
 
-// Re-asserted after every pull: the poll re-picks a session whenever the held key is unknown.
-watch([key, () => sc.sessions.value], () => (sc.sessionKey.value = key.value), { immediate: true });
+// Re-asserted after every pull: the poll re-picks a session whenever the held key is unknown. An open ticket holds the front for whoever runs it.
+watch(
+  [key, () => sc.sessions.value],
+  () => {
+    if (!ticket.slug) sc.sessionKey.value = key.value;
+  },
+  { immediate: true },
+);
 
 loadSidecar();
 follow.listen();
@@ -66,10 +73,6 @@ follow.listen();
 
 <template>
   <NuxtLayout>
-    <template v-if="session" #title>
-      <ConversationTitle :session="session" />
-    </template>
-
     <template v-if="session" #bar>
       <RunWidget v-if="where.project" :cwd="session.cwd" :project="where" />
     </template>
@@ -77,10 +80,6 @@ follow.listen();
     <!-- Claude Code is the chat, so the dock carries only the notes waiting to go to it. -->
     <template #dock>
       <ComposerNotes v-if="!gone" />
-    </template>
-
-    <template v-if="!gone" #strip>
-      <DockStrip />
     </template>
 
     <UiSurface v-if="gone" class="gone" pad="md" shape="island" variant="raised">

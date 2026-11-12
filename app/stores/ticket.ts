@@ -34,6 +34,7 @@ export const $ticket = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
   const chrome = useChrome();
+  const router = useRouter();
   const project = ref<string>();
   const slug = ref<string>();
   const tab = ref<TicketTab>("description");
@@ -67,13 +68,26 @@ export const $ticket = defineStore(() => {
     tab.value = found.task.state === "review" ? "handoff" : "description";
   };
 
+  const routed = (): string | undefined => {
+    const { key } = router.currentRoute.value.params;
+    return typeof key === "string" ? key : undefined;
+  };
+
+  // A ticket's document puts whoever runs it in front, so leaving the ticket gives the front back to the page's conversation.
+  const settle = (): void => {
+    const key = routed();
+    if (key) sc.sessionKey.value = key;
+  };
+
   const toBoard = (): void => {
     slug.value = undefined;
+    settle();
   };
 
   const close = (): void => {
     project.value = undefined;
     slug.value = undefined;
+    settle();
   };
 
   const showBeside = (page: string): boolean => {
@@ -171,7 +185,7 @@ export const $ticket = defineStore(() => {
       if (opened) close();
     },
   );
-  watch(sc.sessionKey, close);
+  watch(routed, close);
 
   return {
     beside,
