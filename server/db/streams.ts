@@ -3,7 +3,13 @@ import type z from "zod";
 import { db } from "./index.ts";
 import { entries } from "./schema.ts";
 
-const append = (stream: string, body: unknown, at = new Date().toISOString()): void => {
+export interface StreamAppendOptions {
+  stream: string;
+  body: unknown;
+  at?: string;
+}
+
+const append = ({ stream, body, at = new Date().toISOString() }: StreamAppendOptions): void => {
   db().insert(entries).values({ stream, at, body }).run();
 };
 

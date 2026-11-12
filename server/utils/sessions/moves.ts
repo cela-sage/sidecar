@@ -22,7 +22,7 @@ const release = (pid: number): void => {
   Documents.drop(HOLDS, String(pid));
 };
 
-const record = ({ from, to }: Moved): void => Streams.append(MOVES, { from, to });
+const record = ({ from, to }: Moved): void => Streams.append({ stream: MOVES, body: { from, to } });
 
 const recorded = (): Moved[] => Streams.read(MOVES, Move);
 

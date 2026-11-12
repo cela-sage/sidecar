@@ -58,7 +58,8 @@ const Entry = z.discriminatedUnion("kind", [
 const streamOf = (slug: string): string => `history:${slug}`;
 const trashedOf = (slug: string): string => `trashed-history:${slug}`;
 
-const append = (slug: string, entry: HistoryEntry): void => Streams.append(streamOf(slug), entry, entry.at);
+const append = (slug: string, entry: HistoryEntry): void =>
+  Streams.append({ stream: streamOf(slug), body: entry, at: entry.at });
 
 const read = (slug: string): HistoryEntry[] => Streams.read(streamOf(slug), Entry);
 

@@ -85,7 +85,7 @@ const uid8 = (): string => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
 
 const append = (slug: string, entry: NewEntry): ChannelEntry => {
   const saved: ChannelEntry = { id: uid8(), at: new Date().toISOString(), ...entry };
-  Streams.append(`${PREFIX}${slug}`, saved, saved.at);
+  Streams.append({ stream: `${PREFIX}${slug}`, body: saved, at: saved.at });
   return saved;
 };
 
