@@ -2,6 +2,7 @@ import type { ComputedRef, MaybeRefOrGetter, Ref } from "vue";
 import z from "zod";
 import type { Maybe } from "~/composables/useSidecar";
 import { Json } from "~~/lib/json";
+import { hasClosest } from "~~/lib/web/page/blocks";
 import type { CellRun, KernelState } from "~~/shared/types/notebook";
 
 export interface NotebookView {

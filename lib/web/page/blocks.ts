@@ -138,6 +138,10 @@ const tighten = (el: Element): Element => {
   }
 };
 
+// The frame is a second realm, so `instanceof Element` from outside is always false; duck-typing is the only test.
+export const hasClosest = (target: unknown): target is Element =>
+  typeof target === "object" && !!target && "closest" in target && typeof target.closest === "function";
+
 // A page is operated, so it owns real inputs; a letter typed into one is never a shortcut.
 export const isTyping = (target: unknown): boolean => {
   const node = target as Element | undefined;

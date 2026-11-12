@@ -1,3 +1,5 @@
+import { hasClosest } from "~~/lib/web/page/blocks";
+
 export interface BrowserFrameOptions {
   base: () => string | undefined;
   docs: () => Document[];
@@ -7,10 +9,6 @@ export interface BrowserFrame {
   attach: () => void;
   detach: () => void;
 }
-
-// The frame is a second realm, so `instanceof Element` from out here is always false; duck-typing is the only test.
-export const hasClosest = (target: unknown): target is Element =>
-  typeof target === "object" && !!target && "closest" in target && typeof target.closest === "function";
 
 const anchorOf = (target: unknown): string | undefined => {
   if (!hasClosest(target)) return undefined;
