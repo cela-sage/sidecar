@@ -84,7 +84,8 @@ export const planOf = (turns: ParsedTurn[]): StorePlan => {
 // `prior` is what the tool read off disk at that moment, so it outranks anything carried forward.
 const advance = (content: string | undefined, touch: FileTouch): string | undefined => {
   if (touch.kind === "delete") return undefined;
-  const pre = typeof touch.prior === "string" ? touch.prior : touch.created ? "" : content;
+  const carried = touch.created ? "" : content;
+  const pre = typeof touch.prior === "string" ? touch.prior : carried;
   if (touch.kind === "write") return typeof touch.content === "string" ? touch.content : pre;
   if (!touch.edit || typeof pre !== "string") return pre;
   return applyEdit(pre, touch.edit) ?? pre;

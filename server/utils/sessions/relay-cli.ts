@@ -130,12 +130,8 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me) return sendWaking(asked, needle, all);
   const [target] = live;
   if (live.length !== 1 || !text || !target) {
-    const why =
-      live.length === 1
-        ? "nothing to send: pass the text after the session"
-        : live.length
-          ? "ambiguous, pick a key:"
-          : `no live session matches ${JSON.stringify(who)}:`;
+    const unmatched = live.length ? "ambiguous, pick a key:" : `no live session matches ${JSON.stringify(who)}:`;
+    const why = live.length === 1 ? "nothing to send: pass the text after the session" : unmatched;
     return { kind: "unmatched", why, rows: (live.length ? live : all).map((one) => rowOf(one, me)) };
   }
   return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: false };

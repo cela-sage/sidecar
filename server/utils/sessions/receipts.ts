@@ -296,7 +296,7 @@ const removedPaths = (command: string, cwd?: string): string[] => {
     if (!head.length || !REMOVERS.has(head[0] as string)) continue;
     for (const word of head.slice(1)) {
       if (word.startsWith("-") || /[*?$`~[\]{}]/.test(word)) continue;
-      const path = isAbsolute(word) ? word : cwd ? resolve(cwd, word) : undefined;
+      const path = isAbsolute(word) ? word : cwd && resolve(cwd, word);
       if (path) push(out, path);
     }
   }

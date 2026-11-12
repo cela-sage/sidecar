@@ -1482,9 +1482,6 @@
     "max-lines": {
       "count": 1
     },
-    "no-nested-ternary": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -1498,9 +1495,6 @@
     }
   },
   "server/utils/sessions/relay-cli.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1530,11 +1524,6 @@
   },
   "server/utils/sessions/stop-all.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/store.ts": {
-    "no-nested-ternary": {
       "count": 1
     }
   },
