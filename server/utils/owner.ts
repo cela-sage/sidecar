@@ -50,7 +50,7 @@ const checkAtBoot = async (): Promise<void> => {
   const why = await refusalOf(["--check"]);
   readiness = why ? { state: "refused", why } : { state: "ready" };
   if (why) console.error(`[owner] a change that needs your fingerprint will be refused, ${why}`);
-  else console.log("[owner] the fingerprint prompt can ask");
+  else console.info("[owner] the fingerprint prompt can ask");
 };
 
 export const Owner = { checkAtBoot, confirm, readiness: (): OwnerReadiness => readiness };
