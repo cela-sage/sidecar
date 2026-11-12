@@ -160,7 +160,7 @@ const importEvents = (db: NodeSQLiteDatabase): void => {
   });
   db.transaction((tx) => inBatches(rows, (batch) => tx.insert(events).values(batch).run()));
   retire(file);
-  console.log(`[db] imported ${rows.length} events`);
+  console.info(`[db] imported ${rows.length} events`);
 };
 
 const importStores = (db: NodeSQLiteDatabase): void => {
@@ -200,7 +200,7 @@ const importStores = (db: NodeSQLiteDatabase): void => {
     inBatches(lines, (batch) => tx.insert(entries).values(batch).run());
   });
   for (const path of retired) retire(path);
-  console.log(`[db] imported ${docs.length} documents and ${lines.length} entries from ${retired.length} files`);
+  console.info(`[db] imported ${docs.length} documents and ${lines.length} entries from ${retired.length} files`);
 };
 
 // The files the server kept before SQLite move in once, on the first boot that finds them, then wait in imported/.

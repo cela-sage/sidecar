@@ -956,11 +956,6 @@
       "count": 3
     }
   },
-  "server/db/import-json.ts": {
-    "no-console": {
-      "count": 2
-    }
-  },
   "server/db/streams.ts": {
     "sidecar/max-params": {
       "count": 2
