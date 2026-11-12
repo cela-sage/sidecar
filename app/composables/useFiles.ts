@@ -8,14 +8,11 @@ export const useFiles = (key: MaybeRefOrGetter<string | undefined>): Maybe<Sessi
   const files = ref<SessionFiles>();
   const isShown = useFaceShown();
 
+  // a transient read failure keeps the last good table rather than blanking it
   const pull = async (): Promise<void> => {
     const value = toValue(key);
     if (!value) return;
-    try {
-      files.value = await $fetch<SessionFiles>(`/api/sessions/${value}/files`);
-    } catch {
-      // a transient read failure keeps the last good table rather than blanking it
-    }
+    files.value = await $fetch<SessionFiles>(`/api/sessions/${value}/files`).catch(() => files.value);
   };
 
   onMounted(() => {

@@ -355,9 +355,6 @@
     "no-restricted-syntax": {
       "count": 8
     },
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -428,9 +425,6 @@
     "max-lines": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -459,9 +453,6 @@
     }
   },
   "app/composables/useFiles.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }

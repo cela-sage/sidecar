@@ -90,29 +90,27 @@ export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     hover.value = undefined;
   };
 
+  // A page with no review seed stays tray-only; the card still resolves locally.
   const persist = async (at: CommentSpot, body: string, id?: string): Promise<void> => {
     const { slug } = at;
     if (!slug || !at.mark) return;
-    try {
-      const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
-        body: {
-          action: "create",
-          anchor: {
-            label: at.label,
-            page: at.page && Web.addressOf(at.page),
-            quote: at.quote ?? at.excerpt,
-            sel: at.path,
-            text: at.block,
-          },
-          body,
+    const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
+      body: {
+        action: "create",
+        anchor: {
+          label: at.label,
+          page: at.page && Web.addressOf(at.page),
+          quote: at.quote ?? at.excerpt,
+          sel: at.path,
+          text: at.block,
         },
-        method: "POST",
-      });
-      if (id && got.thread) tray.patch(id, { thread: got.thread.id });
-      if (sc.artifact.value?.slug === slug) sc.artifact.value = { ...sc.artifact.value, threads: got.threads };
-    } catch {
-      // A page with no review seed stays tray-only; the card still resolves locally.
-    }
+        body,
+      },
+      method: "POST",
+    }).catch(() => undefined);
+    if (!got) return;
+    if (id && got.thread) tray.patch(id, { thread: got.thread.id });
+    if (sc.artifact.value?.slug === slug) sc.artifact.value = { ...sc.artifact.value, threads: got.threads };
   };
 
   const dismiss = (): boolean => {

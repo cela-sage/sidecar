@@ -245,6 +245,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   };
 
   // A replay can leave a call dangling on the live-stream timers; settle now so reload skips the flash.
+  // An unreadable snapshot leaves the mascot at rest rather than acting out a guess.
   const follow = async (key?: string): Promise<void> => {
     const mine = ++ticket;
     disconnect();
@@ -266,19 +267,17 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     clearTimeout(ageing);
     offset = 0;
     if (!key) return;
-    try {
-      const snap = await $fetch<ConversationSnapshot>(`/api/sessions/${encodeURIComponent(key)}/conversation`);
-      if (mine !== ticket) return;
-      offset = snap.offset;
-      for (const row of snap.turns) {
-        const turn = asTurn(row);
-        if (turn) append(turn);
-      }
-      if (session.value?.status !== "busy") settle();
-      listen(key);
-    } catch {
-      // An unreadable snapshot leaves the mascot at rest rather than acting out a guess.
+    const snap = await $fetch<ConversationSnapshot>(`/api/sessions/${encodeURIComponent(key)}/conversation`).catch(
+      () => undefined,
+    );
+    if (!snap || mine !== ticket) return;
+    offset = snap.offset;
+    for (const row of snap.turns) {
+      const turn = asTurn(row);
+      if (turn) append(turn);
     }
+    if (session.value?.status !== "busy") settle();
+    listen(key);
   };
 
   useEvents().on("message.landed", ({ data, at }) => {
