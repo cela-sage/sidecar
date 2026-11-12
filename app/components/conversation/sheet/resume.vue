@@ -69,7 +69,8 @@ const more = async (): Promise<void> => {
 };
 
 const onScroll = ({ target }: Event): void => {
-  const { scrollHeight, scrollTop, clientHeight } = target as HTMLElement;
+  if (!(target instanceof HTMLElement)) return;
+  const { scrollHeight, scrollTop, clientHeight } = target;
   if (scrollHeight - scrollTop - clientHeight < MORE_WITHIN_PX) void more();
 };
 
@@ -136,7 +137,7 @@ watchDebounced(
 
 const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}): void => {
   const all = [...(box.value?.querySelectorAll<HTMLElement>(ROW) ?? [])];
-  const at = all.indexOf(target as HTMLElement);
+  const at = target instanceof HTMLElement ? all.indexOf(target) : -1;
   if (at + step < 0) field.value?.focus();
   else all[at + step]?.focus();
 };

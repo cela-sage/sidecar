@@ -3,6 +3,7 @@ import { useEventListener } from "@vueuse/core";
 import type { WebviewTag } from "~/composables/useWebviewShell";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import { type AgentMessage, CHANNEL, type Envelope } from "~~/lib/web/page/protocol";
+import { isObject } from "~~/lib/text";
 import type { WebArrival } from "~~/shared/types/web";
 
 const {
@@ -82,11 +83,13 @@ const onFail = (event: { errorCode: number; isMainFrame: boolean }): void => {
   web.isBusy = false;
 };
 
+const isEnvelope = (value: unknown): value is Envelope<AgentMessage> => isObject(value) && value.channel === CHANNEL;
+
 // The webview carries the agent's messages over its host channel, since a real page cannot postMessage the sidecar window.
 const onIpc = (event: { args: unknown[]; channel: string }): void => {
   if (event.channel !== IPC) return;
-  const message = event.args[0] as Envelope<AgentMessage>;
-  if (message?.channel === CHANNEL) receive(message);
+  const [message] = event.args;
+  if (isEnvelope(message)) receive(message);
 };
 
 // Zooming the window resizes it, and the webview follows the new zoom.

@@ -16,7 +16,7 @@ const zones = SideZones.attach({ api, editor });
 const hosts = shallowRef<Array<{ host: HTMLElement; id: string }>>([]);
 const sizes = new ResizeObserver((entries) => {
   for (const entry of entries) {
-    const id = (entry.target as HTMLElement).dataset.sideZone;
+    const id = entry.target instanceof HTMLElement ? entry.target.dataset.sideZone : undefined;
     if (id) zones.fit(id, Math.ceil(entry.borderBoxSize[0]?.blockSize ?? 0));
   }
 });

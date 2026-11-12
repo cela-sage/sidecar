@@ -88,8 +88,7 @@ const onFieldKey = (event: KeyboardEvent): void => {
 };
 
 const outside = (node: EventTarget | undefined): boolean => {
-  const el = node as { closest?: (sel: string) => Element | null } | undefined;
-  return !el?.closest?.("[data-region='inline-panel']");
+  return !(node instanceof Element && node.closest("[data-region='inline-panel']"));
 };
 
 onMounted(() => {

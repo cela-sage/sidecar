@@ -48,7 +48,9 @@ const move = (event: KeyboardEvent): void => {
   if (!step || !menu.value) return;
   event.preventDefault();
   const rows = [...menu.value.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
-  rows[(rows.indexOf(document.activeElement as HTMLElement) + step + rows.length) % rows.length]?.focus();
+  const active = document.activeElement;
+  const at = active instanceof HTMLElement ? rows.indexOf(active) : -1;
+  rows[(at + step + rows.length) % rows.length]?.focus();
 };
 
 const pick = async (status: BoardStatus): Promise<void> => {

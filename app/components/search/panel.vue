@@ -49,12 +49,12 @@ const band = computed(() => {
   };
 });
 
-const KIND_LABEL: Record<SearchKind, string> = {
-  all: "All",
-  agents: "Agents",
-  channels: "Channels",
-  threads: "Threads",
-};
+const KINDS = [
+  { id: "all", label: "All" },
+  { id: "agents", label: "Agents" },
+  { id: "channels", label: "Channels" },
+  { id: "threads", label: "Threads" },
+] satisfies { id: SearchKind; label: string }[];
 
 const kinds = computed(() => {
   const a = search.answer;
@@ -65,7 +65,7 @@ const kinds = computed(() => {
     channels: a.channels.total,
     threads: a.threads.total,
   };
-  return (Object.keys(KIND_LABEL) as SearchKind[]).map((id) => ({ id, label: KIND_LABEL[id], count: counts[id] }));
+  return KINDS.map(({ id, label }) => ({ id, label, count: counts[id] }));
 });
 
 const emptyText = computed(() => {

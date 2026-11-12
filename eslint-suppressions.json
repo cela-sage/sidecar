@@ -15,19 +15,6 @@
       "count": 1
     }
   },
-  "app/components/artifact/inline.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "sidecar/no-null": {
-      "count": 1
-    }
-  },
-  "app/components/artifact/note.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "app/components/artifact/reader.vue": {
     "max-lines": {
       "count": 1
@@ -39,16 +26,6 @@
   "app/components/artifacts/view.vue": {
     "max-lines": {
       "count": 1
-    }
-  },
-  "app/components/channel/more-menu.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/components/channel/post-bar.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
     }
   },
   "app/components/channel/post.vue": {
@@ -88,11 +65,6 @@
   },
   "app/components/conversation/sheet/resume.vue": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    }
-  },
-  "app/components/conversation/turn/mark.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },
@@ -112,9 +84,6 @@
     }
   },
   "app/components/files/editor.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }
@@ -136,11 +105,6 @@
   },
   "app/components/org/group.vue": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/preview/pair.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },
@@ -175,9 +139,6 @@
     }
   },
   "app/components/search/panel.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }
@@ -195,11 +156,6 @@
       "count": 1
     }
   },
-  "app/components/side-question/zones.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "app/components/task/editor.vue": {
     "max-lines": {
       "count": 1
@@ -207,11 +163,6 @@
   },
   "app/components/task/escalation.vue": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/web/frame.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },

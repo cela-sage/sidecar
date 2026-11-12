@@ -95,8 +95,8 @@ const onReply = async (text: string): Promise<void> => {
 const ask = async (): Promise<void> => {
   if (busy.value) return;
   busy.value = "ask";
-  const history = replies.value.map((row) => ({
-    role: (row.by === "user" ? "user" : "assistant") as "assistant" | "user",
+  const history = replies.value.map((row): { role: "assistant" | "user"; text: string } => ({
+    role: row.by === "user" ? "user" : "assistant",
     text: row.text,
   }));
   try {

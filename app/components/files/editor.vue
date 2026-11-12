@@ -189,8 +189,9 @@ const offerNote = (at?: NoteOffer): void => {
 };
 
 // No file field, as Review's file note: the tell already names it, and a line note's file is what paints the gutter.
-const noteFile = (event: MouseEvent): void => {
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+const noteFile = ({ currentTarget }: MouseEvent): void => {
+  if (!(currentTarget instanceof HTMLElement)) return;
+  const box = currentTarget.getBoundingClientRect();
   chrome.comment.open({
     kind: "file",
     label: basename(path),

@@ -17,8 +17,10 @@ const { canReply, hasMore = true, isMoreOpen, isPicking, reactions } = definePro
 }>();
 const emit = defineEmits<{ add: [anchor: HTMLElement]; more: [anchor: HTMLElement]; quick: [emoji: string]; reply: [] }>();
 
-const barOf = (event: Event): HTMLElement =>
-  (event.currentTarget as HTMLElement).closest<HTMLElement>("[role=toolbar]") ?? (event.currentTarget as HTMLElement);
+const barOf = ({ currentTarget }: Event): HTMLElement => {
+  if (!(currentTarget instanceof HTMLElement)) throw new TypeError("A bar action fires from its own button");
+  return currentTarget.closest<HTMLElement>("[role=toolbar]") ?? currentTarget;
+};
 
 const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji === emoji)?.own;
 </script>
