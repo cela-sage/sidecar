@@ -10,6 +10,7 @@ import { Moves } from "./moves.ts";
 import { isAlive, statusOf } from "./registry.ts";
 import { isKey, isSessionId, jobsHome, keyOf, registryHome } from "./paths.ts";
 import { Host } from "../../../lib/host/index.ts";
+import { isObject } from "../../../lib/text.ts";
 
 // A clear moves the key to the new session id, while `claude stop`, `rm` and `attach` take only the job's own id.
 export interface JobEntry {
@@ -55,7 +56,7 @@ export function jobStateOf(key: string): Record<string, unknown> | undefined {
   if (!raw) return undefined;
   try {
     const value: unknown = JSON.parse(raw);
-    return typeof value === "object" && value ? (value as Record<string, unknown>) : undefined;
+    return isObject(value) ? value : undefined;
   } catch {
     return undefined;
   }
@@ -97,7 +98,7 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
   if (!Array.isArray(parsed)) return undefined;
   const out: JobEntry[] = [];
   for (const row of parsed) {
-    if (typeof row !== "object" || !row) continue;
+    if (!isObject(row)) continue;
     const record = row as Record<string, unknown>;
     const listed = text(record.sessionId);
     const job = text(record.id);
@@ -139,7 +140,7 @@ function liveBySession(): Map<string, Record<string, unknown>> {
     if (!raw) continue;
     try {
       const value = JSON.parse(raw);
-      if (typeof value !== "object" || !value) continue;
+      if (!isObject(value)) continue;
       const record = value as Record<string, unknown>;
       const id = text(record.sessionId);
       if (id) out.set(id, record);

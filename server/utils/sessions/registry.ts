@@ -4,6 +4,7 @@ import type { SessionStatus } from "../../../shared/types/session.ts";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Moves } from "./moves.ts";
 import { isSessionId, keyOf, registryHome } from "./paths.ts";
+import { isObject } from "../../../lib/text.ts";
 
 export interface RegistryEntry {
   pid: number;
@@ -52,7 +53,7 @@ function parse(path: string): RegistryEntry | undefined {
   } catch {
     return undefined;
   }
-  if (typeof value !== "object" || !value) return undefined;
+  if (!isObject(value)) return undefined;
   const record = value as Record<string, unknown>;
   const pid = num(record.pid);
   const id = text(record.sessionId);

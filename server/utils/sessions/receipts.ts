@@ -4,6 +4,7 @@ import type { ReceiptCommand, ReceiptsSlice, TurnReceipt } from "../../../shared
 import { readTextSafe } from "../../../lib/files.ts";
 import { projectsHome } from "./paths.ts";
 import { readWindow, transcriptIndex, usableLines, type TranscriptRef } from "./transcripts.ts";
+import { isObject } from "../../../lib/text.ts";
 
 const PROMPT_CHARS = 400;
 const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
@@ -357,11 +358,11 @@ function safeJson(text: string): unknown {
 function contentBlocks(message: unknown): Record<string, unknown>[] {
   const content = asRecord(message)?.content;
   if (!Array.isArray(content)) return [];
-  return content.filter((one): one is Record<string, unknown> => typeof one === "object" && !!one);
+  return content.filter((one): one is Record<string, unknown> => isObject(one));
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === "object" && !!value ? (value as Record<string, unknown>) : undefined;
+  return isObject(value) ? value : undefined;
 }
 
 function text(value: unknown): string | undefined {

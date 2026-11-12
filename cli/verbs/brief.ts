@@ -10,6 +10,7 @@ import type {
   BriefWorkstream,
 } from "../../shared/types/brief.ts";
 import { ServerCall } from "../client.ts";
+import { isObject } from "../../lib/text.ts";
 
 const USAGE = `usage: sidecar brief [--since <yyyy-mm-dd>] [--json]
   one card per project: what it is for, who is accountable and whether they are online, its domains and
@@ -74,7 +75,7 @@ const cardText = (card: BriefCard): string[] => {
 const text = ({ now, since, cards }: Brief): string =>
   [`brief · ${now} · decisions since ${since.slice(0, 10)}`, "", ...cards.flatMap(cardText)].join("\n");
 
-const Asked = z.custom<Brief>((value) => typeof value === "object" && !!value && "cards" in value);
+const Asked = z.custom<Brief>((value) => isObject(value) && "cards" in value);
 
 const ask = (since?: string): Promise<Brief> =>
   ServerCall.post({

@@ -5,9 +5,10 @@ import { expandHome } from "~~/lib/sidecar/paths";
 import { Tracked } from "~~/server/utils/tracked";
 import { isKey } from "~~/server/utils/sessions/paths";
 import type { FileOpenReply } from "~~/shared/types/files";
+import { isObject } from "~~/lib/text";
 
 function fieldOf(raw: unknown, name: string): string {
-  const value = typeof raw === "object" && raw ? (raw as Record<string, unknown>)[name] : "";
+  const value = isObject(raw) ? raw[name] : "";
   return typeof value === "string" ? value.trim() : "";
 }
 

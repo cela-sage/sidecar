@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { splitLines } from "../../../lib/text.ts";
+import { isObject, splitLines } from "../../../lib/text.ts";
 import type { ConversationGrowth } from "./conversation.ts";
 import { isKey, isSessionId, keyOf, projectsHome } from "./paths.ts";
 
@@ -84,7 +84,7 @@ function record(line: string): Record<string, unknown> | undefined {
   if (!trimmed || trimmed[0] !== "{") return undefined;
   try {
     const value: unknown = JSON.parse(trimmed);
-    return typeof value === "object" && !!value ? (value as Record<string, unknown>) : undefined;
+    return isObject(value) ? value : undefined;
   } catch {
     return undefined;
   }

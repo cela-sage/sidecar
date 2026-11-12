@@ -17,6 +17,7 @@ import { Moves } from "./moves.ts";
 import { cwdFromSlug } from "./slug.ts";
 import { OwnPage } from "../own-page.ts";
 import { isTurn, readRecords, saidBy, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
+import { isObject } from "../../../lib/text.ts";
 
 export interface ResumableQuery {
   key: string;
@@ -78,7 +79,7 @@ const recordsOf = (path: string, size: number): Record<string, unknown>[] => {
 };
 
 const pluginOf = ({ origin }: Record<string, unknown>): unknown =>
-  typeof origin === "object" && origin && "plugin" in origin ? origin.plugin : undefined;
+  isObject(origin) && "plugin" in origin ? origin.plugin : undefined;
 
 // The page's words reach Claude Code as a peer's, which it stores as meta, and they are still what he asked.
 const isPrompt = (one: Record<string, unknown>): boolean =>

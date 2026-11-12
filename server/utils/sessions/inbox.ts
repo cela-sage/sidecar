@@ -12,6 +12,7 @@ import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { claimsMarker, marked, recorded, signed } from "./relay.ts";
 import { wake } from "./wake.ts";
+import { isObject } from "../../../lib/text.ts";
 
 const HANG_BUDGET_MS = 2000;
 const VERDICT_POLL_MS = 25;
@@ -79,7 +80,7 @@ const recipientOf = (socketPath: string): RegistryEntry | undefined =>
 const isControl = (text: string): boolean => {
   try {
     const value: unknown = JSON.parse(text);
-    return typeof value === "object" && !!value && "do" in value && typeof value.do === "string";
+    return isObject(value) && "do" in value && typeof value.do === "string";
   } catch {
     return false;
   }
@@ -99,7 +100,7 @@ const markOf = (id: string): Mark | undefined => {
 const isEnqueue = (line: string): boolean => {
   try {
     const row: unknown = JSON.parse(line);
-    return typeof row === "object" && !!row && "operation" in row && row.operation === "enqueue";
+    return isObject(row) && "operation" in row && row.operation === "enqueue";
   } catch {
     return false;
   }

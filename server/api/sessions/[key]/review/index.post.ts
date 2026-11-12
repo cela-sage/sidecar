@@ -1,5 +1,6 @@
 import type { ReviewAction, ReviewActionReply } from "~~/shared/types/review";
 import { deliver } from "~~/server/utils/sessions/inbox";
+import { isObject } from "~~/lib/text";
 
 const isPath = (value: unknown): value is string => typeof value === "string" && value.startsWith("/");
 const isPaths = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.every(isPath);
@@ -7,7 +8,7 @@ const isLines = (value: unknown): value is number[] =>
   Array.isArray(value) && value.every((n) => Number.isInteger(n) && n > 0);
 
 function actionOf(raw: unknown): ReviewAction | undefined {
-  if (typeof raw !== "object" || !raw) return undefined;
+  if (!isObject(raw)) return undefined;
   const body = raw as Record<string, unknown>;
   if (body.do === "undo" || body.do === "redo") return { do: body.do };
   if (body.do === "approve" || body.do === "reject")

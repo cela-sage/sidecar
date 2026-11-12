@@ -1,5 +1,6 @@
 import type { ArtifactFormat, ReviewThread, ThreadAnchor, ThreadReply } from "../../shared/types/artifact";
 import { hasLegacyBlock, MD_SEED, withoutLegacyBlock } from "../../lib/sidecar/comments.ts";
+import { isObject } from "../../lib/text.ts";
 import { StoredComments } from "./comments/store.ts";
 import { readRecord, writeRecord } from "./web/records.ts";
 import { Ask } from "./tasks/ask.ts";
@@ -7,13 +8,8 @@ import { Ask } from "./tasks/ask.ts";
 export const RV_SEED = /<script type="application\/json" id="rv-seed">([\s\S]*?)<\/script>/;
 export const MD_SEED_START = "<!-- rv:seed\n";
 
-// external contract: validating the shape of raw JSON.parse output read off disk
-function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === "object" && !!x;
-}
-
 function toReply(raw: unknown): ThreadReply | undefined {
-  if (!isRecord(raw) || typeof raw.id !== "string" || typeof raw.body !== "string") return undefined;
+  if (!isObject(raw) || typeof raw.id !== "string" || typeof raw.body !== "string") return undefined;
   return {
     id: raw.id,
     by: typeof raw.by === "string" ? raw.by : "user",
@@ -23,7 +19,7 @@ function toReply(raw: unknown): ThreadReply | undefined {
 }
 
 export function toAnchor(raw: unknown): ThreadAnchor | undefined {
-  if (!isRecord(raw)) return undefined;
+  if (!isObject(raw)) return undefined;
   const label = typeof raw.label === "string" ? raw.label : undefined;
   const page = typeof raw.page === "string" ? raw.page : undefined;
   const quote = typeof raw.quote === "string" ? raw.quote : undefined;
@@ -33,7 +29,7 @@ export function toAnchor(raw: unknown): ThreadAnchor | undefined {
 }
 
 function toThread(raw: unknown): ReviewThread | undefined {
-  if (!isRecord(raw) || typeof raw.id !== "string" || typeof raw.n !== "number") return undefined;
+  if (!isObject(raw) || typeof raw.id !== "string" || typeof raw.n !== "number") return undefined;
   const replies = Array.isArray(raw.replies)
     ? raw.replies.map(toReply).filter((r): r is ThreadReply => Boolean(r))
     : [];
@@ -69,7 +65,7 @@ export function parseThreads(text: string, format: ArtifactFormat): ReviewThread
   } catch {
     return []; // a half-written seed block reads as no threads rather than crashing the route
   }
-  return threadsOf(isRecord(doc) ? doc.threads : undefined);
+  return threadsOf(isObject(doc) ? doc.threads : undefined);
 }
 
 function parseSeed(text: string, format: ArtifactFormat): Record<string, unknown> | undefined {
@@ -79,7 +75,7 @@ function parseSeed(text: string, format: ArtifactFormat): Record<string, unknown
   if (!captured) return undefined;
   try {
     const doc = JSON.parse(captured) as unknown;
-    return isRecord(doc) ? doc : undefined;
+    return isObject(doc) ? doc : undefined;
   } catch {
     return undefined;
   }

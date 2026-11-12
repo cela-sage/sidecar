@@ -1,4 +1,5 @@
 import type { WebArrival, WebTrail } from "../types/web.ts";
+import { isObject } from "../../lib/text.ts";
 
 const DEPTH = 50;
 
@@ -13,7 +14,7 @@ const isPage = (url: unknown): url is string =>
   typeof url === "string" && URL.canParse(url) && /^https?:$/.test(new URL(url).protocol);
 
 function of(raw: unknown): WebTrail | undefined {
-  if (typeof raw !== "object" || !raw) return undefined;
+  if (!isObject(raw)) return undefined;
   const { at, urls } = raw as Partial<WebTrail>;
   if (!Array.isArray(urls) || !urls.length || urls.length > DEPTH || !urls.every(isPage)) return undefined;
   return typeof at === "number" && Number.isInteger(at) && at >= 0 && at < urls.length ? { at, urls } : undefined;

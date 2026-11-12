@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { ProjectRow, Role } from "../../shared/types/task.ts";
 import { readTextSafe, writeAtomic } from "../files.ts";
-import { errorText } from "../text.ts";
+import { errorText, isRecord } from "../text.ts";
 import { Sidecar } from "./paths.ts";
 
 export interface AssistantSettings {
@@ -37,8 +37,7 @@ const file = (): string => join(Sidecar.home(), "config.json");
 
 const parsed = (): unknown => JSON.parse(readTextSafe(file()) ?? "{}");
 
-const isSettings = (value: unknown): value is Settings =>
-  typeof value === "object" && !!value && !Array.isArray(value);
+const isSettings = (value: unknown): value is Settings => isRecord(value);
 
 const read = (): Settings => {
   try {

@@ -8,6 +8,7 @@ import type { WebTrail } from "../../../shared/types/web.ts";
 import { Trail } from "../../../shared/utils/trail.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Documents } from "../../db/documents.ts";
+import { isObject } from "../../../lib/text.ts";
 
 const KIND = "web";
 
@@ -67,14 +68,14 @@ function addressOf(href: string): string {
 
 // A thread from when an entry was one site kept only its path, which was always on the entry's own origin.
 function placed(thread: unknown, origin: string): unknown {
-  if (typeof thread !== "object" || !thread) return thread;
+  if (!isObject(thread)) return thread;
   const { anchor } = thread as { anchor?: { page?: unknown } };
   if (typeof anchor?.page !== "string" || !anchor.page.startsWith("/")) return thread;
   return { ...thread, anchor: { ...anchor, page: `${origin}${anchor.page}` } };
 }
 
 function recordOf(raw: unknown): WebRecord | undefined {
-  if (typeof raw !== "object" || !raw) return undefined;
+  if (!isObject(raw)) return undefined;
   const rec = raw as Partial<Omit<WebRecord, "v">> & { v?: number };
   if (typeof rec.slug !== "string" || !SLUG.test(rec.slug)) return undefined;
   if (typeof rec.url !== "string" || !URL.canParse(rec.url)) return undefined;

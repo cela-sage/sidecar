@@ -1,16 +1,17 @@
 import type { Question, QuestionOption, QuestionTool } from "../types/question.ts";
+import { isObject } from "../../lib/text.ts";
 
 const textOf = (value: unknown): string | undefined => (typeof value === "string" && value ? value : undefined);
 
 function toolOf(value: unknown): QuestionTool | undefined {
-  if (typeof value !== "object" || !value || !("name" in value) || !("input" in value)) return undefined;
+  if (!isObject(value) || !("name" in value) || !("input" in value)) return undefined;
   const name = textOf(value.name);
   const input = textOf(value.input);
   return name && input ? { name, input } : undefined;
 }
 
 function optionOf(value: unknown): QuestionOption[] {
-  if (typeof value !== "object" || !value || !("label" in value)) return [];
+  if (!isObject(value) || !("label" in value)) return [];
   const label = textOf(value.label);
   const description = "description" in value ? textOf(value.description) : undefined;
   const isSessionOnly = "isSessionOnly" in value && value.isSessionOnly === true;
@@ -29,7 +30,7 @@ function optionOf(value: unknown): QuestionOption[] {
 
 // The tool's own input says multiSelect, the sidecar's turns say multi, and both read here.
 function questionOf(value: unknown): Question[] {
-  if (typeof value !== "object" || !value || !("question" in value)) return [];
+  if (!isObject(value) || !("question" in value)) return [];
   const question = textOf(value.question);
   if (!question) return [];
   const header = "header" in value ? textOf(value.header) : undefined;

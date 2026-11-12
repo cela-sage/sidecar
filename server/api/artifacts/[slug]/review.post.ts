@@ -1,9 +1,10 @@
 import { isStoredArtifact, readArtifact, writeArtifact } from "~~/server/utils/artifacts";
 import { applyReviewChange, applyStoredReview, applyWebReview, toAnchor } from "~~/server/utils/threads";
 import type { ArtifactReviewReply, ArtifactReviewRequest } from "~~/shared/types/artifact";
+import { isObject } from "~~/lib/text";
 
 function payloadOf(raw: unknown): ArtifactReviewRequest | undefined {
-  if (typeof raw !== "object" || !raw) return undefined;
+  if (!isObject(raw)) return undefined;
   const rec = raw as Record<string, unknown>;
   const action = rec.action;
   if (action !== "create" && action !== "reply" && action !== "resolve") return undefined;

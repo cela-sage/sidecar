@@ -30,7 +30,7 @@ export function pyJson(value: unknown, ascii = true, indent = 0, depth = 0): str
       ? `[${inner}${value.map((item) => pyJson(item, ascii, indent, depth + 1)).join(sep + inner)}${outer}]`
       : "[]";
   }
-  if (typeof value === "object" && value) {
+  if (isObject(value)) {
     const entries = Object.entries(value).map(
       ([key, item]) => `${pyJson(key, ascii)}: ${pyJson(item, ascii, indent, depth + 1)}`,
     );
@@ -54,3 +54,7 @@ export function pad(text: string, width: number): string {
 
 export const errorText = (error: unknown, fallback?: string): string =>
   error instanceof Error ? error.message : (fallback ?? String(error));
+
+export const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && !!value;
+
+export const isRecord = (value: unknown): value is Record<string, unknown> => isObject(value) && !Array.isArray(value);

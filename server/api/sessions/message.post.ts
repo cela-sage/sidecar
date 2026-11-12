@@ -5,6 +5,7 @@ import { sendToInbox } from "~~/server/utils/sessions/inbox";
 import { keyOf } from "~~/server/utils/sessions/paths";
 import { keyFileOf, liveEntries } from "~~/server/utils/sessions/registry";
 import type { DeliveryRefusal } from "~~/shared/types/session";
+import { isObject } from "~~/lib/text";
 
 type Kind = "approval" | "comment";
 
@@ -22,7 +23,7 @@ function isKind(value: unknown): value is Kind {
 }
 
 function payloadOf(raw: unknown): MessageBody | undefined {
-  if (typeof raw !== "object" || !raw) return undefined;
+  if (!isObject(raw)) return undefined;
   const record = raw as Record<string, unknown>;
   const slug = typeof record.slug === "string" ? record.slug.trim() : "";
   const text = typeof record.text === "string" ? record.text : "";

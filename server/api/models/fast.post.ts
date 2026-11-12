@@ -1,19 +1,20 @@
 import { Models } from "../../utils/models";
 import type { FastChatMessage, FastModelReply, FastModelRequest, FastTask } from "../../../shared/types/models";
+import { isObject } from "~~/lib/text";
 
 function isTask(value: unknown): value is FastTask {
   return value === "edit" || value === "tune" || value === "answer" || value === "chat";
 }
 
 function isChatMessage(value: unknown): value is FastChatMessage {
-  if (typeof value !== "object" || !value) return false;
+  if (!isObject(value)) return false;
   const record = value as Record<string, unknown>;
   const validRole = record.role === "user" || record.role === "assistant";
   return validRole && typeof record.text === "string";
 }
 
 function parseRequest(raw: unknown): FastModelRequest | undefined {
-  if (typeof raw !== "object" || !raw) return undefined;
+  if (!isObject(raw)) return undefined;
   const record = raw as Record<string, unknown>;
   if (!isTask(record.task)) return undefined;
   if (typeof record.instruction !== "string" || !record.instruction.trim()) return undefined;

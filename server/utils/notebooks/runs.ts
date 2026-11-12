@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import z from "zod";
-import { errorText } from "../../../lib/text.ts";
+import { errorText, isObject } from "../../../lib/text.ts";
 import type { KernelState, NotebookEvent } from "../../../shared/types/notebook.ts";
 import { Watched } from "../watched.ts";
 import { type Notebook, NotebookFormat, type NotebookOutput } from "./format.ts";
@@ -129,7 +129,7 @@ const OUTPUT: Record<string, (active: Active, content: Record<string, unknown>) 
 function stored(output: NotebookOutput): NotebookOutput {
   if (output.output_type === "stream" && typeof output.text === "string")
     return { ...output, text: NotebookFormat.linesOf(output.text) };
-  if (!("data" in output) || typeof output.data !== "object" || !output.data) return output;
+  if (!("data" in output) || !isObject(output.data)) return output;
   const data = Object.fromEntries(
     Object.entries(output.data).map(([mime, value]) => [
       mime,

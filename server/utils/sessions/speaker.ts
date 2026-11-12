@@ -2,6 +2,7 @@ import { stripVTControlCharacters } from "node:util";
 import { BlockedWords } from "../../../shared/utils/blocked-words.ts";
 import { ShellRow, type ShellPiece } from "../../../shared/utils/shell-row.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
+import { isObject } from "../../../lib/text.ts";
 
 export type SystemNote = { label: string };
 
@@ -137,7 +138,7 @@ const ARG_KEYS = [
 
 // One argument per call, chosen rather than dumped: the point is to read the line, not audit it.
 export function argOf(tool: string, input: unknown): string | undefined {
-  if (typeof input !== "object" || !input) return undefined;
+  if (!isObject(input)) return undefined;
   const rec = input as Record<string, unknown>;
   // The question is the argument, and it is nested a level deeper than every other tool's.
   if (tool === "AskUserQuestion") return firstQuestion(rec);

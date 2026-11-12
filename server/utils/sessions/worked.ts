@@ -2,7 +2,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
-import { splitLines } from "../../../lib/text.ts";
+import { isObject, splitLines } from "../../../lib/text.ts";
 import type { TurnRequest, WorkedTurn } from "../../../shared/types/turn.ts";
 import { entryTurns, QUEUE_ECHO_MS, recordOf } from "./conversation.ts";
 import { Prices } from "./prices.ts";
@@ -84,11 +84,10 @@ const charsOf = (content: unknown): number => {
 };
 
 const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
-  if (entry.type !== "assistant" || typeof entry.message !== "object" || !entry.message) return undefined;
-  const { id, model, usage, content, stop_reason: stop } = entry.message as Record<string, unknown>;
-  if (typeof id !== "string" || typeof usage !== "object" || !usage) return undefined;
-  const { input_tokens, output_tokens, cache_creation, cache_creation_input_tokens, cache_read_input_tokens, speed } =
-    usage as Record<string, unknown>;
+  if (entry.type !== "assistant" || !isObject(entry.message)) return undefined;
+  const { id, model, usage, content, stop_reason: stop } = entry.message;
+  if (typeof id !== "string" || !isObject(usage)) return undefined;
+  const { input_tokens, output_tokens, cache_creation, cache_creation_input_tokens, cache_read_input_tokens, speed } = usage;
   const written = count(cache_creation_input_tokens);
   const writtenLong = count((cache_creation as Record<string, unknown> | undefined)?.ephemeral_1h_input_tokens);
   const isFast = speed === "fast";

@@ -6,6 +6,7 @@ import { SessionAgentState, type SessionAgent, type SessionAgentChange } from ".
 import { readTextSafe } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";
 import { readRecords, type TranscriptRef } from "./transcripts.ts";
+import { isObject } from "../../../lib/text.ts";
 
 const Change = z.object({
   id: z.string().min(1),
@@ -27,7 +28,7 @@ function json(path: string): Record<string, unknown> | undefined {
   if (!raw) return undefined;
   try {
     const value: unknown = JSON.parse(raw);
-    return typeof value === "object" && !!value ? (value as Record<string, unknown>) : undefined;
+    return isObject(value) ? value : undefined;
   } catch {
     return undefined;
   }
@@ -89,7 +90,7 @@ function fromTeam(key: string): SessionAgent[] {
   const members = config?.members;
   if (!Array.isArray(members)) return [];
   return members.flatMap((member: unknown) => {
-    const record = typeof member === "object" && member ? (member as Record<string, unknown>) : {};
+    const record = isObject(member) ? member : {};
     const [id, who] = [text(record.agentId) ?? "", whoOf(record)];
     return who ? [{ id, ...who, state: heard.get(key)?.get(id) ?? "idle" }] : [];
   });

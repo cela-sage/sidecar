@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname } from "node:path";
-import { lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
+import { isRecord, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
 import { hasLegacyBlock, isStoredDocument, MD_SEED, withoutLegacyBlock } from "../../../lib/sidecar/comments.ts";
 import { StoredComments } from "./store.ts";
@@ -14,7 +14,6 @@ export type Doc = Payload & { threads: Thread[] };
 
 const SEED = /(<script type="application\/json" id="rv-seed">)([\s\S]*?)(<\/script>)/;
 
-const isRecord = (value: unknown): value is Payload => typeof value === "object" && !!value && !Array.isArray(value);
 const stem = (path: string): string => basename(path, extname(path));
 const seedOf = (path: string): RegExp => (path.endsWith(".md") ? MD_SEED : SEED);
 const readPage = (path: string): string => readFileSync(path, "utf8").replace(/\r\n?/g, "\n");

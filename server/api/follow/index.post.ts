@@ -1,9 +1,10 @@
 import type { FollowReply } from "~~/shared/types/review";
 import { pointAt } from "~~/server/utils/review/follow";
 import { isKey } from "~~/server/utils/sessions/paths";
+import { isObject } from "~~/lib/text";
 
 function fieldOf(raw: unknown, name: string): string {
-  const value = typeof raw === "object" && raw ? (raw as Record<string, unknown>)[name] : "";
+  const value = isObject(raw) ? raw[name] : "";
   return typeof value === "string" ? value : "";
 }
 

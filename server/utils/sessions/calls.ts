@@ -1,5 +1,5 @@
 import type { DiffHunk, ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
-import { splitLines } from "../../../lib/text.ts";
+import { isObject, splitLines } from "../../../lib/text.ts";
 
 export interface ToolResult {
   ref: string;
@@ -15,7 +15,6 @@ const OUT_TAIL = 2200;
 const DIFF_LINES = 240;
 const EDITS = new Set(["Edit", "MultiEdit", "NotebookEdit", "Write"]);
 
-const isRec = (value: unknown): value is Rec => typeof value === "object" && !!value;
 const textAt = (value: unknown): string | undefined => (typeof value === "string" && value ? value : undefined);
 const countAt = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
@@ -31,7 +30,7 @@ const readOf = (input: Rec): ToolCall | undefined => {
 };
 
 const callOf = (tool: string, input: unknown): ToolCall | undefined => {
-  if (!isRec(input)) return undefined;
+  if (!isObject(input)) return undefined;
   if (tool === "Read") return readOf(input);
   if (tool === "Bash") {
     const command = textAt(input.command);
@@ -49,13 +48,13 @@ const clip = (text: string): string =>
 const textOf = (content: unknown): string => {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
-  return content.flatMap((part) => (isRec(part) && typeof part.text === "string" ? [part.text] : [])).join("\n");
+  return content.flatMap((part) => (isObject(part) && typeof part.text === "string" ? [part.text] : [])).join("\n");
 };
 
 const hunksOf = (raw: unknown): DiffHunk[] =>
   Array.isArray(raw)
     ? raw.flatMap((one) =>
-        isRec(one) && Array.isArray(one.lines)
+        isObject(one) && Array.isArray(one.lines)
           ? [
               {
                 oldStart: countAt(one.oldStart) ?? 0,
@@ -97,11 +96,11 @@ const diffOf = (meta: Rec): ToolDiff | undefined => {
 // Told apart by shape, since a result can land a slice after its call, and a read's file or an edit's receipt is dropped.
 const resultOf = (meta: unknown, content: unknown): ToolResult | undefined => {
   const first = Array.isArray(content) ? content[0] : undefined;
-  if (!isRec(first) || first.type !== "tool_result" || typeof first.tool_use_id !== "string") return undefined;
+  if (!isObject(first) || first.type !== "tool_result" || typeof first.tool_use_id !== "string") return undefined;
   const failed = first.is_error === true ? (true as const) : undefined;
-  const shaped = isRec(meta) ? meta : undefined;
+  const shaped = isObject(meta) ? meta : undefined;
   const diff = shaped ? diffOf(shaped) : undefined;
-  const isQuiet = !failed && (!!diff || isRec(shaped?.file));
+  const isQuiet = !failed && (!!diff || isObject(shaped?.file));
   const out = isQuiet ? "" : clip(textOf(first.content)).trim();
   return { ref: first.tool_use_id, ...(out ? { out } : {}), ...(diff ? { diff } : {}), ...(failed ? { failed } : {}) };
 };

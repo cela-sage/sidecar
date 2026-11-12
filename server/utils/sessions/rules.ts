@@ -11,6 +11,7 @@ import type {
 } from "../../../shared/types/rules.ts";
 import { Asked } from "./asked.ts";
 import { SettingsFile, type SettingsObject } from "./settings-file.ts";
+import { isObject } from "../../../lib/text.ts";
 
 const LISTS = ["allow", "ask", "deny"] as const satisfies RuleList[];
 const PLACES: RulePlace[] = ["managed", "local", "project", "user"];
@@ -27,7 +28,7 @@ const fileOf = (place: RulePlace, cwd: string): string => {
 };
 
 const permissionsOf = ({ permissions }: SettingsObject): Record<string, unknown> =>
-  typeof permissions === "object" && permissions ? { ...permissions } : {};
+  isObject(permissions) ? { ...permissions } : {};
 
 const namesIn = (permissions: Record<string, unknown>, list: RuleList): unknown[] => {
   const rules = permissions[list];

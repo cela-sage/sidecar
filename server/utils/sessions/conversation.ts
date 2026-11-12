@@ -1,4 +1,4 @@
-import { splitLines } from "../../../lib/text.ts";
+import { isObject, splitLines } from "../../../lib/text.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 import type { Fault } from "../../../shared/types/stopped.ts";
@@ -174,7 +174,7 @@ function spoke({ text, at, queued = false, joined = false, via }: Spoken): Conve
 // A message that reaches a running turn is recorded as this attachment alone, stamped with when it arrived and with no user row.
 function joinedOf({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] {
   const at = atOf(timestamp);
-  if (!at || typeof attachment !== "object" || !attachment) return [];
+  if (!at || !isObject(attachment)) return [];
   const sent = attachment as Record<string, unknown>;
   const said = sent.type === "queued_command" && sent.commandMode === "prompt" ? saidOf(sent.prompt) : undefined;
   return said ? spoke({ text: said.text, at, joined: true, via: viaOf(sent) }) : [];
@@ -196,7 +196,7 @@ const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
   entry.isMeta === true && BoardNote.isNote(text) && (entry.origin as { kind?: unknown } | undefined)?.kind === "plugin";
 
 const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
-  if (typeof origin !== "object" || !origin) return undefined;
+  if (!isObject(origin)) return undefined;
   if ("kind" in origin && origin.kind === "human") return "terminal";
   return "plugin" in origin && ChannelNote.isNote(origin.plugin) ? "channel" : undefined;
 };
@@ -233,8 +233,8 @@ export function entryTurns(entry: Record<string, unknown>): ConversationTurn[] {
   // The 28KB summary body is never worth carrying into a turn; `at` names the row for `summaryOf` to read on demand.
   if (entry.isCompactSummary) return [{ role: "system", text: "Compacted", at, kind: "summary" }];
   const message = entry.message;
-  if (typeof message !== "object" || !message) return [];
-  const content = (message as Record<string, unknown>).content;
+  if (!isObject(message)) return [];
+  const content = message.content;
   // A result-only entry has no text, thinking or tool_use block, so saidOf below would drop it.
   if (entry.type === "user") {
     const result = ToolCalls.resultOf(entry.toolUseResult, content);
@@ -290,7 +290,7 @@ function optionsOf(raw: unknown): QuestionOption[] {
 }
 
 function asksOf(input: unknown): Question[] | undefined {
-  if (typeof input !== "object" || !input) return undefined;
+  if (!isObject(input)) return undefined;
   const { questions } = input as { questions?: unknown };
   if (!Array.isArray(questions)) return undefined;
   const out = questions.flatMap((one) => {
@@ -321,7 +321,7 @@ function saidOf(content: unknown): Said | undefined {
   let bg: true | undefined;
   let ask: Question[] | undefined;
   for (const part of content) {
-    if (typeof part !== "object" || !part) continue;
+    if (!isObject(part)) continue;
     const rec = part as Record<string, unknown>;
     if (rec.type === "text" && typeof rec.text === "string") spoken.push(rec.text);
     else if (rec.type === "thinking" && typeof rec.thinking === "string") thought.push(rec.thinking);
@@ -367,7 +367,7 @@ export function recordOf(line: string): Record<string, unknown> | undefined {
   if (!trimmed || trimmed[0] !== "{") return undefined;
   try {
     const value: unknown = JSON.parse(trimmed);
-    return typeof value === "object" && !!value ? (value as Record<string, unknown>) : undefined;
+    return isObject(value) ? value : undefined;
   } catch {
     return undefined;
   }
