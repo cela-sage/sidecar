@@ -26,7 +26,7 @@ const BLOCK = /<!--\s*artifact\b([\s\S]*?)-->/;
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
 const STATE = z.enum(TaskState);
 
-const isField = (key: string): key is StampField => (StampField as readonly string[]).includes(key);
+const isField = (key: string): key is StampField => StampField.some((one) => one === key);
 
 const fields = (head: string): StampFields => {
   const found: StampFields = {};

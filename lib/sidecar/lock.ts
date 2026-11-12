@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { isObject } from "../text.ts";
 
 export interface Holding<T> {
   file: string;
@@ -8,7 +9,7 @@ export interface Holding<T> {
   patienceSeconds?: number;
 }
 
-const isHeld = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "ELOCKED";
+const isHeld = (error: unknown): boolean => isObject(error) && error.code === "ELOCKED";
 
 // Imported here because every `sidecar` command loads this file, and a checkout not yet installed must still answer them.
 const around = async <T>({ file, run, waited, patienceSeconds = 300 }: Holding<T>): Promise<T> => {

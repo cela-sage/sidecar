@@ -1,13 +1,17 @@
+import z from "zod";
+import { Json } from "../json.ts";
+
 type Params = Record<string, unknown>;
 
-interface Envelope {
-  id?: number;
-  method?: string;
-  params?: Params;
-  result?: unknown;
-  error?: { message?: string };
-  sessionId?: string;
-}
+const Envelope = z.object({
+  id: z.number().optional(),
+  method: z.string().optional(),
+  params: z.record(z.string(), z.unknown()).optional(),
+  result: z.unknown().optional(),
+  error: z.object({ message: z.string().optional() }).optional(),
+  sessionId: z.string().optional(),
+});
+type Envelope = z.infer<typeof Envelope>;
 
 interface Pending {
   resolve: (value: unknown) => void;
@@ -52,16 +56,16 @@ export class Cdp {
     });
   }
 
-  send<T>({ method, params = {}, sessionId, timeoutMs = 30_000 }: CdpSendOptions): Promise<T> {
+  send({ method, params = {}, sessionId, timeoutMs = 30_000 }: CdpSendOptions): Promise<unknown> {
     const id = this.nextId++;
     const payload: Envelope = { id, method, params };
     if (sessionId) payload.sessionId = sessionId;
-    return new Promise<T>((resolve, reject) => {
+    return new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error(`${method} timed out after ${timeoutMs}ms`));
       }, timeoutMs);
-      this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer });
+      this.pending.set(id, { resolve, reject, timer });
       this.socket.send(JSON.stringify(payload));
     });
   }
@@ -79,7 +83,11 @@ export class Cdp {
   }
 
   private receive(raw: string): void {
-    const message = JSON.parse(raw) as Envelope;
+    const message = Json.parse(Envelope, raw);
+    if (!message) {
+      console.error(`[cdp] Chrome sent a message that is not a CDP envelope: ${raw.slice(0, 200)}`);
+      return;
+    }
     if (typeof message.id === "number") {
       const pending = this.pending.get(message.id);
       if (!pending) return;

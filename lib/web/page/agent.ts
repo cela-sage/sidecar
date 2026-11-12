@@ -1,6 +1,7 @@
 import {
   blockAt,
   framesIn,
+  hasClosest,
   type Indexed,
   indexBlocks,
   indexedOf,
@@ -14,11 +15,13 @@ import {
   selectionIn,
 } from "./blocks.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
+import { isObject } from "../../text.ts";
 import { findOf, isAddressKey, isSearchKey, stepOf } from "./keys.ts";
 import {
   type AgentMessage,
   CHANNEL,
   type Envelope,
+  isEnvelope,
   type SidecarMessage,
   type WebHit,
   type WebKey,
@@ -128,7 +131,7 @@ const schedule = (reindex = false): void => {
 
 // A new tab or the window above would take the page out of the sidecar, so those links open in place.
 const leave = (event: MouseEvent): void => {
-  const link = (event.target as Element | undefined)?.closest?.("a[href]");
+  const link = hasClosest(event.target) ? event.target.closest("a[href]") : undefined;
   if (!(link instanceof HTMLAnchorElement) || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
   const target = link.target || document.querySelector<HTMLBaseElement>("base[target]")?.target || "";
   if (!/^_(blank|parent|top)$/i.test(target) || !/^https?:$/.test(new URL(link.href, location.href).protocol)) return;
@@ -265,7 +268,7 @@ const bind = (doc: Document): void => {
     schedule();
   });
   doc.addEventListener("mouseover", (event) => {
-    const href = (event.target as Element | undefined)?.closest?.("a[href]")?.getAttribute("href");
+    const href = hasClosest(event.target) ? event.target.closest("a[href]")?.getAttribute("href") : undefined;
     const url = href && URL.canParse(href, doc.baseURI) ? new URL(href, doc.baseURI).href : "";
     if (url === linked) return;
     linked = url;
@@ -345,10 +348,10 @@ const applySidecar = (message: Envelope<SidecarMessage>): void => {
 };
 
 window.addEventListener("message", (event: MessageEvent) => {
-  const relay = event.data as { data?: Envelope<SidecarMessage>; sidecar?: string };
+  const relay = isObject(event.data) ? event.data : undefined;
   if (relay?.sidecar !== "down") return;
   const message = relay.data;
-  if (message?.channel !== CHANNEL) return;
+  if (!isEnvelope<SidecarMessage>(message)) return;
   if (message.type === "hello") greeted();
   else applySidecar(message);
 });

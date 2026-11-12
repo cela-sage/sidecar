@@ -29,7 +29,10 @@ const WAITING: { [K in BriefWaiting["kind"]]: (one: Extract<BriefWaiting, { kind
   prompt: ({ key, name, text }) => `prompt ${name} ${key}: ${text}`,
 };
 
-const waitingText = (one: BriefWaiting): string => (WAITING[one.kind] as (one: BriefWaiting) => string)(one);
+const waitingOf = <K extends BriefWaiting["kind"]>(kind: K, one: Extract<BriefWaiting, { kind: K }>): string =>
+  WAITING[kind](one);
+
+const waitingText = (one: BriefWaiting): string => waitingOf(one.kind, one);
 
 const workstreamText = ({ slug, state, isPermanent, crew }: BriefWorkstream): string => {
   const people = crew.map(personText).join(", ");
@@ -42,10 +45,10 @@ const DIGEST: { [K in BriefDigest["state"]]: (one: Extract<BriefDigest, { state:
   failed: ({ reason }) => [`      digest failed: ${reason}`],
 };
 
-const digestText = (one: BriefDigest): string[] => [
-  `    #${one.slug} ${one.posts} new`,
-  ...(DIGEST[one.state] as (one: BriefDigest) => string[])(one),
-];
+const digestOf = <K extends BriefDigest["state"]>(state: K, one: Extract<BriefDigest, { state: K }>): string[] =>
+  DIGEST[state](one);
+
+const digestText = (one: BriefDigest): string[] => [`    #${one.slug} ${one.posts} new`, ...digestOf(one.state, one)];
 
 const section = (heading: string, lines: string[]): string[] => (lines.length ? [`  ${heading}`, ...lines] : []);
 

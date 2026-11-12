@@ -9,6 +9,8 @@ import { ServerCall } from "../client.ts";
 const USAGE = "usage: sidecar check <slug|path>";
 
 const Resolved = z.object({ slug: z.string() });
+const Created = z.object({ targetId: z.string() });
+const Attached = z.object({ sessionId: z.string() });
 
 const slugOf = async (given: string): Promise<string> => {
   const body = { given: ServerCall.givenOf(given), session: ServerCall.sessionOf() };
@@ -23,14 +25,14 @@ const eventsOf = async (slug: string): Promise<PageEvent[]> => {
   });
   try {
     const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
-    const { targetId } = await cdp.send<{ targetId: string }>({
-      method: "Target.createTarget",
-      params: { url: "about:blank" },
-    });
-    const { sessionId } = await cdp.send<{ sessionId: string }>({
-      method: "Target.attachToTarget",
-      params: { flatten: true, targetId },
-    });
+    const created = Created.safeParse(await cdp.send({ method: "Target.createTarget", params: { url: "about:blank" } }));
+    if (!created.success) throw new Refusal("Chrome made no tab, so nothing was checked");
+    const { targetId } = created.data;
+    const attached = Attached.safeParse(
+      await cdp.send({ method: "Target.attachToTarget", params: { flatten: true, targetId } }),
+    );
+    if (!attached.success) throw new Refusal("Chrome did not attach to its tab, so nothing was checked");
+    const { sessionId } = attached.data;
     const events: PageEvent[] = [];
     wirePageEvents(cdp, events);
     const loaded = new Promise<void>((done) => cdp.on("Page.loadEventFired", () => done()));

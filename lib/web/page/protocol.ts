@@ -1,4 +1,5 @@
 import type { WebArrival } from "../../../shared/types/web.ts";
+import { isObject } from "../../text.ts";
 import type { FrameAnchor, FrameMark, PageBox } from "./blocks.ts";
 
 export const CHANNEL = "sidecar-web";
@@ -77,3 +78,5 @@ export type SidecarMessage =
   | { type: "wide"; wide: boolean };
 
 export type Envelope<T> = T & { channel: typeof CHANNEL };
+
+export const isEnvelope = <T>(value: unknown): value is Envelope<T> => isObject(value) && value.channel === CHANNEL;

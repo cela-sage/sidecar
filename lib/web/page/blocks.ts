@@ -98,9 +98,8 @@ const sizable = (el: Element): boolean => {
 const ownsText = (el: Element): boolean => {
   for (const child of el.childNodes) {
     if (child.nodeType === child.TEXT_NODE && norm(child.nodeValue ?? "")) return true;
-    if (child.nodeType !== child.ELEMENT_NODE) continue;
-    const inner = child as Element;
-    if (!inner.matches(SKIP) && !inner.matches(MEDIA) && !flows(inner) && ownsText(inner)) return true;
+    if (child.nodeType !== child.ELEMENT_NODE || !hasClosest(child)) continue;
+    if (!child.matches(SKIP) && !child.matches(MEDIA) && !flows(child) && ownsText(child)) return true;
   }
   return false;
 };
@@ -143,26 +142,22 @@ export const hasClosest = (target: unknown): target is Element =>
   typeof target === "object" && !!target && "closest" in target && typeof target.closest === "function";
 
 // A page is operated, so it owns real inputs; a letter typed into one is never a shortcut.
-export const isTyping = (target: unknown): boolean => {
-  const node = target as Element | undefined;
-  return Boolean(node?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
-};
+export const isTyping = (target: unknown): boolean =>
+  hasClosest(target) && !!target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])");
 
 // A margin between two paragraphs belongs to their wrapper, which would flash the whole of it.
 const heldAcross = (around: Element | undefined, hot?: Element): Element | undefined => {
   return hot && around && !around.matches("html, body") && around.contains(hot) ? hot : undefined;
 };
 
-// The frame is a second realm, so `instanceof Element` from outside is always false; duck-typing is the only test.
 export const blockAt = (target: unknown, { hot, wide = false }: BlockAtOptions = {}): Element | undefined => {
-  const node = target as Element | undefined;
-  if (!node?.closest || node.closest(SKIP)) return undefined;
-  const media = node.closest(MEDIA);
+  if (!hasClosest(target) || target.closest(SKIP)) return undefined;
+  const media = target.closest(MEDIA);
   if (media && sizable(media)) return wide ? outerOf(media) : media;
-  const box = boxOf(media ?? node);
+  const box = boxOf(media ?? target);
   if (box && ownsText(box)) return wide ? outerOf(box) : box;
   if (wide && box && norm(box.textContent)) return box;
-  return heldAcross(box ?? node.closest(OUTER) ?? undefined, hot);
+  return heldAcross(box ?? target.closest(OUTER) ?? undefined, hot);
 };
 
 // A triple click ends the range on an empty box at the start of the next block, which is not where the words end.
@@ -178,7 +173,7 @@ export const selectionIn = (doc: Document): PageSelection | undefined => {
   const range = selection.getRangeAt(selection.rangeCount - 1);
   const quote = norm(selection.toString());
   const common = range.commonAncestorContainer;
-  const host = common.nodeType === common.ELEMENT_NODE ? (common as Element) : common.parentElement;
+  const host = hasClosest(common) ? common : common.parentElement;
   if (!quote || !host || isTyping(host)) return undefined;
   const start = range.startContainer.parentElement ?? undefined;
   return { block: blockAt(host) ?? boxOf(host) ?? blockAt(start), end: lastLine(range), quote };

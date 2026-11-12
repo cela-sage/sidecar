@@ -411,11 +411,6 @@
       "count": 1
     }
   },
-  "cli/verbs/brief.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
   "desktop/src/cookies.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -557,38 +552,12 @@
       "count": 1
     }
   },
-  "lib/browser/cdp.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "lib/browser/page-events.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
-    }
-  },
-  "lib/sidecar/lock.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "lib/sidecar/stamp.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "lib/web/page/agent.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
     "max-lines": {
       "count": 1
     }
   },
   "lib/web/page/blocks.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
-    },
     "max-lines": {
       "count": 1
     }
