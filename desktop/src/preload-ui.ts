@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import { isObject } from "../../lib/text.ts";
 import { sendPinches } from "./pinch.ts";
 
 interface ShellInfo {
@@ -9,7 +10,12 @@ interface ShellInfo {
 interface Rect { height: number; width: number; x: number; y: number }
 interface PopupOpen { id: number; opener: string; origin: string }
 
-const info = ipcRenderer.sendSync("shell:info") as ShellInfo;
+const isShellInfo = (value: unknown): value is ShellInfo =>
+  isObject(value) && typeof value.fullScreen === "boolean" && typeof value.partition === "string";
+
+const answer: unknown = ipcRenderer.sendSync("shell:info");
+if (!isShellInfo(answer)) console.error("[shell] shell:info answered without fullScreen and partition", answer);
+const info: ShellInfo = isShellInfo(answer) ? answer : { fullScreen: false, partition: "" };
 
 const subscribe = <T>(channel: string, cb: (payload: T) => void): (() => void) => {
   const handler = (_event: unknown, payload: T): void => cb(payload);

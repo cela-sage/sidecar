@@ -5,6 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { CookiesSetDetails, Session } from "electron";
+import { isObject } from "../../lib/text.ts";
 
 const SALT = "saltysalt";
 const ITERATIONS = 1003;
@@ -125,6 +126,14 @@ const widenedTwins = (rows: CookieRow[]): CookiesSetDetails[] => {
     }));
 };
 
+const isCookieRow = (row: unknown): row is CookieRow =>
+  isObject(row) &&
+  row.encrypted_value instanceof Uint8Array &&
+  typeof row.host_key === "string" &&
+  typeof row.name === "string" &&
+  typeof row.path === "string" &&
+  ["expires_utc", "is_httponly", "is_secure", "samesite"].every((key) => typeof row[key] === "bigint");
+
 // A copy, since Chrome holds a lock on the live database while it runs.
 const copyOf = (db: string): string => {
   const copy = join(mkdtempSync(join(tmpdir(), "sidecar-cookies-")), "Cookies");
@@ -139,8 +148,10 @@ const rowsOf = (copy: string): CookieRow[] => {
     "SELECT host_key, name, encrypted_value, path, is_secure, is_httponly, expires_utc, samesite FROM cookies",
   );
   statement.setReadBigInts(true);
-  const rows = statement.all() as unknown as CookieRow[];
+  const read = statement.all();
   handle.close();
+  const rows = read.flatMap((row) => (isCookieRow(row) ? [row] : []));
+  if (rows.length < read.length) console.error(`[cookies] ${read.length - rows.length} rows did not read as a cookie`);
   return rows;
 };
 

@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
+import { Json } from "../../lib/json.ts";
 import { until } from "../../lib/polling.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
@@ -31,8 +32,8 @@ const popups = new Map<number, { rect?: Rect; win: BrowserWindow }>();
 
 const answers = async (): Promise<boolean> => {
   const reply = await fetch(`${SIDECAR_URL}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined);
-  const body = reply?.ok ? ((await reply.json().catch(() => ({}))) as { name?: string }) : undefined;
-  return body?.name === NAME;
+  const body: unknown = reply?.ok ? await reply.json().catch(() => ({})) : undefined;
+  return Json.record(body)?.name === NAME;
 };
 
 const spawnServer = (): ChildProcess => {

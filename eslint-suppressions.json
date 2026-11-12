@@ -411,26 +411,8 @@
       "count": 1
     }
   },
-  "desktop/src/cookies.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
   "desktop/src/main.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines": {
-      "count": 1
-    }
-  },
-  "desktop/src/preload-ui.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "desktop/src/preload-webview.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },

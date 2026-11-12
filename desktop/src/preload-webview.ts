@@ -1,4 +1,5 @@
 import { ipcRenderer } from "electron";
+import { isObject } from "../../lib/text.ts";
 import { agentSource } from "./generated/agent.ts";
 import { sendPinches } from "./pinch.ts";
 
@@ -15,8 +16,8 @@ const inject = (): void => {
 
 // The agent posts to its own window; this isolated-world listener carries those up to the host, and host messages back down.
 window.addEventListener("message", (event: MessageEvent) => {
-  const data = event.data as { data?: unknown; sidecar?: string };
-  if (data?.sidecar === "up") ipcRenderer.sendToHost(IPC, data.data);
+  const relay = isObject(event.data) ? event.data : undefined;
+  if (relay?.sidecar === "up") ipcRenderer.sendToHost(IPC, relay.data);
 });
 ipcRenderer.on(IPC, (_event, payload: unknown) => {
   window.postMessage({ data: payload, sidecar: "down" }, "*");
