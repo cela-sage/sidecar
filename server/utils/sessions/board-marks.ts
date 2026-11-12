@@ -36,7 +36,7 @@ export interface BoardMarksHeardOptions {
 }
 
 const heard = ({ key, id, status }: BoardMarksHeardOptions): Promise<boolean> => {
-  Documents.put(KIND, key, { ...heldBy(key), [id]: status });
+  Documents.put({ kind: KIND, key, value: { ...heldBy(key), [id]: status } });
   return tell(key);
 };
 

@@ -36,13 +36,13 @@ const all = (): ShellRun[] => {
 
 const get = (id: string): ShellRun | undefined => Documents.get({ kind: KIND, key: id, schema: Run });
 
-const add = (run: ShellRun): void => Documents.put(KIND, run.id, run);
+const add = (run: ShellRun): void => Documents.put({ kind: KIND, key: run.id, value: run });
 
 const change = (id: string, patch: Partial<ShellRun>): ShellRun | undefined => {
   const run = get(id);
   if (!run) return undefined;
   const next = { ...run, ...patch };
-  Documents.put(KIND, id, next);
+  Documents.put({ kind: KIND, key: id, value: next });
   return next;
 };
 

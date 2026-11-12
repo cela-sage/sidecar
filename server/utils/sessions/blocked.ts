@@ -42,7 +42,7 @@ const stored = (): BlockedRow[] => {
 const changed = (): void => Events.publish({ topic: "blocked.changed", key: "", data: {} });
 
 const save = (row: BlockedRow): void => {
-  Documents.put(KIND, row.id, row, row.at);
+  Documents.put({ kind: KIND, key: row.id, value: row, at: row.at });
   changed();
 };
 

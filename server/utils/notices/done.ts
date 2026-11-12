@@ -13,7 +13,8 @@ const all = (): Record<string, DoneEntry> =>
 
 const mark = (items: NoticeDoneItem[]): void => {
   const at = Date.now();
-  for (const { id, who, where, what } of items) Documents.put(KIND, id, { at, who, where, what }, at);
+  for (const { id, who, where, what } of items)
+    Documents.put({ kind: KIND, key: id, value: { at, who, where, what }, at });
 };
 
 const raises = (): Set<string> => new Set(Object.keys(all()).flatMap((id) => Notices.postOf(id) ?? []));

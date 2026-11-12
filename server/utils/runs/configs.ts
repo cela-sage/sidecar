@@ -93,13 +93,17 @@ const find = (project: Project, id: string): RunConfig | undefined =>
 const ownOf = (project: string): z.infer<typeof Own> => Documents.get({ kind: KIND, key: project, schema: Own }) ?? [];
 
 const write = (project: string, entry: { name: string; command: string; folder?: string }): void =>
-  Documents.put(KIND, project, [...ownOf(project).filter((one) => one.name !== entry.name), entry]);
+  Documents.put({
+    kind: KIND,
+    key: project,
+    value: [...ownOf(project).filter((one) => one.name !== entry.name), entry],
+  });
 
 const remove = (project: string, name: string): boolean => {
   const own = ownOf(project);
   const kept = own.filter((one) => one.name !== name);
   if (kept.length === own.length) return false;
-  Documents.put(KIND, project, kept);
+  Documents.put({ kind: KIND, key: project, value: kept });
   return true;
 };
 

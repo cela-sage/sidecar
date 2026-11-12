@@ -160,11 +160,15 @@ const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
     else if (turn.kind === "narration" || turn.kind === "answer") reply = turn.text;
     else if (turn.kind === "acting" && WEB_TOOLS.has(turn.tool ?? "")) isResearch = true;
   }
-  Documents.put(KIND, key, {
-    ...(isResearch ? { isResearch } : {}),
-    links: [...links],
-    offset,
-    ...(reply ? { reply } : {}),
+  Documents.put({
+    kind: KIND,
+    key,
+    value: {
+      ...(isResearch ? { isResearch } : {}),
+      links: [...links],
+      offset,
+      ...(reply ? { reply } : {}),
+    },
   });
 };
 

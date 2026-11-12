@@ -51,7 +51,8 @@ const land = (change: TeamChange): string => landed(change.kind, change);
 
 const keyOf = ({ channel, post }: Raise): string => `${channel}/${post}`;
 
-const hold = (raise: Raise, change: TeamChange): void => Documents.put(STORE, keyOf(raise), change);
+const hold = (raise: Raise, change: TeamChange): void =>
+  Documents.put({ kind: STORE, key: keyOf(raise), value: change });
 
 const isHeld = (raise: Raise): boolean => !!Documents.get({ kind: STORE, key: keyOf(raise), schema: Change });
 

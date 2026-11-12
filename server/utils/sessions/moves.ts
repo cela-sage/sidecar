@@ -16,7 +16,7 @@ const holding = (): Hold[] => Documents.all(HOLDS, Hold).map(({ value }) => valu
 // A process reads under the id the server last followed it to, so no reader ever sees it under a key with no name yet.
 const holds = (): Map<number, string> => new Map(holding().map(({ pid, id }) => [pid, id]));
 
-const hold = (one: Hold): void => Documents.put(HOLDS, String(one.pid), one);
+const hold = (one: Hold): void => Documents.put({ kind: HOLDS, key: String(one.pid), value: one });
 
 const release = (pid: number): void => {
   Documents.drop(HOLDS, String(pid));

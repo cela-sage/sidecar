@@ -49,7 +49,8 @@ export const Tracked = {
 
   track(path: string): string {
     const slug = documentSlug(path);
-    if (Documents.get({ kind: KIND, key: slug, schema: Path }) !== path) Documents.put(KIND, slug, path);
+    if (Documents.get({ kind: KIND, key: slug, schema: Path }) !== path)
+      Documents.put({ kind: KIND, key: slug, value: path });
     return slug;
   },
 

@@ -15,7 +15,7 @@ const read = (path: string, text: string): CommentsDoc | undefined =>
   Documents.get({ kind: KIND, key: documentSlug(path), schema: CommentsDoc }) ?? fromSeed(text);
 
 const write = (path: string, doc: CommentsDoc): void => {
-  Documents.put(KIND, documentSlug(path), { ...doc, v: 1, path: realPath(path) });
+  Documents.put({ kind: KIND, key: documentSlug(path), value: { ...doc, v: 1, path: realPath(path) } });
 };
 
 const at = (path: string): number | undefined => Documents.at(KIND, documentSlug(path));

@@ -31,7 +31,7 @@ const read = (key: string): Held | undefined => Documents.get({ kind: KIND, key,
 const everyHeld = (): Held[] => Documents.all(KIND, Held).map(({ value }) => value);
 
 const save = (key: string, held: { at: number; cwd?: string; list: SessionCommand[] }): void =>
-  Documents.put(KIND, key, held, held.at);
+  Documents.put({ kind: KIND, key, value: held, at: held.at });
 
 const newest = (all: Held[]): Held | undefined => all.toSorted((a, b) => b.at - a.at)[0];
 

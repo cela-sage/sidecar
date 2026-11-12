@@ -11,7 +11,7 @@ const publish = (key: string, endedAt?: number): void =>
   Events.publish({ topic: "conversation.unseen", key, data: { key, ...(endedAt ? { endedAt } : {}) } });
 
 const ended = (key: string, at = Date.now()): void => {
-  Documents.put(KIND, key, at, at);
+  Documents.put({ kind: KIND, key, value: at, at });
   publish(key, at);
 };
 

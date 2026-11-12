@@ -9,7 +9,7 @@ const all = (): Record<string, number> =>
 
 const mark = (ids: string[]): void => {
   const at = Date.now();
-  for (const id of ids) Documents.put(KIND, id, at, at);
+  for (const id of ids) Documents.put({ kind: KIND, key: id, value: at, at });
 };
 
 const raises = (): Set<string> => new Set(Object.keys(all()).flatMap((id) => Notices.postOf(id) ?? []));

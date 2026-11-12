@@ -50,7 +50,7 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
     ? [...(before?.compactions ?? []), { at: Date.now(), ...compaction }].slice(-KEPT_COMPACTIONS)
     : before?.compactions;
   const next: SessionUsage = { ...usage, ...(compactions?.length ? { compactions } : {}) };
-  Documents.put(KIND, key, { at: Date.now(), usage, ...(compactions?.length ? { compactions } : {}) });
+  Documents.put({ kind: KIND, key, value: { at: Date.now(), usage, ...(compactions?.length ? { compactions } : {}) } });
   if (!isDeepStrictEqual(before, next)) Events.publish({ topic: "usage.changed", key, data: { key } });
 };
 

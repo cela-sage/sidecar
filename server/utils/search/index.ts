@@ -52,7 +52,7 @@ const prepare = async (setting: Model): Promise<Embed> => {
   const kept = Documents.get({ kind: KIND, key: STAMP, schema: Stamp });
   if (kept && (kept.name !== setting.name || kept.dimensions !== setting.dimensions)) Vectors.drop();
   Vectors.create(setting.dimensions);
-  Documents.put(KIND, STAMP, { name: setting.name, dimensions: setting.dimensions });
+  Documents.put({ kind: KIND, key: STAMP, value: { name: setting.name, dimensions: setting.dimensions } });
   return Embedder.load(setting, (fetched) => {
     state = { phase: "model", ...fetched };
   });
@@ -163,7 +163,7 @@ const boot = async (): Promise<void> => {
   if (isLoaded && Documents.get({ kind: KIND, key: SHAPE_KEY, schema: z.number() }) !== SHAPE) {
     SearchStore.clear();
     Vectors.drop();
-    Documents.put(KIND, SHAPE_KEY, SHAPE);
+    Documents.put({ kind: KIND, key: SHAPE_KEY, value: SHAPE });
   }
   syncAll();
   pump();

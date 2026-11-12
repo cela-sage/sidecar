@@ -45,7 +45,14 @@ const all = <T>(kind: string, schema: z.ZodType<T>): Kept<T>[] =>
       return read.success ? [{ key, at, value: read.data }] : [];
     });
 
-const put = (kind: string, key: string, value: unknown, at = Date.now()): void => {
+export interface DocumentPutOptions {
+  kind: string;
+  key: string;
+  value: unknown;
+  at?: number;
+}
+
+const put = ({ kind, key, value, at = Date.now() }: DocumentPutOptions): void => {
   db()
     .insert(documents)
     .values({ kind, key, at, value })

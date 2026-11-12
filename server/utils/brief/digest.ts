@@ -117,7 +117,7 @@ const write = async (window: ChannelWindow): Promise<BriefDigest> => {
   });
   const lines = linesOf(reply, new Set(window.posts.map((post) => post.id)));
   const at = new Date().toISOString();
-  Documents.put(KIND, window.slug, { signature: signatureOf(window), lines, at });
+  Documents.put({ kind: KIND, key: window.slug, value: { signature: signatureOf(window), lines, at } });
   return written({ window, lines, at });
 };
 

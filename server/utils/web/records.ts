@@ -101,7 +101,7 @@ export const listRecords = (): WebRecord[] => {
 };
 
 export const writeRecord = (record: WebRecord): void => {
-  Documents.put(KIND, record.slug, record, Date.parse(record.updated) || Date.now());
+  Documents.put({ kind: KIND, key: record.slug, value: record, at: Date.parse(record.updated) || Date.now() });
 };
 
 export interface OpenRecordOptions {

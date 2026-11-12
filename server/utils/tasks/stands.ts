@@ -41,7 +41,7 @@ const write = async ({ slug, title, state }: StandsInput, signature: string): Pr
   const reply = await Models.fast({ task: "answer", instruction: INSTRUCTION, selection: "", context });
   const text = (reply.kind === "answer" ? reply.text : reply.replacement).trim();
   const stands = { text, at: new Date().toISOString(), count: entries.length };
-  Documents.put(KIND, slug, { signature, stands });
+  Documents.put({ kind: KIND, key: slug, value: { signature, stands } });
   return stands;
 };
 

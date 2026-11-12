@@ -108,7 +108,7 @@ const keptIfFinished = (sessionId: string): void => {
     sessionId,
     files: new Map(namesIn(dir).map((name) => [name, readTextSafe(join(dir, name)) ?? ""])),
   };
-  Documents.put(KEPT, sessionId, items);
+  Documents.put({ kind: KEPT, key: sessionId, value: items });
 };
 
 const keptOf = (sessionId: string): BoardItem[] =>

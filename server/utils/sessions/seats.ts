@@ -65,7 +65,7 @@ const lineOf = (given: string): number | undefined => {
 const changed = (key: string): void => Events.publish({ topic: "usage.changed", key, data: { key } });
 
 const allocate = ({ key, tokens, slug }: Allocation): void => {
-  Documents.put(KIND, key, { tokens, slug });
+  Documents.put({ kind: KIND, key, value: { tokens, slug } });
   changed(key);
 };
 

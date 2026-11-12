@@ -96,6 +96,6 @@ const slugs = (): string[] => Streams.names(PREFIX);
 // Where the channel's last catch-up stopped in the event log, kept apart so a read that finds nothing writes no entry.
 const offset = (slug: string): number => Documents.get({ kind: OFFSET, key: slug, schema: Offset }) ?? 0;
 
-const advance = (slug: string, to: number): void => Documents.put(OFFSET, slug, to);
+const advance = (slug: string, to: number): void => Documents.put({ kind: OFFSET, key: slug, value: to });
 
 export const ChannelStore = { advance, append, offset, read, slugs };
