@@ -1184,16 +1184,6 @@
       "count": 1
     }
   },
-  "server/utils/desk/handoff.ts": {
-    "import/no-duplicates": {
-      "count": 2
-    }
-  },
-  "server/utils/desk/routes.ts": {
-    "import/no-duplicates": {
-      "count": 2
-    }
-  },
   "server/utils/dock/tabs.ts": {
     "max-lines": {
       "count": 1
@@ -1642,9 +1632,6 @@
     }
   },
   "server/utils/tasks/lane.ts": {
-    "import/no-duplicates": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
     },

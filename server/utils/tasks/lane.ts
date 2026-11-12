@@ -9,6 +9,7 @@ import type {
   AskThread,
   Project,
   TaskAsk,
+  TaskFile,
   TaskState,
   Thread,
   WorkstreamKind,
@@ -24,7 +25,6 @@ import { TaskCaller, type Caller } from "./caller.ts";
 import { Domains } from "./domains.ts";
 import { Hires } from "./hires.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskHistory } from "./history.ts";
 import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../sessions/index.ts";
