@@ -1,4 +1,5 @@
 import z from "zod";
+import { Json } from "../../../lib/text.ts";
 
 const Lines = z.union([z.string(), z.array(z.string())]);
 const Bundle = z.record(z.string(), z.unknown());
@@ -57,11 +58,7 @@ export type KnownOutput = z.infer<typeof Known>;
 
 export const NotebookFormat = {
   parse(text: string): Notebook | undefined {
-    try {
-      return Schema.safeParse(JSON.parse(text)).data;
-    } catch {
-      return undefined;
-    }
+    return Json.parse(Schema, text);
   },
 
   // Jupyter writes one space of indent and a trailing newline, so a run leaves a diff of the cell it ran.

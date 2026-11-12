@@ -4,6 +4,7 @@ import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import z from "zod";
 import { Host } from "../../../lib/host/index.ts";
+import { Json } from "../../../lib/text.ts";
 import { FreeWork } from "../sessions/free-work.ts";
 
 const execFileAsync = promisify(execFile);
@@ -28,13 +29,9 @@ type Result = { type?: string; subtype?: string; is_error?: boolean; result?: un
 type Failure = Error & { code?: unknown; killed?: boolean; stderr?: string; stdout?: string };
 
 function resultOf(stdout: string): Result {
-  try {
-    const parsed = JSON.parse(stdout) as Result | Result[];
-    // With no setting sources the CLI prints every event as an array, so the answer is its result event.
-    return (Array.isArray(parsed) ? parsed.findLast((event) => event.type === "result") : parsed) ?? {};
-  } catch {
-    return {};
-  }
+  const parsed = Json.of(stdout) as Result | Result[] | undefined;
+  // With no setting sources the CLI prints every event as an array, so the answer is its result event.
+  return (Array.isArray(parsed) ? parsed.findLast((event) => event.type === "result") : parsed) ?? {};
 }
 
 // Safe mode and not --bare, which skips the keychain and so needs an API key: the blank run stays on Claude Code's own login.

@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import z from "zod";
+import { readTextSafe } from "../../../lib/files.ts";
 import { Host } from "../../../lib/host/index.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Json } from "../../../lib/text.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
@@ -64,12 +66,9 @@ const Failed = z.object({ stderr: z.string().optional(), message: z.string().opt
 
 // The parser drops waiting, the one status that changes how a message should read, so it comes from the file.
 const statusOf = (entry: RegistryEntry): string => {
-  try {
-    const raw = Registry.parse(JSON.parse(readFileSync(join(registryHome(), `${entry.pid}.json`), "utf8")));
-    return raw.waitingFor ? `waiting (${raw.waitingFor})` : raw.status || "?";
-  } catch {
-    return entry.status || "?";
-  }
+  const raw = Json.parse(Registry, readTextSafe(join(registryHome(), `${entry.pid}.json`)));
+  if (!raw) return entry.status || "?";
+  return raw.waitingFor ? `waiting (${raw.waitingFor})` : raw.status || "?";
 };
 
 const rowOf = (entry: RegistryEntry, me: string): RelayRow => ({

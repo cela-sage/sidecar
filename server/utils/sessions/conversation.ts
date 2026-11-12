@@ -1,4 +1,4 @@
-import { isObject, splitLines } from "../../../lib/text.ts";
+import { isObject, Json, splitLines } from "../../../lib/text.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 import type { Fault } from "../../../shared/types/stopped.ts";
@@ -214,7 +214,7 @@ const modeOf = ({ permissionMode }: Record<string, unknown>): string | undefined
 const inMode = (mode?: string) => (turn: ConversationTurn): ConversationTurn => (mode ? { ...turn, mode } : turn);
 
 function turnOf(line: string): ConversationTurn[] {
-  const entry = recordOf(line);
+  const entry = Json.recordOf(line);
   return entry ? entryTurns(entry) : [];
 }
 
@@ -360,15 +360,4 @@ function atOf(value: unknown): number | undefined {
   if (typeof value !== "string" || !value) return undefined;
   const ms = Date.parse(value);
   return Number.isFinite(ms) ? ms : undefined;
-}
-
-export function recordOf(line: string): Record<string, unknown> | undefined {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed[0] !== "{") return undefined;
-  try {
-    const value: unknown = JSON.parse(trimmed);
-    return isObject(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
 }

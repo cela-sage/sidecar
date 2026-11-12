@@ -3,7 +3,9 @@ import { basename, join } from "node:path";
 import { desc } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import z from "zod";
+import { readTextSafe } from "../../lib/files.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
+import { Json } from "../../lib/text.ts";
 import { documents, entries, events } from "./schema.ts";
 
 interface Doc {
@@ -39,14 +41,6 @@ const BATCH = 500;
 
 const home = (...parts: string[]): string => join(Sidecar.home(), ...parts);
 
-const jsonOf = (file: string): unknown => {
-  try {
-    return JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return undefined;
-  }
-};
-
 const linesOf = (file: string): unknown[] =>
   readFileSync(file, "utf8")
     .split("\n")
@@ -70,7 +64,7 @@ const isoOf = (value: unknown): string => new Date(millisOf(value)).toISOString(
 const keyedFile = (name: string, kind: string): Found => {
   const file = home(name);
   if (!existsSync(file)) return { docs: [], lines: [], retired: [] };
-  const map = Keyed.safeParse(jsonOf(file)).data ?? {};
+  const map = Json.parse(Keyed, readTextSafe(file)) ?? {};
   const docs = Object.entries(map).map(([key, value]) => ({ kind, key, at: millisOf(value), value }));
   return { docs, lines: [], retired: [file] };
 };
@@ -78,7 +72,7 @@ const keyedFile = (name: string, kind: string): Found => {
 const listedFile = (name: string, kind: string, keyOf: (row: Record<string, unknown>) => string): Found => {
   const file = home(name);
   if (!existsSync(file)) return { docs: [], lines: [], retired: [] };
-  const rows = Listed.safeParse(jsonOf(file)).data ?? [];
+  const rows = Json.parse(Listed, readTextSafe(file)) ?? [];
   return { docs: rows.map((row) => ({ kind, key: keyOf(row), at: millisOf(row), value: row })), lines: [], retired: [file] };
 };
 
@@ -88,7 +82,7 @@ const folderOfDocs = (name: string, kind: string): Found => {
   const docs = readdirSync(folder)
     .filter((file) => file.endsWith(".json"))
     .flatMap((file) => {
-      const value = jsonOf(join(folder, file));
+      const value = Json.of(readTextSafe(join(folder, file)));
       return value ? [{ kind, key: basename(file, ".json"), at: millisOf(value), value }] : [];
     });
   return { docs, lines: [], retired: [folder] };
@@ -111,7 +105,7 @@ const folderOfLogs = (name: string, prefix: string): Found => {
   const stands = readdirSync(folder)
     .filter((file) => file.endsWith(".stands.json"))
     .flatMap((file) => {
-      const value = jsonOf(join(folder, file));
+      const value = Json.of(readTextSafe(join(folder, file)));
       return value ? [{ kind: "stands", key: basename(file, ".stands.json"), at: Date.now(), value }] : [];
     });
   return { docs: stands, lines, retired: [folder] };

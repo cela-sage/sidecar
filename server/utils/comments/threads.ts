@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname } from "node:path";
-import { isRecord, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
+import { isRecord, Json, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
 import { hasLegacyBlock, isStoredDocument, MD_SEED, withoutLegacyBlock } from "../../../lib/sidecar/comments.ts";
 import { StoredComments } from "./store.ts";
@@ -33,11 +33,8 @@ const read = (path: string): Doc => {
   }
   const found = seedOf(path).exec(readPage(path));
   if (!found) return { v: 1, slug: stem(path), threads: [] };
-  let doc: Payload = {};
-  try {
-    const parsed: unknown = JSON.parse(found[2] ?? "");
-    if (parsed) doc = parsed as Payload;
-  } catch {}
+  const parsed = Json.of(found[2]);
+  const doc: Payload = parsed ? (parsed as Payload) : {};
   return {
     ...doc,
     v: "v" in doc ? doc.v : 1,

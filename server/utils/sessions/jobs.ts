@@ -4,13 +4,13 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { SessionLane, SessionStatus } from "../../../shared/types/session.ts";
-import { readTextSafe } from "../../../lib/files.ts";
+import { readJsonRecord } from "../../../lib/files.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import { Moves } from "./moves.ts";
 import { isAlive, statusOf } from "./registry.ts";
 import { isKey, isSessionId, jobsHome, keyOf, registryHome } from "./paths.ts";
 import { Host } from "../../../lib/host/index.ts";
-import { isObject } from "../../../lib/text.ts";
+import { isObject, Json } from "../../../lib/text.ts";
 
 // A clear moves the key to the new session id, while `claude stop`, `rm` and `attach` take only the job's own id.
 export interface JobEntry {
@@ -52,14 +52,7 @@ function lane(value: unknown): SessionLane["name"] {
 }
 
 export function jobStateOf(key: string): Record<string, unknown> | undefined {
-  const raw = readTextSafe(join(jobsHome(), key, "state.json"));
-  if (!raw) return undefined;
-  try {
-    const value: unknown = JSON.parse(raw);
-    return isObject(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
+  return readJsonRecord(join(jobsHome(), key, "state.json"));
 }
 
 // A stopped job's line is just the word "stopped", which says nothing the lane does not.
@@ -89,12 +82,7 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
   } catch {
     return undefined;
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
+  const parsed = Json.of(raw);
   if (!Array.isArray(parsed)) return undefined;
   const out: JobEntry[] = [];
   for (const row of parsed) {
@@ -136,17 +124,9 @@ function liveBySession(): Map<string, Record<string, unknown>> {
   }
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
-    const raw = readTextSafe(join(registryHome(), name));
-    if (!raw) continue;
-    try {
-      const value = JSON.parse(raw);
-      if (!isObject(value)) continue;
-      const record = value as Record<string, unknown>;
-      const id = text(record.sessionId);
-      if (id) out.set(id, record);
-    } catch {
-      continue;
-    }
+    const record = readJsonRecord(join(registryHome(), name));
+    const id = text(record?.sessionId);
+    if (record && id) out.set(id, record);
   }
   return out;
 }

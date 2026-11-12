@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import z from "zod";
 import { LayerLevel, Layers } from "../../lib/sidecar/layers.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Json } from "../../lib/text.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
@@ -38,16 +39,8 @@ const heard = async (kind: string): Promise<number> => {
   return 0;
 };
 
-const jsonOf = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
 const review = async (): Promise<number> => {
-  const read = Asked.safeParse(jsonOf(readFileSync(0, "utf8")));
+  const read = Asked.safeParse(Json.of(readFileSync(0, "utf8")));
   if (!read.success) throw new Refusal("review reads {cwd, step} as JSON on stdin", 2);
   const body = { session: ServerCall.sessionOf(), ...read.data };
   const isOnce = read.data.step.event === "act";
@@ -58,7 +51,7 @@ const review = async (): Promise<number> => {
 
 const layer = (given: string): number => {
   const level = Level.safeParse(given);
-  const started = Started.safeParse(jsonOf(readFileSync(0, "utf8")));
+  const started = Started.safeParse(Json.of(readFileSync(0, "utf8")));
   if (!level.success || !started.success) throw new Refusal("layer is project, domain or team, with a SessionStart payload on stdin", 2);
   const { transcript_path: transcript, cwd, source } = started.data;
   const text = Layers.hookText({ level: level.data, transcript, cwd, source });

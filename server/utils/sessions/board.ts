@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { readTextSafe, writeAtomic } from "../../../lib/files.ts";
+import { Json } from "../../../lib/text.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/turn.ts";
 import { Documents } from "../../db/documents.ts";
@@ -44,12 +45,10 @@ let finished: { sessionId: string; files: Map<string, string> } | undefined;
 const folderOf = (sessionId: string): string => join(configRoot(), "tasks", sessionId);
 
 const itemOf = (file: string): BoardItem | undefined => {
-  try {
-    const { id, subject, status, activeForm, owner } = Item.parse(JSON.parse(readTextSafe(file) ?? ""));
-    return { id, subject, status, ...(activeForm ? { doing: activeForm } : {}), ...(owner ? { owner } : {}) };
-  } catch {
-    return undefined;
-  }
+  const item = Json.parse(Item, readTextSafe(file));
+  if (!item) return undefined;
+  const { id, subject, status, activeForm, owner } = item;
+  return { id, subject, status, ...(activeForm ? { doing: activeForm } : {}), ...(owner ? { owner } : {}) };
 };
 
 const namesIn = (dir: string): string[] => {

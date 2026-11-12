@@ -1,10 +1,9 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionStatus } from "../../../shared/types/session.ts";
-import { readTextSafe } from "../../../lib/files.ts";
+import { readJsonRecord } from "../../../lib/files.ts";
 import { Moves } from "./moves.ts";
 import { isSessionId, keyOf, registryHome } from "./paths.ts";
-import { isObject } from "../../../lib/text.ts";
 
 export interface RegistryEntry {
   pid: number;
@@ -45,16 +44,8 @@ export function isAlive(pid: number): boolean {
 }
 
 function parse(path: string): RegistryEntry | undefined {
-  const raw = readTextSafe(path);
-  if (!raw) return undefined;
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-  if (!isObject(value)) return undefined;
-  const record = value as Record<string, unknown>;
+  const record = readJsonRecord(path);
+  if (!record) return undefined;
   const pid = num(record.pid);
   const id = text(record.sessionId);
   if (!pid || !id || !isSessionId(id)) return undefined;

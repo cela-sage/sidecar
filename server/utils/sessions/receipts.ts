@@ -1,10 +1,10 @@
 import { readdirSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import type { ReceiptCommand, ReceiptsSlice, TurnReceipt } from "../../../shared/types/receipts.ts";
-import { readTextSafe } from "../../../lib/files.ts";
+import { readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome } from "./paths.ts";
 import { readWindow, transcriptIndex, usableLines, type TranscriptRef } from "./transcripts.ts";
-import { isObject } from "../../../lib/text.ts";
+import { isObject, Json } from "../../../lib/text.ts";
 
 const PROMPT_CHARS = 400;
 const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
@@ -126,7 +126,7 @@ function subagentEvents(ref: TranscriptRef, spawns: Map<string, Spawn>): Event[]
 
 // `toolUseId` names the exact Agent call that spawned this one, so its name needs no guessing.
 function agentName({ dir, file, spawns }: { dir: string; file: string; spawns: Map<string, Spawn> }): string {
-  const meta = asRecord(safeJson(readTextSafe(join(dir, file.replace(/\.jsonl$/, ".meta.json"))) || ""));
+  const meta = readJsonRecord(join(dir, file.replace(/\.jsonl$/, ".meta.json")));
   const spawned = spawns.get(text(meta?.toolUseId) || "");
   return (
     text(meta?.name) || spawned?.agent || text(meta?.agentType) || file.replace(/^agent-|\.jsonl$/g, "") || "agent"
@@ -339,20 +339,10 @@ function records(path: string): Record<string, unknown>[] {
   if (!window) return [];
   const out: Record<string, unknown>[] = [];
   for (const line of usableLines(window, "head")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed[0] !== "{") continue;
-    const parsed = asRecord(safeJson(trimmed));
+    const parsed = Json.recordOf(line);
     if (parsed) out.push(parsed);
   }
   return out;
-}
-
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
 
 function contentBlocks(message: unknown): Record<string, unknown>[] {

@@ -1,5 +1,6 @@
 import z from "zod";
 import { documentSlug, MD_SEED, realPath } from "../../../lib/sidecar/comments.ts";
+import { Json } from "../../../lib/text.ts";
 import { Documents } from "../../db/documents.ts";
 
 const KIND = "comments";
@@ -7,13 +8,7 @@ const KIND = "comments";
 const CommentsDoc = z.looseObject({ threads: z.array(z.unknown()) });
 export type CommentsDoc = z.infer<typeof CommentsDoc>;
 
-const fromSeed = (text: string): CommentsDoc | undefined => {
-  try {
-    return CommentsDoc.safeParse(JSON.parse(MD_SEED.exec(text)?.[2] ?? "")).data;
-  } catch {
-    return undefined;
-  }
-};
+const fromSeed = (text: string): CommentsDoc | undefined => Json.parse(CommentsDoc, MD_SEED.exec(text)?.[2]);
 
 // What a document held before comments left it: the store wins, the old block is read until the first write moves it.
 const read = (path: string, text: string): CommentsDoc | undefined =>

@@ -1,6 +1,7 @@
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
+import { isObject, Json } from "./text.ts";
 
 export interface AtomicWrite {
   path: string;
@@ -55,6 +56,11 @@ export function readTextSafe(path?: string): string | undefined {
     return undefined;
   }
 }
+
+export const readJsonRecord = (path: string): Record<string, unknown> | undefined => {
+  const value = Json.of(readTextSafe(path));
+  return isObject(value) ? value : undefined;
+};
 
 export function readFrom(path: string, from: number): string {
   try {

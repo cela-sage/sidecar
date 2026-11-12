@@ -3,7 +3,7 @@ import { join } from "node:path";
 import z from "zod";
 import * as Events from "../../db/events.ts";
 import { SessionAgentState, type SessionAgent, type SessionAgentChange } from "../../../shared/types/session.ts";
-import { mtimeOf, readTextSafe } from "../../../lib/files.ts";
+import { mtimeOf, readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";
 import { readRecords, type TranscriptRef } from "./transcripts.ts";
 import { isObject } from "../../../lib/text.ts";
@@ -21,17 +21,6 @@ const TAIL_BYTES = 64 * 1024;
 
 function text(value: unknown): string | undefined {
   return typeof value === "string" && !!value.trim() ? value.trim() : undefined;
-}
-
-function json(path: string): Record<string, unknown> | undefined {
-  const raw = readTextSafe(path);
-  if (!raw) return undefined;
-  try {
-    const value: unknown = JSON.parse(raw);
-    return isObject(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 // A turn stays open until the model's last message ends without asking for a tool.
@@ -71,14 +60,14 @@ function fromSubagents(ref: TranscriptRef): SessionAgent[] {
     .map((meta) => ({ ...meta, at: mtimeOf(meta.path) ?? 0 }))
     .sort((a, b) => a.at - b.at)
     .flatMap(({ id, path }) => {
-      const who = whoOf(json(path));
+      const who = whoOf(readJsonRecord(path));
       return who ? [{ id, ...who, state: own?.get(id) ?? ranOf(join(dir, `agent-${id}.jsonl`)) }] : [];
     });
 }
 
 // Only a session with a team still on disk has this, so it stands in when subagents/ was pruned.
 function fromTeam(key: string): SessionAgent[] {
-  const config = json(join(teamsHome(), `session-${key}`, "config.json"));
+  const config = readJsonRecord(join(teamsHome(), `session-${key}`, "config.json"));
   const members = config?.members;
   if (!Array.isArray(members)) return [];
   return members.flatMap((member: unknown) => {

@@ -12,7 +12,7 @@ import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { claimsMarker, marked, recorded, signed } from "./relay.ts";
 import { wake } from "./wake.ts";
-import { isObject } from "../../../lib/text.ts";
+import { isObject, Json } from "../../../lib/text.ts";
 
 const HANG_BUDGET_MS = 2000;
 const VERDICT_POLL_MS = 25;
@@ -78,12 +78,8 @@ const recipientOf = (socketPath: string): RegistryEntry | undefined =>
 
 // The mod takes a control itself, so only words for Claude get a verdict back.
 const isControl = (text: string): boolean => {
-  try {
-    const value: unknown = JSON.parse(text);
-    return isObject(value) && "do" in value && typeof value.do === "string";
-  } catch {
-    return false;
-  }
+  const value = Json.of(text);
+  return isObject(value) && "do" in value && typeof value.do === "string";
 };
 
 const markOf = (id: string): Mark | undefined => {
@@ -98,12 +94,8 @@ const markOf = (id: string): Mark | undefined => {
 };
 
 const isEnqueue = (line: string): boolean => {
-  try {
-    const row: unknown = JSON.parse(line);
-    return isObject(row) && "operation" in row && row.operation === "enqueue";
-  } catch {
-    return false;
-  }
+  const row = Json.of(line);
+  return isObject(row) && "operation" in row && row.operation === "enqueue";
 };
 
 const hasLanded = ({ key, text, since }: Omit<Verdict, "transcript">): boolean =>

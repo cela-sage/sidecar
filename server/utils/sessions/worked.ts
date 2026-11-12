@@ -2,9 +2,9 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
-import { isObject, splitLines } from "../../../lib/text.ts";
+import { isObject, Json, splitLines } from "../../../lib/text.ts";
 import type { TurnRequest, WorkedTurn } from "../../../shared/types/turn.ts";
-import { entryTurns, QUEUE_ECHO_MS, recordOf } from "./conversation.ts";
+import { entryTurns, QUEUE_ECHO_MS } from "./conversation.ts";
 import { Prices } from "./prices.ts";
 import { readRange, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
 
@@ -207,7 +207,7 @@ const foldOf = ({ path, size }: TranscriptRef): Fold => {
   const read = readRange(path, fold.offset, Number.POSITIVE_INFINITY);
   if (read) {
     for (const line of splitLines(read.text)) {
-      const entry = recordOf(line);
+      const entry = Json.recordOf(line);
       if (entry) foldEntry(fold, entry);
     }
     fold.offset = read.end;
@@ -233,7 +233,7 @@ const agentUseOf = (file: string, id: string): AgentUse | undefined => {
   const uses = new Map<string, Use>();
   let at: number | undefined;
   for (const line of splitLines(readTextSafe(file) ?? "")) {
-    const entry = recordOf(line);
+    const entry = Json.recordOf(line);
     if (!entry) continue;
     at ??= Date.parse(String(entry.timestamp));
     const said = useOf(entry);

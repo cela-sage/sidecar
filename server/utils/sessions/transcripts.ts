@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { isObject, splitLines } from "../../../lib/text.ts";
+import { Json, splitLines } from "../../../lib/text.ts";
 import type { ConversationGrowth } from "./conversation.ts";
 import { isKey, isSessionId, keyOf, projectsHome } from "./paths.ts";
 
@@ -79,20 +79,9 @@ export function usableLines(window: { text: string; whole: boolean }, from: Wind
   return from === "head" ? lines.slice(0, -1) : lines.slice(1);
 }
 
-function record(line: string): Record<string, unknown> | undefined {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed[0] !== "{") return undefined;
-  try {
-    const value: unknown = JSON.parse(trimmed);
-    return isObject(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const recordsIn = (window: { text: string; whole: boolean }, from: Window): Record<string, unknown>[] =>
   usableLines(window, from).flatMap((line) => {
-    const parsed = record(line);
+    const parsed = Json.recordOf(line);
     return parsed ? [parsed] : [];
   });
 
@@ -134,7 +123,7 @@ export function customTitleOf({ path, size }: TranscriptRef): string | undefined
   if (!read) return seen.title;
   let { title } = seen;
   for (const line of splitLines(read.text)) {
-    if (line.includes('"customTitle"')) title = text(record(line)?.customTitle) || title;
+    if (line.includes('"customTitle"')) title = text(Json.recordOf(line)?.customTitle) || title;
   }
   titled.set(path, { scanned: read.end, title });
   return title;
@@ -143,7 +132,7 @@ export function customTitleOf({ path, size }: TranscriptRef): string | undefined
 export function titleBefore({ path, size }: TranscriptRef, other: string): string | undefined {
   let title: string | undefined;
   for (const line of splitLines(readRange(path, 0, size)?.text ?? "")) {
-    const named = line.includes('"customTitle"') ? text(record(line)?.customTitle) : undefined;
+    const named = line.includes('"customTitle"') ? text(Json.recordOf(line)?.customTitle) : undefined;
     if (named && named !== other) title = named;
   }
   return title;

@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { basename } from "node:path";
 import z from "zod";
+import { Json } from "../../../lib/text.ts";
 import { NotebookPython } from "./python.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
 
@@ -135,19 +136,15 @@ async function call(path: string, init: RequestInit = {}): Promise<unknown> {
 
 function parse(raw: unknown): JupyterMessage | undefined {
   if (typeof raw !== "string") return undefined;
-  try {
-    const wire = Wire.safeParse(JSON.parse(raw)).data;
-    return (
-      wire && {
-        channel: wire.channel,
-        content: wire.content,
-        msgType: wire.header.msg_type,
-        parent: wire.parent_header?.msg_id,
-      }
-    );
-  } catch {
-    return undefined;
-  }
+  const wire = Json.parse(Wire, raw);
+  return (
+    wire && {
+      channel: wire.channel,
+      content: wire.content,
+      msgType: wire.header.msg_type,
+      parent: wire.parent_header?.msg_id,
+    }
+  );
 }
 
 // The kernel's folder is the notebook's own, so a relative read in a cell finds the files beside it.

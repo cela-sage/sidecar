@@ -1,5 +1,5 @@
 import z from "zod";
-import { splitLines } from "../../../lib/text.ts";
+import { Json, splitLines } from "../../../lib/text.ts";
 import { PastedImages } from "../../../shared/utils/pasted-images.ts";
 import { readRange, transcriptIndex } from "./transcripts.ts";
 
@@ -22,21 +22,13 @@ export interface SentImage {
   bytes?: Buffer;
 }
 
-const entryOf = (line: string): z.infer<typeof Entry> | undefined => {
-  try {
-    return Entry.safeParse(JSON.parse(line)).data;
-  } catch {
-    return undefined;
-  }
-};
-
 // The picture and its source line are separate messages, so the Nth source line takes the Nth image block waiting.
 const namedIn = (text: string): Named[] => {
   const waiting: { type: string; data: string }[] = [];
   const named: Named[] = [];
   for (const line of splitLines(text)) {
     if (!line.includes('"type":"image"') && !line.includes("[Image: source:")) continue;
-    for (const raw of entryOf(line)?.message.content ?? []) {
+    for (const raw of Json.parse(Entry, line)?.message.content ?? []) {
       const block = Block.safeParse(raw).data;
       if (block?.type === "image") waiting.push({ type: block.source.media_type, data: block.source.data });
       if (block?.type !== "text") continue;

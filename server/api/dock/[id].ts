@@ -1,4 +1,5 @@
 import z from "zod";
+import { Json } from "~~/lib/text";
 import { DockTabs, type DockViewer } from "~~/server/utils/dock/tabs";
 import { OwnHost } from "~~/shared/utils/own-host";
 
@@ -9,14 +10,6 @@ const Sent = z.discriminatedUnion("kind", [
 ]);
 
 const watching = new Map<string, { id: string; viewer: DockViewer }>();
-
-const parsedJson = (raw: string): unknown => {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-};
 
 export default defineWebSocketHandler({
   upgrade(request) {
@@ -34,7 +27,7 @@ export default defineWebSocketHandler({
 
   message(peer, message) {
     const at = watching.get(peer.id);
-    const sent = Sent.safeParse(parsedJson(message.text()));
+    const sent = Sent.safeParse(Json.of(message.text()));
     if (!at || !sent.success) return;
     if (sent.data.kind === "input") return DockTabs.write(at.id, sent.data.data);
     DockTabs.resize(at.id, sent.data);

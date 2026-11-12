@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import z from "zod";
+import { Json } from "../../../lib/text.ts";
 import { Documents } from "../../db/documents.ts";
 import type { RunConfig, RunGroup } from "../../../shared/types/runs.ts";
 import type { Project } from "../../../shared/types/task.ts";
@@ -20,14 +21,6 @@ const LOCKS: [string, string][] = [
 // A rule name at the start of a line, never a .PHONY-style special, a pattern rule or a := assignment.
 const TARGET = /^([A-Za-z0-9][A-Za-z0-9_.-]*)\s*:(?!=)/gm;
 
-const parsedJson = (raw: string): unknown => {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-};
-
 const readText = (path: string): string | undefined => {
   try {
     return readFileSync(path, "utf8");
@@ -41,7 +34,7 @@ const written = (): Written => Object.fromEntries(Documents.all(KIND, Own).map((
 const runnerOf = (folder: string): string => LOCKS.find(([lock]) => existsSync(join(folder, lock)))?.[1] ?? "npm";
 
 const scriptsOf = (folder: string, repo: string): RunConfig[] => {
-  const scripts = Manifest.safeParse(parsedJson(readText(join(folder, "package.json")) ?? "")).data?.scripts ?? {};
+  const scripts = Json.parse(Manifest, readText(join(folder, "package.json")))?.scripts ?? {};
   const runner = runnerOf(folder);
   return Object.entries(scripts).map(([name, body]) => ({
     id: `package.json:${repo}:${name}`,

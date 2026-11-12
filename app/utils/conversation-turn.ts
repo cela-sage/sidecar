@@ -1,4 +1,5 @@
 import z from "zod";
+import { Json } from "~~/lib/text";
 import { StoppedCause } from "../../shared/types/stopped.ts";
 
 const Kind = z.enum([
@@ -77,9 +78,5 @@ export function asTurn(value: unknown): ConversationTurn | undefined {
 }
 
 export function parseTurn(raw: string): ConversationTurn | undefined {
-  try {
-    return asTurn(JSON.parse(raw) as unknown);
-  } catch {
-    return undefined;
-  }
+  return Json.parse(Turn, raw);
 }

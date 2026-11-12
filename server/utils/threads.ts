@@ -1,6 +1,6 @@
 import type { ArtifactFormat, ReviewThread, ThreadAnchor, ThreadReply } from "../../shared/types/artifact";
 import { hasLegacyBlock, MD_SEED, withoutLegacyBlock } from "../../lib/sidecar/comments.ts";
-import { isObject } from "../../lib/text.ts";
+import { isObject, Json } from "../../lib/text.ts";
 import { StoredComments } from "./comments/store.ts";
 import { readRecord, writeRecord } from "./web/records.ts";
 import { Ask } from "./tasks/ask.ts";
@@ -56,15 +56,11 @@ export function threadsOf(raw: unknown): ReviewThread[] {
   return Array.isArray(raw) ? raw.map(toThread).filter((t): t is ReviewThread => Boolean(t)) : [];
 }
 
+// A half-written seed block reads as no threads rather than crashing the route.
 export function parseThreads(text: string, format: ArtifactFormat): ReviewThread[] {
   const captured = seedOf(text, format);
   if (!captured) return [];
-  let doc: unknown;
-  try {
-    doc = JSON.parse(captured);
-  } catch {
-    return []; // a half-written seed block reads as no threads rather than crashing the route
-  }
+  const doc = Json.of(captured);
   return threadsOf(isObject(doc) ? doc.threads : undefined);
 }
 
@@ -73,12 +69,8 @@ function parseSeed(text: string, format: ArtifactFormat): Record<string, unknown
   if (format === "md" && !MD_SEED.test(text)) return { v: 1, threads: [] };
   const captured = seedOf(text, format);
   if (!captured) return undefined;
-  try {
-    const doc = JSON.parse(captured) as unknown;
-    return isObject(doc) ? doc : undefined;
-  } catch {
-    return undefined;
-  }
+  const doc = Json.of(captured);
+  return isObject(doc) ? doc : undefined;
 }
 
 interface WriteSeedInput {

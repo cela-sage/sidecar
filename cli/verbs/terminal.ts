@@ -3,6 +3,7 @@ import { spawn, type IPty } from "node-pty";
 import z from "zod";
 import { Pty } from "../../lib/pty.ts";
 import { Host } from "../../lib/host/index.ts";
+import { Json } from "../../lib/text.ts";
 
 interface Held {
   key?: string;
@@ -19,14 +20,6 @@ const RETRY_MS = 2000;
 const QUIT = ["q", "\x03"];
 const Attach = z.object({ key: z.string().min(1) });
 const Ready = z.object({ following: z.boolean(), held: z.object({ key: z.string() }).optional() });
-
-const parsed = (data: string): unknown => {
-  try {
-    return JSON.parse(data);
-  } catch {
-    return undefined;
-  }
-};
 
 async function* messagesOf(body: ReadableStream<Uint8Array>): AsyncGenerator<Message> {
   const decoder = new TextDecoder();
@@ -121,13 +114,13 @@ const run = (address: string): Promise<number> => {
   };
 
   const greet = (data: string): void => {
-    if (Ready.safeParse(parsed(data)).data?.held?.key !== held?.key) void report(held?.key);
+    if (Json.parse(Ready, data)?.held?.key !== held?.key) void report(held?.key);
   };
 
   const follow = async (body: ReadableStream<Uint8Array>): Promise<void> => {
     for await (const { event, data } of messagesOf(body)) {
       if (event === "ready") greet(data);
-      const key = Attach.safeParse(parsed(data)).data?.key;
+      const key = Json.parse(Attach, data)?.key;
       if (key && event === "attach") queue = queue.then(() => attach(key));
       if (key && event === "release") queue = queue.then(() => release(key));
     }

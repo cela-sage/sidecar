@@ -4,6 +4,7 @@ import { createInterface } from "node:readline";
 import z from "zod";
 import type { FeedbackDone } from "../../../shared/types/feedback.ts";
 import { Host } from "../../../lib/host/index.ts";
+import { Json } from "../../../lib/text.ts";
 
 const ANSWER_MS = 60_000;
 const REQUEST_ID = "sidecar-feedback";
@@ -26,15 +27,9 @@ const Answer = z.object({
 });
 
 const doneOf = (line: string): FeedbackDone | undefined => {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-  const parsed = Answer.safeParse(raw);
-  if (!parsed.success || parsed.data.response.request_id !== REQUEST_ID) return undefined;
-  const { error, response } = parsed.data.response;
+  const parsed = Json.parse(Answer, line);
+  if (!parsed || parsed.response.request_id !== REQUEST_ID) return undefined;
+  const { error, response } = parsed.response;
   if (response?.feedback_id) return { id: response.feedback_id };
   return { deny: response?.unavailable_reason ?? response?.failure_reason ?? error ?? NO_ANSWER };
 };

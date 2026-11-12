@@ -1,4 +1,5 @@
 import z from "zod";
+import { Json } from "../../../lib/text.ts";
 import type { FolderRead, ProposedDomain, ProposedTeam } from "../../../shared/types/project-proposal.ts";
 import { Agent } from "../models/agent.ts";
 import { SCOPE_STANDARD } from "../rules/scope-standard.ts";
@@ -60,14 +61,6 @@ const promptOf = ({ reads, files, domains, teams }: ProposeAsk): string =>
     ),
   ].join("\n\n");
 
-const jsonOf = (line: string): unknown => {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-};
-
 const run = async (ask: ProposeAsk): Promise<void> => {
   let domainLines = 0;
   await Agent.opusLines({
@@ -76,7 +69,7 @@ const run = async (ask: ProposeAsk): Promise<void> => {
     system: SYSTEM,
     timeoutMs: OPUS_MS,
     onLine: (line) => {
-      const json = jsonOf(line);
+      const json = Json.of(line);
       const project = Project.safeParse(json);
       if (project.success) return ask.onProject(project.data);
       const domain = Domain.safeParse(json);
