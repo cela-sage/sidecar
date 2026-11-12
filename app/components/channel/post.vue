@@ -81,10 +81,12 @@ const openMore = (anchor: HTMLElement): void => {
 };
 
 const copy = async (text: string, said: string): Promise<void> => {
-  await navigator.clipboard
-    .writeText(text)
-    .then(() => chrome.toast(said))
-    .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+  try {
+    await navigator.clipboard.writeText(text);
+    chrome.toast(said);
+  } catch {
+    chrome.toast("The clipboard refused the copy", "destructive");
+  }
 };
 
 const pick = (key: MoreItem["key"]): void => {

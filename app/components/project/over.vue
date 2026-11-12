@@ -39,14 +39,15 @@ useEventListener(window, "dragleave", (event: DragEvent) => {
   if (!event.relatedTarget) dropping.value = 0;
 });
 
-useEventListener(window, "drop", (event: DragEvent) => {
+useEventListener(window, "drop", async (event: DragEvent) => {
   if (!acceptsFolders.value) return;
   event.preventDefault();
   dropping.value = 0;
   if (!canPick) return chrome.toast(flow.staleTip("folders"), "destructive");
   const paths = foldersIn(event);
   if (!paths.length) return;
-  void np.addFolders(paths).then(() => flow.openNew());
+  await np.addFolders(paths);
+  flow.openNew();
 });
 
 useEventListener(window, "keydown", (event: KeyboardEvent) => {
@@ -59,7 +60,10 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
   if (isMod && event.key === "Enter" && placeNew.value?.step === "create" && !np.creation) void np.create();
 });
 
-onMounted(() => void task.reloadProjects().then(() => (flow.isRead = true)));
+onMounted(async () => {
+  await task.reloadProjects();
+  flow.isRead = true;
+});
 </script>
 
 <template>

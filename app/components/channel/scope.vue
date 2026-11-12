@@ -39,16 +39,15 @@ const load = async (): Promise<void> => {
 };
 
 const save = async (): Promise<void> => {
-  await $fetch(`${path.value}/rule`, { body: { text: held.value }, method: "PUT", query: query.value })
-    .then(() => {
-      isDirty.value = false;
-      isSaved.value = true;
-      isDraft.value = false;
-      refusal.value = undefined;
-    })
-    .catch((error: unknown) => {
-      refusal.value = failReason(error) ?? "The scope was not saved.";
-    });
+  try {
+    await $fetch(`${path.value}/rule`, { body: { text: held.value }, method: "PUT", query: query.value });
+    isDirty.value = false;
+    isSaved.value = true;
+    isDraft.value = false;
+    refusal.value = undefined;
+  } catch (error: unknown) {
+    refusal.value = failReason(error) ?? "The scope was not saved.";
+  }
 };
 
 const saveSoon = useDebounceFn(save, SAVE_MS);

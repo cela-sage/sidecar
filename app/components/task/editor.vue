@@ -98,12 +98,17 @@ const write = async (text: string): Promise<boolean> => {
   return true;
 };
 
+const writeAfter = async (previous: Promise<boolean>, text: string): Promise<boolean> => {
+  await previous;
+  return write(text);
+};
+
 // The text is taken now, since an unmount disposes the model before the queued write runs.
 const save = (): Promise<boolean> => {
   const model = editor?.getModel();
   if (!model) return saving;
   const text = model.getValue();
-  saving = saving.then(() => write(text));
+  saving = writeAfter(saving, text);
   return saving;
 };
 
@@ -234,13 +239,12 @@ const stopTune = (): void => {
 const settle = async (action: "accept" | "revert"): Promise<void> => {
   const held = tune.value;
   if (!held?.id) return closeTune();
-  const ok = await $fetch(`${base.value}/edit`, { body: { action, id: held.id }, method: "POST" })
-    .then(() => true)
-    .catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "That change could not be settled", "destructive");
-      return false;
-    });
-  if (!ok) return;
+  try {
+    await $fetch(`${base.value}/edit`, { body: { action, id: held.id }, method: "POST" });
+  } catch (error: unknown) {
+    chrome.toast(failReason(error) ?? "That change could not be settled", "destructive");
+    return;
+  }
   const got = await read();
   editor?.updateOptions({ readOnly: false });
   const range = rangeOf(held.first, held.last);

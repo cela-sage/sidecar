@@ -64,15 +64,14 @@ const save = useDebounceFn(async (): Promise<void> => {
   const row = open.value;
   if (!row || row.isLocked) return;
   const query = { ...(row.domain ? { domain: row.domain } : {}), ...(row.team ? { team: row.team } : {}) };
-  await $fetch(`/api/projects/${encodedKey.value}/rule`, { body: { text: held.value }, method: "PUT", query })
-    .then(() => {
-      isDirty.value = false;
-      isSaved.value = true;
-      refusal.value = undefined;
-    })
-    .catch((error: unknown) => {
-      refusal.value = failReason(error) ?? "The rule was not saved.";
-    });
+  try {
+    await $fetch(`/api/projects/${encodedKey.value}/rule`, { body: { text: held.value }, method: "PUT", query });
+    isDirty.value = false;
+    isSaved.value = true;
+    refusal.value = undefined;
+  } catch (error: unknown) {
+    refusal.value = failReason(error) ?? "The rule was not saved.";
+  }
 }, SAVE_MS);
 
 const text = computed({

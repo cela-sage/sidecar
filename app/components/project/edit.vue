@@ -40,10 +40,12 @@ const rescan = async (): Promise<void> => {
 };
 
 const apply = async (next: Project): Promise<void> => {
-  await flow
-    .saveProject(next)
-    .then(() => (isSaved.value = true))
-    .catch((error: unknown) => chrome.toast(failReason(error) ?? "The project was not saved", "destructive"));
+  try {
+    await flow.saveProject(next);
+    isSaved.value = true;
+  } catch (error: unknown) {
+    chrome.toast(failReason(error) ?? "The project was not saved", "destructive");
+  }
 };
 
 const setFolders = async (folders: string[]): Promise<void> => {

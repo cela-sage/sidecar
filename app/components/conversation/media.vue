@@ -83,11 +83,14 @@ const waveOf = async (body: ArrayBuffer): Promise<number[]> => {
   return peaks.map((peak) => Math.max(0.12, peak / top));
 };
 
+const bodyOf = async (): Promise<ArrayBuffer | undefined> => {
+  const reply = await fetch(media.src);
+  return reply.ok ? reply.arrayBuffer() : undefined;
+};
+
 onMounted(async () => {
   if (media.kind !== "audio") return;
-  const body = await fetch(media.src)
-    .then((reply) => (reply.ok ? reply.arrayBuffer() : undefined))
-    .catch(() => undefined);
+  const body = await bodyOf().catch(() => undefined);
   bars.value = body
     ? await waveOf(body).catch(() => Array.from({ length: BARS }, () => 0.12))
     : Array.from({ length: BARS }, () => 0.12);

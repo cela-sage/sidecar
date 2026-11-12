@@ -90,10 +90,12 @@ const apply = async (): Promise<void> => {
 };
 
 const useAll = async (): Promise<void> => {
-  await $fetch(`/api/projects/${encodeURIComponent(key)}/rule`, { body: { useAll: true }, method: "PUT" }).then(
-    () => (used.value = drafts.value),
-    (error: unknown) => failReasonOf(error, "The drafts were not used."),
-  );
+  try {
+    await $fetch(`/api/projects/${encodeURIComponent(key)}/rule`, { body: { useAll: true }, method: "PUT" });
+    used.value = drafts.value;
+  } catch (error: unknown) {
+    failReasonOf(error, "The drafts were not used.");
+  }
 };
 
 events.on("proposal.changed", ({ data }) => {

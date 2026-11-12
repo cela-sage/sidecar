@@ -76,10 +76,12 @@ const press = (): void => {
 };
 
 const copy = async (): Promise<void> => {
-  await navigator.clipboard
-    .writeText(text)
-    .then(() => chrome.toast("Copied"))
-    .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+  try {
+    await navigator.clipboard.writeText(text);
+    chrome.toast("Copied");
+  } catch {
+    chrome.toast("The clipboard refused the copy", "destructive");
+  }
 };
 
 const measure = (): void => {

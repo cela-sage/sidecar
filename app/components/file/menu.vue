@@ -8,10 +8,12 @@ const menu = useTemplateRef<{ openAt: (x: number, y: number) => void; close: () 
 const path = ref<string>();
 
 const copy = async (text: string, what: string): Promise<void> => {
-  await navigator.clipboard
-    .writeText(text)
-    .then(() => chrome.toast(`Copied the ${what}`))
-    .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+  try {
+    await navigator.clipboard.writeText(text);
+    chrome.toast(`Copied the ${what}`);
+  } catch {
+    chrome.toast("The clipboard refused the copy", "destructive");
+  }
 };
 
 const act = (close: () => void, run: (at: string) => unknown): void => {

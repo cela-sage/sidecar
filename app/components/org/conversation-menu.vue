@@ -25,10 +25,12 @@ const open = (one: ConversationTarget): void => {
 };
 
 const copyId = async ({ key }: ConversationTarget): Promise<void> => {
-  await navigator.clipboard
-    .writeText(key)
-    .then(() => chrome.toast(`Copied ${key}`))
-    .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+  try {
+    await navigator.clipboard.writeText(key);
+    chrome.toast(`Copied ${key}`);
+  } catch {
+    chrome.toast("The clipboard refused the copy", "destructive");
+  }
 };
 
 const act = (close: () => void, run: (one: ConversationTarget) => unknown): void => {

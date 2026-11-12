@@ -42,10 +42,12 @@ const isFootStrong = computed(() => isRunning.value && (!!run?.isFrozen || !!ter
 
 const copy = async (): Promise<void> => {
   const text = (showsTerminal.value && terminal.value?.text()) || (shown && ShellLooks.outputText(shown)) || "";
-  await navigator.clipboard
-    .writeText(text)
-    .then(() => chrome.toast("Copied"))
-    .catch(() => chrome.toast("The clipboard refused the copy", "destructive"));
+  try {
+    await navigator.clipboard.writeText(text);
+    chrome.toast("Copied");
+  } catch {
+    chrome.toast("The clipboard refused the copy", "destructive");
+  }
 };
 
 watch(
