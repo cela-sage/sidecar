@@ -516,9 +516,6 @@
     }
   },
   "hooks/door.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
     "no-restricted-syntax": {
       "count": 1
     }
@@ -532,9 +529,6 @@
     }
   },
   "hooks/forward.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "func-style": {
       "count": 2
     }
@@ -551,9 +545,6 @@
     }
   },
   "hooks/permission.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "sidecar/no-null": {
       "count": 1
     }
@@ -578,9 +569,6 @@
     }
   },
   "hooks/register.tsx": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 2
     },
@@ -592,9 +580,6 @@
     }
   },
   "hooks/relay.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -614,9 +599,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "func-style": {
       "count": 4
     },
@@ -631,9 +613,6 @@
     }
   },
   "hooks/running.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "func-style": {
       "count": 1
     },

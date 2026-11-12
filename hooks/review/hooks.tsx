@@ -9,13 +9,13 @@ import { markSeen } from '../seen'
 import { flushShells } from '../shell'
 import { closeTurn, openTurn } from '../turns'
 
-export type ReviewHooks = {
+export interface ReviewHooks {
   api: string
   answered: (sessionId: string, answer: string) => Promise<unknown>
   turned: (sessionId: string, turn: AgentTurn) => Promise<unknown>
 }
 
-type Reviewed = { consumed: boolean; tells: string[]; toasts: string[] }
+interface Reviewed { consumed: boolean; tells: string[]; toasts: string[] }
 
 // The server keeps the review, so an edit waits on a server that is down only this long before it runs unreviewed.
 const REVIEW_WAIT_MS = 2000

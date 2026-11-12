@@ -9,7 +9,7 @@ const MID_TURN_HEAD = /^<system-reminder( [^>]*)?>\s*Another Claude session sent
 const PAGE = 'sidecar-page'
 const CHANNEL = 'sidecar-channel-user'
 
-export type MidTurn = { words: string; attributes: string }
+export interface MidTurn { words: string; attributes: string }
 
 export const Relay = {
   PAGE,

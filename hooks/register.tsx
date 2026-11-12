@@ -15,7 +15,7 @@ import { registerSubagents } from './subagents'
 import type { AgentTurn } from '../types'
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
-type Sidecar = {
+interface Sidecar {
   point: (id: string) => Promise<void>
   hear: (kind: 'turn' | 'message', text: string, id: string) => Promise<unknown>
   turned: (turn: AgentTurn, id: string) => Promise<void>

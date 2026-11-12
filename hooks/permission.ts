@@ -5,7 +5,11 @@ import type { Answers } from "./question";
 
 type Rule = NonNullable<Extract<PermissionRequestDecision, { behavior: "allow" }>["updatedPermissions"]>[number];
 
-export type Request = { tool_name: string; tool_input: unknown; permission_suggestions?: readonly Rule[] };
+export interface Request {
+  tool_name: string;
+  tool_input: unknown;
+  permission_suggestions?: readonly Rule[];
+}
 
 export interface Ask {
   question: string;
@@ -113,7 +117,10 @@ const decide = ({ permission_suggestions }: Request, answers: Answers): Permissi
   return { behavior: "deny", message: "Denied from the sidecar" };
 };
 
-type Waiting = { key: string; settle: () => void };
+interface Waiting {
+  key: string;
+  settle: () => void;
+}
 
 const waiting: Waiting[] = [];
 

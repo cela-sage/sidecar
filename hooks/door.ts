@@ -6,15 +6,15 @@ import type { QuestionPort } from './question'
 const SIDECAR_DOWN_RETRY_MS = 5000
 
 // Closures, since `$` is spelled only at a call site; the rest is a `$` call because a clock wait spends the hook's 10s budget.
-export type DoorHost = {
+export interface DoorHost {
   id: EngineInterface['session']['id']
   fetch: EngineInterface['http']['fetch']
   rest: (ms: number) => Promise<void>
 }
 
-export type DoorAsk = { ref: string; questions: unknown; signal: AbortSignal }
+export interface DoorAsk { ref: string; questions: unknown; signal: AbortSignal }
 
-export type Opened = { port: QuestionPort; close: () => void }
+export interface Opened { port: QuestionPort; close: () => void }
 
 export interface Door {
   open: (ask: DoorAsk) => Promise<Opened>

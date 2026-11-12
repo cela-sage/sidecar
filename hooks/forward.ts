@@ -1,8 +1,8 @@
 import type { EngineInterface } from 'claude-code'
 
-export type Forwarding = { cli: string; url: string }
+export interface Forwarding { cli: string; url: string }
 
-export type Forwarded = {
+export interface Forwarded {
   event: string
   args?: string[]
   stdin: string
