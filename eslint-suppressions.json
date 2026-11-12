@@ -1108,9 +1108,6 @@
     },
     "no-empty": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "server/utils/artifacts.ts": {

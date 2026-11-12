@@ -402,7 +402,9 @@ const prune = (keep: number): { kept: string[]; dropped: string[]; bytes: number
   const dropped = ranked.slice(keep).map((one) => one.key);
   for (const key of dropped) rmSync(storeDir(key), { recursive: true, force: true });
   const kept = ranked.slice(0, keep).map((one) => one.key);
-  return { kept, dropped, bytes: kept.reduce((sum, key) => sum + dirBytes(storeDir(key)), 0) };
+  let bytes = 0;
+  for (const key of kept) bytes += dirBytes(storeDir(key));
+  return { kept, dropped, bytes };
 };
 
 const versionsOf = (index: StoreIndex, path?: string): ConversationVersions => {
