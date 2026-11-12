@@ -89,7 +89,7 @@ const ranOf = (body: string): Piece[] | undefined => {
   ];
 };
 
-/** The message in order, so a withdrawn ask keeps its place ahead of the interruption. */
+// A withdrawn ask keeps its place ahead of the interruption, and a shell row is read first because its output can quote any other tag.
 export const readOut = (text: string): Piece[] => {
   const unreminded = withoutReminders(text);
   if (!unreminded) return [{ kind: "note", label: "System reminder" }];
@@ -97,7 +97,6 @@ export const readOut = (text: string): Piece[] => {
   const body = unreminded.replace(CAVEAT, "").trim();
   if (!body) return [];
 
-  // Output can quote any tag below, so a shell row is read before them.
   const row = ShellRow.parse(body);
   const granted = BlockedWords.commandOf(body);
   if (granted) return [{ kind: "note", label: BlockedWords.told(granted) }];
@@ -136,11 +135,10 @@ const ARG_KEYS = [
   "description",
 ];
 
-// One argument per call, chosen rather than dumped: the point is to read the line, not audit it.
+// One argument per call, chosen rather than dumped, and AskUserQuestion's sits a level deeper than any other tool's.
 export const argOf = (tool: string, input: unknown): string | undefined => {
   if (!isObject(input)) return undefined;
   const rec = input as Record<string, unknown>;
-  // The question is the argument, and it is nested a level deeper than every other tool's.
   if (tool === "AskUserQuestion") return firstQuestion(rec);
   const preferred = tool === "Bash" ? ["description", "command"] : ARG_KEYS;
   for (const key of preferred) {

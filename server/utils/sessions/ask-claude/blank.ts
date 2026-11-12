@@ -42,10 +42,10 @@ const folderOf = (path = ""): string | undefined => {
   return existsSync(folder) ? folder : undefined;
 };
 
+// Without the session's folder it reads nothing, because the home folder would be a guess at what it may see.
 export const askBlank = async ({ key, question, history, path, signal }: AskBlank): Promise<AskClaudeReply> => {
   const ref = transcriptIndex().get(key);
   const cwd = ref ? identityOf(ref).cwd : undefined;
-  // Without the session's folder it reads nothing, because the home folder would be a guess at what it may see.
   const canRead = !!cwd && existsSync(cwd);
   const folder = canRead ? folderOf(path) : undefined;
   try {

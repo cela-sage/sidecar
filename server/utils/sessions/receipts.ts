@@ -65,7 +65,10 @@ type Event = { at: number; by: string } & (
   | ({ kind: "spawn" } & Spawn)
 );
 
-// Bucketed by time, not parentage, which only reads honestly because `by` names the agent.
+// A spawn is credited to the agent it started, not to whoever made the call.
+const creditOf = (event: Event): string => (event.kind === "spawn" ? event.agent : event.by);
+
+// Bucketed by time, not parentage, since `by` names the agent, and agent work after the session went quiet gets an open turn of its own.
 const assemble = ({
   boundaries,
   events,
@@ -81,7 +84,6 @@ const assemble = ({
     touches: [],
   });
   const turns = boundaries.map((one, index) => blank(index + 1, one.at, one.prompt));
-  // Agent work after the session went quiet belongs to no closed turn, so it gets an open one.
   const open = blank(turns.length + 1, lastOwn);
   const agents = [...boundaries, undefined].map(() => new Set<string>());
   let cursor = 0;
@@ -90,8 +92,7 @@ const assemble = ({
     const inFlight = !!event.by && event.at > lastOwn;
     const at = inFlight ? turns.length : cursor;
     const turn = inFlight ? open : turns[cursor]!;
-    // A spawn is credited to the agent it started, not to whoever made the call.
-    const who = event.kind === "spawn" ? event.agent : event.by;
+    const who = creditOf(event);
     if (who) agents[at]!.add(who);
     if (event.kind === "read") push(turn.receipt.read, event.path);
     else if (event.kind === "ran") turn.receipt.ran.push(event.ran);
@@ -140,6 +141,7 @@ const agentName = ({ dir, file, spawns }: { dir: string; file: string; spawns: M
 
 type Pending = { name: string; input: Record<string, unknown> };
 
+// An Agent call is recorded at the call because a running agent has no result yet, and only the session's own file opens turns.
 const walk = (
   entries: Record<string, unknown>[],
   by: string,
@@ -156,7 +158,6 @@ const walk = (
         if (block.type !== "tool_use" || !id || !name) continue;
         const input = asRecord(block.input);
         if (!input) continue;
-        // Recorded on the call, not the result: an agent still running has no result yet.
         if (name === "Agent") {
           const spawn: Spawn = {
             agent: Json.text(input.name) || Json.text(input.subagent_type) || "agent",
@@ -180,7 +181,6 @@ const walk = (
       const id = Json.text(result.tool_use_id);
       const call = id ? pending.get(id) : undefined;
       if (id) pending.delete(id);
-      // A subagent's own boundaries are its parent's turn, so only the session's file opens turns.
       if (call)
         events.push(
           ...eventsOf({
@@ -259,11 +259,11 @@ const filePathOf = (call: Pending, result: unknown): string | undefined => {
   return path && isAbsolute(path) ? path : undefined;
 };
 
+// Not String.replace: a `$&` or `$1` in the new text would be read as a capture reference.
 export const applyEdit = (content: string, edit: FileEdit): string | undefined => {
   if (!edit.old) return edit.all ? undefined : edit.new + content;
   const at = content.indexOf(edit.old);
   if (at < 0) return undefined;
-  // Not String.replace: a `$&` or `$1` in the new text would be read as a capture reference.
   if (!edit.all) return content.slice(0, at) + edit.new + content.slice(at + edit.old.length);
   return content.split(edit.old).join(edit.new);
 };

@@ -65,6 +65,7 @@ const oneByKey = (rows: JobEntry[]): JobEntry[] => {
   return [...byKey.values()];
 };
 
+// The CLI's JSON leaves out the job list's one-line status, so it comes off the state file.
 const fromCli = async (): Promise<JobEntry[] | undefined> => {
   let raw: string;
   try {
@@ -94,7 +95,6 @@ const fromCli = async (): Promise<JobEntry[] | undefined> => {
       id,
       cwd: Json.text(record.cwd),
       name: Json.text(record.name),
-      // The CLI's JSON leaves out the job list's one-line status, so it comes off the state file.
       detail: detailOf(state),
       lane: { name: lane(record.state) },
       pid,

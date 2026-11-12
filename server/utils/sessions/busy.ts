@@ -26,13 +26,13 @@ const busyOf = (key: string): Busy => {
   return edges ? BusyRules.told(rows, edges) : rows;
 };
 
+// The seen mark moves before the change goes out, so the working mark gives way to the dot and never to a check in between.
 const settle = (key: string): void => {
   const was = states.get(key) ?? BusyRules.IDLE;
   const now = busyOf(key);
   if (BusyRules.same(was, now)) return;
   if (now.doing || now.asking) states.set(key, now);
   else states.delete(key);
-  // Before the change goes out, so the working mark gives way to the dot and never to a check in between.
   if (was.doing && !now.doing) Seen.ended(key);
   publish(key, now);
 };

@@ -111,6 +111,7 @@ export interface Stopped {
   refused?: string;
 }
 
+// A job's folder is named after its first session id, and the daemon revives a signalled background session, so only `claude stop` ends one.
 export const stopSession = async (key: string): Promise<Stopped> => {
   if (!isKey(key)) return { refused: "not a session key" };
 
@@ -118,10 +119,8 @@ export const stopSession = async (key: string): Promise<Stopped> => {
   const dir = job?.job ?? key;
   const state = jobStateOf(dir);
   const id = typeof state?.sessionId === "string" ? state.sessionId : undefined;
-  // The directory is named after the job's first session id, so a mismatch means it is somebody else's.
   if (state && (!id || keyOf(id) !== dir)) return { refused: "the job's state file does not key to this session" };
   const isolation = state?.bgIsolation;
-  // The daemon resumes a background session it owns after a signal, so only its own stop and rm end one.
   if (job?.background) return { job, killed: !(await claude("stop", job.job)) };
   if (isolation && isolation !== "none") {
     return { job, refused: `the job runs in ${String(isolation)} isolation; remove it with \`claude agents\`` };

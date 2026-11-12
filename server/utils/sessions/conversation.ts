@@ -91,6 +91,7 @@ export type ConversationQuery = {
 
 export const QUEUE_ECHO_MS = 60_000;
 
+// A delivered message is written twice and only an unqueued copy hides its echo, while a compaction's sizes sit one row above its summary.
 export const conversationOf = ({
   key,
   path = transcriptIndex().get(key)?.path,
@@ -101,11 +102,8 @@ export const conversationOf = ({
   const read = path ? readRange(path, start, until) : undefined;
   if (!read) return { turns: [], offset: path ? start : 0 };
   const turns: ConversationTurn[] = [];
-  // The harness writes a delivered message twice with replies in between; a queued copy only announces it, so it never hides the row.
   const echo = new Map<string, number>();
-  // A result carries no tool name of its own; only the call it pairs to does.
   const toolByRef = new Map<string, string>();
-  // The transcript writes a compaction's boundary row, which holds the sizes, just ahead of its summary row.
   let compacted: CompactSizes | undefined;
   for (const line of splitLines(read.text)) {
     compacted = sizesOf(line) ?? compacted;
@@ -128,15 +126,13 @@ export const conversationOf = ({
   return { turns, offset: read.end };
 };
 
-// A mid-turn message lands only here: the copy that reached the model is buried in a
-// tool_result the text scan skips.
+// A mid-turn message shows only here, as its model copy hides in a tool_result, and a remove ends the queued copy whether cancelled or sent.
 const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
   const at = atOf(entry.timestamp);
   if (!at) return [];
   const { content } = entry;
   const said = typeof content === "string" ? content : "";
   if (entry.operation === "enqueue") return said.trim() ? spoke({ text: said, at, queued: true }) : [];
-  // Cancelled, or handed to the model as a real turn: either way the queued copy stops standing.
   if (entry.operation === "remove") return [{ role: "system", kind: "drop", text: plain(said), at }];
   if (entry.operation === "dequeue" || entry.operation === "popAll") {
     return [{ role: "system", kind: "drop", text: "", at }];
@@ -219,6 +215,7 @@ const turnOf = (line: string): ConversationTurn[] => {
   return entry ? entryTurns(entry) : [];
 };
 
+// The 28KB summary body stays on disk for `summaryOf`, and a tool result is read before `saidOf`, which would drop a result-only entry.
 export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (entry.type === "queue-operation") return queuedOf(entry);
   if (entry.type === "attachment") return joinedOf(entry);
@@ -231,12 +228,10 @@ export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] =
     return ranIn(entry.content, at);
   }
   if (entry.type !== "user" && entry.type !== "assistant") return [];
-  // The 28KB summary body is never worth carrying into a turn; `at` names the row for `summaryOf` to read on demand.
   if (entry.isCompactSummary) return [{ role: "system", text: "Compacted", at, kind: "summary" }];
   const message = entry.message;
   if (!isObject(message)) return [];
   const content = message.content;
-  // A result-only entry has no text, thinking or tool_use block, so saidOf below would drop it.
   if (entry.type === "user") {
     const result = ToolCalls.resultOf(entry.toolUseResult, content);
     if (result) return [inMode(modeOf(entry))({ role: "system", text: "", at, kind: "done", ...result })];

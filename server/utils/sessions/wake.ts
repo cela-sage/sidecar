@@ -45,7 +45,7 @@ const resumeArgs = ({ id, name }: LiveSession): string[] => {
   ];
 };
 
-// A job holds its first session id for good, so `--resume` on a job's own conversation forks a new key, and only `respawn` keeps it.
+// A job keeps its first id, so only `respawn` wakes it without a fork, and jobs are read again because the last read still says done.
 const resume = async (key: string): Promise<boolean> => {
   if (isReady(key)) return true;
   await refreshJobs();
@@ -64,7 +64,6 @@ const resume = async (key: string): Promise<boolean> => {
   await until(() => isReady(key), { every: POLL_MS, within: READY_MS });
   const isUp = isReady(key);
   if (isUp) TurnBus.republish(key);
-  // The read above saw it stopped, and that holds its lane on done until the next read.
   if (isUp && isAsleep) void refreshJobs();
   return isUp;
 };

@@ -32,10 +32,10 @@ const ranOf = (transcript: string): SessionAgentState => {
 
 type Who = Omit<SessionAgent, "id" | "state">;
 
+// The lead carries no colour because it is the session itself, not one of its agents.
 const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
   const name = Json.text(record.name);
   const color = Json.text(record.color);
-  // The lead carries no colour because it is the session itself, not one of its agents.
   if (!name || !color) return undefined;
   const description = Json.text(record.description);
   return { name, color, ...(description ? { description } : {}) };

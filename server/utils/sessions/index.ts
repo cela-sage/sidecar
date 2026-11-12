@@ -46,15 +46,14 @@ interface Sources {
   agent?: AgentFace;
 }
 
+// A running process lists the name it started with until its turn ends, so its transcript holds the title in force.
 const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSession | undefined => {
   const id = job?.id || entry?.id || ref?.id;
-  // Neither a job, a live process nor a transcript means nothing on disk can say what this session was.
   if (!id) return undefined;
   const identity: TranscriptIdentity = ref ? identityOf(ref) : { names: [] };
   const cwd = job?.cwd || entry?.cwd || identity.cwd || (ref ? cwdFromSlug(ref.slug) : undefined);
   if (!cwd) return undefined;
   const presence = Presences.of({ entry, job });
-  // A running process lists the name it started with until its turn ends, so its transcript holds the title in force.
   const title = presence === "online" && ref ? customTitleOf(ref) : undefined;
   const status = job?.status || entry?.status;
   const isWaiting = status === "waiting";

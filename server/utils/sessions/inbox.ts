@@ -132,7 +132,7 @@ export const sendToInbox = async (options: SendOptions): Promise<SendResult> => 
   return verdictOf({ key: keyOf(to.id), text: said.trim(), since, transcript });
 };
 
-// With no marker the mod leaves a delivery alone, so Claude Code stores it framed as another session's and it never runs as a control.
+// With no marker the mod leaves a delivery alone so it never runs as a control, and a vanished listener's leftover socket gets the hang budget.
 const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = true }: SendOptions): Promise<SendResult> =>
   new Promise((resolve) => {
     let settled = false;
@@ -145,7 +145,6 @@ const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = tru
       if (!ok) socket.destroy();
       resolve(ok ? { ok: true } : { ok: false, reason: "refused-by-inbox" });
     };
-    // A vanished listener leaves the socket file behind; two seconds is the hang budget.
     timer = setTimeout(() => finish(false), HANG_BUDGET_MS);
     socket.on("error", () => finish(false));
     socket.on("connect", () => {

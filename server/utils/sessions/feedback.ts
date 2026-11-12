@@ -34,7 +34,7 @@ const doneOf = (line: string): FeedbackDone | undefined => {
   return { deny: response?.unavailable_reason ?? response?.failure_reason ?? error ?? NO_ANSWER };
 };
 
-// A fresh headless process carries no conversation, so the report holds the person's words and no transcript, and safe mode runs none of their hooks.
+// A fresh headless process holds only the person's words and runs none of their hooks, and its close answers for a write that hit EPIPE.
 const send = (text: string): Promise<FeedbackDone> =>
   new Promise((resolve) => {
     const child = spawn(
@@ -59,7 +59,6 @@ const send = (text: string): Promise<FeedbackDone> =>
     const timer = setTimeout(() => finish({ deny: NO_ANSWER }), ANSWER_MS);
     child.on("error", (error) => finish({ deny: error.message }));
     child.on("close", () => finish({ deny: NO_ANSWER }));
-    // A write to a process that already ended raises EPIPE, which unheard would throw past the route, and its close answers for it.
     child.stdin.on("error", () => undefined);
     createInterface({ input: child.stdout }).on("line", (line) => {
       const done = doneOf(line);
