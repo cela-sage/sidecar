@@ -7,6 +7,7 @@ pnpm-lock.yaml
 *.svg
 /.claude/
 eslint-suppressions.json
+structure-suppressions.json
 
 # Failed prettier on 12 Nov. A domain pass deletes its folder's lines, then runs prettier --write on that folder.
 /CHANGELOG.md
