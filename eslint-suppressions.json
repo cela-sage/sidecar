@@ -911,9 +911,6 @@
     }
   },
   "app/stores/dock.ts": {
-    "no-console": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     }
@@ -1337,11 +1334,6 @@
       "count": 1
     }
   },
-  "desktop/src/first-run.ts": {
-    "no-console": {
-      "count": 1
-    }
-  },
   "desktop/src/main.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -1359,7 +1351,7 @@
       "count": 1
     },
     "no-console": {
-      "count": 4
+      "count": 1
     },
     "no-restricted-syntax": {
       "count": 3
@@ -1687,14 +1679,6 @@
   "lib/sidecar/lock.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "no-console": {
-      "count": 1
-    }
-  },
-  "lib/sidecar/projects.ts": {
-    "no-console": {
-      "count": 1
     }
   },
   "lib/sidecar/rules.ts": {
@@ -1778,11 +1762,6 @@
       "count": 1
     }
   },
-  "server/api/artifacts/[slug]/outside.post.ts": {
-    "no-console": {
-      "count": 1
-    }
-  },
   "server/api/artifacts/[slug]/review.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -1796,11 +1775,6 @@
   },
   "server/api/cli/project/onboard.post.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/desk/index.get.ts": {
-    "no-console": {
       "count": 1
     }
   },
@@ -1825,11 +1799,6 @@
     },
     "func-style": {
       "count": 3
-    }
-  },
-  "server/api/models/index.get.ts": {
-    "no-console": {
-      "count": 1
     }
   },
   "server/api/projects/[key]/ask.post.ts": {
@@ -1895,11 +1864,6 @@
       "count": 2
     },
     "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/clearing.post.ts": {
-    "no-console": {
       "count": 1
     }
   },
@@ -2040,33 +2004,12 @@
     }
   },
   "server/plugins/artifacts.ts": {
-    "no-console": {
-      "count": 3
-    },
     "no-restricted-syntax": {
       "count": 1
     }
   },
   "server/plugins/claude.ts": {
-    "no-console": {
-      "count": 2
-    },
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/plugins/context.ts": {
-    "no-console": {
-      "count": 1
-    }
-  },
-  "server/plugins/follows.ts": {
-    "no-console": {
-      "count": 1
-    }
-  },
-  "server/plugins/team-boards.ts": {
-    "no-console": {
       "count": 1
     }
   },
@@ -2120,9 +2063,6 @@
     }
   },
   "server/utils/brief/digest.ts": {
-    "no-console": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 2
     }
@@ -2139,9 +2079,6 @@
     "max-lines": {
       "count": 1
     },
-    "no-console": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -2156,15 +2093,7 @@
       "count": 1
     }
   },
-  "server/utils/claude/restart.ts": {
-    "no-console": {
-      "count": 2
-    }
-  },
   "server/utils/claude/update.ts": {
-    "no-console": {
-      "count": 2
-    },
     "no-nested-ternary": {
       "count": 1
     }
@@ -2182,9 +2111,6 @@
   },
   "server/utils/desk/handoff.ts": {
     "import/no-duplicates": {
-      "count": 2
-    },
-    "no-console": {
       "count": 2
     }
   },
@@ -2264,9 +2190,6 @@
     }
   },
   "server/utils/git/runs.ts": {
-    "no-console": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 2
     }
@@ -2353,9 +2276,6 @@
   "server/utils/notebooks/jupyter.ts": {
     "func-style": {
       "count": 8
-    },
-    "no-console": {
-      "count": 1
     }
   },
   "server/utils/notebooks/page.ts": {
@@ -2372,9 +2292,6 @@
   "server/utils/notebooks/python.ts": {
     "func-style": {
       "count": 3
-    },
-    "no-console": {
-      "count": 1
     }
   },
   "server/utils/notebooks/runs.ts": {
@@ -2384,21 +2301,13 @@
     "max-lines": {
       "count": 1
     },
-    "no-console": {
-      "count": 2
-    },
     "sidecar/max-params": {
       "count": 1
     }
   },
   "server/utils/owner.ts": {
     "no-console": {
-      "count": 2
-    }
-  },
-  "server/utils/project-proposals/index.ts": {
-    "no-console": {
-      "count": 2
+      "count": 1
     }
   },
   "server/utils/project-proposals/onboard.ts": {
@@ -2458,9 +2367,6 @@
     }
   },
   "server/utils/rules/draft.ts": {
-    "no-console": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     }
@@ -2484,9 +2390,6 @@
     }
   },
   "server/utils/search/index.ts": {
-    "no-console": {
-      "count": 2
-    },
     "no-restricted-syntax": {
       "count": 1
     }
@@ -2573,15 +2476,7 @@
       "count": 1
     }
   },
-  "server/utils/sessions/commands.ts": {
-    "no-console": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/compaction.ts": {
-    "no-console": {
-      "count": 5
-    },
     "no-restricted-syntax": {
       "count": 3
     }
@@ -2617,9 +2512,6 @@
     }
   },
   "server/utils/sessions/follows.ts": {
-    "no-console": {
-      "count": 2
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -2677,9 +2569,6 @@
     },
     "func-style": {
       "count": 8
-    },
-    "no-console": {
-      "count": 1
     }
   },
   "server/utils/sessions/paths.ts": {
@@ -2742,17 +2631,11 @@
   "server/utils/sessions/relay.ts": {
     "func-style": {
       "count": 1
-    },
-    "no-console": {
-      "count": 1
     }
   },
   "server/utils/sessions/removal.ts": {
     "func-style": {
       "count": 8
-    },
-    "no-console": {
-      "count": 1
     },
     "no-restricted-syntax": {
       "count": 1
@@ -2790,9 +2673,6 @@
   "server/utils/sessions/spawn.ts": {
     "import/no-duplicates": {
       "count": 2
-    },
-    "no-console": {
-      "count": 1
     }
   },
   "server/utils/sessions/speaker.ts": {
@@ -2810,9 +2690,6 @@
     }
   },
   "server/utils/sessions/stop-all.ts": {
-    "no-console": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     }
@@ -2851,11 +2728,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/usage.ts": {
-    "no-console": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/versions.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -2868,9 +2740,6 @@
     }
   },
   "server/utils/sessions/wake.ts": {
-    "no-console": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -2893,9 +2762,6 @@
     }
   },
   "server/utils/shell/runs.ts": {
-    "no-console": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     },
@@ -2923,11 +2789,6 @@
     },
     "sidecar/max-params": {
       "count": 4
-    }
-  },
-  "server/utils/tasks/team-context.ts": {
-    "no-console": {
-      "count": 1
     }
   },
   "server/utils/tasks/team-raise.ts": {
@@ -2970,9 +2831,6 @@
   "server/utils/watched.ts": {
     "func-style": {
       "count": 6
-    },
-    "no-console": {
-      "count": 1
     }
   },
   "server/utils/web/head.ts": {
