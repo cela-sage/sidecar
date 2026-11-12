@@ -106,11 +106,8 @@ const reachOf = (text: string, cast: Cast): string => {
     ...new Set(marks.flatMap(({ speaker, tone: was }) => (speaker && was === tone ? [speaker.name] : []))),
   ];
   const [members, outside, removed] = [names("agent"), names("out"), names("removed")];
-  const notified = marks.some((one) => one.tone === "all")
-    ? "notifies everyone"
-    : members.length
-      ? `notifies ${andList(members)}`
-      : "";
+  const listed = members.length ? `notifies ${andList(members)}` : "";
+  const notified = marks.some((one) => one.tone === "all") ? "notifies everyone" : listed;
   const read = outside.length ? `${andList(outside)} ${outside.length === 1 ? "gets" : "get"} one read` : "";
   const gone = removed.length ? `${andList(removed)} ${removed.length === 1 ? "was" : "were"} removed` : "";
   return [notified, read, gone].filter(Boolean).join(" · ") || QUIET;

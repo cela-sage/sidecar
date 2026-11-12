@@ -816,9 +816,6 @@
     "max-lines": {
       "count": 1
     },
-    "no-nested-ternary": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 2
     },
@@ -857,17 +854,11 @@
   "app/stores/new-project.ts": {
     "max-lines": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "app/stores/notice-stack.ts": {
     "max-lines": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
     },
     "no-restricted-syntax": {
       "count": 1
@@ -880,9 +871,6 @@
   },
   "app/stores/prompt.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "no-nested-ternary": {
       "count": 1
     },
     "no-restricted-syntax": {
@@ -928,19 +916,9 @@
       "count": 1
     }
   },
-  "app/utils/channel-cast.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "app/utils/channel-members.ts": {
     "sidecar/max-params": {
       "count": 2
-    }
-  },
-  "app/utils/channel-picker.ts": {
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "app/utils/channel-refs.ts": {
@@ -1016,9 +994,6 @@
   },
   "app/utils/notice-cards.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "no-nested-ternary": {
       "count": 1
     },
     "sidecar/max-params": {
@@ -1099,11 +1074,6 @@
       "count": 1
     }
   },
-  "app/utils/tasks.ts": {
-    "no-nested-ternary": {
-      "count": 3
-    }
-  },
   "app/utils/timeline.ts": {
     "sidecar/max-params": {
       "count": 1
@@ -1123,25 +1093,16 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "no-nested-ternary": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     }
   },
   "app/utils/turn-board.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
   },
   "app/utils/turns.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 2
     }

@@ -96,9 +96,13 @@ const stepsOf = (state: TaskState, story: TaskStory = {}): TaskStep[] => {
   const { resumed, settledBy, waiting } = story;
   const at = PATH.indexOf(state);
   const reached = at < 0 ? PATH.length : at;
+  const kindAt = (one: (typeof PATH)[number], i: number): TaskStep["kind"] => {
+    if (i < reached) return "past";
+    return i === reached ? LOOK[one] : "future";
+  };
   const steps: Omit<TaskStep, "joint">[] = PATH.map((one, i) => ({
     label: STEP_LABEL[one] ?? capital(one),
-    kind: i < reached ? "past" : i === reached ? LOOK[one] : "future",
+    kind: kindAt(one, i),
     tip: TIP[one],
     state: one,
   }));
@@ -124,10 +128,12 @@ const stepsOf = (state: TaskState, story: TaskStory = {}): TaskStep[] => {
     tip: TIP.archived,
     state: "archived",
   });
-  return steps.map((step, i) => ({
-    ...step,
-    joint: !i ? "none" : step.kind === "future" ? "dashed" : step.label === STEP_LABEL.running ? "primary" : "solid",
-  }));
+  const jointOf = ({ kind, label }: Omit<TaskStep, "joint">, i: number): TaskStep["joint"] => {
+    if (!i) return "none";
+    if (kind === "future") return "dashed";
+    return label === STEP_LABEL.running ? "primary" : "solid";
+  };
+  return steps.map((step, i) => ({ ...step, joint: jointOf(step, i) }));
 };
 
 const agentStateOf = (session: LiveSession): AgentState => {

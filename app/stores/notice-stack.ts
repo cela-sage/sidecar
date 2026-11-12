@@ -118,17 +118,17 @@ export const $noticeStack = defineStore(() => {
 
   const hasBar = computed(() => arrived.value && !!cards.value[0] && !sticky.value);
 
+  const optionsOf = (card: StackCard): number => {
+    if (card.kind === "question") return card.question.options.length;
+    if (card.kind === "escalation") return card.options.length;
+    if (card.kind === "stopped") return card.lines.length;
+    return 0;
+  };
+
   const shapeOf = (card: StackCard): Shape => {
     const shape: Shape = {
       kind: card.kind,
-      options:
-        card.kind === "question"
-          ? card.question.options.length
-          : card.kind === "escalation"
-            ? card.options.length
-            : card.kind === "stopped"
-              ? card.lines.length
-              : 0,
+      options: optionsOf(card),
       isFull:
         card.kind === "stopped"
           ? !!expanded.value[card.id]

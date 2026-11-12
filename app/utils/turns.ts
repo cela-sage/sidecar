@@ -67,7 +67,9 @@ const kindOf = ({
   isSettled: boolean;
   isCapped: boolean;
 }): TurnFileKind => {
-  if (version) return version.deleted ? "deleted" : version.created ? "created" : "changed";
+  if (version?.deleted) return "deleted";
+  if (version?.created) return "created";
+  if (version) return "changed";
   if (isSettled && entry && !entry.skipped && entry.versions.length > 0) return "unchanged";
   if (isSettled && !entry && !isCapped && isWritten && isDeleted) return "unchanged";
   return isDeleted ? "deleted" : "changed";

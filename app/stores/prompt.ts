@@ -231,6 +231,9 @@ export const $prompt = defineStore(() => {
     moved.value = { ...moved.value, [key]: { mode: id, at } };
   };
 
+  const sendText = async (key: string, text: string): Promise<PromptRun> =>
+    (await deliver(key, "message", { text })) ? "sent" : "failed";
+
   const send = async (where: SpawnWhere = {}): Promise<void> => {
     const key = sc.sessionKey.value;
     const draft = front();
@@ -250,11 +253,7 @@ export const $prompt = defineStore(() => {
     }
     const command = SlashCommand.parse(said);
     isSending.value = true;
-    const ran = command
-      ? await run(key, command, where)
-      : (await deliver(key, "message", { text: said }))
-        ? "sent"
-        : "failed";
+    const ran = command ? await run(key, command, where) : await sendText(key, said);
     isSending.value = false;
     if (ran === "failed") return;
     if (ran === "sent")

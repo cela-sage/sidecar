@@ -62,16 +62,17 @@ export const $desk = defineStore(() => {
     await task.readTasks();
   };
 
+  const nextOf = ({ lead, starts }: TaskAssigned): string => {
+    if (lead) return "and its Domain Lead reads it next.";
+    if (starts) return "and a new Domain Lead starts on it.";
+    return "and no Domain Lead can run there, so it waits on the board.";
+  };
+
   const place = async (meta: TaskMeta, project: Project): Promise<void> => {
     const moved = await move(meta.slug, project.key).catch(() => undefined);
     await task.readTasks();
     if (!moved) return chrome.toast(`Could not put ${titleOf(meta)} on ${project.name}`, "destructive");
-    const next = moved.lead
-      ? "and its Domain Lead reads it next."
-      : moved.starts
-        ? "and a new Domain Lead starts on it."
-        : "and no Domain Lead can run there, so it waits on the board.";
-    offer(`${titleOf(meta)} went to ${project.name}, ${next}`, () => unplace(meta));
+    offer(`${titleOf(meta)} went to ${project.name}, ${nextOf(moved)}`, () => unplace(meta));
   };
 
   const named = (key: string, title: string): void => {

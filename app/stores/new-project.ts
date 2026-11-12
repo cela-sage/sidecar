@@ -178,7 +178,7 @@ export const $newProject = defineStore(() => {
     if (!from || !into || from === into) return;
     lastMerge.value = { domains: structuredClone(toRaw(domains)), text: `${from.name} merged into ${into.name}` };
     const joined = ProjectDrafts.merged(into, from);
-    editDomains(domains.flatMap((one) => (one.id === fromId ? [] : one.id === intoId ? [joined] : [one])));
+    editDomains(domains.filter((one) => one.id !== fromId).map((one) => (one.id === intoId ? joined : one)));
   };
 
   const undoMerge = (): void => {

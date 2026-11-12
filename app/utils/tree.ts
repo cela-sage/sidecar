@@ -11,7 +11,8 @@ interface Folder {
 }
 
 const byName = (a: TreeEntry, b: TreeEntry): number => {
-  return a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "dir" ? -1 : 1;
+  if (a.kind === b.kind) return a.name.localeCompare(b.name);
+  return a.kind === "dir" ? -1 : 1;
 };
 
 // JetBrains' commit tree: the shared folder on top, and a folder that only holds one folder merged into it as `a/b`.

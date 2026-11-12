@@ -308,6 +308,7 @@ const stoppedOf = ({ rows, batch }: NonNullable<CardsInput["stopped"]>, context:
   const text =
     !many || causes.size === 1 ? (first?.cause ?? "") : `${lines.length} conversations stopped, for different causes`;
   const newest = Math.max(...shown.map((one) => one.at));
+  const actOne = batch && hasFailed(batch) ? "Continue 1" : "Continue";
   const pressable = batch
     ? shown.filter((one) => batch.results[one.key]?.why === "failed" || !batch.results[one.key])
     : shown;
@@ -322,7 +323,7 @@ const stoppedOf = ({ rows, batch }: NonNullable<CardsInput["stopped"]>, context:
       tag: "Stopped",
       text,
       lines,
-      act: many ? `Continue all ${lines.length}` : batch && hasFailed(batch) ? "Continue 1" : "Continue",
+      act: many ? `Continue all ${lines.length}` : actOne,
       isMixed: many && causes.size > 1,
       status: batch ? statusOfStopped(batch, lines) : undefined,
       isSending: !!batch?.isSending,
