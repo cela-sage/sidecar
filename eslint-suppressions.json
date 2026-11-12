@@ -481,12 +481,9 @@
   },
   "app/composables/useHistory.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "max-lines": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
+    "max-lines": {
       "count": 1
     },
     "sidecar/kebab-case-file": {

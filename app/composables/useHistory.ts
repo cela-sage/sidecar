@@ -1,3 +1,4 @@
+import { useLocalStorage } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { DiffState } from "~/utils/diff";
@@ -43,25 +44,6 @@ const REFRESH_MS = 5000;
 // Each pair is a node process under the store's lock, so a 40-file turn must not wait on all of them at once.
 const PAIR_LANES = 4;
 
-const seenOf = (key: string): number => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") as Record<string, unknown>;
-    const turn = raw[key];
-    return typeof turn === "number" ? turn : 0;
-  } catch {
-    return 0;
-  }
-};
-
-const markSeen = (key: string, turn: number): void => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") as Record<string, unknown>;
-    localStorage.setItem(SEEN_KEY, JSON.stringify({ ...raw, [key]: turn }));
-  } catch {
-    // a browser refusing storage costs the divider, nothing else
-  }
-};
-
 /** The assistant text that landed between this turn and the next, which is that turn's reply. */
 const replyBetween = (snapshot: Snapshot["turns"], from: number, to: number): string | undefined => {
   const said = snapshot.filter((row) => row.role === "assistant" && row.at >= from && row.at < to);
@@ -85,6 +67,16 @@ export const useHistory = (): History => {
   const sc = useSidecar();
   const isShown = useFaceShown();
   const choice = useConversationPick("hi:picks");
+  const lastSeen = useLocalStorage<Record<string, number>>(SEEN_KEY, {});
+
+  const seenOf = (key: string): number => {
+    const turn = lastSeen.value[key];
+    return typeof turn === "number" ? turn : 0;
+  };
+
+  const markSeen = (key: string, turn: number): void => {
+    lastSeen.value = { ...lastSeen.value, [key]: turn };
+  };
 
   const error = ref<string>();
   const loading = ref(false);
