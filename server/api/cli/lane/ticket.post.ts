@@ -2,6 +2,7 @@ import z from "zod";
 import type { LaneFiled } from "~~/lib/sidecar/lane";
 import { LaneCli } from "~~/server/utils/tasks/cli";
 import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TicketCli } from "~~/server/utils/ticket/cli";
 import { Priority, TicketLabel } from "~~/shared/types/task";
 
 const Body = LaneCli.OnTask.extend({
@@ -13,5 +14,5 @@ const Body = LaneCli.OnTask.extend({
 
 export default defineEventHandler(async (event): Promise<LaneFiled> => {
   const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await LaneCli.ticket(asked).catch(TaskRoute.refused);
+  return await TicketCli.set(asked).catch(TaskRoute.refused);
 });

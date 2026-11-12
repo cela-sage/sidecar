@@ -4,12 +4,13 @@ import { Projects } from "~~/server/utils/projects";
 import { TaskLane } from "~~/server/utils/tasks/lane";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import type { TaskAssigned } from "~~/shared/types/desk";
-import { TaskState, type TaskFile } from "~~/shared/types/task";
+import { TaskState, Tester, type TaskFile } from "~~/shared/types/task";
 import { OwnPage } from "~~/server/utils/own-page";
 
 const Body = z.object({
   project: z.string().min(1).optional(),
   state: z.enum(TaskState).optional(),
+  testing: z.array(z.enum(Tester)).optional(),
   reason: z.string().trim().min(1).optional(),
   title: z.string().trim().min(1).optional(),
 });
@@ -17,7 +18,7 @@ const Body = z.object({
 export default defineEventHandler(async (event): Promise<TaskAssigned> => {
   OwnPage.demand(event);
   const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
-  const { project, state, reason, title } = await readValidatedBody(event, (raw) => Body.parse(raw ?? {}));
+  const { project, state, testing, reason, title } = await readValidatedBody(event, (raw) => Body.parse(raw ?? {}));
   const caller = { who: "YOU" } as const;
   if (title) {
     try {
@@ -30,7 +31,13 @@ export default defineEventHandler(async (event): Promise<TaskAssigned> => {
   if (state) {
     if (state === "unassigned") Desk.cancelHandoff(file.slug);
     try {
-      const moved = TaskLane.state({ given: file.slug, caller, state, ...(reason ? { reason } : {}) });
+      const moved = TaskLane.state({
+        given: file.slug,
+        caller,
+        state,
+        ...(reason ? { reason } : {}),
+        ...(testing ? { testing } : {}),
+      });
       return { state: moved.task.state, ...(moved.task.project ? { project: moved.task.project } : {}) };
     } catch (error) {
       return TaskRoute.refused(error);

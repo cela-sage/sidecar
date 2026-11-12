@@ -26,6 +26,7 @@ export interface TicketFields {
   priority?: Priority;
   team?: string;
   testing?: Tester[];
+  review?: Tester;
 }
 
 export const Role = ["EA", "DL", "SL", "AL", "IC"] as const;
@@ -97,6 +98,7 @@ export interface ProjectRow {
   folders: string[];
   icon?: string;
   image?: string;
+  needsPr?: boolean;
 }
 
 export interface Project extends ProjectRow {

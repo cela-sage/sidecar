@@ -5,6 +5,7 @@ import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { BoardVerbs } from "./board.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { LaneVerbs } from "./lane.ts";
+import { TicketVerbs } from "./ticket.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
   new "<title>" [--description "<line>"] [--permanent | --bug]
@@ -25,6 +26,10 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              a ticket's priority, which orders the tickets in todo before their age does
   bug [--clear]              mark a ticket a bug, which exempts it from refinement, or take the mark away
   team <slug>                give a ticket to a team of its project, whose Accountable Lead plans it
+  pass ["<note>"]            the review step a ticket is at passes: QA passes its own step, and the user's steps are the
+                             user's; the next step takes it, and the user's accept or merge signs the ticket off
+  back "<note>"              the review step sends the ticket back to running, with what is wrong, and the review
+                             starts again at its first step once the work is handed off
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
@@ -49,7 +54,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              their words, or an option's number, are the decision
   done                       an Individual Contributor's work on a temporary workstream is finished and waits on the user's
                              mark; only the user's own terminal, the status strip or the tree row's menu archives it; it
-                             refuses on a permanent workstream, which never closes
+                             refuses on a permanent workstream, which never closes; a ticket goes to review at its first
+                             tester, and needs its handoff first, <slug>-handoff.md in the artifacts folder
   post "<text>" [--thread <id> [--broadcast]] [--finished]
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,
@@ -132,7 +138,7 @@ const run = async (argv: string[], address: string): Promise<number> => {
   if (slug !== "new" && isBoardVerb(verb)) return BoardVerbs[verb](one);
   if (slug === "new") return LaneVerbs.created({ title: positionals.slice(1).join(" "), values, address });
   if (!verb) return LaneVerbs.show(one);
-  const act = LaneVerbs.verbs[verb];
+  const act = LaneVerbs.verbs[verb] ?? TicketVerbs.verbs[verb];
   if (!act) throw new Refusal(`no task verb '${verb}'\n\n${TASK_USAGE}`, 2);
   return act(one);
 };

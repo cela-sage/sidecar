@@ -12,15 +12,7 @@ import type {
 } from "../../../lib/sidecar/lane.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type {
-  AskKind,
-  Priority,
-  TaskFile,
-  TaskState,
-  Tester,
-  TicketLabel,
-  WorkstreamKind,
-} from "../../../shared/types/task.ts";
+import type { AskKind, TaskFile, TaskState, Tester, WorkstreamKind } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { Faces } from "../sessions/faces.ts";
@@ -33,7 +25,7 @@ import { TaskLane, type Decided } from "./lane.ts";
 import { TaskNotice } from "./notice.ts";
 import { Spinoff } from "./spinoff.ts";
 import { Teams } from "./teams.ts";
-import { Tickets } from "./ticket.ts";
+import { Tickets } from "../ticket/fields.ts";
 
 const Asked = z.object({ session: z.string() });
 const OnTask = Asked.extend({ given: z.string().min(1) });
@@ -46,13 +38,6 @@ export interface StateAsked extends OnTask {
   reason?: string;
   on?: string;
   testing?: Tester[];
-}
-
-export interface TicketAsked extends OnTask {
-  label?: TicketLabel;
-  priority?: Priority;
-  bug?: boolean;
-  team?: string;
 }
 
 export interface EscalateAsked extends OnTask {
@@ -177,10 +162,6 @@ const state = async ({ state: asked, reason, on, testing, ...rest }: StateAsked)
   }),
 });
 
-const ticket = async ({ given, session, ...set }: TicketAsked): Promise<LaneFiled> => ({
-  file: Tickets.set({ ...targetOf({ given, session }), set }),
-});
-
 const assign = async ({ project, ...asked }: OnTask & { project: string }): Promise<LaneFiled> => ({
   file: TaskLane.assign({ ...targetOf(asked), project }),
 });
@@ -252,7 +233,13 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
 
 // A bug filed from inside a team is a ticket of that team at once, where any other new one is still a spinoff.
 const createBug = ({ title, description, caller, team }: BugAsked): LaneCreated => {
-  const filed = TaskLane.create({ title, kind: "temporary", bug: true, caller, ...(description ? { description } : {}) });
+  const filed = TaskLane.create({
+    title,
+    kind: "temporary",
+    bug: true,
+    caller,
+    ...(description ? { description } : {}),
+  });
   if (!team?.task.project) return { slug: filed.slug };
   TaskLane.assign({ given: filed.slug, caller, project: team.task.project });
   return { slug: Tickets.set({ given: filed.slug, caller, set: { team: team.slug } }).slug };
@@ -301,5 +288,5 @@ export const LaneCli = {
   setDomainEmoji,
   show,
   state,
-  ticket,
+  targetOf,
 };

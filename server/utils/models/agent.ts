@@ -25,11 +25,34 @@ export interface AgentRun {
   tools?: string[];
 }
 
+export interface AgentTalk extends AgentRun {
+  env?: Record<string, string>;
+  resume?: string;
+}
+
+export interface AgentReply {
+  text: string;
+  session?: string;
+  used?: number;
+}
+
+type Asked = AgentTalk & { model: string; keeps?: boolean };
+
+const Usage = z.object({
+  input_tokens: z.number().optional(),
+  output_tokens: z.number().optional(),
+  cache_read_input_tokens: z.number().optional(),
+  cache_creation_input_tokens: z.number().optional(),
+});
+type Usage = z.infer<typeof Usage>;
+
 const Result = z.object({
   type: z.string().optional(),
   subtype: z.string().optional(),
   is_error: z.boolean().optional(),
   result: z.unknown().optional(),
+  session_id: z.string().optional(),
+  usage: Usage.extend({ iterations: z.array(Usage).optional() }).optional(),
 });
 type Result = z.infer<typeof Result>;
 const Printed = z.union([Result, z.array(Result)]);
@@ -55,7 +78,9 @@ const flagsOf = ({
   effort,
   maxTurns,
   tools = [],
-}: AgentRun & { model: string }): string[] => [
+  keeps = false,
+  resume,
+}: Asked): string[] => [
   "-p",
   "--safe-mode",
   "--model",
@@ -68,7 +93,8 @@ const flagsOf = ({
   "--setting-sources",
   "",
   "--disable-slash-commands",
-  "--no-session-persistence",
+  ...(keeps ? [] : ["--no-session-persistence"]),
+  ...(resume ? ["--resume", resume] : []),
   "--strict-mcp-config",
   "--settings",
   JSON.stringify({ disableAllHooks: true }),
@@ -81,13 +107,14 @@ const failureOf = (reply: Result, stderr: string): string =>
   (typeof reply.result === "string" ? reply.result : stderr.trim().split("\n").at(-1)) || "Claude Code gave no answer";
 
 // A failed run still prints its result event, which carries the reason, such as not being logged in.
-const run = async (input: AgentRun & { model: string }): Promise<string> => {
-  const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
+const print = async (input: Asked): Promise<Result & { result: string }> => {
+  const { prompt, cwd = tmpdir(), env, maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
   const pending = execFileAsync(Host.binary(), [...flagsOf(input), "--output-format", "json"], {
     cwd,
     maxBuffer: 16 * 1024 * 1024,
     signal,
     timeout: timeoutMs,
+    ...(env ? { env: { ...process.env, ...env } } : {}),
   });
   pending.child.stdin?.end(prompt);
   const { stderr, stdout } = await pending.catch((error: Failure) => {
@@ -99,7 +126,30 @@ const run = async (input: AgentRun & { model: string }): Promise<string> => {
   const reply = resultOf(stdout);
   if (reply.subtype === "error_max_turns") throw new Error(`Claude stopped after ${maxTurns} turns without an answer`);
   if (reply.is_error || typeof reply.result !== "string") throw new Error(failureOf(reply, stderr));
-  return reply.result;
+  return { ...reply, result: reply.result };
+};
+
+const run = async (input: AgentRun & { model: string }): Promise<string> => (await print(input)).result;
+
+// A run sums its requests in usage, so the context it holds is what its last request read and wrote.
+const usedOf = ({ usage }: Result): number => {
+  const last = usage?.iterations?.at(-1) ?? usage;
+  return (
+    (last?.input_tokens ?? 0) +
+    (last?.cache_read_input_tokens ?? 0) +
+    (last?.cache_creation_input_tokens ?? 0) +
+    (last?.output_tokens ?? 0)
+  );
+};
+
+const talk = async (input: Asked): Promise<AgentReply> => {
+  const reply = await print({ ...input, keeps: true });
+  const used = usedOf(reply);
+  return {
+    text: reply.result,
+    ...(reply.session_id ? { session: reply.session_id } : {}),
+    ...(used ? { used } : {}),
+  };
 };
 
 const StreamEvent = z.object({
@@ -155,6 +205,7 @@ export const Agent = {
     return run({ effort: "medium", ...input, model: "haiku" });
   },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
+  sonnetTalk: (input: AgentTalk): Promise<AgentReply> => talk({ effort: "medium", ...input, model: "sonnet" }),
   opus: (input: AgentRun): Promise<string> => run({ ...input, model: "opus" }),
   opusLines: (input: AgentStream): Promise<void> => stream({ ...input, model: "opus" }),
 };

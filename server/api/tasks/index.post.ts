@@ -1,11 +1,24 @@
 import z from "zod";
 import { OwnPage } from "~~/server/utils/own-page";
 import { TaskLane } from "~~/server/utils/tasks/lane";
+import { TaskRoute } from "~~/server/utils/tasks/route";
 
-const Body = z.object({ title: z.string().trim().min(1).max(160) });
+const Body = z.object({
+  title: z.string().trim().min(1).max(160),
+  project: z.string().min(1).optional(),
+  bug: z.boolean().optional(),
+});
 
 export default defineEventHandler(async (event): Promise<{ slug: string }> => {
   OwnPage.demand(event);
-  const { title } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return { slug: TaskLane.create({ title, caller: { who: "YOU" } }).slug };
+  const { title, project, bug } = await readValidatedBody(event, (raw) => Body.parse(raw));
+  const caller = { who: "YOU" } as const;
+  const { slug } = TaskLane.create({ title, caller, ...(bug ? { bug } : {}) });
+  if (!project) return { slug };
+  try {
+    TaskLane.assign({ given: slug, caller, project });
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
+  return { slug };
 });

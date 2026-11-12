@@ -11,6 +11,9 @@ export interface Move {
   now: TaskState;
 }
 
+export const ReviewVerdict = ["pass", "back"] as const;
+export type ReviewVerdict = (typeof ReviewVerdict)[number];
+
 export type HistoryEntry =
   | (Said & { kind: "turn"; text: string })
   | (Said & { kind: "message"; text: string; to: string })
@@ -18,6 +21,7 @@ export type HistoryEntry =
   | (Said & { kind: "onboard"; project: string; told?: string })
   | (Said & { kind: "state"; move: Move; reason?: string; on?: string; testing?: Tester[] })
   | (Said & { kind: "ticket"; label?: TicketLabel; priority?: Priority; bug?: boolean; team?: string })
+  | (Said & { kind: "review"; step: Tester; verdict: ReviewVerdict; note?: string; move?: Move })
   | (Said & { kind: "assign"; project: string; move?: Move })
   | (Said & { kind: "content"; parts: string[] })
   | (Said & { kind: "ask"; thread: string; ask: AskKind; text: string; options: string[]; move?: Move })

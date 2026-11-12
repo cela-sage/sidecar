@@ -23,6 +23,7 @@ const ROLE_NAME: Record<Role, string> = {
 
 const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR" };
 const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
+const REVIEWED: Record<Tester, string> = { qa: "QA passed it.", you: "Accepted it.", pr: "Merged it." };
 
 const moved = (move?: Move): string[] => (move ? [`${move.was} to ${move.now}`] : []);
 
@@ -83,6 +84,11 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     chips: [...(isMark(entry) ? ["decision"] : []), ...moved(entry.move)],
   }),
   ticket: (entry) => ({ lead: "", text: ticketed(entry), chips: ["ticket"] }),
+  review: ({ move, note, step, verdict }) => ({
+    lead: verdict === "back" ? "Sent it back: " : "",
+    text: verdict === "back" ? (note ?? "") : `${REVIEWED[step]}${note ? ` ${note}` : ""}`,
+    chips: ["review", ...moved(move)],
+  }),
   assign: ({ move, project }) => ({ lead: "", text: `Put it on ${project}.`, chips: moved(move) }),
   content: ({ parts }) => ({
     lead: "",

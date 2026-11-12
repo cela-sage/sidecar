@@ -2,9 +2,10 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { ArtifactTask, TaskFile, Tester, TicketFields } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
-import type { Caller } from "./caller.ts";
-import { TaskFiles } from "./file.ts";
-import { TaskRecord } from "./record.ts";
+import type { Caller } from "../tasks/caller.ts";
+import { TaskFiles } from "../tasks/file.ts";
+import { TaskRecord } from "../tasks/record.ts";
+import { TicketChat } from "./chat.ts";
 
 export interface TicketInput {
   given: string;
@@ -21,9 +22,17 @@ export interface TodoAsked {
 const demandTodo = ({ file, caller, testing }: TodoAsked): void => {
   if (caller.who !== "YOU") throw new Refusal(`only ${SidecarConfig.user()} moves a ticket to todo`, 2);
   if (!Workstreams.isTicket(file.task))
-    throw new Refusal(`${file.slug} is no ticket, so it has no todo. A ticket is a temporary workstream on a project`, 2);
+    throw new Refusal(
+      `${file.slug} is no ticket, so it has no todo. A ticket is a temporary workstream on a project`,
+      2,
+    );
   if (!Workstreams.isReady(file.task))
     throw new Refusal(`${file.slug} is not refined yet, and only a refined ticket or a bug moves to todo`, 2);
+  if (!file.task.team)
+    throw new Refusal(
+      `${file.slug} has no team yet, and a team's lead takes it from todo: sidecar task ${file.slug} team <slug>`,
+      2,
+    );
   if (!testing) throw new Refusal("todo needs who tests it: --testing qa,you,pr in any mix, or --testing none", 2);
 };
 
@@ -58,6 +67,7 @@ const set = ({ given, caller, set: asked }: TicketInput): TaskFile => {
   const domain = team?.task.domain;
   const next = domain && domain !== stamped.task.domain ? TaskFiles.redomain(stamped, domain) : stamped;
   TaskRecord.append(next, { ...TaskRecord.saidBy(caller), kind: "ticket", ...changes });
+  if (fields.label === "refine") TicketChat.refine(next);
   return next;
 };
 

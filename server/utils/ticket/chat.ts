@@ -1,0 +1,156 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import z from "zod";
+import * as Events from "../../db/events.ts";
+import { Streams } from "../../db/streams.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { errorText } from "../../../lib/text.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
+import { ChatWho, type TicketChat as Chat } from "../../../shared/types/ticket.ts";
+import { TicketSource } from "../../../shared/utils/ticket.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Agent } from "../models/agent.ts";
+import { Projects } from "../projects.ts";
+import { TaskFiles } from "../tasks/file.ts";
+
+const Stored = z.object({
+  at: z.string(),
+  who: z.enum(ChatWho),
+  text: z.string(),
+  proposal: z.string().optional(),
+  failed: z.literal(true).optional(),
+  session: z.string().optional(),
+  used: z.number().optional(),
+  read: z.string().optional(),
+});
+type Stored = z.infer<typeof Stored>;
+
+const LIMIT = 128_000;
+const TIMEOUT_MS = 10 * 60_000;
+const TOOLS = ["Read", "Glob", "Grep"];
+const PROPOSAL = /^<description>\n([\s\S]*?)\n<\/description>\s*$/m;
+const FIRST_PASS = "This ticket is now set to refine. Make your first pass.";
+
+const live = new Set<string>();
+
+const streamOf = (slug: string): string => `ticket-chat:${slug}`;
+const home = (): string => join(Sidecar.home(), "ticket-chat");
+const now = (): string => new Date().toISOString();
+const stored = (slug: string): Stored[] => Streams.read({ stream: streamOf(slug), schema: Stored });
+const keep = (slug: string, turn: Stored): void => Streams.append({ stream: streamOf(slug), body: turn, at: turn.at });
+
+const systemOf = (): string => {
+  const user = SidecarConfig.user();
+  return [
+    `You are the board assistant on ${user}'s project board in the sidecar. You help ${user} turn one ticket from a draft into a description a team lead can build from without asking again.`,
+    `Each message opens with the ticket as it stands: its fields, and its description whenever it changed. "Now" in that header is ${user}'s local time, so resolve every relative date against it.`,
+    "A description is refined when it says what the problem is and who has it, what done looks like as checks someone can run, what is out of scope, and which files or documents of the project it touches. Read the project's folders with your tools before you say what the code does, and name the files you read. Never guess what a lookup settles.",
+    `On a first pass, read the draft and what it points at, then ask for what is missing as short questions, five at most, the most blocking first. When ${user} has answered, or when the draft already holds enough, write the description.`,
+    `You never change a file. To propose a description, end your reply with the whole new description in Markdown between a line that holds only <description> and a line that holds only </description>, and keep its first heading as it is. ${user} reads the proposal and takes it or not, so say in one sentence before it what you changed. Leave the block out when you have nothing to propose.`,
+    `Write to ${user} in short plain sentences, with no preamble and no recap.`,
+  ].join("\n\n");
+};
+
+const ticketOf = (given: string): TaskFile => {
+  const file = TaskFiles.open(given);
+  if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket, so it has no assistant`, 2);
+  return file;
+};
+
+const headerOf = ({ slug, title, task }: TaskFile, description?: string): string => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const at = new Date().toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" });
+  const fields = [
+    task.bug ? "bug" : "ticket",
+    `state ${task.state}`,
+    `label ${Workstreams.labelOf(task)}`,
+    `priority ${task.priority ?? "none"}`,
+    `team ${task.team ? `#${task.team}` : "none"}`,
+  ];
+  return [
+    `Now: ${at} (${zone})`,
+    `Ticket: ${title} (${slug}) · ${fields.join(" · ")}`,
+    ...(description ? [`Its description now:\n"""\n${description}\n"""`] : []),
+  ].join("\n");
+};
+
+const read = (given: string): Chat => {
+  const { slug } = ticketOf(given);
+  const turns = stored(slug);
+  return {
+    turns: turns.map(({ at, who, text, proposal, failed }) => ({
+      at,
+      who,
+      text,
+      ...(proposal ? { proposal } : {}),
+      ...(failed ? { failed } : {}),
+    })),
+    isLive: live.has(slug),
+    used: turns.findLast((one) => one.used)?.used ?? 0,
+    limit: LIMIT,
+  };
+};
+
+// A run that failed may have lost its session, so the turn after it starts a new one and reads the description again.
+const answer = async (file: TaskFile, text: string): Promise<Stored> => {
+  const last = stored(file.slug).findLast((one) => one.who === "assistant");
+  const session = last?.failed ? undefined : last?.session;
+  const { body } = TicketSource.split(readFileSync(file.path, "utf8"));
+  const seen = createHash("sha256").update(body).digest("hex").slice(0, 16);
+  const isNews = !session || seen !== last?.read;
+  const project = file.task.project ? Projects.named(file.task.project) : undefined;
+  mkdirSync(home(), { recursive: true });
+  const reply = await Agent.sonnetTalk({
+    prompt: `${headerOf(file, isNews ? body.trim() : undefined)}\n\n${text}`,
+    system: systemOf(),
+    cwd: home(),
+    addDirs: project?.folders ?? [],
+    env: { CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(LIMIT) },
+    timeoutMs: TIMEOUT_MS,
+    tools: TOOLS,
+    ...(session ? { resume: session } : {}),
+  });
+  const proposal = PROPOSAL.exec(reply.text)?.[1]?.trim();
+  return {
+    at: now(),
+    who: "assistant",
+    text: reply.text.replace(PROPOSAL, "").trim(),
+    read: seen,
+    ...(proposal ? { proposal } : {}),
+    ...(reply.session ? { session: reply.session } : {}),
+    ...(reply.used ? { used: reply.used } : {}),
+  };
+};
+
+const run = async (file: TaskFile, text: string): Promise<void> => {
+  live.add(file.slug);
+  Events.publish({ topic: "ticket.chat", data: { slug: file.slug, live: true } });
+  const turn = await answer(file, text).catch((error: unknown): Stored => ({
+    at: now(),
+    who: "assistant",
+    text: errorText(error),
+    failed: true,
+  }));
+  keep(file.slug, turn);
+  live.delete(file.slug);
+  Events.publish({ topic: "ticket.chat", data: { slug: file.slug, live: false } });
+};
+
+const say = (given: string, text: string): Chat => {
+  const file = ticketOf(given);
+  const said = text.trim();
+  if (!said) throw new Refusal("the assistant needs something to answer", 2);
+  if (live.has(file.slug)) throw new Refusal("the assistant is still answering", 2);
+  keep(file.slug, { at: now(), who: "you", text: said });
+  void run(file, said);
+  return read(file.slug);
+};
+
+const refine = (file: TaskFile): void => {
+  if (!live.has(file.slug)) void run(file, FIRST_PASS);
+};
+
+export const TicketChat = { read, refine, say };

@@ -23,10 +23,13 @@ const labelOf = ({ label }: Pick<ArtifactTask, "label">): TicketLabel => label ?
 
 const isReady = (task: Pick<ArtifactTask, "bug" | "label">): boolean => !!task.bug || labelOf(task) === "refined";
 
+const handoffOf = (slug: string): string => `${slug}-handoff`;
+
 export const Workstreams = {
   DESCRIPTION_MAX,
   closes,
   emojiOf,
+  handoffOf,
   isArchived,
   isDomain,
   isPermanent,

@@ -67,6 +67,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const who = oneOf(WHO, data.who);
     return slug && thread && said && who ? { slug, thread, text: said, who } : undefined;
   },
+  "ticket.chat": (data) => {
+    const slug = text(data.slug);
+    return slug && typeof data.live === "boolean" ? { slug, live: data.live } : undefined;
+  },
   "terminal.changed": (data) => {
     if (typeof data.following !== "boolean") return undefined;
     const held = isObject(data.held) ? data.held : {};

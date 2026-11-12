@@ -1,5 +1,12 @@
 import z from "zod";
-import { Priority, TaskState, Tester, TicketLabel, type ArtifactTask, type TicketFields } from "../../shared/types/task.ts";
+import {
+  Priority,
+  TaskState,
+  Tester,
+  TicketLabel,
+  type ArtifactTask,
+  type TicketFields,
+} from "../../shared/types/task.ts";
 import { pad } from "../text.ts";
 
 const StampField = [
@@ -22,6 +29,7 @@ const StampField = [
   "bug",
   "priority",
   "testing",
+  "review",
 ] as const;
 type StampField = (typeof StampField)[number];
 export type StampFields = Partial<Record<StampField, string>>;
@@ -38,6 +46,7 @@ const TICKET = z.object({
     .string()
     .transform((list) => list.split(",").flatMap((word) => Tester.find((one) => one === word.trim()) ?? []))
     .optional(),
+  review: z.enum(Tester).optional().catch(undefined),
 });
 
 const isField = (key: string): key is StampField => StampField.some((one) => one === key);
@@ -65,23 +74,25 @@ const write = (text: string, patch: StampFields): string => {
 };
 
 const ticket = ({ team, ...stamped }: StampFields): TicketFields => {
-  const { label, priority, bug, testing } = TICKET.parse(stamped);
+  const { label, priority, bug, testing, review } = TICKET.parse(stamped);
   return {
     ...(label ? { label } : {}),
     ...(bug ? { bug: true as const } : {}),
     ...(priority ? { priority } : {}),
     ...(team ? { team } : {}),
     ...(testing ? { testing } : {}),
+    ...(review ? { review } : {}),
   };
 };
 
 // An empty list of testers still has to read as set, so it is written as a word.
-const ticketFields = ({ label, bug, priority, team, testing }: TicketFields): StampFields => ({
+const ticketFields = ({ label, bug, priority, team, testing, review }: TicketFields): StampFields => ({
   label: label ?? "",
   bug: bug ? "yes" : "",
   priority: priority ?? "",
   team: team ?? "",
   testing: testing ? testing.join(",") || NO_TESTER : "",
+  review: review ?? "",
 });
 
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.

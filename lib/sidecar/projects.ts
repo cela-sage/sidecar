@@ -11,6 +11,7 @@ const Row = z.object({
   folders: z.array(text).min(1),
   icon: text.optional(),
   image: text.optional(),
+  needsPr: z.boolean().optional(),
 });
 const Configured = z.array(Row).refine((list) => new Set(list.map((one) => one.key)).size === list.length);
 const OneFolder = z.array(Row.omit({ folders: true }).extend({ folder: text }));

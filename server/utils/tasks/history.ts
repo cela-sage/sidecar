@@ -1,6 +1,6 @@
 import z from "zod";
 import { Streams } from "../../db/streams.ts";
-import type { HistoryEntry } from "../../../shared/types/history.ts";
+import { ReviewVerdict, type HistoryEntry } from "../../../shared/types/history.ts";
 import { AskKind, Priority, TaskState, Tester, TicketLabel, WorkstreamKind } from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
 
@@ -26,6 +26,14 @@ const Entry = z.discriminatedUnion("kind", [
     priority: z.enum(Priority).optional(),
     bug: z.boolean().optional(),
     team: z.string().optional(),
+  }),
+  z.object({
+    ...Said,
+    kind: z.literal("review"),
+    step: z.enum(Tester),
+    verdict: z.enum(ReviewVerdict),
+    note: z.string().optional(),
+    move: Move.optional(),
   }),
   z.object({ ...Said, kind: z.literal("assign"), project: z.string(), move: Move.optional() }),
   z.object({ ...Said, kind: z.literal("content"), parts: z.array(z.string()) }),

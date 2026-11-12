@@ -28,7 +28,8 @@ import { Hires } from "./hires.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
 import { TaskHistory } from "./history.ts";
 import { TaskRecord } from "./record.ts";
-import { Tickets } from "./ticket.ts";
+import { Reviews } from "../ticket/review.ts";
+import { Tickets } from "../ticket/fields.ts";
 import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { removeSession } from "../sessions/removal.ts";
@@ -167,10 +168,17 @@ const state = ({ given, caller, state: asked, reason, on, testing }: StateInput)
       `${file.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,
       2,
     );
-  const now = reached({ was, asked, caller });
+  const landed = Reviews.landing({ file, state: reached({ was, asked, caller }), caller });
+  const now = landed.state;
   if (was === now && !reason) return file;
   const tested = now === "todo" && testing ? { testing } : {};
-  const task = { ...file.task, state: now, ...tested, ...(now === "unassigned" ? { project: undefined } : {}) };
+  const task = {
+    ...file.task,
+    state: now,
+    review: landed.review,
+    ...tested,
+    ...(now === "unassigned" ? { project: undefined } : {}),
+  };
   const next = TaskFiles.restamp(file, task);
   record(next, {
     ...saidBy(caller),
