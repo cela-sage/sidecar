@@ -29,13 +29,13 @@ let mainWindow: BrowserWindow | undefined;
 // Each OAuth popup is a real child window, not a DOM node, because only a true auxiliary window keeps window.opener alive.
 const popups = new Map<number, { rect?: Rect; win: BrowserWindow }>();
 
-async function answers(): Promise<boolean> {
+const answers = async (): Promise<boolean> => {
   const reply = await fetch(`${SIDECAR_URL}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined);
   const body = reply?.ok ? ((await reply.json().catch(() => ({}))) as { name?: string }) : undefined;
   return body?.name === NAME;
-}
+};
 
-function spawnServer(): ChildProcess {
+const spawnServer = (): ChildProcess => {
   if (!existsSync(SERVER_ENTRY)) throw new Error(`no sidecar server build at ${SERVER_ENTRY}`);
   return spawn(process.execPath, [SERVER_ENTRY], {
     env: {
@@ -48,20 +48,20 @@ function spawnServer(): ChildProcess {
     },
     stdio: "ignore",
   });
-}
+};
 
 // A server installed as a LaunchAgent is launchd's to run, so the app asks launchd for it rather than racing it for the port.
-async function startServer(): Promise<void> {
+const startServer = async (): Promise<void> => {
   if (await answers()) return;
   if (!(LaunchAgent.isInstalled() && LaunchAgent.start())) server = spawnServer();
   if (!(await until(answers, { every: 500, within: 90_000 }))) throw new Error("the sidecar server did not come up");
-}
+};
 
-function chromeUserAgent(): string {
+const chromeUserAgent = (): string => {
   return session.defaultSession.getUserAgent().replace(new RegExp(` (Electron|${NAME}|sidecar-desktop)/\\S+`, "g"), "");
-}
+};
 
-function webviewSession(): void {
+const webviewSession = (): void => {
   const ses = session.fromPartition(PARTITION);
   ses.setUserAgent(chromeUserAgent());
   // Stripped for webviews alone, so an inline script runs in the real page's world, but a sidecar page keeps its own, or a site could frame it.
@@ -75,30 +75,30 @@ function webviewSession(): void {
     if (!errorCode) return done(-3);
     void Reach.resolve(hostname).then((reach) => done(reach === "loopback" ? 0 : -3));
   });
-}
+};
 
 // Versioned, so an install still holding the domain-widening importer's twins re-imports once and has them cleared.
-function importedMark(): string {
+const importedMark = (): string => {
   return join(app.getPath("userData"), "cookies-imported-v3");
-}
+};
 
-async function importCookies(): Promise<{ failed: number; set: number; skipped: number }> {
+const importCookies = async (): Promise<{ failed: number; set: number; skipped: number }> => {
   const got = await importChromeCookies(session.fromPartition(PARTITION), {});
   writeFileSync(importedMark(), new Date().toISOString());
   return got;
-}
+};
 
 // Imported once per install, marked in userData, so a later launch arrives signed in without prompting the Keychain again.
-async function importIfNeeded(): Promise<void> {
+const importIfNeeded = async (): Promise<void> => {
   if (existsSync(importedMark())) return;
   await importCookies().catch((error) => console.error(String(error)));
-}
+};
 
-function openExternal(url: unknown): void {
+const openExternal = (url: unknown): void => {
   if (typeof url === "string" && /^https?:\/\//i.test(url)) void shell.openExternal(url);
-}
+};
 
-function guardWebview(contents: WebContents): void {
+const guardWebview = (contents: WebContents): void => {
   contents.setWindowOpenHandler((details) => {
     if (!/^https?:\/\//i.test(details.url)) return { action: "deny" };
     if (details.disposition === "new-window") {
@@ -120,10 +120,10 @@ function guardWebview(contents: WebContents): void {
     return { action: "deny" };
   });
   contents.on("did-create-window", (child, { url }) => openPopup(child, url, contents.getTitle()));
-}
+};
 
 // The rect comes in CSS pixels of a page that may be zoomed, and the screen takes device-independent ones.
-function screenBounds(rect: Rect): Electron.Rectangle {
+const screenBounds = (rect: Rect): Electron.Rectangle => {
   const area = mainWindow?.getContentBounds();
   const zoom = mainWindow?.webContents.getZoomFactor() ?? 1;
   return {
@@ -132,19 +132,19 @@ function screenBounds(rect: Rect): Electron.Rectangle {
     x: Math.round((area?.x ?? 0) + rect.x * zoom),
     y: Math.round((area?.y ?? 0) + rect.y * zoom),
   };
-}
+};
 
-function placePopup(id: number, rect: Rect): void {
+const placePopup = (id: number, rect: Rect): void => {
   const popup = popups.get(id);
   if (!popup) return;
   popup.rect = rect;
   popup.win.setBounds(screenBounds(rect));
   if (!popup.win.isVisible()) popup.win.show();
-}
+};
 
-function reglue(): void {
+const reglue = (): void => {
   for (const [id, { rect }] of popups) if (rect) placePopup(id, rect);
-}
+};
 
 // macOS draws the three buttons 52 by 12 whatever the page's zoom, so they centre on the room the page reports.
 const LIGHTS = { height: 12, width: 52 };
@@ -160,15 +160,15 @@ const placeLights = (): void => {
   mainWindow.setWindowButtonVisibility(true);
 };
 
-function zoomWindow(to: (factor: number) => number): void {
+const zoomWindow = (to: (factor: number) => number): void => {
   const contents = mainWindow?.webContents;
   if (!contents) return;
   contents.setZoomFactor(to(contents.getZoomFactor()));
   placeLights();
   reglue();
-}
+};
 
-function openPopup(child: BrowserWindow, url: string, opener: string): void {
+const openPopup = (child: BrowserWindow, url: string, opener: string): void => {
   const id = child.webContents.id;
   popups.set(id, { win: child });
   // Leave the parent before closing: a child of a fullscreen window drags its exit-fullscreen transition on close and crashes AppKit.
@@ -183,9 +183,9 @@ function openPopup(child: BrowserWindow, url: string, opener: string): void {
     mainWindow?.webContents.send("popup:closed", id);
   });
   mainWindow?.webContents.send("popup:open", { id, opener, origin: new URL(url).host });
-}
+};
 
-function createWindow(): void {
+const createWindow = (): void => {
   const win = new BrowserWindow({
     backgroundColor: "#17151e",
     height: 900,
@@ -210,38 +210,38 @@ function createWindow(): void {
   win.on("resize", reglue);
   mainWindow = win;
   void win.loadURL(`${SIDECAR_URL}/`);
-}
+};
 
 let quitPhase: QuitPhase = "open";
 let quitQuestion: AbortController | undefined;
 
-function quitStep(event: QuitEvent): QuitPhase {
+const quitStep = (event: QuitEvent): QuitPhase => {
   const was = quitPhase;
   quitPhase = Quit.next(was, event);
   if (quitPhase === "leaving" && was !== "leaving") app.quit();
   return quitPhase;
-}
+};
 
 // A shutdown or a script has no one to answer, so it closes any question that is up and leaves.
-function quitUnasked(): void {
+const quitUnasked = (): void => {
   quitQuestion?.abort();
   quitStep("unasked");
-}
+};
 
-async function agentsOnline(): Promise<number> {
+const agentsOnline = async (): Promise<number> => {
   const reply = await fetch(STOP_ALL_URL, { signal: AbortSignal.timeout(2000) }).catch(() => undefined);
   return Quit.onlineIn(reply?.ok ? await reply.json().catch(() => undefined) : undefined);
-}
+};
 
-async function stopAgents(): Promise<boolean> {
+const stopAgents = async (): Promise<boolean> => {
   const reply = await fetch(STOP_ALL_URL, {
     method: "POST",
     signal: AbortSignal.timeout(STOP_ALL_MS),
   }).catch(() => undefined);
   return !!reply?.ok;
-}
+};
 
-async function askAboutAgents(): Promise<void> {
+const askAboutAgents = async (): Promise<void> => {
   quitStep("quit");
   const online = await agentsOnline();
   if (quitStep(online ? "some-online" : "none-online") !== "asking") return;
@@ -253,9 +253,9 @@ async function askAboutAgents(): Promise<void> {
   const isStopped = await stopAgents();
   quitStep(isStopped ? "stopped" : "stop-failed");
   if (!isStopped) dialog.showErrorBox("Could not stop the agents", "Sidecar stays open, and its menu can try again.");
-}
+};
 
-function menu(): Menu {
+const menu = (): Menu => {
   const open = (): void => {
     const url = BrowserWindow.getAllWindows()[0]?.webContents.getURL();
     if (url) void shell.openExternal(url);
@@ -282,7 +282,7 @@ function menu(): Menu {
     },
     { role: "windowMenu" },
   ]);
-}
+};
 
 if (process.argv.includes("--import")) {
   app.whenReady().then(async () => {

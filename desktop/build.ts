@@ -23,13 +23,13 @@ const BUNDLE_ID = Desktop.bundleId;
 const VERSION = "0.1.0";
 
 // An Apple Development signature keeps one designated requirement across builds, so a privacy grant survives an update, where ad hoc ties it to one build.
-function signingIdentity(): string {
+const signingIdentity = (): string => {
   const { stdout } = spawnSync("security", ["find-identity", "-v", "-p", "codesigning"], { encoding: "utf8" });
   return /\b([0-9A-F]{40}) "Apple Development: /.exec(stdout)?.[1] ?? "-";
-}
+};
 
 // macOS takes code inside an app for that app, so everything the server starts asks for privacy access as Sidecar.
-function bundleLauncher(app: string): void {
+const bundleLauncher = (app: string): void => {
   const launcher = Desktop.launcher.in(app);
   mkdirSync(join(launcher, "Contents", "MacOS"), { recursive: true });
   mkdirSync(join(launcher, "Contents", "Resources"), { recursive: true });
@@ -50,17 +50,17 @@ function bundleLauncher(app: string): void {
       }),
     }),
   );
-}
+};
 
-function setPlist(xml: string, key: string, value: string): string {
+const setPlist = (xml: string, key: string, value: string): string => {
   const re = new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`);
   return re.test(xml) ? xml.replace(re, `$1${value}$2`) : xml.replace("</dict>", `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
-}
+};
 
 const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "rules", "server", "shared", "types"];
 
 // The plugin carries no node_modules, so each script it runs ships bundled in place, under the path its callers name.
-async function bundleScripts(repo: string, plugin: string): Promise<void> {
+const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
   const shared = {
     allowOverwrite: true,
     banner: { js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);' },
@@ -87,10 +87,10 @@ async function bundleScripts(repo: string, plugin: string): Promise<void> {
     recursive: true,
     verbatimSymlinks: true,
   });
-}
+};
 
 // The production server and the plugin files it reads are bundled in, so the app runs everything itself.
-async function bundleServer(app: string): Promise<void> {
+const bundleServer = async (app: string): Promise<void> => {
   const repo = join(root, "..");
   const built = join(repo, ".output-app");
   execFileSync(process.execPath, [join(repo, "node_modules", "nuxt", "bin", "nuxt.mjs"), "build"], {
@@ -113,9 +113,9 @@ async function bundleServer(app: string): Promise<void> {
       recursive: true,
     });
   await bundleScripts(repo, plugin);
-}
+};
 
-function packDmg(app: string): string {
+const packDmg = (app: string): string => {
   const stage = join(root, "out", "dmg");
   const image = join(root, "out", `${NAME}.dmg`);
   rmSync(stage, { force: true, recursive: true });
@@ -127,10 +127,10 @@ function packDmg(app: string): string {
   });
   rmSync(stage, { force: true, recursive: true });
   return image;
-}
+};
 
 // Packaged by hand rather than @electron/packager, whose dependency walker cannot resolve its own modules under pnpm.
-async function packageApp(): Promise<string> {
+const packageApp = async (): Promise<string> => {
   const source = join(root, "node_modules", "electron", "dist", "Electron.app");
   const outDir = join(root, "out", `${NAME}-darwin-${process.arch}`);
   const app = join(outDir, `${NAME}.app`);
@@ -173,9 +173,9 @@ async function packageApp(): Promise<string> {
   });
   console.log(`packaged ${app}`);
   return app;
-}
+};
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   await generate();
   await build({
     bundle: true,
@@ -196,6 +196,6 @@ async function main(): Promise<void> {
   if (!process.argv.includes("--package") && !process.argv.includes("--dmg")) return;
   const app = await packageApp();
   if (process.argv.includes("--dmg")) console.log(`packed ${packDmg(app)}`);
-}
+};
 
 await main();

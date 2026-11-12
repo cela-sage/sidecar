@@ -485,17 +485,11 @@
     }
   },
   "cli/verbs/terminal.ts": {
-    "func-style": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 4
     }
   },
   "desktop/build.ts": {
-    "func-style": {
-      "count": 8
-    },
     "no-console": {
       "count": 3
     },
@@ -513,9 +507,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "func-style": {
-      "count": 9
-    },
     "sidecar/comment-in-body": {
       "count": 2
     },
@@ -532,9 +523,6 @@
     },
     "@typescript-eslint/no-dynamic-delete": {
       "count": 1
-    },
-    "func-style": {
-      "count": 22
     },
     "max-lines": {
       "count": 1
@@ -555,11 +543,6 @@
       "count": 1
     }
   },
-  "desktop/src/pinch.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "desktop/src/preload-ui.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -570,9 +553,6 @@
   },
   "desktop/src/preload-webview.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "func-style": {
       "count": 1
     }
   },
@@ -824,9 +804,6 @@
     }
   },
   "lib/browser/chrome.ts": {
-    "func-style": {
-      "count": 2
-    },
     "sidecar/comment-in-body": {
       "count": 2
     },
@@ -836,19 +813,6 @@
   },
   "lib/browser/page-events.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
-    },
-    "func-style": {
-      "count": 1
-    }
-  },
-  "lib/files.ts": {
-    "func-style": {
-      "count": 4
-    }
-  },
-  "lib/sidecar/comments.ts": {
-    "func-style": {
       "count": 5
     }
   },
@@ -881,9 +845,6 @@
     }
   },
   "lib/text.ts": {
-    "func-style": {
-      "count": 6
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -891,9 +852,6 @@
   "lib/web/page/agent.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "func-style": {
-      "count": 14
     },
     "max-lines": {
       "count": 1
@@ -909,9 +867,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
     },
-    "func-style": {
-      "count": 25
-    },
     "max-lines": {
       "count": 1
     },
@@ -926,9 +881,6 @@
     }
   },
   "lib/web/page/keys.ts": {
-    "func-style": {
-      "count": 4
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -939,9 +891,6 @@
     }
   },
   "lib/web/target.ts": {
-    "func-style": {
-      "count": 3
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }

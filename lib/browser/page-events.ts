@@ -5,7 +5,7 @@ export interface PageEvent {
   detail: string;
 }
 
-export function wirePageEvents(cdp: Cdp, events: PageEvent[]): void {
+export const wirePageEvents = (cdp: Cdp, events: PageEvent[]): void => {
   const urls = new Map<string, string>();
 
   cdp.on("Runtime.exceptionThrown", (params) => {
@@ -45,4 +45,4 @@ export function wirePageEvents(cdp: Cdp, events: PageEvent[]): void {
     if (status < 400) return;
     events.push({ kind: "request-failed", detail: `${typed.response?.url ?? "(unknown url)"} — HTTP ${status}` });
   });
-}
+};

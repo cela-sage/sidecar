@@ -37,17 +37,17 @@ const SAME_SITE: Record<number, "lax" | "no_restriction" | "strict" | "unspecifi
   2: "strict",
 };
 
-function profileDir(profile: string): string {
+const profileDir = (profile: string): string => {
   return join(homedir(), "Library", "Application Support", "Google", "Chrome", profile);
-}
+};
 
 // The one Keychain read that prompts macOS: Chrome's own storage key, from which the AES key is derived.
-function cookieKey(): Buffer {
+const cookieKey = (): Buffer => {
   const password = execFileSync("security", ["find-generic-password", "-wa", "Chrome", "-s", "Chrome Safe Storage"], {
     encoding: "utf8",
   }).trim();
   return pbkdf2Sync(password, SALT, ITERATIONS, KEY_LENGTH, "sha1");
-}
+};
 
 // A wrapper rather than a bare string, since a decrypted value of "" is valid and must read apart from a failed decrypt.
 export interface Decrypted {
@@ -55,7 +55,7 @@ export interface Decrypted {
 }
 
 // From Chrome schema v24 the plaintext is SHA256(host_key) then the value, so the hash is stripped once it matches.
-function decryptCookie(encrypted: Uint8Array, key: Buffer, host: string): Decrypted | undefined {
+const decryptCookie = (encrypted: Uint8Array, key: Buffer, host: string): Decrypted | undefined => {
   const blob = Buffer.from(encrypted);
   if (blob.subarray(0, 3).toString("latin1") !== "v10") return undefined;
   const cipher = createDecipheriv("aes-128-cbc", key, IV);
@@ -68,27 +68,27 @@ function decryptCookie(encrypted: Uint8Array, key: Buffer, host: string): Decryp
   const hash = createHash("sha256").update(host).digest();
   const body = plain.length >= 32 && plain.subarray(0, 32).equals(hash) ? plain.subarray(32) : plain;
   return { value: body.toString("utf8") };
-}
+};
 
-function urlOf(row: CookieRow): string {
+const urlOf = (row: CookieRow): string => {
   return `${row.is_secure ? "https" : "http"}://${row.host_key.replace(/^\./, "")}${row.path || "/"}`;
-}
+};
 
-function expiryOf(row: CookieRow): number | undefined {
+const expiryOf = (row: CookieRow): number | undefined => {
   const micro = Number(row.expires_utc);
   return micro ? micro / 1_000_000 - EPOCH_OFFSET : undefined;
-}
+};
 
 // Chrome deletes expired rows lazily, so the database can still hold cookies a fresh import must not bring back to life.
-function isExpired(row: CookieRow): boolean {
+const isExpired = (row: CookieRow): boolean => {
   const at = expiryOf(row);
   return !!at && at <= Date.now() / 1000;
-}
+};
 
 const isDomainCookie = (row: CookieRow): boolean => row.host_key.startsWith(".");
 
 // cookies.set widens any cookie given a domain to every subdomain, so only Chrome's dotted host_key, a real domain cookie, passes one.
-function setDetails(row: CookieRow, value: string): CookiesSetDetails {
+const setDetails = (row: CookieRow, value: string): CookiesSetDetails => {
   const base: CookiesSetDetails = {
     expirationDate: expiryOf(row),
     httpOnly: !!row.is_httponly,
@@ -100,10 +100,10 @@ function setDetails(row: CookieRow, value: string): CookiesSetDetails {
     value,
   };
   return isDomainCookie(row) ? { ...base, domain: row.host_key } : base;
-}
+};
 
 // The first importer widened host-only cookies into dotted twins Google refuses sign-in beside, and only an HttpOnly write may expire an HttpOnly twin.
-function widenedTwins(rows: CookieRow[]): CookiesSetDetails[] {
+const widenedTwins = (rows: CookieRow[]): CookiesSetDetails[] => {
   const inChrome = new Set(rows.map((row) => `${row.host_key}|${row.name}|${row.path}`));
   return rows
     .filter((row) => !isDomainCookie(row) && !row.name.startsWith("__Host-") && !inChrome.has(`.${row.host_key}|${row.name}|${row.path}`))
@@ -117,9 +117,9 @@ function widenedTwins(rows: CookieRow[]): CookiesSetDetails[] {
       url: urlOf(row),
       value: "",
     }));
-}
+};
 
-export async function importChromeCookies(session: Session, { profile = "Default" }: { profile?: string }): Promise<CookieImport> {
+export const importChromeCookies = async (session: Session, { profile = "Default" }: { profile?: string }): Promise<CookieImport> => {
   const db = join(profileDir(profile), "Cookies");
   if (!existsSync(db)) throw new Error(`no Chrome cookie database at ${db}`);
   const key = cookieKey();
@@ -159,4 +159,4 @@ export async function importChromeCookies(session: Session, { profile = "Default
     }
   }
   return out;
-}
+};

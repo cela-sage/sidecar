@@ -48,40 +48,40 @@ export const isFileAsync = async (path: string): Promise<boolean> => {
   return !!found?.isFile();
 };
 
-export function isFile(path?: string): boolean {
+export const isFile = (path?: string): boolean => {
   if (!path) return false;
   try {
     return statSync(path).isFile();
   } catch {
     return false;
   }
-}
+};
 
-export function isDir(path?: string): boolean {
+export const isDir = (path?: string): boolean => {
   if (!path) return false;
   try {
     return statSync(path).isDirectory();
   } catch {
     return false;
   }
-}
+};
 
 // Lenient UTF-8, so one bad byte reads as a replacement character rather than an unreadable file.
-export function readTextSafe(path?: string): string | undefined {
+export const readTextSafe = (path?: string): string | undefined => {
   if (!path) return undefined;
   try {
     return readFileSync(path, "utf8");
   } catch {
     return undefined;
   }
-}
+};
 
 export const readJsonRecord = (path: string): Record<string, unknown> | undefined => {
   const value = Json.of(readTextSafe(path));
   return isObject(value) ? value : undefined;
 };
 
-export function readFrom(path: string, from: number): string {
+export const readFrom = (path: string, from: number): string => {
   try {
     const size = statSync(path).size;
     if (size <= from) return "";
@@ -96,4 +96,4 @@ export function readFrom(path: string, from: number): string {
   } catch {
     return "";
   }
-}
+};

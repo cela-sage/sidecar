@@ -21,7 +21,7 @@ const QUIT = ["q", "\x03"];
 const Attach = z.object({ key: z.string().min(1) });
 const Ready = z.object({ following: z.boolean(), held: z.object({ key: z.string() }).optional() });
 
-async function* messagesOf(body: ReadableStream<Uint8Array>): AsyncGenerator<Message> {
+const messagesOf = async function* (body: ReadableStream<Uint8Array>): AsyncGenerator<Message> {
   const decoder = new TextDecoder();
   let buffer = "";
   for await (const bytes of body) {
@@ -37,7 +37,7 @@ async function* messagesOf(body: ReadableStream<Uint8Array>): AsyncGenerator<Mes
       yield { event: field("event") || undefined, data: field("data") };
     }
   }
-}
+};
 
 const run = (address: string): Promise<number> => {
   const { stdin, stdout } = process;

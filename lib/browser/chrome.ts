@@ -12,7 +12,7 @@ const CANDIDATES: string[] = [
   "/usr/bin/chromium-browser",
 ];
 
-function findChrome(): string | undefined {
+const findChrome = (): string | undefined => {
   const fromEnv = process.env.CHROME_PATH;
   // an override that silently falls back to a different browser is worse than an error
   if (fromEnv) {
@@ -20,14 +20,14 @@ function findChrome(): string | undefined {
     return fromEnv;
   }
   return CANDIDATES.find((path) => existsSync(path));
-}
+};
 
 export interface ChromeHandle {
   wsUrl: string;
   stop: () => void;
 }
 
-export function launchChrome(width: number, height: number, timeoutMs: number): Promise<ChromeHandle> {
+export const launchChrome = (width: number, height: number, timeoutMs: number): Promise<ChromeHandle> => {
   const binary = findChrome();
   if (!binary) {
     return Promise.reject(
@@ -91,4 +91,4 @@ export function launchChrome(width: number, height: number, timeoutMs: number): 
       reject(new Error(`Chrome exited with code ${String(code)} before listening.\n${stderr}`));
     });
   });
-}
+};

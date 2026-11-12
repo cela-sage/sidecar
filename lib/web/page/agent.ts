@@ -43,12 +43,12 @@ let shown = "";
 const bound = new WeakSet<Document>();
 
 // The page talks to its own window, where the webview preload is listening to carry it to the sidecar.
-function post(message: AgentMessage): void {
+const post = (message: AgentMessage): void => {
   const envelope = { ...message, channel: CHANNEL } satisfies Envelope<AgentMessage>;
   window.postMessage({ data: envelope, sidecar: "up" }, "*");
-}
+};
 
-function hitOf(el: Element | undefined): WebHit | undefined {
+const hitOf = (el: Element | undefined): WebHit | undefined => {
   const held = el && indexedOf(indexed, el);
   if (!el || !held) return undefined;
   const box = rectIn(el, document);
@@ -62,31 +62,31 @@ function hitOf(el: Element | undefined): WebHit | undefined {
     top: box.top,
     width: box.width,
   };
-}
+};
 
-function selectionOf(doc: Document): WebSelection | undefined {
+const selectionOf = (doc: Document): WebSelection | undefined => {
   const selection = selectionIn(doc);
   const hit = selection?.block && hitOf(selection.block);
   if (!selection || !hit) return undefined;
   const { x, y } = originIn(doc, document);
   const { bottom, left, right, top } = selection.end;
   return { end: { bottom: bottom + y, left: left + x, right: right + x, top: top + y }, hit, quote: selection.quote };
-}
+};
 
-function postSelection(doc: Document): void {
+const postSelection = (doc: Document): void => {
   const selection = selectionOf(doc);
   if (!selection && selectedIn !== doc) return;
   selectedIn = selection ? doc : undefined;
   post({ type: "select", selection });
-}
+};
 
-function clearSelection(): void {
+const clearSelection = (): void => {
   if (!selectedIn) return;
   selectedIn = undefined;
   post({ type: "select" });
-}
+};
 
-function layout(): void {
+const layout = (): void => {
   frame = 0;
   if (stale) {
     const docs = framesIn(document);
@@ -113,25 +113,25 @@ function layout(): void {
     picked: hitOf(picked?.el),
   });
   if (selectedIn) postSelection(selectedIn);
-}
+};
 
-function schedule(reindex = false): void {
+const schedule = (reindex = false): void => {
   stale ||= reindex;
   if (!frame && isGreeted) frame = requestAnimationFrame(layout);
-}
+};
 
 // A new tab or the window above would take the page out of the sidecar, so those links open in place.
-function leave(event: MouseEvent): void {
+const leave = (event: MouseEvent): void => {
   const link = (event.target as Element | undefined)?.closest?.("a[href]");
   if (!(link instanceof HTMLAnchorElement) || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
   const target = link.target || document.querySelector<HTMLBaseElement>("base[target]")?.target || "";
   if (!/^_(blank|parent|top)$/i.test(target) || !/^https?:$/.test(new URL(link.href, location.href).protocol)) return;
   event.preventDefault();
   location.assign(link.href);
-}
+};
 
 // The frame's own entry when it is the page asked for, which keeps an app's state; a frame that forgot it loads it in place.
-function step(by: -1 | 1, to: string): void {
+const step = (by: -1 | 1, to: string): void => {
   const index = nav?.currentEntry?.index ?? -1;
   const next = index < 0 ? undefined : nav?.entries()[index + by];
   if (!nav || next?.url !== to) {
@@ -141,18 +141,18 @@ function step(by: -1 | 1, to: string): void {
   const { committed, finished } = nav.traverseTo(next.key);
   committed?.catch(() => undefined);
   finished?.catch(() => undefined);
-}
+};
 
 // ⌥ changes what the resting pointer means, and nothing else would light the new block until it moved.
-function widen(on: boolean): void {
+const widen = (on: boolean): void => {
   if (wide === on) return;
   wide = on;
   if (!armed || !resting) return;
   hot = blockAt(resting, { wide });
   schedule();
-}
+};
 
-function onKeyDown(event: KeyboardEvent): void {
+const onKeyDown = (event: KeyboardEvent): void => {
   const meta = event.metaKey || event.ctrlKey;
   const by = isTyping(event.target) ? undefined : stepOf(event);
   const find = findOf(event);
@@ -193,9 +193,9 @@ function onKeyDown(event: KeyboardEvent): void {
   } else if (!meta && !event.altKey && !isTyping(event.target) && event.key.toLowerCase() === "f" && !event.repeat) {
     post({ type: "key", key: "full" });
   }
-}
+};
 
-function bind(doc: Document): void {
+const bind = (doc: Document): void => {
   const win = doc.defaultView;
   if (!win || bound.has(doc)) return;
   bound.add(doc);
@@ -273,7 +273,7 @@ function bind(doc: Document): void {
     true,
   );
   win.addEventListener("scroll", () => schedule(), true);
-}
+};
 
 bind(document);
 window.addEventListener("resize", () => schedule());
@@ -303,13 +303,13 @@ new MutationObserver(() => schedule(true)).observe(document.documentElement, {
   subtree: true,
 });
 
-function greeted(): void {
+const greeted = (): void => {
   isGreeted = true;
   shown = "";
   schedule(true);
-}
+};
 
-function applySidecar(message: Envelope<SidecarMessage>): void {
+const applySidecar = (message: Envelope<SidecarMessage>): void => {
   if (message.type === "arm") {
     armed = message.armed;
     hot = armed && resting ? blockAt(resting, { wide }) : undefined;
@@ -326,7 +326,7 @@ function applySidecar(message: Envelope<SidecarMessage>): void {
   } else if (message.type === "theme") {
     document.documentElement.setAttribute("data-theme", message.theme);
   }
-}
+};
 
 window.addEventListener("message", (event: MessageEvent) => {
   const relay = event.data as { data?: Envelope<SidecarMessage>; sidecar?: string };

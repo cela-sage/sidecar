@@ -70,32 +70,32 @@ const LABEL_MAX = 44;
 // Smaller than this a media element is an icon, which reads as part of its sentence.
 const MEDIA_MIN = 32;
 
-function norm(text: string | undefined): string {
+const norm = (text: string | undefined): string => {
   return (text || "").replace(/\s+/g, " ").trim();
-}
+};
 
-function displayOf(el: Element): string {
+const displayOf = (el: Element): string => {
   return el.ownerDocument?.defaultView?.getComputedStyle(el).display ?? "block";
-}
+};
 
-function boxy(el: Element): boolean {
+const boxy = (el: Element): boolean => {
   const display = displayOf(el);
   return display !== "inline" && display !== "contents";
-}
+};
 
 // An inline-block chip or link reads as part of its sentence, so only a box in the flow is a block.
-function flows(el: Element): boolean {
+const flows = (el: Element): boolean => {
   const display = displayOf(el);
   return !display.startsWith("inline") && display !== "contents";
-}
+};
 
-function sizable(el: Element): boolean {
+const sizable = (el: Element): boolean => {
   const { height, width } = el.getBoundingClientRect();
   return Math.min(height, width) >= MEDIA_MIN;
-}
+};
 
 // Words in no box of their own are this box's, so it is the block a reader means.
-function ownsText(el: Element): boolean {
+const ownsText = (el: Element): boolean => {
   for (const child of el.childNodes) {
     if (child.nodeType === child.TEXT_NODE && norm(child.nodeValue ?? "")) return true;
     if (child.nodeType !== child.ELEMENT_NODE) continue;
@@ -103,32 +103,32 @@ function ownsText(el: Element): boolean {
     if (!inner.matches(SKIP) && !inner.matches(MEDIA) && !flows(inner) && ownsText(inner)) return true;
   }
   return false;
-}
+};
 
-function boxOf(node: Element): Element | undefined {
+const boxOf = (node: Element): Element | undefined => {
   let el: Element | undefined = node;
   while (el && !el.matches(OUTER) && !flows(el)) el = el.parentElement ?? undefined;
   return el && !el.matches(OUTER) ? el : undefined;
-}
+};
 
 // A same-text wrapper is skipped, so ⌥ always lights something bigger than what it widens.
-function outerOf(el: Element): Element {
+const outerOf = (el: Element): Element => {
   const words = norm(el.textContent);
   for (let up = el.parentElement; up && !up.matches(OUTER); up = up.parentElement) {
     if (flows(up) && norm(up.textContent) !== words) return up;
   }
   return el;
-}
+};
 
-function wordsOf(el: Element): string {
+const wordsOf = (el: Element): string => {
   if (!el.matches(MEDIA)) return norm(el.textContent);
   const named = el.getAttribute("aria-label") || el.getAttribute("title") || el.getAttribute("alt");
   const src = el.getAttribute("src")?.split(/[?#]/)[0]?.split("/").pop();
   return norm(named || el.textContent || src || el.tagName.toLowerCase());
-}
+};
 
 // A wrapper holding one block child with the same words is not a block of its own.
-function tighten(el: Element): Element {
+const tighten = (el: Element): Element => {
   let node = el;
   for (;;) {
     const [only] = node.children;
@@ -136,16 +136,16 @@ function tighten(el: Element): Element {
     if (norm(node.textContent) !== norm(only.textContent)) return node;
     node = only;
   }
-}
+};
 
 // A page is operated, so it owns real inputs; a letter typed into one is never a shortcut.
-export function isTyping(target: unknown): boolean {
+export const isTyping = (target: unknown): boolean => {
   const node = target as Element | undefined;
   return Boolean(node?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
-}
+};
 
 // The frame is a second realm, so `instanceof Element` from outside is always false; duck-typing is the only test.
-export function blockAt(target: unknown, { hot, wide = false }: BlockAtOptions = {}): Element | undefined {
+export const blockAt = (target: unknown, { hot, wide = false }: BlockAtOptions = {}): Element | undefined => {
   const node = target as Element | undefined;
   if (!node?.closest || node.closest(SKIP)) return undefined;
   const media = node.closest(MEDIA);
@@ -156,16 +156,16 @@ export function blockAt(target: unknown, { hot, wide = false }: BlockAtOptions =
   // A margin between two paragraphs belongs to their wrapper, which would flash the whole of it.
   const around = box ?? node.closest(OUTER);
   return hot && around && !around.matches("html, body") && around.contains(hot) ? hot : undefined;
-}
+};
 
 // A triple click ends the range on an empty box at the start of the next block, which is not where the words end.
-function lastLine(range: Range): PageBox {
+const lastLine = (range: Range): PageBox => {
   const lines = [...range.getClientRects()].filter((line) => line.width > 0);
   const { bottom, left, right, top } = lines.at(-1) ?? range.getBoundingClientRect();
   return { bottom, left, right, top };
-}
+};
 
-export function selectionIn(doc: Document): PageSelection | undefined {
+export const selectionIn = (doc: Document): PageSelection | undefined => {
   const selection = doc.getSelection();
   if (!selection || selection.isCollapsed || !selection.rangeCount) return undefined;
   const range = selection.getRangeAt(selection.rangeCount - 1);
@@ -175,9 +175,9 @@ export function selectionIn(doc: Document): PageSelection | undefined {
   if (!quote || !host || isTyping(host)) return undefined;
   const start = range.startContainer.parentElement ?? undefined;
   return { block: blockAt(host) ?? boxOf(host) ?? blockAt(start), end: lastLine(range), quote };
-}
+};
 
-export function originIn(doc: Document, root: Document): { x: number; y: number } {
+export const originIn = (doc: Document, root: Document): { x: number; y: number } => {
   let x = 0;
   let y = 0;
   for (let at = doc; at !== root;) {
@@ -189,25 +189,25 @@ export function originIn(doc: Document, root: Document): { x: number; y: number 
     at = frame.ownerDocument;
   }
   return { x, y };
-}
+};
 
-export function rectIn(el: Element, root: Document): DOMRect {
+export const rectIn = (el: Element, root: Document): DOMRect => {
   const box = el.getBoundingClientRect();
   const { x, y } = originIn(el.ownerDocument, root);
   return new DOMRect(box.x + x, box.y + y, box.width, box.height);
-}
+};
 
 // Another origin's frame answers null, and is reached only through the agent it runs, or not at all.
-export function framesIn(doc: Document): Document[] {
+export const framesIn = (doc: Document): Document[] => {
   const out = [doc];
   for (const frame of doc.querySelectorAll("iframe")) {
     const inner = frame.contentDocument;
     if (inner?.documentElement) out.push(...framesIn(inner));
   }
   return out;
-}
+};
 
-export function pathOf(node: Element): string {
+export const pathOf = (node: Element): string => {
   const parts: string[] = [];
   const doc = node.ownerDocument;
   for (let n: Element | undefined = node; n && n !== doc?.body; n = n.parentElement ?? undefined) {
@@ -222,13 +222,13 @@ export function pathOf(node: Element): string {
     parts.unshift(kin.length > 1 ? `${tag}:nth-of-type(${kin.indexOf(n) + 1})` : tag);
   }
   return parts.join(" > ");
-}
+};
 
-function labelOf(el: Element): string {
+const labelOf = (el: Element): string => {
   return norm(el.closest(HOSTS)?.querySelector(HEADINGS)?.textContent).slice(0, LABEL_MAX);
-}
+};
 
-export function readAnchors(doc: Document, scroll: number): FrameAnchor[] {
+export const readAnchors = (doc: Document, scroll: number): FrameAnchor[] => {
   const out: FrameAnchor[] = [];
   const seen = new Set<string>();
   for (const host of doc.querySelectorAll<HTMLElement>(HOSTS)) {
@@ -238,10 +238,10 @@ export function readAnchors(doc: Document, scroll: number): FrameAnchor[] {
     out.push({ label, top: host.getBoundingClientRect().top + scroll });
   }
   return out;
-}
+};
 
 // The mirror of blockAt(): a pick this walk misses has no key and cannot be anchored.
-export function indexBlocks(doc: Document, indexed: Indexed[] = []): Indexed[] {
+export const indexBlocks = (doc: Document, indexed: Indexed[] = []): Indexed[] => {
   const held = new Set<Element>(indexed.map(({ el }) => el));
   const take = (el: Element): void => {
     if (held.has(el) || el.matches(SKIP)) return;
@@ -272,20 +272,24 @@ export function indexBlocks(doc: Document, indexed: Indexed[] = []): Indexed[] {
     if (!el.parentElement?.closest("svg") && sizable(el)) take(el);
   }
   return indexed;
-}
+};
 
-export function measure(indexed: Indexed[], { root, scroll = 0 }: MeasureOptions = {}): FrameMark[] {
+export const measure = (indexed: Indexed[], { root, scroll = 0 }: MeasureOptions = {}): FrameMark[] => {
   return indexed.map(({ el, key, label, text }) => {
     const box = root ? rectIn(el, root) : el.getBoundingClientRect();
     return { height: box.height, key, label, left: box.left, text, top: box.top + scroll, width: box.width };
   });
-}
+};
 
-export function indexedOf(indexed: Indexed[], el: Element): Indexed | undefined {
+export const indexedOf = (indexed: Indexed[], el: Element): Indexed | undefined => {
   return indexed.find((one) => one.el === el) ?? indexed.find((one) => el.contains(one.el));
-}
+};
 
-export function locate(indexed: Indexed[], doc: Document, hit?: { path: string; text: string }): Element | undefined {
+export const locate = (
+  indexed: Indexed[],
+  doc: Document,
+  hit?: { path: string; text: string },
+): Element | undefined => {
   if (!hit) return undefined;
   const want = hit.text.slice(0, 160);
   if (want) {
@@ -300,9 +304,9 @@ export function locate(indexed: Indexed[], doc: Document, hit?: { path: string; 
   } catch {
     return undefined;
   }
-}
+};
 
-export function readPending(doc: Document, scroll: number): FramePending[] {
+export const readPending = (doc: Document, scroll: number): FramePending[] => {
   const out: FramePending[] = [];
   const seen = new Set<string>();
   for (const del of doc.querySelectorAll("del[data-sc-edit]")) {
@@ -322,4 +326,4 @@ export function readPending(doc: Document, scroll: number): FramePending[] {
     });
   }
   return out;
-}
+};

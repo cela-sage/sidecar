@@ -1,7 +1,7 @@
 import { ipcRenderer } from "electron";
 
 // Read after dispatch, so a page that takes the pinch keeps it, and Electron's own pinch is off so nothing needs preventing.
-export function sendPinches(): void {
+export const sendPinches = (): void => {
   window.addEventListener(
     "wheel",
     (event) => {
@@ -12,4 +12,4 @@ export function sendPinches(): void {
     },
     { passive: true },
   );
-}
+};

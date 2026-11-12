@@ -3,7 +3,7 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const SEARCH = "https://www.google.com/search?q=";
 
 /** A URL as typed, scheme optional: a name on this machine defaults to http and anything else to https. */
-export function parseTarget(raw: string): URL | undefined {
+export const parseTarget = (raw: string): URL | undefined => {
   const typed = raw.trim();
   if (!typed || /\s/.test(typed)) return undefined;
   const hasScheme = SCHEME.test(typed);
@@ -18,14 +18,14 @@ export function parseTarget(raw: string): URL | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
-export function isLocalPath(raw: string): boolean {
+export const isLocalPath = (raw: string): boolean => {
   return /^(file:|~(\/|$)|\/)/i.test(raw.trim());
-}
+};
 
 /** Where typing it in an address bar goes: the address it names, or a search for it. */
-export function addressOf(raw: string): URL | undefined {
+export const addressOf = (raw: string): URL | undefined => {
   const typed = raw.trim();
   return typed ? (parseTarget(typed) ?? new URL(`${SEARCH}${encodeURIComponent(typed)}`)) : undefined;
-}
+};
