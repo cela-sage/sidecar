@@ -1644,14 +1644,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/settings-file.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/speaker.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3

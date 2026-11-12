@@ -10,22 +10,21 @@ const read = (path: string): SettingsObject =>
   existsSync(path) ? Settings.parse(JSON.parse(readFileSync(path, "utf8"))) : {};
 
 // Renamed over the link's target, so a settings.json that links into Notes stays a link, and every other key keeps its place.
-const update = (path: string, change: (settings: SettingsObject) => void): void => {
+const update = (path: string, change: (settings: SettingsObject) => SettingsObject): void => {
   const real = existsSync(path) ? realpathSync(path) : path;
   const settings = read(real);
-  const before = JSON.stringify(settings);
-  change(settings);
-  if (JSON.stringify(settings) === before) return;
+  const changed = change(settings);
+  if (JSON.stringify(changed) === JSON.stringify(settings)) return;
   writeAtomic({
     path: real,
-    text: `${JSON.stringify(settings, undefined, 2)}\n`,
+    text: `${JSON.stringify(changed, undefined, 2)}\n`,
     mode: existsSync(real) ? statSync(real).mode : 0o644,
   });
 };
 
-const put = (settings: SettingsObject, key: string, value: unknown): void => {
-  if (value) settings[key] = value;
-  else delete settings[key];
-};
+const merged = (settings: SettingsObject, changes: SettingsObject): SettingsObject =>
+  Object.fromEntries(
+    Object.entries({ ...settings, ...changes }).filter(([key, value]) => !Object.hasOwn(changes, key) || !!value),
+  );
 
-export const SettingsFile = { put, read, update };
+export const SettingsFile = { merged, read, update };

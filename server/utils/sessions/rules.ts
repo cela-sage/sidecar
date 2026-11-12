@@ -63,9 +63,9 @@ const add = ({ cwd, list, place, rule, at }: RuleChange): void =>
   SettingsFile.update(fileOf(place, cwd), (settings) => {
     const permissions = permissionsOf(settings);
     const rules = namesIn(permissions, list);
-    if (rules.includes(rule)) return;
+    if (rules.includes(rule)) return settings;
     rules.splice(at ?? rules.length, 0, rule);
-    settings.permissions = { ...permissions, [list]: rules };
+    return { ...settings, permissions: { ...permissions, [list]: rules } };
   });
 
 const remove = ({ cwd, list, place, rule }: RuleChange): number => {
@@ -73,11 +73,11 @@ const remove = ({ cwd, list, place, rule }: RuleChange): number => {
   SettingsFile.update(fileOf(place, cwd), (settings) => {
     const permissions = permissionsOf(settings);
     const rules = namesIn(permissions, list);
-    if (!rules.includes(rule)) return;
+    if (!rules.includes(rule)) return settings;
     at = rules.indexOf(rule);
     rules.splice(at, 1);
-    SettingsFile.put(permissions, list, rules.length ? rules : undefined);
-    SettingsFile.put(settings, "permissions", Object.keys(permissions).length ? permissions : undefined);
+    const kept = SettingsFile.merged(permissions, { [list]: rules.length ? rules : undefined });
+    return SettingsFile.merged(settings, { permissions: Object.keys(kept).length ? kept : undefined });
   });
   return at;
 };

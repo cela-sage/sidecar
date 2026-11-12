@@ -16,10 +16,6 @@ const held = (): Defaults => {
 };
 
 const putBack = ({ effortLevel, model, modelSettings }: Defaults): void =>
-  SettingsFile.update(userFile(), (settings) => {
-    SettingsFile.put(settings, "effortLevel", effortLevel);
-    SettingsFile.put(settings, "model", model);
-    SettingsFile.put(settings, "modelSettings", modelSettings);
-  });
+  SettingsFile.update(userFile(), (settings) => SettingsFile.merged(settings, { effortLevel, model, modelSettings }));
 
 export const DefaultModel = { held, putBack };
