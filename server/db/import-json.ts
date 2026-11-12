@@ -69,7 +69,13 @@ const keyedFile = (name: string, kind: string): Found => {
   return { docs, lines: [], retired: [file] };
 };
 
-const listedFile = (name: string, kind: string, keyOf: (row: Record<string, unknown>) => string): Found => {
+export interface ListedFileOptions {
+  name: string;
+  kind: string;
+  keyOf: (row: Record<string, unknown>) => string;
+}
+
+const listedFile = ({ name, kind, keyOf }: ListedFileOptions): Found => {
   const file = home(name);
   if (!existsSync(file)) return { docs: [], lines: [], retired: [] };
   const rows = Json.parse(Listed, readTextSafe(file)) ?? [];
@@ -165,9 +171,9 @@ const importStores = (db: NodeSQLiteDatabase): void => {
     keyedFile("seen.json", "seen"),
     keyedFile("runs.json", "run-configs"),
     keyedFile("tracked.json", "tracked"),
-    listedFile("shell-runs.json", "shell.run", (row) => String(row.id)),
-    listedFile("blocked.json", "blocked", (row) => String(row.id)),
-    listedFile("moving.json", "hold", (row) => String(row.pid)),
+    listedFile({ name: "shell-runs.json", kind: "shell.run", keyOf: (row) => String(row.id) }),
+    listedFile({ name: "blocked.json", kind: "blocked", keyOf: (row) => String(row.id) }),
+    listedFile({ name: "moving.json", kind: "hold", keyOf: (row) => String(row.pid) }),
     folderOfDocs("commands", "commands"),
     folderOfDocs("usage", "usage"),
     folderOfDocs("links", "links"),

@@ -52,13 +52,19 @@ const shortestScript = (a: readonly number[], b: readonly number[]): ReviewChang
         y++;
       }
       v[offset + k] = x;
-      if (x >= n && y >= m) return backtrack(trace, n, m);
+      if (x >= n && y >= m) return backtrack({ trace, n, m });
     }
   }
   return whole;
 };
 
-const backtrack = (trace: readonly Int32Array[], n: number, m: number): ReviewChange[] => {
+export interface BacktrackOptions {
+  trace: readonly Int32Array[];
+  n: number;
+  m: number;
+}
+
+const backtrack = ({ trace, n, m }: BacktrackOptions): ReviewChange[] => {
   const edits: { x: number; y: number; isInsert: boolean }[] = [];
   let x = n;
   let y = m;

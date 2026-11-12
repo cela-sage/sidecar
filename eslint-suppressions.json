@@ -1079,9 +1079,6 @@
   "server/db/import-json.ts": {
     "no-console": {
       "count": 2
-    },
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "server/db/streams.ts": {
@@ -1534,16 +1531,6 @@
   },
   "shared/utils/highlight.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "shared/utils/lines.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "shared/utils/shell-row.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },

@@ -47,14 +47,20 @@ const unescaped = (text: string): string =>
 
 const input = (command: string): string => `<bash-input>${command}</bash-input>`;
 
-const persisted = (stdout: string, { path, size }: ShellSaved, tail: string): string => {
+export interface PersistedOutputOptions {
+  stdout: string;
+  saved: ShellSaved;
+  tail: string;
+}
+
+const persisted = ({ stdout, saved: { path, size }, tail }: PersistedOutputOptions): string => {
   const preview = escaped(stdout.slice(0, PREVIEW_CHARS));
   return `<persisted-output>\nOutput too large (${size}). Full output saved to: ${path}\n\nPreview (first 2KB):\n${preview}\n...\n</persisted-output>${tail && `\n${escaped(tail)}`}`;
 };
 
 const output = ({ stdout, stderr = "", exit, saved }: Printed): string => {
   const [tail] = [HELD, FULL].filter((line) => stdout.endsWith(line));
-  const body = saved ? persisted(stdout, saved, tail ?? "") : escaped(stdout);
+  const body = saved ? persisted({ stdout, saved, tail: tail ?? "" }) : escaped(stdout);
   return `<bash-stdout>${body || NO_OUTPUT}</bash-stdout><bash-stderr>${escaped(stderr)}</bash-stderr><bash-exit-code>${exit}</bash-exit-code>`;
 };
 
