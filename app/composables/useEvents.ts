@@ -19,6 +19,9 @@ let source: EventSource | undefined;
 let since: string | undefined;
 let retry = 0;
 
+const isTopic = <T extends Topic>(event: SidecarEvent, topic: T): event is SidecarEvent & SidecarEvent<T> =>
+  event.topic === topic;
+
 const deliver = (message: MessageEvent<string>): void => {
   since = message.lastEventId || since;
   const event = JSON.parse(message.data) as SidecarEvent;
@@ -55,7 +58,9 @@ const off = (topic: Topic, handler: Handler): void => {
 export const useEvents = (): Events => {
   return {
     on: (topic, handler) => {
-      const own = handler as Handler;
+      const own: Handler = (event) => {
+        if (isTopic(event, topic)) handler(event);
+      };
       const isFirst = !handlers.has(topic);
       handlers.set(topic, (handlers.get(topic) ?? new Set()).add(own));
       if (!source) connect();

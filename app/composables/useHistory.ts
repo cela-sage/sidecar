@@ -196,7 +196,7 @@ export const useHistory = (): History => {
       const isStale = !versions.value || writes !== touched || !!newest?.wrote.length || !!newest?.deleted.length;
       const [store, snapshot] = await Promise.all([
         isStale ? $fetch<ConversationVersions>(`/api/sessions/${at}/versions`) : versions.value,
-        $fetch<Snapshot>(`/api/sessions/${at}/conversation`).catch(() => ({ offset: 0, turns: [] }) as Snapshot),
+        $fetch<Snapshot>(`/api/sessions/${at}/conversation`).catch((): Snapshot => ({ offset: 0, turns: [] })),
       ]);
       if (mine !== ticket) return;
       mark = next;

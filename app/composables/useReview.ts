@@ -1,5 +1,7 @@
 import type { Ref } from "vue";
+import z from "zod";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
+import { Json } from "~~/lib/json";
 import type { ReviewAction, ReviewActionReply, ReviewFile, ReviewSnapshot } from "~~/shared/types/review";
 
 export interface ReviewFace {
@@ -28,6 +30,29 @@ const FAILED: Record<Exclude<ReviewActionReply, { delivered: true }>["reason"], 
   "dropped-as-repeat": "Claude Code dropped it as a repeat of the last action, so the review wasn't applied.",
   "mod-not-ready": "This conversation hasn't finished starting, so the review wasn't applied. Try again in a moment.",
 };
+
+const SNAPSHOT = z.object({
+  key: z.string(),
+  live: z.boolean(),
+  turn: z.number(),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      turns: z.array(z.number()),
+      original: z.array(z.string()),
+      current: z.array(z.string()),
+      changes: z.array(
+        z.object({ oldStart: z.number(), oldEnd: z.number(), newStart: z.number(), newEnd: z.number() }),
+      ),
+      hash: z.string().optional(),
+      blob: z.string().optional(),
+      isNew: z.literal(true).optional(),
+      isDeleted: z.literal(true).optional(),
+    }),
+  ),
+  redo: z.string().optional(),
+  undo: z.string().optional(),
+}) satisfies z.ZodType<ReviewSnapshot>;
 
 export const useReviewPick = (): Ref<string | undefined> => useState<string | undefined>("rv:selected");
 
@@ -142,7 +167,7 @@ export const useReview = (): ReviewFace => {
         const query = withJobs ? "?jobs=1" : "";
         source = Stream.open(`/api/sessions/${encodeURIComponent(key)}/review/stream${query}`);
         source.addEventListener("review", (event: MessageEvent<string>) => {
-          snapshot.value = JSON.parse(event.data) as ReviewSnapshot;
+          snapshot.value = Json.parse(SNAPSHOT, event.data) ?? snapshot.value;
         });
       },
       { immediate: true },

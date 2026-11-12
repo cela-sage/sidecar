@@ -93,7 +93,8 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
     for (const [key, state] of kept) paint(key, state);
     for (const doc of docs) {
       const onClick = (event: MouseEvent): void => {
-        const key = (event.target as Element | undefined)?.closest?.("[data-run-cell]")?.getAttribute("data-run-cell");
+        if (!hasClosest(event.target)) return;
+        const key = event.target.closest("[data-run-cell]")?.getAttribute("data-run-cell");
         if (!key) return;
         event.preventDefault();
         void run(key);
