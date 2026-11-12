@@ -29,9 +29,7 @@ const canSend = computed(
 const file = computed(() => (source === "code" ? basename(thread.anchor.place) : undefined));
 const draft = computed({
   get: () => thread.draft,
-  set: (text: string) => {
-    thread.draft = text;
-  },
+  set: (text: string) => sides.setDraft(thread.id, text),
 });
 const went = computed(() => {
   const count = answered.value;

@@ -104,6 +104,11 @@ export const $sideQuestion = defineStore(() => {
     if (thread?.status === "resolved") thread.status = "open";
   };
 
+  const setDraft = (id: string, text: string): void => {
+    const thread = find(id);
+    if (thread) thread.draft = text;
+  };
+
   // Undefined is a refusal, which says nothing, while a network failure says it never left.
   const send = async (id: string): Promise<Delivery | "unreachable" | undefined> => {
     const thread = find(id);
@@ -135,5 +140,5 @@ export const $sideQuestion = defineStore(() => {
     return true;
   };
 
-  return { ask, at, claimFocus, follow, leave, resolve, retry, send, stop, threads, undo };
+  return { ask, at, claimFocus, follow, leave, resolve, retry, send, setDraft, stop, threads, undo };
 });

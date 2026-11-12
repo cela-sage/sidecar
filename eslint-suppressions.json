@@ -151,9 +151,6 @@
   "app/components/side-question/card.vue": {
     "max-lines": {
       "count": 1
-    },
-    "vue/no-mutating-props": {
-      "count": 1
     }
   },
   "app/components/task/editor.vue": {
