@@ -165,9 +165,6 @@
   "app/components/org/group.vue": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "app/components/preview/pair.vue": {
@@ -231,9 +228,6 @@
   "app/components/review/ledger.vue": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 2
     }
   },
   "app/components/search/panel.vue": {

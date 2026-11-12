@@ -49,7 +49,15 @@ const empty = computed(() => {
 const isReading = computed(() => !!sc.sessionKey.value && !review.snapshot.value);
 
 // The tray chip carries the quote and the lines.
-const comment = (event: MouseEvent, lines?: ReviewPicks, isRejected = false): void => {
+const comment = ({
+  event,
+  lines,
+  isRejected = false,
+}: {
+  event: MouseEvent;
+  lines?: ReviewPicks;
+  isRejected?: boolean;
+}): void => {
   const here = file.value;
   if (!here) return;
   const isNew = !!lines?.new.length;
@@ -103,18 +111,18 @@ useEventListener(
   { capture: true },
 );
 
-const decideHunk = (change: number, isAccept: boolean, event: MouseEvent): void => {
+const decideHunk = ({ change, isAccept, event }: { change: number; isAccept: boolean; event: MouseEvent }): void => {
   const here = file.value;
   if (!here) return;
   void review.decideHunk(change, isAccept);
-  if (!isAccept) comment(event, Review.hunkOf(here, change), true);
+  if (!isAccept) comment({ event, lines: Review.hunkOf(here, change), isRejected: true });
 };
 
 // The first press only arms the confirm, so the composer waits for the one that rejects.
 const rejectFile = (event: MouseEvent): void => {
   const isConfirmed = review.confirming.value === file.value?.path;
   void review.decideFile(false);
-  if (isConfirmed) comment(event, undefined, true);
+  if (isConfirmed) comment({ event, isRejected: true });
 };
 </script>
 
@@ -241,7 +249,7 @@ const rejectFile = (event: MouseEvent): void => {
               </template>
             </span>
             <span class="group">
-              <button v-press class="action focusable" type="button" @click="comment($event)">Comment</button>
+              <button v-press class="action focusable" type="button" @click="comment({ event: $event })">Comment</button>
               <button
                 v-press
                 class="action focusable"
@@ -293,7 +301,7 @@ const rejectFile = (event: MouseEvent): void => {
             :is-compact="review.isCompact.value"
             :is-wrapped="review.isWrapped.value"
             :is-busy="!isLive || review.busy.value"
-            @hunk="decideHunk"
+            @hunk="(change, isAccept, event) => decideHunk({ change, isAccept, event })"
           />
         </div>
       </template>

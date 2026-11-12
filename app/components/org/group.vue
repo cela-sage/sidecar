@@ -57,17 +57,25 @@ const nameClick = (): void => {
   else folds.toggle(group.project.key, isOpen.value);
 };
 
-const aimOf = (slugs: string[], tasks: OrgTask[], leads: OrgConversation[]): NoticeAim => ({
+const aimOf = ({
+  slugs,
+  tasks,
+  leads,
+}: {
+  slugs: string[];
+  tasks: OrgTask[];
+  leads: OrgConversation[];
+}): NoticeAim => ({
   slugs: [...slugs, ...tasks.map((one) => one.meta.slug)],
   keys: [...leads, ...tasks.flatMap((one) => one.leads)].map((row) => row.key),
 });
 
 const projectAim = computed(() =>
-  aimOf(group.domains.map((one) => one.meta.slug), Org.tasksOf(group), [
-    ...group.leads,
-    ...group.strays,
-    ...group.conversations,
-  ]),
+  aimOf({
+    slugs: group.domains.map((one) => one.meta.slug),
+    tasks: Org.tasksOf(group),
+    leads: [...group.leads, ...group.strays, ...group.conversations],
+  }),
 );
 
 const nameTip = computed(() =>
@@ -174,7 +182,7 @@ const drop = (event: DragEvent): void => {
         />
         <OrgHead
           v-else
-          :aim="aimOf([domain.meta.slug], domain.teams, domain.leads)"
+          :aim="aimOf({ slugs: [domain.meta.slug], tasks: domain.teams, leads: domain.leads })"
           :depth="1"
           :faces="isDomainOpen(domain) ? [] : domain.leads"
           :is-front="isDomainFront(domain)"
