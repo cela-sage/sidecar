@@ -3,7 +3,13 @@ import { useEventListener } from "@vueuse/core";
 import type { ComponentPublicInstance, Ref } from "vue";
 import { isTyping } from "~~/lib/web/page/blocks";
 
-type Box = { height: number; left: number; top: number; width: number };
+interface Box {
+  height: number;
+  left: number;
+  top: number;
+  width: number;
+}
+
 type TemplateRef<T> = ReturnType<typeof useTemplateRef<T>>;
 
 export interface SheetFullscreenOptions {

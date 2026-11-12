@@ -576,9 +576,6 @@
     }
   },
   "app/composables/useSheetFullscreen.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     },
