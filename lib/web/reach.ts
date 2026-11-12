@@ -31,7 +31,12 @@ const resolve = async (name: string): Promise<Reach> => {
   if (isIP(name)) return ofAddress(name);
   if (name.endsWith(".local")) return "private";
   const found = await lookup(name, { all: true }).catch(() => []);
-  return found.map(({ address }) => ofAddress(address)).reduce<Reach>((best, one) => (rank[one] > rank[best] ? one : best), "public");
+  let best: Reach = "public";
+  for (const { address } of found) {
+    const one = ofAddress(address);
+    if (rank[one] > rank[best]) best = one;
+  }
+  return best;
 };
 
 export const Reach = { rank, resolve };

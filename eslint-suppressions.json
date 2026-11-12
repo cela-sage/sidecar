@@ -779,9 +779,6 @@
     },
     "max-lines": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "lib/web/page/blocks.ts": {
@@ -795,11 +792,6 @@
       "count": 1
     },
     "sidecar/no-absence-comparison": {
-      "count": 1
-    }
-  },
-  "lib/web/reach.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },

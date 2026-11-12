@@ -98,7 +98,9 @@ const layout = (): void => {
   frame = 0;
   if (stale) {
     const docs = framesIn(document);
-    indexed = docs.reduce<Indexed[]>((into, doc) => indexBlocks(doc, into), []);
+    const fresh: Indexed[] = [];
+    for (const doc of docs) indexBlocks(doc, fresh);
+    indexed = fresh;
     for (const doc of docs) bind(doc);
     stale = false;
     refindPicked();
