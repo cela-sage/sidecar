@@ -30,13 +30,13 @@ export const signed = ({ text, from }: Pick<Envelope, "text" | "from">): string 
 };
 
 // The harness records a queued copy and a wrapped one; only normalised do the two compare equal.
-export function plain(text: string): string {
+export const plain = (text: string): string => {
   const body = text.replace(WRAP, "");
   if (!MARKER.test(body)) return text;
   const stripped = body.replace(MARKER, "");
   const cut = stripped.lastIndexOf(PEER_NOTE);
   return (cut < 0 ? stripped : stripped.slice(0, cut)).trim();
-}
+};
 
 // A failed record never fails the send it describes, since the message already landed.
 export const recorded = ({ to, from, text, slug }: Envelope & { to?: string }): void => {

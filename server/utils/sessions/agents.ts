@@ -21,28 +21,28 @@ const STALE_MS = z.coerce.number().positive().catch(600_000).parse(process.env.S
 const TAIL_BYTES = 64 * 1024;
 
 // A turn stays open until the model's last message ends without asking for a tool.
-function ranOf(transcript: string): SessionAgentState {
+const ranOf = (transcript: string): SessionAgentState => {
   const last = readRecords(transcript, "tail", TAIL_BYTES).findLast(
     (entry) => entry.type === "user" || entry.type === "assistant",
   );
   const stop = (last?.message as Record<string, unknown> | undefined)?.stop_reason;
   if (last?.type === "assistant" && typeof stop === "string" && stop !== "tool_use") return "idle";
   return Date.now() - (mtimeOf(transcript) ?? 0) < STALE_MS ? "working" : "idle";
-}
+};
 
 type Who = Omit<SessionAgent, "id" | "state">;
 
-function whoOf(record: Record<string, unknown> = {}): Who | undefined {
+const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
   const name = Json.text(record.name);
   const color = Json.text(record.color);
   // The lead carries no colour because it is the session itself, not one of its agents.
   if (!name || !color) return undefined;
   const description = Json.text(record.description);
   return { name, color, ...(description ? { description } : {}) };
-}
+};
 
 // Its meta and its transcript are both named after the agent id the mod hears it by.
-function fromSubagents(ref: TranscriptRef): SessionAgent[] {
+const fromSubagents = (ref: TranscriptRef): SessionAgent[] => {
   const dir = join(projectsHome(), ref.slug, ref.id, "subagents");
   let files: string[];
   try {
@@ -60,10 +60,10 @@ function fromSubagents(ref: TranscriptRef): SessionAgent[] {
       const who = whoOf(readJsonRecord(path));
       return who ? [{ id, ...who, state: own?.get(id) ?? ranOf(join(dir, `agent-${id}.jsonl`)) }] : [];
     });
-}
+};
 
 // Only a session with a team still on disk has this, so it stands in when subagents/ was pruned.
-function fromTeam(key: string): SessionAgent[] {
+const fromTeam = (key: string): SessionAgent[] => {
   const config = readJsonRecord(join(teamsHome(), `session-${key}`, "config.json"));
   const members = config?.members;
   if (!Array.isArray(members)) return [];
@@ -72,7 +72,7 @@ function fromTeam(key: string): SessionAgent[] {
     const [id, who] = [Json.text(record.agentId) ?? "", whoOf(record)];
     return who ? [{ id, ...who, state: heard.get(key)?.get(id) ?? "idle" }] : [];
   });
-}
+};
 
 // A respawn under a name keeps that name's place and takes the newest one's state.
 const of = (ref: TranscriptRef): SessionAgent[] => {

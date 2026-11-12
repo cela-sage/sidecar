@@ -1630,24 +1630,13 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 4
-    },
     "sidecar/comment-in-body": {
       "count": 1
-    }
-  },
-  "server/utils/sessions/artifact-lists.ts": {
-    "func-style": {
-      "count": 4
     }
   },
   "server/utils/sessions/ask-claude/blank.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 4
     },
     "sidecar/comment-in-body": {
       "count": 1
@@ -1696,9 +1685,6 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 5
     },
-    "func-style": {
-      "count": 11
-    },
     "max-lines": {
       "count": 1
     },
@@ -1712,9 +1698,6 @@
     }
   },
   "server/utils/sessions/files.ts": {
-    "func-style": {
-      "count": 10
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1724,17 +1707,9 @@
       "count": 1
     }
   },
-  "server/utils/sessions/identity.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/inbox.ts": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 2
     },
     "prefer-const": {
       "count": 1
@@ -1744,9 +1719,6 @@
     }
   },
   "server/utils/sessions/index.ts": {
-    "func-style": {
-      "count": 3
-    },
     "sidecar/comment-in-body": {
       "count": 2
     },
@@ -1761,9 +1733,6 @@
     "@typescript-eslint/no-unused-vars": {
       "count": 2
     },
-    "func-style": {
-      "count": 9
-    },
     "no-restricted-syntax": {
       "count": 2
     },
@@ -1774,14 +1743,6 @@
   "server/utils/sessions/links.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 4
-    },
-    "func-style": {
-      "count": 8
-    }
-  },
-  "server/utils/sessions/paths.ts": {
-    "func-style": {
-      "count": 10
     }
   },
   "server/utils/sessions/plugins.ts": {
@@ -1800,9 +1761,6 @@
     },
     "@typescript-eslint/consistent-type-definitions": {
       "count": 4
-    },
-    "func-style": {
-      "count": 19
     },
     "max-lines": {
       "count": 1
@@ -1823,9 +1781,6 @@
   "server/utils/sessions/registry.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 9
     }
   },
   "server/utils/sessions/relay-cli.ts": {
@@ -1836,15 +1791,7 @@
       "count": 1
     }
   },
-  "server/utils/sessions/relay.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/removal.ts": {
-    "func-style": {
-      "count": 8
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -1873,11 +1820,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/slug.ts": {
-    "func-style": {
-      "count": 3
-    }
-  },
   "server/utils/sessions/spawn.ts": {
     "import/no-duplicates": {
       "count": 2
@@ -1890,9 +1832,6 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     },
-    "func-style": {
-      "count": 7
-    },
     "sidecar/comment-in-body": {
       "count": 2
     }
@@ -1903,9 +1842,6 @@
     }
   },
   "server/utils/sessions/store.ts": {
-    "func-style": {
-      "count": 9
-    },
     "no-nested-ternary": {
       "count": 1
     }
@@ -1915,17 +1851,9 @@
       "count": 4
     }
   },
-  "server/utils/sessions/title.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/transcripts.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
-    },
-    "func-style": {
-      "count": 15
     },
     "sidecar/max-params": {
       "count": 3
@@ -1938,9 +1866,6 @@
   },
   "server/utils/sessions/versions.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "func-style": {
       "count": 1
     },
     "no-restricted-syntax": {

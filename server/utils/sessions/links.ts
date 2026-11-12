@@ -59,24 +59,24 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((one): one is string => typeof one === "string") : [];
 
 // A markdown link's closing paren rides along on the match, while one the address itself opened stays.
-function trimmed(match: string): string {
+const trimmed = (match: string): string => {
   let url = match.replace(TRAILING, "");
   while (url.endsWith(")") && count(url, "(") < count(url, ")")) url = url.slice(0, -1).replace(TRAILING, "");
   return url;
-}
+};
 
-function addressesIn(text: string): string[] {
+const addressesIn = (text: string): string[] => {
   const out = new Set<string>();
   for (const [match] of text.matchAll(WEB)) {
     const url = trimmed(match);
     if (URL.canParse(url)) out.add(new URL(url).href);
   }
   return [...out];
-}
+};
 
 const linksOf = (text: string): string[] => addressesIn(text.replace(FENCED, " ").replace(INLINE, " "));
 
-function pathOf(word: string): string | undefined {
+const pathOf = (word: string): string | undefined => {
   const given = word.replace(TRAILING, "").replace(AT_LINE, "").replace(TRAILING, "");
   if (!/^file:/i.test(given)) return SCHEME.test(given) ? undefined : expandHome(given);
   try {
@@ -84,10 +84,10 @@ function pathOf(word: string): string | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
 // Unlike an address, a path counts in inline code, since backticks are how a path is usually written.
-function pathsIn(text: string): string[] {
+const pathsIn = (text: string): string[] => {
   const out = new Set<string>();
   for (const word of text.replace(FENCED, " ").split(BREAK)) {
     const given = pathOf(word);
@@ -96,7 +96,7 @@ function pathsIn(text: string): string[] {
     if (Tracked.isTrackable(real)) out.add(real);
   }
   return [...out];
-}
+};
 
 const KIND = "links";
 
@@ -109,7 +109,7 @@ const Ledger = z.object({
 
 const ledgerOf = (key: string): Ledger => Documents.get(KIND, key, Ledger) ?? { links: [], offset: 0 };
 
-function placeSite({ held, href, isLive, key }: SitePlacing): void {
+const placeSite = ({ held, href, isLive, key }: SitePlacing): void => {
   const url = new URL(href);
   if (findRecord({ among: held, url })) return;
   const { record: made } = openRecord({ url });
@@ -121,18 +121,18 @@ function placeSite({ held, href, isLive, key }: SitePlacing): void {
       key,
       data: { slug: made.slug, title: url.host, path: recordPath(made.slug) },
     });
-}
+};
 
 // A new page in the folder is announced by the artifacts plugin, so announcing it here too would toast it twice.
-function placeFile({ isLive, key, path }: FilePlacing): void {
+const placeFile = ({ isLive, key, path }: FilePlacing): void => {
   const showing = artifactsOf(key);
   const slug = Tracked.enter(path, key);
   if (isLive && !showing.includes(slug) && !Tracked.isPage(path))
     Events.publish({ topic: "artifact.created", key, data: { slug, title: basename(path), path } });
-}
+};
 
 // Only what a turn hands over lists: a message's links and pages, and the reply that ends Claude's turn, never its narration.
-function adopt({ key, isLive = false, offset, turns }: LinkAdoption): void {
+const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
   if (!isKey(key)) return;
   const ledger = ledgerOf(key);
   if (offset <= ledger.offset) return;
@@ -162,15 +162,15 @@ function adopt({ key, isLive = false, offset, turns }: LinkAdoption): void {
     else if (turn.kind === "acting" && WEB_TOOLS.has(turn.tool ?? "")) isResearch = true;
   }
   Documents.put(KIND, key, { ...(isResearch ? { isResearch } : {}), links: [...links], offset, ...(reply ? { reply } : {}) });
-}
+};
 
-function settled(work: () => void, key: string): void {
+const settled = (work: () => void, key: string): void => {
   try {
     work();
   } catch (error) {
     console.error(`[links] could not adopt the links of ${key}`, error);
   }
-}
+};
 
 export const Links = {
   adopt: (growth: LinkAdoption): void => settled(() => adopt(growth), growth.key),

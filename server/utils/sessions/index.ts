@@ -23,12 +23,12 @@ import {
 } from "./transcripts.ts";
 
 // The rejected build rendered a bare hex id as a title; a name that IS the id is not a name.
-export function realName(candidate: string | undefined, key: string, id: string): string | undefined {
+export const realName = (candidate: string | undefined, key: string, id: string): string | undefined => {
   if (!candidate) return undefined;
   const trimmed = candidate.trim();
   if (!trimmed || trimmed === key || trimmed === id || /^[0-9a-f]{8}$/.test(trimmed)) return undefined;
   return trimmed;
-}
+};
 
 const seenKeys = (): string[] => {
   try {
@@ -46,7 +46,7 @@ interface Sources {
   agent?: AgentFace;
 }
 
-function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSession | undefined {
+const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSession | undefined => {
   const id = job?.id || entry?.id || ref?.id;
   // Neither a job, a live process nor a transcript means nothing on disk can say what this session was.
   if (!id) return undefined;
@@ -83,7 +83,7 @@ function build(key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     ...(agent ? { agent } : {}),
     ...(isBehind ? { restartsOn: installed } : {}),
   };
-}
+};
 
 const withFace = (session: LiveSession): LiveSession => {
   const title = session.presence === "online" && session.name ? Titles.parse(session.name) : undefined;
@@ -97,7 +97,7 @@ export interface SessionsQuery {
 }
 
 // `live` is what a poll can see change: processes and jobs, plus the conversation on screen.
-export function liveSessions({ scope = "all", key }: SessionsQuery = {}): LiveSession[] {
+export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSession[] => {
   const entries = new Map(liveEntries().map((entry) => [keyOf(entry.id), entry]));
   const running = new Map(jobs().map((job) => [job.key, job]));
   const view = agentView();
@@ -116,4 +116,4 @@ export function liveSessions({ scope = "all", key }: SessionsQuery = {}): LiveSe
     if (session) out.push(withFace(session));
   }
   return out.sort(sessionOrder);
-}
+};

@@ -91,12 +91,12 @@ export type ConversationQuery = {
 
 export const QUEUE_ECHO_MS = 60_000;
 
-export function conversationOf({
+export const conversationOf = ({
   key,
   path = transcriptIndex().get(key)?.path,
   since = 0,
   until = Number.POSITIVE_INFINITY,
-}: ConversationQuery): ConversationSlice {
+}: ConversationQuery): ConversationSlice => {
   const start = Math.max(0, since);
   const read = path ? readRange(path, start, until) : undefined;
   if (!read) return { turns: [], offset: path ? start : 0 };
@@ -126,11 +126,11 @@ export function conversationOf({
   }
   settle(turns);
   return { turns, offset: read.end };
-}
+};
 
 // A mid-turn message lands only here: the copy that reached the model is buried in a
 // tool_result the text scan skips.
-function queuedOf(entry: Record<string, unknown>): ConversationTurn[] {
+const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
   const at = atOf(entry.timestamp);
   if (!at) return [];
   const { content } = entry;
@@ -142,7 +142,7 @@ function queuedOf(entry: Record<string, unknown>): ConversationTurn[] {
     return [{ role: "system", kind: "drop", text: "", at }];
   }
   return [];
-}
+};
 
 type Spoken = { text: string; at: number; queued?: boolean; joined?: boolean; via?: TurnVia };
 
@@ -153,7 +153,7 @@ const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
 };
 
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
-function spoke({ text, at, queued = false, joined = false, via }: Spoken): ConversationTurn[] {
+const spoke = ({ text, at, queued = false, joined = false, via }: Spoken): ConversationTurn[] => {
   return readOut(text).map((piece): ConversationTurn => {
     if (piece.kind === "note") return { role: "system", text: piece.label, at, kind: "note" };
     if (piece.kind === "command") return { role: "system", text: piece.line, at, kind: "command" };
@@ -170,16 +170,16 @@ function spoke({ text, at, queued = false, joined = false, via }: Spoken): Conve
       ...(heard ? { via: heard } : {}),
     };
   });
-}
+};
 
 // A message that reaches a running turn is recorded as this attachment alone, stamped with when it arrived and with no user row.
-function joinedOf({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] {
+const joinedOf = ({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] => {
   const at = atOf(timestamp);
   if (!at || !isObject(attachment)) return [];
   const sent = attachment as Record<string, unknown>;
   const said = sent.type === "queued_command" && sent.commandMode === "prompt" ? saidOf(sent.prompt) : undefined;
   return said ? spoke({ text: said.text, at, joined: true, via: viaOf(sent) }) : [];
-}
+};
 
 const ranIn = (content: unknown, at: number): ConversationTurn[] => {
   if (typeof content !== "string") return [];
@@ -214,12 +214,12 @@ const modeOf = ({ permissionMode }: Record<string, unknown>): string | undefined
 
 const inMode = (mode?: string) => (turn: ConversationTurn): ConversationTurn => (mode ? { ...turn, mode } : turn);
 
-function turnOf(line: string): ConversationTurn[] {
+const turnOf = (line: string): ConversationTurn[] => {
   const entry = Json.recordOf(line);
   return entry ? entryTurns(entry) : [];
-}
+};
 
-export function entryTurns(entry: Record<string, unknown>): ConversationTurn[] {
+export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (entry.type === "queue-operation") return queuedOf(entry);
   if (entry.type === "attachment") return joinedOf(entry);
   if (entry.isSidechain) return [];
@@ -268,7 +268,7 @@ export function entryTurns(entry: Record<string, unknown>): ConversationTurn[] {
       ...(effort ? { effort } : {}),
     },
   ];
-}
+};
 
 type Said = {
   text: string;
@@ -281,16 +281,16 @@ type Said = {
   ask?: Question[];
 };
 
-function optionsOf(raw: unknown): QuestionOption[] {
+const optionsOf = (raw: unknown): QuestionOption[] => {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((one) => {
     const rec = one as Record<string, unknown>;
     if (typeof rec?.label !== "string" || !rec.label) return [];
     return [{ label: rec.label, description: typeof rec.description === "string" ? rec.description : undefined }];
   });
-}
+};
 
-function asksOf(input: unknown): Question[] | undefined {
+const asksOf = (input: unknown): Question[] | undefined => {
   if (!isObject(input)) return undefined;
   const { questions } = input as { questions?: unknown };
   if (!Array.isArray(questions)) return undefined;
@@ -307,10 +307,10 @@ function asksOf(input: unknown): Question[] | undefined {
     ];
   });
   return out.length ? out : undefined;
-}
+};
 
 // An assistant turn carries one block type at a time, so the first kind present decides the turn.
-function saidOf(content: unknown): Said | undefined {
+const saidOf = (content: unknown): Said | undefined => {
   if (typeof content === "string") return content.trim() ? { text: content, kind: "narration" } : undefined;
   if (!Array.isArray(content)) return undefined;
   const spoken: string[] = [];
@@ -341,10 +341,10 @@ function saidOf(content: unknown): Said | undefined {
   const think = thought.join("");
   if (think.trim()) return { text: think, kind: "thinking" };
   return tool ? { text: tool, kind: "acting", tool, arg, call, ref, bg, ask } : undefined;
-}
+};
 
 // Nothing marks an answer at the time it is written; it is the last thing said before the turn ends or the user speaks.
-function settle(turns: ConversationTurn[]): void {
+const settle = (turns: ConversationTurn[]): void => {
   let latest: ConversationTurn | undefined;
   for (const turn of turns) {
     if ((turn.role === "user" && !turn.queued && !turn.joined) || turn.kind === "end") {
@@ -354,11 +354,11 @@ function settle(turns: ConversationTurn[]): void {
       latest = turn;
     }
   }
-}
+};
 
-function atOf(value: unknown): number | undefined {
+const atOf = (value: unknown): number | undefined => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value !== "string" || !value) return undefined;
   const ms = Date.parse(value);
   return Number.isFinite(ms) ? ms : undefined;
-}
+};

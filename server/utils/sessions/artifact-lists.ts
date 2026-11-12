@@ -5,14 +5,14 @@ import { documentSlug } from "../../../lib/sidecar/comments.ts";
 import { splitLines } from "../../../lib/text.ts";
 import { artifactListsHome, isKey, jobsHome } from "./paths.ts";
 
-function isDocument(entry: string): boolean {
+const isDocument = (entry: string): boolean => {
   return entry.startsWith("/") && entry.endsWith(".md");
-}
+};
 
 const isScratch = (entry: string): boolean => entry.startsWith(`${jobsHome()}/`);
 
 // Appended to on each stamp, so newest first is the file read backwards.
-function entriesOf(key: string): string[] {
+const entriesOf = (key: string): string[] => {
   const raw = readTextSafe(join(artifactListsHome(), `session-${key}`));
   if (!raw) return [];
   const seen = new Set<string>();
@@ -21,18 +21,18 @@ function entriesOf(key: string): string[] {
     if (entry) seen.add(entry);
   }
   return [...seen];
-}
+};
 
-export function artifactsOf(key: string): string[] {
+export const artifactsOf = (key: string): string[] => {
   const slugs = entriesOf(key).flatMap((entry) => {
     if (isScratch(entry)) return [];
     if (!isDocument(entry)) return [entry];
     return existsSync(entry) ? [documentSlug(entry)] : [];
   });
   return [...new Set(slugs)];
-}
+};
 
-export function keysWithArtifacts(): string[] {
+export const keysWithArtifacts = (): string[] => {
   let names: string[];
   try {
     names = readdirSync(artifactListsHome());
@@ -40,7 +40,7 @@ export function keysWithArtifacts(): string[] {
     return [];
   }
   return names.map((name) => name.replace(/^session-/, "")).filter(isKey);
-}
+};
 
 export const Documents = {
   slug: documentSlug,

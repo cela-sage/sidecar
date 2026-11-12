@@ -27,22 +27,22 @@ const UNLISTED_POLL_MS = 250;
 
 const run = promisify(execFile);
 
-function commandOf(pid: number): string {
+const commandOf = (pid: number): string => {
   try {
     return execFileSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8", timeout: 2000 }).trim();
   } catch {
     return "";
   }
-}
+};
 
 /* A settled pid can be recycled onto an unrelated program, and the recorded start time is in a
    different timezone than `ps` reports, so ownership is proven from the command line instead. */
-function ours(pid: number): boolean {
+const ours = (pid: number): boolean => {
   return commandOf(pid).toLowerCase().includes("claude");
-}
+};
 
 // A job's tmp can host a long-running server; removing the directory would kill it mid-flight.
-function holder(dir: string): number | undefined {
+const holder = (dir: string): number | undefined => {
   for (const entry of liveEntries()) {
     if (entry.cwd?.startsWith(`${dir}/`) || entry.cwd === dir) return entry.pid;
   }
@@ -58,9 +58,9 @@ function holder(dir: string): number | undefined {
     if (pid && pid !== process.pid && isAlive(pid)) return pid;
   }
   return undefined;
-}
+};
 
-async function kill(pid: number): Promise<boolean> {
+const kill = async (pid: number): Promise<boolean> => {
   try {
     process.kill(pid, "SIGTERM");
   } catch {
@@ -68,7 +68,7 @@ async function kill(pid: number): Promise<boolean> {
   }
   await until(() => !isAlive(pid), { every: KILL_POLL_MS, within: KILL_DEADLINE_MS });
   return !isAlive(pid);
-}
+};
 
 const claude = (verb: "stop" | "rm", key: string): Promise<string | undefined> =>
   run(Host.binary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).then(
@@ -76,14 +76,14 @@ const claude = (verb: "stop" | "rm", key: string): Promise<string | undefined> =
     (error: Error & { stderr?: string }) => (error.stderr || error.message).trim(),
   );
 
-async function unlisted(job: string): Promise<boolean> {
+const unlisted = async (job: string): Promise<boolean> => {
   return until(async () => !(await refreshJobs()).some((one) => one.job === job), {
     every: UNLISTED_POLL_MS,
     within: UNLISTED_DEADLINE_MS,
   });
-}
+};
 
-function targets(key: string, job: string): string[] {
+const targets = (key: string, job: string): string[] => {
   return [
     join(jobsHome(), job),
     join(artifactListsHome(), `session-${key}`),
@@ -93,7 +93,7 @@ function targets(key: string, job: string): string[] {
     join(Sidecar.home(), "versions", key),
     join(conversationsHome(), key),
   ];
-}
+};
 
 const forgetMode = (key: string): void => {
   const root = readTextSafe(join(configRoot(), "mode", "plugin-root"))?.trim();
@@ -111,7 +111,7 @@ export interface Stopped {
   refused?: string;
 }
 
-export async function stopSession(key: string): Promise<Stopped> {
+export const stopSession = async (key: string): Promise<Stopped> => {
   if (!isKey(key)) return { refused: "not a session key" };
 
   const job = (await refreshJobs()).find((one) => one.key === key);
@@ -130,9 +130,9 @@ export async function stopSession(key: string): Promise<Stopped> {
   if (!ours(job.pid)) return { job, refused: `pid ${job.pid} is not a Claude process; refusing to signal it` };
   const killed = await kill(job.pid);
   return killed ? { job, killed } : { job, killed, refused: `pid ${job.pid} did not stop` };
-}
+};
 
-export async function removeSession(key: string): Promise<Removal> {
+export const removeSession = async (key: string): Promise<Removal> => {
   const { job, ...stopped } = await stopSession(key);
   if (stopped.refused) return { key, removed: [], ...stopped };
   const { killed } = stopped;
@@ -161,4 +161,4 @@ export async function removeSession(key: string): Promise<Removal> {
   Links.forget(key);
   forgetMode(key);
   return { key, removed, killed };
-}
+};

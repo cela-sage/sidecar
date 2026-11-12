@@ -17,7 +17,7 @@ const READ_ONLY = ["Read", "Glob", "Grep"];
 const MAX_TURNS = 8;
 const TIMEOUT_MS = 120_000;
 
-function systemOf(canRead: boolean): string {
+const systemOf = (canRead: boolean): string => {
   const now = new Date().toLocaleString("en-GB", { dateStyle: "full", timeStyle: "long" });
   const reach = canRead
     ? "You can read files with Read, Glob and Grep and never change anything, so read what the answer depends on before answering."
@@ -28,21 +28,21 @@ function systemOf(canRead: boolean): string {
     'Answer in a few plain sentences with the settling fact first and no headings, because the answer shows in a small card, and say "line N" when you point at a line of the quoted file. ' +
     `~ is ${homedir()}. Now is ${now}.`
   );
-}
+};
 
-function promptOf(question: string, history: AskClaudeExchange[]): string {
+const promptOf = (question: string, history: AskClaudeExchange[]): string => {
   if (!history.length) return question;
   const earlier = history.map((one) => `Asked: ${one.question}\n\nAnswered: ${one.response}`).join("\n\n");
   return `Earlier in this side thread:\n\n${earlier}\n\nNow asked: ${question}`;
-}
+};
 
-function folderOf(path = ""): string | undefined {
+const folderOf = (path = ""): string | undefined => {
   if (!path) return undefined;
   const folder = dirname(path.startsWith("~/") ? join(homedir(), path.slice(2)) : path);
   return existsSync(folder) ? folder : undefined;
-}
+};
 
-export async function askBlank({ key, question, history, path, signal }: AskBlank): Promise<AskClaudeReply> {
+export const askBlank = async ({ key, question, history, path, signal }: AskBlank): Promise<AskClaudeReply> => {
   const ref = transcriptIndex().get(key);
   const cwd = ref ? identityOf(ref).cwd : undefined;
   // Without the session's folder it reads nothing, because the home folder would be a guess at what it may see.
@@ -65,4 +65,4 @@ export async function askBlank({ key, question, history, path, signal }: AskBlan
   } catch (error) {
     return { answered: false, message: (error as Error).message };
   }
-}
+};

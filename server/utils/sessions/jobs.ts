@@ -40,19 +40,19 @@ let cache: { at: number; root: string; jobs: JobEntry[]; view?: Set<string> } | 
 let reading: Promise<JobEntry[]> | undefined;
 let queued: Promise<JobEntry[]> | undefined;
 
-function lane(value: unknown): SessionLane["name"] {
+const lane = (value: unknown): SessionLane["name"] => {
   return LANES.find((one) => one === value) || "done";
-}
+};
 
-export function jobStateOf(key: string): Record<string, unknown> | undefined {
+export const jobStateOf = (key: string): Record<string, unknown> | undefined => {
   return readJsonRecord(join(jobsHome(), key, "state.json"));
-}
+};
 
 // A stopped job's line is just the word "stopped", which says nothing the lane does not.
-function detailOf(record: Record<string, unknown> | undefined): string | undefined {
+const detailOf = (record: Record<string, unknown> | undefined): string | undefined => {
   const line = Json.text(record?.detail);
   return line === record?.state ? undefined : line;
-}
+};
 
 // A job's `sessionId` stays its first for good, and a clear moves only `resumeSessionId`, so with no process to ask this is where it is now.
 const currentSession = (state: Record<string, unknown> | undefined, first: string): string =>
@@ -65,7 +65,7 @@ const oneByKey = (rows: JobEntry[]): JobEntry[] => {
   return [...byKey.values()];
 };
 
-async function fromCli(): Promise<JobEntry[] | undefined> {
+const fromCli = async (): Promise<JobEntry[] | undefined> => {
   let raw: string;
   try {
     ({ stdout: raw } = await run(Host.binary(), ["agents", "--json", "--all"], {
@@ -105,9 +105,9 @@ async function fromCli(): Promise<JobEntry[] | undefined> {
     });
   }
   return oneByKey(out);
-}
+};
 
-function liveBySession(): Map<string, Record<string, unknown>> {
+const liveBySession = (): Map<string, Record<string, unknown>> => {
   const out = new Map<string, Record<string, unknown>>();
   let names: string[];
   try {
@@ -122,7 +122,7 @@ function liveBySession(): Map<string, Record<string, unknown>> {
     if (record && id) out.set(id, record);
   }
   return out;
-}
+};
 
 /* The CLI derives the lane from more than the file holds, so a job read straight off disk can
    disagree with what `claude agents` shows. Such a row is marked derived rather than passed off. */
@@ -151,7 +151,7 @@ const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): 
   };
 };
 
-function fromDisk(): JobEntry[] {
+const fromDisk = (): JobEntry[] => {
   let names: string[];
   try {
     names = readdirSync(jobsHome());
@@ -160,7 +160,7 @@ function fromDisk(): JobEntry[] {
   }
   const live = liveBySession();
   return oneByKey(names.flatMap((name) => entryOnDisk(name, live) ?? []));
-}
+};
 
 // A job that started since the last CLI read is on disk before the list holds it, and reads as having no job until then.
 export const jobOnDisk = (key: string): JobEntry | undefined => {
@@ -191,25 +191,25 @@ const readJobs = (): Promise<JobEntry[]> => {
 };
 
 // A read in flight can predate what the caller just did, such as a stop, so a caller waits for the next read.
-export async function refreshJobs(): Promise<JobEntry[]> {
+export const refreshJobs = async (): Promise<JobEntry[]> => {
   if (!reading) return heldBack(await readJobs());
   queued ??= reading.then(() => {
     queued = undefined;
     return readJobs();
   });
   return heldBack(await queued);
-}
+};
 
-export function agentView(): Set<string> | undefined {
+export const agentView = (): Set<string> | undefined => {
   return cache?.view;
-}
+};
 
 // The CLI is a node process per run, so a poll gets the last read at once and a stale one refreshes behind it.
-export function jobs(): JobEntry[] {
+export const jobs = (): JobEntry[] => {
   const root = configRoot();
   if (cache?.root !== root) cache = { at: 0, root, jobs: fromDisk() };
   if (!reading && Date.now() - cache.at >= CACHE_MS) void readJobs();
   return heldBack(cache.jobs);
-}
+};
 
 export const jobOf = (key: string): string => jobs().find((one) => one.key === key)?.job ?? key;

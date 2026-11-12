@@ -39,12 +39,12 @@ export interface ReceiptsQuery {
   afterTurn?: number;
 }
 
-export function receiptsOf(query: ReceiptsQuery): ReceiptsSlice {
+export const receiptsOf = (query: ReceiptsQuery): ReceiptsSlice => {
   const parsed = turnsOf(query);
   return { turns: parsed.turns.map((one) => one.receipt), offset: parsed.offset };
-}
+};
 
-export function turnsOf({ key, afterTurn = 0 }: ReceiptsQuery): { turns: ParsedTurn[]; offset: number } {
+export const turnsOf = ({ key, afterTurn = 0 }: ReceiptsQuery): { turns: ParsedTurn[]; offset: number } => {
   const ref = transcriptIndex().get(key);
   if (!ref) return { turns: [], offset: 0 };
   const own = walk(records(ref.path), "");
@@ -52,7 +52,7 @@ export function turnsOf({ key, afterTurn = 0 }: ReceiptsQuery): { turns: ParsedT
   const events = [...own.events, ...subagentEvents(ref, own.spawns)].sort((a, b) => a.at - b.at);
   const turns = assemble({ boundaries: own.boundaries, events, lastOwn });
   return { turns: turns.filter((one) => one.receipt.turn > afterTurn), offset: ref.size };
-}
+};
 
 type Boundary = { at: number; prompt: string };
 
@@ -66,7 +66,7 @@ type Event = { at: number; by: string } & (
 );
 
 // Bucketed by time, not parentage, which only reads honestly because `by` names the agent.
-function assemble({
+const assemble = ({
   boundaries,
   events,
   lastOwn,
@@ -74,7 +74,7 @@ function assemble({
   boundaries: Boundary[];
   events: Event[];
   lastOwn: number;
-}): ParsedTurn[] {
+}): ParsedTurn[] => {
   if (!boundaries.length) return [];
   const blank = (turn: number, at: number, prompt?: string): ParsedTurn => ({
     receipt: { turn, at, prompt, read: [], wrote: [], deleted: [], ran: [] },
@@ -107,9 +107,9 @@ function assemble({
     if (set.size && turn) turn.receipt.by = [...set];
   }
   return open.receipt.by ? [...turns, open] : turns;
-}
+};
 
-function subagentEvents(ref: TranscriptRef, spawns: Map<string, Spawn>): Event[] {
+const subagentEvents = (ref: TranscriptRef, spawns: Map<string, Spawn>): Event[] => {
   const dir = join(projectsHome(), ref.slug, ref.id, "subagents");
   let files: string[];
   try {
@@ -123,10 +123,10 @@ function subagentEvents(ref: TranscriptRef, spawns: Map<string, Spawn>): Event[]
     out.push(...walk(records(join(dir, file)), agentName({ dir, file, spawns })).events);
   }
   return out;
-}
+};
 
 // `toolUseId` names the exact Agent call that spawned this one, so its name needs no guessing.
-function agentName({ dir, file, spawns }: { dir: string; file: string; spawns: Map<string, Spawn> }): string {
+const agentName = ({ dir, file, spawns }: { dir: string; file: string; spawns: Map<string, Spawn> }): string => {
   const meta = readJsonRecord(join(dir, file.replace(/\.jsonl$/, ".meta.json")));
   const spawned = spawns.get(Json.text(meta?.toolUseId) || "");
   return (
@@ -136,14 +136,14 @@ function agentName({ dir, file, spawns }: { dir: string; file: string; spawns: M
     file.replace(/^agent-|\.jsonl$/g, "") ||
     "agent"
   );
-}
+};
 
 type Pending = { name: string; input: Record<string, unknown> };
 
-function walk(
+const walk = (
   entries: Record<string, unknown>[],
   by: string,
-): { boundaries: Boundary[]; events: Event[]; spawns: Map<string, Spawn> } {
+): { boundaries: Boundary[]; events: Event[]; spawns: Map<string, Spawn> } => {
   const boundaries: Boundary[] = [];
   const events: Event[] = [];
   const spawns = new Map<string, Spawn>();
@@ -199,11 +199,11 @@ function walk(
     if (prompt) boundaries.push({ at, prompt });
   }
   return { boundaries, events, spawns };
-}
+};
 
 type CallArgs = { call: Pending; at: number; by: string; failed: boolean; cwd?: string; result: unknown };
 
-function eventsOf({ call, at, by, failed, cwd, result }: CallArgs): Event[] {
+const eventsOf = ({ call, at, by, failed, cwd, result }: CallArgs): Event[] => {
   if (call.name === "Bash" || call.name === "bash") {
     const command = Json.text(call.input.command);
     if (!command) return [];
@@ -225,9 +225,9 @@ function eventsOf({ call, at, by, failed, cwd, result }: CallArgs): Event[] {
   if (call.name === "Read") return [{ at, by, kind: "read", path }];
   if (call.name !== "Write" && call.name !== "Edit" && call.name !== "NotebookEdit") return [];
   return [{ at, by, kind: "touch", touch: { ...touchOf({ path, call, result }), by, at } }];
-}
+};
 
-function touchOf({
+const touchOf = ({
   path,
   call,
   result,
@@ -235,7 +235,7 @@ function touchOf({
   path: string;
   call: Pending;
   result: unknown;
-}): Omit<FileTouch, "by" | "at"> {
+}): Omit<FileTouch, "by" | "at"> => {
   const detail = asRecord(result);
   const prior = typeof detail?.originalFile === "string" ? detail.originalFile : undefined;
   if (call.name === "Write" || call.name === "NotebookEdit") {
@@ -246,10 +246,10 @@ function touchOf({
   const next = call.input.new_string;
   if (typeof old !== "string" || typeof next !== "string") return { path, kind: "edit", prior };
   return { path, kind: "edit", prior, edit: { old, new: next, all: call.input.replace_all === true || undefined } };
-}
+};
 
 // The result's echo beats the call's argument: a relative file_path was resolved by the tool.
-function filePathOf(call: Pending, result: unknown): string | undefined {
+const filePathOf = (call: Pending, result: unknown): string | undefined => {
   const detail = asRecord(result);
   const path =
     Json.text(detail?.filePath) ||
@@ -257,21 +257,21 @@ function filePathOf(call: Pending, result: unknown): string | undefined {
     Json.text(call.input.file_path) ||
     Json.text(call.input.notebook_path);
   return path && isAbsolute(path) ? path : undefined;
-}
+};
 
-export function applyEdit(content: string, edit: FileEdit): string | undefined {
+export const applyEdit = (content: string, edit: FileEdit): string | undefined => {
   if (!edit.old) return edit.all ? undefined : edit.new + content;
   const at = content.indexOf(edit.old);
   if (at < 0) return undefined;
   // Not String.replace: a `$&` or `$1` in the new text would be read as a capture reference.
   if (!edit.all) return content.slice(0, at) + edit.new + content.slice(at + edit.old.length);
   return content.split(edit.old).join(edit.new);
-}
+};
 
 const REMOVERS = new Set(["rm", "unlink"]);
 
 // No delete tool exists, so this reads commands. Narrow on purpose: a `find -delete` is not claimed.
-function removedPaths(command: string, cwd?: string): string[] {
+const removedPaths = (command: string, cwd?: string): string[] => {
   const out: string[] = [];
   for (const segment of command.split(/\n|;|&&|\|\||\||&/)) {
     const words = shellWords(segment);
@@ -285,10 +285,10 @@ function removedPaths(command: string, cwd?: string): string[] {
     }
   }
   return out;
-}
+};
 
 // Quoting has to survive so a path with a space in it stays one word.
-function shellWords(segment: string): string[] {
+const shellWords = (segment: string): string[] => {
   const out: string[] = [];
   let word = "";
   let quote = "";
@@ -321,9 +321,9 @@ function shellWords(segment: string): string[] {
   }
   if (word || open) out.push(word);
   return out;
-}
+};
 
-function promptOf(message: unknown, blocks: Record<string, unknown>[]): string | undefined {
+const promptOf = (message: unknown, blocks: Record<string, unknown>[]): string | undefined => {
   const raw = asRecord(message)?.content;
   const joined =
     typeof raw === "string"
@@ -337,9 +337,9 @@ function promptOf(message: unknown, blocks: Record<string, unknown>[]): string |
   if (!stripped.startsWith("<command-")) return stripped.slice(0, PROMPT_CHARS);
   const parts = [...stripped.matchAll(COMMAND)].map((one) => (one[1] || one[2] || "").trim()).filter(Boolean);
   return parts.length ? parts.join(" ").slice(0, PROMPT_CHARS) : undefined;
-}
+};
 
-function records(path: string): Record<string, unknown>[] {
+const records = (path: string): Record<string, unknown>[] => {
   const window = readWindow(path, "head", Number.MAX_SAFE_INTEGER);
   if (!window) return [];
   const out: Record<string, unknown>[] = [];
@@ -348,29 +348,29 @@ function records(path: string): Record<string, unknown>[] {
     if (parsed) out.push(parsed);
   }
   return out;
-}
+};
 
-function contentBlocks(message: unknown): Record<string, unknown>[] {
+const contentBlocks = (message: unknown): Record<string, unknown>[] => {
   const content = asRecord(message)?.content;
   if (!Array.isArray(content)) return [];
   return content.filter((one): one is Record<string, unknown> => isObject(one));
-}
+};
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
+const asRecord = (value: unknown): Record<string, unknown> | undefined => {
   return isObject(value) ? value : undefined;
-}
+};
 
-function push(list: string[], value: string): void {
+const push = (list: string[], value: string): void => {
   if (!list.includes(value)) list.push(value);
-}
+};
 
-function pushRan(list: ReceiptCommand[], ran: ReceiptCommand): void {
+const pushRan = (list: ReceiptCommand[], ran: ReceiptCommand): void => {
   if (!list.some((one) => one.command === ran.command)) list.push(ran);
-}
+};
 
-function atOf(value: unknown): number | undefined {
+const atOf = (value: unknown): number | undefined => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value !== "string" || !value) return undefined;
   const ms = Date.parse(value);
   return Number.isFinite(ms) ? ms : undefined;
-}
+};

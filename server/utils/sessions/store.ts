@@ -26,7 +26,7 @@ export interface StorePlan {
   capped?: boolean;
 }
 
-export function planOf(turns: ParsedTurn[]): StorePlan {
+export const planOf = (turns: ParsedTurn[]): StorePlan => {
   const chains = new Map<string, FileTouch[]>();
   for (const turn of turns) {
     for (const touch of turn.touches) {
@@ -79,29 +79,29 @@ export function planOf(turns: ParsedTurn[]): StorePlan {
     plans.push(plan);
   }
   return { plans, skipped, baselines, capped: capped || undefined };
-}
+};
 
 // `prior` is what the tool read off disk at that moment, so it outranks anything carried forward.
-function advance(content: string | undefined, touch: FileTouch): string | undefined {
+const advance = (content: string | undefined, touch: FileTouch): string | undefined => {
   if (touch.kind === "delete") return undefined;
   const pre = typeof touch.prior === "string" ? touch.prior : touch.created ? "" : content;
   if (touch.kind === "write") return typeof touch.content === "string" ? touch.content : pre;
   if (!touch.edit || typeof pre !== "string") return pre;
   return applyEdit(pre, touch.edit) ?? pre;
-}
+};
 
-function baselineOf(chain: FileTouch[]): { content?: string; source: BaselineOrigin } {
+const baselineOf = (chain: FileTouch[]): { content?: string; source: BaselineOrigin } => {
   const first = chain[0];
   if (!first) return { source: "unknown" };
   if (typeof first.prior === "string") return { content: first.prior, source: "exact" };
   if (first.created) return { source: "absent" };
   const derived = deriveBackwards(chain);
   return typeof derived === "string" ? { content: derived, source: "reconstructed" } : { source: "unknown" };
-}
+};
 
 // Rare, not dead: 16 of 1,791 files were eligible, all 16 failed these checks.
 // Disk is never the anchor, so a restore cannot move a baseline.
-function deriveBackwards(chain: FileTouch[]): string | undefined {
+const deriveBackwards = (chain: FileTouch[]): string | undefined => {
   for (let i = chain.length - 1; i >= 0; i--) {
     const touch = chain[i]!;
     if (touch.kind === "delete") return undefined;
@@ -109,9 +109,9 @@ function deriveBackwards(chain: FileTouch[]): string | undefined {
     if (touch.kind === "write") return touch.created ? unwind(chain.slice(0, i), "") : undefined;
   }
   return undefined;
-}
+};
 
-function unwind(chain: FileTouch[], from: string): string | undefined {
+const unwind = (chain: FileTouch[], from: string): string | undefined => {
   let content = from;
   for (let i = chain.length - 1; i >= 0; i--) {
     const touch = chain[i]!;
@@ -121,18 +121,18 @@ function unwind(chain: FileTouch[], from: string): string | undefined {
     content = back;
   }
   return content;
-}
+};
 
 // Not applyEdit reversed: a replaceAll inversion over-applies where the old text already occurred.
-function invertEdit(content: string, edit: FileEdit): string | undefined {
+const invertEdit = (content: string, edit: FileEdit): string | undefined => {
   if (!edit.new) return undefined;
   const at = content.indexOf(edit.new);
   if (at < 0) return undefined;
   if (edit.all && content.indexOf(edit.new, at + edit.new.length) >= 0) return undefined;
   return content.slice(0, at) + edit.old + content.slice(at + edit.new.length);
-}
+};
 
-function groupByPath(touches: FileTouch[]): Map<string, FileTouch[]> {
+const groupByPath = (touches: FileTouch[]): Map<string, FileTouch[]> => {
   const out = new Map<string, FileTouch[]>();
   for (const touch of touches) {
     const group = out.get(touch.path);
@@ -140,14 +140,14 @@ function groupByPath(touches: FileTouch[]): Map<string, FileTouch[]> {
     else out.set(touch.path, [touch]);
   }
   return out;
-}
+};
 
-function byOf(turn: ParsedTurn): string {
+const byOf = (turn: ParsedTurn): string => {
   const [first] = turn.receipt.by || [];
   return first || "";
-}
+};
 
 // Absolute paths cannot be committed as-is, and a leading slash would escape the worktree.
-export function storePath(path: string): string {
+export const storePath = (path: string): string => {
   return path.replace(/^\/+/, "").replace(/^([a-zA-Z]):[\\/]/, "$1/");
-}
+};

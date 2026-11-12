@@ -18,7 +18,7 @@ const run = promisify(execFile);
 const BUDGET_MS = 120_000;
 
 // Nitro never opens the store: two sessions and a browser writing one git index is what this avoids.
-async function call<T>(args: string[]): Promise<T | undefined> {
+const call = async <T>(args: string[]): Promise<T | undefined> => {
   try {
     const { stdout } = await run(
       process.execPath,
@@ -34,7 +34,7 @@ async function call<T>(args: string[]): Promise<T | undefined> {
   } catch {
     return undefined;
   }
-}
+};
 
 export const Versions = {
   async list({ key, path }: Versions.Query): Promise<ConversationVersions> {

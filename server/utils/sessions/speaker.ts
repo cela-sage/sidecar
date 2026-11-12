@@ -27,7 +27,7 @@ const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 
 const CAVEAT = /<local-command-caveat>[\s\S]*?<\/local-command-caveat>/g;
 
-export function noteOf(text: string): SystemNote | undefined {
+export const noteOf = (text: string): SystemNote | undefined => {
   const body = text.trim();
   for (const [pattern, label] of TAGS) {
     const hit = body.match(pattern);
@@ -35,11 +35,11 @@ export function noteOf(text: string): SystemNote | undefined {
   }
   const stripped = body.replace(REMINDER, "").trim();
   return stripped ? undefined : { label: "System reminder" };
-}
+};
 
-export function withoutReminders(text: string): string {
+export const withoutReminders = (text: string): string => {
   return text.replace(REMINDER, "").trim();
-}
+};
 
 export type Piece =
   | { kind: "note"; label: string }
@@ -76,7 +76,7 @@ const printedOf = (text: string): Piece[] => {
   return out;
 };
 
-function ranOf(body: string): Piece[] | undefined {
+const ranOf = (body: string): Piece[] | undefined => {
   const name = COMMAND_NAME.exec(body)?.[1];
   const typed = name ? { name, args: COMMAND_ARGS.exec(body)?.[1] ?? "" } : SlashCommand.parse(body);
   const printed = PRINTED.exec(body);
@@ -87,10 +87,10 @@ function ranOf(body: string): Piece[] | undefined {
       : []),
     ...printedOf(stripVTControlCharacters(printed?.[1] ?? "")),
   ];
-}
+};
 
 /** The message in order, so a withdrawn ask keeps its place ahead of the interruption. */
-export function readOut(text: string): Piece[] {
+export const readOut = (text: string): Piece[] => {
   const unreminded = withoutReminders(text);
   if (!unreminded) return [{ kind: "note", label: "System reminder" }];
 
@@ -121,7 +121,7 @@ export function readOut(text: string): Piece[] {
   const rest = body.slice(last).trim();
   if (rest) out.push({ kind: "said", text: rest });
   return out;
-}
+};
 
 const ARG_KEYS = [
   "file_path",
@@ -137,7 +137,7 @@ const ARG_KEYS = [
 ];
 
 // One argument per call, chosen rather than dumped: the point is to read the line, not audit it.
-export function argOf(tool: string, input: unknown): string | undefined {
+export const argOf = (tool: string, input: unknown): string | undefined => {
   if (!isObject(input)) return undefined;
   const rec = input as Record<string, unknown>;
   // The question is the argument, and it is nested a level deeper than every other tool's.
@@ -150,9 +150,9 @@ export function argOf(tool: string, input: unknown): string | undefined {
     return key === "file_path" || key === "path" ? shorten(one) : one;
   }
   return undefined;
-}
+};
 
-function firstQuestion(rec: Record<string, unknown>): string | undefined {
+const firstQuestion = (rec: Record<string, unknown>): string | undefined => {
   const { questions } = rec as { questions?: unknown };
   if (!Array.isArray(questions)) return undefined;
   for (const one of questions) {
@@ -160,9 +160,9 @@ function firstQuestion(rec: Record<string, unknown>): string | undefined {
     if (typeof asked === "string" && asked.trim()) return asked.trim();
   }
   return undefined;
-}
+};
 
-function shorten(path: string): string {
+const shorten = (path: string): string => {
   const parts = path.split("/").filter(Boolean);
   return parts.length > 2 ? parts.slice(-2).join("/") : parts.join("/") || path;
-}
+};

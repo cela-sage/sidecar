@@ -62,7 +62,7 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
 };
 
 // A passive ask, such as the command list or a stop, passes canWake: false so it never starts a process.
-export async function deliver({ key, canWake = true, ...sent }: DeliverOptions): Promise<Delivery> {
+export const deliver = async ({ key, canWake = true, ...sent }: DeliverOptions): Promise<Delivery> => {
   const asked = Date.now();
   const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
   if (!found) return { delivered: false, reason: "no-live-session" };
@@ -73,7 +73,7 @@ export async function deliver({ key, canWake = true, ...sent }: DeliverOptions):
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
   const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, ...sent });
   return result.ok ? { delivered: true, session: keyOf(entry.id) } : { delivered: false, reason: result.reason };
-}
+};
 
 const recipientOf = (socketPath: string): RegistryEntry | undefined =>
   liveEntries().find((one) => one.messagingSocketPath === socketPath);
@@ -119,7 +119,7 @@ const verdictOf = async ({ transcript, ...said }: Verdict): Promise<SendResult> 
 };
 
 // Nitro auto-imports every server util, so a bare `send` would shadow h3's own response helper.
-export async function sendToInbox(options: SendOptions): Promise<SendResult> {
+export const sendToInbox = async (options: SendOptions): Promise<SendResult> => {
   const { text, slug, from, isRelay = true } = options;
   if (options.isMarked === false && claimsMarker(text)) return { ok: false, reason: "refused-by-inbox" };
   const since = Events.end();
@@ -130,7 +130,7 @@ export async function sendToInbox(options: SendOptions): Promise<SendResult> {
   if (written.ok && from && isRelay) recorded({ from, to: to && keyOf(to.id), text, slug });
   if (!written.ok || !to || !transcript) return written;
   return verdictOf({ key: keyOf(to.id), text: said.trim(), since, transcript });
-}
+};
 
 // With no marker the mod leaves a delivery alone, so Claude Code stores it framed as another session's and it never runs as a control.
 const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = true }: SendOptions): Promise<SendResult> =>

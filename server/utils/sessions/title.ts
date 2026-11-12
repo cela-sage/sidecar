@@ -11,7 +11,7 @@ export interface Retitle {
 }
 
 // The job list reads its own name rather than the transcript's, and a name marked as yours is never renamed for you.
-export async function retitle({ key, title }: Retitle): Promise<boolean> {
+export const retitle = async ({ key, title }: Retitle): Promise<boolean> => {
   const transcript = transcriptIndex().get(key);
   const job = jobOf(key);
   const state = jobStateOf(job);
@@ -26,4 +26,4 @@ export async function retitle({ key, title }: Retitle): Promise<boolean> {
     await refreshJobs();
   }
   return true;
-}
+};

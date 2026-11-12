@@ -33,7 +33,7 @@ export interface TranscriptIdentity {
 
 type Window = "head" | "tail";
 
-export function readWindow(path: string, from: Window, bytes: number): { text: string; whole: boolean } | undefined {
+export const readWindow = (path: string, from: Window, bytes: number): { text: string; whole: boolean } | undefined => {
   try {
     const fd = openSync(path, "r");
     try {
@@ -48,10 +48,10 @@ export function readWindow(path: string, from: Window, bytes: number): { text: s
   } catch {
     return undefined;
   }
-}
+};
 
 // Through the last whole line, so a record still being written is read on the next pass rather than cut in half.
-export function readRange(path: string, from: number, to: number): { text: string; end: number } | undefined {
+export const readRange = (path: string, from: number, to: number): { text: string; end: number } | undefined => {
   try {
     const fd = openSync(path, "r");
     try {
@@ -67,14 +67,14 @@ export function readRange(path: string, from: number, to: number): { text: strin
   } catch {
     return undefined;
   }
-}
+};
 
 // The line the window cut in half is not a record; a transcript mid-write also ends in one.
-export function usableLines(window: { text: string; whole: boolean }, from: Window): string[] {
+export const usableLines = (window: { text: string; whole: boolean }, from: Window): string[] => {
   const lines = splitLines(window.text);
   if (window.whole) return lines;
   return from === "head" ? lines.slice(0, -1) : lines.slice(1);
-}
+};
 
 const recordsIn = (window: { text: string; whole: boolean }, from: Window): Record<string, unknown>[] =>
   usableLines(window, from).flatMap((line) => {
@@ -82,23 +82,23 @@ const recordsIn = (window: { text: string; whole: boolean }, from: Window): Reco
     return parsed ? [parsed] : [];
   });
 
-export function readRecords(path: string, from: Window, bytes: number): Record<string, unknown>[] {
+export const readRecords = (path: string, from: Window, bytes: number): Record<string, unknown>[] => {
   const window = readWindow(path, from, bytes);
   return window ? recordsIn(window, from) : [];
-}
+};
 
 // A sidechain record carries the subagent's own cwd, which is not the session's.
-function ownRoot(path: string): { cwd?: string; gitBranch?: string } {
+const ownRoot = (path: string): { cwd?: string; gitBranch?: string } => {
   for (const entry of readRecords(path, "head", HEAD_BYTES)) {
     if (entry.isSidechain === true) continue;
     const cwd = Json.text(entry.cwd);
     if (cwd) return { cwd, gitBranch: Json.text(entry.gitBranch) };
   }
   return {};
-}
+};
 
 // Every rename appends another title record, so the last one in the file is the one in force.
-function latestNames(path: string): string[] {
+const latestNames = (path: string): string[] => {
   let custom: string | undefined;
   let agent: string | undefined;
   let ai: string | undefined;
@@ -108,12 +108,12 @@ function latestNames(path: string): string[] {
     ai = Json.text(entry.aiTitle) || ai;
   }
   return [custom, agent, ai].filter((name): name is string => !!name);
-}
+};
 
 const titled = new Map<string, { scanned: number; title?: string }>();
 
 // A first turn can write megabytes after its title, which leaves the record behind the tail window.
-export function customTitleOf({ path, size }: TranscriptRef): string | undefined {
+export const customTitleOf = ({ path, size }: TranscriptRef): string | undefined => {
   const known = titled.get(path);
   const seen = known && known.scanned <= size ? known : { scanned: 0, title: undefined };
   const read = readRange(path, seen.scanned, size);
@@ -124,37 +124,37 @@ export function customTitleOf({ path, size }: TranscriptRef): string | undefined
   }
   titled.set(path, { scanned: read.end, title });
   return title;
-}
+};
 
-export function titleBefore({ path, size }: TranscriptRef, other: string): string | undefined {
+export const titleBefore = ({ path, size }: TranscriptRef, other: string): string | undefined => {
   let title: string | undefined;
   for (const line of splitLines(readRange(path, 0, size)?.text ?? "")) {
     const named = line.includes('"customTitle"') ? Json.text(Json.recordOf(line)?.customTitle) : undefined;
     if (named && named !== other) title = named;
   }
   return title;
-}
+};
 
 // Each row a /branch copies names the session it forked from, and a conversation that was never forked has none.
-export function forkedFromOf({ path }: TranscriptRef): string | undefined {
+export const forkedFromOf = ({ path }: TranscriptRef): string | undefined => {
   for (const entry of readRecords(path, "head", HEAD_BYTES)) {
     const from = Json.text((entry.forkedFrom as Record<string, unknown> | undefined)?.sessionId);
     if (from) return from;
   }
   return undefined;
-}
+};
 
-function modelOf(entry: Record<string, unknown>): string | undefined {
+const modelOf = (entry: Record<string, unknown>): string | undefined => {
   const message = entry.message as Record<string, unknown> | undefined;
   const model = Json.text(message?.model);
   return model === "<synthetic>" ? undefined : model;
-}
+};
 
-export function saidBy(entry: Record<string, unknown>): string {
+export const saidBy = (entry: Record<string, unknown>): string => {
   const { content } = (entry.message ?? {}) as Record<string, unknown>;
   if (typeof content === "string") return content;
   return Array.isArray(content) ? String((content[0] as Record<string, unknown> | undefined)?.text ?? "") : "";
-}
+};
 
 export const isTurn = (entry: Record<string, unknown>): boolean => {
   if (entry.isSidechain === true) return false;
@@ -163,23 +163,23 @@ export const isTurn = (entry: Record<string, unknown>): boolean => {
 };
 
 // A /clear writes its command, a caveat and the sidecar's note, and none of those is a conversation to resume.
-export function hasTurn({ path }: TranscriptRef): boolean {
+export const hasTurn = ({ path }: TranscriptRef): boolean => {
   const window = readWindow(path, "head", TURN_BYTES);
   if (!window) return false;
   return !window.whole || recordsIn(window, "head").some(isTurn);
-}
+};
 
 const cache = new Map<string, { size: number; mtimeMs: number; value: TranscriptIdentity }>();
 
-export function identityOf(ref: TranscriptRef): TranscriptIdentity {
+export const identityOf = (ref: TranscriptRef): TranscriptIdentity => {
   const hit = cache.get(ref.path);
   if (hit && hit.size === ref.size && hit.mtimeMs === ref.mtimeMs) return hit.value;
   const value: TranscriptIdentity = { ...ownRoot(ref.path), names: latestNames(ref.path) };
   cache.set(ref.path, { size: ref.size, mtimeMs: ref.mtimeMs, value });
   return value;
-}
+};
 
-function refOf(slug: string, file: string): TranscriptRef | undefined {
+const refOf = (slug: string, file: string): TranscriptRef | undefined => {
   const id = file.slice(0, -".jsonl".length);
   if (!isSessionId(id)) return undefined;
   const path = join(projectsHome(), slug, file);
@@ -189,10 +189,10 @@ function refOf(slug: string, file: string): TranscriptRef | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
 // Subagent transcripts live one level deeper, so a flat read of each project folder skips them.
-export function transcriptIndex(): Map<string, TranscriptRef> {
+export const transcriptIndex = (): Map<string, TranscriptRef> => {
   let slugs: string[];
   try {
     slugs = readdirSync(projectsHome());
@@ -216,4 +216,4 @@ export function transcriptIndex(): Map<string, TranscriptRef> {
     }
   }
   return byKey;
-}
+};
