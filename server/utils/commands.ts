@@ -49,7 +49,7 @@ const comments = ({ given, text = "", reply, resolve, json, ingest, noIngest }: 
     took.push(`took ${added} new comment(s) from ${source}, ${total} total`);
   }
   const doc = Threads.read(path);
-  return [...took, json ? pyJson(doc, false, 2) : Threads.render(doc, stem(path))];
+  return [...took, json ? pyJson({ value: doc, ascii: false, indent: 2 }) : Threads.render(doc, stem(path))];
 };
 
 const artifact = (given: string, key?: string): string => {

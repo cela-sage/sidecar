@@ -61,7 +61,13 @@ const scopeOf = ({ domain, team }: RuleAddress): string => {
   return team ? ` --team ${team}` : "";
 };
 
-const ruleOf = (level: LayerLevel, address: RuleAddress, of: string): Layer[] => {
+export interface LayerRuleOptions {
+  level: LayerLevel;
+  address: RuleAddress;
+  of: string;
+}
+
+const ruleOf = ({ level, address, of }: LayerRuleOptions): Layer[] => {
   const text = RuleStore.loaded(address);
   const scope = scopeOf(address);
   return text ? [{ level, of, edit: `sidecar rule ${address.project}${scope}`, text }] : [];
@@ -87,9 +93,13 @@ const onPath = ({ title, cwd = "" }: LayerAsk): Layer[] => {
   const { domain, team } = parsed && role ? placeOf(parsed, project) : {};
   const address = { project: project.key };
   return [
-    ...ruleOf("project", address, project.name),
-    ...(domain && role && DOMAIN_SEATS.includes(role) ? ruleOf("domain", { ...address, domain }, domain) : []),
-    ...(team && role && TEAM_SEATS.includes(role) ? ruleOf("team", { ...address, team }, team) : []),
+    ...ruleOf({ level: "project", address, of: project.name }),
+    ...(domain && role && DOMAIN_SEATS.includes(role)
+      ? ruleOf({ level: "domain", address: { ...address, domain }, of: domain })
+      : []),
+    ...(team && role && TEAM_SEATS.includes(role)
+      ? ruleOf({ level: "team", address: { ...address, team }, of: team })
+      : []),
   ];
 };
 

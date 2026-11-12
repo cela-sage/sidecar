@@ -50,7 +50,13 @@ const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
 const ask = <T>({ run: { slug, address }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
   ServerCall.onTask({ slug, address, path: pathOf(verb), fields, reply, isOnce });
 
-const filed = (run: Run, verb: string, fields: object): Promise<LaneFiled> => ask({ run, verb, fields, reply: Filed });
+export interface LaneFiledOptions {
+  run: Run;
+  verb: string;
+  fields: object;
+}
+
+const filed = ({ run, verb, fields }: LaneFiledOptions): Promise<LaneFiled> => ask({ run, verb, fields, reply: Filed });
 
 const lineOf = (entry: HistoryEntry): string => {
   const { lead, text } = HistoryLines.of(entry);
@@ -150,17 +156,17 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
   state: async (run) => {
     const { reason, on } = run.values;
     const fields = { state: stateOf(run.words[0]), ...(reason ? { reason } : {}), ...(on ? { on } : {}) };
-    const { file } = await filed(run, "state", fields);
+    const { file } = await filed({ run, verb: "state", fields });
     console.log(`${file.slug} is ${file.task.state}`);
     return 0;
   },
   assign: async (run) => {
-    const { file } = await filed(run, "assign", { project: run.words[0] ?? "" });
+    const { file } = await filed({ run, verb: "assign", fields: { project: run.words[0] ?? "" } });
     console.log(`${file.slug} is on ${file.task.project}, ${file.task.state}`);
     return 0;
   },
   rename: async (run) => {
-    const { file } = await filed(run, "rename", { title: run.words.join(" ") });
+    const { file } = await filed({ run, verb: "rename", fields: { title: run.words.join(" ") } });
     console.log(`${file.slug} is titled ${file.title}`);
     return 0;
   },
@@ -168,14 +174,14 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const line = run.words.join(" ");
     if (!run.values.clear && !line.trim())
       throw new Refusal('describe needs one line in quotes: describe "<line>", or describe --clear', 2);
-    const { file } = await filed(run, "describe", { description: run.values.clear ? "" : line });
+    const { file } = await filed({ run, verb: "describe", fields: { description: run.values.clear ? "" : line } });
     console.log(file.description ? `${file.slug} reads: ${file.description}` : `${file.slug} has no description`);
     return 0;
   },
   kind: async (run) => {
     const kind = WorkstreamKind.find((one) => one === run.words[0]);
     if (!kind) throw new Refusal(`kind is ${WorkstreamKind.join(" or ")}`, 2);
-    const { file } = await filed(run, "kind", { kind });
+    const { file } = await filed({ run, verb: "kind", fields: { kind } });
     console.log(`${file.slug} is ${file.task.kind ?? "temporary"}`);
     return 0;
   },
@@ -184,7 +190,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const [, count, thousands] = /^(\d+)(k?)$/i.exec(size) ?? [];
     if (!key || !count) throw new Refusal("allocate needs the key and the tokens: allocate <key> <tokens|400k>", 2);
     const tokens = Number(count) * (thousands ? 1000 : 1);
-    const { file } = await filed(run, "allocate", { key, tokens });
+    const { file } = await filed({ run, verb: "allocate", fields: { key, tokens } });
     console.log(`${key} has a line of ${Math.round(tokens / 1000)}k for this task on ${file.slug}`);
     return 0;
   },
@@ -220,7 +226,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     return 0;
   },
   done: async (run) => {
-    const { file } = await filed(run, "state", { state: "archived" });
+    const { file } = await filed({ run, verb: "state", fields: { state: "archived" } });
     console.log(
       Workstreams.isArchived(file.task.state)
         ? `${file.slug} is archived`

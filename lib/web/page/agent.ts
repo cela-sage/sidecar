@@ -90,7 +90,7 @@ const clearSelection = (): void => {
 // A re-render swaps the picked node for a new one with the same words.
 const refindPicked = (): void => {
   if (!picked || picked.el.isConnected) return;
-  const again = locate(indexed, document, picked);
+  const again = locate({ indexed, doc: document, hit: picked });
   picked = again ? { ...picked, el: again } : undefined;
 };
 

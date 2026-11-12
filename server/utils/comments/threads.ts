@@ -66,7 +66,7 @@ const write = (path: string, doc: Doc): void => {
     if (hasLegacyBlock(text)) writeFileSync(path, withoutLegacyBlock(text));
     return;
   }
-  let body = pyJson(doc, false);
+  let body = pyJson({ value: doc, ascii: false });
   if (path.endsWith(".md")) {
     body = body.replaceAll("-->", "--\\u003e");
     if (!MD_SEED.test(text)) return writeFileSync(path, `${text.replace(/\n+$/, "")}\n\n<!-- rv:seed\n${body}\n-->\n`);

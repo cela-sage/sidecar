@@ -18,19 +18,25 @@ const slugOf = async (given: string): Promise<string> => {
 
 // Served by the route the pane and the chat's frame use, so the review layer is gone and only the author's scripts run.
 const eventsOf = async (slug: string): Promise<PageEvent[]> => {
-  const chrome = await launchChrome(1280, 800, 20_000).catch((error: Error) => {
+  const chrome = await launchChrome({ width: 1280, height: 800, timeoutMs: 20_000 }).catch((error: Error) => {
     throw new Refusal(error.message);
   });
   try {
     const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
-    const { targetId } = await cdp.send<{ targetId: string }>("Target.createTarget", { url: "about:blank" });
-    const { sessionId } = await cdp.send<{ sessionId: string }>("Target.attachToTarget", { flatten: true, targetId });
+    const { targetId } = await cdp.send<{ targetId: string }>({
+      method: "Target.createTarget",
+      params: { url: "about:blank" },
+    });
+    const { sessionId } = await cdp.send<{ sessionId: string }>({
+      method: "Target.attachToTarget",
+      params: { flatten: true, targetId },
+    });
     const events: PageEvent[] = [];
     wirePageEvents(cdp, events);
     const loaded = new Promise<void>((done) => cdp.on("Page.loadEventFired", () => done()));
-    for (const domain of ["Page", "Runtime", "Network"]) await cdp.send(`${domain}.enable`, {}, sessionId);
+    for (const domain of ["Page", "Runtime", "Network"]) await cdp.send({ method: `${domain}.enable`, sessionId });
     const url = `${ServerCall.loopback}/artifact/${encodeURIComponent(slug)}`;
-    await cdp.send("Page.navigate", { url }, sessionId, 30_000);
+    await cdp.send({ method: "Page.navigate", params: { url }, sessionId, timeoutMs: 30_000 });
     await Promise.race([loaded, sleep(20_000)]);
     await sleep(1_500);
     cdp.close();

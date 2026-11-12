@@ -55,7 +55,13 @@ export interface Decrypted {
 }
 
 // From Chrome schema v24 the plaintext is SHA256(host_key) then the value, so the hash is stripped once it matches.
-const decryptCookie = (encrypted: Uint8Array, key: Buffer, host: string): Decrypted | undefined => {
+export interface CookieDecryptOptions {
+  encrypted: Uint8Array;
+  key: Buffer;
+  host: string;
+}
+
+const decryptCookie = ({ encrypted, key, host }: CookieDecryptOptions): Decrypted | undefined => {
   const blob = Buffer.from(encrypted);
   if (blob.subarray(0, 3).toString("latin1") !== "v10") return undefined;
   const cipher = createDecipheriv("aes-128-cbc", key, IV);
@@ -155,7 +161,7 @@ export const importChromeCookies = async (session: Session, { profile = "Default
       out.skipped += 1;
       continue;
     }
-    const got = decryptCookie(row.encrypted_value, key, row.host_key);
+    const got = decryptCookie({ encrypted: row.encrypted_value, key, host: row.host_key });
     if (!got) {
       out.skipped += 1;
       continue;

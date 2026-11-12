@@ -13,11 +13,17 @@ const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
 
 const Groups = z.object({ groups: z.custom<RunGroup[]>() });
 
-const ask = <T>(verb: string, body: object, reply: z.ZodType<T>): Promise<T> =>
+export interface RunAskOptions<T> {
+  verb: string;
+  body: object;
+  reply: z.ZodType<T>;
+}
+
+const ask = <T>({ verb, body, reply }: RunAskOptions<T>): Promise<T> =>
   ServerCall.post({ address: ServerCall.loopback, path: `/api/cli/run/${verb}`, body, reply, isOnce: verb !== "list" });
 
 const list = async (project: string): Promise<number> => {
-  const { groups } = await ask("list", { project }, Groups);
+  const { groups } = await ask({ verb: "list", body: { project }, reply: Groups });
   for (const group of groups) {
     console.log(group.repo ? `${group.repo} · ${group.source}` : group.source);
     for (const one of group.configs) console.log(`  ${one.name.padEnd(24)} ${one.shown}`);
@@ -31,12 +37,16 @@ const configs = async (args: string[]): Promise<number> => {
   if (!project) return (console.log(RUN_USAGE), 0);
   if (!verb) return list(project);
   if (verb === "add" && name && command) {
-    await ask("add", { project, name, command, ...(values.folder ? { folder: values.folder } : {}) }, z.unknown());
+    await ask({
+      verb: "add",
+      body: { project, name, command, ...(values.folder ? { folder: values.folder } : {}) },
+      reply: z.unknown(),
+    });
     console.log(`added ${name} to ${project}`);
     return 0;
   }
   if (verb === "remove" && name) {
-    await ask("remove", { project, name }, z.unknown());
+    await ask({ verb: "remove", body: { project, name }, reply: z.unknown() });
     console.log(`removed ${name} from ${project}`);
     return 0;
   }

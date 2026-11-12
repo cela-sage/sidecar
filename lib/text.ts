@@ -20,19 +20,26 @@ export const splitLines = (text: string): string[] => {
   return text.split(/\r\n|\r|\n/);
 };
 
+export interface PyJsonOptions {
+  value: unknown;
+  ascii?: boolean;
+  indent?: number;
+  depth?: number;
+}
+
 // Python's json.dumps layout, `", "` and `": "` or indented, so a file python wrote and node rewrites does not churn.
-export const pyJson = (value: unknown, ascii = true, indent = 0, depth = 0): string => {
+export const pyJson = ({ value, ascii = true, indent = 0, depth = 0 }: PyJsonOptions): string => {
   const inner = indent ? `\n${" ".repeat(indent * (depth + 1))}` : "";
   const outer = indent ? `\n${" ".repeat(indent * depth)}` : "";
   const sep = indent ? "," : ", ";
   if (Array.isArray(value)) {
     return value.length
-      ? `[${inner}${value.map((item) => pyJson(item, ascii, indent, depth + 1)).join(sep + inner)}${outer}]`
+      ? `[${inner}${value.map((item) => pyJson({ value: item, ascii, indent, depth: depth + 1 })).join(sep + inner)}${outer}]`
       : "[]";
   }
   if (isObject(value)) {
     const entries = Object.entries(value).map(
-      ([key, item]) => `${pyJson(key, ascii)}: ${pyJson(item, ascii, indent, depth + 1)}`,
+      ([key, item]) => `${pyJson({ value: key, ascii })}: ${pyJson({ value: item, ascii, indent, depth: depth + 1 })}`,
     );
     return entries.length ? `{${inner}${entries.join(sep + inner)}${outer}}` : "{}";
   }

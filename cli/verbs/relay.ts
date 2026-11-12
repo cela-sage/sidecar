@@ -16,7 +16,13 @@ const row = ({ key, status, name, cwd, isSelf }: RelayRow): string =>
 
 const list = (rows: RelayRow[]): void => console.log(rows.map(row).join("\n") || "no live session");
 
-const ask = <T>(verb: string, body: object, reply: z.ZodType<T>): Promise<T> =>
+export interface RelayAskOptions<T> {
+  verb: string;
+  body: object;
+  reply: z.ZodType<T>;
+}
+
+const ask = <T>({ verb, body, reply }: RelayAskOptions<T>): Promise<T> =>
   ServerCall.post({
     address: ServerCall.loopback,
     path: `/api/cli/relay/${verb}`,
@@ -49,21 +55,21 @@ const relay = async (argv: string[]): Promise<number> => {
     const [text] = positionals;
     if (!text) throw new Refusal(`nothing to start. ${USAGE}`);
     const cwd = options.cwd || !options.team ? resolve(options.cwd ?? process.cwd()) : undefined;
-    const { key, note } = await ask("new", { ...options, text, ...(cwd ? { cwd } : {}) }, Started);
+    const { key, note } = await ask({ verb: "new", body: { ...options, text, ...(cwd ? { cwd } : {}) }, reply: Started });
     console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${options.team}`}`);
     if (note) console.log(`note  ${note}`);
     return 0;
   }
   const [who = "", text = ""] = isSelf || domain ? ["", ...positionals] : positionals;
   if (!who && !isSelf && !domain) {
-    list((await ask("list", {}, Rows)).rows);
+    list((await ask({ verb: "list", body: {}, reply: Rows })).rows);
     return 0;
   }
-  const sent = await ask(
-    "send",
-    { who, text, ...(slug ? { slug } : {}), ...(isSelf ? { isSelf } : {}), ...(domain ? { domain } : {}) },
-    Sent,
-  );
+  const sent = await ask({
+    verb: "send",
+    body: { who, text, ...(slug ? { slug } : {}), ...(isSelf ? { isSelf } : {}), ...(domain ? { domain } : {}) },
+    reply: Sent,
+  });
   if (sent.kind === "unmatched") {
     console.error(sent.why);
     list(sent.rows);

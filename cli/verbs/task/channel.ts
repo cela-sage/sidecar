@@ -46,7 +46,13 @@ type Line<K extends ChannelLine["kind"]> = Extract<ChannelLine, { kind: K }>;
 const ask = <T>({ run: { slug, address }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
   ServerCall.onTask({ slug, address, path: `/api/cli/channel/${verb}`, fields, reply, ...(isOnce ? { isOnce } : {}) });
 
-const reached = ({ id, reach }: ChannelPost, slug: string, faces: Names): string => {
+export interface ChannelReachedOptions {
+  post: ChannelPost;
+  slug: string;
+  faces: Names;
+}
+
+const reached = ({ post: { id, reach }, slug, faces }: ChannelReachedOptions): string => {
   const names = (list: string[]): string => list.map((key) => faces[key] ?? `\`${key}\``).join(", ");
   const asleep = new Set(reach.asleep);
   const split = (keys: string[]): { slept: string[]; awake: string[] } => ({
@@ -82,7 +88,7 @@ const post = async (run: ChannelRun): Promise<number> => {
     ...(values.finished ? { finished: true } : {}),
   };
   const done = await ask({ run, verb: "post", fields, reply: Posted, isOnce: true });
-  console.log(reached(done.post, done.slug, done.names));
+  console.log(reached({ post: done.post, slug: done.slug, faces: done.names }));
   return 0;
 };
 
@@ -119,7 +125,13 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
   restore: ({ by }, who) => `·  restored${by ? ` by ${who(by)}` : ""}`,
 };
 
-const lineOf = <K extends ChannelLine["kind"]>(kind: K, line: Line<K>, who: (key: string) => string): string =>
+export interface ChannelLineOptions<K extends ChannelLine["kind"]> {
+  kind: K;
+  line: Line<K>;
+  who: (key: string) => string;
+}
+
+const lineOf = <K extends ChannelLine["kind"]>({ kind, line, who }: ChannelLineOptions<K>): string =>
   `  ${clock(line.at).padEnd(13)} ${LINES[kind](line, who)}`;
 
 const whoOf =
@@ -206,7 +218,7 @@ const channel = async (run: ChannelRun): Promise<number> => {
       `Members: ${crew.join(", ") || "none yet"}`,
       "",
       ...(taken.lines.length
-        ? taken.lines.map((one) => lineOf(one.kind, one, who))
+        ? taken.lines.map((one) => lineOf({ kind: one.kind, line: one, who }))
         : [values.new ? "Nothing new." : "Nothing said yet."]),
       ...(taken.reactions.length
         ? [

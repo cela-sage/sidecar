@@ -27,7 +27,13 @@ export interface ChromeHandle {
   stop: () => void;
 }
 
-export const launchChrome = (width: number, height: number, timeoutMs: number): Promise<ChromeHandle> => {
+export interface ChromeLaunchOptions {
+  width: number;
+  height: number;
+  timeoutMs: number;
+}
+
+export const launchChrome = ({ width, height, timeoutMs }: ChromeLaunchOptions): Promise<ChromeHandle> => {
   const binary = findChrome();
   if (!binary) {
     return Promise.reject(

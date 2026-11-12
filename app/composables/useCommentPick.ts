@@ -329,7 +329,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     measure(root, indexed);
 
     const held = chrome.comment.pick.value;
-    picked = held && locate(indexed, root, held);
+    picked = held && locate({ indexed, doc: root, hit: held });
     if (held && !picked) chrome.comment.select(undefined);
     publish();
 

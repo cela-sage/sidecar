@@ -52,7 +52,13 @@ const bundleLauncher = (app: string): void => {
   );
 };
 
-const setPlist = (xml: string, key: string, value: string): string => {
+export interface PlistSetOptions {
+  xml: string;
+  key: string;
+  value: string;
+}
+
+const setPlist = ({ xml, key, value }: PlistSetOptions): string => {
   const re = new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`);
   return re.test(xml) ? xml.replace(re, `$1${value}$2`) : xml.replace("</dict>", `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
 };
@@ -168,7 +174,7 @@ const packageApp = async (): Promise<string> => {
     ["CFBundleDisplayName", NAME],
     ["CFBundleIdentifier", BUNDLE_ID],
   ])
-    plist = setPlist(plist, key, value);
+    plist = setPlist({ xml: plist, key, value });
   writeFileSync(plistPath, plist);
 
   const payload = join(app, "Contents", "Resources", "app");

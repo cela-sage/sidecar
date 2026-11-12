@@ -416,42 +416,9 @@
       "count": 2
     }
   },
-  "cli/verbs/domain.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "cli/verbs/relay.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "cli/verbs/run.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "cli/verbs/task/channel.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "cli/verbs/task/lane.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "desktop/build.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "desktop/src/cookies.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "desktop/src/main.ts": {
@@ -459,9 +426,6 @@
       "count": 1
     },
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -635,24 +599,11 @@
   "lib/browser/cdp.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "lib/browser/chrome.ts": {
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "lib/browser/page-events.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
-    }
-  },
-  "lib/sidecar/layers.ts": {
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "lib/sidecar/lock.ts": {
@@ -662,11 +613,6 @@
   },
   "lib/sidecar/stamp.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "lib/text.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -683,9 +629,6 @@
       "count": 4
     },
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },

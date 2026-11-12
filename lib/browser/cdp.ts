@@ -17,6 +17,13 @@ interface Pending {
 
 export type CdpHandler = (params: Params) => void;
 
+export interface CdpSendOptions {
+  method: string;
+  params?: Params;
+  sessionId?: string;
+  timeoutMs?: number;
+}
+
 export class Cdp {
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
@@ -45,7 +52,7 @@ export class Cdp {
     });
   }
 
-  send<T>(method: string, params: Params = {}, sessionId?: string, timeoutMs = 30_000): Promise<T> {
+  send<T>({ method, params = {}, sessionId, timeoutMs = 30_000 }: CdpSendOptions): Promise<T> {
     const id = this.nextId++;
     const payload: Envelope = { id, method, params };
     if (sessionId) payload.sessionId = sessionId;

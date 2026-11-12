@@ -287,11 +287,13 @@ export const indexedOf = (indexed: Indexed[], el: Element): Indexed | undefined 
   return indexed.find((one) => one.el === el) ?? indexed.find((one) => el.contains(one.el));
 };
 
-export const locate = (
-  indexed: Indexed[],
-  doc: Document,
-  hit?: { path: string; text: string },
-): Element | undefined => {
+export interface LocateOptions {
+  indexed: Indexed[];
+  doc: Document;
+  hit?: { path: string; text: string };
+}
+
+export const locate = ({ indexed, doc, hit }: LocateOptions): Element | undefined => {
   if (!hit) return undefined;
   const want = hit.text.slice(0, 160);
   if (want) {

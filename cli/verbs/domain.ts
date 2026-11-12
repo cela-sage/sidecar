@@ -33,7 +33,13 @@ const ask = (path: string, body: object): Promise<{ slug: string }> =>
     isOnce: true,
   });
 
-const opened = async (name: string, project: string, note?: string): Promise<number> => {
+export interface DomainOpenedOptions {
+  name: string;
+  project: string;
+  note?: string;
+}
+
+const opened = async ({ name, project, note }: DomainOpenedOptions): Promise<number> => {
   console.log((await ask("new", { name, project, ...(note ? { note } : {}) })).slug);
   return 0;
 };
@@ -75,7 +81,7 @@ const domain = async (argv: string[]): Promise<number> => {
   if (verb === "emoji" && words[0]) return emojied(words[0], words[1] ?? "");
   if (verb === "dismiss" && words[0]) return dismissed(words[0]);
   if (!values.project || (verb !== "new" && verb !== "list")) throw new Refusal(USAGE, 2);
-  return verb === "new" ? opened(words.join(" "), values.project, values.note) : listed(values.project);
+  return verb === "new" ? opened({ name: words.join(" "), project: values.project, note: values.note }) : listed(values.project);
 };
 
 const run = (argv: string[]): Promise<number> =>

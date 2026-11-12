@@ -128,7 +128,7 @@ const guardWebview = (contents: WebContents): void => {
     void contents.loadURL(details.url);
     return { action: "deny" };
   });
-  contents.on("did-create-window", (child, { url }) => openPopup(child, url, contents.getTitle()));
+  contents.on("did-create-window", (child, { url }) => openPopup({ child, url, opener: contents.getTitle() }));
 };
 
 // The rect comes in CSS pixels of a page that may be zoomed, and the screen takes device-independent ones.
@@ -187,7 +187,13 @@ const leaveParentOnClose = (child: BrowserWindow): void => {
   });
 };
 
-const openPopup = (child: BrowserWindow, url: string, opener: string): void => {
+export interface PopupOpenOptions {
+  child: BrowserWindow;
+  url: string;
+  opener: string;
+}
+
+const openPopup = ({ child, url, opener }: PopupOpenOptions): void => {
   const id = child.webContents.id;
   popups.set(id, { win: child });
   leaveParentOnClose(child);
