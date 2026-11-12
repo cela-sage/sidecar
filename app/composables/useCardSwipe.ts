@@ -1,4 +1,5 @@
 import { useEventListener } from "@vueuse/core";
+import type { Ref } from "vue";
 import type { Sample } from "~/utils/notice-geometry";
 
 type Target = ReturnType<typeof useTemplateRef<HTMLElement>>;
@@ -29,7 +30,14 @@ interface Gesture {
   end?: ReturnType<typeof setTimeout>;
 }
 
-export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe) => {
+export interface CardSwipe {
+  isHeld: Ref<boolean>;
+  isLeaving: Ref<boolean>;
+  isSwipe: () => boolean;
+  offset: Ref<number>;
+}
+
+export const useCardSwipe = (card: Target, { isOn, onDrag, onDismiss }: Swipe): CardSwipe => {
   const { SWIPE } = NoticeGeometry;
   const offset = ref(0);
   const isHeld = ref(false);

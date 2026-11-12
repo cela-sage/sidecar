@@ -194,9 +194,6 @@
     }
   },
   "app/composables/useCardSwipe.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -361,9 +358,6 @@
     }
   },
   "app/composables/useSlashMenu.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }

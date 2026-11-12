@@ -1,3 +1,4 @@
+import type { ComputedRef, Ref } from "vue";
 import type { SessionCommand } from "~~/shared/types/command";
 
 export interface SlashMenuOptions {
@@ -11,7 +12,13 @@ const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 export const isPlainEnter = (event: KeyboardEvent): boolean =>
   event.key === "Enter" && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
 
-export const useSlashMenu = ({ text, commands, complete }: SlashMenuOptions) => {
+export interface SlashMenu {
+  cursor: Ref<number>;
+  onKey: (event: KeyboardEvent) => boolean;
+  rows: ComputedRef<SessionCommand[]>;
+}
+
+export const useSlashMenu = ({ text, commands, complete }: SlashMenuOptions): SlashMenu => {
   const cursor = ref(0);
   const isDismissed = ref(false);
   const typing = computed(() => (isDismissed.value ? undefined : SlashCommand.typing(text())));
