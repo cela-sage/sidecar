@@ -91,7 +91,7 @@ const isAdrift = ({ title }: Placed, places: DomainPlaces): boolean => DomainSea
 
 const seatedOf = (building: Building, word: string): Placed[] => {
   const places = placesOf(building);
-  return building.theirs.filter((one) => DomainSeats.isSeatedOn(one.title, word, places));
+  return building.theirs.filter((one) => DomainSeats.isSeatedOn({ title: one.title, word, places }));
 };
 
 const levelsOf = (building: Building): Levels => {

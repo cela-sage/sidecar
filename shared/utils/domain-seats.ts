@@ -17,7 +17,13 @@ const homeOf = (title: RoleTitle, { words, teams }: DomainPlaces): string | unde
   return isLead(title) && words.size === 1 ? only : undefined;
 };
 
-const isSeatedOn = (title: RoleTitle, word: string, places: DomainPlaces): boolean =>
+export interface SeatedOnOptions {
+  title: RoleTitle;
+  word: string;
+  places: DomainPlaces;
+}
+
+const isSeatedOn = ({ title, word, places }: SeatedOnOptions): boolean =>
   isLead(title) && homeOf(title, places) === word;
 
 const isAdrift = (title: RoleTitle, places: DomainPlaces): boolean => isLead(title) && !homeOf(title, places);

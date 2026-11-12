@@ -133,7 +133,7 @@ const listsOf = ({ domain, files, sessions }: DomainListsOptions): DomainList[] 
         (!one.archived || one.presence === "online") &&
         title?.role === "DL" &&
         title.token.toLowerCase() === token &&
-        DomainSeats.isSeatedOn(title, word.toLowerCase(), places)
+        DomainSeats.isSeatedOn({ title, word: word.toLowerCase(), places })
       );
     })
     .toSorted(byLive)

@@ -969,11 +969,6 @@
       "count": 1
     }
   },
-  "shared/utils/domain-seats.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "shared/utils/highlight.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
