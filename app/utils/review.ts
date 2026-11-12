@@ -94,9 +94,10 @@ const under = (files: readonly ReviewFile[], path: string): string[] => {
   return files.filter((file) => file.path === path || file.path.startsWith(`${path}/`)).map((file) => file.path);
 };
 
-const spotNear = (event: MouseEvent): { x: number; y: number } => {
-  const { left, top } =
-    event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : { left: 0, top: 0 };
+const spotNear = ({ currentTarget }: MouseEvent): { x: number; y: number } => {
+  if (!(currentTarget instanceof Element))
+    throw new TypeError("A card is placed beside the element that fired the event");
+  const { left, top } = currentTarget.getBoundingClientRect();
   return {
     x: Math.max(12, Math.min(left, window.innerWidth - 432)),
     y: Math.max(12, Math.min(top - 312, window.innerHeight - 312)),

@@ -73,7 +73,7 @@ export const $follow = defineStore(() => {
       source = Stream.open("/api/follow/stream");
       source.addEventListener("follow", (event: MessageEvent<string>) => {
         const next = Json.parse(FollowTarget, event.data);
-        if (!next) return;
+        if (!next) return console.error("The follow event carried a target that does not parse", event.data);
         target.value = next;
         if (!isBaseline) heard(next, isEager);
         isBaseline = false;
