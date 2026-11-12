@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
+import { until } from "../../lib/polling.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
@@ -28,10 +29,6 @@ let mainWindow: BrowserWindow | undefined;
 // Each OAuth popup is a real child window, not a DOM node, because only a true auxiliary window keeps window.opener alive.
 const popups = new Map<number, { rect?: Rect; win: BrowserWindow }>();
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function answers(): Promise<boolean> {
   const reply = await fetch(`${SIDECAR_URL}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined);
   const body = reply?.ok ? ((await reply.json().catch(() => ({}))) as { name?: string }) : undefined;
@@ -57,8 +54,7 @@ function spawnServer(): ChildProcess {
 async function startServer(): Promise<void> {
   if (await answers()) return;
   if (!(LaunchAgent.isInstalled() && LaunchAgent.start())) server = spawnServer();
-  for (const end = Date.now() + 90_000; Date.now() < end; await delay(500)) if (await answers()) return;
-  throw new Error("the sidecar server did not come up");
+  if (!(await until(answers, { every: 500, within: 90_000 }))) throw new Error("the sidecar server did not come up");
 }
 
 function chromeUserAgent(): string {

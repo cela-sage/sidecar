@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { statSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
+import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
@@ -51,10 +51,8 @@ let watcher: ReturnType<typeof setInterval> | undefined;
 
 const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : Faces.nameOf(key));
 
-const until = async (done: () => boolean, ms: number): Promise<boolean> => {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(POLL_MS)) if (done()) return true;
-  return done();
-};
+const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
+  (await until(done, { every: POLL_MS, within })) || done();
 
 const isAttached = async (key: string): Promise<boolean> => {
   if (DockTabs.list().some((tab) => tab.kind === "session" && tab.key === key)) return true;
@@ -154,11 +152,11 @@ const letGo = async (input: ConfirmInput, mark: Mark | undefined): Promise<void>
   kept.delete(key);
   if (!mark) return void kept.set(key, "It has no transcript to read, so it wasn't stopped");
   const heard = (): ConversationTurn[] => conversationOf({ key, path: mark.path, since: mark.size }).turns;
-  if (!(await until(() => heard().some((turn) => turn.role === "assistant"), STARTS_MS)))
+  if (!(await waitFor(() => heard().some((turn) => turn.role === "assistant"), STARTS_MS)))
     return void kept.set(key, "It did not answer, so it wasn't stopped");
-  if (!(await until(() => heard().some((turn) => turn.kind === "end"), CAP_MS)))
+  if (!(await waitFor(() => heard().some((turn) => turn.kind === "end"), CAP_MS)))
     return void kept.set(key, "It is still answering after 2 minutes, so it wasn't stopped");
-  await until(() => !TurnBus.snapshot()[key]?.doing, STARTS_MS);
+  await waitFor(() => !TurnBus.snapshot()[key]?.doing, STARTS_MS);
   const [open] = openOf(key, ChannelSync.sync(input.given));
   if (open) return void kept.set(key, `${open.what}, so it wasn't stopped`);
   await stopped(input);

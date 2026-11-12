@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { readTextSafe } from "../files.ts";
+import { until } from "../polling.ts";
 
 export interface LaunchJob {
   program: string[];
@@ -58,7 +58,7 @@ const isLoaded = (): boolean => launchctl("print", service()) === 0;
 // bootout returns while launchd still tears the old service down, and a start in that window revives it only for the teardown to kill it.
 const unload = async (): Promise<void> => {
   launchctl("bootout", service());
-  for (const end = Date.now() + 15_000; isLoaded() && Date.now() < end; ) await sleep(100);
+  await until(() => !isLoaded(), { every: 100, within: 15_000 });
 };
 
 const install = async (job: LaunchJob): Promise<boolean> => {

@@ -2,8 +2,8 @@ import z from "zod";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { until } from "../lib/polling.ts";
 import { Desktop } from "../lib/sidecar/desktop.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
 import { Lock } from "../lib/sidecar/lock.ts";
@@ -60,11 +60,8 @@ const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isRea
 
 const { isUp } = SidecarServer;
 
-async function waitUntilUp(): Promise<boolean> {
-  for (const end = Date.now() + 30_000; Date.now() < end; await sleep(500)) {
-    if (await isUp()) return true;
-  }
-  return false;
+function waitUntilUp(): Promise<boolean> {
+  return until(isUp, { every: 500, within: 30_000 });
 }
 
 function listeners(): number[] {
@@ -249,7 +246,7 @@ async function stop(): Promise<number> {
   }
   const tree = serverTree(pid);
   signal(tree, "SIGTERM");
-  for (const end = Date.now() + 10_000; listeners().length && Date.now() < end;) await sleep(200);
+  await until(() => !listeners().length, { every: 200, within: 10_000 });
   signal(tree, "SIGKILL");
   console.log("stopped");
   return 0;

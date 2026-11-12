@@ -3,6 +3,7 @@ import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { readTextSafe } from "../../../lib/files.ts";
+import { until } from "../../../lib/polling.ts";
 import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
 import { errorText } from "../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "./paths.ts";
@@ -59,19 +60,13 @@ function holder(dir: string): number | undefined {
   return undefined;
 }
 
-const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
-
 async function kill(pid: number): Promise<boolean> {
   try {
     process.kill(pid, "SIGTERM");
   } catch {
     return !isAlive(pid);
   }
-  const until = Date.now() + KILL_DEADLINE_MS;
-  while (Date.now() < until) {
-    if (!isAlive(pid)) return true;
-    await wait(KILL_POLL_MS);
-  }
+  await until(() => !isAlive(pid), { every: KILL_POLL_MS, within: KILL_DEADLINE_MS });
   return !isAlive(pid);
 }
 
@@ -82,12 +77,10 @@ const claude = (verb: "stop" | "rm", key: string): Promise<string | undefined> =
   );
 
 async function unlisted(job: string): Promise<boolean> {
-  const until = Date.now() + UNLISTED_DEADLINE_MS;
-  while (Date.now() < until) {
-    if (!(await refreshJobs()).some((one) => one.job === job)) return true;
-    await wait(UNLISTED_POLL_MS);
-  }
-  return false;
+  return until(async () => !(await refreshJobs()).some((one) => one.job === job), {
+    every: UNLISTED_POLL_MS,
+    within: UNLISTED_DEADLINE_MS,
+  });
 }
 
 function targets(key: string, job: string): string[] {

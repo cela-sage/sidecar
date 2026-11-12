@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Host } from "../lib/host/index.ts";
+import { until } from "../lib/polling.ts";
 import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Refusal } from "../lib/sidecar/refusal.ts";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
@@ -116,11 +117,14 @@ const ready = async (): Promise<void> => {
   const seconds = waitMs() / 1000;
   const kick = kicker();
   console.error(WAITS.down(SidecarServer.url, seconds));
-  for (const end = Date.now() + waitMs(); Date.now() < end; await sleep(POLL_MS)) {
-    kick();
-    if (await SidecarServer.isUp()) return;
-  }
-  throw new Refusal(GAVE_UP.down(SidecarServer.url, seconds));
+  const isUp = await until(
+    async () => {
+      kick();
+      return SidecarServer.isUp();
+    },
+    { every: POLL_MS, within: waitMs() },
+  );
+  if (!isUp) throw new Refusal(GAVE_UP.down(SidecarServer.url, seconds));
 };
 
 const sessionOf = (): string => Host.session();

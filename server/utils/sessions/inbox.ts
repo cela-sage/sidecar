@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { isFile, readFrom, readTextSafe } from "../../../lib/files.ts";
+import { until } from "../../../lib/polling.ts";
 import * as Events from "../../db/events.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
 import { SessionCommands } from "./commands.ts";
@@ -56,7 +57,7 @@ const woken = async (key: string): Promise<RegistryEntry | undefined> => {
 const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Promise<boolean> => {
   const within = z.coerce.number().nonnegative().catch(MOD_MS).parse(process.env.SIDECAR_MOD_MS);
   const isHeard = (): boolean => SessionCommands.heardAt(keyOf(id)) >= startedAt;
-  for (const until = Math.max(startedAt, asked) + within; !isHeard() && Date.now() < until; ) await sleep(MOD_POLL_MS);
+  await until(isHeard, { every: MOD_POLL_MS, within: Math.max(startedAt, asked) + within - Date.now() });
   return isHeard();
 };
 

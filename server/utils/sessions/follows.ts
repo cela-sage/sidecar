@@ -1,7 +1,7 @@
 import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import * as Events from "../../db/events.ts";
+import { until } from "../../../lib/polling.ts";
 import { ArtifactLists } from "../../../lib/sidecar/lists.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
@@ -58,16 +58,21 @@ const witness = ({ pid, seen }: Watch): boolean => {
 
 const untilStill = async (watch: Watch): Promise<void> => {
   const { pid, seen, within } = watch;
-  for (const until = Date.now() + within; ; await sleep(POLL_MS)) {
-    if (watch.isAbandoned) throw new Refusal("its inbox refused the command");
-    if (!isAlive(pid)) {
-      if (seen.length > 1) return;
-      throw new Refusal("its process ended before it switched");
-    }
-    if (witness(watch)) watch.stirred = Date.now();
-    if (seen.length > 1 && Date.now() - watch.stirred >= STILL_MS) return;
-    if (seen.length === 1 && Date.now() >= until) throw new Refusal("its process never switched to a new conversation");
-  }
+  const end = Date.now() + within;
+  await until(
+    () => {
+      if (watch.isAbandoned) throw new Refusal("its inbox refused the command");
+      if (!isAlive(pid)) {
+        if (seen.length > 1) return true;
+        throw new Refusal("its process ended before it switched");
+      }
+      if (witness(watch)) watch.stirred = Date.now();
+      if (seen.length > 1 && Date.now() - watch.stirred >= STILL_MS) return true;
+      if (seen.length === 1 && Date.now() >= end) throw new Refusal("its process never switched to a new conversation");
+      return false;
+    },
+    { every: POLL_MS },
+  );
 };
 
 const followed = async (watch: Watch): Promise<void> => {

@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
+import { until } from "../../../lib/polling.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { TurnBus } from "./busy.ts";
@@ -61,7 +61,7 @@ const resume = async (key: string): Promise<boolean> => {
       timeout: START_MS,
     });
   }
-  for (const until = Date.now() + READY_MS; !isReady(key) && Date.now() < until;) await sleep(POLL_MS);
+  await until(() => isReady(key), { every: POLL_MS, within: READY_MS });
   const isUp = isReady(key);
   if (isUp) TurnBus.republish(key);
   // The read above saw it stopped, and that holds its lane on done until the next read.

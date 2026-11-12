@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import { basename } from "node:path";
 import z from "zod";
 import { Json } from "../../../lib/json.ts";
+import { until } from "../../../lib/polling.ts";
 import { NotebookPython } from "./python.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
 
@@ -70,15 +71,16 @@ function unavailable(python: string, said: string): JupyterUnavailable {
 }
 
 async function ready({ base, token }: Pick<Server, "base" | "token">): Promise<void> {
-  const until = Date.now() + READY_MS;
-  while (Date.now() < until) {
-    const up = await fetch(`${base}/api/status`, { headers: { authorization: `token ${token}` } }).catch(
-      () => undefined,
-    );
-    if (up?.ok) return;
-    await new Promise((wake) => setTimeout(wake, 150));
-  }
-  throw new JupyterUnavailable("Jupyter did not answer in time");
+  const isUp = await until(
+    async () => {
+      const up = await fetch(`${base}/api/status`, { headers: { authorization: `token ${token}` } }).catch(
+        () => undefined,
+      );
+      return !!up?.ok;
+    },
+    { every: 150, within: READY_MS },
+  );
+  if (!isUp) throw new JupyterUnavailable("Jupyter did not answer in time");
 }
 
 async function boot(): Promise<Server> {

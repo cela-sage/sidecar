@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
+import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { StoppedAll } from "../../../shared/types/session.ts";
 import { TurnBus } from "./busy.ts";
@@ -24,10 +24,13 @@ const online = async (): Promise<string[]> =>
 const isUp = (key: string): boolean => Presences.ofKey(key) === "online";
 
 const stillUp = async (keys: string[], goneMs: number): Promise<string[]> => {
-  for (const until = Date.now() + goneMs; Date.now() < until; await sleep(POLL_MS)) {
-    await refreshJobs();
-    if (!keys.some(isUp)) return [];
-  }
+  await until(
+    async () => {
+      await refreshJobs();
+      return !keys.some(isUp);
+    },
+    { every: POLL_MS, within: goneMs },
+  );
   return keys.filter(isUp);
 };
 

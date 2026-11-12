@@ -1,4 +1,4 @@
-import { setTimeout as sleep } from "node:timers/promises";
+import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Presence, PresenceChange, Moved } from "../../../shared/types/session.ts";
 import { TurnBus } from "./busy.ts";
@@ -32,13 +32,14 @@ const checked = (key: string, from: Presence): void => {
   if (Presences.ofKey(key) !== from) throw new Refusal(from === "online" ? "already offline" : "already online");
 };
 
-const gone = async (key: string): Promise<boolean> => {
-  for (const until = Date.now() + GONE_DEADLINE_MS; Date.now() < until; await sleep(POLL_MS)) {
-    if (!entryOf(key)) await refreshJobs();
-    if (Presences.ofKey(key) === "offline") return true;
-  }
-  return false;
-};
+const gone = (key: string): Promise<boolean> =>
+  until(
+    async () => {
+      if (!entryOf(key)) await refreshJobs();
+      return Presences.ofKey(key) === "offline";
+    },
+    { every: POLL_MS, within: GONE_DEADLINE_MS },
+  );
 
 // A stop Claude Code accepted ends in its own time, so a process past the limit is still stopping and the stop was not refused.
 const kill = async (given: string): Promise<PresenceChange> => {
