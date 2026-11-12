@@ -951,43 +951,8 @@
       "count": 1
     }
   },
-  "server/api/artifacts/[slug]/review.post.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/api/models/fast.post.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "server/api/sessions/[key]/ask.post.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "server/api/sessions/[key]/files/content.put.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/review/index.post.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/message.post.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "server/db/documents.ts": {
     "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "server/db/events.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 3
     }
   },
@@ -1007,9 +972,6 @@
     }
   },
   "server/scripts/versions.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     },
@@ -1097,22 +1059,7 @@
       "count": 1
     }
   },
-  "shared/utils/file-kind.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "shared/utils/highlight.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "shared/utils/titles.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "shared/utils/trail.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
