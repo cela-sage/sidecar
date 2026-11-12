@@ -34,7 +34,7 @@ const all = (): ShellRun[] => {
   return kept;
 };
 
-const get = (id: string): ShellRun | undefined => Documents.get(KIND, id, Run);
+const get = (id: string): ShellRun | undefined => Documents.get({ kind: KIND, key: id, schema: Run });
 
 const add = (run: ShellRun): void => Documents.put(KIND, run.id, run);
 

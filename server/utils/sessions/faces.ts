@@ -71,6 +71,6 @@ const carry = ({ from, to }: Moved): void => {
 
 const all = (): Map<string, AgentFace> => new Map([...drawn()].map(([key, { name, icon }]) => [key, { name, icon }]));
 
-const nameOf = (key: string): string => Documents.get(KIND, key, Line)?.name ?? key;
+const nameOf = (key: string): string => Documents.get({ kind: KIND, key, schema: Line })?.name ?? key;
 
 export const Faces = { all, carry, draw, nameOf };

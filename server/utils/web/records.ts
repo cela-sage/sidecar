@@ -93,7 +93,7 @@ const recordOf = (rec: unknown): WebRecord | undefined => {
 };
 
 export const readRecord = (slug: string): WebRecord | undefined => {
-  return SLUG.test(slug) ? recordOf(Documents.get(KIND, slug, z.unknown())) : undefined;
+  return SLUG.test(slug) ? recordOf(Documents.get({ kind: KIND, key: slug, schema: z.unknown() })) : undefined;
 };
 
 export const listRecords = (): WebRecord[] => {

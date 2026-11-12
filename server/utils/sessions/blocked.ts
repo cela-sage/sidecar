@@ -63,7 +63,7 @@ const list = (): BlockedRow[] =>
 // An approval or a retry that auto mode refuses comes back here as the same row, which stays and says so.
 const heard = ({ key, tool, what, command, reason }: BlockedHeard): void => {
   const id = idOf(key, command);
-  const before = Documents.get(KIND, id, Row);
+  const before = Documents.get({ kind: KIND, key: id, schema: Row });
   const state = before && before.state !== "blocked" ? "refused" : "blocked";
   save({ id, key, ...(tool ? { tool } : {}), what, command, reason, at: Date.now(), state });
 };
@@ -73,13 +73,13 @@ const ran = (key: string, command: string): void => {
 };
 
 const moved = (id: string, state: BlockedState): void => {
-  const row = Documents.get(KIND, id, Row);
+  const row = Documents.get({ kind: KIND, key: id, schema: Row });
   if (row) save({ ...row, state });
 };
 
 // The row moves before the send, because the conversation answers with where its retry stands, and that answer must land last.
 const approve = async (id: string): Promise<Delivery> => {
-  const row = Documents.get(KIND, id, Row);
+  const row = Documents.get({ kind: KIND, key: id, schema: Row });
   if (!row) return { delivered: false, reason: "refused-by-inbox" };
   moved(id, "retrying");
   const text = JSON.stringify({ do: "command", name: RETRY, args: BlockedWords.grant(row.command) });

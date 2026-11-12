@@ -105,7 +105,8 @@ const Ledger = z.object({
   reply: z.string().optional(),
 }) satisfies z.ZodType<Ledger>;
 
-const ledgerOf = (key: string): Ledger => Documents.get(KIND, key, Ledger) ?? { links: [], offset: 0 };
+const ledgerOf = (key: string): Ledger =>
+  Documents.get({ kind: KIND, key, schema: Ledger }) ?? { links: [], offset: 0 };
 
 const placeSite = ({ held, href, isLive, key }: SitePlacing): void => {
   const url = new URL(href);
@@ -185,6 +186,6 @@ export const Links = {
   forget: (key: string): void => {
     Documents.drop(KIND, key);
   },
-  isKept: (key: string): boolean => !!Documents.get(KIND, key, Ledger),
+  isKept: (key: string): boolean => !!Documents.get({ kind: KIND, key, schema: Ledger }),
   of: linksOf,
 };

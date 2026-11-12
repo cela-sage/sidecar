@@ -9,7 +9,13 @@ export interface Kept<T> {
   value: T;
 }
 
-const get = <T>(kind: string, key: string, schema: z.ZodType<T>): T | undefined => {
+export interface DocumentGetOptions<T> {
+  kind: string;
+  key: string;
+  schema: z.ZodType<T>;
+}
+
+const get = <T>({ kind, key, schema }: DocumentGetOptions<T>): T | undefined => {
   const [row] = db()
     .select({ value: documents.value })
     .from(documents)

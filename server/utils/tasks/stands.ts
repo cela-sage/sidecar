@@ -26,7 +26,8 @@ const Cached = z.object({
 const KIND = "stands";
 const running = new Map<string, Promise<TaskStands | undefined>>();
 
-const cached = (slug: string): z.infer<typeof Cached> | undefined => Documents.get(KIND, slug, Cached);
+const cached = (slug: string): z.infer<typeof Cached> | undefined =>
+  Documents.get({ kind: KIND, key: slug, schema: Cached });
 
 const said = (entry: HistoryEntry): string => {
   const { lead, text } = HistoryLines.of(entry);

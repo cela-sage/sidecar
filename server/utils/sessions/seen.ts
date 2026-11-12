@@ -17,7 +17,7 @@ const ended = (key: string, at = Date.now()): void => {
 
 // A look clears the turn it saw and no newer one, so a click that races a turn ending leaves its dot.
 const see = (key: string, endedAt: number): void => {
-  const stored = Documents.get(KIND, key, z.number());
+  const stored = Documents.get({ kind: KIND, key, schema: z.number() });
   if (!stored || stored > endedAt) return;
   Documents.drop(KIND, key);
   publish(key);

@@ -90,7 +90,7 @@ const find = (project: Project, id: string): RunConfig | undefined =>
     .flatMap((group) => group.configs)
     .find((one) => one.id === id);
 
-const ownOf = (project: string): z.infer<typeof Own> => Documents.get(KIND, project, Own) ?? [];
+const ownOf = (project: string): z.infer<typeof Own> => Documents.get({ kind: KIND, key: project, schema: Own }) ?? [];
 
 const write = (project: string, entry: { name: string; command: string; folder?: string }): void =>
   Documents.put(KIND, project, [...ownOf(project).filter((one) => one.name !== entry.name), entry]);

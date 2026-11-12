@@ -111,7 +111,8 @@ const keptIfFinished = (sessionId: string): void => {
   Documents.put(KEPT, sessionId, items);
 };
 
-const keptOf = (sessionId: string): BoardItem[] => Documents.get(KEPT, sessionId, KeptItems) ?? [];
+const keptOf = (sessionId: string): BoardItem[] =>
+  Documents.get({ kind: KEPT, key: sessionId, schema: KeptItems }) ?? [];
 
 const forget = (sessionId: string): void => {
   Documents.drop(KEPT, sessionId);

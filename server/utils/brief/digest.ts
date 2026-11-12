@@ -105,7 +105,7 @@ const written = ({ window, lines, at }: DigestWrittenOptions): BriefDigest => ({
 });
 
 const cached = (window: ChannelWindow): BriefDigest | undefined => {
-  const hit = Documents.get(KIND, window.slug, Cached);
+  const hit = Documents.get({ kind: KIND, key: window.slug, schema: Cached });
   return hit?.signature === signatureOf(window) ? written({ window, lines: hit.lines, at: hit.at }) : undefined;
 };
 

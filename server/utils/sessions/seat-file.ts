@@ -26,7 +26,7 @@ const passOn = (key: string): string | undefined => {
   if (!path) return undefined;
   const body = bodyOf(readFileSync(path, "utf8"));
   const hash = createHash("sha256").update(body).digest("hex");
-  const known = Documents.get(KIND, key, Held)?.hash;
+  const known = Documents.get({ kind: KIND, key, schema: Held })?.hash;
   Documents.put(KIND, key, { hash });
   if (known === hash) return undefined;
   return known || isNewerThanConversation(path, key) ? framed(body) : undefined;

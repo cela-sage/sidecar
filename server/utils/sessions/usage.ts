@@ -40,7 +40,7 @@ const KIND = "usage";
 const everyHeld = (): Held[] => Documents.all(KIND, Held).map(({ value }) => value);
 
 const held = (key: string): SessionUsage | undefined => {
-  const own = Documents.get(KIND, key, Held);
+  const own = Documents.get({ kind: KIND, key, schema: Held });
   return own && { ...own.usage, ...(own.compactions?.length ? { compactions: own.compactions } : {}) };
 };
 

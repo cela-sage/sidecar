@@ -7,7 +7,7 @@ import { deliver } from "./inbox.ts";
 const Held = z.record(z.string(), z.enum(["pending", "in_progress", "completed"]));
 const KIND = "board-marks";
 
-const heldBy = (key: string): z.infer<typeof Held> => Documents.get(KIND, key, Held) ?? {};
+const heldBy = (key: string): z.infer<typeof Held> => Documents.get({ kind: KIND, key, schema: Held }) ?? {};
 
 const noteOf = (marks: z.infer<typeof Held>): string =>
   BoardNote.format(

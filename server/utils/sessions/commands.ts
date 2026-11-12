@@ -26,7 +26,7 @@ type Held = z.infer<typeof Held>;
 
 const KIND = "commands";
 
-const read = (key: string): Held | undefined => Documents.get(KIND, key, Held);
+const read = (key: string): Held | undefined => Documents.get({ kind: KIND, key, schema: Held });
 
 const everyHeld = (): Held[] => Documents.all(KIND, Held).map(({ value }) => value);
 

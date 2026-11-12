@@ -49,7 +49,7 @@ let isStarted = false;
 
 const prepare = async (setting: Model): Promise<Embed> => {
   await Vectors.load();
-  const kept = Documents.get(KIND, STAMP, Stamp);
+  const kept = Documents.get({ kind: KIND, key: STAMP, schema: Stamp });
   if (kept && (kept.name !== setting.name || kept.dimensions !== setting.dimensions)) Vectors.drop();
   Vectors.create(setting.dimensions);
   Documents.put(KIND, STAMP, { name: setting.name, dimensions: setting.dimensions });
@@ -160,7 +160,7 @@ const boot = async (): Promise<void> => {
     console.error("[search] sqlite-vec did not load", error);
     return false;
   });
-  if (isLoaded && Documents.get(KIND, SHAPE_KEY, z.number()) !== SHAPE) {
+  if (isLoaded && Documents.get({ kind: KIND, key: SHAPE_KEY, schema: z.number() }) !== SHAPE) {
     SearchStore.clear();
     Vectors.drop();
     Documents.put(KIND, SHAPE_KEY, SHAPE);

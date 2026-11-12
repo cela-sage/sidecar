@@ -53,11 +53,11 @@ const keyOf = ({ channel, post }: Raise): string => `${channel}/${post}`;
 
 const hold = (raise: Raise, change: TeamChange): void => Documents.put(STORE, keyOf(raise), change);
 
-const isHeld = (raise: Raise): boolean => !!Documents.get(STORE, keyOf(raise), Change);
+const isHeld = (raise: Raise): boolean => !!Documents.get({ kind: STORE, key: keyOf(raise), schema: Change });
 
 const settle = (raise: Raise, verdict: Verdict): string | undefined => {
   const key = keyOf(raise);
-  const change = Documents.get(STORE, key, Change);
+  const change = Documents.get({ kind: STORE, key, schema: Change });
   if (!change || !Documents.drop(STORE, key)) return undefined;
   return verdict === "yes" ? land(change) : "Dropped, so nothing changed";
 };

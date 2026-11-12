@@ -12,7 +12,7 @@ const fromSeed = (text: string): CommentsDoc | undefined => Json.parse(CommentsD
 
 // What a document held before comments left it: the store wins, the old block is read until the first write moves it.
 const read = (path: string, text: string): CommentsDoc | undefined =>
-  Documents.get(KIND, documentSlug(path), CommentsDoc) ?? fromSeed(text);
+  Documents.get({ kind: KIND, key: documentSlug(path), schema: CommentsDoc }) ?? fromSeed(text);
 
 const write = (path: string, doc: CommentsDoc): void => {
   Documents.put(KIND, documentSlug(path), { ...doc, v: 1, path: realPath(path) });

@@ -891,7 +891,7 @@
   },
   "server/db/documents.ts": {
     "sidecar/max-params": {
-      "count": 3
+      "count": 2
     }
   },
   "server/db/streams.ts": {
