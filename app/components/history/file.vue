@@ -75,7 +75,11 @@ const tell = computed(() => {
         <span data-tone="add">+{{ file.churn.added }}</span>
         <span data-tone="remove">−{{ file.churn.removed }}</span>
       </span>
-      <UiBadge v-if="file.kind === 'created' || file.kind === 'deleted'" size="xs" :tone="file.kind === 'deleted' ? 'error' : 'neutral'">
+      <UiBadge
+        v-if="file.kind === 'created' || file.kind === 'deleted'"
+        size="xs"
+        :tone="file.kind === 'deleted' ? 'error' : 'neutral'"
+      >
         {{ file.kind === "created" ? "new" : "deleted" }} in {{ turn.isOpen ? "this work" : "this turn" }}
       </UiBadge>
       <span class="spacer" />

@@ -51,7 +51,7 @@ const canPick = ShellPicks.canPick();
 }
 
 .sub {
-  @apply m-0 max-w-118 typo-body-lg text-muted text-pretty;
+  @apply m-0 max-w-118 typo-body-lg text-pretty text-muted;
 }
 
 .well {

@@ -35,7 +35,7 @@ const rows = computed(() =>
 
 <style scoped>
 .hunks {
-  @apply overflow-x-auto bg-sunken py-2 font-mono typo-mono-meta leading-relaxed;
+  @apply overflow-x-auto bg-sunken py-2 typo-mono-meta font-mono leading-relaxed;
 }
 
 .line {

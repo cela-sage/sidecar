@@ -16,9 +16,17 @@ const readLine = computed(() => {
 });
 
 const phases = computed(() => {
-  const read = phase === "reading" ? `Reading ${readCount.value} of ${reads.value.length} folders` : `Read ${plural(reads.value.length, "folder")}`;
+  const read =
+    phase === "reading"
+      ? `Reading ${readCount.value} of ${reads.value.length} folders`
+      : `Read ${plural(reads.value.length, "folder")}`;
   const propose = proposal?.isRetry && phase === "proposing" ? "Proposing, second try" : "Proposing";
-  const states = { reading: ["run", "wait"], proposing: ["done", "run"], failed: ["done", "wait"], ready: ["done", "done"] }[phase];
+  const states = {
+    reading: ["run", "wait"],
+    proposing: ["done", "run"],
+    failed: ["done", "wait"],
+    ready: ["done", "done"],
+  }[phase];
   return [
     { label: read, state: states[0] },
     { label: propose, state: states[1] },

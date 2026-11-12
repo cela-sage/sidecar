@@ -88,14 +88,23 @@ watch(
   { immediate: true },
 );
 
-useResizeObserver(paneHost, useDebounceFn(() => terminal.value?.fit(), 80));
+useResizeObserver(
+  paneHost,
+  useDebounceFn(() => terminal.value?.fit(), 80),
+);
 </script>
 
 <template>
   <figure class="shell" aria-label="The command's row">
     <figcaption class="bar">
       <span class="ran">! {{ command }}</span>
-      <span v-if="look" class="status" :class="{ shimmer: look.status.tone === 'live' }" :data-tone="look.status.tone" role="status">
+      <span
+        v-if="look"
+        class="status"
+        :class="{ shimmer: look.status.tone === 'live' }"
+        :data-tone="look.status.tone"
+        role="status"
+      >
         {{ look.status.text }}
       </span>
       <UiButton v-if="isWaiting && run" data-tip="It won't run" size="xs" variant="outline" @click="shell.cancel(run)">
@@ -131,12 +140,21 @@ useResizeObserver(paneHost, useDebounceFn(() => terminal.value?.fit(), 80));
       <div v-if="look.tail" class="tail">{{ look.tail }}</div>
     </div>
     <div v-if="saved && !showsTerminal" class="more">
-      <span class="more-text">{{ ShellLooks.sizeOf(saved.size) }}, so this is the first part and the rest is in a file.</span>
-      <button class="open plain-button focusable" data-tip="Open it in Files" type="button" @click="links.open(saved.path)">
+      <span class="more-text"
+        >{{ ShellLooks.sizeOf(saved.size) }}, so this is the first part and the rest is in a file.</span
+      >
+      <button
+        class="open plain-button focusable"
+        data-tip="Open it in Files"
+        type="button"
+        @click="links.open(saved.path)"
+      >
         Open
       </button>
     </div>
-    <span v-if="foot" class="foot" :data-below="showsTerminal" :data-strong="isFootStrong" role="status">{{ foot }}</span>
+    <span v-if="foot" class="foot" :data-below="showsTerminal" :data-strong="isFootStrong" role="status">{{
+      foot
+    }}</span>
   </figure>
 </template>
 
@@ -154,7 +172,7 @@ useResizeObserver(paneHost, useDebounceFn(() => terminal.value?.fit(), 80));
 }
 
 .ran {
-  @apply min-w-0 flex-1 truncate font-mono typo-mono-micro text-muted;
+  @apply min-w-0 flex-1 truncate typo-mono-micro font-mono text-muted;
 }
 
 .status {
@@ -189,11 +207,11 @@ useResizeObserver(paneHost, useDebounceFn(() => terminal.value?.fit(), 80));
 }
 
 .output {
-  @apply px-3.5 py-2.5 font-mono typo-mono-meta;
+  @apply px-3.5 py-2.5 typo-mono-meta font-mono;
 }
 
 .line {
-  @apply min-h-4.5 whitespace-pre-wrap wrap-anywhere text-fg;
+  @apply min-h-4.5 wrap-anywhere whitespace-pre-wrap text-fg;
 }
 
 .line[data-error="true"] {

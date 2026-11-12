@@ -8,14 +8,25 @@ const QUICK = [
   { emoji: "👍", code: "+1" },
 ];
 
-const { canReply, hasMore = true, isMoreOpen, isPicking, reactions } = defineProps<{
+const {
+  canReply,
+  hasMore = true,
+  isMoreOpen,
+  isPicking,
+  reactions,
+} = defineProps<{
   canReply: boolean;
   hasMore?: boolean;
   isMoreOpen: boolean;
   isPicking: boolean;
   reactions: ReactionItem[];
 }>();
-const emit = defineEmits<{ add: [anchor: HTMLElement]; more: [anchor: HTMLElement]; quick: [emoji: string]; reply: [] }>();
+const emit = defineEmits<{
+  add: [anchor: HTMLElement];
+  more: [anchor: HTMLElement];
+  quick: [emoji: string];
+  reply: [];
+}>();
 
 const barOf = ({ currentTarget }: Event): HTMLElement => {
   if (!(currentTarget instanceof HTMLElement)) throw new TypeError("A bar action fires from its own button");

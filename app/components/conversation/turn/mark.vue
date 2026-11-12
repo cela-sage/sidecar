@@ -35,7 +35,9 @@ const list = computed((): BoardItem[] => tasks ?? turn.board);
 const when = computed(() => {
   if (lead) return `${lead.name} hears this at its next step, and a task marked Done by you counts as verified.`;
   if (presence.isOffline) return "It's offline, so it hears this when it wakes.";
-  return isRunning ? "Claude hears this at its next step, and this turn carries on." : "Claude hears this on its next turn.";
+  return isRunning
+    ? "Claude hears this at its next step, and this turn carries on."
+    : "Claude hears this on its next turn.";
 });
 
 watch(menu, (opened) => {

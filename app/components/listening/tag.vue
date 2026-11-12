@@ -19,7 +19,7 @@ const { state = "listening" } = defineProps<{ state?: ListeningState }>();
 }
 
 .dot {
-  @apply breathe size-2.5 bg-success;
+  @apply size-2.5 breathe bg-success;
 }
 
 .label {

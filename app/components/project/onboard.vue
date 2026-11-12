@@ -36,25 +36,33 @@ const failReasonOf = (error: unknown, fallback: string): void => {
 
 const start = async (): Promise<void> => {
   refusal.value = undefined;
-  proposal.value = await $fetch<ProjectProposal>(`/api/projects/${encodeURIComponent(key)}/onboard`, { method: "POST" }).catch(
-    (error: unknown) => {
-      failReasonOf(error, "The proposal did not start.");
-      return undefined;
-    },
-  );
+  proposal.value = await $fetch<ProjectProposal>(`/api/projects/${encodeURIComponent(key)}/onboard`, {
+    method: "POST",
+  }).catch((error: unknown) => {
+    failReasonOf(error, "The proposal did not start.");
+    return undefined;
+  });
 };
 
-const load = useThrottleFn(async (): Promise<void> => {
-  const id = proposal.value?.id;
-  if (!id) return;
-  const read = await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}`).catch(() => undefined);
-  if (read) proposal.value = read;
-}, LISTEN_MS, true);
+const load = useThrottleFn(
+  async (): Promise<void> => {
+    const id = proposal.value?.id;
+    if (!id) return;
+    const read = await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}`).catch(
+      () => undefined,
+    );
+    if (read) proposal.value = read;
+  },
+  LISTEN_MS,
+  true,
+);
 
 const retry = async (): Promise<void> => {
   const id = proposal.value?.id;
   if (!id) return start();
-  proposal.value = await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}/retry`, { method: "POST" });
+  proposal.value = await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}/retry`, {
+    method: "POST",
+  });
 };
 
 const emojiOf = (domain: ProposedDomain): string | undefined => emojis.value[domain.name] ?? domain.emoji;
@@ -79,12 +87,13 @@ const apply = async (): Promise<void> => {
   isApplying.value = true;
   refusal.value = undefined;
   const body = { id: proposal.value.id, emojis: emojis.value, homes: homes.value };
-  report.value = await $fetch<OnboardReport>(`/api/projects/${encodeURIComponent(key)}/onboard`, { body, method: "POST" }).catch(
-    (error: unknown) => {
-      failReasonOf(error, "It was not applied.");
-      return undefined;
-    },
-  );
+  report.value = await $fetch<OnboardReport>(`/api/projects/${encodeURIComponent(key)}/onboard`, {
+    body,
+    method: "POST",
+  }).catch((error: unknown) => {
+    failReasonOf(error, "It was not applied.");
+    return undefined;
+  });
   isApplying.value = false;
   if (report.value) await task.readTasks();
 };
@@ -112,20 +121,26 @@ onMounted(start);
         <template v-if="report">
           <div class="said">
             <h2 class="h2">{{ name }} is onboarded again</h2>
-            <p class="sub">Each new document is a draft in its channel's Scope, and no agent loads it until you use it.</p>
+            <p class="sub">
+              Each new document is a draft in its channel's Scope, and no agent loads it until you use it.
+            </p>
           </div>
           <div class="list" role="list">
             <div v-for="one in report.domainsOpened" :key="one.slug" class="row" role="listitem">
-              <span class="title">{{ one.title }}</span><span class="right">opened #{{ one.slug }}</span>
+              <span class="title">{{ one.title }}</span
+              ><span class="right">opened #{{ one.slug }}</span>
             </div>
             <div v-for="one in report.teamsMoved" :key="one.slug" class="row" role="listitem">
-              <span class="title">#{{ one.slug }}</span><span class="right">moved to {{ one.domain }}</span>
+              <span class="title">#{{ one.slug }}</span
+              ><span class="right">moved to {{ one.domain }}</span>
             </div>
             <div v-for="one in report.written" :key="`${one.level}${one.name}`" class="row" role="listitem">
-              <span class="title">{{ one.name }}</span><span class="right">{{ one.level }} draft written</span>
+              <span class="title">{{ one.name }}</span
+              ><span class="right">{{ one.level }} draft written</span>
             </div>
             <div v-for="one in report.kept" :key="`kept${one.level}${one.name}`" class="row" role="listitem">
-              <span class="title">{{ one.name }}</span><span class="right">its saved {{ one.level }} rule kept</span>
+              <span class="title">{{ one.name }}</span
+              ><span class="right">its saved {{ one.level }} rule kept</span>
             </div>
           </div>
           <p v-if="used !== undefined" class="sub">{{ plural(used, "draft") }} in use now.</p>
@@ -173,8 +188,15 @@ onMounted(start);
               <span class="eye mono-meta">Teams with no home</span>
               <div class="list" role="list">
                 <div v-for="team in strays" :key="team.slug" class="row" role="listitem">
-                  <span class="what"><span class="title">{{ team.title }}</span></span>
-                  <select class="select" :aria-label="`The home of ${team.title}`" :value="homeOf(team.slug, team.home)" @change="setHome(team.slug, $event)">
+                  <span class="what"
+                    ><span class="title">{{ team.title }}</span></span
+                  >
+                  <select
+                    class="select"
+                    :aria-label="`The home of ${team.title}`"
+                    :value="homeOf(team.slug, team.home)"
+                    @change="setHome(team.slug, $event)"
+                  >
                     <option value="">No home yet</option>
                     <option v-for="domain in domains" :key="domain.name" :value="domain.name">{{ domain.name }}</option>
                   </select>
@@ -182,7 +204,9 @@ onMounted(start);
               </div>
             </div>
 
-            <p class="sub">{{ plural(writtenCount, "scope") }} written as drafts. A rule you already saved is kept as it is.</p>
+            <p class="sub">
+              {{ plural(writtenCount, "scope") }} written as drafts. A rule you already saved is kept as it is.
+            </p>
           </template>
           <UiFieldMessage v-if="refusal">{{ refusal }}</UiFieldMessage>
         </template>
@@ -220,7 +244,7 @@ onMounted(start);
 }
 
 .sub {
-  @apply m-0 typo-body text-muted text-pretty;
+  @apply m-0 typo-body text-pretty text-muted;
 }
 
 .group {

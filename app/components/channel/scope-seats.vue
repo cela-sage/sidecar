@@ -15,9 +15,20 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
   <div class="seats" role="list" aria-label="Who sits here" data-region="scope-seats">
     <span v-if="!seats.length" class="nobody">Nobody sits here yet</span>
     <div v-for="row in seats" :key="row.key" class="row" role="listitem">
-      <button class="seat plain-button focusable" type="button" :aria-label="`Open ${row.agent?.name ?? row.name}'s conversation`" @click="open(row)">
+      <button
+        class="seat plain-button focusable"
+        type="button"
+        :aria-label="`Open ${row.agent?.name ?? row.name}'s conversation`"
+        @click="open(row)"
+      >
         <OrgCardPeek class="who" :card="Org.cardOf(tree, row.key)" :icon="row.agent?.icon" @open="open(row)">
-          <OrgAgentIcon v-if="row.agent" :icon="row.agent.icon" :name="row.agent.name" :presence="Org.presenceOf(row.mark)" :size="16" />
+          <OrgAgentIcon
+            v-if="row.agent"
+            :icon="row.agent.icon"
+            :name="row.agent.name"
+            :presence="Org.presenceOf(row.mark)"
+            :size="16"
+          />
           <span class="name">{{ row.agent?.name ?? row.name }}</span>
           <OrgRoleTag :role="row.role" />
         </OrgCardPeek>

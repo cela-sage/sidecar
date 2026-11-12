@@ -22,9 +22,7 @@ let dwell: ReturnType<typeof setTimeout> | undefined;
 let leave: ReturnType<typeof setTimeout> | undefined;
 
 const host = computed(() => (href && WEB.test(href) && URL.canParse(href) ? new URL(href).hostname : undefined));
-const isLocal = computed(
-  () => !!host.value && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(host.value),
-);
+const isLocal = computed(() => !!host.value && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(host.value));
 
 // Linkify reads a bare name such as README.md as a host, so a link that is only its own text and ends like a file is a path.
 const bareFileOf = (event: MouseEvent): string | undefined => {
@@ -42,7 +40,9 @@ const onClick = (event: MouseEvent): void => {
 
 const lookUp = async (link: string): Promise<LinkPreview | undefined> => {
   if (looked.has(link)) return looked.get(link) || undefined;
-  const got = await $fetch<LinkPreview | undefined>("/api/web/preview", { query: { url: link } }).catch(() => undefined);
+  const got = await $fetch<LinkPreview | undefined>("/api/web/preview", { query: { url: link } }).catch(
+    () => undefined,
+  );
   looked.set(link, got ?? false);
   return got;
 };
@@ -161,7 +161,7 @@ onScopeDispose(() => {
 }
 
 .host {
-  @apply truncate font-mono typo-mono-micro text-muted;
+  @apply truncate typo-mono-micro font-mono text-muted;
 }
 
 .card-enter-active {

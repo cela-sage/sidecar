@@ -23,9 +23,14 @@ const drafts = ref(0);
 const refusal = ref<string>();
 
 const path = computed(() => `/api/projects/${encodeURIComponent(address.project)}`);
-const query = computed(() => ({ ...(address.domain ? { domain: address.domain } : {}), ...(address.team ? { team: address.team } : {}) }));
+const query = computed(() => ({
+  ...(address.domain ? { domain: address.domain } : {}),
+  ...(address.team ? { team: address.team } : {}),
+}));
 const isBlank = computed(() => !held.value.replace(/<!--[\s\S]*?-->/g, "").trim());
-const meta = computed(() => `the sidecar's store · ${plural(held.value.trim() ? held.value.trim().split("\n").length : 0, "line")}`);
+const meta = computed(
+  () => `the sidecar's store · ${plural(held.value.trim() ? held.value.trim().split("\n").length : 0, "line")}`,
+);
 
 const load = async (): Promise<void> => {
   const rule = await $fetch<ScopeRead>(`${path.value}/rule`, { query: query.value }).catch((error: unknown) => {
@@ -79,12 +84,16 @@ const hideHistory = (): void => {
   isHistory.value = false;
 };
 
-watch(() => [address.project, address.domain, address.team], () => {
-  isDirty.value = false;
-  isSaved.value = false;
-  hideHistory();
-  void load();
-}, { immediate: true });
+watch(
+  () => [address.project, address.domain, address.team],
+  () => {
+    isDirty.value = false;
+    isSaved.value = false;
+    hideHistory();
+    void load();
+  },
+  { immediate: true },
+);
 
 events.on("rule.changed", ({ data }) => {
   if (data.project === address.project) void load();
@@ -93,7 +102,9 @@ events.on("rule.changed", ({ data }) => {
 
 <template>
   <div v-if="isHistory" class="history">
-    <div class="back"><button class="quiet plain-button focusable" type="button" @click="hideHistory">Back to Scope</button></div>
+    <div class="back">
+      <button class="quiet plain-button focusable" type="button" @click="hideHistory">Back to Scope</button>
+    </div>
     <div class="sheet"><TaskFront /></div>
   </div>
   <div v-else class="scope">
@@ -106,10 +117,19 @@ events.on("rule.changed", ({ data }) => {
       :title="title"
     >
       <template #actions>
-        <button class="quiet plain-button focusable" type="button" data-tip="This workstream's history" @click="showHistory">History</button>
+        <button
+          class="quiet plain-button focusable"
+          type="button"
+          data-tip="This workstream's history"
+          @click="showHistory"
+        >
+          History
+        </button>
       </template>
       <template #band>
-        <div v-if="refusal" class="band" role="alert"><UiFieldMessage>{{ refusal }}</UiFieldMessage></div>
+        <div v-if="refusal" class="band" role="alert">
+          <UiFieldMessage>{{ refusal }}</UiFieldMessage>
+        </div>
         <div v-else-if="isDraft" class="band" role="status">
           <span class="band-text">This is a draft, and no agent loads it until you use it.</span>
           <UiButton size="xs" @click="save">Use it</UiButton>
@@ -150,6 +170,6 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .band-text {
-  @apply min-w-0 flex-1 typo-caption text-fg text-pretty;
+  @apply min-w-0 flex-1 typo-caption text-pretty text-fg;
 }
 </style>

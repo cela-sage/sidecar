@@ -29,7 +29,15 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
       <UiButton data-tip="Forget this draft" size="xs" variant="outline" @click="np.discard()">Discard</UiButton>
     </OrgHead>
     <template v-if="domains.length > 1">
-      <OrgHead v-for="domain in domains" :key="domain.id" :depth="1" :has-chevron="false" is-draft :name="domain.name" @name="open">
+      <OrgHead
+        v-for="domain in domains"
+        :key="domain.id"
+        :depth="1"
+        :has-chevron="false"
+        is-draft
+        :name="domain.name"
+        @name="open"
+      >
         <span class="tile" data-tip="A Domain Lead starts here when you press Create" />
       </OrgHead>
     </template>

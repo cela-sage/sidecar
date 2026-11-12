@@ -80,7 +80,7 @@ const {
 }
 
 .text {
-  @apply min-h-0 flex-1 resize-none border-0 bg-transparent px-4.5 py-3.5 font-mono typo-mono-meta leading-relaxed text-fg outline-none;
+  @apply min-h-0 flex-1 resize-none border-0 bg-transparent px-4.5 py-3.5 typo-mono-meta font-mono leading-relaxed text-fg outline-none;
 }
 
 .text[data-locked="true"] {

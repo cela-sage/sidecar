@@ -3,11 +3,7 @@ import { Copy, Play } from "@lucide/vue";
 import { useIntervalFn, useResizeObserver } from "@vueuse/core";
 import { ShellBlock as Block } from "~/utils/shell-block";
 
-const {
-  isOpen = false,
-  language,
-  text,
-} = defineProps<{ isOpen?: boolean; language?: string; text: string }>();
+const { isOpen = false, language, text } = defineProps<{ isOpen?: boolean; language?: string; text: string }>();
 
 const FOLDED_PX = 260;
 
@@ -65,7 +61,8 @@ const runLabel = computed(() => {
 });
 const runTip = computed(() => {
   if (asleep.value) return asleep.value;
-  if (gate.warn.value) return "A rule says no and a terminal's ! does not ask it, so this one says what you are overruling";
+  if (gate.warn.value)
+    return "A rule says no and a terminal's ! does not ask it, so this one says what you are overruling";
   const what = isBang.value ? ` for ${command.value}` : "";
   return `Opens a terminal here${what}, in this conversation's folder, and the model answers when it ends`;
 });
@@ -103,10 +100,19 @@ useResizeObserver(body, measure);
   <figure ref="root" class="block">
     <figcaption class="bar">
       <span class="language">{{ isBang ? "" : language }}</span>
-      <span class="where" :data-tip="where && !isOpen ? `It runs in this conversation's folder, which /cd moves` : undefined">
+      <span
+        class="where"
+        :data-tip="where && !isOpen ? `It runs in this conversation's folder, which /cd moves` : undefined"
+      >
         {{ isOpen ? "" : where }}
       </span>
-      <span v-if="status" class="status" :class="{ shimmer: status.tone === 'live' }" :data-tone="status.tone" role="status">
+      <span
+        v-if="status"
+        class="status"
+        :class="{ shimmer: status.tone === 'live' }"
+        :data-tone="status.tone"
+        role="status"
+      >
         {{ status.text }}
       </span>
       <UiButton
@@ -170,11 +176,11 @@ useResizeObserver(body, measure);
 }
 
 .language {
-  @apply flex-none font-mono typo-mono-micro font-medium text-subtle;
+  @apply flex-none typo-mono-micro font-mono font-medium text-subtle;
 }
 
 .where {
-  @apply min-w-0 flex-1 truncate font-mono typo-mono-micro text-subtle;
+  @apply min-w-0 flex-1 truncate typo-mono-micro font-mono text-subtle;
 }
 
 .status {
@@ -207,7 +213,7 @@ useResizeObserver(body, measure);
 }
 
 .line {
-  @apply flex gap-2.5 font-mono typo-mono-meta leading-5;
+  @apply flex gap-2.5 typo-mono-meta font-mono leading-5;
 }
 
 .number {
@@ -215,7 +221,7 @@ useResizeObserver(body, measure);
 }
 
 .code {
-  @apply block min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere;
+  @apply block min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap;
   padding-left: 3ch;
   text-indent: -3ch;
 }

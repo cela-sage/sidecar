@@ -13,7 +13,9 @@ const fiveHour = computed(() => usage.limits.find((one) => one.kind === "five_ho
 const cost = computed(() => ProjectDrafts.costOf(draft.value));
 
 const channelsOf = computed(() =>
-  new Intl.ListFormat("en").format(draft.value.domains.map((one) => `#${draft.value.name.toLowerCase()}-${one.name.toLowerCase()}`)),
+  new Intl.ListFormat("en").format(
+    draft.value.domains.map((one) => `#${draft.value.name.toLowerCase()}-${one.name.toLowerCase()}`),
+  ),
 );
 
 const rows = computed(() => [
@@ -25,7 +27,9 @@ const rows = computed(() => [
   },
   {
     key: "r",
-    title: isDraftLeft.value ? "The project rule, as a draft" : `The project rule and ${plural(draft.value.domains.length, "domain rule")}`,
+    title: isDraftLeft.value
+      ? "The project rule, as a draft"
+      : `The project rule and ${plural(draft.value.domains.length, "domain rule")}`,
   },
 ]);
 
@@ -49,12 +53,28 @@ const leadRow = (one: LeadStart): LeadRow => {
       meta: `Domain Lead for ${one.title}, online`,
     };
   if (one.state === "failed")
-    return { key: one.slug, state: "fail", title: `The lead for ${one.title} did not start`, meta: one.failure, retry: one };
-  return { key: one.slug, state: one.state === "starting" ? "run" : "wait", title: `Starting the lead for ${one.title}` };
+    return {
+      key: one.slug,
+      state: "fail",
+      title: `The lead for ${one.title} did not start`,
+      meta: one.failure,
+      retry: one,
+    };
+  return {
+    key: one.slug,
+    state: one.state === "starting" ? "run" : "wait",
+    title: `Starting the lead for ${one.title}`,
+  };
 };
 
 const leads = computed((): LeadRow[] => {
-  if (!made.value) return draft.value.domains.map((one) => ({ key: one.id, state: "wait", title: `A Domain Lead for ${one.name}`, right: "Opus 5.5 · xhigh" }));
+  if (!made.value)
+    return draft.value.domains.map((one) => ({
+      key: one.id,
+      state: "wait",
+      title: `A Domain Lead for ${one.name}`,
+      right: "Opus 5.5 · xhigh",
+    }));
   return made.value.leads.map(leadRow);
 });
 
@@ -88,7 +108,15 @@ const hasCreation = computed(() => !!made.value);
             <UiIcon v-if="lead.state === 'done'" :icon="Check" size="xs" />
             <UiIcon v-else-if="lead.state === 'fail'" class="alert" :icon="CircleAlert" size="xs" />
             <svg v-else-if="lead.state === 'run'" class="spin spinner" viewBox="0 0 12 12">
-              <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
+              <circle
+                cx="6"
+                cy="6"
+                r="4.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-dasharray="14 28"
+              />
             </svg>
             <span v-else class="circle" />
           </span>
@@ -98,16 +126,24 @@ const hasCreation = computed(() => !!made.value);
             <span v-if="lead.meta" class="meta">{{ lead.meta }}</span>
           </span>
           <span v-if="lead.right" class="right">{{ lead.right }}</span>
-          <UiButton v-if="lead.retry" size="xs" variant="outline" @click="lead.retry && np.retryLead(lead.retry)">Retry</UiButton>
+          <UiButton v-if="lead.retry" size="xs" variant="outline" @click="lead.retry && np.retryLead(lead.retry)"
+            >Retry</UiButton
+          >
         </div>
       </div>
     </div>
 
     <div v-if="!hasCreation" class="cost">
-      <span class="cost-text">They read their rules and wait, {{ cost }} tokens in all, then only what you ask them.</span>
+      <span class="cost-text"
+        >They read their rules and wait, {{ cost }} tokens in all, then only what you ask them.</span
+      >
       <span v-if="fiveHour !== undefined" class="plan">
-        <span class="plan-head">5h<span class="grow" /><span class="plan-value">{{ Math.round(fiveHour) }}%</span></span>
-        <span class="plan-track" aria-hidden="true"><span class="plan-fill" :style="{ width: `${Math.min(100, fiveHour)}%` }" /></span>
+        <span class="plan-head"
+          >5h<span class="grow" /><span class="plan-value">{{ Math.round(fiveHour) }}%</span></span
+        >
+        <span class="plan-track" aria-hidden="true"
+          ><span class="plan-fill" :style="{ width: `${Math.min(100, fiveHour)}%` }"
+        /></span>
       </span>
     </div>
 
@@ -174,7 +210,7 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .meta {
-  @apply typo-micro text-muted text-pretty;
+  @apply typo-micro text-pretty text-muted;
 }
 
 .right {
@@ -186,7 +222,7 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .cost-text {
-  @apply min-w-0 flex-1 typo-body text-fg text-pretty;
+  @apply min-w-0 flex-1 typo-body text-pretty text-fg;
 }
 
 .plan {
@@ -218,6 +254,6 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .draft-text {
-  @apply min-w-0 flex-1 typo-caption text-muted text-pretty;
+  @apply min-w-0 flex-1 typo-caption text-pretty text-muted;
 }
 </style>

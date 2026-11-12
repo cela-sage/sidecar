@@ -33,7 +33,7 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
 }
 
 .pulse {
-  @apply breathe size-1.5 bg-primary;
+  @apply size-1.5 breathe bg-primary;
 }
 
 [data-tone="live"] {

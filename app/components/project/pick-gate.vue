@@ -1,5 +1,9 @@
 <script lang="ts" setup>
-const { isLabelled = false, tip, what = "folders" } = defineProps<{ isLabelled?: boolean; tip?: string; what?: string }>();
+const {
+  isLabelled = false,
+  tip,
+  what = "folders",
+} = defineProps<{ isLabelled?: boolean; tip?: string; what?: string }>();
 
 const flow = $projectFlow();
 const canPick = ShellPicks.canPick();

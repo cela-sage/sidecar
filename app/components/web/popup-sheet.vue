@@ -31,7 +31,11 @@ useEventListener(window, "resize", measure);
         <img v-if="!brokenIcon" class="favicon" :src="favicon" alt="" @error="brokenIcon = true" />
         <svg v-else class="favicon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4" />
-          <path d="M1.75 8h12.5M8 1.75c1.8 1.7 1.8 10.8 0 12.5M8 1.75C6.2 3.45 6.2 12.55 8 14.25" stroke="currentColor" stroke-width="1.4" />
+          <path
+            d="M1.75 8h12.5M8 1.75c1.8 1.7 1.8 10.8 0 12.5M8 1.75C6.2 3.45 6.2 12.55 8 14.25"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
         </svg>
         <span class="origin">{{ origin }}</span>
         <span class="from">from {{ opener }}</span>
@@ -72,7 +76,7 @@ useEventListener(window, "resize", measure);
 }
 
 .from {
-  @apply typo-caption whitespace-nowrap uppercase tracking-wide text-subtle;
+  @apply typo-caption tracking-wide whitespace-nowrap text-subtle uppercase;
 }
 
 .close {

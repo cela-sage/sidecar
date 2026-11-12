@@ -97,10 +97,16 @@ const drop = (event: DragEvent): void => {
       </label>
       <label class="field">
         <span class="eye mono-meta">Token</span>
-        <UiTextInput :invalid="!!tokenClash" :model-value="token" @update:model-value="(value) => emit('token', value ?? '')">
+        <UiTextInput
+          :invalid="!!tokenClash"
+          :model-value="token"
+          @update:model-value="(value) => emit('token', value ?? '')"
+        >
           <template #leading><span class="bracket">[</span></template>
         </UiTextInput>
-        <UiFieldMessage v-if="tokenClash">[{{ token }}] is taken by the project {{ tokenClash }}, so pick another.</UiFieldMessage>
+        <UiFieldMessage v-if="tokenClash"
+          >[{{ token }}] is taken by the project {{ tokenClash }}, so pick another.</UiFieldMessage
+        >
         <span v-else class="note">The prefix of every conversation title.</span>
       </label>
       <p class="live">The tree on the left shows it as you type, at the size you will see every day.</p>

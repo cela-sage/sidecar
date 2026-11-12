@@ -26,7 +26,8 @@ const at = computed(() => {
     <span class="who" :data-you="row.who === 'YOU'">{{ row.who }}</span>
     <span class="body">
       <span class="text"
-        ><strong v-if="row.lead">{{ row.lead }}</strong>{{ row.text }}</span
+        ><strong v-if="row.lead">{{ row.lead }}</strong
+        >{{ row.text }}</span
       >
       <span v-if="row.chips.length" class="chips">
         <span v-for="chip in row.chips" :key="chip" class="chip mono-meta">{{ chip }}</span>
@@ -71,7 +72,7 @@ const at = computed(() => {
 }
 
 .text {
-  @apply line-clamp-3 typo-caption leading-snug text-muted wrap-anywhere;
+  @apply line-clamp-3 typo-caption leading-snug wrap-anywhere text-muted;
 }
 
 .row[data-you="true"] .text,

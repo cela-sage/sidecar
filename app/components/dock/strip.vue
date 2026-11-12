@@ -41,12 +41,7 @@ const runTip = computed(() => {
 
     <span class="rule" aria-hidden="true" />
 
-    <button
-      class="tool plain-button focusable"
-      type="button"
-      :data-tip="runTip"
-      @click="dock.open('run', run)"
-    >
+    <button class="tool plain-button focusable" type="button" :data-tip="runTip" @click="dock.open('run', run)">
       <UiIcon :icon="Play" size="xs" />
       <span class="name">Run</span>
       <span v-if="run" class="holds">{{ run.title }}</span>

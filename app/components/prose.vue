@@ -61,7 +61,11 @@ const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n")
 if (conversation) provide(ProseKeys.conversation, conversation);
 provide(ProseKeys.canRun, canRun);
 if (files) provide(ProseKeys.files, files);
-if (cast) provide(ProseKeys.cast, computed<Cast>(() => cast ?? new Map()));
+if (cast)
+  provide(
+    ProseKeys.cast,
+    computed<Cast>(() => cast ?? new Map()),
+  );
 provide(ProseKeys.framed, framed);
 
 watch(

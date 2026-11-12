@@ -72,7 +72,7 @@ const canPick = ShellPicks.canPick();
 }
 
 .note {
-  @apply typo-micro leading-snug text-muted text-pretty;
+  @apply typo-micro leading-snug text-pretty text-muted;
 }
 
 .row[data-issue="gone"] .note,
@@ -82,4 +82,5 @@ const canPick = ShellPicks.canPick();
 
 .alert {
   @apply flex-none text-error;
-}</style>
+}
+</style>

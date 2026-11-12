@@ -28,10 +28,11 @@ const heading = computed(() => `${project.value?.name ?? key}'s folders`);
 const domains = computed(() =>
   Tasks.withDomains(sc.catalogue.value).filter((one) => one.task.project === key && Workstreams.isDomain(one.task)),
 );
-const tokenClash = computed(() =>
-  task.projects.find(
-    (one) => one.key !== key && one.token.toLowerCase() === project.value?.token.trim().toLowerCase(),
-  )?.name,
+const tokenClash = computed(
+  () =>
+    task.projects.find(
+      (one) => one.key !== key && one.token.toLowerCase() === project.value?.token.trim().toLowerCase(),
+    )?.name,
 );
 
 const rescan = async (): Promise<void> => {
@@ -65,8 +66,7 @@ const removeFolder = (path: string): void => {
 
 const locate = async (scan: FolderScan): Promise<void> => {
   const [picked] = await ShellPicks.folders();
-  if (picked && project.value)
-    await setFolders(project.value.folders.map((one) => (one === scan.path ? picked : one)));
+  if (picked && project.value) await setFolders(project.value.folders.map((one) => (one === scan.path ? picked : one)));
 };
 
 const editFace = (face: { icon?: string; image?: string }): void => {
@@ -88,8 +88,8 @@ const addDomain = async (): Promise<void> => {
   addedName.value = "";
   isAdding.value = false;
   if (!name) return;
-  await $fetch("/api/cli/domain/new", { body: { session: "", name, project: key }, method: "POST" }).catch((error: unknown) =>
-    chrome.toast(failReason(error) ?? "The domain was not opened", "destructive"),
+  await $fetch("/api/cli/domain/new", { body: { session: "", name, project: key }, method: "POST" }).catch(
+    (error: unknown) => chrome.toast(failReason(error) ?? "The domain was not opened", "destructive"),
   );
   await task.readTasks();
 };
@@ -166,7 +166,12 @@ watch(() => project.value?.folders.join(), rescan);
                 <span class="domain-name">{{ domain.title }}</span>
                 <span v-if="domain.description" class="domain-note">{{ domain.description }}</span>
               </span>
-              <UiButton size="xs" variant="outline" @click="flow.openRules({ project: key, domain: domain.task.domain })">Rules</UiButton>
+              <UiButton
+                size="xs"
+                variant="outline"
+                @click="flow.openRules({ project: key, domain: domain.task.domain })"
+                >Rules</UiButton
+              >
             </div>
             <input
               v-if="isAdding"
@@ -179,7 +184,9 @@ watch(() => project.value?.folders.join(), rescan);
               @keydown.enter="addDomain"
               @keydown.esc.stop="isAdding = false"
             />
-            <button v-else class="add plain-button focusable" type="button" @click="isAdding = true"><UiIcon :icon="Plus" size="xs" />Add a domain</button>
+            <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
+              <UiIcon :icon="Plus" size="xs" />Add a domain
+            </button>
           </div>
         </template>
       </div>
@@ -223,7 +230,7 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .sub {
-  @apply m-0 typo-body text-muted text-pretty;
+  @apply m-0 typo-body text-pretty text-muted;
 }
 
 .list {

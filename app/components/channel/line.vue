@@ -10,7 +10,8 @@ const { item } = defineProps<{ item: SystemItem }>();
       <ChannelFace v-for="who in item.who" :key="who.key" is-stacked :size="16" :speaker="who" />
     </span>
     <span class="words"
-      ><span class="what">{{ item.text }}</span> {{ item.meta }} <time class="at" :datetime="item.at">{{ clockOf(item.at) }}</time></span
+      ><span class="what">{{ item.text }}</span> {{ item.meta }}
+      <time class="at" :datetime="item.at">{{ clockOf(item.at) }}</time></span
     >
   </div>
 </template>

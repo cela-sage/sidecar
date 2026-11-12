@@ -11,15 +11,14 @@ const restartsOn = computed(() => claude.restartsOn(session.key));
 const row = computed(() => Org.placeOf(tree.value, session.key)?.row);
 const agent = computed(() => row.value?.agent ?? session.agent);
 const subject = computed(() => row.value?.name ?? nameOf(session));
-const card = computed(
-  (): AgentCardInfo =>
-    Org.cardFor(tree.value, {
-      key: session.key,
-      name: agent.value?.name ?? subject.value,
-      work: subject.value,
-      presence: session.presence,
-      role: session.name ? Titles.parse(session.name)?.role : undefined,
-    }),
+const card = computed((): AgentCardInfo =>
+  Org.cardFor(tree.value, {
+    key: session.key,
+    name: agent.value?.name ?? subject.value,
+    work: subject.value,
+    presence: session.presence,
+    role: session.name ? Titles.parse(session.name)?.role : undefined,
+  }),
 );
 </script>
 

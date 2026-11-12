@@ -56,7 +56,11 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
           <span class="state" :data-working="card.mark === 'working'">{{ status }}</span>
         </dd>
       </div>
-      <div v-if="restartsOn" class="fact" data-tip="Runs the old Claude Code until it restarts, which it does when idle">
+      <div
+        v-if="restartsOn"
+        class="fact"
+        data-tip="Runs the old Claude Code until it restarts, which it does when idle"
+      >
         <dt class="mono-meta">Restarts</dt>
         <dd class="joined">on {{ restartsOn }}</dd>
       </div>

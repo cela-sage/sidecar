@@ -12,8 +12,7 @@ const forwardTip = computed(() =>
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
 const isOwnedElsewhere = (): boolean =>
-  (areBrowserKeysLive() && sc.artifact.value?.kind === "web") ||
-  !!document.activeElement?.closest(".monaco-editor");
+  (areBrowserKeysLive() && sc.artifact.value?.kind === "web") || !!document.activeElement?.closest(".monaco-editor");
 
 useShortcuts(
   {

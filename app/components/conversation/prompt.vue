@@ -48,7 +48,9 @@ const folder = computed(() => {
 
 const candidates = computed(() => (sc.sessionKey.value ? Org.mentionable(tree.value, sc.sessionKey.value) : []));
 const domainBoards = computed(() =>
-  (sc.sessionKey.value ? Org.domainsOf(tree.value, sc.sessionKey.value) : []).flatMap((slug) => boards.domains[slug] ?? []),
+  (sc.sessionKey.value ? Org.domainsOf(tree.value, sc.sessionKey.value) : []).flatMap(
+    (slug) => boards.domains[slug] ?? [],
+  ),
 );
 
 const pieces = computed<ComposerPieceItem[]>(() => [

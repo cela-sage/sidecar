@@ -15,8 +15,7 @@ const dividerAt = computed(() => (task.onlyDecisions ? undefined : Timeline.divi
 const picked = computed(() => rows.value.find((row) => row.folded.includes(task.picked)));
 const at = computed(() => rows.value.findIndex((row) => row === picked.value));
 
-const clock = (stamp: string): string =>
-  new Date(stamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = (stamp: string): string => new Date(stamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 const standsEyebrow = computed(() => {
   const stands = task.stands;

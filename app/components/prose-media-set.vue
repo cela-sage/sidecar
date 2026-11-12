@@ -19,7 +19,15 @@ const named = computed(() =>
     if (saved) return [{ path, kind, absolute: path, src: saved, isSaved: true }];
     const absolute = path.startsWith("/") ? path : cwd.value && `${cwd.value}/${path.replace(/^\.\//, "")}`;
     if (!conversation.value || !absolute || path.startsWith("~")) return [];
-    return [{ path, kind, absolute, src: Preview.srcOf({ conversation: conversation.value, path: absolute }), isSaved: false }];
+    return [
+      {
+        path,
+        kind,
+        absolute,
+        src: Preview.srcOf({ conversation: conversation.value, path: absolute }),
+        isSaved: false,
+      },
+    ];
   }),
 );
 

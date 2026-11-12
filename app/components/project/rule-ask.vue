@@ -16,11 +16,17 @@ const ask = async (): Promise<void> => {
   isAsking.value = true;
   refusal.value = undefined;
   const key = encodeURIComponent(address.project);
-  const body = { question: question.value, ...(address.domain ? { domain: address.domain } : {}), ...(address.team ? { team: address.team } : {}) };
-  answer.value = await $fetch<RuleAnswer>(`/api/projects/${key}/ask`, { body, method: "POST" }).catch((error: unknown) => {
-    refusal.value = failReason(error) ?? "The seat did not answer.";
-    return undefined;
-  });
+  const body = {
+    question: question.value,
+    ...(address.domain ? { domain: address.domain } : {}),
+    ...(address.team ? { team: address.team } : {}),
+  };
+  answer.value = await $fetch<RuleAnswer>(`/api/projects/${key}/ask`, { body, method: "POST" }).catch(
+    (error: unknown) => {
+      refusal.value = failReason(error) ?? "The seat did not answer.";
+      return undefined;
+    },
+  );
   isAsking.value = false;
 };
 </script>
@@ -75,7 +81,7 @@ const ask = async (): Promise<void> => {
 }
 
 .said {
-  @apply typo-body leading-relaxed text-fg text-pretty;
+  @apply typo-body leading-relaxed text-pretty text-fg;
 }
 
 .from {

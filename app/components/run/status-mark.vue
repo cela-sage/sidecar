@@ -16,7 +16,7 @@ const { status, dot = false } = defineProps<{ status?: RunStatus; dot?: boolean 
 
 <style scoped>
 .live {
-  @apply breathe size-1.75 flex-none rounded-full bg-success;
+  @apply size-1.75 flex-none breathe rounded-full bg-success;
 }
 
 .lost {

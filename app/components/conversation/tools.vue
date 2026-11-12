@@ -184,7 +184,7 @@ const review = (path: string): void => {
 }
 
 .file {
-  @apply flex w-full min-w-0 items-baseline rounded-lg border-0 bg-transparent px-2 py-1 text-left font-mono typo-mono-meta text-fg;
+  @apply flex w-full min-w-0 items-baseline rounded-lg border-0 bg-transparent px-2 py-1 text-left typo-mono-meta font-mono text-fg;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -202,7 +202,7 @@ const review = (path: string): void => {
 }
 
 .out {
-  @apply m-0 max-h-80 overflow-auto bg-sunken px-3.5 py-2.5 font-mono typo-mono-meta leading-relaxed whitespace-pre-wrap text-fg;
+  @apply m-0 max-h-80 overflow-auto bg-sunken px-3.5 py-2.5 typo-mono-meta font-mono leading-relaxed whitespace-pre-wrap text-fg;
 }
 
 .command {

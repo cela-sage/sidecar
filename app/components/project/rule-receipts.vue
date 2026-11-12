@@ -15,7 +15,14 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
 </script>
 
 <template>
-  <div class="receipts" role="button" tabindex="0" aria-label="Edit the rule" @click="emit('edit')" @keydown.enter="emit('edit')">
+  <div
+    class="receipts"
+    role="button"
+    tabindex="0"
+    aria-label="Edit the rule"
+    @click="emit('edit')"
+    @keydown.enter="emit('edit')"
+  >
     <div v-for="line in lines" :key="line.at" class="line" :data-heading="line.isHeading">
       <span class="body">{{ line.body }}</span>
       <button
@@ -33,7 +40,7 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
 
 <style scoped>
 .receipts {
-  @apply min-h-0 flex-1 cursor-text overflow-y-auto px-4.5 py-3.5 font-mono typo-mono-meta leading-relaxed;
+  @apply min-h-0 flex-1 cursor-text overflow-y-auto px-4.5 py-3.5 typo-mono-meta font-mono leading-relaxed;
 }
 
 .line {

@@ -43,14 +43,15 @@ defineExpose({ openFor });
     <template #default="{ close }">
       <template v-if="target?.domain">
         <UiMenuItem :icon="BookText" @click="act(close, openRules)">Rules</UiMenuItem>
-        <UiMenuItem
-          :icon="Pencil"
-          @click="act(close, ({ domain }) => (flow.renamingDomain = domain?.slug))"
+        <UiMenuItem :icon="Pencil" @click="act(close, ({ domain }) => (flow.renamingDomain = domain?.slug))"
           >Rename</UiMenuItem
         >
       </template>
       <template v-else>
-        <UiMenuItem data-tip="The same flow, from its row" :icon="Pencil" @click="act(close, ({ project }) => flow.openEdit(project.key))"
+        <UiMenuItem
+          data-tip="The same flow, from its row"
+          :icon="Pencil"
+          @click="act(close, ({ project }) => flow.openEdit(project.key))"
           >Edit project</UiMenuItem
         >
         <ProjectPickGate>
@@ -72,4 +73,5 @@ defineExpose({ openFor });
 <style scoped>
 .rule {
   @apply mx-1.5 my-1 block h-px bg-border;
-}</style>
+}
+</style>

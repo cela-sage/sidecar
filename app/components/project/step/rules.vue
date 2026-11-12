@@ -22,7 +22,9 @@ const meta = computed(() => {
 });
 
 const receipts = computed(() => (rule.value?.state === "drafted" ? rule.value.receipts : []));
-const isShowingReceipts = computed(() => !isEditing.value && np.draft.ruleChoice === "proposed" && !!receipts.value.length);
+const isShowingReceipts = computed(
+  () => !isEditing.value && np.draft.ruleChoice === "proposed" && !!receipts.value.length,
+);
 
 const isDraftChip = computed(() => np.draft.ruleChoice === "proposed");
 const isSaved = computed(() => np.draft.ruleChoice === "edited");
@@ -101,7 +103,7 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
 }
 
 .sub {
-  @apply m-0 typo-body text-muted text-pretty;
+  @apply m-0 typo-body text-pretty text-muted;
 }
 
 .row {
@@ -133,7 +135,7 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
 }
 
 .note {
-  @apply m-0 mx-0.5 mt-1 typo-micro text-muted text-pretty;
+  @apply m-0 mx-0.5 mt-1 typo-micro text-pretty text-muted;
 }
 
 .fold {

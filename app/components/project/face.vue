@@ -1,5 +1,10 @@
 <script lang="ts" setup>
-const { icon, image, letter, size = "sm" } = defineProps<{ icon?: string; image?: string; letter: string; size?: "sm" | "lg" }>();
+const {
+  icon,
+  image,
+  letter,
+  size = "sm",
+} = defineProps<{ icon?: string; image?: string; letter: string; size?: "sm" | "lg" }>();
 
 const source = computed(() => (image ? `/api/projects/face?path=${encodeURIComponent(image)}` : undefined));
 </script>

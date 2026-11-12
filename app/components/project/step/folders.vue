@@ -24,9 +24,8 @@ const locate = async (scan: FolderScan): Promise<void> => {
     />
     <ProjectPickGate is-labelled tip="Opens your system's folder picker">
       <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="np.pick()">
-        <span class="plus" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span>{{
-          canPick ? "Add a folder" : ShellPicks.staleFor("folders")
-        }}
+        <span class="plus" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span
+        >{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
       </button>
     </ProjectPickGate>
   </div>

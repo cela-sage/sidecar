@@ -80,5 +80,4 @@ const hasDot = computed(() => presence === "online" || presence === "offline");
 .agent-icon[data-selected="true"] {
   @apply ring-2 ring-raised outline-2 outline-offset-2 outline-fg;
 }
-
 </style>
