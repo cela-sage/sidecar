@@ -1171,11 +1171,6 @@
       "count": 1
     }
   },
-  "app/utils/shell-terminals.ts": {
-    "no-control-regex": {
-      "count": 1
-    }
-  },
   "app/utils/shell.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -1715,9 +1710,6 @@
   "lib/text.ts": {
     "func-style": {
       "count": 6
-    },
-    "no-control-regex": {
-      "count": 1
     },
     "sidecar/max-params": {
       "count": 1
@@ -2506,9 +2498,6 @@
     "max-lines": {
       "count": 1
     },
-    "no-control-regex": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 2
     },
@@ -2743,9 +2732,6 @@
     }
   },
   "server/utils/sessions/relay-cli.ts": {
-    "no-control-regex": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     },
@@ -2778,11 +2764,6 @@
   "server/utils/sessions/resumable.ts": {
     "sidecar/max-params": {
       "count": 3
-    }
-  },
-  "server/utils/sessions/roles.ts": {
-    "no-control-regex": {
-      "count": 1
     }
   },
   "server/utils/sessions/rules.ts": {
@@ -2920,11 +2901,6 @@
     },
     "sidecar/max-params": {
       "count": 2
-    }
-  },
-  "server/utils/shell/screen.ts": {
-    "no-control-regex": {
-      "count": 1
     }
   },
   "server/utils/tasks/file.ts": {

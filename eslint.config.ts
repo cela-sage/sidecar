@@ -231,6 +231,7 @@ export default withNuxt(
       "sidecar/kebab-case-file": "error",
       "vue/html-button-has-type": "error",
       "no-console": "error",
+      "no-control-regex": "off",
       "vue/multi-word-component-names": "off",
       "vue/require-default-prop": "off",
       "@typescript-eslint/no-namespace": "off",
