@@ -1,7 +1,15 @@
 import { isStoredArtifact, readArtifact, writeArtifact } from "~~/server/utils/artifacts";
-import { applyReviewChange, applyStoredReview, applyWebReview, toAnchor } from "~~/server/utils/threads";
+import {
+  applyReviewChange,
+  applyStoredReview,
+  applyWebReview,
+  toAnchor,
+  type ArtifactReviewFail,
+} from "~~/server/utils/threads";
 import type { ArtifactReviewReply, ArtifactReviewRequest } from "~~/shared/types/artifact";
 import { isObject } from "~~/lib/text";
+
+const REFUSAL_STATUS: Record<ArtifactReviewFail, number> = { invalid: 400, "no-seed": 404, "not-found": 409 };
 
 const payloadOf = (raw: unknown): ArtifactReviewRequest | undefined => {
   if (!isObject(raw)) return undefined;
@@ -26,18 +34,13 @@ export default defineEventHandler(async (event): Promise<ArtifactReviewReply> =>
   const source = await readArtifact(slug);
   if (!source) throw createError({ statusCode: 404, statusMessage: `no artifact matching '${slug}'` });
 
-  const outcome =
-    source.kind === "web"
-      ? { ...applyWebReview({ ...body, slug }), text: source.text }
-      : isStoredArtifact(source.path)
-        ? applyStoredReview({ ...body, path: source.path, text: source.text })
-        : applyReviewChange({ ...body, format: source.format, text: source.text });
-  if (!outcome.ok) {
-    throw createError({
-      statusCode: outcome.reason === "invalid" ? 400 : outcome.reason === "no-seed" ? 404 : 409,
-      statusMessage: outcome.reason,
-    });
-  }
+  const apply = () => {
+    if (source.kind === "web") return { ...applyWebReview({ ...body, slug }), text: source.text };
+    if (isStoredArtifact(source.path)) return applyStoredReview({ ...body, path: source.path, text: source.text });
+    return applyReviewChange({ ...body, format: source.format, text: source.text });
+  };
+  const outcome = apply();
+  if (!outcome.ok) throw createError({ statusCode: REFUSAL_STATUS[outcome.reason], statusMessage: outcome.reason });
 
   if (outcome.text !== source.text) await writeArtifact({ path: source.path, text: outcome.text });
   return { thread: outcome.thread, threads: outcome.threads };

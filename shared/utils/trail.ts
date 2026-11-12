@@ -23,9 +23,9 @@ const of = (raw: unknown): WebTrail | undefined => {
 // A traverse the site made itself lands on the nearest copy of its page, so a page visited twice steps the right way.
 const nearest = (urls: string[], { at, url }: { at: number; url: string }): number => {
   let found = -1;
-  urls.forEach((one, index) => {
+  for (const [index, one] of urls.entries()) {
     if (one === url && (found < 0 || Math.abs(index - at) < Math.abs(found - at))) found = index;
-  });
+  }
   return found;
 };
 

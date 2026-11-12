@@ -954,9 +954,6 @@
   "server/api/artifacts/[slug]/review.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "server/api/cli/project/onboard.post.ts": {
@@ -1097,11 +1094,6 @@
       "count": 1
     }
   },
-  "server/plugins/claude.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "server/plugins/transcripts.ts": {
     "no-empty": {
       "count": 1
@@ -1116,9 +1108,6 @@
     },
     "no-empty": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
     },
     "no-restricted-syntax": {
       "count": 1
@@ -1551,11 +1540,6 @@
       "count": 1
     }
   },
-  "shared/utils/history.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "shared/utils/lines.ts": {
     "sidecar/max-params": {
       "count": 1
@@ -1573,9 +1557,6 @@
   },
   "shared/utils/trail.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
       "count": 1
     }
   }

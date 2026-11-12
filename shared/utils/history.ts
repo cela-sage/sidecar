@@ -31,6 +31,8 @@ const toldWhom = (to: string): string => {
   return role ? ROLE_NAME[role] : to;
 };
 
+const deciderLead = (who: string): string => (who === "YOU" ? "You decided: " : "Settled it: ");
+
 const isMark = ({ move, who }: EntryOf["state"]): boolean => who === "YOU" && Workstreams.isArchived(move.now);
 
 const movedTo = (entry: EntryOf["state"]): string => {
@@ -78,7 +80,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     chips: [...(pick ? [`picked option ${pick}`] : []), ...(settled ? ["settled"] : []), ...moved(move)],
   }),
   decide: ({ move, text, who, recordedBy }) => ({
-    lead: recordedBy ? `${recordedBy}, on your word: ` : who === "YOU" ? "You decided: " : "Settled it: ",
+    lead: recordedBy ? `${recordedBy}, on your word: ` : deciderLead(who),
     text,
     chips: ["decision", ...moved(move)],
   }),

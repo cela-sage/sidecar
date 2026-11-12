@@ -18,5 +18,7 @@ export default defineNitroPlugin((nitro) => {
     setInterval(check, interval("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000)),
     setInterval(sweep, interval("SIDECAR_CLAUDE_SWEEP_MS", 5000)),
   ];
-  nitro.hooks.hook("close", () => timers.forEach(clearInterval));
+  nitro.hooks.hook("close", () => {
+    for (const timer of timers) clearInterval(timer);
+  });
 });

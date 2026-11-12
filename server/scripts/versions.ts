@@ -196,7 +196,8 @@ const replay = (content: string, touches: FileTouch[]): string | undefined => {
   let next: string | undefined = content;
   for (const touch of touches) {
     if (touch.kind === "delete") return undefined;
-    const pre: string | undefined = typeof touch.prior === "string" ? touch.prior : touch.created ? "" : next;
+    const unwritten: string | undefined = touch.created ? "" : next;
+    const pre: string | undefined = typeof touch.prior === "string" ? touch.prior : unwritten;
     if (touch.kind === "write") next = typeof touch.content === "string" ? touch.content : pre;
     else if (!touch.edit || typeof pre !== "string") next = pre;
     else next = applyEdit(pre, touch.edit) ?? pre;
@@ -440,11 +441,8 @@ const show = ({ key, index, path, turn }: At): VersionContent => {
   const entry = index.files[path];
   const version = versionAt({ index, path, turn });
   if (!version) {
-    const reason: DiffGap = entry?.skipped
-      ? "skipped"
-      : entry?.baseline === "unknown"
-        ? "unknown-baseline"
-        : "unresolved-target";
+    const unresolved: DiffGap = entry?.baseline === "unknown" ? "unknown-baseline" : "unresolved-target";
+    const reason: DiffGap = entry?.skipped ? "skipped" : unresolved;
     return { path, turn, found: false, reason };
   }
   try {
