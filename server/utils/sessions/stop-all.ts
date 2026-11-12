@@ -38,11 +38,12 @@ const stillUp = async (keys: string[], goneMs: number): Promise<string[]> => {
 const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> => {
   const keys = await online();
   if (!keys.length) return { stopped: [], still: [] };
-  const failed = await run(Host.binary(), ["daemon", "stop", "--any"], {
+  const ran = await run(Host.binary(), ["daemon", "stop", "--any"], {
     encoding: "utf8",
     env: Host.env(),
     timeout: COMMAND_MS,
-  }).then(() => undefined, failureText);
+  }).catch(failureText);
+  const failed = typeof ran === "string" ? ran : undefined;
   const still = await stillUp(keys, goneMs);
   const stopped = keys.filter((key) => !still.includes(key));
   for (const key of stopped) TurnBus.republish(key);

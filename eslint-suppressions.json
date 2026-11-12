@@ -1201,11 +1201,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/compaction.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "server/utils/sessions/conversation.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 8
@@ -1217,9 +1212,6 @@
   "server/utils/sessions/jobs.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "server/utils/sessions/receipts.ts": {
@@ -1235,11 +1227,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/removal.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/rules.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -1248,11 +1235,6 @@
   "server/utils/sessions/speaker.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    }
-  },
-  "server/utils/sessions/stop-all.ts": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "server/utils/sessions/transcripts.ts": {

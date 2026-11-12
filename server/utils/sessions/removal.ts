@@ -70,8 +70,10 @@ const kill = async (pid: number): Promise<boolean> => {
   return !isAlive(pid);
 };
 
-const claude = (verb: "stop" | "rm", key: string): Promise<string | undefined> =>
-  run(Host.binary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).then(() => undefined, failureText);
+const claude = async (verb: "stop" | "rm", key: string): Promise<string | undefined> => {
+  const ran = await run(Host.binary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).catch(failureText);
+  return typeof ran === "string" ? ran : undefined;
+};
 
 const unlisted = async (job: string): Promise<boolean> => {
   return until(async () => !(await refreshJobs()).some((one) => one.job === job), {

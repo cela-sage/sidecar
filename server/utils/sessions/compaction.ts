@@ -14,10 +14,10 @@ export type After = (key: string) => Promise<void>;
 
 type Plan =
   | { kind: "line"; at: number }
-  | { kind: "retire"; at: number; asked?: number; then: After }
+  | { kind: "retire"; at: number; asked?: number; afterwards: After }
   | { kind: "next"; at: number; asked?: number; release?: () => void }
-  | { kind: "clear"; at: number; woken?: boolean; sleepsAfter?: boolean; then: After }
-  | { kind: "after"; at: number; then: () => Promise<void> };
+  | { kind: "clear"; at: number; woken?: boolean; sleepsAfter?: boolean; afterwards: After }
+  | { kind: "after"; at: number; afterwards: () => Promise<void> };
 
 type Kind = Plan["kind"];
 
@@ -74,7 +74,7 @@ const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
     if (session.presence === "offline") return true;
     if (!hasSettled(plan) || !isIdle(session) || !(await isCompacted(key, plan))) return false;
     console.info(`[context] ${key} finished its task, so it goes offline`);
-    await plan.then(key);
+    await plan.afterwards(key);
     return true;
   },
   next: async ({ key, session, plan }) => {
@@ -91,12 +91,12 @@ const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
     if (!isIdle(session)) return false;
     const { to } = await Lifecycle.clear(key);
     console.info(`[context] cleared ${key} at the milestone, now ${to}`);
-    if (plan.sleepsAfter) await plan.then(to);
+    if (plan.sleepsAfter) await plan.afterwards(to);
     return true;
   },
   after: async ({ session, plan }) => {
     if (session.presence !== "offline" && (!hasSettled(plan) || !isIdle(session))) return false;
-    await plan.then();
+    await plan.afterwards();
     return true;
   },
 };
@@ -142,12 +142,12 @@ const turnEnded = (given: string): void => {
   if (!plans.has(key)) plans.set(key, { kind: "line", at: Date.now() });
 };
 
-const retire = (key: string, then: After): void => set(key, { kind: "retire", at: Date.now(), then });
+const retire = (key: string, afterwards: After): void => set(key, { kind: "retire", at: Date.now(), afterwards });
 
-const clear = (key: string, then: After): void =>
-  set(key, { kind: "clear", at: Date.now(), then, sleepsAfter: plans.get(Moves.latest(key))?.kind === "retire" });
+const clear = (key: string, afterwards: After): void =>
+  set(key, { kind: "clear", at: Date.now(), afterwards, sleepsAfter: plans.get(Moves.latest(key))?.kind === "retire" });
 
-const after = (key: string, then: () => Promise<void>): void => set(key, { kind: "after", at: Date.now(), then });
+const after = (key: string, afterwards: () => Promise<void>): void => set(key, { kind: "after", at: Date.now(), afterwards });
 
 // Words sent while it compacts would start the task on the old context, so they wait behind an idle or sleeping one.
 const next = (given: string): void => {

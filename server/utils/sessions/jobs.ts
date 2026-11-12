@@ -177,25 +177,28 @@ const heldBack = (list: JobEntry[]): JobEntry[] => {
   });
 };
 
+const loadJobs = async (root: string): Promise<JobEntry[]> => {
+  const found = await fromCli();
+  const list = found ?? fromDisk();
+  cache = { at: Date.now(), root, jobs: list, ...(found ? { view: new Set(found.map((one) => one.key)) } : {}) };
+  return list;
+};
+
 const readJobs = (): Promise<JobEntry[]> => {
-  const root = configRoot();
-  reading = fromCli()
-    .then((found) => {
-      const list = found ?? fromDisk();
-      cache = { at: Date.now(), root, jobs: list, ...(found ? { view: new Set(found.map((one) => one.key)) } : {}) };
-      return list;
-    })
-    .finally(() => (reading = undefined));
+  reading = loadJobs(configRoot()).finally(() => (reading = undefined));
   return reading;
+};
+
+const readAfter = async (current: Promise<JobEntry[]>): Promise<JobEntry[]> => {
+  await current;
+  queued = undefined;
+  return readJobs();
 };
 
 // A read in flight can predate what the caller just did, such as a stop, so a caller waits for the next read.
 export const refreshJobs = async (): Promise<JobEntry[]> => {
   if (!reading) return heldBack(await readJobs());
-  queued ??= reading.then(() => {
-    queued = undefined;
-    return readJobs();
-  });
+  queued ??= readAfter(reading);
   return heldBack(await queued);
 };
 
