@@ -1,5 +1,6 @@
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isFileAsync } from "../../../lib/files.ts";
 import { Exec } from "./exec.ts";
 
 export interface GitContent {
@@ -13,10 +14,7 @@ const atSpec = async (root: string, spec: string): Promise<GitContent | undefine
 
 const onDisk = async (root: string, path: string): Promise<GitContent | undefined> => {
   const file = join(root, path);
-  const isFile = await stat(file)
-    .then((one) => one.isFile())
-    .catch(() => false);
-  return isFile ? { text: await readFile(file, "utf8") } : undefined;
+  return (await isFileAsync(file)) ? { text: await readFile(file, "utf8") } : undefined;
 };
 
 export const Texts = { atSpec, onDisk };

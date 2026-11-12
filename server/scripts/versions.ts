@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
+import { mtimeOf } from "../../lib/files.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { errorText, lines } from "../../lib/text.ts";
 import { applyEdit, receiptsOf, turnsOf, type FileTouch, type ParsedTurn } from "../utils/sessions/receipts.ts";
@@ -89,7 +90,7 @@ function withLock<T>(key: string, run: () => T): T {
       closeSync(openSync(path, "wx"));
       break;
     } catch {
-      const age = Date.now() - (statSync(path, { throwIfNoEntry: false })?.mtimeMs || 0);
+      const age = Date.now() - (mtimeOf(path) ?? 0);
       if (age > LOCK_STALE_MS) unlinkSync(path);
       else if (attempt > 200) throw new Error(`version store for ${key} is locked`);
       else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
@@ -394,7 +395,7 @@ function prune(keep: number): { kept: string[]; dropped: string[]; bytes: number
     return { kept: [], dropped: [], bytes: 0 };
   }
   const ranked = keys
-    .map((key) => ({ key, at: statSync(join(storeDir(key), "index.json"), { throwIfNoEntry: false })?.mtimeMs || 0 }))
+    .map((key) => ({ key, at: mtimeOf(join(storeDir(key), "index.json")) ?? 0 }))
     .sort((a, b) => b.at - a.at);
   const dropped = ranked.slice(keep).map((one) => one.key);
   for (const key of dropped) rmSync(storeDir(key), { recursive: true, force: true });

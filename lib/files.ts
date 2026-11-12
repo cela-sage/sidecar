@@ -1,4 +1,5 @@
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
 
 export interface AtomicWrite {
@@ -13,6 +14,19 @@ export const writeAtomic = ({ path, text, mode }: AtomicWrite): void => {
   writeFileSync(temp, text, { mode });
   renameSync(temp, path);
 };
+
+export const mtimeOf = (path: string): number | undefined => {
+  try {
+    return statSync(path).mtimeMs;
+  } catch {
+    return undefined;
+  }
+};
+
+export const isFileAsync = (path: string): Promise<boolean> =>
+  stat(path)
+    .then((found) => found.isFile())
+    .catch(() => false);
 
 export function isFile(path?: string): boolean {
   if (!path) return false;

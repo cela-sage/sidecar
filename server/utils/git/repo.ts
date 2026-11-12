@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { mtimeOf } from "../../../lib/files.ts";
 import type { GitAgainst, GitCommitPush, GitFact, GitLast, GitRepo, GitWorkChange } from "../../../shared/types/git.ts";
 import { Against } from "./against.ts";
 import { Exec } from "./exec.ts";
@@ -40,14 +41,6 @@ const mainOf = async (dir: string): Promise<string | undefined> => {
     if (await Exec.holds(dir, "show-ref", "--verify", "-q", `refs/heads/${name}`)) return name;
   }
   return undefined;
-};
-
-const mtimeOf = (path: string): number | undefined => {
-  try {
-    return statSync(path).mtimeMs;
-  } catch {
-    return undefined;
-  }
 };
 
 const countOf = async (dir: string, range: string): Promise<number> =>

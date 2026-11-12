@@ -1,9 +1,9 @@
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import * as Events from "../../db/events.ts";
 import { SessionAgentState, type SessionAgent, type SessionAgentChange } from "../../../shared/types/session.ts";
-import { readTextSafe } from "../../../lib/files.ts";
+import { mtimeOf, readTextSafe } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";
 import { readRecords, type TranscriptRef } from "./transcripts.ts";
 import { isObject } from "../../../lib/text.ts";
@@ -34,14 +34,6 @@ function json(path: string): Record<string, unknown> | undefined {
   }
 }
 
-function mtime(path: string): number {
-  try {
-    return statSync(path).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-
 // A turn stays open until the model's last message ends without asking for a tool.
 function ranOf(transcript: string): SessionAgentState {
   const last = readRecords(transcript, "tail", TAIL_BYTES).findLast(
@@ -49,7 +41,7 @@ function ranOf(transcript: string): SessionAgentState {
   );
   const stop = (last?.message as Record<string, unknown> | undefined)?.stop_reason;
   if (last?.type === "assistant" && typeof stop === "string" && stop !== "tool_use") return "idle";
-  return Date.now() - mtime(transcript) < STALE_MS ? "working" : "idle";
+  return Date.now() - (mtimeOf(transcript) ?? 0) < STALE_MS ? "working" : "idle";
 }
 
 type Who = Omit<SessionAgent, "id" | "state">;
@@ -76,7 +68,7 @@ function fromSubagents(ref: TranscriptRef): SessionAgent[] {
   return files
     .filter((file) => file.startsWith("agent-") && file.endsWith(".meta.json"))
     .map((file) => ({ id: file.slice("agent-".length, -".meta.json".length), path: join(dir, file) }))
-    .map((meta) => ({ ...meta, at: mtime(meta.path) }))
+    .map((meta) => ({ ...meta, at: mtimeOf(meta.path) ?? 0 }))
     .sort((a, b) => a.at - b.at)
     .flatMap(({ id, path }) => {
       const who = whoOf(json(path));

@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
-import { readTextSafe, writeAtomic } from "../files.ts";
+import { mtimeOf, readTextSafe, writeAtomic } from "../files.ts";
 import { Sidecar } from "./paths.ts";
 import { Refusal } from "./refusal.ts";
 
@@ -34,8 +34,8 @@ const pathOf = ({ project, domain, team }: RuleAddress): string => {
 };
 
 const updatedAtOf = (path: string): string | undefined => {
-  const stats = statSync(path, { throwIfNoEntry: false });
-  return stats && stats.mtime.toISOString();
+  const mtime = mtimeOf(path);
+  return mtime ? new Date(mtime).toISOString() : undefined;
 };
 
 const read = (address: RuleAddress): Rule => {

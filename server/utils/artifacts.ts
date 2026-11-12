@@ -3,6 +3,7 @@ import { open, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import type { ArtifactDetail, ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../shared/types/artifact";
 import { FileKind } from "../../shared/utils/file-kind.ts";
+import { isFileAsync } from "../../lib/files.ts";
 import { Sidecar, plansHome } from "../../lib/sidecar/paths.ts";
 import { isStoredDocument, MD_SEED } from "../../lib/sidecar/comments.ts";
 import { StoredComments } from "./comments/store.ts";
@@ -292,12 +293,12 @@ async function artifactFile(slug: string): Promise<(ArtifactFile & { path: strin
   for (const format of FORMATS) {
     const file = fileOf(`${slug}.${format}`);
     const path = file ? join(dir, file.name) : undefined;
-    const stats = path ? await stat(path).catch(() => undefined) : undefined;
-    if (file && path && stats?.isFile()) return { ...file, path };
+    if (file && path && (await isFileAsync(path))) return { ...file, path };
   }
   const recorded = outsidePaths().get(slug);
-  const stats = recorded ? await stat(recorded).catch(() => undefined) : undefined;
-  return recorded && stats?.isFile() ? { ...documentFile({ path: recorded, slug }), path: recorded } : undefined;
+  return recorded && (await isFileAsync(recorded))
+    ? { ...documentFile({ path: recorded, slug }), path: recorded }
+    : undefined;
 }
 
 function documentFile({ path, slug }: { path: string; slug: string }): ArtifactFile {

@@ -1,14 +1,6 @@
-import { statSync } from "node:fs";
+import { isDir } from "../../../lib/files.ts";
 
 const MAX_TOKENS = 64;
-
-function isDir(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 // `/` and `.` both became `-`, so `-Users-me--claude` reads back as /Users/me/.claude.
 function expand(slug: string): string {
