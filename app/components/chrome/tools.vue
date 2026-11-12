@@ -14,7 +14,6 @@ const desk = $desk();
       size="sm"
       @click="desk.isNaming = true"
     />
-    <ChromeDetailToggle />
     <ChromeThemeToggle shape="inset" size="sm" />
     <ChromeBell />
     <ChromeMore />

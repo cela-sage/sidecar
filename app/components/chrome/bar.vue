@@ -4,7 +4,6 @@
       <ChromeWindowRow class="window" />
       <ChromeShellProject />
       <ChromeShellRepo />
-      <div class="title"><slot name="title" /></div>
     </div>
     <SearchBar class="centre" />
     <div class="tools">
@@ -26,8 +25,7 @@
 
 .shell[data-drags="true"] .centre,
 .shell[data-drags="true"] .tools > *,
-.shell[data-drags="true"] .lead :deep(.chip),
-.shell[data-drags="true"] .title :deep([data-tip]) {
+.shell[data-drags="true"] .lead :deep(.chip) {
   app-region: no-drag;
 }
 
@@ -41,10 +39,6 @@
 
 .window :deep(.spacer) {
   @apply hidden;
-}
-
-.title {
-  @apply flex min-w-4 items-center;
 }
 
 .tools {

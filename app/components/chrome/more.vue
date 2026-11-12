@@ -28,7 +28,7 @@ const stop = (): void => {
 </script>
 
 <template>
-  <UiPopover ref="popover" :estimated-height="260" placement="bottom" width="w-72">
+  <UiPopover ref="popover" :estimated-height="440" placement="bottom" width="w-72">
     <template #trigger="{ open }">
       <UiIconButton
         aria-haspopup="menu"
@@ -50,6 +50,7 @@ const stop = (): void => {
       </span>
     </div>
     <div v-else class="menu" role="menu" aria-label="More">
+      <ChromeDetailRows />
       <UiMenuItem
         v-if="claude.pending"
         :data-tip="`${claude.state.installed?.version} to ${claude.pending}`"

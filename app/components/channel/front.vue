@@ -38,6 +38,7 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
 
 <template>
   <section class="front" :aria-label="`#${task.slug}`" data-region="channel-front">
+    <header class="top"><ChannelTitle /></header>
     <div class="tabs" role="tablist" aria-label="Channel">
       <button
         v-for="one in tabs"
@@ -66,6 +67,10 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
 <style scoped>
 .front {
   @apply absolute inset-0 flex flex-col bg-raised;
+}
+
+.top {
+  @apply flex h-11 flex-none items-center px-2 pt-1;
 }
 
 .tabs {

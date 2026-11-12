@@ -83,10 +83,6 @@ useResizeObserver(boardEl, ([entry]) => {
     :style="{ '--side-w': `${side}px`, ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}) }"
   >
     <ChromeBar :inert="isDown">
-      <template #title>
-        <ChannelTitle v-if="task.slug" />
-        <slot v-else-if="!ticket.project" name="title" />
-      </template>
       <slot name="bar" />
     </ChromeBar>
 
@@ -139,6 +135,8 @@ useResizeObserver(boardEl, ([entry]) => {
         <ProjectOver :inert="isDown" />
       </div>
 
+      <div v-show="!ticket.project && !task.slug" id="tool-window" class="low" :inert="isDown" />
+
       <!-- The tree and the column stay mounted under it, so the conversation, its draft and its place are as they were. -->
       <TicketFront v-if="ticket.slug" class="desk" :inert="isDown" />
       <TicketBoardFront v-else-if="ticket.project" class="desk" :inert="isDown" />
@@ -158,11 +156,15 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .stage {
-  @apply relative grid min-h-0 min-w-0 grid-cols-pane gap-x-1;
+  @apply relative grid min-h-0 min-w-0 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] gap-x-1;
 }
 
 .side {
-  @apply flex min-h-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+  @apply col-start-1 row-span-2 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+}
+
+.low {
+  @apply col-start-3 row-start-2 min-w-0;
 }
 
 /* Over a grown sheet the tree floats at its left edge, so another task opens without leaving fullscreen. */
@@ -184,7 +186,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* Placed by track, since the floating tree leaves the grid and auto-placement would slide both into its column. */
 .resizer {
-  @apply col-start-2;
+  @apply col-start-2 row-span-2 row-start-1;
 }
 
 /* Over the window's rows the handle still resizes, where a drag region would move the window instead. */
@@ -194,7 +196,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-3 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
 }
 
