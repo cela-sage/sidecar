@@ -10,7 +10,9 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Thread } from "../../../shared/types/task.ts";
 
-type Payload = { [key: string]: unknown };
+interface Payload {
+  [key: string]: unknown;
+}
 export type Doc = Payload & { threads: Thread[] };
 
 const SEED = /(<script type="application\/json" id="rv-seed">)([\s\S]*?)(<\/script>)/;

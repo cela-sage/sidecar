@@ -5,12 +5,14 @@ import { liveEntries, type RegistryEntry } from "../sessions/registry.ts";
 
 type Listener = (target: FollowTarget) => void;
 
-type Front = { key?: string };
+interface Front {
+  key?: string;
+}
 
-type Watch = {
+interface Watch {
   timer: ReturnType<typeof setInterval>;
   seen?: Front;
-};
+}
 
 // Guarded on `is running` so asking never launches Terminal; ghost windows, idless or hidden and tabless, are skipped.
 const SCRIPT = `if application "Terminal" is running then
@@ -34,7 +36,12 @@ let pointedFrom: Promise<Front | undefined> | undefined;
 const listeners = new Set<Listener>();
 let watch: Watch | undefined;
 
-export type Point = { face?: string; key: string; slug?: string; source: Exclude<FollowSource, "none"> };
+export interface Point {
+  face?: string;
+  key: string;
+  slug?: string;
+  source: Exclude<FollowSource, "none">;
+}
 
 const targetAt = ({ face, key, slug, source }: Point): FollowTarget => {
   const entry = liveEntries().find((one) => keyOf(one.id) === key);

@@ -9,7 +9,10 @@ import { Markdown } from "./markdown/index.ts";
 import { NotebookFormat } from "./notebooks/format.ts";
 import { NotebookPage } from "./notebooks/page.ts";
 
-type Span = { start: number; end: number };
+interface Span {
+  start: number;
+  end: number;
+}
 
 // One span is all a media element asks for, so a multi-range header is served whole; range-parser ships no types.
 const spanOf = (header: string | undefined, size: number): Span | undefined => {

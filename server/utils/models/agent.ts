@@ -25,7 +25,12 @@ export interface AgentRun {
   tools?: string[];
 }
 
-type Result = { type?: string; subtype?: string; is_error?: boolean; result?: unknown };
+interface Result {
+  type?: string;
+  subtype?: string;
+  is_error?: boolean;
+  result?: unknown;
+}
 type Failure = Error & { code?: unknown; killed?: boolean; stderr?: string; stdout?: string };
 
 const resultOf = (stdout: string): Result => {

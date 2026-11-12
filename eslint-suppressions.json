@@ -1180,9 +1180,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
     },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     }
@@ -1308,18 +1305,12 @@
     }
   },
   "server/utils/media.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
   },
   "server/utils/models/agent.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     },
     "sidecar/comment-in-body": {
@@ -1363,11 +1354,6 @@
   "server/utils/project-proposals/read.ts": {
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "server/utils/review/follow.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
     }
   },
   "server/utils/review/keep/book.ts": {
