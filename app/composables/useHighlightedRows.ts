@@ -14,12 +14,11 @@ export const useHighlightedRows = (
 
   watch(
     [rows, lang],
-    ([list, language]) => {
+    async ([list, language]) => {
       const mine = ++ticket;
       highlighted.value = list.map((row) => escapeHtml(row.text));
-      void Promise.all(list.map((row) => Syntax.code(row.text, language))).then((done) => {
-        if (mine === ticket) highlighted.value = done;
-      });
+      const done = await Promise.all(list.map((row) => Syntax.code(row.text, language)));
+      if (mine === ticket) highlighted.value = done;
     },
     { immediate: true },
   );

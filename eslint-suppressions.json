@@ -267,9 +267,6 @@
     }
   },
   "app/composables/useHighlightedRows.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -364,7 +361,7 @@
   },
   "app/composables/useSidecar.ts": {
     "no-restricted-syntax": {
-      "count": 6
+      "count": 5
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -384,9 +381,6 @@
     }
   },
   "app/composables/useTaskDecide.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }

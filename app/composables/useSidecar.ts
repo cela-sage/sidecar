@@ -113,10 +113,8 @@ export const loadSidecar = (): void => {
   const events = useEvents();
 
   // The catalogue is read once, so a page made after that would never list without this.
-  const onCreated = (): void => {
-    void $fetch<ArtifactMeta[]>("/api/artifacts")
-      .then((catalogue) => (sc.catalogue.value = catalogue))
-      .catch(() => {});
+  const onCreated = async (): Promise<void> => {
+    sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts").catch(() => sc.catalogue.value);
   };
 
   // A specialist spawned since the last poll is not listed yet, and the next poll brings it in with its state.
