@@ -44,9 +44,20 @@ const workedLine = ({ ms, isStopped, own, agents, agentTokens }: WorkedTurn): st
 
 const money = (usd: number): string => `$${Math.max(usd, 0.01).toFixed(2)}`;
 
-const workedTip = ({ isStopped, own, agents, agentTokens, newInput, cacheReads, usd, pricedAs }: WorkedTurn): string => {
+const workedTip = ({
+  isStopped,
+  own,
+  agents,
+  agentTokens,
+  newInput,
+  cacheReads,
+  usd,
+  pricedAs,
+}: WorkedTurn): string => {
   const figure = isStopped ? rounded : tokens;
-  const split = agents ? `This conversation ↓ ${figure(own)} · ${plural(agents, "agent")} ↓ ${figure(agentTokens)}\n` : "";
+  const split = agents
+    ? `This conversation ↓ ${figure(own)} · ${plural(agents, "agent")} ↓ ${figure(agentTokens)}\n`
+    : "";
   const standIn = pricedAs ? ` · priced as ${SessionModels.nameOf(pricedAs)}` : "";
   const cost = usd ? ` · ${isStopped ? "about " : ""}${money(usd)}${standIn}` : "";
   return `${split}New input ${tokens(newInput)} · Cache reads ${tokens(cacheReads)}${cost}`;
@@ -74,4 +85,15 @@ const rowMeta = ({ startedAt, tokens: spent }: RunningRow, now: number): string 
   return parts.filter(Boolean).join(" · ");
 };
 
-export const TurnFigures = { liveLine, liveTip, money, rowMeta, runningCount, sentAt, span, tokens, workedLine, workedTip };
+export const TurnFigures = {
+  liveLine,
+  liveTip,
+  money,
+  rowMeta,
+  runningCount,
+  sentAt,
+  span,
+  tokens,
+  workedLine,
+  workedTip,
+};

@@ -18,9 +18,7 @@ export const $runs = defineStore(() => {
   const pickedOf = (project: string, cwd?: string): RunConfig | undefined => {
     const configs = groupsOf(project, cwd).flatMap((group) => group.configs);
     return (
-      configs.find((one) => one.id === picked.value[project]) ??
-      configs.find((one) => one.name === "dev") ??
-      configs[0]
+      configs.find((one) => one.id === picked.value[project]) ?? configs.find((one) => one.name === "dev") ?? configs[0]
     );
   };
 

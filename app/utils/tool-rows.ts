@@ -69,7 +69,15 @@ const rowOf = ({ turn, state, key, result }: Called): ToolRow => {
   if (call?.kind === "run") {
     const command = firstLine(call.command);
     const meta = turn.arg && turn.arg !== command ? { meta: turn.arg } : {};
-    return { key, kind: "run", state, label: `${isLive ? "Running" : "Ran"} ${command}`, command: call.command, ...meta, ...out };
+    return {
+      key,
+      kind: "run",
+      state,
+      label: `${isLive ? "Running" : "Ran"} ${command}`,
+      command: call.command,
+      ...meta,
+      ...out,
+    };
   }
   const label = (turn.tool ?? "Tool").replace(/^mcp__[^_]+__/, "");
   return { key, kind: "other", state, label, ...(turn.arg ? { meta: turn.arg } : {}), ...out };

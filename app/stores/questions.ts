@@ -70,9 +70,10 @@ export const $questions = defineStore(() => {
     const reply = await $fetch<Answered>(`/api/questions/${encodeURIComponent(ref)}/answer`, {
       body: { answers: picks },
       method: "POST",
-    }).catch(
-      (error: unknown): Answered => ({ taken: false, refusal: OwnerAsks.saying("It isn't saved", failReason(error) ?? "") }),
-    );
+    }).catch((error: unknown): Answered => ({
+      taken: false,
+      refusal: OwnerAsks.saying("It isn't saved", failReason(error) ?? ""),
+    }));
     live.isAsking = false;
     if (reply.taken) return;
     live.isAnswering = false;

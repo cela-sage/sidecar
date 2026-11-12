@@ -91,8 +91,7 @@ const doingOf = (session: LiveSession, { busy }: Heard): string | undefined => {
 const agentsOf = ({ agents = [], presence }: LiveSession): SessionAgent[] =>
   presence === "offline" ? agents.map((one) => ({ ...one, state: "offline" })) : agents;
 
-const finishedOf = (session: LiveSession, { unseen }: Heard): Mark =>
-  unseen.has(session.key) ? "unseen" : "idle";
+const finishedOf = (session: LiveSession, { unseen }: Heard): Mark => (unseen.has(session.key) ? "unseen" : "idle");
 
 export interface ConversationMarkOptions {
   session: LiveSession;

@@ -49,7 +49,8 @@ const parse = (patch: string): DiffRow[] => {
     if (
       /^(diff |index |--- |\+\+\+ |new file|deleted file|similarity|rename |old mode|new mode|Binary files)/.test(line)
     ) {
-      if (line.startsWith("Binary files")) rows.push({ kind: "hunk", text: "binary file, so there is no line-by-line diff" });
+      if (line.startsWith("Binary files"))
+        rows.push({ kind: "hunk", text: "binary file, so there is no line-by-line diff" });
       continue;
     }
     if (line.startsWith("+")) rows.push({ kind: "add", text: line.slice(1) });

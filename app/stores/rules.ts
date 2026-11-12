@@ -44,9 +44,9 @@ export const $rules = defineStore(() => {
   };
 
   const check = (key: string, command: string): Promise<RuleCheck> =>
-    $fetch<RuleCheck>(urlOf(key, "/check"), { body: { command }, method: "POST" }).catch(
-      (): RuleCheck => ({ answered: false }),
-    );
+    $fetch<RuleCheck>(urlOf(key, "/check"), { body: { command }, method: "POST" }).catch((): RuleCheck => ({
+      answered: false,
+    }));
 
   return { add, check, load, of, remove };
 });

@@ -16,7 +16,26 @@ const TABS: { id: string; label: string; from: string[] }[] = [
   { id: "flags", label: "Flags", from: ["Flags"] },
 ];
 
-const FREQUENT_DEFAULT = ["✅", "👀", "👍", "❓", "❌", "🎉", "🙏", "🚀", "🙌", "🔥", "💯", "👏", "🤔", "😅", "⏳", "🐛", "📌", "🧪"];
+const FREQUENT_DEFAULT = [
+  "✅",
+  "👀",
+  "👍",
+  "❓",
+  "❌",
+  "🎉",
+  "🙏",
+  "🚀",
+  "🙌",
+  "🔥",
+  "💯",
+  "👏",
+  "🤔",
+  "😅",
+  "⏳",
+  "🐛",
+  "📌",
+  "🧪",
+];
 const FREQUENT_MAX = 18;
 const RESULTS_MAX = 90;
 

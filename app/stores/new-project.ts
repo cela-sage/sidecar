@@ -115,7 +115,9 @@ export const $newProject = defineStore(() => {
   const load = async (): Promise<void> => {
     const id = draft.value.proposalId;
     if (!id) return;
-    const made = await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}`).catch(() => undefined);
+    const made = await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}`).catch(
+      () => undefined,
+    );
     if (made) return adopt(made);
     draft.value.proposalId = undefined;
     proposal.value = undefined;

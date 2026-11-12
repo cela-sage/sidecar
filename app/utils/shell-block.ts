@@ -14,7 +14,13 @@ const isShell = (language: string | undefined, text: string): boolean =>
 
 // A ! opening a tagged script's later line is shell negation, so only a block that opens on one has its marks dropped.
 const commandOf = (text: string): string =>
-  (isBang(text) ? text.split("\n").map((line) => line.replace(BANG, "")).join("\n") : text).trim();
+  (isBang(text)
+    ? text
+        .split("\n")
+        .map((line) => line.replace(BANG, ""))
+        .join("\n")
+    : text
+  ).trim();
 
 const bangOf = (text: string): string | undefined => (isBang(text) && commandOf(text)) || undefined;
 
@@ -27,7 +33,8 @@ const piecesOf = (line: string): ShellPiece[] => {
   for (const char of line) {
     const code = `U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
     if (isHidden(char)) out.push({ text: code, isHidden: true });
-    else if (out.at(-1)?.isHidden === false) out[out.length - 1] = { text: `${out.at(-1)?.text}${char}`, isHidden: false };
+    else if (out.at(-1)?.isHidden === false)
+      out[out.length - 1] = { text: `${out.at(-1)?.text}${char}`, isHidden: false };
     else out.push({ text: char, isHidden: false });
   }
   return out;

@@ -47,7 +47,13 @@ export const $notices = defineStore(() => {
   const done = async (rows: NoticeRow[]): Promise<void> => {
     if (!rows.length) return;
     feed.value = { ...feed.value, done: [...feed.value.done, ...rows.map((row) => row.id)] };
-    const items = rows.map(({ id, slug, who, where, what }): NoticeDoneItem => ({ id, who, where, what, ...(slug ? { slug } : {}) }));
+    const items = rows.map(({ id, slug, who, where, what }): NoticeDoneItem => ({
+      id,
+      who,
+      where,
+      what,
+      ...(slug ? { slug } : {}),
+    }));
     await $fetch("/api/notices/done", { method: "POST", body: { items } }).catch((error: unknown) => {
       chrome.toast(failReason(error) ?? "Could not mark it done", "destructive");
       void load();
@@ -68,10 +74,12 @@ export const $notices = defineStore(() => {
   const hide = async (id: string, isHidden: boolean): Promise<void> => {
     const others = feed.value.hidden.filter((one) => one !== id);
     feed.value = { ...feed.value, hidden: isHidden ? [...others, id] : others };
-    await $fetch("/api/notices/hidden", { method: "POST", body: { ids: [id], hidden: isHidden } }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not keep the card away", "destructive");
-      void load();
-    });
+    await $fetch("/api/notices/hidden", { method: "POST", body: { ids: [id], hidden: isHidden } }).catch(
+      (error: unknown) => {
+        chrome.toast(failReason(error) ?? "Could not keep the card away", "destructive");
+        void load();
+      },
+    );
   };
 
   const keyOf = ({ target }: NoticeRow): string | undefined => {

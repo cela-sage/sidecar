@@ -93,9 +93,7 @@ export const $noticeStack = defineStore(() => {
   );
   const isScrimmed = computed(() => !!preview.glance);
   const hasOpen = computed(() => Object.keys(expanded.value).length > 0);
-  const isApart = computed(
-    () => hovered.value || sticky.value || hasOpen.value || zone.value === "whole",
-  );
+  const isApart = computed(() => hovered.value || sticky.value || hasOpen.value || zone.value === "whole");
   const shown = computed(() => cards.value.slice(0, NoticeGeometry.SHOWN));
   const left = computed(() => Math.max(cards.value.length - NoticeGeometry.SHOWN, 0));
 

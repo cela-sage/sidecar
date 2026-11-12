@@ -14,7 +14,9 @@ const CAP = 50;
 
 const sameAs = (a: Place | undefined, b: Place): boolean => {
   if (!a || a.kind !== b.kind) return false;
-  return a.kind === "conversation" ? b.kind === "conversation" && a.key === b.key : b.kind === "channel" && a.slug === b.slug;
+  return a.kind === "conversation"
+    ? b.kind === "conversation" && a.key === b.key
+    : b.kind === "channel" && a.slug === b.slug;
 };
 
 // Opening a thread is not a move, so the same place only refreshes its entry and Back returns to the pane as it was.

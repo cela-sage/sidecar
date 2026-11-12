@@ -1,5 +1,5 @@
 {
-  "prettier-ignored": 155,
+  "prettier-ignored": 135,
   "misses": {
     "shared-first-word": [
       "app/components/channel/post-bar.vue",

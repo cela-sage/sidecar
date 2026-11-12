@@ -231,7 +231,10 @@ export const $desk = defineStore(() => {
     if (!done) return;
     if (done.refused.length) chrome.toast(`Could not stop ${refusedLine(done.refused)}`, "destructive");
     if (done.stopping.length)
-      chrome.toast(`${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes offline when it ends`, "warning");
+      chrome.toast(
+        `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes offline when it ends`,
+        "warning",
+      );
     if (!done.killed.length) return;
     offer(
       `${plural(done.killed.length, "agent")} on ${titleOf(meta)} offline. The Domain Lead, the Solution Lead and your Assistant stay.`,

@@ -116,7 +116,12 @@ const runBlockStatus = (run: ShellRun, startedAgo: number): ShellStatus => {
   return runLooks[run.state](run).status;
 };
 
-const outputText = ({ output }: ShellShown): string => (output ? printedOf(output).map(({ text }) => text).join("\n") : "");
+const outputText = ({ output }: ShellShown): string =>
+  output
+    ? printedOf(output)
+        .map(({ text }) => text)
+        .join("\n")
+    : "";
 
 export const ShellLooks = {
   KEPT,

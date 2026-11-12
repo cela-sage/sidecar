@@ -83,7 +83,9 @@ const teamOf = ({ tasks }: TeamBoard, people: TeamPeople): TeamView => {
   const at = mine ? tasks.indexOf(mine) + 1 : 0;
   const isEmpty = !total;
   const isVerified = !isEmpty && verified === total;
-  const progress = isVerified ? `${people.leadName} clears the team at the milestone` : `${verified} of ${total} verified`;
+  const progress = isVerified
+    ? `${people.leadName} clears the team at the milestone`
+    : `${verified} of ${total} verified`;
   const word = isEmpty ? `${people.leadName} writes the list` : progress;
   return {
     isEmpty,

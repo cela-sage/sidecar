@@ -17,7 +17,8 @@ export const $blocked = defineStore(() => {
         return undefined;
       },
     );
-    if (sent && !sent.delivered) chrome.toast("It did not reach the conversation, so try again in a moment", "destructive");
+    if (sent && !sent.delivered)
+      chrome.toast("It did not reach the conversation, so try again in a moment", "destructive");
     await load();
   };
 

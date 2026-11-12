@@ -127,7 +127,8 @@ const bridgeOf = (theme: string): string => `(() => {
 // The policy comes first in the head, since a meta CSP only binds what is parsed after it.
 const docOf = ({ kind, text, theme }: VisualSource): string => {
   const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><style>${BASE}</style><script>${bridgeOf(theme)}</script>`;
-  if (kind === "svg" || !/<html[\s>]/i.test(text)) return `<!doctype html><html><head>${head}</head><body>${text}</body></html>`;
+  if (kind === "svg" || !/<html[\s>]/i.test(text))
+    return `<!doctype html><html><head>${head}</head><body>${text}</body></html>`;
   if (/<head[\s>]/i.test(text)) return text.replace(/<head[^>]*>/i, (open) => `${open}${head}`);
   return text.replace(/<html[^>]*>/i, (open) => `${open}<head>${head}</head>`);
 };

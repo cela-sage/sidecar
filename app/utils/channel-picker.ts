@@ -59,18 +59,16 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
     if (presence === "offline") return "offline · wakes";
     return busy.has(key) ? "working" : "idle";
   };
-  const inside = members.filter(fits).map(
-    (one): ChannelPick => ({
-      key: one.key,
-      handle: handleOf(one, cast),
-      section: "in",
-      speaker: one,
-      name: one.name,
-      work: one.work,
-      note: noteOf(one),
-      isUrgent: raisers.has(one.key),
-    }),
-  );
+  const inside = members.filter(fits).map((one): ChannelPick => ({
+    key: one.key,
+    handle: handleOf(one, cast),
+    section: "in",
+    speaker: one,
+    name: one.name,
+    work: one.work,
+    note: noteOf(one),
+    isUrgent: raisers.has(one.key),
+  }));
   const everyone: ChannelPick = {
     key: "all",
     handle: "@all",
@@ -85,18 +83,16 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
     .filter((one) => !one.isMember && one.kind === "agent" && !!one.face && one.presence === "online" && fits(one))
     .sort(ChannelCast.byName)
     .slice(0, OUTSIDE_MAX)
-    .map(
-      (one): ChannelPick => ({
-        key: one.key,
-        handle: handleOf(one, cast),
-        section: "out",
-        speaker: one,
-        name: one.name,
-        work: one.token && one.token !== home ? `${one.work} · ${one.token}` : one.work,
-        note: "one read",
-        isUrgent: false,
-      }),
-    );
+    .map((one): ChannelPick => ({
+      key: one.key,
+      handle: handleOf(one, cast),
+      section: "out",
+      speaker: one,
+      name: one.name,
+      work: one.token && one.token !== home ? `${one.work} · ${one.token}` : one.work,
+      note: "one read",
+      isUrgent: false,
+    }));
   return [...inside, ...(online.length && "all".startsWith(needle) ? [everyone] : []), ...outside];
 };
 
