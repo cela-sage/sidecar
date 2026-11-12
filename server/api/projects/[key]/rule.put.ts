@@ -9,11 +9,11 @@ export default defineEventHandler(async (event): Promise<RuleRead> => {
   const project = getRouterParam(event, "key") ?? "";
   const level = await getValidatedQuery(event, (raw) => Query.parse(raw));
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await Promise.resolve()
-    .then(() => {
-      if ("text" in body) return ProjectRules.save({ project, ...level }, body.text);
-      ProjectRules.useAll(project);
-      return ProjectRules.read({ project, ...level });
-    })
-    .catch(TaskRoute.refused);
+  try {
+    if ("text" in body) return ProjectRules.save({ project, ...level }, body.text);
+    ProjectRules.useAll(project);
+    return ProjectRules.read({ project, ...level });
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
 });

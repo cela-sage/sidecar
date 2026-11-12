@@ -7,7 +7,9 @@ const Query = z.object({ domain: z.string().min(1).optional(), team: z.string().
 export default defineEventHandler(async (event): Promise<RuleRead> => {
   const project = getRouterParam(event, "key") ?? "";
   const level = await getValidatedQuery(event, (raw) => Query.parse(raw));
-  return await Promise.resolve()
-    .then(() => ProjectRules.read({ project, ...level }))
-    .catch(TaskRoute.refused);
+  try {
+    return ProjectRules.read({ project, ...level });
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
 });

@@ -4,7 +4,9 @@ import type { ProjectProposal } from "~~/shared/types/project-proposal";
 
 export default defineEventHandler(async (event): Promise<ProjectProposal> => {
   const id = getRouterParam(event, "id") ?? "";
-  return await Promise.resolve()
-    .then(() => ProjectProposals.of(id))
-    .catch(TaskRoute.refused);
+  try {
+    return ProjectProposals.of(id);
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
 });

@@ -18,13 +18,13 @@ type Reply = { proposal: ProjectProposal } | { report: OnboardReport };
 
 export default defineEventHandler(async (event): Promise<Reply> => {
   const { session, project: given, told, id, isApplied } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await Promise.resolve()
-    .then((): Reply => {
-      const caller = ProjectOnboard.authorised(session, told);
-      const project = Projects.named(given);
-      if (!project) throw new Refusal(`no project '${given}'`, 2);
-      if (id && isApplied) return { report: ProjectOnboard.apply({ id, project, caller, ...(told ? { told } : {}) }) };
-      return { proposal: id ? ProjectProposals.of(id) : ProjectProposals.onboard(project) };
-    })
-    .catch(TaskRoute.refused);
+  try {
+    const caller = ProjectOnboard.authorised(session, told);
+    const project = Projects.named(given);
+    if (!project) throw new Refusal(`no project '${given}'`, 2);
+    if (id && isApplied) return { report: ProjectOnboard.apply({ id, project, caller, ...(told ? { told } : {}) }) };
+    return { proposal: id ? ProjectProposals.of(id) : ProjectProposals.onboard(project) };
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
 });

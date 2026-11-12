@@ -7,8 +7,10 @@ const Body = z.object({ isReplacing: z.boolean().optional() });
 export default defineEventHandler(async (event): Promise<{ isDrafting: true }> => {
   const project = getRouterParam(event, "key") ?? "";
   const { isReplacing = false } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  await Promise.resolve()
-    .then(() => ProjectRules.startDraft(project, isReplacing))
-    .catch(TaskRoute.refused);
+  try {
+    ProjectRules.startDraft(project, isReplacing);
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
   return { isDrafting: true };
 });

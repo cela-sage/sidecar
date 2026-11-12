@@ -10,8 +10,10 @@ export default defineEventHandler(async (event): Promise<TaskDescribed> => {
   OwnPage.demand(event);
   const { slug } = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
   const { description } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  const file = await Promise.resolve()
-    .then(() => TaskLane.describe({ given: slug, caller: { who: "YOU" }, description }))
-    .catch(TaskRoute.refused);
-  return { description: file.description };
+  try {
+    const file = TaskLane.describe({ given: slug, caller: { who: "YOU" }, description });
+    return { description: file.description };
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
 });

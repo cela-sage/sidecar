@@ -16,9 +16,15 @@ export default defineNitroPlugin((nitro) => {
     }
   };
 
-  void listArtifacts()
-    .then((listed) => (seen = new Set(listed.map(({ slug }) => slug))))
-    .catch((error: unknown) => console.error("[artifacts] could not list the pages there at start", error));
+  const start = async (): Promise<void> => {
+    try {
+      const listed = await listArtifacts();
+      seen = new Set(listed.map(({ slug }) => slug));
+    } catch (error) {
+      console.error("[artifacts] could not list the pages there at start", error);
+    }
+  };
+  void start();
 
   mkdirSync(ArtifactLists.home(), { recursive: true });
   const watcher = watch(ArtifactLists.home(), (_, name) => {

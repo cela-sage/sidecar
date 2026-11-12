@@ -22,7 +22,11 @@ export default defineEventHandler(async (event): Promise<LeadJoined> => {
       statusMessage: "refused",
       message: `${file.slug} takes no Individual Contributor now`,
     });
-  await Promise.resolve().then(() => Domains.demand(file)).catch(TaskRoute.refused);
+  try {
+    Domains.demand(file);
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
   const session = liveSessions({ key }).find((one) => one.key === key);
   if (!session) throw createError({ statusCode: 404, statusMessage: "no such conversation" });
   const was = session.name || session.cwd.split("/").filter(Boolean).at(-1) || key;

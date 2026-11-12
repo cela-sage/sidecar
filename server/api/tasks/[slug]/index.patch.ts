@@ -4,7 +4,7 @@ import { Projects } from "~~/server/utils/projects";
 import { TaskLane } from "~~/server/utils/tasks/lane";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import type { TaskAssigned } from "~~/shared/types/desk";
-import { TaskState } from "~~/shared/types/task";
+import { TaskState, type TaskFile } from "~~/shared/types/task";
 import { OwnPage } from "~~/server/utils/own-page";
 
 const Body = z.object({
@@ -20,26 +20,33 @@ export default defineEventHandler(async (event): Promise<TaskAssigned> => {
   const { project, state, reason, title } = await readValidatedBody(event, (raw) => Body.parse(raw ?? {}));
   const caller = { who: "YOU" } as const;
   if (title) {
-    const renamed = await Promise.resolve()
-      .then(() => TaskLane.rename({ given: file.slug, caller, title }))
-      .catch(TaskRoute.refused);
-    return { state: renamed.task.state, ...(renamed.task.project ? { project: renamed.task.project } : {}) };
+    try {
+      const renamed = TaskLane.rename({ given: file.slug, caller, title });
+      return { state: renamed.task.state, ...(renamed.task.project ? { project: renamed.task.project } : {}) };
+    } catch (error) {
+      return TaskRoute.refused(error);
+    }
   }
   if (state) {
     if (state === "unassigned") Desk.cancelHandoff(file.slug);
-    const moved = await Promise.resolve()
-      .then(() => TaskLane.state({ given: file.slug, caller, state, ...(reason ? { reason } : {}) }))
-      .catch(TaskRoute.refused);
-    return { state: moved.task.state, ...(moved.task.project ? { project: moved.task.project } : {}) };
+    try {
+      const moved = TaskLane.state({ given: file.slug, caller, state, ...(reason ? { reason } : {}) });
+      return { state: moved.task.state, ...(moved.task.project ? { project: moved.task.project } : {}) };
+    } catch (error) {
+      return TaskRoute.refused(error);
+    }
   }
   if (!project) {
     Desk.cancelHandoff(file.slug);
     const back = TaskLane.state({ given: file.slug, caller, state: "unassigned" });
     return { state: back.task.state };
   }
-  const next = await Promise.resolve()
-    .then(() => TaskLane.assign({ given: file.slug, caller, project }))
-    .catch(TaskRoute.refused);
+  let next: TaskFile;
+  try {
+    next = TaskLane.assign({ given: file.slug, caller, project });
+  } catch (error) {
+    return TaskRoute.refused(error);
+  }
   const on = Projects.find(next.task.project);
   return {
     state: next.task.state,

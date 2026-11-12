@@ -956,69 +956,9 @@
       "count": 1
     }
   },
-  "server/api/cli/project/onboard.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "server/api/models/fast.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    }
-  },
-  "server/api/projects/[key]/ask.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/[key]/index.put.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/[key]/layers.get.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/[key]/onboard.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/[key]/rule.get.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/[key]/rule.put.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/[key]/rule/draft.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/index.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/proposals/[id]/index.get.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/proposals/[id]/index.put.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/projects/proposals/[id]/retry.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "server/api/sessions/[key]/ask.post.ts": {
@@ -1041,31 +981,6 @@
       "count": 1
     }
   },
-  "server/api/tasks/[slug]/channel.get.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/tasks/[slug]/decide.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/tasks/[slug]/description.put.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/api/tasks/[slug]/index.patch.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "server/api/tasks/[slug]/lead.post.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "server/db/documents.ts": {
     "sidecar/max-params": {
       "count": 3
@@ -1084,11 +999,6 @@
   "server/db/streams.ts": {
     "sidecar/max-params": {
       "count": 2
-    }
-  },
-  "server/plugins/artifacts.ts": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "server/plugins/transcripts.ts": {
