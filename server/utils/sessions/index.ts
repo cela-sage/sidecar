@@ -1,4 +1,3 @@
-import { readdirSync } from "node:fs";
 import type { AgentFace, LiveSession } from "../../../shared/types/session.ts";
 import { sessionOrder } from "../../../shared/utils/sessions.ts";
 import { ClaudeVersion } from "../../../shared/utils/claude-version.ts";
@@ -14,6 +13,7 @@ import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
 import { liveEntries, type RegistryEntry } from "./registry.ts";
 import { cwdFromSlug } from "./slug.ts";
+import { listDir } from "../../../lib/files.ts";
 import {
   customTitleOf,
   identityOf,
@@ -36,13 +36,7 @@ export const realName = ({ candidate, key, id }: RealNameOptions): string | unde
   return trimmed;
 };
 
-const seenKeys = (): string[] => {
-  try {
-    return readdirSync(conversationsHome()).filter(isKey);
-  } catch {
-    return [];
-  }
-};
+const seenKeys = (): string[] => listDir(conversationsHome()).filter(isKey);
 
 interface Sources {
   entry?: RegistryEntry;

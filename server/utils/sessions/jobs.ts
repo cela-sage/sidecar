@@ -1,9 +1,8 @@
 import { execFile } from "node:child_process";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { SessionLane, SessionStatus } from "../../../shared/types/session.ts";
-import { readJsonRecord } from "../../../lib/files.ts";
+import { listDir, readJsonRecord } from "../../../lib/files.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import { Moves } from "./moves.ts";
 import { isAlive, statusOf } from "./registry.ts";
@@ -107,13 +106,7 @@ const fromCli = async (): Promise<JobEntry[] | undefined> => {
 
 const liveBySession = (): Map<string, Record<string, unknown>> => {
   const out = new Map<string, Record<string, unknown>>();
-  let names: string[];
-  try {
-    names = readdirSync(registryHome());
-  } catch {
-    return out;
-  }
-  for (const name of names) {
+  for (const name of listDir(registryHome())) {
     if (!name.endsWith(".json")) continue;
     const record = readJsonRecord(join(registryHome(), name));
     const id = Json.text(record?.sessionId);
@@ -150,12 +143,7 @@ const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): 
 };
 
 const fromDisk = (): JobEntry[] => {
-  let names: string[];
-  try {
-    names = readdirSync(jobsHome());
-  } catch {
-    return [];
-  }
+  const names = listDir(jobsHome());
   const live = liveBySession();
   return oneByKey(names.flatMap((name) => entryOnDisk(name, live) ?? []));
 };

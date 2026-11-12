@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionStatus } from "../../../shared/types/session.ts";
-import { readJsonRecord } from "../../../lib/files.ts";
+import { listDir, readJsonRecord } from "../../../lib/files.ts";
 import { Json } from "../../../lib/json.ts";
 import { Moves } from "./moves.ts";
 import { isSessionId, keyOf, registryHome } from "./paths.ts";
@@ -64,13 +63,7 @@ const newest = (a: RegistryEntry, b: RegistryEntry): RegistryEntry => {
 
 // As the processes wrote them, past any hold, since this is how the server sees a process take a new id.
 export const runningEntries = (): RegistryEntry[] => {
-  let names: string[];
-  try {
-    names = readdirSync(registryHome());
-  } catch {
-    return [];
-  }
-  return names.flatMap((name) => {
+  return listDir(registryHome()).flatMap((name) => {
     const found = name.endsWith(".json") ? parse(join(registryHome(), name)) : undefined;
     return found && isAlive(found.pid) ? [found] : [];
   });
@@ -107,13 +100,7 @@ export const sessionIdOf = (pid: number): string | undefined => {
 };
 
 export const keyFileOf = (pid: number): string | undefined => {
-  let names: string[];
-  try {
-    names = readdirSync(registryHome());
-  } catch {
-    return undefined;
-  }
-  const name = names.find((one) => {
+  const name = listDir(registryHome()).find((one) => {
     const [left, hash, key, extra] = one.split(".");
     return left === String(pid) && !!hash && !!key && !extra;
   });

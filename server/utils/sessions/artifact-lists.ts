@@ -1,6 +1,6 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readTextSafe } from "../../../lib/files.ts";
+import { listDir, readTextSafe } from "../../../lib/files.ts";
 import { documentSlug } from "../../../lib/sidecar/comments.ts";
 import { splitLines } from "../../../lib/text.ts";
 import { artifactListsHome, isKey, jobsHome } from "./paths.ts";
@@ -33,13 +33,9 @@ export const artifactsOf = (key: string): string[] => {
 };
 
 export const keysWithArtifacts = (): string[] => {
-  let names: string[];
-  try {
-    names = readdirSync(artifactListsHome());
-  } catch {
-    return [];
-  }
-  return names.map((name) => name.replace(/^session-/, "")).filter(isKey);
+  return listDir(artifactListsHome())
+    .map((name) => name.replace(/^session-/, ""))
+    .filter(isKey);
 };
 
 export const Documents = {

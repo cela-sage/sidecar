@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { readTextSafe } from "../../../lib/files.ts";
+import { listDir, readTextSafe } from "../../../lib/files.ts";
 import { isObject, splitLines } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
 import type { TurnRequest, WorkedTurn } from "../../../shared/types/turn.ts";
@@ -231,14 +231,6 @@ const foldOf = ({ path, size }: TranscriptRef): Fold => {
   return fold;
 };
 
-const listed = (dir: string): string[] => {
-  try {
-    return readdirSync(dir);
-  } catch {
-    return [];
-  }
-};
-
 const agentUseOf = (file: string, id: string): AgentUse | undefined => {
   const uses = new Map<string, Use>();
   let at: number | undefined;
@@ -254,7 +246,7 @@ const agentUseOf = (file: string, id: string): AgentUse | undefined => {
 
 // A side question writes a file here too, with no meta beside it, and no one started it as an agent.
 const agentsIn = (dir: string): AgentUse[] =>
-  listed(dir).flatMap((name) => {
+  listDir(dir).flatMap((name) => {
     const id = AGENT_FILE.exec(name)?.[1];
     const file = join(dir, name);
     if (!id || !existsSync(join(dir, `agent-${id}.meta.json`))) return [];
@@ -275,7 +267,7 @@ const agentDir = ({ path }: TranscriptRef): string => join(path.replace(/\.jsonl
 const agentsOf = (ref: TranscriptRef): AgentUse[] => {
   const dir = agentDir(ref);
   const flows = join(dir, "workflows");
-  return [...agentsIn(dir), ...listed(flows).flatMap((one) => agentsIn(join(flows, one)))];
+  return [...agentsIn(dir), ...listDir(flows).flatMap((one) => agentsIn(join(flows, one)))];
 };
 
 // A background agent can outlast its turn, and what it spends still belongs to the turn that started it.

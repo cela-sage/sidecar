@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import type { ReceiptCommand, ReceiptsSlice, TurnReceipt } from "../../../shared/types/receipts.ts";
-import { readJsonRecord } from "../../../lib/files.ts";
+import { listDir, readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome } from "./paths.ts";
 import { readWindow, transcriptIndex, usableLines, type TranscriptRef } from "./transcripts.ts";
 import { isObject } from "../../../lib/text.ts";
@@ -126,13 +125,8 @@ const assemble = ({
 
 const subagentEvents = (ref: TranscriptRef, spawns: Map<string, Spawn>): Event[] => {
   const dir = join(projectsHome(), ref.slug, ref.id, "subagents");
-  let files: string[];
-  try {
-    files = readdirSync(dir);
-  } catch {
-    return [];
-  }
   const out: Event[] = [];
+  const files = listDir(dir);
   for (const file of files) {
     if (!file.endsWith(".jsonl")) continue;
     out.push(...walk(records(join(dir, file)), agentName({ dir, file, spawns })).events);

@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
+import { listDir, readTextSafe } from "../../../lib/files.ts";
 import type {
   BackgroundTask,
   LiveWorkflow,
@@ -227,20 +226,12 @@ const runOf = (file: string, session: string): WorkflowRun | undefined => {
   };
 };
 
-const listed = (dir: string): string[] => {
-  try {
-    return readdirSync(dir);
-  } catch {
-    return [];
-  }
-};
-
 const earlierOf = (key: string): WorkflowRun[] => {
   const home = join(projectsHome(), (cwdOf(key) ?? homedir()).replace(/[^a-zA-Z0-9]/g, "-"));
-  return listed(home)
+  return listDir(home)
     .flatMap((session) => {
       const dir = join(home, session, "workflows");
-      return listed(dir)
+      return listDir(dir)
         .filter((file) => file.startsWith("wf_") && file.endsWith(".json"))
         .flatMap((file) => runOf(join(dir, file), session) ?? []);
     })

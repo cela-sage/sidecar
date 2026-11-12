@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, rmdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { readTextSafe, writeAtomic } from "../../../lib/files.ts";
+import { listDir, readTextSafe, writeAtomic } from "../../../lib/files.ts";
 import { Json } from "../../../lib/json.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/turn.ts";
@@ -57,13 +57,7 @@ const itemOf = (file: string): BoardItem | undefined => {
   return { id, subject, status, ...(activeForm ? { doing: activeForm } : {}), ...(owner ? { owner } : {}) };
 };
 
-const namesIn = (dir: string): string[] => {
-  try {
-    return readdirSync(dir).filter((name) => name.endsWith(".json"));
-  } catch {
-    return [];
-  }
-};
+const namesIn = (dir: string): string[] => listDir(dir).filter((name) => name.endsWith(".json"));
 
 const of = (sessionId: string): BoardItem[] => {
   const dir = folderOf(sessionId);

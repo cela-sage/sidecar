@@ -1,9 +1,8 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import * as Events from "../../db/events.ts";
 import { SessionAgentState, type SessionAgent, type SessionAgentChange } from "../../../shared/types/session.ts";
-import { mtimeOf, readJsonRecord } from "../../../lib/files.ts";
+import { listDir, mtimeOf, readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";
 import { readRecords, type TranscriptRef } from "./transcripts.ts";
 import { isObject } from "../../../lib/text.ts";
@@ -44,12 +43,7 @@ const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
 // Its meta and its transcript are both named after the agent id the mod hears it by.
 const fromSubagents = (ref: TranscriptRef): SessionAgent[] => {
   const dir = join(projectsHome(), ref.slug, ref.id, "subagents");
-  let files: string[];
-  try {
-    files = readdirSync(dir);
-  } catch {
-    return [];
-  }
+  const files = listDir(dir);
   const own = heard.get(ref.key);
   return files
     .filter((file) => file.startsWith("agent-") && file.endsWith(".meta.json"))

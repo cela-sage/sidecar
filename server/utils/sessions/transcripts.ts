@@ -1,10 +1,11 @@
 import { EventEmitter } from "node:events";
-import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { splitLines } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
 import type { ConversationGrowth } from "./conversation.ts";
 import { isKey, isSessionId, keyOf, projectsHome } from "./paths.ts";
+import { listDir } from "../../../lib/files.ts";
 
 // Identity sits in the first records written; the current name sits in the last.
 const HEAD_BYTES = 64 * 1024;
@@ -205,21 +206,9 @@ const refOf = (slug: string, file: string): TranscriptRef | undefined => {
 
 // Subagent transcripts live one level deeper, so a flat read of each project folder skips them.
 export const transcriptIndex = (): Map<string, TranscriptRef> => {
-  let slugs: string[];
-  try {
-    slugs = readdirSync(projectsHome());
-  } catch {
-    return new Map();
-  }
   const byKey = new Map<string, TranscriptRef>();
-  for (const slug of slugs) {
-    let files: string[];
-    try {
-      files = readdirSync(join(projectsHome(), slug));
-    } catch {
-      continue;
-    }
-    for (const file of files) {
+  for (const slug of listDir(projectsHome())) {
+    for (const file of listDir(join(projectsHome(), slug))) {
       if (!file.endsWith(".jsonl")) continue;
       const ref = refOf(slug, file);
       if (!ref || !isKey(ref.key)) continue;

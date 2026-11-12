@@ -1,4 +1,14 @@
-import { closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
 import { isObject } from "./text.ts";
@@ -22,6 +32,14 @@ export const mtimeOf = (path: string): number | undefined => {
     return statSync(path).mtimeMs;
   } catch {
     return undefined;
+  }
+};
+
+export const listDir = (dir: string): string[] => {
+  try {
+    return readdirSync(dir);
+  } catch {
+    return [];
   }
 };
 

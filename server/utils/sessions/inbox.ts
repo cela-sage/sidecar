@@ -1,9 +1,9 @@
-import { readdirSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { isFile, readFrom, readTextSafe } from "../../../lib/files.ts";
+import { isFile, listDir, readFrom, readTextSafe } from "../../../lib/files.ts";
 import { until } from "../../../lib/polling.ts";
 import * as Events from "../../db/events.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
@@ -85,13 +85,7 @@ const isControl = (text: string): boolean => {
 };
 
 const markOf = (id: string): Mark | undefined => {
-  let projects: string[];
-  try {
-    projects = readdirSync(projectsHome());
-  } catch {
-    return undefined;
-  }
-  const path = projects.map((project) => join(projectsHome(), project, `${id}.jsonl`)).find(isFile);
+  const path = listDir(projectsHome()).map((project) => join(projectsHome(), project, `${id}.jsonl`)).find(isFile);
   return path ? { path, size: statSync(path).size } : undefined;
 };
 
