@@ -1,14 +1,14 @@
 import type { ComputedRef, Ref } from "vue";
 
-function escapeHtml(text: string): string {
+const escapeHtml = (text: string): string => {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+};
 
 /** Highlighting lands async, so v-html gets escaped plain text first and never raw, unescaped code. */
-export function useHighlightedRows(
+export const useHighlightedRows = (
   rows: ComputedRef<readonly { text: string }[]>,
   lang: ComputedRef<string>,
-): Ref<string[]> {
+): Ref<string[]> => {
   const highlighted = ref<string[]>([]);
   let ticket = 0;
 
@@ -25,4 +25,4 @@ export function useHighlightedRows(
   );
 
   return highlighted;
-}
+};

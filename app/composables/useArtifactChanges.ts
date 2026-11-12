@@ -3,7 +3,7 @@ import z from "zod";
 
 const Change = z.object({ hash: z.string() });
 
-export function useArtifactChanges(slug: MaybeRefOrGetter<string | undefined>, onChange: () => void): void {
+export const useArtifactChanges = (slug: MaybeRefOrGetter<string | undefined>, onChange: () => void): void => {
   let source: EventSource | undefined;
   let known: string | undefined;
 
@@ -28,4 +28,4 @@ export function useArtifactChanges(slug: MaybeRefOrGetter<string | undefined>, o
     { immediate: true },
   );
   onScopeDispose(() => source?.close());
-}
+};

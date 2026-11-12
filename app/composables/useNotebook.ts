@@ -34,7 +34,7 @@ const CELL = z.object({
 
 const isLive = (run: CellRun): boolean => run === "queued" || run === "running";
 
-export function useNotebook(slug: MaybeRefOrGetter<string | undefined>): NotebookView {
+export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): NotebookView => {
   const chrome = useChrome();
   const kernel = ref<KernelState>("off");
   const note = ref<string>();
@@ -45,7 +45,7 @@ export function useNotebook(slug: MaybeRefOrGetter<string | undefined>): Noteboo
 
   const isRunning = computed(() => [...cells.value.values()].some((one) => isLive(one.run)));
 
-  function paint(key: string, state: CellState): void {
+  const paint = (key: string, state: CellState): void => {
     for (const doc of docs) {
       const cell = doc.querySelector<HTMLElement>(`[data-cell="${CSS.escape(key)}"]`);
       if (!cell) continue;
@@ -55,19 +55,19 @@ export function useNotebook(slug: MaybeRefOrGetter<string | undefined>): Noteboo
       const outputs = cell.querySelector(".nb-outputs");
       if (outputs && typeof state.html === "string") outputs.innerHTML = state.html;
     }
-  }
+  };
 
-  async function post(path: string, body?: Record<string, unknown>): Promise<void> {
+  const post = async (path: string, body?: Record<string, unknown>): Promise<void> => {
     const at = toValue(slug);
     if (!at) return;
     await $fetch(`/api/notebooks/${encodeURIComponent(at)}/${path}`, { body, method: "POST" }).catch((error: unknown) =>
       chrome.toast(failReason(error) ?? "The notebook did not answer", "destructive"),
     );
-  }
+  };
 
   const run = (cell: string): Promise<void> => post("run", { cells: [cell] });
 
-  function take(message: MessageEvent<string>): void {
+  const take = (message: MessageEvent<string>): void => {
     const raw: unknown = JSON.parse(message.data);
     const said = KERNEL.safeParse(raw).data;
     if (said) {
@@ -80,10 +80,10 @@ export function useNotebook(slug: MaybeRefOrGetter<string | undefined>): Noteboo
     const state: CellState = { count: cell.count, html: cell.html, run: cell.run };
     cells.value = new Map(cells.value).set(cell.cell, state);
     paint(cell.cell, state);
-  }
+  };
 
   // A reload is the file's own word, so only what is still running or queued is drawn back over it.
-  function attach(next: Document[]): void {
+  const attach = (next: Document[]): void => {
     for (const off of unbind) off();
     unbind = [];
     docs = next;
@@ -100,7 +100,7 @@ export function useNotebook(slug: MaybeRefOrGetter<string | undefined>): Noteboo
       doc.addEventListener("click", onClick, true);
       unbind.push(() => doc.removeEventListener("click", onClick, true));
     }
-  }
+  };
 
   watch(
     () => toValue(slug),
@@ -132,4 +132,4 @@ export function useNotebook(slug: MaybeRefOrGetter<string | undefined>): Noteboo
     restart: () => post("restart"),
     runAll: () => post("run", {}),
   };
-}
+};

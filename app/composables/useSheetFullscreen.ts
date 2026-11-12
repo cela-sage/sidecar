@@ -23,12 +23,12 @@ const GROW = { duration: MOTION_DURATION.slow, easing: EASE_CSS.drawer } satisfi
 const SHRINK = { duration: MOTION_DURATION.base, easing: EASE_CSS.drawer } satisfies KeyframeAnimationOptions;
 
 // In viewport terms, since that is what a fixed sheet's left and top mean.
-function boxOf(el: Element): Box {
+const boxOf = (el: Element): Box => {
   const { height, left, top, width } = el.getBoundingClientRect();
   return { height, left, top, width };
-}
+};
 
-function frameOf({ height, left, top, width }: Box, radius: string, depth: "lg" | "sm"): Keyframe {
+const frameOf = ({ height, left, top, width }: Box, radius: string, depth: "lg" | "sm"): Keyframe => {
   const shadow = getComputedStyle(document.documentElement).getPropertyValue(`--shadow-${depth}`).trim();
   return {
     borderRadius: radius,
@@ -38,9 +38,9 @@ function frameOf({ height, left, top, width }: Box, radius: string, depth: "lg" 
     top: `${top}px`,
     width: `${width}px`,
   };
-}
+};
 
-export function useSheetFullscreen({ conversation, path, preview, slot }: SheetFullscreenOptions): SheetFullscreen {
+export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetFullscreenOptions): SheetFullscreen => {
   const artifact = $artifact();
   const shown = useFaceShown();
   const isExpanded = ref(false);
@@ -49,7 +49,7 @@ export function useSheetFullscreen({ conversation, path, preview, slot }: SheetF
   let restRadius = "0px";
   let growth: Animation | undefined;
 
-  async function expand(): Promise<void> {
+  const expand = async (): Promise<void> => {
     const pane = preview.value?.$el;
     if (!(pane instanceof HTMLElement) || !slot.value) return;
     const from = boxOf(slot.value);
@@ -60,9 +60,9 @@ export function useSheetFullscreen({ conversation, path, preview, slot }: SheetF
     if (prefersReducedMotion()) return;
     growth?.cancel();
     growth = pane.animate([frameOf(from, restRadius, "sm"), frameOf(boxOf(pane), "0px", "lg")], GROW);
-  }
+  };
 
-  async function collapse(): Promise<void> {
+  const collapse = async (): Promise<void> => {
     isGrown.value = false;
     const pane = preview.value?.$el;
     if (!(pane instanceof HTMLElement) || !slot.value || !isExpanded.value || prefersReducedMotion()) {
@@ -81,7 +81,7 @@ export function useSheetFullscreen({ conversation, path, preview, slot }: SheetF
     isExpanded.value = false;
     await nextTick();
     shrink.cancel();
-  }
+  };
 
   watch(
     () => artifact.isFull,
@@ -115,4 +115,4 @@ export function useSheetFullscreen({ conversation, path, preview, slot }: SheetF
   });
 
   return { isExpanded, isGrown };
-}
+};

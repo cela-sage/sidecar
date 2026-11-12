@@ -444,9 +444,6 @@
     }
   },
   "app/composables/chrome/comment-spot.ts": {
-    "func-style": {
-      "count": 3
-    },
     "sidecar/comment-in-body": {
       "count": 1
     },
@@ -455,9 +452,6 @@
     }
   },
   "app/composables/chrome/comment.ts": {
-    "func-style": {
-      "count": 9
-    },
     "no-nested-ternary": {
       "count": 1
     },
@@ -472,17 +466,11 @@
     }
   },
   "app/composables/useArtifactAddress.ts": {
-    "func-style": {
-      "count": 5
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useArtifactChanges.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -501,17 +489,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 4
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useBrowserKeys.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -530,9 +512,6 @@
     }
   },
   "app/composables/useChrome.ts": {
-    "func-style": {
-      "count": 7
-    },
     "no-restricted-syntax": {
       "count": 5
     },
@@ -544,9 +523,6 @@
     }
   },
   "app/composables/useCommentPick.ts": {
-    "func-style": {
-      "count": 17
-    },
     "max-lines": {
       "count": 1
     },
@@ -561,9 +537,6 @@
     }
   },
   "app/composables/useConversation.ts": {
-    "func-style": {
-      "count": 14
-    },
     "max-lines": {
       "count": 1
     },
@@ -586,9 +559,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "func-style": {
-      "count": 4
-    },
     "sidecar/comment-in-body": {
       "count": 1
     },
@@ -597,25 +567,16 @@
     }
   },
   "app/composables/useFaceShown.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useFileTree.ts": {
-    "func-style": {
-      "count": 4
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useFiles.ts": {
-    "func-style": {
-      "count": 2
-    },
     "sidecar/comment-in-body": {
       "count": 1
     },
@@ -624,17 +585,11 @@
     }
   },
   "app/composables/useFrameFind.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useHighlightedRows.ts": {
-    "func-style": {
-      "count": 2
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -645,9 +600,6 @@
   "app/composables/useHistory.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "func-style": {
-      "count": 18
     },
     "max-lines": {
       "count": 1
@@ -671,9 +623,6 @@
     }
   },
   "app/composables/useLinks.ts": {
-    "func-style": {
-      "count": 4
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -684,9 +633,6 @@
   "app/composables/useNotebook.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 5
     },
     "no-nested-ternary": {
       "count": 1
@@ -719,9 +665,6 @@
     }
   },
   "app/composables/useReadVersions.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 2
     },
@@ -733,9 +676,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 8
-    },
     "no-restricted-syntax": {
       "count": 8
     },
@@ -744,9 +684,6 @@
     }
   },
   "app/composables/useScreen.ts": {
-    "func-style": {
-      "count": 4
-    },
     "sidecar/comment-in-body": {
       "count": 1
     },
@@ -755,9 +692,6 @@
     }
   },
   "app/composables/useScrollAnchor.ts": {
-    "func-style": {
-      "count": 5
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -765,9 +699,6 @@
   "app/composables/useSheetFullscreen.ts": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 5
     },
     "sidecar/comment-in-body": {
       "count": 4
@@ -785,9 +716,6 @@
     }
   },
   "app/composables/useSidecar.ts": {
-    "func-style": {
-      "count": 9
-    },
     "no-restricted-syntax": {
       "count": 6
     },
@@ -812,9 +740,6 @@
     }
   },
   "app/composables/useTaskDecide.ts": {
-    "func-style": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -833,9 +758,6 @@
     }
   },
   "app/composables/useTray.ts": {
-    "func-style": {
-      "count": 8
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -847,9 +769,6 @@
     }
   },
   "app/composables/useWebAgent.ts": {
-    "func-style": {
-      "count": 9
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -861,9 +780,6 @@
     }
   },
   "app/composables/useWebviewShell.ts": {
-    "func-style": {
-      "count": 4
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }

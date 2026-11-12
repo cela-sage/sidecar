@@ -4,7 +4,7 @@ import type { ArtifactReviewReply } from "~~/shared/types/artifact";
 import { clamp, POPOVER_H, POPOVER_W, ringOf, spotOf } from "./comment-spot";
 import type { CommentHover, CommentOffer, CommentOwner, CommentSpot } from "./comment-spot";
 
-export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "dismiss"> {
+export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "dismiss"> => {
   const tray = useTray();
   const sc = useSidecar();
   const sides = $sideQuestion();
@@ -19,32 +19,32 @@ export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
   const offered = useState<CommentOffer | undefined>("sc:cmt-offer");
   const wide = useState<boolean>("sc:cmt-wide", () => false);
 
-  function disarm(): void {
+  const disarm = (): void => {
     armed.value = false;
     holding.value = false;
     held.value = false;
     spot.value = undefined;
     hover.value = undefined;
     pick.value = undefined;
-  }
+  };
 
   // A held arm ends with its popover; one armed from the button survives, so several
   // things can be commented on in a row.
-  function close(): void {
+  const close = (): void => {
     spot.value = undefined;
     if (holding.value) disarm();
-  }
+  };
 
   // One step, because a picked block that then asks for a second click is the whole friction.
-  function compose(hit: FrameHit, owner?: CommentOwner): void {
+  const compose = (hit: FrameHit, owner?: CommentOwner): void => {
     pick.value = hit;
     hover.value = ringOf(hit);
     offered.value = undefined;
     spot.value = spotOf({ hit, owner });
-  }
+  };
 
   // Under the selection's last line rather than the block, which can be a screen tall.
-  function openOffer(): boolean {
+  const openOffer = (): boolean => {
     const at = offered.value;
     if (!at) return false;
     offered.value = undefined;
@@ -54,9 +54,9 @@ export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
       y: clamp(at.end.bottom + 8, POPOVER_H, window.innerHeight),
     };
     return true;
-  }
+  };
 
-  function save(text: string): void {
+  const save = (text: string): void => {
     const at = spot.value;
     const body = text.trim();
     if (!at || !body) return;
@@ -76,9 +76,9 @@ export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     hover.value = undefined;
     toast("In the tray · Send notes hands it to Claude");
     void persist(at, body, id);
-  }
+  };
 
-  function ask(text: string): void {
+  const ask = (text: string): void => {
     const at = spot.value;
     const question = text.trim();
     const key = sc.sessionKey.value;
@@ -87,9 +87,9 @@ export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     close();
     pick.value = undefined;
     hover.value = undefined;
-  }
+  };
 
-  async function persist(at: CommentSpot, body: string, id?: string): Promise<void> {
+  const persist = async (at: CommentSpot, body: string, id?: string): Promise<void> => {
     const { slug } = at;
     if (!slug || !at.mark) return;
     try {
@@ -112,9 +112,9 @@ export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     } catch {
       // A page with no review seed stays tray-only; the card still resolves locally.
     }
-  }
+  };
 
-  function dismiss(): boolean {
+  const dismiss = (): boolean => {
     if (spot.value) {
       close();
       return true;
@@ -133,7 +133,7 @@ export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
       return true;
     }
     return false;
-  }
+  };
 
   return {
     comment: {
@@ -183,4 +183,4 @@ export function useComment(toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     },
     dismiss,
   };
-}
+};

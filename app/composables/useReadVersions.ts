@@ -30,7 +30,7 @@ export interface VersionsInput {
 }
 
 /** `at` unset means the file as it sits on disk, which is what Latest returns you to. */
-export function useReadVersions({ path, sessionKey, diffable }: VersionsInput): ReadVersions {
+export const useReadVersions = ({ path, sessionKey, diffable }: VersionsInput): ReadVersions => {
   const at = ref<number>();
   const content = ref<VersionContent>();
   const diff = ref<FileDiff>();
@@ -116,4 +116,4 @@ export function useReadVersions({ path, sessionKey, diffable }: VersionsInput): 
   });
 
   return { at, baseline, content, diffState, head, list, listed, reading, skipped, unreachable };
-}
+};

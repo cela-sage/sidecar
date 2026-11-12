@@ -21,7 +21,7 @@ export interface WebviewShell {
   popup: Maybe<PopupOpen>;
 }
 
-export function useWebviewShell(view: Maybe<WebviewTag>): WebviewShell {
+export const useWebviewShell = (view: Maybe<WebviewTag>): WebviewShell => {
   const shell = sidecarShell();
   const find = $find();
   const shown = useFaceShown();
@@ -55,16 +55,16 @@ export function useWebviewShell(view: Maybe<WebviewTag>): WebviewShell {
     detach?.();
   });
 
-  function onFound({ result }: FoundInPage): void {
+  const onFound = ({ result }: FoundInPage): void => {
     if (result.requestId === sought) find.result = { active: result.activeMatchOrdinal, matches: result.matches };
-  }
+  };
 
-  function placePopup(rect: ViewRect): void {
+  const placePopup = (rect: ViewRect): void => {
     if (popup.value) shell.placePopup(popup.value.id, rect);
-  }
-  function closePopup(): void {
+  };
+  const closePopup = (): void => {
     if (popup.value) shell.closePopup(popup.value.id);
-  }
+  };
 
   return { closePopup, onFound, placePopup, popup };
-}
+};

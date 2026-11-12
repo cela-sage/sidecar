@@ -18,22 +18,22 @@ interface Held {
   top: number;
 }
 
-function scrollerOf(el: Element | undefined): HTMLElement | undefined {
+const scrollerOf = (el: Element | undefined): HTMLElement | undefined => {
   for (let node = el?.parentElement; node && node !== document.body; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (overflowY === "auto" || overflowY === "scroll") return node;
   }
   return document.scrollingElement instanceof HTMLElement ? document.scrollingElement : undefined;
-}
+};
 
 const offsetIn = (root: HTMLElement, el: Element): number =>
   el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
 
 // Held by the block at the top of the pane rather than by pixels, so a change above it lands the reader on the same words.
-export function useScrollAnchor({ frame, marks }: ScrollAnchorOptions): ScrollAnchor {
+export const useScrollAnchor = ({ frame, marks }: ScrollAnchorOptions): ScrollAnchor => {
   let held: Held | undefined;
 
-  function hold(): void {
+  const hold = (): void => {
     const el = frame();
     const root = scrollerOf(el);
     if (held || !el || !root) return;
@@ -42,9 +42,9 @@ export function useScrollAnchor({ frame, marks }: ScrollAnchorOptions): ScrollAn
     const index = list.findIndex((mark) => mark.top + mark.height > seen);
     const mark = list[index];
     held = { delta: mark ? mark.top - seen : 0, index, text: mark?.text, top: root.scrollTop };
-  }
+  };
 
-  function restore(): void {
+  const restore = (): void => {
     const el = frame();
     const root = scrollerOf(el);
     const was = held;
@@ -55,11 +55,11 @@ export function useScrollAnchor({ frame, marks }: ScrollAnchorOptions): ScrollAn
       .filter(({ mark }) => !!was.text && mark.text === was.text)
       .sort((a, b) => Math.abs(a.index - was.index) - Math.abs(b.index - was.index))[0];
     root.scrollTop = same ? offsetIn(root, el) + same.mark.top - was.delta : was.top;
-  }
+  };
 
-  function drop(): void {
+  const drop = (): void => {
     held = undefined;
-  }
+  };
 
   return { drop, hold, restore };
-}
+};

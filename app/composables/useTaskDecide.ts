@@ -11,7 +11,7 @@ export const useTaskDecide = (): TaskDecide => {
   const chrome = useChrome();
   const isSending = ref(false);
 
-  async function decide(thread: ReviewThread, answer: Answer): Promise<void> {
+  const decide = async (thread: ReviewThread, answer: Answer): Promise<void> => {
     isSending.value = true;
     await task
       .decide(thread.id, answer)
@@ -20,7 +20,7 @@ export const useTaskDecide = (): TaskDecide => {
       })
       .catch((error: unknown) => chrome.toast(failReason(error) ?? "The decision didn't save", "destructive"));
     isSending.value = false;
-  }
+  };
 
   return { decide, isSending };
 };

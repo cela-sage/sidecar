@@ -1,7 +1,7 @@
 import type { FindTarget } from "~/stores/find";
 
 // Electron has no find bar, so the island finds in the page itself.
-export function useFrameFind(docs: () => Document[]): void {
+export const useFrameFind = (docs: () => Document[]): void => {
   const find = $find();
   const shown = useFaceShown();
 
@@ -39,4 +39,4 @@ export function useFrameFind(docs: () => Document[]): void {
     { immediate: true },
   );
   onScopeDispose(() => detach?.());
-}
+};

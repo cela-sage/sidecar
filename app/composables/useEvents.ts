@@ -19,13 +19,13 @@ let source: EventSource | undefined;
 let since: string | undefined;
 let retry = 0;
 
-function deliver(message: MessageEvent<string>): void {
+const deliver = (message: MessageEvent<string>): void => {
   since = message.lastEventId || since;
   const event = JSON.parse(message.data) as SidecarEvent;
   for (const handler of handlers.get(event.topic) ?? []) handler(event);
-}
+};
 
-function connect(): void {
+const connect = (): void => {
   source = Stream.open(since ? `/api/events/stream?since=${since}` : "/api/events/stream");
   source.addEventListener("ready", (message: MessageEvent<string>) => {
     since = message.lastEventId || since;
@@ -37,9 +37,9 @@ function connect(): void {
     for (const handler of lost) handler();
     if (source?.readyState === EventSource.CLOSED) retry = window.setTimeout(connect, RETRY_MS);
   });
-}
+};
 
-function off(topic: Topic, handler: Handler): void {
+const off = (topic: Topic, handler: Handler): void => {
   const own = handlers.get(topic);
   own?.delete(handler);
   if (!own?.size) {
@@ -50,9 +50,9 @@ function off(topic: Topic, handler: Handler): void {
   window.clearTimeout(retry);
   source?.close();
   source = undefined;
-}
+};
 
-export function useEvents(): Events {
+export const useEvents = (): Events => {
   return {
     on: (topic, handler) => {
       const own = handler as Handler;
@@ -71,4 +71,4 @@ export function useEvents(): Events {
       onScopeDispose(() => ready.delete(handler));
     },
   };
-}
+};

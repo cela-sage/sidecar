@@ -4,11 +4,11 @@ import type { Maybe } from "./useSidecar";
 
 const REFRESH_MS = 5000;
 
-export function useFiles(key: MaybeRefOrGetter<string | undefined>): Maybe<SessionFiles> {
+export const useFiles = (key: MaybeRefOrGetter<string | undefined>): Maybe<SessionFiles> => {
   const files = ref<SessionFiles>();
   const isShown = useFaceShown();
 
-  async function pull(): Promise<void> {
+  const pull = async (): Promise<void> => {
     const value = toValue(key);
     if (!value) return;
     try {
@@ -16,7 +16,7 @@ export function useFiles(key: MaybeRefOrGetter<string | undefined>): Maybe<Sessi
     } catch {
       // a transient read failure keeps the last good table rather than blanking it
     }
-  }
+  };
 
   onMounted(() => {
     void pull();
@@ -35,4 +35,4 @@ export function useFiles(key: MaybeRefOrGetter<string | undefined>): Maybe<Sessi
   );
 
   return files;
-}
+};

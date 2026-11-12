@@ -8,19 +8,19 @@ export interface Screen {
 }
 
 /** Never the raw key while anything more human is on hand — the id is the last resort. */
-export function nameOf(session: LiveSession): string {
+export const nameOf = (session: LiveSession): string => {
   return session.name || basename(session.cwd) || session.key;
-}
+};
 
-export function ageOf(session: LiveSession): string {
+export const ageOf = (session: LiveSession): string => {
   return relativeAge(session.lastActive ? new Date(session.lastActive).toISOString() : undefined);
-}
+};
 
-export function placeOf(session: LiveSession): string {
+export const placeOf = (session: LiveSession): string => {
   return [homePath(session.cwd), session.gitBranch].filter(Boolean).join(" · ");
-}
+};
 
-export function useScreen(): Screen {
+export const useScreen = (): Screen => {
   const sc = useSidecar();
 
   const session = computed(() => sc.sessions.value.find((s) => s.key === sc.sessionKey.value));
@@ -33,4 +33,4 @@ export function useScreen(): Screen {
   });
 
   return { session, sessionState };
-}
+};

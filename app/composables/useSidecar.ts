@@ -8,9 +8,9 @@ import { errorText } from "~~/lib/text";
 export type Maybe<T> = Ref<T | undefined>;
 export type MaybeComputed<T> = ComputedRef<T | undefined>;
 
-function maybeState<T>(key: string): Maybe<T> {
+const maybeState = <T>(key: string): Maybe<T> => {
   return useState<T | undefined>(key);
-}
+};
 
 export interface Sidecar {
   artifact: Maybe<ArtifactDetail>;
@@ -27,7 +27,7 @@ export interface Sidecar {
 const REFRESH_MS = 5000;
 const DOWN_MS = 1000;
 
-export function useSidecar(): Sidecar {
+export const useSidecar = (): Sidecar => {
   return {
     artifact: maybeState<ArtifactDetail>("sc:artifact"),
     catalogue: useState<ArtifactMeta[]>("sc:catalogue", () => []),
@@ -38,9 +38,9 @@ export function useSidecar(): Sidecar {
     sessions: useState<LiveSession[]>("sc:sessions", () => []),
     slug: maybeState<string>("sc:slug"),
   };
-}
+};
 
-export function useConversationPick(name: string): WritableComputedRef<string | undefined> {
+export const useConversationPick = (name: string): WritableComputedRef<string | undefined> => {
   const sc = useSidecar();
   const picks = useState<Partial<Record<string, string>>>(name, () => ({}));
   return computed({
@@ -49,27 +49,27 @@ export function useConversationPick(name: string): WritableComputedRef<string | 
       if (sc.sessionKey.value) picks.value = { ...picks.value, [sc.sessionKey.value]: pick };
     },
   });
-}
+};
 
 /** Called once by the page. Loads everything, then keeps the live half fresh. */
-export function loadSidecar(): void {
+export const loadSidecar = (): void => {
   const sc = useSidecar();
 
-  function pick(): void {
+  const pick = (): void => {
     const sessions = sc.sessions.value;
     if (sc.sessionKey.value && sessions.some((s) => s.key === sc.sessionKey.value)) return;
     const first =
       sessions.find((s) => s.presence === "online") ?? sessions.find((s) => s.artifacts.length) ?? sessions[0];
     sc.sessionKey.value = first?.key;
-  }
+  };
 
-  async function pullSessions(): Promise<void> {
+  const pullSessions = async (): Promise<void> => {
     sc.sessions.value = await $fetch<LiveSession[]>("/api/sessions");
     pick();
-  }
+  };
 
   // The full list grows with every conversation ever had, so the poll asks only for what can still change.
-  async function pullLive(): Promise<void> {
+  const pullLive = async (): Promise<void> => {
     const fresh = await $fetch<LiveSession[]>("/api/sessions", {
       query: { scope: "live", key: sc.sessionKey.value },
     });
@@ -86,9 +86,9 @@ export function loadSidecar(): void {
     );
     sc.sessions.value = [...fresh.filter((s) => !known.has(s.key)), ...kept].sort(sessionOrder);
     pick();
-  }
+  };
 
-  async function pullOnce(): Promise<void> {
+  const pullOnce = async (): Promise<void> => {
     try {
       sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
       await pullSessions();
@@ -98,17 +98,17 @@ export function loadSidecar(): void {
     } finally {
       sc.ready.value = true;
     }
-  }
+  };
 
   // After a failure the catalogue may never have loaded, so recovery pulls everything again.
-  async function poll(): Promise<void> {
+  const poll = async (): Promise<void> => {
     if (sc.failure.value) return pullOnce();
     try {
       await pullLive();
     } catch (error) {
       sc.failure.value = errorText(error);
     }
-  }
+  };
 
   const events = useEvents();
   // The catalogue is read once, so a page made after that would never list without this.
@@ -172,4 +172,4 @@ export function loadSidecar(): void {
     },
     { immediate: true },
   );
-}
+};

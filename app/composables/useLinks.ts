@@ -24,13 +24,13 @@ export interface Links {
 const WEB = /^https?:\/\//i;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-function pathOf(href: string): string {
+const pathOf = (href: string): string => {
   if (/^file:/i.test(href)) return decodeURIComponent(new URL(href).pathname);
   return decodeURIComponent(href.split(/[?#]/)[0] ?? "");
-}
+};
 
 // Every link in the sidecar lands in Artifacts, since following one in place would leave the conversation behind.
-export function useLinks(): Links {
+export const useLinks = (): Links => {
   const sc = useSidecar();
   const chrome = useChrome();
   const web = $web();
@@ -46,15 +46,15 @@ export function useLinks(): Links {
 
   const cwd = (): string | undefined => sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.cwd;
 
-  function describe(href: string, { base }: LinkOpenOptions = {}): string | undefined {
+  const describe = (href: string, { base }: LinkOpenOptions = {}): string | undefined => {
     const raw = href.trim();
     if (!raw || !owns(raw) || WEB.test(raw)) return raw || undefined;
     const path = pathOf(raw);
     if (/^[/~]/.test(path)) return homePath(path);
     return homePath(decodeURIComponent(new URL(path, `file://${base ?? cwd() ?? ""}/`).pathname));
-  }
+  };
 
-  async function open(href: string, { base, lines }: LinkOpenOptions = {}): Promise<void> {
+  const open = async (href: string, { base, lines }: LinkOpenOptions = {}): Promise<void> => {
     const raw = href.trim();
     const key = sc.sessionKey.value;
     if (!owns(raw) || !key) return;
@@ -85,7 +85,7 @@ export function useLinks(): Links {
     } catch (error) {
       chrome.toast(failReason(error) ?? "That link could not be opened here", "destructive");
     }
-  }
+  };
 
   return { describe, open, owns };
-}
+};

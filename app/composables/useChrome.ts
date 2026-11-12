@@ -94,19 +94,19 @@ export interface Chrome {
   view: { current: ComputedRef<Face>; faces: Ref<Face[]>; set: (face: Face) => void };
 }
 
-function readChromeTokens(): { gutter: number; stageTop: number } {
+const readChromeTokens = (): { gutter: number; stageTop: number } => {
   const style = getComputedStyle(document.documentElement);
   const gutter = Number.parseFloat(style.getPropertyValue("--gutter")) || 0;
   const island = Number.parseFloat(style.getPropertyValue("--island-row-h")) || 0;
   const stageTop = Number.parseFloat(style.getPropertyValue("--stage-top")) || gutter * 2 + island;
   return { gutter, stageTop };
-}
+};
 
 // Not useState: a callback is nothing to hydrate, and the mounted canvas is the only writer.
 const hooks = shallowRef<CanvasHooks>({});
 let toastSeq = 0;
 
-export function useChrome(): Chrome {
+export const useChrome = (): Chrome => {
   const faces = useState<Face[]>("sc:faces", () => []);
   const picked = useState<Face>("sc:view", () => "conversation");
   const toasts = useState<Toast[]>("sc:toasts", () => []);
@@ -134,28 +134,28 @@ export function useChrome(): Chrome {
   );
 
   // A colour asserts an outcome, and most of these only say a message left.
-  function notify({ tone = "neutral", ...notice }: Notice): number {
+  const notify = ({ tone = "neutral", ...notice }: Notice): number => {
     const id = ++toastSeq;
     toasts.value = [...toasts.value, { id, tone, ...notice }];
     return id;
-  }
+  };
 
-  function retract(id: number): void {
+  const retract = (id: number): void => {
     toasts.value = toasts.value.filter((row) => row.id !== id);
-  }
+  };
 
-  function toast(text: string, tone?: ToastTone): void {
+  const toast = (text: string, tone?: ToastTone): void => {
     notify({ text, tone });
-  }
+  };
 
-  function register(next: CanvasHooks): void {
+  const register = (next: CanvasHooks): void => {
     hooks.value = next;
     onScopeDispose(() => {
       if (hooks.value === next) hooks.value = {};
     }, true);
-  }
+  };
 
-  function set(measure: { dock: number; board: number }): void {
+  const set = (measure: { dock: number; board: number }): void => {
     const { gutter, stageTop } = readChromeTokens();
     insets.value = {
       top: stageTop,
@@ -163,7 +163,7 @@ export function useChrome(): Chrome {
       bottom: measure.dock + 2 * gutter,
       left: measure.board ? measure.board + 2 * gutter : gutter,
     };
-  }
+  };
 
   const { comment, dismiss } = useComment(toast);
 
@@ -191,4 +191,4 @@ export function useChrome(): Chrome {
       },
     },
   };
-}
+};

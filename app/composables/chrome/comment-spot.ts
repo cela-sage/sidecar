@@ -59,12 +59,12 @@ export const POPOVER_W = 420;
 export const POPOVER_H = 300;
 const EDGE = 12;
 
-export function clamp(at: number, box: number, axis = window.innerWidth): number {
+export const clamp = (at: number, box: number, axis = window.innerWidth): number => {
   return Math.max(EDGE, Math.min(at, axis - box - EDGE));
-}
+};
 
 // Cut to what is on screen, so a tall block scrolled half out never rings the header or the islands above it.
-export function ringOf(hit: FrameHit): CommentHover {
+export const ringOf = (hit: FrameHit): CommentHover => {
   const clip = hit.clip ?? { bottom: Infinity, left: -Infinity, right: Infinity, top: -Infinity };
   const top = Math.max(hit.viewTop, clip.top);
   const left = Math.max(hit.viewLeft, clip.left);
@@ -79,9 +79,9 @@ export function ringOf(hit: FrameHit): CommentHover {
     x: Math.min(right + 12, window.innerWidth - 360),
     y: top,
   };
-}
+};
 
-export function spotOf({ hit, owner = {}, quote }: SpotOptions): CommentSpot {
+export const spotOf = ({ hit, owner = {}, quote }: SpotOptions): CommentSpot => {
   const { canAsk = false, canEdit = false, file = hit.page, slug } = owner;
   const label = hit.label || hit.path;
   const words = quote ?? hit.text;
@@ -120,4 +120,4 @@ export function spotOf({ hit, owner = {}, quote }: SpotOptions): CommentSpot {
     x: clamp(hit.viewLeft, POPOVER_W),
     y: clamp(hit.viewTop + hit.height + 8, POPOVER_H, window.innerHeight),
   };
-}
+};

@@ -27,7 +27,7 @@ interface ConversationSnapshot {
   turns: unknown[];
 }
 
-export function useConversation(keyOf: () => string | undefined): Conversation {
+export const useConversation = (keyOf: () => string | undefined): Conversation => {
   const sc = useSidecar();
   const session = computed(() => sc.sessions.value.find((one) => one.key === keyOf()));
 
@@ -63,7 +63,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   const commands = commandReceipts<ConversationTurn>();
 
   // Timed from the call's own start and cancelled by its result, so silence in the transcript proves nothing.
-  function block(turn: ConversationTurn): void {
+  const block = (turn: ConversationTurn): void => {
     doing.value = turn;
     clearTimeout(ageing);
     long.value = !!turn.bg;
@@ -76,54 +76,54 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
         Math.max(0, since + LONG_MS - Date.now()),
       );
     }
-  }
+  };
 
   // `long` is deliberately left standing: a call that ran two minutes was long-running.
-  function finish(ref?: string): void {
+  const finish = (ref?: string): void => {
     if (!ref) return;
     open.delete(ref);
     if (ref === doing.value?.ref) clearTimeout(ageing);
-  }
+  };
 
   let offset = 0;
   let source: EventSource | undefined;
   let ticket = 0;
   let candidate: ConversationTurn | undefined;
 
-  function disconnect(): void {
+  const disconnect = (): void => {
     source?.close();
     source = undefined;
-  }
+  };
 
-  function held(turn: ConversationTurn): boolean {
+  const held = (turn: ConversationTurn): boolean => {
     if (turns.some((row) => row.at === turn.at && row.role === turn.role && row.text === turn.text)) return true;
     // A re-queued message repeats on a later slice, with replies already between the two copies.
     return (
       turn.role === "user" &&
       turns.some((row) => row.role === "user" && row.text === turn.text && Math.abs(turn.at - row.at) < ECHO_MS)
     );
-  }
+  };
 
-  function rest(): void {
+  const rest = (): void => {
     doing.value = undefined;
     awaiting.value = false;
     wrote.value = false;
     long.value = false;
     open.clear();
     clearTimeout(ageing);
-  }
+  };
 
   // Runs stay out of `turns`, so a replay of one is recognised here instead.
-  function repeats(turn: ConversationTurn): boolean {
+  const repeats = (turn: ConversationTurn): boolean => {
     if (turn.kind !== "acting" && turn.kind !== "narration" && turn.kind !== "thinking") return false;
     const key = `${turn.at}|${turn.kind}|${turn.ref ?? turn.text}`;
     if (heard.has(key)) return true;
     heard.add(key);
     return false;
-  }
+  };
 
   // The answer is the narration it ends as, so it takes that row's place instead of adding a second one.
-  function land(answer: ConversationTurn): void {
+  const land = (answer: ConversationTurn): void => {
     turns.push(answer);
     const at = stream.value.findIndex(
       (row) => row.kind === "narration" && row.at === answer.at && row.text === answer.text,
@@ -134,26 +134,26 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
     }
     stream.value[at] = answer;
     triggerRef(stream);
-  }
+  };
 
   // Nothing marks a text block final as it is written, so the newest one is only told apart once the turn is over.
-  function settle(): void {
+  const settle = (): void => {
     rest();
     if (!candidate) return;
     const answer: ConversationTurn = { ...candidate, kind: "answer" };
     candidate = undefined;
     if (!held(answer)) land(answer);
-  }
+  };
 
   // The transcript writes a delivery's row only when the running turn next reads it, so the mod's receipt shows it sooner.
-  function receive({ text, at, via }: { text: string; at: number; via?: "channel" }): void {
+  const receive = ({ text, at, via }: { text: string; at: number; via?: "channel" }): void => {
     const turn: ConversationTurn = { role: "user", text, at, ...(via ? { via } : {}) };
     if (turns.some((row) => row.role === "user" && !row.queued && isReceiptOf(turn, row))) return;
     received.add(turn);
     show(turn);
-  }
+  };
 
-  function takeReceipt(row: ConversationTurn): boolean {
+  const takeReceipt = (row: ConversationTurn): boolean => {
     const receipt = [...received].find((turn) => isReceiptOf(turn, row));
     if (!receipt) return false;
     received.delete(receipt);
@@ -163,9 +163,9 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
       triggerRef(stream);
     }
     return true;
-  }
+  };
 
-  function append(turn: ConversationTurn): void {
+  const append = (turn: ConversationTurn): void => {
     if (turn.mode) mode.value = turn.mode;
     // A withdrawn or delivered queue entry: drop the pending copy rather than leaving it standing.
     if (turn.kind === "drop") {
@@ -236,9 +236,9 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
     candidate = undefined;
     doing.value = undefined;
     land(turn);
-  }
+  };
 
-  function listen(key: string): void {
+  const listen = (key: string): void => {
     disconnect();
     const stream = Stream.open(`/api/sessions/${encodeURIComponent(key)}/stream?since=${offset}`);
     source = stream;
@@ -246,9 +246,9 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
       const turn = parseTurn(event.data);
       if (turn) append(turn);
     });
-  }
+  };
 
-  async function follow(key?: string): Promise<void> {
+  const follow = async (key?: string): Promise<void> => {
     const mine = ++ticket;
     disconnect();
     turns = [];
@@ -283,7 +283,7 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
     } catch {
       // An unreadable snapshot leaves the mascot at rest rather than acting out a guess.
     }
-  }
+  };
 
   useEvents().on("message.landed", ({ data, at }) => {
     if (data.key === keyOf()) receive({ ...data, at: Date.parse(at) });
@@ -306,4 +306,4 @@ export function useConversation(keyOf: () => string | undefined): Conversation {
   });
 
   return { effort, mascot, mode, model, phase, results, step, stream };
-}
+};

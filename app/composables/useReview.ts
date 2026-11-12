@@ -31,7 +31,7 @@ const FAILED: Record<Exclude<ReviewActionReply, { delivered: true }>["reason"], 
 
 export const useReviewPick = (): Ref<string | undefined> => useState<string | undefined>("rv:selected");
 
-export function useReview(): ReviewFace {
+export const useReview = (): ReviewFace => {
   const sc = useSidecar();
   const chrome = useChrome();
   const snapshot = useState<ReviewSnapshot | undefined>("rv:snapshot");
@@ -48,7 +48,7 @@ export function useReview(): ReviewFace {
     return files.find((one) => one.path === selected.value) ?? files[0];
   });
 
-  async function act(action: ReviewAction, done: string): Promise<void> {
+  const act = async (action: ReviewAction, done: string): Promise<void> => {
     const key = sc.sessionKey.value;
     if (!key || busy.value) return;
     busy.value = true;
@@ -65,9 +65,9 @@ export function useReview(): ReviewFace {
       busy.value = false;
       confirming.value = undefined;
     }
-  }
+  };
 
-  async function decideHunk(change: number, isAccept: boolean): Promise<void> {
+  const decideHunk = async (change: number, isAccept: boolean): Promise<void> => {
     const here = file.value;
     if (!here) return;
     const lines = Review.hunkOf(here, change);
@@ -75,10 +75,10 @@ export function useReview(): ReviewFace {
       { do: isAccept ? "accept-lines" : "reject-lines", path: here.path, ...lines },
       isAccept ? "Accepted the hunk" : "Rejected the hunk, Claude is told",
     );
-  }
+  };
 
   // Rejecting a whole file throws away work, so it takes a second press.
-  async function decideFile(isAccept: boolean): Promise<void> {
+  const decideFile = async (isAccept: boolean): Promise<void> => {
     const here = file.value;
     if (!here) return;
     if (!isAccept && confirming.value !== here.path) {
@@ -89,10 +89,10 @@ export function useReview(): ReviewFace {
       { do: isAccept ? "approve" : "reject", paths: [here.path] },
       isAccept ? `Approved ${basename(here.path)}` : `Rejected ${basename(here.path)}, Claude is told`,
     );
-  }
+  };
 
   // A tree row's press, a folder's or a file's, arming its reject on the row's own path.
-  async function decideUnder(path: string, isAccept: boolean): Promise<void> {
+  const decideUnder = async (path: string, isAccept: boolean): Promise<void> => {
     const paths = Review.under(snapshot.value?.files ?? [], path);
     const [only] = paths;
     if (!only) return;
@@ -105,9 +105,9 @@ export function useReview(): ReviewFace {
       { do: isAccept ? "approve" : "reject", paths },
       isAccept ? `Approved ${what}` : `Rejected ${what}, Claude is told`,
     );
-  }
+  };
 
-  async function decideAll(isAccept: boolean): Promise<void> {
+  const decideAll = async (isAccept: boolean): Promise<void> => {
     const paths = (snapshot.value?.files ?? []).map((one) => one.path);
     if (!paths.length) return;
     if (!isAccept && confirming.value !== "*") {
@@ -118,16 +118,16 @@ export function useReview(): ReviewFace {
       { do: isAccept ? "approve" : "reject", paths },
       isAccept ? "Approved everything" : "Rejected everything, Claude is told",
     );
-  }
+  };
 
-  async function travel(way: "redo" | "undo"): Promise<void> {
+  const travel = async (way: "redo" | "undo"): Promise<void> => {
     const label = snapshot.value?.[way];
     if (!label) return;
     await act({ do: way }, `${way === "undo" ? "Undid" : "Redid"} ${label}`);
-  }
+  };
 
   // Called once by the face that shows the review, so one stream serves every part of it.
-  function listen(): void {
+  const listen = (): void => {
     let source: EventSource | undefined;
     const disconnect = (): void => {
       source?.close();
@@ -148,7 +148,7 @@ export function useReview(): ReviewFace {
       { immediate: true },
     );
     onScopeDispose(disconnect);
-  }
+  };
 
   return {
     act,
@@ -168,4 +168,4 @@ export function useReview(): ReviewFace {
     snapshot,
     travel,
   };
-}
+};

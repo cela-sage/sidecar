@@ -23,7 +23,7 @@ export interface ArtifactAddress {
   title: ComputedRef<string>;
 }
 
-export function useArtifactAddress({ focus, slug }: ArtifactAddressOptions): ArtifactAddress {
+export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): ArtifactAddress => {
   const sc = useSidecar();
   const web = $web();
   const chrome = useChrome();
@@ -51,20 +51,20 @@ export function useArtifactAddress({ focus, slug }: ArtifactAddressOptions): Art
     return web.page?.title || meta.value?.title || (address.value ? Web.pageOf(address.value) : "");
   });
 
-  async function edit(): Promise<void> {
+  const edit = async (): Promise<void> => {
     if (isWeb.value) draft.value = address.value ? Web.typed(address.value) : "";
     else draft.value = homePath(path.value);
     isEditing.value = true;
     await nextTick();
     focus();
-  }
+  };
 
-  function cancel(): void {
+  const cancel = (): void => {
     isEditing.value = false;
-  }
+  };
 
   // A file has no tab to navigate in place, so an address typed over one opens a Web artifact of its own.
-  async function commit(): Promise<void> {
+  const commit = async (): Promise<void> => {
     const typed = draft.value.trim();
     isEditing.value = false;
     if (!typed) return;
@@ -73,10 +73,10 @@ export function useArtifactAddress({ focus, slug }: ArtifactAddressOptions): Art
     if (!to) return;
     if (!isWeb.value) return links.open(to.href);
     if (to.href !== address.value) web.visit(to);
-  }
+  };
 
   // Chrome refuses a file:// address from the sidecar's page, so the server opens a file in its own app.
-  async function openOut(): Promise<void> {
+  const openOut = async (): Promise<void> => {
     if (isWeb.value) {
       if (address.value) window.open(address.value, "_blank", "noopener");
       return;
@@ -84,7 +84,7 @@ export function useArtifactAddress({ focus, slug }: ArtifactAddressOptions): Art
     await $fetch(`/api/artifacts/${toValue(slug)}/outside`, { method: "POST" }).catch((error: unknown) =>
       chrome.toast(failReason(error) ?? "The file could not be opened outside the sidecar", "destructive"),
     );
-  }
+  };
 
   watch(() => toValue(slug), cancel);
   watch(
@@ -95,4 +95,4 @@ export function useArtifactAddress({ focus, slug }: ArtifactAddressOptions): Art
   );
 
   return { address, cancel, commit, draft, edit, host, isEditing, isWeb, meta, openOut, title };
-}
+};

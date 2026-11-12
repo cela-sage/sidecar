@@ -14,7 +14,7 @@ const owners = shallowReactive(new Set<Ref<boolean>>());
 export const areBrowserKeysLive = (): boolean => [...owners].some((shown) => shown.value);
 
 // With the sidecar focused, ⌘R, ⌘[, ⌘L and ⌘F would act on the sidecar itself rather than the artifact in it.
-export function useBrowserKeys(): BrowserKey {
+export const useBrowserKeys = (): BrowserKey => {
   const sc = useSidecar();
   const web = $web();
   const find = $find();
@@ -55,4 +55,4 @@ export function useBrowserKeys(): BrowserKey {
   });
   provide(BROWSER_KEY, handle);
   return handle;
-}
+};

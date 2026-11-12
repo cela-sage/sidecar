@@ -66,7 +66,7 @@ export interface Tray {
 // Claude can read the lines or the block itself, so the quote only anchors the note and stays one short line.
 const QUOTE_MAX = 160;
 
-function line(item: TrayItem): string {
+const line = (item: TrayItem): string => {
   if (item.kind === "task") return `Task: ${item.text}`;
   const at = item.quote ? `“${shorten(item.quote, QUOTE_MAX)}”` : item.source;
   const where = [item.path, item.file].filter(Boolean).join(" in ");
@@ -78,9 +78,9 @@ function line(item: TrayItem): string {
   ];
   if (!extra.length) return head;
   return `${head}\n${extra.join("\n")}`;
-}
+};
 
-export function useTray(): Tray {
+export const useTray = (): Tray => {
   const sc = useSidecar();
   const held = useState<Record<string, TrayItem[]>>("sc:tray", () => ({}));
 
@@ -113,11 +113,11 @@ export function useTray(): Tray {
   const waiting = computed(() => [...items.value.filter((item) => !item.isSent), ...onPage.value]);
   const count = computed(() => waiting.value.length);
 
-  function write(key: string, bucket: TrayItem[]): void {
+  const write = (key: string, bucket: TrayItem[]): void => {
     held.value = { ...held.value, [key]: bucket };
-  }
+  };
 
-  function add(draft: TrayDraft): string | undefined {
+  const add = (draft: TrayDraft): string | undefined => {
     const key = sc.sessionKey.value;
     if (!key) return undefined;
     const id = draft.id || crypto.randomUUID();
@@ -126,27 +126,27 @@ export function useTray(): Tray {
     const known = bucket.some((row) => row.id === id);
     write(key, known ? bucket.map((row) => (row.id === id ? item : row)) : [...bucket, item]);
     return id;
-  }
+  };
 
-  function remove(id: string): void {
+  const remove = (id: string): void => {
     const key = sc.sessionKey.value;
     if (!key) return;
     write(
       key,
       items.value.filter((row) => row.id !== id),
     );
-  }
+  };
 
-  function patch(id: string, next: Partial<Omit<TrayItem, "id">>): void {
+  const patch = (id: string, next: Partial<Omit<TrayItem, "id">>): void => {
     const key = sc.sessionKey.value;
     if (!key) return;
     write(
       key,
       items.value.map((row) => (row.id === id ? { ...row, ...next, id } : row)),
     );
-  }
+  };
 
-  function handOver(prompt: string, id?: string): TrayHandover {
+  const handOver = (prompt: string, id?: string): TrayHandover => {
     const key = sc.sessionKey.value;
     const going = id ? waiting.value.filter((row) => row.id === id) : waiting.value;
     const sent = new Set(going.map((row) => row.id));
@@ -154,7 +154,7 @@ export function useTray(): Tray {
     const text = [prompt.trim(), ...going.map(line)].filter(Boolean).join("\n");
 
     // Settles only what this turn carried: a chip dropped while the post was in flight rides the next one.
-    function settle(): void {
+    const settle = (): void => {
       if (!key) return;
       // Bare markers, with no mark or quote for the gutter to draw, that only keep their thread from counting again.
       const marked = going
@@ -167,10 +167,10 @@ export function useTray(): Tray {
         }),
         ...marked,
       ]);
-    }
+    };
 
     return { settle, text };
-  }
+  };
 
   return { add, count, handOver, items, patch, remove };
-}
+};

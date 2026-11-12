@@ -30,10 +30,10 @@ export interface CommentPick {
 }
 
 // Padding on the root narrows everything in flow while the root's and body's grounds still paint the full width.
-function applyInset(doc: Document, px: number): void {
+const applyInset = (doc: Document, px: number): void => {
   if (px) doc.documentElement.style.setProperty("padding-inline-end", `${px}px`, "important");
   else doc.documentElement.style.removeProperty("padding-inline-end");
-}
+};
 
 interface Pointer {
   clientX: number;
@@ -42,11 +42,11 @@ interface Pointer {
   target: unknown;
 }
 
-function isInside(box: DOMRect, { clientX, clientY }: Pick<Pointer, "clientX" | "clientY">): boolean {
+const isInside = (box: DOMRect, { clientX, clientY }: Pick<Pointer, "clientX" | "clientY">): boolean => {
   return clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
-}
+};
 
-export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }: CommentPickOptions): CommentPick {
+export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }: CommentPickOptions): CommentPick => {
   const chrome = useChrome();
   const artifact = $artifact();
 
@@ -65,7 +65,7 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
   const rootDoc = (): Document | undefined => frame.value?.contentDocument ?? undefined;
 
   // Only what every clipping ancestor leaves is on screen, so the ring never spills past the pane; grown, no island floats over it.
-  function visibleBox(el: HTMLElement): ViewBox {
+  const visibleBox = (el: HTMLElement): ViewBox => {
     let seen: ViewBox = {
       bottom: window.innerHeight,
       left: 0,
@@ -84,9 +84,9 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
       };
     }
     return seen;
-  }
+  };
 
-  function hitOf(el: Element): FrameHit | undefined {
+  const hitOf = (el: Element): FrameHit | undefined => {
     const held = indexedOf(indexed, el);
     const root = rootDoc();
     const frameBox = frame.value?.getBoundingClientRect();
@@ -105,15 +105,15 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
       viewTop: frameBox.top + box.top,
       width: box.width,
     };
-  }
+  };
 
-  function withdraw(): void {
+  const withdraw = (): void => {
     chrome.comment.withdraw(offered);
     offered = undefined;
-  }
+  };
 
   // Read again on every scroll, so the chip rides with the words and steps aside once they leave the pane.
-  function offerFrom(doc: Document): void {
+  const offerFrom = (doc: Document): void => {
     const selection = selectionIn(doc);
     const hit = selection?.block && hitOf(selection.block);
     if (!selection || !hit || !frame.value) {
@@ -132,9 +132,9 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
     }
     offered = { end, spot: spotOf({ hit, owner: owner(), quote: selection.quote }) };
     chrome.comment.offer(offered);
-  }
+  };
 
-  function publish(): void {
+  const publish = (): void => {
     if (!isShown()) return;
     if (picked) {
       const hit = hitOf(picked);
@@ -145,10 +145,10 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
       if (hit) chrome.comment.light(ringOf(hit));
     } else if (!picked && !hot) chrome.comment.light(undefined);
     if (selectedIn && !chrome.comment.spot.value) offerFrom(selectedIn);
-  }
+  };
 
   // rAF: a sync size write inside ResizeObserver re-notifies the same observer.
-  function schedule(): void {
+  const schedule = (): void => {
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
@@ -156,16 +156,16 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
       if (doc) measure(doc, indexed);
       publish();
     });
-  }
+  };
 
-  function clearPick(): void {
+  const clearPick = (): void => {
     picked = undefined;
     hot = undefined;
     chrome.comment.select(undefined);
     chrome.comment.light(undefined);
-  }
+  };
 
-  function detach(): void {
+  const detach = (): void => {
     if (raf) {
       cancelAnimationFrame(raf);
       raf = 0;
@@ -177,31 +177,31 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
     picked = undefined;
     selectedIn = undefined;
     withdraw();
-  }
+  };
 
   // Another origin's frame swallows the pointer, so while armed it lets it through and is hit-tested by its box.
-  function opaqueIn(doc: Document): HTMLIFrameElement[] {
+  const opaqueIn = (doc: Document): HTMLIFrameElement[] => {
     return [...doc.querySelectorAll("iframe")].filter((one) => !one.contentDocument);
-  }
+  };
 
-  function shield(doc: Document, on: boolean): void {
+  const shield = (doc: Document, on: boolean): void => {
     for (const one of opaqueIn(doc)) one.style.pointerEvents = on ? "none" : "";
-  }
+  };
 
-  function blockUnder(at: Pointer, wide: boolean): Element | undefined {
+  const blockUnder = (at: Pointer, wide: boolean): Element | undefined => {
     const embed = opaqueIn(at.doc).find((one) => isInside(one.getBoundingClientRect(), at));
     return embed ?? blockAt(at.target, { hot, wide });
-  }
+  };
 
   // ⌥ changes what the resting pointer means, and nothing else would light the new block until it moved.
-  function repick(): void {
+  const repick = (): void => {
     if (!pointer || !chrome.comment.armed.value || chrome.comment.spot.value) return;
     hot = undefined;
     hot = blockUnder(pointer, chrome.comment.wide.value);
     publish();
-  }
+  };
 
-  function bind(doc: Document): void {
+  const bind = (doc: Document): void => {
     const win = doc.defaultView;
     if (!win) return;
 
@@ -315,9 +315,9 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
       for (const one of frames) one.removeEventListener("load", attach);
       shield(doc, false);
     });
-  }
+  };
 
-  function attach(): void {
+  const attach = (): void => {
     detach();
     const root = rootDoc();
     if (!root?.defaultView) return;
@@ -339,7 +339,7 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
     });
-  }
+  };
 
   watch(inset, (px) => {
     const doc = rootDoc();
@@ -358,4 +358,4 @@ export function useCommentPick({ edit, frame, inset = () => 0, measure, owner }:
   onScopeDispose(detach);
 
   return { attach, clearPick, detach };
-}
+};

@@ -12,13 +12,13 @@ export interface BrowserFrame {
 const anchorOf = (target: unknown): string | undefined =>
   (target as Element | undefined)?.closest?.("a[href]")?.getAttribute("href") ?? undefined;
 
-export function useBrowserFrame({ base, docs }: BrowserFrameOptions): BrowserFrame {
+export const useBrowserFrame = ({ base, docs }: BrowserFrameOptions): BrowserFrame => {
   const links = useLinks();
   const artifact = $artifact();
   const key = inject(BROWSER_KEY, undefined);
   let unbind: (() => void)[] = [];
 
-  function bind(doc: Document): void {
+  const bind = (doc: Document): void => {
     // Followed in place, a link would navigate the file out of its own frame.
     const onClick = (event: MouseEvent): void => {
       const href = anchorOf(event.target);
@@ -46,19 +46,19 @@ export function useBrowserFrame({ base, docs }: BrowserFrameOptions): BrowserFra
       doc.removeEventListener("mouseout", onOut);
       doc.removeEventListener("keydown", onKey);
     });
-  }
+  };
 
-  function detach(): void {
+  const detach = (): void => {
     for (const off of unbind) off();
     unbind = [];
     artifact.link = undefined;
-  }
+  };
 
-  function attach(): void {
+  const attach = (): void => {
     detach();
     for (const doc of docs()) bind(doc);
-  }
+  };
 
   onScopeDispose(detach);
   return { attach, detach };
-}
+};

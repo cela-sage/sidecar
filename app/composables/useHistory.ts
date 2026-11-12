@@ -43,7 +43,7 @@ const REFRESH_MS = 5000;
 // Each pair is a node process under the store's lock, so a 40-file turn must not wait on all of them at once.
 const PAIR_LANES = 4;
 
-function seenOf(key: string): number {
+const seenOf = (key: string): number => {
   try {
     const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") as Record<string, unknown>;
     const turn = raw[key];
@@ -51,37 +51,37 @@ function seenOf(key: string): number {
   } catch {
     return 0;
   }
-}
+};
 
-function markSeen(key: string, turn: number): void {
+const markSeen = (key: string, turn: number): void => {
   try {
     const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") as Record<string, unknown>;
     localStorage.setItem(SEEN_KEY, JSON.stringify({ ...raw, [key]: turn }));
   } catch {
     // a browser refusing storage costs the divider, nothing else
   }
-}
+};
 
 /** The assistant text that landed between this turn and the next, which is that turn's reply. */
-function replyBetween(snapshot: Snapshot["turns"], from: number, to: number): string | undefined {
+const replyBetween = (snapshot: Snapshot["turns"], from: number, to: number): string | undefined => {
   const said = snapshot.filter((row) => row.role === "assistant" && row.at >= from && row.at < to);
   const text = said
     .map((row) => row.text.trim())
     .filter(Boolean)
     .join("\n\n");
   return text || undefined;
-}
+};
 
-function repliesOf(receipts: TurnReceipt[], snapshot: Snapshot): Map<number, string> {
+const repliesOf = (receipts: TurnReceipt[], snapshot: Snapshot): Map<number, string> => {
   const replies = new Map<number, string>();
   for (const [index, receipt] of receipts.entries()) {
     const reply = replyBetween(snapshot.turns, receipt.at, receipts[index + 1]?.at ?? Number.MAX_SAFE_INTEGER);
     if (reply) replies.set(receipt.turn, reply);
   }
   return replies;
-}
+};
 
-export function useHistory(): History {
+export const useHistory = (): History => {
   const sc = useSidecar();
   const isShown = useFaceShown();
   const choice = useConversationPick("hi:picks");
@@ -113,27 +113,27 @@ export function useHistory(): History {
   const capped = computed(() => !!versions.value?.capped);
 
   // Picking the newest leaves no pick behind, so a new turn landing takes its place the way a tail does.
-  function pick(turn: number): void {
+  const pick = (turn: number): void => {
     choice.value = turn === turns.value[0]?.turn ? undefined : String(turn);
-  }
+  };
 
-  function entryOf(path: string): ConversationVersions["files"][number] | undefined {
+  const entryOf = (path: string): ConversationVersions["files"][number] | undefined => {
     return versions.value?.files.find((one) => one.path === path);
-  }
+  };
 
-  function pairId({ turn, file }: { turn: Turn; file: TurnFile }): string | undefined {
+  const pairId = ({ turn, file }: { turn: Turn; file: TurnFile }): string | undefined => {
     const entry = entryOf(file.path);
     const own = entry?.versions.find((one) => one.turn === turn.turn);
     if (!entry || !own) return undefined;
     const earlier = entry.versions.filter((one) => one.turn < turn.turn).at(-1);
     return [sc.sessionKey.value, file.path, earlier?.sha ?? "base", own.sha].join("\0");
-  }
+  };
 
-  function slotOf({ turn, file }: { turn: Turn; file: TurnFile }): string {
+  const slotOf = ({ turn, file }: { turn: Turn; file: TurnFile }): string => {
     return [sc.sessionKey.value, turn.turn, file.path].join("\0");
-  }
+  };
 
-  function bodyOf(file: TurnFile): FileBody {
+  const bodyOf = (file: TurnFile): FileBody => {
     const turn = picked.value;
     if (!turn) return { kind: "reading" };
     const id = pairId({ turn, file });
@@ -144,9 +144,9 @@ export function useHistory(): History {
     if (entry?.skipped) return { kind: "absent", reason: `not versioned, ${entry.skipped}` };
     if (turn.state !== "done" || turn.isOpen) return { kind: "pending" };
     return { kind: "absent", reason: "the version store holds no version of this file from this turn" };
-  }
+  };
 
-  async function pullPairs(): Promise<void> {
+  const pullPairs = async (): Promise<void> => {
     const key = sc.sessionKey.value;
     const turn = picked.value;
     if (!key || !turn) return;
@@ -174,9 +174,9 @@ export function useHistory(): History {
       }
     };
     await Promise.all(Array.from({ length: PAIR_LANES }, lane));
-  }
+  };
 
-  async function refresh(key: string): Promise<void> {
+  const refresh = async (key: string): Promise<void> => {
     if (isRefreshing) return;
     isRefreshing = true;
     const mine = ticket;
@@ -210,9 +210,9 @@ export function useHistory(): History {
       isRefreshing = false;
       if (mine === ticket) loading.value = false;
     }
-  }
+  };
 
-  function load(key?: string): void {
+  const load = (key?: string): void => {
     ticket += 1;
     mark = "";
     touched = 0;
@@ -230,9 +230,9 @@ export function useHistory(): History {
     seen.value = seenOf(key);
     loading.value = true;
     void refresh(key);
-  }
+  };
 
-  async function send({
+  const send = async ({
     file,
     turn,
     force,
@@ -240,7 +240,7 @@ export function useHistory(): History {
     file: TurnFile;
     turn: number;
     force?: boolean;
-  }): Promise<RestoreResult> {
+  }): Promise<RestoreResult> => {
     const key = sc.sessionKey.value ?? "";
     restoring.value = file.path;
     try {
@@ -260,15 +260,15 @@ export function useHistory(): History {
     } finally {
       restoring.value = undefined;
     }
-  }
+  };
 
-  function noticeOf({ done, isUndo }: { done: RestoreResult; isUndo: boolean }): RestoreNotice {
+  const noticeOf = ({ done, isUndo }: { done: RestoreResult; isUndo: boolean }): RestoreNotice => {
     if (done.restored) return isUndo ? { kind: "undone" } : { kind: "restored", was: done.was };
     if (done.forceable) return { kind: "conflict", turn: done.turn };
     return { kind: "failed", reason: done.reason || "no reason was given" };
-  }
+  };
 
-  async function restore(file: TurnFile, force?: boolean): Promise<void> {
+  const restore = async (file: TurnFile, force?: boolean): Promise<void> => {
     const turn = picked.value;
     if (!turn) return;
     const prior = notices.value[file.path];
@@ -278,19 +278,19 @@ export function useHistory(): History {
     // A second Restore finds disk already on the before-state, so only the first knows where Undo goes.
     const kept = notice.kind === "restored" && prior?.kind === "restored" ? prior : notice;
     notices.value = { ...notices.value, [file.path]: kept };
-  }
+  };
 
-  async function undo(file: TurnFile): Promise<void> {
+  const undo = async (file: TurnFile): Promise<void> => {
     const prior = notices.value[file.path];
     if (prior?.kind !== "restored" || typeof prior.was !== "number") return;
     const done = await send({ file, turn: prior.was });
     notices.value = { ...notices.value, [file.path]: noticeOf({ done, isUndo: true }) };
-  }
+  };
 
-  function planOf(file: TurnFile): RestorePlan {
+  const planOf = (file: TurnFile): RestorePlan => {
     const turn = picked.value;
     return turn ? Turns.restoreOf({ turn, file, versions: versions.value }) : { isEnabled: false, tip: "" };
-  }
+  };
 
   onMounted(() => {
     watch(
@@ -329,4 +329,4 @@ export function useHistory(): History {
     turns,
     undo,
   };
-}
+};
