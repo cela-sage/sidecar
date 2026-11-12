@@ -4,6 +4,12 @@ import type { ArtifactReviewReply } from "~~/shared/types/artifact";
 import { clamp, POPOVER_H, POPOVER_W, ringOf, spotOf } from "./comment-spot";
 import type { CommentHover, CommentOffer, CommentOwner, CommentSpot } from "./comment-spot";
 
+export interface PersistOptions {
+  at: CommentSpot;
+  body: string;
+  id?: string;
+}
+
 // Distinct from `holding`: that says the arm belongs to a hold, this says the key is down right now.
 export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "dismiss"> => {
   const tray = useTray();
@@ -50,8 +56,8 @@ export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     offered.value = undefined;
     spot.value = {
       ...at.spot,
-      x: clamp(at.end.left, POPOVER_W),
-      y: clamp(at.end.bottom + 8, POPOVER_H, window.innerHeight),
+      x: clamp({ at: at.end.left, box: POPOVER_W }),
+      y: clamp({ at: at.end.bottom + 8, axis: window.innerHeight, box: POPOVER_H }),
     };
     return true;
   };
@@ -76,7 +82,7 @@ export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     pick.value = undefined;
     hover.value = undefined;
     toast("In the tray · Send notes hands it to Claude");
-    void persist(at, body, id);
+    void persist({ at, body, id });
   };
 
   const ask = (text: string): void => {
@@ -91,7 +97,7 @@ export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
   };
 
   // A page with no review seed stays tray-only; the card still resolves locally.
-  const persist = async (at: CommentSpot, body: string, id?: string): Promise<void> => {
+  const persist = async ({ at, body, id }: PersistOptions): Promise<void> => {
     const { slug } = at;
     if (!slug || !at.mark) return;
     const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {

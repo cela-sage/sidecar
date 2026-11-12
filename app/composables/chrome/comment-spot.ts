@@ -59,7 +59,13 @@ export const POPOVER_W = 420;
 export const POPOVER_H = 300;
 const EDGE = 12;
 
-export const clamp = (at: number, box: number, axis = window.innerWidth): number => {
+export interface ClampOptions {
+  at: number;
+  axis?: number;
+  box: number;
+}
+
+export const clamp = ({ at, axis = window.innerWidth, box }: ClampOptions): number => {
   return Math.max(EDGE, Math.min(at, axis - box - EDGE));
 };
 
@@ -117,7 +123,7 @@ export const spotOf = ({ hit, owner = {}, quote }: SpotOptions): CommentSpot => 
     slug,
     tell: [hit.path, file].filter(Boolean).join(" · ") || "On this block",
     top: hit.top,
-    x: clamp(hit.viewLeft, POPOVER_W),
-    y: clamp(hit.viewTop + hit.height + 8, POPOVER_H, window.innerHeight),
+    x: clamp({ at: hit.viewLeft, box: POPOVER_W }),
+    y: clamp({ at: hit.viewTop + hit.height + 8, axis: window.innerHeight, box: POPOVER_H }),
   };
 };

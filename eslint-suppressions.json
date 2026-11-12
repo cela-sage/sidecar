@@ -158,17 +158,9 @@
       "count": 1
     }
   },
-  "app/composables/chrome/comment-spot.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "app/composables/chrome/comment.ts": {
     "no-restricted-syntax": {
       "count": 8
-    },
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "app/composables/useArtifactAddress.ts": {
@@ -291,9 +283,6 @@
     },
     "sidecar/kebab-case-file": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "app/composables/useHoverCard.ts": {
@@ -365,9 +354,6 @@
   },
   "app/composables/useSheetFullscreen.ts": {
     "sidecar/kebab-case-file": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },

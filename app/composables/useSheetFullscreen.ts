@@ -34,7 +34,13 @@ const boxOf = (el: Element): Box => {
   return { height, left, top, width };
 };
 
-const frameOf = ({ height, left, top, width }: Box, radius: string, depth: "lg" | "sm"): Keyframe => {
+export interface FrameOptions {
+  box: Box;
+  depth: "lg" | "sm";
+  radius: string;
+}
+
+const frameOf = ({ box: { height, left, top, width }, depth, radius }: FrameOptions): Keyframe => {
   const shadow = getComputedStyle(document.documentElement).getPropertyValue(`--shadow-${depth}`).trim();
   return {
     borderRadius: radius,
@@ -66,7 +72,13 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
     await nextTick();
     if (prefersReducedMotion()) return;
     growth?.cancel();
-    growth = pane.animate([frameOf(from, restRadius, "sm"), frameOf(boxOf(pane), "0px", "lg")], GROW);
+    growth = pane.animate(
+      [
+        frameOf({ box: from, depth: "sm", radius: restRadius }),
+        frameOf({ box: boxOf(pane), depth: "lg", radius: "0px" }),
+      ],
+      GROW,
+    );
   };
 
   // Held on its last frame until the class comes off, or the sheet would flash full size for a frame.
@@ -78,10 +90,11 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
       return;
     }
     growth?.cancel();
-    const shrink = pane.animate([frameOf(boxOf(pane), "0px", "lg"), frameOf(boxOf(slot.value), restRadius, "sm")], {
-      ...SHRINK,
-      fill: "forwards",
-    });
+    const frames = [
+      frameOf({ box: boxOf(pane), depth: "lg", radius: "0px" }),
+      frameOf({ box: boxOf(slot.value), depth: "sm", radius: restRadius }),
+    ];
+    const shrink = pane.animate(frames, { ...SHRINK, fill: "forwards" });
     growth = shrink;
     await shrink.finished.catch(() => undefined);
     if (growth !== shrink) return;

@@ -45,7 +45,13 @@ const REFRESH_MS = 5000;
 const PAIR_LANES = 4;
 
 /** The assistant text that landed between this turn and the next, which is that turn's reply. */
-const replyBetween = (snapshot: Snapshot["turns"], from: number, to: number): string | undefined => {
+export interface ReplyOptions {
+  from: number;
+  snapshot: Snapshot["turns"];
+  to: number;
+}
+
+const replyBetween = ({ from, snapshot, to }: ReplyOptions): string | undefined => {
   const said = snapshot.filter((row) => row.role === "assistant" && row.at >= from && row.at < to);
   const text = said
     .map((row) => row.text.trim())
@@ -57,7 +63,8 @@ const replyBetween = (snapshot: Snapshot["turns"], from: number, to: number): st
 const repliesOf = (receipts: TurnReceipt[], snapshot: Snapshot): Map<number, string> => {
   const replies = new Map<number, string>();
   for (const [index, receipt] of receipts.entries()) {
-    const reply = replyBetween(snapshot.turns, receipt.at, receipts[index + 1]?.at ?? Number.MAX_SAFE_INTEGER);
+    const to = receipts[index + 1]?.at ?? Number.MAX_SAFE_INTEGER;
+    const reply = replyBetween({ from: receipt.at, snapshot: snapshot.turns, to });
     if (reply) replies.set(receipt.turn, reply);
   }
   return replies;
