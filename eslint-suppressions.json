@@ -1,0 +1,3567 @@
+{
+  "app/app.vue": {
+    "func-style": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 4
+    }
+  },
+  "app/components/artifact/address.vue": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/components/artifact/compose.vue": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/components/artifact/diff.vue": {
+    "func-style": {
+      "count": 4
+    },
+    "vue/no-v-html": {
+      "count": 1
+    }
+  },
+  "app/components/artifact/frame.vue": {
+    "func-style": {
+      "count": 5
+    }
+  },
+  "app/components/artifact/gutter.vue": {
+    "func-style": {
+      "count": 3
+    }
+  },
+  "app/components/artifact/inline.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 6
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "app/components/artifact/link-status.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/components/artifact/note.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 9
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/artifact/reader.vue": {
+    "func-style": {
+      "count": 11
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/artifact/sheet.vue": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "app/components/artifact/thread.vue": {
+    "func-style": {
+      "count": 5
+    }
+  },
+  "app/components/artifact/versions.vue": {
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/artifacts/view.vue": {
+    "func-style": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/channel/card.vue": {
+    "import/first": {
+      "count": 1
+    }
+  },
+  "app/components/channel/more-menu.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "import/first": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "app/components/channel/post-bar.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    }
+  },
+  "app/components/channel/post.vue": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/channel/scope.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/chrome/comment-mode.vue": {
+    "func-style": {
+      "count": 8
+    }
+  },
+  "app/components/chrome/comment-popover.vue": {
+    "func-style": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/chrome/comment-toggle.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/components/chrome/toaster.vue": {
+    "func-style": {
+      "count": 5
+    }
+  },
+  "app/components/claude/mascot.vue": {
+    "func-style": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/composer/input.vue": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/composer/notes.vue": {
+    "func-style": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/config.vue": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/media.vue": {
+    "import/first": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/model.vue": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/peek.vue": {
+    "import/first": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/rules.vue": {
+    "import/first": {
+      "count": 5
+    },
+    "import/no-duplicates": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/sheet/resume.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    }
+  },
+  "app/components/conversation/shell.vue": {
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/turn/mark.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/components/conversation/view.vue": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/diff/side-by-side.vue": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 14
+    },
+    "import/first": {
+      "count": 10
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    }
+  },
+  "app/components/dock/panel.vue": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/file/menu.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/file/tree.vue": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/components/files/editor.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 12
+    },
+    "import/first": {
+      "count": 8
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/files/view.vue": {
+    "func-style": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "app/components/history/file.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "vue/return-in-computed-property": {
+      "count": 1
+    }
+  },
+  "app/components/history/view.vue": {
+    "func-style": {
+      "count": 5
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/listening/screen.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/components/notice/card.vue": {
+    "max-lines": {
+      "count": 1
+    },
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "app/components/notice/choices.vue": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "app/components/org/agent-card.vue": {
+    "import/first": {
+      "count": 2
+    }
+  },
+  "app/components/org/conversation-menu.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/org/group.vue": {
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/components/pane/resizer.vue": {
+    "func-style": {
+      "count": 5
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/preview/pair.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "app/components/preview/stage.vue": {
+    "func-style": {
+      "count": 11
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/project/edit.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/project/flow.vue": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/project/menu.vue": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "app/components/project/onboard.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/project/over.vue": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "app/components/project/reading.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/project/rules-body.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/project/step/create.vue": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "app/components/project/step/domains.vue": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/prose-code.vue": {
+    "import/first": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "vue/no-v-html": {
+      "count": 2
+    }
+  },
+  "app/components/prose-file.vue": {
+    "import/first": {
+      "count": 3
+    }
+  },
+  "app/components/prose-link.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/components/prose-shell.vue": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/prose.vue": {
+    "import/first": {
+      "count": 1
+    }
+  },
+  "app/components/review/files.vue": {
+    "func-style": {
+      "count": 4
+    }
+  },
+  "app/components/review/git/log.vue": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/review/git/view.vue": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/components/review/ledger.vue": {
+    "func-style": {
+      "count": 4
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "app/components/search/panel.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/search/row.vue": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/side-question/card.vue": {
+    "func-style": {
+      "count": 8
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "vue/no-mutating-props": {
+      "count": 1
+    }
+  },
+  "app/components/side-question/zones.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/components/task/editor.vue": {
+    "func-style": {
+      "count": 13
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/components/task/escalation.vue": {
+    "func-style": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/components/task/history.vue": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/components/task/preview.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/components/task/sheet.vue": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/components/task/tune.vue": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/components/web/elsewhere.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/components/web/favicon.vue": {
+    "func-style": {
+      "count": 3
+    }
+  },
+  "app/components/web/frame.vue": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 7
+    },
+    "vue/attributes-order": {
+      "count": 1
+    }
+  },
+  "app/components/web/popup-sheet.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/components/web/reader.vue": {
+    "func-style": {
+      "count": 4
+    }
+  },
+  "app/composables/chrome/comment-spot.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/composables/chrome/comment.ts": {
+    "func-style": {
+      "count": 9
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 8
+    },
+    "sidecar/comment-in-body": {
+      "count": 6
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/composables/useArtifactAddress.ts": {
+    "func-style": {
+      "count": 5
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useArtifactChanges.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useAttached.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useBoardFold.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useBrowserFrame.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useBrowserKeys.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useCardSwipe.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useChatDetail.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useChrome.ts": {
+    "func-style": {
+      "count": 7
+    },
+    "no-restricted-syntax": {
+      "count": 5
+    },
+    "sidecar/comment-in-body": {
+      "count": 4
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useCommentPick.ts": {
+    "func-style": {
+      "count": 17
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 12
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useConversation.ts": {
+    "func-style": {
+      "count": 14
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 17
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useDockFollow.ts": {
+    "sidecar/comment-in-body": {
+      "count": 3
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useEvents.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useFaceShown.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useFileTree.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useFiles.ts": {
+    "func-style": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useFrameFind.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useHighlightedRows.ts": {
+    "func-style": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useHistory.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "func-style": {
+      "count": 18
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 11
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/composables/useHoverCard.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useLinks.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useNotebook.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 5
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useNoticeZone.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useOrgFolds.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useOrgTree.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/usePaneWidth.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useReadVersions.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useReview.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 8
+    },
+    "no-restricted-syntax": {
+      "count": 8
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useScreen.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useScrollAnchor.ts": {
+    "func-style": {
+      "count": 5
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useSheetFullscreen.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 5
+    },
+    "sidecar/comment-in-body": {
+      "count": 4
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/composables/useShellGate.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useSidecar.ts": {
+    "func-style": {
+      "count": 9
+    },
+    "no-restricted-syntax": {
+      "count": 6
+    },
+    "sidecar/comment-in-body": {
+      "count": 10
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useSidecarCommand.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useSlashMenu.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useTaskDecide.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useTaskNotices.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useTheme.ts": {
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useTray.ts": {
+    "func-style": {
+      "count": 8
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 4
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useWebAgent.ts": {
+    "func-style": {
+      "count": 9
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/composables/useWebviewShell.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/kebab-case-file": {
+      "count": 1
+    }
+  },
+  "app/layouts/default.vue": {
+    "func-style": {
+      "count": 1
+    },
+    "vue/no-multiple-template-root": {
+      "count": 1
+    }
+  },
+  "app/pages/c/[key]/index.vue": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/stores/artifact.ts": {
+    "func-style": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    }
+  },
+  "app/stores/channel.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "app/stores/command-forms.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    }
+  },
+  "app/stores/command-screen.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 4
+    }
+  },
+  "app/stores/desk.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/stores/dock.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 6
+    }
+  },
+  "app/stores/door.ts": {
+    "import/no-duplicates": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "app/stores/find.ts": {
+    "func-style": {
+      "count": 7
+    }
+  },
+  "app/stores/follow.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 7
+    },
+    "sidecar/comment-in-body": {
+      "count": 6
+    }
+  },
+  "app/stores/git-branches.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/stores/git.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/stores/new-project.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "app/stores/notes.ts": {
+    "func-style": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/stores/notice-stack.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/stores/org-order.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/stores/project-flow.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/stores/prompt.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 4
+    }
+  },
+  "app/stores/questions.ts": {
+    "sidecar/comment-in-body": {
+      "count": 2
+    }
+  },
+  "app/stores/search.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/stores/seen.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/stores/side-question.ts": {
+    "func-style": {
+      "count": 13
+    },
+    "sidecar/comment-in-body": {
+      "count": 4
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "app/stores/task.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/stores/terminal.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/stores/turn.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/stores/web.ts": {
+    "func-style": {
+      "count": 14
+    },
+    "sidecar/comment-in-body": {
+      "count": 6
+    }
+  },
+  "app/utils/anchors.ts": {
+    "func-style": {
+      "count": 4
+    }
+  },
+  "app/utils/ask-claude.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 9
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/channel-artifacts.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/utils/channel-cast.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "app/utils/channel-members.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "app/utils/channel-picker.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "app/utils/channel-refs.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/channel-view.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 7
+    }
+  },
+  "app/utils/conversation-blocks.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/conversation-refs.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/conversation-turn.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/utils/define-store/inject-id.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/utils/define-store/module.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "app/utils/diff.ts": {
+    "func-style": {
+      "count": 7
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    }
+  },
+  "app/utils/doing.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/utils/door-turns.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/fail.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "app/utils/file-refs.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/git-graph.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "app/utils/label.ts": {
+    "func-style": {
+      "count": 7
+    }
+  },
+  "app/utils/media-refs.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    }
+  },
+  "app/utils/mention-refs.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/monaco.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    }
+  },
+  "app/utils/monaco/notes.ts": {
+    "func-style": {
+      "count": 9
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    }
+  },
+  "app/utils/monaco/side-zones.ts": {
+    "func-style": {
+      "count": 9
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    },
+    "sidecar/max-params": {
+      "count": 1
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "app/utils/nav.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/notice-cards.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 5
+    }
+  },
+  "app/utils/notice-geometry.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/org/conversation.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "app/utils/org/tree.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/page-find.ts": {
+    "func-style": {
+      "count": 5
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/page-frame.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/paragraphs.ts": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/utils/picture-view.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/preview.ts": {
+    "func-style": {
+      "count": 3
+    }
+  },
+  "app/utils/project-drafts.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/utils/prose-tree.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    }
+  },
+  "app/utils/review.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 7
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "app/utils/search-rows.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/shell-terminals.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "app/utils/shell.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    }
+  },
+  "app/utils/stream.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/suggested-command.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/tasks.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "app/utils/timeline.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/tint.ts": {
+    "func-style": {
+      "count": 2
+    }
+  },
+  "app/utils/tokens.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "app/utils/tool-group.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/tool-rows.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "app/utils/tree.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/utils/turn-board.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/turns.ts": {
+    "func-style": {
+      "count": 6
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 5
+    }
+  },
+  "app/utils/usage.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/web.ts": {
+    "func-style": {
+      "count": 7
+    }
+  },
+  "cli/verbs/brief.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "cli/verbs/domain.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "cli/verbs/relay.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "cli/verbs/run.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "cli/verbs/search.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "cli/verbs/task/board.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "cli/verbs/task/channel.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 2
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "cli/verbs/task/lane.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "cli/verbs/team.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "cli/verbs/terminal.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "desktop/build.ts": {
+    "func-style": {
+      "count": 9
+    },
+    "no-console": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 5
+    },
+    "sidecar/max-params": {
+      "count": 1
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "desktop/src/cookies.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 9
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "desktop/src/first-run.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "desktop/src/main.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 23
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 5
+    },
+    "sidecar/max-params": {
+      "count": 1
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "desktop/src/pinch.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "desktop/src/preload-ui.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "desktop/src/preload-webview.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 1
+    }
+  },
+  "hooks/answers.ts": {
+    "func-style": {
+      "count": 12
+    }
+  },
+  "hooks/asks.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "hooks/blocked.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "func-style": {
+      "count": 5
+    },
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "hooks/commands.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "hooks/delivery.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 4
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "hooks/door.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "hooks/effort.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    }
+  },
+  "hooks/forward.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 2
+    }
+  },
+  "hooks/login.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "hooks/permission.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "hooks/pick.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "hooks/question.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "hooks/register.tsx": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "hooks/relay.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "hooks/report-usage.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "hooks/review/hooks.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "hooks/running.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "hooks/seat-file.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "hooks/seen.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "hooks/sheets.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 6
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "hooks/shell.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 6
+    },
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "hooks/subagents.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "hooks/tell.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "hooks/turns.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "hooks/usage.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "lib/browser/cdp.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "lib/browser/chrome.ts": {
+    "func-style": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "lib/browser/page-events.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 5
+    },
+    "func-style": {
+      "count": 1
+    }
+  },
+  "lib/files.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "lib/sidecar/comments.ts": {
+    "func-style": {
+      "count": 5
+    }
+  },
+  "lib/sidecar/config.ts": {
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "lib/sidecar/layers.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "lib/sidecar/lock.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "lib/sidecar/projects.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "lib/sidecar/rules.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "lib/sidecar/stamp.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "lib/text.ts": {
+    "func-style": {
+      "count": 6
+    },
+    "no-control-regex": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "lib/web/page/agent.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "func-style": {
+      "count": 14
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 6
+    }
+  },
+  "lib/web/page/blocks.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "func-style": {
+      "count": 25
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    },
+    "sidecar/no-absence-comparison": {
+      "count": 1
+    }
+  },
+  "lib/web/page/keys.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "lib/web/reach.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "lib/web/target.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "nuxt.config.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    }
+  },
+  "server/api/artifacts/[slug]/outside.post.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/api/artifacts/[slug]/review.post.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "server/api/cli/project/onboard.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/desk/index.get.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/api/events/stream.get.ts": {
+    "sidecar/comment-in-body": {
+      "count": 2
+    }
+  },
+  "server/api/files/open.post.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/follow/index.post.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/models/fast.post.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 3
+    }
+  },
+  "server/api/models/index.get.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/api/projects/[key]/ask.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/[key]/index.put.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/[key]/layers.get.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/[key]/onboard.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/[key]/rule.get.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/[key]/rule.put.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/[key]/rule/draft.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/index.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/proposals/[id]/index.get.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/proposals/[id]/index.put.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/projects/proposals/[id]/retry.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/ask.post.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/clearing.post.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/conversation.get.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/files/content.put.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/receipts.get.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/review/index.post.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/review/stream.get.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/stream.get.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/versions/content.get.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/versions/diff.get.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/versions/pair.get.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/[key]/versions/restore.post.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/api/sessions/message.post.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    }
+  },
+  "server/api/tasks/[slug]/channel.get.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/tasks/[slug]/decide.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/tasks/[slug]/description.put.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/tasks/[slug]/index.patch.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "server/api/tasks/[slug]/lead.post.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/api/web/icon.get.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/api/web/index.post.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/db/documents.ts": {
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "server/db/events.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "func-style": {
+      "count": 2
+    }
+  },
+  "server/db/import-json.ts": {
+    "no-console": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/db/streams.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/middleware/host.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/plugins/artifacts.ts": {
+    "no-console": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/plugins/claude.ts": {
+    "no-console": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/plugins/context.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/plugins/follows.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/plugins/team-boards.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/plugins/transcripts.ts": {
+    "no-empty": {
+      "count": 1
+    }
+  },
+  "server/routes/artifact/[slug].get.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/scripts/versions.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 36
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-empty": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 12
+    }
+  },
+  "server/utils/artifacts.ts": {
+    "func-style": {
+      "count": 25
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 5
+    }
+  },
+  "server/utils/brief/cards.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/brief/digest.ts": {
+    "no-console": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/channels/fold.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 4
+    }
+  },
+  "server/utils/channels/index.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/channels/members.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/channels/sync.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/claude/restart.ts": {
+    "no-console": {
+      "count": 2
+    }
+  },
+  "server/utils/claude/update.ts": {
+    "no-console": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "server/utils/comments/threads.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-empty": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "server/utils/desk/handoff.ts": {
+    "import/no-duplicates": {
+      "count": 2
+    },
+    "no-console": {
+      "count": 2
+    }
+  },
+  "server/utils/desk/routes.ts": {
+    "import/no-duplicates": {
+      "count": 2
+    }
+  },
+  "server/utils/dock/tabs.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/edits/html.ts": {
+    "func-style": {
+      "count": 15
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/branches.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/diff.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/draft.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/index.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/git/parse.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/patch.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/plan.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/repo.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/rollback.ts": {
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "server/utils/git/runs.ts": {
+    "no-console": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/git/stage.ts": {
+    "sidecar/max-params": {
+      "count": 4
+    }
+  },
+  "server/utils/git/status.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/git/turns.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "server/utils/git/worktrees.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/markdown/css.ts": {
+    "no-inline-comments": {
+      "count": 1
+    }
+  },
+  "server/utils/markdown/diagram.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/markdown/render.ts": {
+    "sidecar/comment-in-body": {
+      "count": 3
+    }
+  },
+  "server/utils/media.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/models/agent.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 3
+    }
+  },
+  "server/utils/models/fast.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 5
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/notebooks/index.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/utils/notebooks/jupyter.ts": {
+    "func-style": {
+      "count": 8
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/notebooks/page.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 6
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "server/utils/notebooks/python.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/notebooks/runs.ts": {
+    "func-style": {
+      "count": 18
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/owner.ts": {
+    "no-console": {
+      "count": 2
+    }
+  },
+  "server/utils/project-proposals/index.ts": {
+    "no-console": {
+      "count": 2
+    }
+  },
+  "server/utils/project-proposals/onboard.ts": {
+    "sidecar/max-params": {
+      "count": 4
+    }
+  },
+  "server/utils/project-proposals/read.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/utils/review/follow.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "func-style": {
+      "count": 12
+    }
+  },
+  "server/utils/review/keep/book.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 4
+    }
+  },
+  "server/utils/review/keep/diff.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/review/keep/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/review/ledger.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 9
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/rules/draft.ts": {
+    "no-console": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/utils/rules/stack.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/runs/configs.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "server/utils/search/embedder.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "server/utils/search/index.ts": {
+    "no-console": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/utils/search/query.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 10
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-control-regex": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/search/store.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    }
+  },
+  "server/utils/search/vectors.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    }
+  },
+  "server/utils/sessions/agents.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 6
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/artifact-lists.ts": {
+    "func-style": {
+      "count": 4
+    }
+  },
+  "server/utils/sessions/ask-claude/blank.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/background.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "server/utils/sessions/blocked.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/board-marks.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/board.ts": {
+    "sidecar/max-params": {
+      "count": 2
+    },
+    "sidecar/no-null": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/busy.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/commands.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/compaction.ts": {
+    "no-console": {
+      "count": 5
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "server/utils/sessions/conversation.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 8
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "func-style": {
+      "count": 12
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 6
+    }
+  },
+  "server/utils/sessions/feedback.ts": {
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/files.ts": {
+    "func-style": {
+      "count": 10
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/follows.ts": {
+    "no-console": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/identity.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/inbox.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    },
+    "prefer-const": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/index.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/jobs.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 11
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/links.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 4
+    },
+    "func-style": {
+      "count": 8
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/paths.ts": {
+    "func-style": {
+      "count": 10
+    }
+  },
+  "server/utils/sessions/plugins.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/questions.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/receipts.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "func-style": {
+      "count": 21
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 5
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/registry.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 11
+    }
+  },
+  "server/utils/sessions/relay-cli.ts": {
+    "no-control-regex": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/relay.ts": {
+    "func-style": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/removal.ts": {
+    "func-style": {
+      "count": 8
+    },
+    "no-console": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    }
+  },
+  "server/utils/sessions/resumable.ts": {
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "server/utils/sessions/roles.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/rules.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/settings-file.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/slug.ts": {
+    "func-style": {
+      "count": 3
+    }
+  },
+  "server/utils/sessions/spawn.ts": {
+    "import/no-duplicates": {
+      "count": 2
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/speaker.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 7
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    }
+  },
+  "server/utils/sessions/stop-all.ts": {
+    "no-console": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/store.ts": {
+    "func-style": {
+      "count": 9
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/team-boards.ts": {
+    "sidecar/max-params": {
+      "count": 4
+    }
+  },
+  "server/utils/sessions/title.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/transcripts.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    },
+    "func-style": {
+      "count": 17
+    },
+    "sidecar/max-params": {
+      "count": 3
+    }
+  },
+  "server/utils/sessions/turn-state.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/usage.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/versions.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "server/utils/sessions/wake.ts": {
+    "no-console": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/sessions/worked.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 6
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/shell/runs.ts": {
+    "no-console": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/shell/screen.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "server/utils/tasks/file.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/tasks/lane.ts": {
+    "import/no-duplicates": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/max-params": {
+      "count": 4
+    }
+  },
+  "server/utils/tasks/team-context.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/tasks/team-raise.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/tasks/teams.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/threads.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 14
+    },
+    "no-inline-comments": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 2
+    }
+  },
+  "server/utils/tracked.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/utils/tree/index.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "server/utils/watched.ts": {
+    "func-style": {
+      "count": 6
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "server/utils/web/head.ts": {
+    "func-style": {
+      "count": 4
+    }
+  },
+  "server/utils/web/icon.ts": {
+    "func-style": {
+      "count": 5
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/utils/web/preview.ts": {
+    "func-style": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "server/utils/web/reach.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "server/utils/web/records.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "func-style": {
+      "count": 15
+    }
+  },
+  "shared/types/git.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "shared/utils/domain-seats.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "shared/utils/file-kind.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "shared/utils/highlight.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 3
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "shared/utils/history.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "shared/utils/lines.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "shared/utils/question.ts": {
+    "func-style": {
+      "count": 3
+    }
+  },
+  "shared/utils/sessions.ts": {
+    "func-style": {
+      "count": 1
+    }
+  },
+  "shared/utils/shell-row.ts": {
+    "sidecar/max-params": {
+      "count": 1
+    }
+  },
+  "shared/utils/titles.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "shared/utils/trail.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tools/desktop.ts": {
+    "func-style": {
+      "count": 4
+    },
+    "sidecar/comment-in-body": {
+      "count": 1
+    }
+  },
+  "tools/server.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 11
+    }
+  },
+  "types/index.d.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    }
+  }
+}

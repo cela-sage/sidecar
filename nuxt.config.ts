@@ -32,7 +32,7 @@ export default defineNuxtConfig({
   ],
   // <webview> is the desktop shell's real-page host, an Electron element Vue must leave as a native tag.
   vue: { compilerOptions: { isCustomElement: (tag: string) => tag === "webview" } },
-  modules: ["@comark/nuxt", "@pinia/nuxt", "./app/utils/define-store/module", "./tools/icons/module"],
+  modules: ["@comark/nuxt", "@nuxt/eslint", "@pinia/nuxt", "./app/utils/define-store/module", "./tools/icons/module"],
   nitro: {
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
     experimental: { websocket: true },
