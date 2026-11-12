@@ -1,6 +1,7 @@
 import type { ArtifactFormat, ReviewThread, ThreadAnchor, ThreadReply } from "../../shared/types/artifact";
 import { hasLegacyBlock, MD_SEED, withoutLegacyBlock } from "../../lib/sidecar/comments.ts";
-import { isObject, Json } from "../../lib/text.ts";
+import { isObject } from "../../lib/text.ts";
+import { Json } from "../../lib/json.ts";
 import { StoredComments } from "./comments/store.ts";
 import { readRecord, writeRecord } from "./web/records.ts";
 import { Ask } from "./tasks/ask.ts";

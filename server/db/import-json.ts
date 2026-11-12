@@ -5,7 +5,7 @@ import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import z from "zod";
 import { readTextSafe } from "../../lib/files.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
-import { Json } from "../../lib/text.ts";
+import { Json } from "../../lib/json.ts";
 import { documents, entries, events } from "./schema.ts";
 
 interface Doc {

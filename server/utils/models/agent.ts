@@ -4,7 +4,7 @@ import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import z from "zod";
 import { Host } from "../../../lib/host/index.ts";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { FreeWork } from "../sessions/free-work.ts";
 
 const execFileAsync = promisify(execFile);

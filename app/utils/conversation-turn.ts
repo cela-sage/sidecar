@@ -1,5 +1,5 @@
 import z from "zod";
-import { Json } from "~~/lib/text";
+import { Json } from "~~/lib/json";
 import { StoppedCause } from "../../shared/types/stopped.ts";
 
 const Kind = z.enum([

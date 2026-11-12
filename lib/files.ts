@@ -1,7 +1,8 @@
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
-import { isObject, Json } from "./text.ts";
+import { isObject } from "./text.ts";
+import { Json } from "./json.ts";
 
 export interface AtomicWrite {
   path: string;

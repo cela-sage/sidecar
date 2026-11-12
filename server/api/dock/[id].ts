@@ -1,5 +1,5 @@
 import z from "zod";
-import { Json } from "~~/lib/text";
+import { Json } from "~~/lib/json";
 import { DockTabs, type DockViewer } from "~~/server/utils/dock/tabs";
 import { OwnHost } from "~~/shared/utils/own-host";
 

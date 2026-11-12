@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionStatus } from "../../../shared/types/session.ts";
 import { readJsonRecord } from "../../../lib/files.ts";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { Moves } from "./moves.ts";
 import { isSessionId, keyOf, registryHome } from "./paths.ts";
 

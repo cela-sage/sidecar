@@ -1,4 +1,5 @@
-import { isObject, Json, splitLines } from "../../../lib/text.ts";
+import { isObject, splitLines } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 import type { Fault } from "../../../shared/types/stopped.ts";

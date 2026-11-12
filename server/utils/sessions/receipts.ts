@@ -4,7 +4,8 @@ import type { ReceiptCommand, ReceiptsSlice, TurnReceipt } from "../../../shared
 import { readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome } from "./paths.ts";
 import { readWindow, transcriptIndex, usableLines, type TranscriptRef } from "./transcripts.ts";
-import { isObject, Json } from "../../../lib/text.ts";
+import { isObject } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 
 const PROMPT_CHARS = 400;
 const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;

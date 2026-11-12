@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import z from "zod";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { Documents } from "../../db/documents.ts";
 import type { RunConfig, RunGroup } from "../../../shared/types/runs.ts";
 import type { Project } from "../../../shared/types/task.ts";

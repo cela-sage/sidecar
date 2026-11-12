@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { basename } from "node:path";
 import z from "zod";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { NotebookPython } from "./python.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
 

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { readTextSafe, writeAtomic } from "../../../lib/files.ts";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/turn.ts";
 import { Documents } from "../../db/documents.ts";

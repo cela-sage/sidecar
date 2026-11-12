@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import z from "zod";
 import { LayerLevel, Layers } from "../../lib/sidecar/layers.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
-import { Json } from "../../lib/text.ts";
+import { Json } from "../../lib/json.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =

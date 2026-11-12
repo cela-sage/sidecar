@@ -1,5 +1,5 @@
 import z from "zod";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 
 const Lines = z.union([z.string(), z.array(z.string())]);
 const Bundle = z.record(z.string(), z.unknown());

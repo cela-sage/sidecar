@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import z from "zod";
 import { readTextSafe } from "../files.ts";
-import { Json } from "../text.ts";
+import { Json } from "../json.ts";
 import { configRoot } from "./paths.ts";
 
 const Row = z.object({ name: z.string().optional(), jobId: z.string().optional() });

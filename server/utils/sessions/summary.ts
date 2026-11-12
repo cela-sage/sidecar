@@ -1,7 +1,7 @@
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import z from "zod";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { withoutReminders } from "./speaker.ts";
 import { transcriptIndex } from "./transcripts.ts";
 

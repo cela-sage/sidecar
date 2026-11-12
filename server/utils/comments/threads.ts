@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname } from "node:path";
-import { isRecord, Json, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
+import { isRecord, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
 import { hasLegacyBlock, isStoredDocument, MD_SEED, withoutLegacyBlock } from "../../../lib/sidecar/comments.ts";
 import { StoredComments } from "./store.ts";

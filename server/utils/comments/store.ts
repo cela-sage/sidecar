@@ -1,6 +1,6 @@
 import z from "zod";
 import { documentSlug, MD_SEED, realPath } from "../../../lib/sidecar/comments.ts";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { Documents } from "../../db/documents.ts";
 
 const KIND = "comments";

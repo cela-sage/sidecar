@@ -10,7 +10,8 @@ import { Moves } from "./moves.ts";
 import { isAlive, statusOf } from "./registry.ts";
 import { isKey, isSessionId, jobsHome, keyOf, registryHome } from "./paths.ts";
 import { Host } from "../../../lib/host/index.ts";
-import { isObject, Json } from "../../../lib/text.ts";
+import { isObject } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 
 // A clear moves the key to the new session id, while `claude stop`, `rm` and `attach` take only the job's own id.
 export interface JobEntry {

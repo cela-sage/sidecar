@@ -1,5 +1,6 @@
 import z from "zod";
-import { Json, splitLines } from "../../../lib/text.ts";
+import { splitLines } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import { PastedImages } from "../../../shared/utils/pasted-images.ts";
 import { readRange, transcriptIndex } from "./transcripts.ts";
 

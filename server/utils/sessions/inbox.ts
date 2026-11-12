@@ -12,7 +12,8 @@ import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { claimsMarker, marked, recorded, signed } from "./relay.ts";
 import { wake } from "./wake.ts";
-import { isObject, Json } from "../../../lib/text.ts";
+import { isObject } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 
 const HANG_BUDGET_MS = 2000;
 const VERDICT_POLL_MS = 25;

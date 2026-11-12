@@ -4,7 +4,7 @@ import { createInterface } from "node:readline";
 import z from "zod";
 import type { FeedbackDone } from "../../../shared/types/feedback.ts";
 import { Host } from "../../../lib/host/index.ts";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 
 const ANSWER_MS = 60_000;
 const REQUEST_ID = "sidecar-feedback";

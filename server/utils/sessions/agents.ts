@@ -6,7 +6,8 @@ import { SessionAgentState, type SessionAgent, type SessionAgentChange } from ".
 import { mtimeOf, readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";
 import { readRecords, type TranscriptRef } from "./transcripts.ts";
-import { isObject, Json } from "../../../lib/text.ts";
+import { isObject } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 
 const Change = z.object({
   id: z.string().min(1),

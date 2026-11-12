@@ -3,7 +3,7 @@ import { spawn, type IPty } from "node-pty";
 import z from "zod";
 import { Pty } from "../../lib/pty.ts";
 import { Host } from "../../lib/host/index.ts";
-import { Json } from "../../lib/text.ts";
+import { Json } from "../../lib/json.ts";
 
 interface Held {
   key?: string;

@@ -1,5 +1,5 @@
 import z from "zod";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import type { FolderRead, ProposedDomain, ProposedTeam } from "../../../shared/types/project-proposal.ts";
 import { Agent } from "../models/agent.ts";
 import { SCOPE_STANDARD } from "../rules/scope-standard.ts";

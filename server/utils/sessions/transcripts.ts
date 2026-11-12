@@ -1,7 +1,8 @@
 import { EventEmitter } from "node:events";
 import { closeSync, fstatSync, openSync, readSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { Json, splitLines } from "../../../lib/text.ts";
+import { splitLines } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import type { ConversationGrowth } from "./conversation.ts";
 import { isKey, isSessionId, keyOf, projectsHome } from "./paths.ts";
 

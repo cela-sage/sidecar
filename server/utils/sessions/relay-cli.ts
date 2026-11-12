@@ -6,7 +6,7 @@ import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Host } from "../../../lib/host/index.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { Json } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
