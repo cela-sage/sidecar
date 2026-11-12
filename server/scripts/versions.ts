@@ -135,8 +135,10 @@ const withLock = <T>(key: string, run: () => T): T => {
     return run();
   } finally {
     try {
-      unlinkSync(path);
-    } catch {}
+      rmSync(path, { force: true });
+    } catch (error) {
+      console.error(`[versions] could not release the lock of ${key}: ${errorText(error)}`);
+    }
   }
 };
 

@@ -966,16 +966,8 @@
       "count": 2
     }
   },
-  "server/plugins/transcripts.ts": {
-    "no-empty": {
-      "count": 1
-    }
-  },
   "server/scripts/versions.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "no-empty": {
       "count": 1
     }
   },

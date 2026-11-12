@@ -13,5 +13,7 @@ export default defineNitroPlugin((nitro) => {
     });
     watcher.on("error", () => watcher.close());
     nitro.hooks.hook("close", () => watcher.close());
-  } catch {}
+  } catch (error) {
+    console.error("[transcripts] could not watch the transcripts folder, so no conversation is followed live", error);
+  }
 });
