@@ -39,6 +39,11 @@ const messagesOf = async function* (body: ReadableStream<Uint8Array>): AsyncGene
   }
 };
 
+const after = async (previous: Promise<void>, step: () => Promise<void>): Promise<void> => {
+  await previous;
+  await step();
+};
+
 const run = (address: string): Promise<number> => {
   const { stdin, stdout } = process;
   if (!stdin.isTTY || !stdout.isTTY) {
@@ -91,7 +96,7 @@ const run = (address: string): Promise<number> => {
       held = undefined;
       if (!key) return finish(0);
       void report();
-      queue = queue.then(browse);
+      queue = after(queue, browse);
     });
   };
 
@@ -121,8 +126,8 @@ const run = (address: string): Promise<number> => {
     for await (const { event, data } of messagesOf(body)) {
       if (event === "ready") greet(data);
       const key = Json.parse(Attach, data)?.key;
-      if (key && event === "attach") queue = queue.then(() => attach(key));
-      if (key && event === "release") queue = queue.then(() => release(key));
+      if (key && event === "attach") queue = after(queue, () => attach(key));
+      if (key && event === "release") queue = after(queue, () => release(key));
     }
   };
 
@@ -152,7 +157,7 @@ const run = (address: string): Promise<number> => {
       if (QUIT.includes(typed)) finish(0);
     });
     stdout.on("resize", () => held?.pty.resize(stdout.columns, stdout.rows));
-    queue = queue.then(browse);
+    queue = after(queue, browse);
     void listen();
   });
 };

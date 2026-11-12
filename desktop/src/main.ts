@@ -72,13 +72,17 @@ const stripPagePolicy = (ses: Electron.Session): void => {
   });
 };
 
+const verifyLoopback = async (hostname: string, done: (verdict: number) => void): Promise<void> => {
+  done((await Reach.resolve(hostname)) === "loopback" ? 0 : -3);
+};
+
 const webviewSession = (): void => {
   const ses = session.fromPartition(PARTITION);
   ses.setUserAgent(chromeUserAgent());
   stripPagePolicy(ses);
   ses.setCertificateVerifyProc(({ errorCode, hostname }, done) => {
     if (!errorCode) return done(-3);
-    void Reach.resolve(hostname).then((reach) => done(reach === "loopback" ? 0 : -3));
+    void verifyLoopback(hostname, done);
   });
 };
 
@@ -311,79 +315,84 @@ const forceWebviewPrefs = (contents: WebContents): void => {
   });
 };
 
-if (process.argv.includes("--import")) {
-  app.whenReady().then(async () => {
-    try {
-      const got = await importCookies();
-      console.info(`imported ${got.set} cookies (${got.skipped} skipped, ${got.failed} failed)`);
-    } catch (error) {
-      console.error(String(error));
-    }
-    app.exit(0);
+const importOnly = async (): Promise<void> => {
+  await app.whenReady();
+  try {
+    const got = await importCookies();
+    console.info(`imported ${got.set} cookies (${got.skipped} skipped, ${got.failed} failed)`);
+  } catch (error) {
+    console.error(String(error));
+  }
+  app.exit(0);
+};
+
+const launch = async (): Promise<void> => {
+  await app.whenReady();
+  powerMonitor.on("shutdown", quitUnasked);
+  webviewSession();
+  app.userAgentFallback = chromeUserAgent();
+
+  app.on("web-contents-created", (_event, contents) => {
+    if (contents.getType() === "webview") guardWebview(contents);
   });
+  app.on("web-contents-created", (_event, contents) => forceWebviewPrefs(contents));
+
+  ipcMain.on("shell:info", (event) => {
+    event.returnValue = {
+      fullScreen: BrowserWindow.fromWebContents(event.sender)?.isFullScreen() ?? false,
+      partition: PARTITION,
+      preload: WEBVIEW_PRELOAD,
+      userAgent: chromeUserAgent(),
+    };
+  });
+  ipcMain.handle("shell:open-external", (_event, url: unknown) => openExternal(url));
+  ipcMain.handle("shell:import-cookies", () => importCookies());
+  ipcMain.handle("shell:pick-folders", async () => {
+    const { filePaths } = await dialog.showOpenDialog({
+      buttonLabel: "Add",
+      properties: ["openDirectory", "createDirectory", "multiSelections"],
+    });
+    return filePaths;
+  });
+  ipcMain.handle("shell:pick-image", async () => {
+    const { filePaths } = await dialog.showOpenDialog({
+      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"] }],
+      properties: ["openFile"],
+    });
+    return filePaths[0];
+  });
+  ipcMain.on("popup:place", (_event, { id, rect }: { id: number; rect: Rect }) => placePopup(id, rect));
+  ipcMain.on("popup:close", (_event, id: number) => popups.get(id)?.win.close());
+  ipcMain.on("lights:place", (_event, rect: Rect) => {
+    lights = rect;
+    placeLights();
+  });
+  ipcMain.on("zoom:pinch", (_event, deltaY: number) => zoomWindow((factor) => Zoom.pinch(factor, deltaY)));
+
+  Menu.setApplicationMenu(menu());
+
+  await FirstRun.install({
+    app: join(dirname(app.getPath("exe")), "..", ".."),
+    plugin: SIDECAR_ROOT,
+    server: SERVER_ENTRY,
+    port: new URL(SIDECAR_URL).port || "80",
+  });
+  await startServer().catch((error) => console.error(String(error)));
+  await importIfNeeded();
+
+  createWindow();
+  app.on("activate", () => {
+    if (!BrowserWindow.getAllWindows().length) createWindow();
+  });
+};
+
+if (process.argv.includes("--import")) {
+  void importOnly();
 } else if (!app.requestSingleInstanceLock() || process.argv.includes(Quit.FLAG)) {
   app.quit();
 } else {
   app.on("second-instance", (_event, argv) => reopen(argv));
-
-  app.whenReady().then(async () => {
-    powerMonitor.on("shutdown", quitUnasked);
-    webviewSession();
-    app.userAgentFallback = chromeUserAgent();
-
-    app.on("web-contents-created", (_event, contents) => {
-      if (contents.getType() === "webview") guardWebview(contents);
-    });
-    app.on("web-contents-created", (_event, contents) => forceWebviewPrefs(contents));
-
-    ipcMain.on("shell:info", (event) => {
-      event.returnValue = {
-        fullScreen: BrowserWindow.fromWebContents(event.sender)?.isFullScreen() ?? false,
-        partition: PARTITION,
-        preload: WEBVIEW_PRELOAD,
-        userAgent: chromeUserAgent(),
-      };
-    });
-    ipcMain.handle("shell:open-external", (_event, url: unknown) => openExternal(url));
-    ipcMain.handle("shell:import-cookies", () => importCookies());
-    ipcMain.handle("shell:pick-folders", async () => {
-      const { filePaths } = await dialog.showOpenDialog({
-        buttonLabel: "Add",
-        properties: ["openDirectory", "createDirectory", "multiSelections"],
-      });
-      return filePaths;
-    });
-    ipcMain.handle("shell:pick-image", async () => {
-      const { filePaths } = await dialog.showOpenDialog({
-        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"] }],
-        properties: ["openFile"],
-      });
-      return filePaths[0];
-    });
-    ipcMain.on("popup:place", (_event, { id, rect }: { id: number; rect: Rect }) => placePopup(id, rect));
-    ipcMain.on("popup:close", (_event, id: number) => popups.get(id)?.win.close());
-    ipcMain.on("lights:place", (_event, rect: Rect) => {
-      lights = rect;
-      placeLights();
-    });
-    ipcMain.on("zoom:pinch", (_event, deltaY: number) => zoomWindow((factor) => Zoom.pinch(factor, deltaY)));
-
-    Menu.setApplicationMenu(menu());
-
-    await FirstRun.install({
-      app: join(dirname(app.getPath("exe")), "..", ".."),
-      plugin: SIDECAR_ROOT,
-      server: SERVER_ENTRY,
-      port: new URL(SIDECAR_URL).port || "80",
-    });
-    await startServer().catch((error) => console.error(String(error)));
-    await importIfNeeded();
-
-    createWindow();
-    app.on("activate", () => {
-      if (!BrowserWindow.getAllWindows().length) createWindow();
-    });
-  });
+  void launch();
 
   app.on("before-quit", (event) => {
     if (quitPhase === "leaving") return;

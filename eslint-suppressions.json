@@ -441,11 +441,6 @@
       "count": 1
     }
   },
-  "cli/verbs/terminal.ts": {
-    "no-restricted-syntax": {
-      "count": 4
-    }
-  },
   "desktop/build.ts": {
     "sidecar/max-params": {
       "count": 1
@@ -465,9 +460,6 @@
     },
     "max-lines": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 3
     },
     "sidecar/max-params": {
       "count": 1
