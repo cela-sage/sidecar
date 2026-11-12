@@ -63,11 +63,6 @@
       "count": 1
     }
   },
-  "app/components/conversation/sheet/resume.vue": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "app/components/conversation/view.vue": {
     "max-lines": {
       "count": 1

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useIntervalFn, watchDebounced } from "@vueuse/core";
-import type { ResumableList, ResumableRow, ResumeScope } from "~~/shared/types/resumable";
+import { Json } from "~~/lib/json";
+import { ResumableRow, type ResumableList, type ResumeScope } from "~~/shared/types/resumable";
 import type { SheetTab } from "./tabs.vue";
 
 const { conversation, words = "" } = defineProps<{ conversation: string; words?: string }>();
@@ -83,7 +84,9 @@ const readEveryWord = (): void => {
   const url = `${base.value}/search?scope=${scope.value}&query=${encodeURIComponent(typed.value)}`;
   source = new EventSource(url);
   source.addEventListener("row", ({ data }: MessageEvent<string>) => {
-    rows.value = [...rows.value, JSON.parse(data) as ResumableRow].toSorted((a, b) => b.at - a.at);
+    const row = Json.parse(ResumableRow, data);
+    if (!row) return console.error("The row event carried a row that does not parse", data);
+    rows.value = [...rows.value, row].toSorted((a, b) => b.at - a.at);
     if (deep.value) deep.value.found += 1;
   });
   source.addEventListener("done", finish);
