@@ -630,9 +630,6 @@
     }
   },
   "app/composables/useWebAgent.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }

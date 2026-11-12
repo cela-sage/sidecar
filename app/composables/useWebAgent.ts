@@ -134,41 +134,37 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
     else if (!picked) chrome.comment.light(undefined);
   };
 
-  const receive = (message: Envelope<AgentMessage>): void => {
-    switch (message.type) {
-      case "busy":
-        web.isBusy = message.busy;
-        return;
-      case "down":
-        web.state = "down";
-        web.isBusy = false;
-        return;
-      case "key":
-        onKey(message.key);
-        return;
-      case "layout":
-        onLayout(message);
-        return;
-      case "link":
-        artifact.link = message.url || undefined;
-        return;
-      case "page":
-        web.page = { icon: message.page.icon, title: message.page.title, url: message.page.url };
-        events.page(message.how);
-        return;
-      case "pick": {
-        if (chrome.comment.spot.value) return;
-        const hit = hitOf(message.hit);
-        if (hit) chrome.comment.compose(hit, owner());
-        return;
-      }
-      case "ready":
-        greet();
-        return;
-      case "select":
-        onSelect(message.selection);
-    }
+  const HANDLERS: { [K in AgentMessage["type"]]: (message: Extract<AgentMessage, { type: K }>) => void } = {
+    busy: ({ busy }) => {
+      web.isBusy = busy;
+    },
+    down: () => {
+      web.state = "down";
+      web.isBusy = false;
+    },
+    key: ({ key }) => onKey(key),
+    layout: onLayout,
+    link: ({ url }) => {
+      artifact.link = url || undefined;
+    },
+    page: ({ how, page }) => {
+      web.page = { icon: page.icon, title: page.title, url: page.url };
+      events.page(how);
+    },
+    pick: ({ hit }) => {
+      if (chrome.comment.spot.value) return;
+      const found = hitOf(hit);
+      if (found) chrome.comment.compose(found, owner());
+    },
+    ready: greet,
+    select: ({ selection }) => onSelect(selection),
   };
+
+  const dispatch = <K extends AgentMessage["type"]>(type: K, message: Extract<AgentMessage, { type: K }>): void => {
+    HANDLERS[type](message);
+  };
+
+  const receive = (message: Envelope<AgentMessage>): void => dispatch(message.type, message);
 
   watch(chrome.comment.armed, (armed) => post({ type: "arm", armed }));
   watch(look.theme, (theme) => post({ type: "theme", theme }));
