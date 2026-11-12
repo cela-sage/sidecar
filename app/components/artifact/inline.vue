@@ -71,8 +71,8 @@ const dismiss = (): void => {
   emit("done");
 };
 
+// Disable-on-pending blurs the field; that must not abort the in-flight edit.
 const dismissIdle = (): void => {
-  // Disable-on-pending blurs the field; that must not abort the in-flight edit.
   if (pending.value) return;
   dismiss();
 };

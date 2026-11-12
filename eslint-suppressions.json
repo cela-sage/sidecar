@@ -19,9 +19,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/no-null": {
       "count": 1
     }
@@ -32,9 +29,6 @@
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/components/artifact/reader.vue": {
@@ -43,18 +37,10 @@
     },
     "no-restricted-syntax": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/components/artifact/sheet.vue": {
     "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "app/components/artifact/versions.vue": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -99,9 +85,6 @@
   },
   "app/components/chrome/comment-popover.vue": {
     "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -187,9 +170,6 @@
     },
     "no-restricted-syntax": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 3
     }
   },
   "app/components/dock/panel.vue": {
@@ -232,9 +212,6 @@
   "app/components/history/view.vue": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/components/notice/card.vue": {
@@ -265,11 +242,6 @@
       "count": 1
     },
     "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "app/components/pane/resizer.vue": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -380,9 +352,6 @@
     "max-lines": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
-      "count": 3
-    },
     "sidecar/max-params": {
       "count": 2
     }
@@ -425,9 +394,6 @@
     },
     "no-restricted-syntax": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "app/components/task/escalation.vue": {

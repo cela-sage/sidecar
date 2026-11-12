@@ -37,6 +37,7 @@ const bound = (next: number): number => {
   return Math.round(Math.max(min, Math.min(next, max, room - MAIN_MIN[axis])));
 };
 
+// A frame or an editor under the pointer would swallow the drag, so they go inert until it ends.
 const onDown = (event: PointerEvent): void => {
   if (event.button !== 0) return;
   event.preventDefault();
@@ -44,7 +45,6 @@ const onDown = (event: PointerEvent): void => {
   startSize = size.value;
   isDragging.value = true;
   handle.value?.setPointerCapture(event.pointerId);
-  // A frame or an editor under the pointer would swallow the drag, so they go inert until it ends.
   document.documentElement.dataset.paneDragging = axis;
 };
 

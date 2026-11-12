@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+// Receipts only see deletes done with rm, so a command may have written what History can't show.
 import { useShortcuts } from "@cela/design";
 import { ChevronDown, ChevronUp, FoldVertical, History as HistoryIcon, TextWrap } from "@lucide/vue";
 import { useNow } from "@vueuse/core";
@@ -60,7 +61,6 @@ const quiet = computed(() => {
   const label = one.isOpen ? "This work" : `Turn ${one.turn}`;
   if (one.state === "running") return `${label} is still running. Its changes show up here as Claude makes them.`;
   if (one.state === "waiting") return `${label} is waiting on you. Its changes show up here as Claude makes them.`;
-  // Receipts only see deletes done with rm, so a command may have written what History can't show.
   if (one.commands)
     return `Claude made no edits in this turn. It ran ${plural(one.commands, "command")}, and History can't see what a command writes.`;
   return "No files changed in this turn. Claude read and answered.";

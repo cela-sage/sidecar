@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+// The ⌘K action registers after Monaco's own chords, so it wins the first key, as the Files editor's note does.
 import { useDebounceFn, useEventListener, useResizeObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { TunePhase } from "~/components/task/tune.vue";
@@ -321,7 +322,6 @@ onMounted(async () => {
   });
   zones = SideZones.attach({ api, editor });
   marks = editor.createDecorationsCollection();
-  // Registered after Monaco's own ⌘K chords, so it wins the first key, as the Files editor's note does.
   editor.addAction({
     contextMenuGroupId: "navigation",
     contextMenuOrder: 0,

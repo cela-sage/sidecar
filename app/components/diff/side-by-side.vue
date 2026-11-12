@@ -105,11 +105,11 @@ const placeHunks = (): void => {
   });
 };
 
+// History reads the same diff, and only Review's new side has a place to put the answer.
 const noteSpot = (side: Side, { lines, quote, x, y }: NoteAt): CommentSpot => {
   const span = EditorNotes.spanOf(lines);
   const where = side === "old" ? `original ${span}` : span;
   const label = `${basename(file.path)}:${lines[0] === lines[1] ? lines[0] : lines.join("-")}`;
-  // History reads the same diff, and only Review's new side has a place to put the answer.
   const canAsk = !isReadonly && side === "new";
   return {
     ask: canAsk
@@ -201,6 +201,7 @@ const save = async (): Promise<void> => {
   }
 };
 
+// The URI's extension picks the language, and a sequence keeps two cards of one file apart.
 const setModels = (): void => {
   if (!api || !diff) return;
   const [original, modified] = models;
@@ -209,7 +210,6 @@ const setModels = (): void => {
     followDisk(modified);
     return;
   }
-  // The URI's extension picks the language, and a sequence keeps two cards of one file apart.
   const seq = ++modelSeq;
   const uriOf = (side: string): MonacoApi.Uri =>
     api!.Uri.from({ path: `/${side}-${seq}/${basename(file.path)}`, scheme: "inmemory" });
@@ -224,6 +224,7 @@ const setModels = (): void => {
   followDisk(models[1]!);
 };
 
+// A card inside History's scrolling list hands the wheel back once its own lines run out.
 const build = async (): Promise<void> => {
   api = await Monaco.load();
   if (!host.value || diff) return;
@@ -246,7 +247,6 @@ const build = async (): Promise<void> => {
     renderMarginRevertIcon: false,
     renderOverviewRuler: false,
     renderSideBySide: true,
-    // A card inside History's scrolling list hands the wheel back once its own lines run out.
     scrollbar: { alwaysConsumeMouseWheel: isFill },
     scrollBeyondLastLine: false,
     theme: OneDarkVivid.name,

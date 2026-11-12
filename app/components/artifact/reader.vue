@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+// Armed from the button, comment mode is sticky and global, so a new document disarms it.
 import { Check, RotateCcw } from "@lucide/vue";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
 import type { ArtifactDetail } from "~~/shared/types/artifact";
@@ -218,7 +219,6 @@ watch([() => sc.slug.value, () => versions.at.value], () => {
   closedIds.clear();
   zoom.value = 1;
   anchor.drop();
-  // Armed from the button, comment mode is sticky and global; the document it was armed against is gone.
   chrome.comment.disarm();
 });
 

@@ -51,10 +51,10 @@ const ageOf = (version: FileVersion): string => {
   return version.at ? relativeAge(new Date(version.at).toISOString()) : "";
 };
 
+// The baseline belongs to the first version, so its sentence rides there rather than on every tab.
 const titleOf = (version: FileVersion, index: number): string => {
   const age = ageOf(version);
   const head = `${version.by} · t${version.turn}${age ? ` · ${age} ago` : ""} · +${version.added} −${version.removed}`;
-  // The baseline belongs to the first version, so its sentence rides there rather than on every tab.
   return index === 0 && note.value ? `${head}\n${note.value.text}` : head;
 };
 

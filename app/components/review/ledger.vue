@@ -58,7 +58,6 @@ const comment = (event: MouseEvent, lines?: ReviewPicks, isRejected = false): vo
   const where = span ? `${Review.spanOf(span)} of ${homePath(here.path)}` : homePath(here.path);
   const quote = span?.map((line) => source[line - 1] ?? "").join("\n");
   const about = span && !isNew ? `the removed original ${where}` : where;
-  // The tray hands over a quote with its `path` and `file`, so the lines and the file travel with it.
   chrome.comment.open({
     excerpt: quote,
     file: span ? homePath(here.path) : undefined,
@@ -82,7 +81,7 @@ const rejectedRow = ({ event, path, count }: ReviewRowRejected): void => {
   });
 };
 
-// Captured, so a diff pane's own Monaco never takes ⌘Z, and the comment box keeps it for its text.
+// Captured, so a diff pane's own Monaco never takes ⌘Z, which the comment box, a side question card and an unsaved edit keep for their own undo.
 useEventListener(
   window,
   "keydown",
@@ -93,10 +92,8 @@ useEventListener(
       return;
     }
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "z") return;
-    // An unsaved edit keeps ⌘Z for the editor's own undo.
     if (review.isDirty.value) return;
     const target = event.target instanceof Element ? event.target : undefined;
-    // A side question card sits inside the editor's DOM, yet its ⌘Z belongs to its own field or its Undo.
     if (target?.closest("[data-region='side-question']")) return;
     if (target?.closest("input, textarea, [contenteditable]") && !target.closest(".monaco-editor")) return;
     event.preventDefault();

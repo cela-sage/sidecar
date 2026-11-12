@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+// A key still held owns the keyboard, so focusing on mount would type the shortcut itself into the draft.
 import type { CommentSpot } from "~/composables/useChrome";
 
 const { spot } = defineProps<{ spot: CommentSpot }>();
@@ -18,7 +19,6 @@ const focusPen = (): void => {
 onMounted(async () => {
   cameFrom = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
   await nextTick();
-  // A key still held owns the keyboard, so focusing now would type the shortcut itself into the draft.
   if (!chrome.comment.held.value) focusPen();
 });
 

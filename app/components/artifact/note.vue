@@ -61,6 +61,7 @@ const refresh = async (threads: ReviewThread[]): Promise<void> => {
   sc.artifact.value = { ...sc.artifact.value, threads };
 };
 
+// The comment may have gone to Claude already, so the answer waits in the tray on its own.
 const onReply = async (text: string): Promise<void> => {
   if (busy.value) return;
   busy.value = "reply";
@@ -74,7 +75,6 @@ const onReply = async (text: string): Promise<void> => {
       };
       tray.patch(item.id, { replies: [...(item.replies ?? []), next] });
     }
-    // The comment may have gone to Claude already, so the answer waits in the tray on its own.
     tray.add({ kind: "reply", quote: quote.value, source: slug, text });
     const id = item?.thread || thread?.id;
     if (id) {
