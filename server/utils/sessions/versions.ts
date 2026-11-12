@@ -59,15 +59,13 @@ export const Versions = {
     const original = Lines.split(found.original);
     const current = Lines.split(found.current);
     const changes = Lines.changes(original, current);
-    return {
-      path,
-      from,
-      to,
-      computed: true,
-      file: { path, turns: [], original, current, changes },
-      added: changes.reduce((sum, c) => sum + c.newEnd - c.newStart, 0),
-      removed: changes.reduce((sum, c) => sum + c.oldEnd - c.oldStart, 0),
-    };
+    let added = 0;
+    let removed = 0;
+    for (const change of changes) {
+      added += change.newEnd - change.newStart;
+      removed += change.oldEnd - change.oldStart;
+    }
+    return { path, from, to, computed: true, file: { path, turns: [], original, current, changes }, added, removed };
   },
 
   async restore({ key, path, turn, force }: Versions.At): Promise<RestoreResult> {

@@ -184,9 +184,14 @@ const runPhases = (progress: z.infer<typeof Progress>[]): RunPhase[] => {
     };
     phases.set(title, [...(phases.get(title) ?? []), agent]);
   }
-  return [...phases]
-    .filter(([, agents]) => agents.length)
-    .map(([title, agents]) => ({ title, agents, ms: agents.reduce((sum, one) => sum + (one.ms ?? 0), 0) }));
+  const out: RunPhase[] = [];
+  for (const [title, agents] of phases) {
+    if (!agents.length) continue;
+    let ms = 0;
+    for (const one of agents) ms += one.ms ?? 0;
+    out.push({ title, agents, ms });
+  }
+  return out;
 };
 
 const runOf = (file: string, session: string): WorkflowRun | undefined => {

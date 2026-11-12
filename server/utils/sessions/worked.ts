@@ -76,11 +76,14 @@ const count = (value: unknown): number => (typeof value === "number" && Number.i
 
 const charsOf = (content: unknown): number => {
   if (!Array.isArray(content)) return 0;
-  return content.reduce<number>((sum, part: Record<string, unknown>) => {
-    if (part?.type === "text") return sum + String(part.text ?? "").length;
-    if (part?.type === "thinking") return sum + String(part.thinking ?? "").length;
-    return part?.type === "tool_use" ? sum + JSON.stringify(part.input ?? {}).length : sum;
-  }, 0);
+  let chars = 0;
+  for (const part of content) {
+    if (!isObject(part)) continue;
+    if (part.type === "text") chars += String(part.text ?? "").length;
+    else if (part.type === "thinking") chars += String(part.thinking ?? "").length;
+    else if (part.type === "tool_use") chars += JSON.stringify(part.input ?? {}).length;
+  }
+  return chars;
 };
 
 const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
@@ -131,13 +134,14 @@ const merged = (held: Use | undefined, use: Use): Use =>
 
 const summed = (uses: Figures[]): Figures => {
   const pricedAs = uses.find((one) => one.pricedAs)?.pricedAs;
-  return {
-    output: uses.reduce((sum, one) => sum + one.output, 0),
-    newInput: uses.reduce((sum, one) => sum + one.newInput, 0),
-    cacheReads: uses.reduce((sum, one) => sum + one.cacheReads, 0),
-    usd: uses.reduce((sum, one) => sum + one.usd, 0),
-    ...(pricedAs ? { pricedAs } : {}),
-  };
+  const total = { output: 0, newInput: 0, cacheReads: 0, usd: 0 };
+  for (const one of uses) {
+    total.output += one.output;
+    total.newInput += one.newInput;
+    total.cacheReads += one.cacheReads;
+    total.usd += one.usd;
+  }
+  return { ...total, ...(pricedAs ? { pricedAs } : {}) };
 };
 
 // A stopped message wrote only the figure its stream opened with, so what it had said by then stands in for it.
@@ -307,7 +311,11 @@ const of = (key: string): WorkedTurn[] => {
   return rows;
 };
 
-const totalOf = (key: string): number => of(key).reduce((sum, row) => sum + row.usd, 0);
+const totalOf = (key: string): number => {
+  let usd = 0;
+  for (const row of of(key)) usd += row.usd;
+  return usd;
+};
 
 const placeOf = (key: string): { branch?: string; request?: TurnRequest } => {
   const ref = refOf(key);

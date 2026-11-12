@@ -48,7 +48,8 @@ export const turnsOf = ({ key, afterTurn = 0 }: ReceiptsQuery): { turns: ParsedT
   const ref = transcriptIndex().get(key);
   if (!ref) return { turns: [], offset: 0 };
   const own = walk(records(ref.path), "");
-  const lastOwn = own.events.reduce((at, one) => Math.max(at, one.at), 0);
+  let lastOwn = 0;
+  for (const one of own.events) lastOwn = Math.max(lastOwn, one.at);
   const events = [...own.events, ...subagentEvents(ref, own.spawns)].sort((a, b) => a.at - b.at);
   const turns = assemble({ boundaries: own.boundaries, events, lastOwn });
   return { turns: turns.filter((one) => one.receipt.turn > afterTurn), offset: ref.size };
