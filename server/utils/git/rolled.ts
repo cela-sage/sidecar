@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import type { GitRolled } from "../../../shared/types/git.ts";
-import { readTextSafe } from "../../../lib/files.ts";
+import { listDir, readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 
 const Kept = z.object({
@@ -27,13 +27,7 @@ const folderOf = (root: string): string => join(Sidecar.home(), "rollbacks", has
 
 const fileOf = (root: string, id: string): string => join(folderOf(root), `${id}.json`);
 
-const namesOf = (root: string): string[] => {
-  try {
-    return readdirSync(folderOf(root)).sort();
-  } catch {
-    return [];
-  }
-};
+const namesOf = (root: string): string[] => listDir(folderOf(root)).sort();
 
 const newestOf = (root: string): GitKept | undefined => {
   const name = namesOf(root).at(-1);

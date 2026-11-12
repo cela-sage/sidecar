@@ -1,14 +1,6 @@
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  readSync,
-  writeFileSync,
-} from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { listDir } from "../../../lib/files.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Resolve } from "../resolve.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
@@ -78,12 +70,7 @@ const open = (given: string, session?: string): TaskFile => {
 
 const all = (): TaskFile[] => {
   const dir = Sidecar.artifacts();
-  let names: string[];
-  try {
-    names = readdirSync(dir).filter((name) => name.endsWith(".md"));
-  } catch {
-    return [];
-  }
+  const names = listDir(dir).filter((name) => name.endsWith(".md"));
   return names.flatMap((name) => describe(join(dir, name), head(join(dir, name))) ?? []);
 };
 

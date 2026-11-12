@@ -1,7 +1,7 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
+import { isDir, listDir, readTextSafe } from "../../../lib/files.ts";
 import { Json } from "../../../lib/json.ts";
 import { Documents } from "../../db/documents.ts";
 import type { RunConfig, RunGroup } from "../../../shared/types/runs.ts";
@@ -54,15 +54,10 @@ const targetsOf = (folder: string, repo: string): RunConfig[] => {
   }));
 };
 
-const reposOf = (root: string): string[] => {
-  try {
-    return readdirSync(root)
-      .filter((name) => !name.startsWith(".") && statSync(join(root, name)).isDirectory())
-      .sort((a, b) => a.localeCompare(b));
-  } catch {
-    return [];
-  }
-};
+const reposOf = (root: string): string[] =>
+  listDir(root)
+    .filter((name) => !name.startsWith(".") && isDir(join(root, name)))
+    .sort((a, b) => a.localeCompare(b));
 
 const folderOf = (project: Project, folder?: string): string => {
   if (!folder) return project.folder;

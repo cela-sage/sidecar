@@ -1,9 +1,9 @@
-import { readdirSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import { Json } from "../../../lib/json.ts";
 import type { ReviewFile, ReviewSnapshot } from "../../../shared/types/review.ts";
-import { readTextSafe } from "../../../lib/files.ts";
+import { listDir, readTextSafe } from "../../../lib/files.ts";
 import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
 import { hashOf } from "../sessions/files.ts";
@@ -42,12 +42,8 @@ export const legacyReviewHome = (): string => {
 // One folder per session, named by the full session id.
 export const ledgerDirOf = (key: string): string | undefined => {
   for (const home of [reviewHome(), legacyReviewHome()]) {
-    try {
-      const name = readdirSync(home).find((one) => one.startsWith(key));
-      if (name) return join(home, name);
-    } catch {
-      continue;
-    }
+    const name = listDir(home).find((one) => one.startsWith(key));
+    if (name) return join(home, name);
   }
   return undefined;
 };
