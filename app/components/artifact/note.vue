@@ -18,7 +18,7 @@ const {
   thread?: ReviewThread;
 }>();
 
-const emit = defineEmits<{ reload: [] }>();
+defineEmits<{ reload: [] }>();
 
 const chrome = useChrome();
 const tray = useTray();

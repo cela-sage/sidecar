@@ -3,7 +3,6 @@ import { CircleAlert, EllipsisVertical, GripVertical, Plus } from "@lucide/vue";
 import type { DraftDomain } from "~/utils/project-drafts";
 
 const np = $newProject();
-const flow = $projectFlow();
 const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
 const target = ref<DraftDomain>();
 const renamingId = ref<string>();

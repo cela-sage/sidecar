@@ -26,9 +26,6 @@
   "app/components/artifact/note.vue": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "app/components/artifact/reader.vue": {
@@ -246,9 +243,6 @@
     }
   },
   "app/components/project/step/domains.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }
