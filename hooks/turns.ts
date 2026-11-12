@@ -83,7 +83,9 @@ export async function* countedStep(
   { turnId, agentId }: { turnId: string; agentId?: string },
   chunks: AsyncIterable<TurnStepChunk>,
 ): AsyncGenerator<TurnStepChunk, void> {
-  const count = agentId ? agentCount(agentId) : turnId === ledger?.turnId ? ledger.own : undefined
+  let count: Count | undefined
+  if (agentId) count = agentCount(agentId)
+  else if (turnId === ledger?.turnId) count = ledger.own
   for await (const chunk of chunks) {
     if (count) {
       addChunk(count, chunk)

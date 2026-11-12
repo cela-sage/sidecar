@@ -545,9 +545,6 @@
     }
   },
   "hooks/turns.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     },
