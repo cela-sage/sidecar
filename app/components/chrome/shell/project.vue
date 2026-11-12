@@ -1,21 +1,40 @@
 <script lang="ts" setup>
-import { ChevronDown } from "@lucide/vue";
+import { ChevronDown, Plus } from "@lucide/vue";
 
 const task = $task();
+const ticket = $ticket();
 const nav = $nav();
-const project = useFrontProject();
+const flow = $projectFlow();
+const { project, pick } = useFrontProject();
 
 const letterOf = (name: string): string => name.charAt(0).toUpperCase();
+
+const choose = (key: string, close: () => void): void => {
+  close();
+  pick(key);
+  if (ticket.project) nav.go({ kind: "board", project: key });
+};
+
+const open = (close: () => void): void => {
+  close();
+  flow.openNew();
+};
 
 void task.loadProjects();
 </script>
 
 <template>
-  <UiPopover v-if="project" placement="bottom" width="w-56">
+  <UiPopover placement="bottom" width="w-56">
     <template #trigger>
       <button class="chip plain-button focusable" type="button" aria-haspopup="menu" data-tip="Switch project">
-        <ProjectFace :icon="project.icon" :image="project.image" :letter="letterOf(project.name)" size="sm" />
-        <span class="typo-body-strong">{{ project.name }}</span>
+        <ProjectFace
+          v-if="project"
+          :icon="project.icon"
+          :image="project.image"
+          :letter="letterOf(project.name)"
+          size="sm"
+        />
+        <span class="typo-body-strong">{{ project?.name ?? "No project" }}</span>
         <UiIcon class="dim" :icon="ChevronDown" size="xs" />
       </button>
     </template>
@@ -23,18 +42,19 @@ void task.loadProjects();
       <UiMenuItem
         v-for="one in task.projects"
         :key="one.key"
-        :aria-pressed="one.key === project.key"
-        @click="(close(), nav.go({ kind: 'board', project: one.key }))"
+        :aria-pressed="one.key === project?.key"
+        @click="choose(one.key, close)"
       >
         <ProjectFace :icon="one.icon" :image="one.image" :letter="letterOf(one.name)" size="sm" />{{ one.name }}
       </UiMenuItem>
+      <UiMenuItem :icon="Plus" data-tip="Folders in, an organisation out" @click="open(close)">New project</UiMenuItem>
     </template>
   </UiPopover>
 </template>
 
 <style scoped>
 .chip {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-fg transition-colors duration-(--duration-press) ease-out hover:bg-sunken;
+  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-fg transition-colors duration-(--duration-press) ease-out hover:bg-fg/5;
 }
 
 .dim {

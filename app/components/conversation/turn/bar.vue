@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { GitBranch } from "@lucide/vue";
 import type { RunningKind, RunningRow } from "~~/shared/types/turn";
 
 const GROUPS: { kind: RunningKind; title: string }[] = [
@@ -13,10 +12,6 @@ const turn = $turn();
 
 const stopping = ref<string>();
 
-const place = computed(() => {
-  const { branch, request } = turn.state;
-  return [branch, request?.label].filter(Boolean).join(" · ");
-});
 const board = computed(() => {
   if (turn.team?.tasks.length) return TurnBoard.teamOf(turn.team, { me: "", isWaiting: () => false, leadName: "" });
   return TurnBoard.isLive(turn.board) ? TurnBoard.of(turn.board, { isRunning: false, isWhole: false }) : undefined;
@@ -28,11 +23,6 @@ const groups = computed(() =>
   ),
 );
 
-const openRequest = (): void => {
-  const url = turn.state.request?.url;
-  if (url) window.open(url, "_blank", "noopener");
-};
-
 const stop = async ({ id }: RunningRow): Promise<void> => {
   stopping.value = id;
   const deny = await turn.stop(id);
@@ -43,18 +33,6 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 
 <template>
   <div class="marks" role="group" aria-label="This conversation" data-region="turn-bar">
-    <template v-if="place && !layout.isFolded">
-      <button
-        v-if="turn.state.request"
-        class="mark plain-button focusable"
-        type="button"
-        :data-tip="`Its branch and merge request · opens ${turn.state.request.label}`"
-        @click="openRequest"
-      >
-        <UiIcon :icon="GitBranch" size="xs" />{{ place }}
-      </button>
-      <span v-else class="mark" data-tip="Its branch"><UiIcon :icon="GitBranch" size="xs" />{{ place }}</span>
-    </template>
     <span
       v-if="turn.state.usd"
       class="mark"

@@ -1,14 +1,18 @@
 <script lang="ts" setup>
-import { Folder, Network, SquareKanban } from "@lucide/vue";
+import { Folder, Network, Play, SquareKanban, Terminal } from "@lucide/vue";
 import type { StripeTool } from "~/components/chrome/shell/stripe.vue";
+import type { DockTool } from "~/stores/dock";
 
+const route = useRoute();
 const sc = useSidecar();
+const dock = $dock();
+const key = computed(() => String(route.params.key ?? ""));
 const chrome = useChrome();
 const ticket = $ticket();
 const task = $task();
 const nav = $nav();
 const follow = $follow();
-const project = useFrontProject();
+const { project } = useFrontProject();
 
 const isFiles = computed(() => !ticket.project && !task.slug && chrome.view.current.value === "files");
 
@@ -56,8 +60,38 @@ const tools = computed((): StripeTool[] => [
     go: toFiles,
   },
 ]);
+
+const isAway = computed(() => !!ticket.project || !!task.slug || !key.value);
+const run = computed(() => {
+  const runs = dock.tabsOf(dock.projectOf(key.value).key, "run");
+  return runs.find((one) => one.status === "failed") ?? runs.find((one) => one.status === "running");
+});
+
+const isShown = (tool: DockTool): boolean => dock.isOpen && dock.tool === tool && !isAway.value;
+
+const low = computed((): StripeTool[] => [
+  {
+    key: "terminal",
+    name: "Terminal",
+    tip: "Terminal · ⌥F12",
+    icon: Terminal,
+    isOn: isShown("terminal"),
+    isOff: isAway.value,
+    go: () => (isShown("terminal") ? dock.toggle() : dock.open("terminal")),
+  },
+  {
+    key: "run",
+    name: "Run",
+    tip: run.value ? `Run, ${run.value.title} · ${run.value.status}` : "Run, what the run box started",
+    icon: Play,
+    isOn: isShown("run"),
+    isOff: isAway.value,
+    isLive: run.value?.status === "running",
+    go: () => (isShown("run") ? dock.toggle() : dock.open("run", run.value)),
+  },
+]);
 </script>
 
 <template>
-  <ChromeShellStripe label="Views" :tools="tools" />
+  <ChromeShellStripe label="Views and tool windows" :low="low" :tools="tools" />
 </template>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronRight } from "@lucide/vue";
+import { ChevronRight } from "@lucide/vue";
 
 const {
   depth,
@@ -20,40 +20,39 @@ const isOpen = computed(() => folds.isOpen(fold, opens));
     :data-depth="depth"
     @click="folds.toggle(fold, isOpen)"
   >
-    <OrgGuides :depth="depth" />
-    <UiIcon :icon="isOpen ? ChevronDown : ChevronRight" size="xs" />
-    <span class="mono-meta">{{ label }}</span>
+    <span class="lead"><UiIcon :icon="ChevronRight" size="xs" /></span>
+    <span class="typo-caption">{{ label }}</span>
   </button>
 </template>
 
 <style scoped>
 .fold {
-  @apply relative isolate box-border flex h-6 flex-none items-center gap-1.5 self-start border-0 bg-transparent pr-2 pl-7 text-muted;
+  @apply box-border flex h-6 flex-none items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left text-muted transition-colors duration-(--duration-press) ease-out;
 }
 
-.fold::before {
-  @apply pointer-events-none absolute inset-y-0 right-0 left-5 -z-1 rounded-lg content-[''];
+.fold[data-depth="1"] {
+  @apply pl-6;
 }
 
 .fold[data-depth="2"] {
-  @apply pl-14;
-}
-
-.fold[data-depth="2"]::before {
-  @apply left-12;
+  @apply pl-10;
 }
 
 .fold[data-depth="3"] {
-  @apply pl-21;
+  @apply pl-14;
 }
 
-.fold[data-depth="3"]::before {
-  @apply left-19;
+.lead {
+  @apply grid size-4 flex-none place-items-center;
+}
+
+.fold[aria-expanded="true"] .lead :deep(svg) {
+  @apply rotate-90;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .fold:hover::before {
-    @apply bg-sunken;
+  .fold:hover {
+    @apply bg-fg/5;
   }
 }
 </style>

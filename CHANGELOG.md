@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.170.0
+
+### Changed
+
+- **The tree shows one project at a time.** The chip in the bar picks it, a conversation in front picks its own, and New project moved into the chip's menu. A domain row holds its emoji and its Domain Lead's face, a team row a hash and its Accountable Lead's face, and a person's row the face, the name, the role and what the person works on. The mark sits at the right end of a row, and a chevron takes the place of the row's icon while the pointer is on it. Your room, at the top, opens your assistant.
+- The folder and the branch of the conversation in front sit in the bar beside the project, and open its merge request. The conversation's title, role and seat head its own pane.
+- Terminal and Run moved to the foot of the left stripe, and the strip under the conversation is gone.
+- **A pinch magnifies the page the way Safari does**, smoothly and up to five times, without laying it out again. ⌘+, ⌘− and ⌘0 no longer zoom the whole app, and a zoom an older build saved goes back to actual size at launch.
+
+### Fixed
+
+- A ticket with a lead on it opens. It closed itself as it opened, because its description put the lead's conversation in front.
+
 ## 0.169.0
 
 ### Changed

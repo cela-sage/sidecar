@@ -8,37 +8,50 @@ export interface StripeTool {
   icon: Component;
   isOn: boolean;
   isOff?: boolean;
+  isLive?: boolean;
   badge?: number;
   go: () => void;
 }
 </script>
 
 <script lang="ts" setup>
-const { label, tools } = defineProps<{ label: string; tools: StripeTool[] }>();
+const { label, low = [], tools } = defineProps<{ label: string; low?: StripeTool[]; tools: StripeTool[] }>();
+
+const groups = computed(() => [
+  { key: "top", tools },
+  { key: "low", tools: low },
+]);
 </script>
 
 <template>
   <nav class="stripe" :aria-label="label">
-    <button
-      v-for="tool in tools"
-      :key="tool.key"
-      class="tool plain-button focusable"
-      type="button"
-      :aria-label="tool.name"
-      :aria-pressed="tool.isOn"
-      :data-tip="tool.tip"
-      :disabled="tool.isOff"
-      @click="tool.go()"
-    >
-      <UiIcon :icon="tool.icon" size="sm" />
-      <span v-if="tool.badge" class="count typo-mono-micro">{{ tool.badge }}</span>
-    </button>
+    <div v-for="group in groups" :key="group.key" class="group" :data-group="group.key">
+      <button
+        v-for="tool in group.tools"
+        :key="tool.key"
+        class="tool plain-button focusable"
+        type="button"
+        :aria-label="tool.name"
+        :aria-pressed="tool.isOn"
+        :data-tip="tool.tip"
+        :disabled="tool.isOff"
+        @click="tool.go()"
+      >
+        <UiIcon :icon="tool.icon" size="sm" />
+        <span v-if="tool.badge" class="count typo-mono-micro">{{ tool.badge }}</span>
+        <span v-if="tool.isLive" class="live" aria-hidden="true" />
+      </button>
+    </div>
   </nav>
 </template>
 
 <style scoped>
 .stripe {
-  @apply flex min-h-0 flex-col items-center gap-1 pb-1;
+  @apply flex min-h-0 flex-col items-center justify-between pb-1;
+}
+
+.group {
+  @apply flex flex-col items-center gap-1;
 }
 
 .tool {
@@ -55,6 +68,10 @@ const { label, tools } = defineProps<{ label: string; tools: StripeTool[] }>();
 
 .count {
   @apply absolute -top-0.5 -right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-sunken px-1 text-muted;
+}
+
+.live {
+  @apply absolute top-1 right-1 size-1.5 rounded-full bg-success;
 }
 
 @media (prefers-reduced-motion: reduce) {

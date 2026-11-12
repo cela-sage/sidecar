@@ -13,6 +13,7 @@ const openMenu = (event: MouseEvent): void =>
 
 <template>
   <nav class="faces" aria-label="This conversation">
+    <ConversationTitle class="title" :session="session" />
     <ConversationTurnBar />
     <div class="presence">
       <template v-if="session.presence === 'offline'">
@@ -40,6 +41,10 @@ const openMenu = (event: MouseEvent): void =>
 <style scoped>
 .faces {
   @apply flex h-10 flex-none items-stretch border-b border-b-border px-3.5;
+}
+
+.title {
+  @apply min-w-0 self-center;
 }
 
 .presence {

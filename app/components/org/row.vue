@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { MessageSquare } from "@lucide/vue";
 import type { AgentFace } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { Mark } from "~/utils/org";
@@ -14,6 +15,7 @@ const {
   mark,
   name,
   role,
+  sub,
   tip,
 } = defineProps<{
   agent?: AgentFace;
@@ -26,6 +28,7 @@ const {
   mark: Mark;
   name: string;
   role?: Role;
+  sub?: string;
   tip?: string;
 }>();
 const emit = defineEmits<{ open: [] }>();
@@ -33,7 +36,6 @@ const emit = defineEmits<{ open: [] }>();
 const conversationMenu = $conversationMenu();
 const tree = useOrgTree();
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
-const isPressable = computed(() => Org.isForYou(mark));
 const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conversation) : undefined));
 </script>
 
@@ -50,143 +52,125 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
     :data-lit="isLit"
     :data-selected="isSelected"
     :data-task="isTask"
-    :data-press="isPressable"
   >
-    <OrgGuides :depth="depth" />
     <span v-if="isFront" class="bar" aria-hidden="true" />
-    <OrgMarkPress v-if="isPressable" class="pressed" :aim="conversation ? { keys: [conversation] } : {}" :mark="mark" />
     <button
       class="open plain-button focusable"
       type="button"
       :data-tip="card ? undefined : (tip ?? name)"
       @click="emit('open')"
     >
-      <OrgMark v-if="!isPressable" :mark="mark" />
       <OrgCardPeek class="who" :card="card" :icon="agent?.icon" is-home side="right" @open="emit('open')">
-        <OrgAgentIcon v-if="agent" :icon="agent.icon" :name="agent.name" :presence="Org.presenceOf(mark)" :size="16" />
+        <span class="lead" aria-hidden="true">
+          <OrgAgentIcon
+            v-if="agent"
+            :icon="agent.icon"
+            :name="agent.name"
+            :presence="Org.presenceOf(mark)"
+            :size="16"
+          />
+          <UiIcon v-else :icon="MessageSquare" size="xs" />
+        </span>
         <span class="name">{{ agent?.name ?? name }}</span>
         <OrgRoleTag :role="role" />
+        <span v-if="sub" class="sub">{{ sub }}</span>
       </OrgCardPeek>
       <slot />
       <span v-if="id" class="id">{{ id }}</span>
     </button>
     <slot name="after" />
+    <span class="end">
+      <OrgMarkPress :aim="conversation ? { keys: [conversation] } : {}" :mark="mark" />
+    </span>
   </div>
 </template>
 
 <style scoped>
 .row {
-  @apply relative isolate box-border flex min-h-7 items-center gap-1 rounded-lg border border-transparent pr-0.5 pl-1.5;
-}
-
-.row::before {
-  @apply pointer-events-none absolute inset-y-0 right-0 left-0 -z-1 rounded-lg border border-transparent content-[''];
+  @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md border border-transparent px-2 transition-colors duration-(--duration-press) ease-out;
 }
 
 .row[data-depth="1"] {
-  @apply pl-7;
+  @apply pl-6;
 }
 
 .row[data-depth="2"] {
-  @apply pl-14;
+  @apply pl-10;
 }
 
 .row[data-depth="3"] {
-  @apply pl-21;
+  @apply pl-14;
 }
 
 .row[data-depth="4"] {
-  @apply pl-28;
+  @apply pl-18;
 }
 
-.row[data-depth="1"]::before {
-  @apply left-5;
+.row[data-front="true"] {
+  @apply bg-sunken;
 }
 
-.row[data-depth="2"]::before {
-  @apply left-12;
-}
-
-.row[data-depth="3"]::before {
-  @apply left-19;
-}
-
-.row[data-depth="4"]::before {
-  @apply left-26;
-}
-
-.row[data-selected="true"]::before {
+.row[data-selected="true"] {
   @apply border-border-strong bg-sunken;
 }
 
-.row[data-lit="true"]::before {
-  @apply border-primary bg-primary-soft transition-colors duration-(--duration-fast) ease-out;
+.row[data-lit="true"] {
+  @apply border-primary bg-primary-soft;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .row:not([data-selected="true"]):hover::before {
-    @apply bg-sunken;
+  .row:not([data-selected="true"], [data-front="true"], [data-lit="true"]):hover {
+    @apply bg-fg/5;
   }
 }
 
 .bar {
-  @apply absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-xs bg-fg;
-}
-
-.row[data-depth="1"] .bar {
-  @apply left-5.5;
-}
-
-.row[data-depth="2"] .bar {
-  @apply left-12.5;
-}
-
-.row[data-depth="3"] .bar {
-  @apply left-19.5;
-}
-
-.row[data-depth="4"] .bar {
-  @apply left-26.5;
+  @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-xs bg-fg;
 }
 
 .open {
-  @apply flex h-6.5 min-w-0 flex-1 items-center gap-1.75 border-0 bg-transparent px-1 text-left text-fg;
-}
-
-.pressed {
-  @apply ml-1;
-}
-
-.row[data-press="true"] .open {
-  @apply pl-0.75;
+  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-fg;
 }
 
 .who {
-  @apply min-w-0 flex-1 gap-1.75;
+  @apply min-w-0 flex-1 gap-2;
+}
+
+.lead {
+  @apply grid size-4 flex-none place-items-center text-muted;
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption font-medium;
+  @apply max-w-full flex-none truncate typo-body;
+}
+
+.sub {
+  @apply min-w-0 flex-1 truncate typo-caption text-muted;
 }
 
 .row[data-task="true"] .name {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .row[data-front="true"] .name {
-  @apply font-bold;
+  @apply font-semibold;
 }
 
 .row[data-mark="archived"] .name {
   @apply text-muted;
 }
 
-.row[data-icon="true"][data-mark="offline"] .mark {
-  @apply invisible;
-}
-
 .row[data-mark="raised"] .name {
   @apply text-error;
+}
+
+.end {
+  @apply inline-flex size-3 flex-none items-center justify-center;
+}
+
+.row[data-mark="idle"] .end,
+.row[data-icon="true"][data-mark="offline"] .end {
+  @apply invisible;
 }
 
 .id {

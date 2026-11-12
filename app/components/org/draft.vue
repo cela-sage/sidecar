@@ -65,11 +65,15 @@ onMounted(() => {
 }
 
 .draft[data-depth="1"] {
-  @apply ml-5.5;
+  @apply ml-4;
 }
 
 .draft[data-depth="2"] {
-  @apply ml-12.5;
+  @apply ml-8;
+}
+
+.draft[data-depth="3"] {
+  @apply ml-12;
 }
 
 .field {

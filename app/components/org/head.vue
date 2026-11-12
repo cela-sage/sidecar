@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronRight } from "@lucide/vue";
+import { ChevronRight } from "@lucide/vue";
 import type { NoticeAim } from "~/stores/notices";
 import type { Mark, OrgConversation } from "~/utils/org";
 
@@ -11,7 +11,7 @@ const {
   isDraft = false,
   isFront = false,
   isOpen = false,
-  isProject = false,
+  kind = "team",
   mark,
   name,
   tag,
@@ -25,7 +25,7 @@ const {
   isDraft?: boolean;
   isFront?: boolean;
   isOpen?: boolean;
-  isProject?: boolean;
+  kind?: "project" | "domain" | "team";
   mark?: Mark;
   name: string;
   tag?: string;
@@ -42,24 +42,25 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     :aria-expanded="hasChevron ? isOpen : undefined"
     :data-depth="depth"
     :data-draft="isDraft"
+    :data-folds="hasChevron"
     :data-front="isFront"
+    :data-kind="kind"
     :data-mark="mark"
-    :data-project="isProject"
   >
-    <OrgGuides :depth="depth" />
     <span v-if="isFront" class="bar" aria-hidden="true" />
-    <button
-      v-if="hasChevron"
-      class="chevron plain-button focusable"
-      type="button"
-      :aria-label="isOpen ? 'Fold' : 'Open'"
-      :data-tip="isOpen ? 'Fold' : 'Open'"
-      @click.stop="emit('fold')"
-    >
-      <UiIcon :icon="isOpen ? ChevronDown : ChevronRight" size="xs" />
-    </button>
-    <span v-else class="no-chevron" aria-hidden="true" />
-    <slot name="lead" />
+    <span class="lead" :data-bare="!$slots.lead">
+      <span class="glyph" aria-hidden="true"><slot name="lead" /></span>
+      <button
+        v-if="hasChevron"
+        class="chevron plain-button focusable"
+        type="button"
+        :aria-label="isOpen ? 'Fold' : 'Open'"
+        :data-open="isOpen"
+        @click.stop="emit('fold')"
+      >
+        <UiIcon :icon="ChevronRight" size="xs" />
+      </button>
+    </span>
     <button class="name plain-button focusable" type="button" :data-tip="tip" @click="emit('name')">{{ name }}</button>
     <slot />
     <span v-if="tag" class="tag" :data-tip="tagTip">{{ tag }}</span>
@@ -70,73 +71,83 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 
 <style scoped>
 .head {
-  @apply relative isolate box-border flex h-7 flex-none items-center gap-1.5 rounded-lg pr-2 pl-1.5;
-}
-
-.head::before {
-  @apply pointer-events-none absolute inset-y-0 right-0 left-0 -z-1 rounded-lg content-[''];
-}
-
-.head[data-project="true"] {
-  @apply h-7.5 pl-1;
+  @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md px-2 transition-colors duration-(--duration-press) ease-out;
 }
 
 .head[data-depth="1"] {
-  @apply pl-8.25;
+  @apply pl-6;
 }
 
 .head[data-depth="2"] {
-  @apply pl-15.25;
+  @apply pl-10;
 }
 
-.head[data-draft="true"]::before {
+.head[data-depth="3"] {
+  @apply pl-14;
+}
+
+.head[data-draft="true"] {
   @apply border border-dashed border-border-strong;
 }
 
-.head[data-depth="1"]::before {
-  @apply left-5;
-}
-
-.head[data-depth="2"]::before {
-  @apply left-12;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .head:hover::before {
-    @apply bg-sunken;
-  }
+.head[data-front="true"] {
+  @apply bg-sunken;
 }
 
 .bar {
-  @apply absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-xs bg-fg;
+  @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-xs bg-fg;
 }
 
-.head[data-depth="1"] .bar {
-  @apply left-5.5;
+.lead {
+  @apply grid size-4 flex-none place-items-center text-muted;
 }
 
-.head[data-depth="2"] .bar {
-  @apply left-12.5;
+.lead > * {
+  @apply col-start-1 row-start-1 transition-opacity duration-(--duration-press) ease-out;
+}
+
+.glyph {
+  @apply inline-grid place-items-center typo-caption;
 }
 
 .chevron {
-  @apply inline-flex h-5 w-3.25 flex-none items-center justify-center border-0 bg-transparent p-0 text-muted;
+  @apply inline-grid size-4 place-items-center border-0 bg-transparent p-0 text-muted opacity-0;
 }
 
-.no-chevron {
-  @apply w-3.25 flex-none;
+.chevron[data-open="true"] :deep(svg) {
+  @apply rotate-90;
+}
+
+.chevron:focus-visible,
+.lead[data-bare="true"] .chevron {
+  @apply opacity-100;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .head:not([data-front="true"]):hover {
+    @apply bg-fg/5;
+  }
+
+  .head[data-folds="true"]:hover .glyph {
+    @apply opacity-0;
+  }
+
+  .head[data-folds="true"]:hover .chevron {
+    @apply opacity-100;
+  }
 }
 
 .name {
-  @apply h-6.5 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left typo-caption font-semibold text-fg;
+  @apply h-7 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left typo-body text-fg;
 }
 
-.head[data-project="true"] .name {
-  @apply typo-body font-bold;
+.head[data-kind="domain"] .name {
+  @apply font-medium;
 }
 
+.head[data-kind="project"] .name,
 .head[data-front="true"] .name {
-  @apply font-bold;
+  @apply font-semibold;
 }
 
 .head[data-mark="raised"] .name {
@@ -144,10 +155,14 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .tag {
-  @apply flex-none typo-mono-micro font-medium text-muted;
+  @apply flex-none typo-mono-micro text-muted;
 }
 
 .end {
   @apply inline-flex size-3 flex-none items-center justify-center;
+}
+
+.head[data-mark="idle"] .end {
+  @apply invisible;
 }
 </style>

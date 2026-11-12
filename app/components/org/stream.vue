@@ -63,7 +63,7 @@ const drop = (event: DragEvent): void => {
 
 <style scoped>
 .stream {
-  @apply relative flex flex-col gap-px;
+  @apply relative flex flex-col;
 }
 
 .stream[data-ghost="true"] {

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Hash } from "@lucide/vue";
 import type { SessionAgent } from "~~/shared/types/session";
 import type { OrgConversation, OrgTask } from "~/utils/org";
 import { tintOf as agentTint } from "~/utils/tint";
@@ -34,6 +35,7 @@ const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.se
 const holdsInView = computed(() => one.meta.slug === task.slug || one.leads.some(front));
 const isOpen = computed(() => folds.isOpen(`team:${one.meta.slug}`, Org.isForYou(one.mark) || holdsInView.value));
 const rows = computed(() => (isArchived.value || !isOpen.value ? [] : one.leads));
+const seats = computed(() => (isArchived.value ? [] : one.leads.filter((row) => row.role === "AL")));
 const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
 const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
 const rowDepth = computed(() => depth + 1);
@@ -73,7 +75,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     :data-movable="isMovable"
     :depth="depth"
     :draggable="isMovable"
-    :faces="isArchived ? [] : one.leads"
+    :faces="seats"
     :aim="{ slugs: [one.meta.slug], keys: one.leads.map((row) => row.key) }"
     :has-chevron="!isArchived && !!one.leads.length"
     :is-front="one.meta.slug === task.slug"
@@ -94,6 +96,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @mouseleave="hasBoard && leave()"
     @name="task.show({ slug: one.meta.slug })"
   >
+    <template #lead><UiIcon :icon="Hash" size="xs" /></template>
     <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
     <UiButton
       v-if="isArchived"
@@ -117,6 +120,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       :mark="row.mark"
       :name="row.name"
       :role="row.role"
+      :sub="row.work"
       :tip="row.title"
       @contextmenu.prevent="
         conversationMenu.openFor($event, {
@@ -134,7 +138,6 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       :aria-label="`Specialists ${row.name} hired`"
       :data-depth="rowDepth"
     >
-      <OrgGuides :depth="rowDepth" />
       <span
         v-for="agent in row.agents"
         :key="agent.name"
@@ -167,15 +170,19 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 }
 
 .hired {
-  @apply relative flex flex-none flex-wrap items-center gap-1 pt-0.5 pr-1 pb-1 pl-17;
+  @apply relative flex flex-none flex-wrap items-center gap-1 pt-0.5 pr-1 pb-1 pl-12;
+}
+
+.hired[data-depth="2"] {
+  @apply pl-16;
 }
 
 .hired[data-depth="3"] {
-  @apply pl-24;
+  @apply pl-20;
 }
 
 .hired[data-depth="4"] {
-  @apply pl-31;
+  @apply pl-24;
 }
 
 .hire {

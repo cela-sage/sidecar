@@ -14,7 +14,7 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
     <OrgHead
       :has-chevron="false"
       is-draft
-      is-project
+      kind="project"
       :mark="isRunning ? 'working' : undefined"
       :name="np.draft.name || 'New project'"
       tag="draft"
@@ -35,6 +35,7 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
         :depth="1"
         :has-chevron="false"
         is-draft
+        kind="domain"
         :name="domain.name"
         @name="open"
       >

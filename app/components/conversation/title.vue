@@ -20,6 +20,9 @@ const card = computed((): AgentCardInfo =>
     role: session.name ? Titles.parse(session.name)?.role : undefined,
   }),
 );
+const seat = computed(() =>
+  agent.value ? [agent.value.name, card.value.team ?? card.value.domain].filter(Boolean).join(" · ") : undefined,
+);
 </script>
 
 <template>
@@ -35,6 +38,7 @@ const card = computed((): AgentCardInfo =>
       <span class="subject" :data-tip="agent ? undefined : subject">{{ subject }}</span>
       <OrgRoleTag :role="card.role" />
     </OrgCardPeek>
+    <span v-if="seat" class="seat">{{ seat }}</span>
     <span v-if="restartsOn" class="restarts">
       Restarts on {{ restartsOn }}
       <UiButton
@@ -60,6 +64,10 @@ const card = computed((): AgentCardInfo =>
 
 .subject {
   @apply min-w-0 truncate typo-heading font-extrabold tracking-tight;
+}
+
+.seat {
+  @apply min-w-0 flex-none truncate typo-body text-muted;
 }
 
 .restarts {

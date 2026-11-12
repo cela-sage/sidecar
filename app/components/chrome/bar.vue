@@ -3,6 +3,7 @@
     <div class="lead">
       <ChromeWindowRow class="window" />
       <ChromeShellProject />
+      <ChromeShellRepo />
       <div class="title"><slot name="title" /></div>
     </div>
     <SearchBar class="centre" />

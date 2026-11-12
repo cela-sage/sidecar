@@ -136,11 +136,6 @@ useResizeObserver(boardEl, ([entry]) => {
           </div>
         </div>
 
-        <!-- Under the body rather than over it, so the notes and the door ride above it on the prompt's line. -->
-        <div v-if="!task.slug && !ticket.project" class="contents" :inert="isDown">
-          <slot name="strip" />
-        </div>
-
         <ProjectOver :inert="isDown" />
       </div>
 

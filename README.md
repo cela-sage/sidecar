@@ -217,11 +217,8 @@ assistant's door at the bottom right. The tree's 44px top row holds the traffic 
 Forward after them, and at its right end New workstream, the chat detail icon, the theme toggle and the
 three dots of the More menu. The chat detail icon shows the current mode, Answers, Default or Verbose, and opens a menu to pick another. A
 44px bar sits over the main panel only, starting at the tree's edge, because what it holds, the run widget of the
-conversation in front, belongs to what you picked in the tree. The bar has no terminal toggle: while
-the terminal dock is hidden, a 32px strip at the foot of the main panel names each tool and what it holds, Terminal
-with the project's shells, Run with its status and Claude with the conversation it has attached, and a failed run shows its mark and the line that names the
-failure. Each tool is a button that opens the dock on it, the chevron or ⌥F12 opens it where you left it, and the door
-rides above the strip. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
+conversation in front, belongs to what you picked in the tree. Terminal and Run sit at the foot of the left stripe: each opens the dock on
+its tool and closes it again, Run shows a dot while a run is live, and ⌥F12 opens the dock where you left it. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
 History, switched in place so Back never leaves the conversation, with a count beside Artifacts and, once Review
 has read it, Review. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
 right as a tool window, resized from its edge as `sc:pane`. `?face=review` picks a face and `?task=<slug>` opens a
@@ -807,8 +804,8 @@ same way an Attach to the follower detaches the dock's tab for that conversation
 
 ### The terminal dock
 
-Each project has its own terminal, docked at the bottom of the conversation's main panel and opened from the strip
-that stands there while it is hidden, or with ⌥F12. Its header switches between Terminal, Run and Claude, names the project
+Each project has its own terminal, docked at the bottom of the conversation's main panel and opened from Terminal or Run
+at the foot of the left stripe, or with ⌥F12. Its header switches between Terminal, Run and Claude, names the project
 in front, and lists that tool's tabs, and Hide puts the dock away. Terminal holds plain shells and never attaches: each
 shell is your login shell in the project's folder, named after what runs in it, New terminal (⌘T in the desktop app)
 opens another, and the first time Terminal shows a project it opens one. A tab shows an × while you
@@ -1099,11 +1096,18 @@ sidecar task <slug> done                              # a lead's: finished, wait
 
 ### The ticket board
 
-The window is one frame. A bar runs across the top with Back and Forward, the project in front, the search, and the
-tools. A stripe on the left switches between Org, Board and Files, and a stripe on the right holds the faces of the
-conversation in front, or on the board its assistant and the reviews that wait on you. The tree and the main pane sit
-between them as two islands, and a line at the bottom says where you are, how many tickets wait on you and how much
-of the 5-hour and 7-day plan is used.
+The window is one frame. A bar runs across the top with Back and Forward, the project in front, the folder and the
+branch of the conversation in front, the search, and the tools. A stripe on the left switches between Org, Board and
+Files, with Terminal and Run at its foot, and a stripe on the right holds the faces of the conversation in front, or
+on the board its assistant and the reviews that wait on you. The tree and the main pane sit between them as two
+islands, and a line at the bottom says where you are, how many tickets wait on you and how much of the 5-hour and
+7-day plan is used.
+
+The tree shows one project at a time, the one in the bar's chip. A conversation in front picks its own project, the
+chip's menu picks another, and the pick is remembered as `sc:project`. A domain row holds its emoji and its Domain
+Lead's face, a team row a hash and its Accountable Lead's face, and a person's row the face, the name, the role and
+what the person works on. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
+while the pointer is on it. Your room, at the top, opens your assistant.
 
 A temporary workstream on a project is a ticket, and Board, in the left stripe, shows the tickets of the project in
 front in six columns: Backlog, Todo, In progress, Blocked, Review and Done. The project chip in the bar switches the

@@ -5,7 +5,7 @@ import type { OrgMoving } from "~/stores/org-order";
 import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 
-const { group } = defineProps<{ group: OrgProject }>();
+const { group, isBare = false } = defineProps<{ group: OrgProject; isBare?: boolean }>();
 const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
 
 const sc = useSidecar();
@@ -34,9 +34,13 @@ const holdsInView = computed(
     Org.tasksOf(group).some(holdsTask),
 );
 
-const isOpen = computed(() => folds.isOpen(group.project.key, Org.isForYou(group.mark) || holdsInView.value));
+const isOpen = computed(
+  () => isBare || folds.isOpen(group.project.key, Org.isForYou(group.mark) || holdsInView.value),
+);
+const base = computed(() => (isBare ? 0 : 1));
 
 const domainFold = (one: OrgDomain): string => `domain:${one.meta.slug}`;
+const seatsOf = (one: OrgDomain): OrgConversation[] => one.leads.filter((row) => row.role === "DL");
 const isDomainFront = (one: OrgDomain): boolean => one.meta.slug === task.slug;
 const isDomainOpen = (one: OrgDomain): boolean =>
   folds.isOpen(
@@ -139,6 +143,7 @@ const drop = (event: DragEvent): void => {
 <template>
   <div
     class="group"
+    :data-bare="isBare"
     :data-drop="order.sideOf(group.project.key)"
     :data-ghost="isMoving(group.project.key)"
     :data-hot="hot"
@@ -146,14 +151,27 @@ const drop = (event: DragEvent): void => {
     @dragover="over"
     @drop="drop"
   >
+    <OrgRow
+      v-if="isBare && group.alone"
+      :agent="group.alone.agent"
+      :conversation="group.alone.key"
+      :is-front="front(group.alone)"
+      :mark="group.alone.mark"
+      :name="group.alone.name"
+      :role="group.alone.role"
+      :tip="group.alone.title"
+      @contextmenu.prevent="menuFor($event, group.alone)"
+      @open="openConversation(group.alone)"
+    />
     <OrgHead
+      v-else-if="!isBare"
       class="project"
       draggable="true"
       :aim="projectAim"
       :faces="faces"
       :has-chevron="!group.alone"
       :is-open="isOpen"
-      is-project
+      kind="project"
       :mark="group.mark"
       :name="group.project.name"
       :tip="nameTip"
@@ -172,7 +190,7 @@ const drop = (event: DragEvent): void => {
         <OrgDraft
           v-if="flow.renamingDomain === domain.meta.slug"
           action="Rename"
-          :depth="1"
+          :depth="base"
           :initial="domain.meta.title"
           label="Rename the domain"
           placeholder="Name the domain"
@@ -182,11 +200,13 @@ const drop = (event: DragEvent): void => {
         />
         <OrgHead
           v-else
+          class="domain"
           :aim="aimOf({ slugs: [domain.meta.slug], tasks: domain.teams, leads: domain.leads })"
-          :depth="1"
-          :faces="isDomainOpen(domain) ? [] : domain.leads"
+          :depth="base"
+          :faces="seatsOf(domain)"
           :is-front="isDomainFront(domain)"
           :is-open="isDomainOpen(domain)"
+          kind="domain"
           :mark="domain.mark"
           :name="domain.meta.title"
           :tip="`Opens #${domain.meta.slug}${domain.meta.description ? ` · ${domain.meta.description}` : ''}`"
@@ -204,7 +224,7 @@ const drop = (event: DragEvent): void => {
             :key="row.key"
             :agent="row.agent"
             :conversation="row.key"
-            :depth="2"
+            :depth="base + 1"
             :is-front="front(row)"
             :mark="row.mark"
             :name="row.name"
@@ -216,7 +236,7 @@ const drop = (event: DragEvent): void => {
           <OrgStream
             v-for="one in domain.teams"
             :key="one.meta.slug"
-            :depth="2"
+            :depth="base + 1"
             :list="domain.meta.slug"
             :one="one"
             :shown="domain.teams.map((team) => team.meta.slug)"
@@ -228,7 +248,7 @@ const drop = (event: DragEvent): void => {
       <OrgStream
         v-for="one in group.tasks"
         :key="one.meta.slug"
-        :depth="1"
+        :depth="base"
         :list="group.project.key"
         :one="one"
         :shown="group.tasks.map((team) => team.meta.slug)"
@@ -240,7 +260,7 @@ const drop = (event: DragEvent): void => {
         :key="row.key"
         :agent="row.agent"
         :conversation="row.key"
-        :depth="1"
+        :depth="base"
         :is-front="front(row)"
         :mark="row.mark"
         :name="row.name"
@@ -257,7 +277,7 @@ const drop = (event: DragEvent): void => {
         :agent="row.agent"
         :conversation="row.key"
         :data-ghost="desk.carrying === row.key"
-        :depth="1"
+        :depth="base"
         draggable="true"
         :is-front="front(row)"
         :mark="row.mark"
@@ -272,7 +292,7 @@ const drop = (event: DragEvent): void => {
 
       <template v-if="group.noDomain.length || group.adrift.length">
         <OrgFold
-          :depth="1"
+          :depth="base"
           :fold="`nodomain:${group.project.key}`"
           :label="`${group.noDomain.length + group.adrift.length} no domain`"
           :opens="noDomainOpens"
@@ -283,7 +303,7 @@ const drop = (event: DragEvent): void => {
             :key="row.key"
             :agent="row.agent"
             :conversation="row.key"
-            :depth="2"
+            :depth="base + 1"
             :is-front="front(row)"
             :mark="row.mark"
             :name="row.name"
@@ -295,7 +315,7 @@ const drop = (event: DragEvent): void => {
           <OrgTaskRow
             v-for="one in group.noDomain"
             :key="one.meta.slug"
-            :depth="2"
+            :depth="base + 1"
             :one="one"
             @menu="(event) => emit('menu', event, one.meta)"
             @open="openConversation"
@@ -304,12 +324,12 @@ const drop = (event: DragEvent): void => {
       </template>
 
       <template v-if="group.archived.length">
-        <OrgFold :depth="1" :fold="`archived:${group.project.key}`" :label="`${group.archived.length} archived`" />
+        <OrgFold :depth="base" :fold="`archived:${group.project.key}`" :label="`${group.archived.length} archived`" />
         <template v-if="folds.isOpen(`archived:${group.project.key}`)">
           <OrgTaskRow
             v-for="one in group.archived"
             :key="one.meta.slug"
-            :depth="2"
+            :depth="base + 1"
             :one="one"
             @menu="(event) => emit('menu', event, one.meta)"
             @open="openConversation"
@@ -323,7 +343,15 @@ const drop = (event: DragEvent): void => {
 
 <style scoped>
 .group {
-  @apply relative mt-1.5 flex flex-col gap-px rounded-lg outline-2 outline-offset-1 outline-transparent transition-colors duration-(--duration-fast) ease-out;
+  @apply relative mt-1 flex flex-col rounded-lg outline-2 outline-offset-1 outline-transparent transition-colors duration-(--duration-fast) ease-out;
+}
+
+.group[data-bare="true"] {
+  @apply mt-0;
+}
+
+.domain[data-depth="0"] {
+  @apply mt-1;
 }
 
 .group[data-hot="true"] {

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useShortcuts } from "@cela/design";
-import { Plus } from "@lucide/vue";
+import { Lock, Plus } from "@lucide/vue";
 import { useIntervalFn } from "@vueuse/core";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
@@ -18,6 +18,13 @@ const flow = $projectFlow();
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
 
 const tree = useOrgTree();
+const { project } = useFrontProject();
+
+const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === project.value?.key));
+const isScoped = computed(() => scoped.value.length > 0);
+const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
+const room = computed(() => tree.value.assistants[0]);
+const online = computed(() => Org.onlineOf(tree.value.assistants).length);
 
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
@@ -60,25 +67,39 @@ watch(
 
 <template>
   <nav class="tree" data-region="org-tree" role="tree" aria-label="Who is where">
+    <OrgHead
+      v-if="room"
+      :has-chevron="false"
+      :is-front="front(room)"
+      kind="domain"
+      :mark="Org.isForYou(room.mark) ? room.mark : undefined"
+      name="Your room"
+      :tag="online ? String(online) : undefined"
+      tip="You and your assistants"
+      @name="openConversation(room)"
+    >
+      <template #lead><UiIcon :icon="Lock" size="xs" /></template>
+    </OrgHead>
+
     <OrgBacklog :inbox="tree.inbox" :projects="tree.projects" @menu="(event, meta) => menu?.openFor(event, meta)" />
 
     <OrgGroup
-      v-for="group in tree.projects"
+      v-for="group in shown"
       :key="group.project.key"
       :group="group"
+      :is-bare="isScoped"
       @menu="(event, meta) => menu?.openFor(event, meta)"
     />
 
     <ProjectTreeDraft v-if="newProject.hasDraft" />
     <button
-      v-else
+      v-else-if="!tree.projects.length"
       class="door plain-button focusable"
       type="button"
       data-tip="Folders in, an organisation out"
       @click="flow.openNew()"
     >
-      <span class="door-gap" aria-hidden="true" />
-      <UiIcon :icon="Plus" size="xs" />New project
+      <span class="door-lead" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span>New project
     </button>
 
     <template v-if="tree.unplaced.length">
@@ -108,7 +129,7 @@ watch(
 
 <style scoped>
 .tree {
-  @apply flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pt-1.5 pb-2;
+  @apply flex min-h-0 flex-1 flex-col overflow-y-auto p-2;
 }
 
 .tree > * {
@@ -116,11 +137,11 @@ watch(
 }
 
 .door {
-  @apply mt-1.5 flex h-7.5 items-center gap-1.5 rounded-lg border-0 bg-transparent pr-2 pl-1 text-left typo-body font-semibold text-muted hover:bg-sunken hover:text-fg;
+  @apply mt-1 flex h-7 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left typo-body text-muted transition-colors duration-(--duration-press) ease-out hover:bg-fg/5 hover:text-fg;
 }
 
-.door-gap {
-  @apply w-3.25 flex-none;
+.door-lead {
+  @apply grid size-4 flex-none place-items-center;
 }
 
 .section {
