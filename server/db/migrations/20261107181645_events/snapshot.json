@@ -2,9 +2,7 @@
   "version": "7",
   "dialect": "sqlite",
   "id": "a158a7d9-8da7-454b-8e81-8420ca425edf",
-  "prevIds": [
-    "00000000-0000-0000-0000-000000000000"
-  ],
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "ddl": [
     {
       "name": "events",
@@ -81,9 +79,7 @@
     {
       "table": "events",
       "name": "events_pk",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     }

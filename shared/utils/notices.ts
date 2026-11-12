@@ -1,8 +1,4 @@
-import type {
-  NoticeEarlier,
-  NoticeFeed,
-  NoticeRow,
-} from "../types/notices.ts";
+import type { NoticeEarlier, NoticeFeed, NoticeRow } from "../types/notices.ts";
 import type { LiveSession } from "../types/session.ts";
 import type { Busy } from "./busy.ts";
 import { Plain } from "./plain.ts";
@@ -62,8 +58,7 @@ const raisedText = (text: string): string => Plain.of(text.replace(/^@boss[\s,:]
 
 const timeOf = (at: string): number => Date.parse(at) || 0;
 
-const newestFirst = <T extends { at: string }>(rows: T[]): T[] =>
-  rows.toSorted((a, b) => timeOf(b.at) - timeOf(a.at));
+const newestFirst = <T extends { at: string }>(rows: T[]): T[] => rows.toSorted((a, b) => timeOf(b.at) - timeOf(a.at));
 
 const open = ({ feed, sessions, busy }: NoticeInput): NoticeRow[] => {
   const done = new Set([...feed.done, ...feed.read]);

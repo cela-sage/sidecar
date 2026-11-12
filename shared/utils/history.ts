@@ -57,7 +57,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: told ?? `Onboarded ${project} again.`,
     chips: ["onboard"],
   }),
-  message: ({ text, to }) => ({ lead: `You told ${toldWhom(to)}: `, text, chips: ["message"]}),
+  message: ({ text, to }) => ({ lead: `You told ${toldWhom(to)}: `, text, chips: ["message"] }),
   state: (entry) => ({
     lead: "",
     text: stated(entry),

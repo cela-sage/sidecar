@@ -14,7 +14,9 @@ export default defineEventHandler(async (event): Promise<ProjectProposal | Onboa
   try {
     const project = Projects.named(key);
     if (!project) throw new Refusal(`no project '${key}'`, 2);
-    return id ? ProjectOnboard.apply({ id, project, caller: { who: "YOU" }, edits }) : ProjectProposals.onboard(project);
+    return id
+      ? ProjectOnboard.apply({ id, project, caller: { who: "YOU" }, edits })
+      : ProjectProposals.onboard(project);
   } catch (error) {
     return TaskRoute.refused(error);
   }

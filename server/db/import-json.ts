@@ -79,7 +79,11 @@ const listedFile = ({ name, kind, keyOf }: ListedFileOptions): Found => {
   const file = home(name);
   if (!existsSync(file)) return { docs: [], lines: [], retired: [] };
   const rows = Json.parse(Listed, readTextSafe(file)) ?? [];
-  return { docs: rows.map((row) => ({ kind, key: keyOf(row), at: millisOf(row), value: row })), lines: [], retired: [file] };
+  return {
+    docs: rows.map((row) => ({ kind, key: keyOf(row), at: millisOf(row), value: row })),
+    lines: [],
+    retired: [file],
+  };
 };
 
 const folderOfDocs = (name: string, kind: string): Found => {
@@ -106,7 +110,11 @@ const folderOfLogs = (name: string, prefix: string): Found => {
   const lines = readdirSync(folder)
     .filter((file) => file.endsWith(".jsonl"))
     .flatMap((file) =>
-      linesOf(join(folder, file)).map((body) => ({ stream: `${prefix}${basename(file, ".jsonl")}`, at: isoOf(body), body })),
+      linesOf(join(folder, file)).map((body) => ({
+        stream: `${prefix}${basename(file, ".jsonl")}`,
+        at: isoOf(body),
+        body,
+      })),
     );
   const stands = readdirSync(folder)
     .filter((file) => file.endsWith(".stands.json"))

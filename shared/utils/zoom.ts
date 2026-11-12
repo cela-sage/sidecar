@@ -8,6 +8,7 @@ const step = (zoom: number, way: 1 | -1): number => {
 const clamp = (zoom: number): number => Math.min(STEPS.at(-1) ?? zoom, Math.max(STEPS[0] ?? zoom, zoom));
 
 // A mouse notch arrives as a hundred pixels and a pinch as a few, so one notch is capped near a quarter.
-const pinch = (zoom: number, deltaY: number): number => clamp(zoom * Math.exp(-Math.max(-30, Math.min(30, deltaY)) / 100));
+const pinch = (zoom: number, deltaY: number): number =>
+  clamp(zoom * Math.exp(-Math.max(-30, Math.min(30, deltaY)) / 100));
 
 export const Zoom = { pinch, step };

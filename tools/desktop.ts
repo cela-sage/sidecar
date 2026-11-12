@@ -58,12 +58,14 @@ const swapInApp = (built: string): boolean => {
 const built = async (): Promise<string | undefined> => {
   const electron = join(DESKTOP, "node_modules", "electron");
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
-    spawnSync(process.execPath, [join(electron, "install.js")], { cwd: DESKTOP, env: Runtime.asNode(), stdio: "inherit" });
+    spawnSync(process.execPath, [join(electron, "install.js")], {
+      cwd: DESKTOP,
+      env: Runtime.asNode(),
+      stdio: "inherit",
+    });
   }
   if (!existsSync(join(electron, "dist"))) {
-    console.error(
-      `electron's binary is missing in ${DESKTOP} and could not be fetched; run pnpm install in ${ROOT}`,
-    );
+    console.error(`electron's binary is missing in ${DESKTOP} and could not be fetched; run pnpm install in ${ROOT}`);
     return undefined;
   }
   if ((await buildDesktop()) !== 0) {

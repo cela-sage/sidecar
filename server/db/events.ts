@@ -39,7 +39,8 @@ export interface Slice {
 const published = new EventEmitter<{ published: [] }>().setMaxListeners(0);
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
-const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined => list.find((one) => one === value);
+const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
+  list.find((one) => one === value);
 const WHO: readonly Who[] = [...Role, "YOU"];
 
 // The registry: a topic is publishable and readable only once it has a parser here.
@@ -57,7 +58,9 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "task.escalated": (data) => {
     const [slug, thread, question] = [text(data.slug), text(data.thread), text(data.question)];
     const kind = oneOf(AskKind, data.kind);
-    return slug && thread && question && kind ? { slug, title: text(data.title) || slug, thread, kind, question } : undefined;
+    return slug && thread && question && kind
+      ? { slug, title: text(data.title) || slug, thread, kind, question }
+      : undefined;
   },
   "task.decided": (data) => {
     const [slug, thread, said] = [text(data.slug), text(data.thread), text(data.text)];
@@ -74,7 +77,14 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     if (!Array.isArray(data.tabs)) return undefined;
     const tabs = data.tabs.flatMap((raw: unknown): DockTab[] => {
       const one = isObject(raw) ? raw : {};
-      const [id, project, title, key, config, window] = [one.id, one.project, one.title, one.key, one.config, one.window].map(text);
+      const [id, project, title, key, config, window] = [
+        one.id,
+        one.project,
+        one.title,
+        one.key,
+        one.config,
+        one.window,
+      ].map(text);
       const kind = oneOf(DockKind, one.kind);
       const status = oneOf(RunStatus, one.status);
       if (!id || !project || !kind) return [];
@@ -145,7 +155,9 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "message.landed": (data) => {
     const [key, said] = [text(data.key), text(data.text)];
-    return key && said ? { key, text: said, ...(data.via === "channel" ? { via: "channel" as const } : {}) } : undefined;
+    return key && said
+      ? { key, text: said, ...(data.via === "channel" ? { via: "channel" as const } : {}) }
+      : undefined;
   },
   "commands.changed": (data) => {
     const key = text(data.key);

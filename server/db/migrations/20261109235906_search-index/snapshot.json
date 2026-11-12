@@ -2,9 +2,7 @@
   "version": "7",
   "dialect": "sqlite",
   "id": "9789dbec-b703-4bcb-bdee-729a8e8a238a",
-  "prevIds": [
-    "afbfb27b-a528-4454-9669-a50966894c35"
-  ],
+  "prevIds": ["afbfb27b-a528-4454-9669-a50966894c35"],
   "ddl": [
     {
       "name": "documents",
@@ -333,46 +331,35 @@
     {
       "table": "documents",
       "name": "documents_pk",
-      "columns": [
-        "kind",
-        "key"
-      ],
+      "columns": ["kind", "key"],
       "nameExplicit": false,
       "entityType": "pks"
     },
     {
       "table": "entries",
       "name": "entries_pk",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
     {
       "table": "events",
       "name": "events_pk",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
     {
       "table": "search_docs",
       "name": "search_docs_pk",
-      "columns": [
-        "row"
-      ],
+      "columns": ["row"],
       "nameExplicit": false,
       "entityType": "pks"
     },
     {
       "table": "search_docs",
       "name": "search_docs_id_unique",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "uniques"
     }

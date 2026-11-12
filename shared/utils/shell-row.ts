@@ -40,8 +40,7 @@ const FULL = "[A full-screen program ran here, so it left no text.]";
 const INTERRUPTED = "[interrupted]";
 const STOPPED_EXIT = 130;
 
-const escaped = (text: string): string =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const escaped = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const unescaped = (text: string): string =>
   text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
@@ -67,7 +66,8 @@ const output = ({ stdout, stderr = "", exit, saved }: Printed): string => {
 const outputOf = ([, stdout = "", stderr = "", exit]: RegExpExecArray): ShellPiece => {
   const shared = { kind: "output" as const, stderr: unescaped(stderr), ...(exit ? { exit: Number(exit) } : {}) };
   const [, size, path, preview = "", tail = ""] = PERSISTED.exec(stdout) ?? [];
-  if (size && path) return { ...shared, stdout: unescaped(tail ? `${preview}\n${tail}` : preview), saved: { path, size } };
+  if (size && path)
+    return { ...shared, stdout: unescaped(tail ? `${preview}\n${tail}` : preview), saved: { path, size } };
   return { ...shared, stdout: stdout === NO_OUTPUT ? "" : unescaped(stdout) };
 };
 
