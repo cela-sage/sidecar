@@ -1582,16 +1582,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "no-restricted-syntax": {
       "count": 2
-    }
-  },
-  "server/utils/sessions/links.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
     }
   },
   "server/utils/sessions/plugins.ts": {
@@ -1703,9 +1695,6 @@
   },
   "server/utils/sessions/worked.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
     "max-lines": {

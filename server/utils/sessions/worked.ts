@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
 import { isObject, splitLines } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";

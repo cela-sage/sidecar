@@ -1,10 +1,10 @@
 import { realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join } from "node:path";
+import { basename, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import z from "zod";
 import { ArtifactLists } from "../../../lib/sidecar/lists.ts";
 import { isFile } from "../../../lib/files.ts";
-import { Sidecar, expandHome } from "../../../lib/sidecar/paths.ts";
+import { expandHome } from "../../../lib/sidecar/paths.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Tracked } from "../tracked.ts";
@@ -55,8 +55,6 @@ interface FilePlacing {
 }
 
 const count = (text: string, char: string): number => text.split(char).length - 1;
-const strings = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((one): one is string => typeof one === "string") : [];
 
 // A markdown link's closing paren rides along on the match, while one the address itself opened stays.
 const trimmed = (match: string): string => {
