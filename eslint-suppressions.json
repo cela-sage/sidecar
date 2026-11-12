@@ -842,11 +842,6 @@
       "count": 1
     }
   },
-  "app/utils/diff.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "app/utils/door-turns.ts": {
     "sidecar/max-params": {
       "count": 1

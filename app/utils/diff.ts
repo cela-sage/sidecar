@@ -37,10 +37,6 @@ export interface DiffReading {
   diff?: FileDiff;
 }
 
-const assertNever = (value: never): never => {
-  throw new Error(`unhandled ${JSON.stringify(value)}`);
-};
-
 // `--- a/x` and `+++ b/x` open with the same characters as a real removal.
 const parse = (patch: string): DiffRow[] => {
   const rows: DiffRow[] = [];
@@ -64,37 +60,34 @@ const parse = (patch: string): DiffRow[] => {
   return rows;
 };
 
+const GAPS: Record<DiffGap, (file: FileVersions, to: DiffTarget) => DiffState> = {
+  skipped: (file) => ({
+    kind: "absent",
+    reason: `not versioned, ${file.skipped || "it was over the size budget"}`,
+  }),
+  "unknown-baseline": () => ({
+    kind: "unknown",
+    reason:
+      "what stood before this file was first touched could not be reconstructed, so there is nothing to measure against",
+  }),
+  "unresolved-target": (_file, to) => ({
+    kind: "absent",
+    reason:
+      to === "next"
+        ? "nothing came after this turn, so this is the newest version of the file"
+        : "there is no version of this file at the point being compared against",
+  }),
+  "missing-content": () => ({ kind: "absent", reason: "no version of this file was stored for this turn" }),
+  "store-failed": () => ({ kind: "unknown", reason: "the version store could not be read" }),
+};
+
 /**
  * Every gap the store can report is a different sentence. Collapsing any of them into an empty
  * pane would tell the reader nothing happened, which is the one thing that must never be said
  * about a change we could not compute.
  */
-const gapOf = ({ reason, file, to }: { reason: DiffGap; file: FileVersions; to: DiffTarget }): DiffState => {
-  switch (reason) {
-    case "skipped":
-      return { kind: "absent", reason: `not versioned, ${file.skipped || "it was over the size budget"}` };
-    case "unknown-baseline":
-      return {
-        kind: "unknown",
-        reason:
-          "what stood before this file was first touched could not be reconstructed, so there is nothing to measure against",
-      };
-    case "unresolved-target":
-      return {
-        kind: "absent",
-        reason:
-          to === "next"
-            ? "nothing came after this turn, so this is the newest version of the file"
-            : "there is no version of this file at the point being compared against",
-      };
-    case "missing-content":
-      return { kind: "absent", reason: "no version of this file was stored for this turn" };
-    case "store-failed":
-      return { kind: "unknown", reason: "the version store could not be read" };
-    default:
-      return assertNever(reason);
-  }
-};
+const gapOf = ({ reason, file, to }: { reason: DiffGap; file: FileVersions; to: DiffTarget }): DiffState =>
+  GAPS[reason](file, to);
 
 // A binary patch reports its counts as "-", which reaches us as 0, so the patch outranks them.
 const read = ({ file, to, diff }: DiffReading): DiffState => {
@@ -112,39 +105,31 @@ const readPair = ({ file, to, pair }: PairReading): DiffState => {
   return { kind: "paired", file: pair.file, added: pair.added, removed: pair.removed };
 };
 
+const BASELINE_NOTES: Record<BaselineOrigin, DiffNote | undefined> = {
+  exact: undefined,
+  absent: { tone: "quiet", text: "this file did not exist before the conversation touched it" },
+  reconstructed: { tone: "quiet", text: "this file's baseline was walked back from the edits, not recorded" },
+  unknown: {
+    tone: "loud",
+    text: "what stood before this file was first touched could not be reconstructed, so the first change shown here is measured against an unknown starting point",
+  },
+};
+
 /** An unknown baseline is an honest gap and says so; a reconstructed one is a good answer, quietly. */
-const baselineNote = (baseline: BaselineOrigin): DiffNote | undefined => {
-  switch (baseline) {
-    case "exact":
-      return undefined;
-    case "absent":
-      return { tone: "quiet", text: "this file did not exist before the conversation touched it" };
-    case "reconstructed":
-      return { tone: "quiet", text: "this file's baseline was walked back from the edits, not recorded" };
-    case "unknown":
-      return {
-        tone: "loud",
-        text: "what stood before this file was first touched could not be reconstructed, so the first change shown here is measured against an unknown starting point",
-      };
-    default:
-      return assertNever(baseline);
-  }
+const baselineNote = (baseline: BaselineOrigin): DiffNote | undefined => BASELINE_NOTES[baseline];
+
+const STATE_TONES: Record<DiffState["kind"], DiffNote["tone"] | undefined> = {
+  changed: undefined,
+  paired: undefined,
+  unchanged: "quiet",
+  absent: "quiet",
+  unknown: "loud",
 };
 
 const stateNote = (state: DiffState): DiffNote | undefined => {
-  switch (state.kind) {
-    case "changed":
-    case "paired":
-      return undefined;
-    case "unchanged":
-      return { tone: "quiet", text: "no change between these two points" };
-    case "absent":
-      return { tone: "quiet", text: state.reason };
-    case "unknown":
-      return { tone: "loud", text: state.reason };
-    default:
-      return assertNever(state);
-  }
+  const tone = STATE_TONES[state.kind];
+  if (!tone) return undefined;
+  return { tone, text: "reason" in state ? state.reason : "no change between these two points" };
 };
 
 export const Diff = { baselineNote, read, readPair, stateNote };
