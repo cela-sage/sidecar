@@ -5,7 +5,6 @@ import {
   existsSync,
   mkdirSync,
   openSync,
-  readFileSync,
   readdirSync,
   rmSync,
   statSync,
@@ -13,7 +12,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
-import { mtimeOf } from "../../lib/files.ts";
+import z from "zod";
+import { mtimeOf, readTextSafe } from "../../lib/files.ts";
+import { Json } from "../../lib/json.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { errorText, lines } from "../../lib/text.ts";
 import { applyEdit, receiptsOf, turnsOf, type FileTouch, type ParsedTurn } from "../utils/sessions/receipts.ts";
@@ -67,13 +68,47 @@ const git = (key: string, args: string[]): string => {
   return execFileSync("git", args, { cwd: treeDir(key), encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 };
 
+const FileVersionShape = z.object({
+  path: z.string(),
+  turn: z.number(),
+  at: z.number(),
+  by: z.string(),
+  sha: z.string(),
+  bytes: z.number(),
+  added: z.number(),
+  removed: z.number(),
+  created: z.boolean().optional(),
+  deleted: z.boolean().optional(),
+});
+
+const StoreIndexShape = z.object({
+  key: z.string(),
+  id: z.string(),
+  size: z.number(),
+  turns: z.number(),
+  bytes: z.number(),
+  capped: z.boolean().optional(),
+  files: z.record(
+    z.string(),
+    z.object({
+      baseline: z.enum(["absent", "exact", "reconstructed", "unknown"]),
+      base: z.string().optional(),
+      skipped: z.string().optional(),
+      versions: z.array(FileVersionShape),
+    }),
+  ),
+}) satisfies z.ZodType<StoreIndex>;
+
 const readIndex = (key: string): StoreIndex | undefined => {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(join(storeDir(key), "index.json"), "utf8"));
-    return typeof parsed === "object" && !!parsed ? (parsed as StoreIndex) : undefined;
-  } catch {
-    return undefined;
+  const file = join(storeDir(key), "index.json");
+  if (!existsSync(file)) return undefined;
+  const read = StoreIndexShape.safeParse(Json.of(readTextSafe(file)));
+  if (!read.success) {
+    console.error(
+      `[versions] the index of ${key} does not parse, so its store is rebuilt: ${read.error.issues[0]?.message}`,
+    );
   }
+  return read.data;
 };
 
 const writeIndex = (index: StoreIndex): void => {
