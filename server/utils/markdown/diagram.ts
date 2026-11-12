@@ -32,12 +32,12 @@ const isInert = (svg: string): boolean => !FOREIGN_TAG.test(svg) && !HANDLER.tes
 
 const isDrawn = (svg: string): boolean => SHAPE.test(svg.replace(DEFS, "")) && !GLUED_ARROW.test(svg);
 
+// A comment quotes its block's text, so the CSS leaves the svg, minus the Google Fonts import the offline page never wants.
 const block = async (text: string, css: Set<string>): Promise<string | undefined> => {
   if (isCutOff(text)) return undefined;
   const svg = await renderMermaidSVGAsync(text, THEME).catch(() => undefined);
   if (!svg || !isDrawn(svg) || !isInert(svg)) return undefined;
   const width = Math.ceil(Number(/width="([\d.]+)"/.exec(svg)?.[1]));
-  // A comment quotes its block's text, so the CSS leaves the svg, minus the Google Fonts import the offline page never wants.
   const bare = svg.replace(SVG_STYLE, (_, rules: string) => {
     css.add(rules.replace(/@import url\([^)]*\);/g, "").trim());
     return "";

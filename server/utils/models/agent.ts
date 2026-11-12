@@ -33,9 +33,9 @@ interface Result {
 }
 type Failure = Error & { code?: unknown; killed?: boolean; stderr?: string; stdout?: string };
 
+// With no setting sources the CLI prints every event as an array, so the answer is its result event.
 const resultOf = (stdout: string): Result => {
   const parsed = Json.of(stdout) as Result | Result[] | undefined;
-  // With no setting sources the CLI prints every event as an array, so the answer is its result event.
   return (Array.isArray(parsed) ? parsed.findLast((event) => event.type === "result") : parsed) ?? {};
 };
 
@@ -68,6 +68,11 @@ const flagsOf = ({
   system,
 ];
 
+// An older Claude Code rejects a flag on stderr and prints no result event at all.
+const failureOf = (reply: Result, stderr: string): string =>
+  (typeof reply.result === "string" ? reply.result : stderr.trim().split("\n").at(-1)) || "Claude Code gave no answer";
+
+// A failed run still prints its result event, which carries the reason, such as not being logged in.
 const run = async (input: AgentRun & { model: string }): Promise<string> => {
   const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
   const pending = execFileAsync(Host.binary(), [...flagsOf(input), "--output-format", "json"], {
@@ -77,7 +82,6 @@ const run = async (input: AgentRun & { model: string }): Promise<string> => {
     timeout: timeoutMs,
   });
   pending.child.stdin?.end(prompt);
-  // A failed run still prints its result event, which carries the reason, such as not being logged in.
   const { stderr, stdout } = await pending.catch((error: Failure) => {
     if (signal?.aborted) throw new Error("Cancelled before Claude answered");
     if (error.code === "ENOENT") throw new Error("Claude Code is not installed");
@@ -86,11 +90,7 @@ const run = async (input: AgentRun & { model: string }): Promise<string> => {
   });
   const reply = resultOf(stdout);
   if (reply.subtype === "error_max_turns") throw new Error(`Claude stopped after ${maxTurns} turns without an answer`);
-  if (reply.is_error || typeof reply.result !== "string") {
-    // An older Claude Code rejects a flag on stderr and prints no result event at all.
-    const said = typeof reply.result === "string" ? reply.result : stderr.trim().split("\n").at(-1);
-    throw new Error(said || "Claude Code gave no answer");
-  }
+  if (reply.is_error || typeof reply.result !== "string") throw new Error(failureOf(reply, stderr));
   return reply.result;
 };
 

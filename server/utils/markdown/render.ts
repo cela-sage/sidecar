@@ -21,12 +21,12 @@ const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/;
 export const escapeHtml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// `$` is the parser's bookkeeping, and a bound `:disabled="true"` is how a task box arrives.
 const attrsOf = (props: Record<string, unknown>): string => {
   let out = "";
   for (const [key, value] of Object.entries(props)) {
     const bound = key.startsWith(":");
     const name = bound ? key.slice(1) : key;
-    // `$` is the parser's bookkeeping, and a bound `:disabled="true"` is how a task box arrives.
     if (key === "$" || value === false || (bound && value === "false")) continue;
     if (value === true || (bound && value === "true")) out += ` ${name}`;
     else if (typeof value === "string" || typeof value === "number") out += ` ${name}="${escapeHtml(String(value))}"`;
@@ -96,19 +96,21 @@ const partsOf = async (markdown: string, ctx: Context): Promise<string> =>
 const proposalOf = async ({ id, next, old }: Proposal, ctx: Context): Promise<string> =>
   `<del data-sc-edit="${id}">${await partsOf(old, ctx)}</del><ins data-sc-edit="${id}">${await partsOf(next, ctx)}</ins>`;
 
+// Last rather than first, where `.page > * + *` would push the opening section down.
+const withStyle = (html: string, css: Set<string>): string =>
+  css.size ? `${html}\n<style>${[...css].join("\n")}</style>` : html;
+
+// Each h1 or h2 opens a section, which is the host the read view takes a comment's label from.
 const sectionsOf = async (nodes: MdNode[], ctx: Context): Promise<string> => {
   const sections: string[][] = [];
   for (const node of nodes) {
     const html = await htmlOf(node, ctx);
     if (!html.trim()) continue;
-    // Each h1 or h2 opens a section, which is the host the read view takes a comment's label from.
     const opens = typeof node !== "string" && (node[0] === "h1" || node[0] === "h2");
     if (opens || !sections.length) sections.push([]);
     sections.at(-1)?.push(html);
   }
-  const html = sections.map((parts) => `<section class="flow">${parts.join("")}</section>`).join("\n");
-  // Last rather than first, where `.page > * + *` would push the opening section down.
-  return ctx.css.size ? `${html}\n<style>${[...ctx.css].join("\n")}</style>` : html;
+  return withStyle(sections.map((parts) => `<section class="flow">${parts.join("")}</section>`).join("\n"), ctx.css);
 };
 
 export const bodyOf = async (markdown: string, task?: ArtifactTask): Promise<string> => {

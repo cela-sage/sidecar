@@ -1130,9 +1130,6 @@
   "server/utils/artifacts.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 5
     }
   },
   "server/utils/brief/cards.ts": {
@@ -1279,39 +1276,13 @@
       "count": 1
     }
   },
-  "server/utils/markdown/css.ts": {
-    "no-inline-comments": {
-      "count": 1
-    }
-  },
-  "server/utils/markdown/diagram.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
-  "server/utils/markdown/render.ts": {
-    "sidecar/comment-in-body": {
-      "count": 3
-    }
-  },
-  "server/utils/media.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "server/utils/models/agent.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 3
     }
   },
   "server/utils/models/fast.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -1658,16 +1629,10 @@
   "server/utils/threads.ts": {
     "no-restricted-syntax": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 2
     }
   },
   "server/utils/tree/index.ts": {
     "no-nested-ternary": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },

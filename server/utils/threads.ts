@@ -65,8 +65,8 @@ export const parseThreads = (text: string, format: ArtifactFormat): ReviewThread
   return threadsOf(isObject(doc) ? doc.threads : undefined);
 };
 
+// A .md has nothing to install first, so no block is an empty one; an unreadable block is still refused.
 const parseSeed = (text: string, format: ArtifactFormat): Record<string, unknown> | undefined => {
-  // A .md has nothing to install first, so no block is an empty one; an unreadable block is still refused.
   if (format === "md" && !MD_SEED.test(text)) return { v: 1, threads: [] };
   const captured = seedOf(text, format);
   if (!captured) return undefined;
@@ -80,11 +80,14 @@ interface WriteSeedInput {
   text: string;
 }
 
+// `-->` in a comment body would end the block early; the escape reads back as the same text.
+const mdBlockOf = (seed: Record<string, unknown>): string =>
+  `${MD_SEED_START}${JSON.stringify(seed).replace(/-->/g, "--\\u003e")}\n-->\n`;
+
 // Replacer functions, not strings: a `$&` typed into a comment would otherwise be expanded by String.replace.
 const writeSeed = ({ format, seed, text }: WriteSeedInput): string => {
   if (format === "md") {
-    // `-->` in a comment body would end the block early; the escape reads back as the same text.
-    const block = `${MD_SEED_START}${JSON.stringify(seed).replace(/-->/g, "--\\u003e")}\n-->\n`;
+    const block = mdBlockOf(seed);
     return MD_SEED.test(text) ? text.replace(MD_SEED, () => block) : `${text.replace(/\n*$/, "\n\n")}${block}`;
   }
   if (!RV_SEED.test(text)) return text;

@@ -41,9 +41,8 @@ const pageOf = async ({ file, name }: Pick<Media.Send, "file" | "name">): Promis
   return NotebookPage.page({ notebook, runnable: false, title });
 };
 
-// `file` is what is read and `name` what it is, since a review original sits in a blob with no extension.
+// A turn rewrites the file in place, so a cached copy would show the version before it.
 const send = async (event: H3Event, { file, name, asPage }: Media.Send): Promise<unknown> => {
-  // A turn rewrites the file in place, so a cached copy would show the version before it.
   setResponseHeader(event, "cache-control", "no-store");
   if (asPage) {
     setResponseHeader(event, "content-type", "text/html; charset=utf-8");
@@ -71,6 +70,7 @@ const send = async (event: H3Event, { file, name, asPage }: Media.Send): Promise
 export const Media = { send };
 
 export namespace Media {
+  // `file` is what is read and `name` what it is, since a review original sits in a blob with no extension.
   export interface Send {
     file: string;
     name: string;

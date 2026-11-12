@@ -35,7 +35,6 @@ const ignoredOf = (root: string, candidates: string[]): Set<string> => {
     input: candidates.join("\0"),
     timeout: 4000,
   });
-  // Exit 1 means nothing matched and 128 means not a repository, which both read as nothing ignored.
   if (run.status !== 0 || !run.stdout) return new Set();
   return new Set(run.stdout.split("\0").filter(Boolean));
 };

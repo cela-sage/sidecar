@@ -62,6 +62,7 @@ const promptOf = (request: FastModelRequest): string => {
   return parts.join("\n\n");
 };
 
+// The reason goes in message, because h3 strips anything outside ASCII from statusMessage.
 export const fast = async (request: FastModelRequest): Promise<FastModelReply> => {
   const prompt = promptOf(request);
   const quick = await Agent.haiku({ prompt, system: HAIKU_SYSTEM_PROMPT }).catch(() => undefined);
@@ -73,7 +74,6 @@ export const fast = async (request: FastModelRequest): Promise<FastModelReply> =
     const text = await Agent.sonnet({ prompt, system: SYSTEM_INSTRUCTION });
     return formatReply({ task: request.task, text, by: "sonnet" });
   } catch (error) {
-    // The reason goes in message, because h3 strips anything outside ASCII from statusMessage.
     throw createError({
       message: `Claude Code could not answer: ${(error as Error).message}`,
       statusCode: 502,

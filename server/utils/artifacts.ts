@@ -68,11 +68,10 @@ const titleOf = (head: string, format: ArtifactFormat): string => {
   return H1.exec(head.replace(COMMENT, "").replace(FENCE, ""))?.[1] || "";
 };
 
+// A local showpiece owns its own doctype; a published one never does, and a .md is never published. Mirrors readMeta in Mode's lib/artifact/store.ts.
 const parseMeta = ({ format, head, fallbackSlug, path }: ParseMetaInput): ArtifactMeta => {
   const fields = Stamp.fields(head);
-  // A document's slug carries a hash, so its own file name reads better than a deslugged fallback.
   const title = fields.title || titleOf(head, format) || (format === "md" ? basename(path, ".md") : "");
-  // A local showpiece owns its own doctype; a published one never does, and a .md is never published. Mirrors readMeta in Mode's lib/artifact/store.ts.
   const target = fields.target || (format === "md" || /^\s*<!doctype/i.test(head) ? "s" : "b");
   return {
     slug: fields.slug || fallbackSlug,
@@ -169,7 +168,6 @@ const countThreads = ({
 }): number | undefined => {
   if (format === "md") {
     if (tail.includes(MD_SEED_START)) return parseThreads(tail, format).length;
-    // A .md grows its block with the first thread, so a file read whole without one has none.
     return whole ? 0 : undefined;
   }
   if (!RV_LAYER_START.test(tail)) return undefined;
@@ -213,8 +211,8 @@ interface MetaOfInput {
   stored: boolean;
 }
 
+// A stored document's threads change without touching the document, so its store is part of the cache key.
 const metaOf = async ({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> => {
-  // A stored document's threads change without touching the document, so its store is part of the cache key.
   const storedAt = stored ? StoredComments.at(path) : undefined;
   const hit = listed.get(path);
   if (hit && hit.size === stats.size && hit.mtimeMs === stats.mtimeMs && hit.storedAt === storedAt) return hit.meta;
@@ -266,6 +264,25 @@ const outsidePaths = (): Map<string, string> => {
   return new Map([...Documents.paths(), ...Tracked.paths()]);
 };
 
+interface ListedRow {
+  meta: ArtifactMeta;
+  mtime: number;
+}
+
+interface RowOfInput {
+  dir: string;
+  file: ArtifactFile;
+  path: string;
+  tracked: Map<string, string>;
+}
+
+const rowOf = async ({ dir, file, path, tracked }: RowOfInput): Promise<ListedRow> => {
+  const stats = await stat(path);
+  const meta = await metaOf({ file, path, stats, stored: isStoredDocument(path, dir) });
+  return { meta: tracked.has(meta.slug) ? { ...meta, kind: "file" } : meta, mtime: stats.mtimeMs };
+};
+
+// A file that vanished or went unreadable between the readdir and the read drops out rather than failing the whole list.
 export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
   const dir = Sidecar.artifacts();
   const tracked = Tracked.paths();
@@ -273,16 +290,8 @@ export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
   const sources = [...(await artifactFiles(dir)).map((file) => ({ file, path: join(dir, file.name) })), ...outside];
   const rows = listRecords().map((record) => ({ meta: webMeta(record), mtime: Date.parse(record.updated) || 0 }));
   for (const { file, path } of sources) {
-    try {
-      const stats = await stat(path);
-      const meta = await metaOf({ file, path, stats, stored: isStoredDocument(path, dir) });
-      rows.push({
-        meta: tracked.has(meta.slug) ? { ...meta, kind: "file" } : meta,
-        mtime: stats.mtimeMs,
-      });
-    } catch {
-      // vanished or unreadable between the readdir and the read: drop it rather than fail the whole list
-    }
+    const row = await rowOf({ dir, file, path, tracked }).catch(() => undefined);
+    if (row) rows.push(row);
   }
   return rows.sort((a, b) => b.mtime - a.mtime).map((r) => r.meta);
 };

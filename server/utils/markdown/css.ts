@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 
 // The house style every page artifact starts from, so a .md reads as one of them and follows its data-ds.
@@ -37,13 +37,8 @@ const TASK_CSS = `body:has(>.page[data-task]){background:transparent}
 
 let houseCss: string | undefined;
 
-const readStyle = (name: string): string => {
-  try {
-    return readFileSync(join(Sidecar.root(), "lib", "sidecar", "assets", name), "utf8");
-  } catch {
-    return ""; // an unstyled page still reads, which beats failing the route over a stylesheet
-  }
-};
+// an unstyled page still reads, which beats failing the route over a stylesheet
+const readStyle = (name: string): string => readTextSafe(join(Sidecar.root(), "lib", "sidecar", "assets", name)) ?? "";
 
 export const pageCss = (): string => {
   houseCss ??= STYLESHEETS.map(readStyle).join("\n");
