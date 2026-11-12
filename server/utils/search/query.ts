@@ -9,7 +9,7 @@ import type {
 import z from "zod";
 import { sqlite } from "../../db/index.ts";
 import type { DocKind } from "./store.ts";
-import type { Near } from "./vectors.ts";
+import { rowsOf, type Near } from "./vectors.ts";
 
 export interface Narrowed {
   in?: string;
@@ -36,30 +36,46 @@ interface Fused {
   worded?: Worded;
 }
 
+const Base = { row: z.number(), id: z.string(), title: z.string(), head: z.string() };
+const Said = { by: z.string(), who: z.string(), at: z.string() };
+const Row = z.discriminatedUnion("kind", [
+  z.object({ ...Base, kind: z.literal("agent"), by: z.string(), who: z.string() }),
+  z.object({ ...Base, kind: z.literal("channel"), slug: z.string() }),
+  z.object({
+    ...Base,
+    ...Said,
+    kind: z.literal("post"),
+    slug: z.string(),
+    root: z
+      .string()
+      .nullish()
+      .transform((root) => root ?? undefined),
+  }),
+  z.object({ ...Base, ...Said, kind: z.literal("dm"), slugs: z.string(), to: z.string(), whom: z.string() }),
+]) satisfies z.ZodType<{ kind: DocKind }>;
+type Row = z.infer<typeof Row>;
+type AgentRow = Extract<Row, { kind: "agent" }>;
+type SaidRow = Extract<Row, { kind: "post" | "dm" }>;
+
+const WordedRow = z.object({ row: z.number(), title: z.string(), body: z.string() });
+const RowNumber = z.object({ row: z.number() });
+const RootReplies = z.object({ root: z.string(), replies: z.number() });
+const AgentKey = z.object({ by: z.string() });
+
 interface Named {
-  row: Row;
+  row: AgentRow;
   score: number;
   marks?: Worded;
 }
 
-interface Authored extends Named {
-  posts: number;
+interface Heard {
+  row: SaidRow;
+  score: number;
+  marks?: Worded;
 }
 
-interface Row {
-  row: number;
-  id: string;
-  kind: DocKind;
-  slug: string;
-  slugs: string;
-  root?: string;
-  by: string;
-  who: string;
-  to: string;
-  whom: string;
-  at: string;
-  title: string;
-  head: string;
+interface Authored extends Heard {
+  posts: number;
 }
 
 export interface MergeInput {
@@ -140,8 +156,8 @@ const filterOf = ({ in: slug, from }: Narrowed): { sql: string; params: string[]
   return { sql: `AND ${parts.join(" AND ")}`, params };
 };
 
-const hits = (expression: string, { sql, params }: ReturnType<typeof filterOf>): Worded[] =>
-  sqlite()
+const hits = (expression: string, { sql, params }: ReturnType<typeof filterOf>): Worded[] => {
+  const rows = sqlite()
     .prepare(
       `SELECT d.row,
          snippet(search_fts, 0, char(1), char(2), '…', 24) AS title,
@@ -150,7 +166,9 @@ const hits = (expression: string, { sql, params }: ReturnType<typeof filterOf>):
        WHERE search_fts MATCH ? ${sql}
        ORDER BY bm25(search_fts, 6, 4, 1) LIMIT ?`,
     )
-    .all(expression, ...params, WORD_HITS) as unknown as Worded[];
+    .all(expression, ...params, WORD_HITS);
+  return rowsOf({ query: "word hit", rows, schema: WordedRow });
+};
 
 // The stemmer turns a prefix like kerning into kern*, which finds kernel, so a prefix hit counts only if the word starts as typed.
 const worded = (parsed: Parsed): Worded[] => {
@@ -170,8 +188,8 @@ const amongOf = (narrowed: Narrowed): number[] | undefined => {
   if (!sql) return undefined;
   const rows = sqlite()
     .prepare(`SELECT d.row FROM search_docs d WHERE 1 ${sql}`)
-    .all(...params) as unknown as { row: number }[];
-  return rows.map((one) => one.row);
+    .all(...params);
+  return rowsOf({ query: "among", rows, schema: RowNumber }).map((one) => one.row);
 };
 
 const fuse = ({ worded: words, near, floor }: MergeInput): Fused[] => {
@@ -194,8 +212,8 @@ const readRows = (rows: number[]): Map<number, Row> => {
        FROM search_docs d JOIN search_fts f ON f.rowid = d.row
        WHERE d.row IN (SELECT value FROM json_each(?))`,
     )
-    .all(JSON.stringify(rows)) as unknown as Row[];
-  return new Map(found.map((one) => [one.row, one]));
+    .all(JSON.stringify(rows));
+  return new Map(rowsOf({ query: "search doc", rows: found, schema: Row }).map((one) => [one.row, one]));
 };
 
 const repliesOf = (roots: string[]): Map<string, number> => {
@@ -204,8 +222,8 @@ const repliesOf = (roots: string[]): Map<string, number> => {
       `SELECT root, count(*) AS replies FROM search_docs
        WHERE kind = 'post' AND root IN (SELECT value FROM json_each(?)) GROUP BY root`,
     )
-    .all(JSON.stringify(roots)) as unknown as { root: string; replies: number }[];
-  return new Map(found.map((one) => [one.root, one.replies]));
+    .all(JSON.stringify(roots));
+  return new Map(rowsOf({ query: "replies", rows: found, schema: RootReplies }).map((one) => [one.root, one.replies]));
 };
 
 const segments = (marked: string): SearchSegment[] =>
@@ -214,14 +232,18 @@ const segments = (marked: string): SearchSegment[] =>
 const postOf = (id: string): string => id.slice(id.lastIndexOf(":") + 1);
 
 const SHAPE = {
-  agent: ({ by, who, title }: Row, marks?: Worded): AgentResult => ({
+  agent: ({ by, who, title }: AgentRow, marks?: Worded): AgentResult => ({
     kind: "agent",
     key: by,
     name: who,
     line: segments(marks?.title || title),
   }),
-  channel: ({ slug, title }: Row): ChannelResult => ({ kind: "channel", slug, title: title.slice(slug.length + 1) }),
-  dm: ({ id, slugs, by, who, to, whom, at, head }: Row, marks?: Worded): DmResult => ({
+  channel: ({ slug, title }: Extract<Row, { kind: "channel" }>): ChannelResult => ({
+    kind: "channel",
+    slug,
+    title: title.slice(slug.length + 1),
+  }),
+  dm: ({ id, slugs, by, who, to, whom, at, head }: Extract<Row, { kind: "dm" }>, marks?: Worded): DmResult => ({
     kind: "dm",
     id,
     slugs: Slugs.parse(JSON.parse(slugs)),
@@ -236,10 +258,10 @@ const SHAPE = {
 };
 
 // A hit only on the author's name says who they are, not what they know, so it does not count towards Who knows.
-const isAbout = ({ by }: Row, marks?: Worded): boolean => by !== YOU && (!marks || marks.body.includes(HIT_OPEN));
+const isAbout = ({ by }: SaidRow, marks?: Worded): boolean => by !== YOU && (!marks || marks.body.includes(HIT_OPEN));
 
 // Hits arrive best first, so only the first few score: one strong post beats forty passing mentions.
-const addAuthored = (authored: Map<string, Authored>, { row, score, marks }: Named): void => {
+const addAuthored = (authored: Map<string, Authored>, { row, score, marks }: Heard): void => {
   const BEST_HITS = 2;
   const one = authored.get(row.by) ?? { row, score: 0, posts: 0, ...(marks ? { marks } : {}) };
   if (one.posts < BEST_HITS) one.score += score;
@@ -250,11 +272,11 @@ const addAuthored = (authored: Map<string, Authored>, { row, score, marks }: Nam
 const liveAgents = (keys: string[]): Set<string> => {
   const found = sqlite()
     .prepare(`SELECT by FROM search_docs WHERE kind = 'agent' AND by IN (SELECT value FROM json_each(?))`)
-    .all(JSON.stringify(keys)) as unknown as { by: string }[];
-  return new Set(found.map((one) => one.by));
+    .all(JSON.stringify(keys));
+  return new Set(rowsOf({ query: "live agent", rows: found, schema: AgentKey }).map((one) => one.by));
 };
 
-const slugOf = (row: Row): string => (row.kind === "dm" ? (Slugs.parse(JSON.parse(row.slugs))[0] ?? "") : row.slug);
+const slugOf = (row: SaidRow): string => (row.kind === "dm" ? (Slugs.parse(JSON.parse(row.slugs))[0] ?? "") : row.slug);
 
 const agentsOf = (named: Map<string, Named>, authored: Map<string, Authored>): Groups["agents"] => {
   const live = liveAgents([...authored.keys()]);
@@ -267,14 +289,12 @@ const agentsOf = (named: Map<string, Named>, authored: Map<string, Authored>): G
     })
     .sort((a, b) => Number(!!b.name?.marks) - Number(!!a.name?.marks) || b.score - a.score);
   const rows = ranked.slice(0, PER_KIND).flatMap(({ key, name, know }): AgentResult[] => {
-    const row = name?.row ?? know?.row;
-    if (!row) return [];
-    if (!know) return [SHAPE.agent(row, name?.marks)];
+    if (!know) return name ? [SHAPE.agent(name.row, name.marks)] : [];
     return [
       {
         kind: "agent",
         key,
-        name: row.who,
+        name: (name?.row ?? know.row).who,
         line: segments(know.marks?.body || know.row.head),
         knows: { posts: know.posts, slug: slugOf(know.row) },
       },
@@ -292,7 +312,7 @@ const merge = (input: MergeInput): Groups => {
     threads: { total: 0, rows: [] },
   };
   const taken = new Set<string>();
-  const threads: { row: Row; marks?: Worded }[] = [];
+  const threads: { row: SaidRow; marks?: Worded }[] = [];
   const named = new Map<string, Named>();
   const authored = new Map<string, Authored>();
   for (const { row: at, score, worded: marks } of fused) {

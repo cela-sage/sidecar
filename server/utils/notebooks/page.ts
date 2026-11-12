@@ -109,11 +109,15 @@ const bundleHtml = async (data: Record<string, unknown>): Promise<string> => {
   return mime ? `<div class="nb-out" data-kind="data">${await RENDER[mime](data[mime])}</div>` : "";
 };
 
+const dispatch = <K extends KnownOutput["output_type"]>(
+  type: K,
+  output: Extract<KnownOutput, { output_type: K }>,
+): Promise<string> => OUTPUT[type](output);
+
 const outputHtml = async (output: NotebookOutput): Promise<string> => {
   const known = NotebookFormat.known(output);
   if (!known) return "";
-  const render = OUTPUT[known.output_type] as (output: KnownOutput) => Promise<string>;
-  return render(known);
+  return dispatch(known.output_type, known);
 };
 
 const outputs = async (list: NotebookOutput[]): Promise<string> => {

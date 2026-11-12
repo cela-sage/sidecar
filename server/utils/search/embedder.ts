@@ -41,7 +41,7 @@ const load = async (model: Model, onFetch: (fetched: Fetched) => void): Promise<
   });
   return async (texts) => {
     const out = await extract(texts, { pooling: "mean", normalize: true });
-    const data = out.data as Float32Array;
+    const data = Float32Array.from(out.data);
     return texts.map((_, i) => data.slice(i * model.dimensions, (i + 1) * model.dimensions));
   };
 };

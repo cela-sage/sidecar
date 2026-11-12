@@ -1148,11 +1148,6 @@
       "count": 1
     }
   },
-  "server/utils/comments/threads.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    }
-  },
   "server/utils/dock/tabs.ts": {
     "max-lines": {
       "count": 1
@@ -1237,21 +1232,6 @@
       "count": 1
     }
   },
-  "server/utils/models/agent.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/utils/models/fast.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/utils/notebooks/page.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "server/utils/notebooks/runs.ts": {
     "max-lines": {
       "count": 1
@@ -1284,9 +1264,6 @@
     }
   },
   "server/utils/review/ledger.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1296,30 +1273,12 @@
       "count": 2
     }
   },
-  "server/utils/search/embedder.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "server/utils/search/query.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 10
-    },
     "max-lines": {
       "count": 1
     },
     "sidecar/max-params": {
       "count": 1
-    }
-  },
-  "server/utils/search/store.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "server/utils/search/vectors.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
     }
   },
   "server/utils/sessions/agents.ts": {
@@ -1430,11 +1389,6 @@
   "server/utils/tasks/teams.ts": {
     "sidecar/max-params": {
       "count": 1
-    }
-  },
-  "server/utils/web/records.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
     }
   },
   "shared/types/git.ts": {

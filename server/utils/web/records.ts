@@ -69,14 +69,13 @@ const addressOf = (href: string): string => {
 // A thread from when an entry was one site kept only its path, which was always on the entry's own origin.
 const placed = (thread: unknown, origin: string): unknown => {
   if (!isObject(thread)) return thread;
-  const { anchor } = thread as { anchor?: { page?: unknown } };
-  if (typeof anchor?.page !== "string" || !anchor.page.startsWith("/")) return thread;
+  const { anchor } = thread;
+  if (!isObject(anchor) || typeof anchor.page !== "string" || !anchor.page.startsWith("/")) return thread;
   return { ...thread, anchor: { ...anchor, page: `${origin}${anchor.page}` } };
 };
 
-const recordOf = (raw: unknown): WebRecord | undefined => {
-  if (!isObject(raw)) return undefined;
-  const rec = raw as Partial<Omit<WebRecord, "v">> & { v?: number };
+const recordOf = (rec: unknown): WebRecord | undefined => {
+  if (!isObject(rec)) return undefined;
   if (typeof rec.slug !== "string" || !SLUG.test(rec.slug)) return undefined;
   if (typeof rec.url !== "string" || !URL.canParse(rec.url)) return undefined;
   const threads = Array.isArray(rec.threads) ? rec.threads : [];

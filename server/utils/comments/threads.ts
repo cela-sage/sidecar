@@ -20,7 +20,13 @@ const SEED = /(<script type="application\/json" id="rv-seed">)([\s\S]*?)(<\/scri
 const stem = (path: string): string => basename(path, extname(path));
 const seedOf = (path: string): RegExp => (path.endsWith(".md") ? MD_SEED : SEED);
 const readPage = (path: string): string => readFileSync(path, "utf8").replace(/\r\n?/g, "\n");
-const asThreads = (value: unknown): Thread[] => (Array.isArray(value) ? value : []) as Thread[];
+const asThreads = (value: unknown): Thread[] => {
+  if (!Array.isArray(value)) return [];
+  const threads = value.filter(isRecord);
+  if (threads.length < value.length)
+    console.error(`[threads] ${value.length - threads.length} entries that are not threads are left out`);
+  return threads;
+};
 const isStored = (path: string): boolean => isStoredDocument(path, Sidecar.artifacts());
 
 const now = (): string => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -37,13 +43,15 @@ const read = (path: string): Doc => {
   const found = seedOf(path).exec(readPage(path));
   if (!found) return { v: 1, slug: stem(path), threads: [] };
   const parsed = Json.of(found[2]);
-  const doc: Payload = parsed ? (parsed as Payload) : {};
+  if (parsed && !isRecord(parsed))
+    console.error(`[threads] the seed of ${path} is not an object, so it reads as empty`);
+  const doc: Payload = isRecord(parsed) ? parsed : {};
   return {
     ...doc,
     v: "v" in doc ? doc.v : 1,
     slug: "slug" in doc ? doc.slug : stem(path),
     threads: asThreads(doc.threads),
-  } as Doc;
+  };
 };
 
 const write = (path: string, doc: Doc): void => {

@@ -1,4 +1,5 @@
 import type { FastModelProvider, FastModelReply, FastModelRequest, FastTask } from "../../../shared/types/models";
+import { errorText } from "../../../lib/text.ts";
 import { Agent } from "./agent";
 
 const SYSTEM_INSTRUCTION =
@@ -75,7 +76,7 @@ export const fast = async (request: FastModelRequest): Promise<FastModelReply> =
     return formatReply({ task: request.task, text, by: "sonnet" });
   } catch (error) {
     throw createError({
-      message: `Claude Code could not answer: ${(error as Error).message}`,
+      message: `Claude Code could not answer: ${errorText(error)}`,
       statusCode: 502,
       statusMessage: "Claude Code could not answer",
     });

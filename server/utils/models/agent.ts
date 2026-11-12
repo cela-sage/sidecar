@@ -25,18 +25,26 @@ export interface AgentRun {
   tools?: string[];
 }
 
-interface Result {
-  type?: string;
-  subtype?: string;
-  is_error?: boolean;
-  result?: unknown;
-}
+const Result = z.object({
+  type: z.string().optional(),
+  subtype: z.string().optional(),
+  is_error: z.boolean().optional(),
+  result: z.unknown().optional(),
+});
+type Result = z.infer<typeof Result>;
+const Printed = z.union([Result, z.array(Result)]);
 type Failure = Error & { code?: unknown; killed?: boolean; stderr?: string; stdout?: string };
 
 // With no setting sources the CLI prints every event as an array, so the answer is its result event.
 const resultOf = (stdout: string): Result => {
-  const parsed = Json.of(stdout) as Result | Result[] | undefined;
-  return (Array.isArray(parsed) ? parsed.findLast((event) => event.type === "result") : parsed) ?? {};
+  const value = Json.of(stdout);
+  const parsed = Printed.safeParse(value);
+  if (!parsed.success) {
+    if (value) console.error("[agent] Claude Code printed a result that does not parse", z.prettifyError(parsed.error));
+    return {};
+  }
+  const { data } = parsed;
+  return (Array.isArray(data) ? data.findLast((event) => event.type === "result") : data) ?? {};
 };
 
 // Safe mode and not --bare, which skips the keychain and so needs an API key: the blank run stays on Claude Code's own login.

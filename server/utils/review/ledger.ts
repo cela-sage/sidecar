@@ -1,5 +1,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import z from "zod";
+import { Json } from "../../../lib/json.ts";
 import type { ReviewFile, ReviewSnapshot } from "../../../shared/types/review.ts";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
@@ -9,22 +11,23 @@ import { hashOf } from "../sessions/files.ts";
 // Past it, or holding a NUL byte, a file is not reviewable.
 export const MAX_BYTES = 4 * 1024 * 1024;
 
-interface Tracked {
-  turns: number[];
-  blob?: string;
-}
-
-interface Step {
-  label: string;
-}
+const Tracked = z.object({ turns: z.array(z.number()), blob: z.string().optional() });
+type Tracked = z.infer<typeof Tracked>;
+const Step = z.object({ label: z.string() });
+const LedgerFile = z.object({
+  turn: z.number().optional(),
+  files: z.record(z.string(), Tracked).optional(),
+  undo: z.array(Step).optional(),
+  redo: z.array(Step).optional(),
+});
 
 export type ReviewOriginal = { kind: "blob"; file: string } | { kind: "created" } | { kind: "untracked" };
 
 interface Ledger {
   turn: number;
   files: Record<string, Tracked>;
-  undo: Step[];
-  redo: Step[];
+  undo: z.infer<typeof Step>[];
+  redo: z.infer<typeof Step>[];
 }
 
 export const reviewHome = (): string => {
@@ -69,12 +72,16 @@ const readReviewable = (path: string): { text: string } | undefined => {
 const ledgerOf = (dir: string): Ledger | undefined => {
   const raw = readTextSafe(join(dir, "review.json"));
   if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw) as Partial<Ledger>;
-    return { turn: parsed.turn ?? 0, files: parsed.files ?? {}, undo: parsed.undo ?? [], redo: parsed.redo ?? [] };
-  } catch {
+  const parsed = LedgerFile.safeParse(Json.of(raw));
+  if (!parsed.success) {
+    console.error(
+      `[review] ${dir}/review.json is not a ledger, so its edits are not listed`,
+      z.prettifyError(parsed.error),
+    );
     return undefined;
   }
+  const { turn = 0, files = {}, undo = [], redo = [] } = parsed.data;
+  return { turn, files, undo, redo };
 };
 
 const fileOf = (dir: string, path: string, tracked: Tracked): ReviewFile | undefined => {
