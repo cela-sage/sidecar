@@ -1,7 +1,14 @@
 <script lang="ts" setup>
 import { TicketBoard } from "~/utils/ticket/board";
 import { ChevronDown, Plus } from "@lucide/vue";
-import type { BoardFilter } from "~/utils/ticket/board";
+import type { BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
+import type { TaskMeta } from "~/utils/tasks";
+import type { Tester } from "~~/shared/types/task";
+
+interface PopoverHandle {
+  close: () => void;
+  open: () => void;
+}
 
 const ticket = $ticket();
 const task = $task();
@@ -10,6 +17,10 @@ const chrome = useChrome();
 
 const title = ref("");
 const isBug = ref(false);
+const carried = ref<TaskMeta>();
+const hot = ref<BoardColumnKey>();
+const asking = ref<TaskMeta>();
+const todo = useTemplateRef<PopoverHandle[]>("todo");
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
 const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
@@ -34,6 +45,56 @@ const file = async (close: () => void): Promise<void> => {
   close();
   await task.readTasks();
   if (filed) nav.go({ kind: "ticket", slug: filed.slug });
+};
+
+const lift = (event: DragEvent, meta: TaskMeta): void => {
+  carried.value = meta;
+  if (!event.dataTransfer) return;
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", meta.slug);
+};
+
+const release = (): void => {
+  carried.value = undefined;
+  hot.value = undefined;
+};
+
+const takes = (to: BoardColumnKey): boolean => !!carried.value && !!TicketBoard.dropOf(carried.value, to);
+
+const aim = (event: DragEvent, to: BoardColumnKey): void => {
+  if (!takes(to)) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  hot.value = to;
+};
+
+const leave = ({ currentTarget, relatedTarget }: DragEvent, to: BoardColumnKey): void => {
+  const isInside =
+    currentTarget instanceof Node && relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
+  if (!isInside && hot.value === to) hot.value = undefined;
+};
+
+const settle = (): void => {
+  todo.value?.[0]?.close();
+  asking.value = undefined;
+};
+
+const toTodo = (testing: Tester[]): void => {
+  const meta = asking.value;
+  settle();
+  if (meta) void ticket.move({ slug: meta.slug, state: "todo", testing });
+};
+
+const land = (event: DragEvent, to: BoardColumnKey): void => {
+  const meta = carried.value;
+  const drop = meta ? TicketBoard.dropOf(meta, to) : undefined;
+  release();
+  if (!meta || !drop) return;
+  event.preventDefault();
+  if (drop.refusal) return void chrome.toast(drop.refusal, "destructive");
+  if (drop.state === "backlog") return void ticket.move({ slug: meta.slug, state: "backlog" });
+  asking.value = meta;
+  todo.value?.[0]?.open();
 };
 
 void task.loadProjects();
@@ -110,17 +171,35 @@ void task.loadProjects();
         </template>
       </UiPopover>
     </header>
-    <div class="columns">
-      <section v-for="column in ticket.columns" :key="column.key" class="column" :aria-label="column.title">
+    <div class="columns" :data-carrying="!!carried">
+      <section
+        v-for="column in ticket.columns"
+        :key="column.key"
+        class="column"
+        :aria-label="column.title"
+        :data-hot="hot === column.key"
+        :data-takes="takes(column.key)"
+        @dragleave="leave($event, column.key)"
+        @dragover="aim($event, column.key)"
+        @drop="land($event, column.key)"
+      >
         <header class="column-head">
           <h2 class="typo-caption-strong">{{ column.title }}</h2>
           <span class="typo-mono-micro">{{ column.tickets.length }}</span>
+          <UiPopover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
+            <template #trigger><span class="anchor" /></template>
+            <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
+          </UiPopover>
         </header>
         <div class="cards scrollbar-none">
           <TicketBoardCard
             v-for="meta in column.tickets"
             :key="meta.slug"
+            :data-ghost="carried?.slug === meta.slug"
+            :draggable="TicketBoard.isMovable(meta)"
             :meta="meta"
+            @dragend="release"
+            @dragstart="lift($event, meta)"
             @open="nav.go({ kind: 'ticket', slug: meta.slug })"
             @sign="ticket.move({ slug: meta.slug, state: 'archived' })"
           />
@@ -160,11 +239,27 @@ void task.loadProjects();
 }
 
 .columns {
-  @apply grid min-h-0 flex-1 grid-cols-6 gap-2;
+  @apply flex min-h-0 flex-1 gap-2 overflow-x-auto overflow-y-hidden;
 }
 
 .column {
-  @apply flex min-h-0 min-w-0 flex-col gap-2;
+  @apply flex min-h-0 w-70 flex-none flex-col gap-2 rounded-xl outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-(--duration-press) ease-out;
+}
+
+.columns[data-carrying="true"] .column[data-takes="false"] {
+  @apply opacity-50;
+}
+
+.column[data-takes="true"] {
+  @apply outline-border-strong outline-dashed;
+}
+
+.column[data-hot="true"] {
+  @apply bg-fg/5 outline-fg;
+}
+
+.anchor {
+  @apply block size-0;
 }
 
 .column-head {

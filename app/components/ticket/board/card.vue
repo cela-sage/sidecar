@@ -107,6 +107,14 @@ const owners = computed(() =>
   @apply bg-error-soft;
 }
 
+.card[draggable="true"] {
+  @apply cursor-grab;
+}
+
+.card[data-ghost="true"] {
+  @apply opacity-50;
+}
+
 .head,
 .foot,
 .track {
