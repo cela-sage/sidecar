@@ -8,8 +8,7 @@ import { Members } from "../channels/members.ts";
 const SEATS = ["EA", "DL", "AL", "SL", "IC"];
 const ACCOUNTABLE = new Set(["DL", "AL"]);
 
-const seatOf = (name = ""): string | undefined =>
-  Titles.parse(name)?.words.find((word) => SEATS.includes(word));
+const seatOf = (name = ""): string | undefined => Titles.parse(name)?.words.find((word) => SEATS.includes(word));
 
 const isKept = ({ archived, presence }: LiveSession): boolean => !archived || presence === "online";
 
@@ -57,8 +56,11 @@ export interface CardsGroupedOptions {
   token?: string;
 }
 
-const groupedOf = ({ files, sessions, token }: CardsGroupedOptions
-): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
+const groupedOf = ({
+  files,
+  sessions,
+  token,
+}: CardsGroupedOptions): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
   const domains = new Map<string, BriefWorkstream[]>();
   const workstreams: BriefWorkstream[] = [];
   for (const file of files.filter(({ task }) => !Workstreams.isDomain(task))) {

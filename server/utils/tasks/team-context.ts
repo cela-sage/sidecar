@@ -20,25 +20,26 @@ const boards = new Map<string, Map<string, Seen>>();
 const finished = new Set<string>();
 let offset: number | undefined;
 
-
-const offlineFrom = (slug: string, lead: string): After => async (key) => {
-  const { refused } = await ChannelSync.settled({
-    keys: [key],
-    act: async (one) => void (await Lifecycle.kill(one)),
-    record: (ended) => {
-      ChannelStore.append(slug, { kind: "offline", keys: ended, by: lead });
-      TaskHistory.append(slug, {
-        at: new Date().toISOString(),
-        who: "AL",
-        from: Faces.nameOf(lead),
-        kind: "offline",
-        name: Faces.nameOf(key),
-      });
-    },
-  });
-  for (const { key: one, reason } of refused) console.error(`[context] ${one} stayed online: ${reason}`);
-  ChannelSync.changed(slug);
-};
+const offlineFrom =
+  (slug: string, lead: string): After =>
+  async (key) => {
+    const { refused } = await ChannelSync.settled({
+      keys: [key],
+      act: async (one) => void (await Lifecycle.kill(one)),
+      record: (ended) => {
+        ChannelStore.append(slug, { kind: "offline", keys: ended, by: lead });
+        TaskHistory.append(slug, {
+          at: new Date().toISOString(),
+          who: "AL",
+          from: Faces.nameOf(lead),
+          kind: "offline",
+          name: Faces.nameOf(key),
+        });
+      },
+    });
+    for (const { key: one, reason } of refused) console.error(`[context] ${one} stayed online: ${reason}`);
+    ChannelSync.changed(slug);
+  };
 
 const clearTeam = async (slug: string, lead: string): Promise<void> => {
   const crew = TaskLane.leadsOf(liveSessions(), slug);

@@ -27,7 +27,8 @@ const textOf = (source?: string): Text =>
         hasEol: source.endsWith("\n"),
       };
 
-const sourceOf = ({ lines, hasEol }: Text): string => (lines.length === 0 ? "" : lines.join("\n") + (hasEol ? "\n" : ""));
+const sourceOf = ({ lines, hasEol }: Text): string =>
+  lines.length === 0 ? "" : lines.join("\n") + (hasEol ? "\n" : "");
 
 // Walked row by row, as the review pairs them, so a picked line lands where its row sits.
 const pick = ({ original, current, old, new: picked, isAccept }: PickOptions): Text => {

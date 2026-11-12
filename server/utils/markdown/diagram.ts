@@ -9,7 +9,8 @@ const DEFS = /<defs>[\s\S]*?<\/defs>/;
 const SHAPE = /<(?:circle|ellipse|line|path|polygon|polyline|rect|text)[\s/>]/;
 const FLOWCHART = /^\s*(?:graph|flowchart)\s/i;
 const DANGLING = /(?:-->|---|==>|===|-\.->|-\.-)\s*(?:\|[^|]*\|?)?$/;
-const FOREIGN_TAG = /<(?!\/?(?:circle|defs|ellipse|g|line|marker|path|polygon|polyline|rect|style|svg|text|tspan)[\s/>])/;
+const FOREIGN_TAG =
+  /<(?!\/?(?:circle|defs|ellipse|g|line|marker|path|polygon|polyline|rect|style|svg|text|tspan)[\s/>])/;
 const HANDLER = /\son\w+\s*=/i;
 const ATTRIBUTE_VALUE = /"[^"]*"/g;
 // An id may hold a hyphen, so the parser reads a glued `A-->B` as one node named `A--` and draws nothing wrong enough to throw.

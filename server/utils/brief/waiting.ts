@@ -22,12 +22,23 @@ const clipped = (text: string): string => {
   return plain.length > TEXT_CHARS ? `${plain.slice(0, TEXT_CHARS - 1)}…` : plain;
 };
 
-
 const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
   const folded = ChannelSync.refold(slug);
   return ChannelFold.raisedOf(folded).flatMap((id) => {
     const post = folded.posts.get(id);
-    return post ? [{ kind: "raise" as const, slug, title, post: id, by: Faces.nameOf(post.by), text: clipped(post.text), at: post.at }] : [];
+    return post
+      ? [
+          {
+            kind: "raise" as const,
+            slug,
+            title,
+            post: id,
+            by: Faces.nameOf(post.by),
+            text: clipped(post.text),
+            at: post.at,
+          },
+        ]
+      : [];
   });
 };
 
@@ -48,7 +59,12 @@ const asksOf = ({ path, slug, title }: TaskFile): BriefWaiting[] =>
 // The closing paragraph is where a lead writes what is left, so a sentence naming the user anywhere else is a requirement, not a wait.
 const notesOf = ({ path, slug, title }: TaskFile): BriefWaiting[] => {
   const waits = new RegExp(`\\bwaits? (on|for) ${SidecarConfig.user()}\\b`);
-  const closing = readFileSync(path, "utf8").replace(COMMENTS, "").trim().split(/\n\s*\n/).at(-1) ?? "";
+  const closing =
+    readFileSync(path, "utf8")
+      .replace(COMMENTS, "")
+      .trim()
+      .split(/\n\s*\n/)
+      .at(-1) ?? "";
   return closing
     .split(/(?<=[.!?])\s+/)
     .filter((sentence) => waits.test(sentence))
@@ -70,7 +86,10 @@ const promptsOf = (sessions: LiveSession[]): Map<string, BriefWaiting[]> => {
   const add = (session: LiveSession, text: string): void => {
     const token = session.name ? (Titles.parse(session.name)?.token ?? "") : "";
     const name = session.agent?.name ?? session.name ?? session.key;
-    prompts.set(token, [...(prompts.get(token) ?? []), { kind: "prompt", key: session.key, name, text: clipped(text) }]);
+    prompts.set(token, [
+      ...(prompts.get(token) ?? []),
+      { kind: "prompt", key: session.key, name, text: clipped(text) },
+    ]);
   };
   for (const session of sessions) {
     if (session.status === "waiting") add(session, session.waitingFor ?? "waits on an answer");

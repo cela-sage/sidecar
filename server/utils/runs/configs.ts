@@ -79,20 +79,18 @@ const groupsOf = (project: Project): RunGroup[] => {
       ...(targets.length ? [{ source: "Makefile" as const, repo, configs: targets }] : []),
     ];
   });
-  const theirs = (written()[project.key] ?? []).map(
-    (one): RunConfig => ({
-      id: `assistant::${one.name}`,
-      name: one.name,
-      command: one.command,
-      shown: one.command,
-      folder: folderOf(project, one.folder),
-      source: "assistant",
-    }),
-  );
+  const theirs = (written()[project.key] ?? []).map((one): RunConfig => ({
+    id: `assistant::${one.name}`,
+    name: one.name,
+    command: one.command,
+    shown: one.command,
+    folder: folderOf(project, one.folder),
+    source: "assistant",
+  }));
   return [...repos, ...(theirs.length ? [{ source: "assistant" as const, configs: theirs }] : [])];
 };
 
-const find =(project: Project, id: string): RunConfig | undefined =>
+const find = (project: Project, id: string): RunConfig | undefined =>
   groupsOf(project)
     .flatMap((group) => group.configs)
     .find((one) => one.id === id);

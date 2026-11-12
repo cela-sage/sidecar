@@ -20,7 +20,12 @@ export interface RuleCliAsk extends RuleAddress {
 const resolved = ({ project: given, domain, team }: RuleAddress): RuleAddress => {
   const project = Projects.named(given);
   if (!project)
-    throw new Refusal(`no project '${given}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+    throw new Refusal(
+      `no project '${given}'. One of: ${Projects.list()
+        .map((one) => one.key)
+        .join(", ")}`,
+      2,
+    );
   if (domain && team) throw new Refusal("a rule is of a domain or of a team, never both", 2);
   if (domain) {
     const word = Domains.named(project.key, domain)?.task.domain;

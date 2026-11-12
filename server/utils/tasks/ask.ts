@@ -8,7 +8,12 @@ const Schema = z.object({
   from: z.string().optional(),
   options: z.array(z.string()).default([]),
   verdict: z
-    .object({ from: z.string().optional(), text: z.string(), pick: z.number().int().positive().optional(), at: z.string() })
+    .object({
+      from: z.string().optional(),
+      text: z.string(),
+      pick: z.number().int().positive().optional(),
+      at: z.string(),
+    })
     .optional(),
   decision: z
     .object({

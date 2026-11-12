@@ -97,16 +97,26 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
       }),
     );
     Rolled.keep(repo.root, { ...kept, files: hashes });
-    Runs.patch(landing, { at: Date.now(), phase: "done", title, undoKind: "rollback", undoLabel: "Undo", undoTip: "Undo the roll back · ⌘Z" });
+    Runs.patch(landing, {
+      at: Date.now(),
+      phase: "done",
+      title,
+      undoKind: "rollback",
+      undoLabel: "Undo",
+      undoTip: "Undo the roll back · ⌘Z",
+    });
     return landing;
   };
 
   if (!hunk) {
     const paths = from ? [path, from] : [path];
     const call = isUntracked ? deleteCall(repo.root, path) : restoreCall(repo.root, paths);
-    return finish(
-      { call, stepLabel: isUntracked ? "Delete the file" : "Go back to HEAD", sub: isUntracked ? "untracked" : "the whole file", title: isUntracked ? `Deleted ${path}` : `Rolled back ${path}` },
-    );
+    return finish({
+      call,
+      stepLabel: isUntracked ? "Delete the file" : "Go back to HEAD",
+      sub: isUntracked ? "untracked" : "the whole file",
+      title: isUntracked ? `Deleted ${path}` : `Rolled back ${path}`,
+    });
   }
 
   const sides = await Stage.sidesOf({ from, path, root: repo.root });
@@ -126,12 +136,20 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
     old: staged.old.filter((line) => line < target.oldStart || line >= target.oldEnd),
   };
   if (next.new.length !== staged.new.length || next.old.length !== staged.old.length) {
-    await Stage.applyToIndex({ root: repo.root, path, before: sides.index, after: Stage.textFor({ sides, changes, staged: next }) });
+    await Stage.applyToIndex({
+      root: repo.root,
+      path,
+      before: sides.index,
+      after: Stage.textFor({ sides, changes, staged: next }),
+    });
   }
   const patch = Patch.of({ after: sides.disk, before: sides.head, changes: [target], path });
-  return finish(
-    { call: { args: ["-C", repo.root, "apply", "-R", "--unidiff-zero", "-"], input: patch }, stepLabel: "Reverse the hunk", sub: "this hunk only", title: `Rolled back 1 hunk of ${path}` },
-  );
+  return finish({
+    call: { args: ["-C", repo.root, "apply", "-R", "--unidiff-zero", "-"], input: patch },
+    stepLabel: "Reverse the hunk",
+    sub: "this hunk only",
+    title: `Rolled back 1 hunk of ${path}`,
+  });
 };
 
 const undo = async (cwd: string): Promise<void> => {

@@ -95,7 +95,10 @@ const show = async (asked: OnTask): Promise<LaneShown> => {
 const ownerOnly = (session: string): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;
-  throw new Refusal(`a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens, renames or dismisses one`, 2);
+  throw new Refusal(
+    `a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens, renames or dismisses one`,
+    2,
+  );
 };
 
 const openDomain = async ({ session, ...asked }: Asked & OpenDomain): Promise<{ slug: string }> => {
@@ -119,7 +122,12 @@ const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: strin
 const listDomains = async ({ project }: { project: string }): Promise<DomainsListed> => {
   const home = Projects.named(project);
   if (!home)
-    throw new Refusal(`no project '${project}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+    throw new Refusal(
+      `no project '${project}'. One of: ${Projects.list()
+        .map((one) => one.key)
+        .join(", ")}`,
+      2,
+    );
   const sessions = liveSessions();
   const domains = Domains.all(home.key).map((domain) => ({
     slug: domain.slug,

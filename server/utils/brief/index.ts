@@ -39,10 +39,7 @@ interface CardSources {
   sinceIso: string;
 }
 
-const cardOf = (
-  project: Project,
-  { files, sessions, prompts, digests, windows, sinceIso }: CardSources,
-): BriefCard => {
+const cardOf = (project: Project, { files, sessions, prompts, digests, windows, sinceIso }: CardSources): BriefCard => {
   const own = files.filter((one) => (one.task.project ?? "") === project.key);
   const open = own.filter((one) => !Workstreams.isArchived(one.task.state));
   const purpose = project.key ? ProjectPurpose.of(project) : undefined;

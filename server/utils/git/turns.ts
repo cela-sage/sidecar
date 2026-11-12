@@ -36,7 +36,10 @@ const who = (turns: ParsedTurn[], path: string): Who => {
 };
 
 const boxOfRows = (rows: GitRows, staged: GitRows): GitBox => {
-  const all = [...rows.old.map((line) => staged.old.includes(line)), ...rows.new.map((line) => staged.new.includes(line))];
+  const all = [
+    ...rows.old.map((line) => staged.old.includes(line)),
+    ...rows.new.map((line) => staged.new.includes(line)),
+  ];
   if (all.every(Boolean)) return "on";
   return all.some(Boolean) ? "mix" : "off";
 };

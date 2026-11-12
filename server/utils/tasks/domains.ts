@@ -33,7 +33,12 @@ const teamsOf = ({ task }: Pick<TaskFile, "task">): TaskFile[] =>
 const projectOf = (given: string): Project => {
   const hit = Projects.named(given);
   if (hit) return hit;
-  throw new Refusal(`no project '${given}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+  throw new Refusal(
+    `no project '${given}'. One of: ${Projects.list()
+      .map((one) => one.key)
+      .join(", ")}`,
+    2,
+  );
 };
 
 const open = ({ name, project, note = "" }: OpenDomain): TaskFile => {
@@ -54,7 +59,14 @@ const named = (project: string, given: string): TaskFile | undefined => {
 };
 
 const unknown = (given: string): Refusal =>
-  new Refusal(`no domain '${given}'. One of: ${all().map((one) => one.slug).join(", ") || "none yet"}`, 2);
+  new Refusal(
+    `no domain '${given}'. One of: ${
+      all()
+        .map((one) => one.slug)
+        .join(", ") || "none yet"
+    }`,
+    2,
+  );
 
 const bySlug = (slug: string): TaskFile => {
   const hit = all().find((one) => one.slug === slug.toLowerCase());
@@ -75,7 +87,8 @@ const isOneEmoji = (text: string): boolean => {
 
 const setEmoji = ({ slug, emoji }: DomainEmoji): TaskFile => {
   const chosen = emoji.trim();
-  if (chosen && !isOneEmoji(chosen)) throw new Refusal(`'${emoji}' is not one emoji, so the domain keeps what it had`, 2);
+  if (chosen && !isOneEmoji(chosen))
+    throw new Refusal(`'${emoji}' is not one emoji, so the domain keeps what it had`, 2);
   return TaskFiles.reemoji(bySlug(slug), chosen);
 };
 
@@ -92,7 +105,11 @@ const placesOf = (project: string, files: TaskFile[] = TaskFiles.all()): DomainP
 
 const demand = ({ slug, task }: TaskFile): void => {
   if (task.domain) return;
-  const known = task.project ? all(task.project).map((one) => one.slug).join(", ") : "";
+  const known = task.project
+    ? all(task.project)
+        .map((one) => one.slug)
+        .join(", ")
+    : "";
   throw new Refusal(
     `${slug} sits in no domain, so no agent goes on it: sidecar task ${slug} assign <domain>${known ? `, one of ${known}` : ""}`,
     2,

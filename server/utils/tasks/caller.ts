@@ -39,7 +39,11 @@ const of = (session: string): Caller => {
   if (!session) return { who: "YOU" };
   const key = heldKey(Moves.latest(keyOf(session)));
   const found = liveSessions({ scope: "live", key }).find((one) => one.key === key);
-  if (!found) throw new Refusal(`the sidecar knows no conversation ${key}, so it did nothing rather than act as ${SidecarConfig.user()}`, 2);
+  if (!found)
+    throw new Refusal(
+      `the sidecar knows no conversation ${key}, so it did nothing rather than act as ${SidecarConfig.user()}`,
+      2,
+    );
   const role = found.name ? Titles.parse(found.name)?.role : undefined;
   return { who: role ?? "YOU", ...(found.name ? { from: found.name } : {}), key };
 };

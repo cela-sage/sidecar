@@ -17,14 +17,20 @@ const Path = z
   .trim()
   .regex(/^(\/|~\/)/)
   .transform((path) => resolve(expandHome(path)));
-const Token = z.string().trim().regex(/^[^[\]]+$/);
+const Token = z
+  .string()
+  .trim()
+  .regex(/^[^[\]]+$/);
 const Fields = z.object({
   name: z.string().trim().min(1),
   folders: z
     .array(Path)
     .min(1)
     .transform((list) => [...new Set(list)]),
-  icon: z.string().regex(/^\p{RGI_Emoji}$/v).optional(),
+  icon: z
+    .string()
+    .regex(/^\p{RGI_Emoji}$/v)
+    .optional(),
   image: Path.optional(),
 });
 const NewDomain = z.object({

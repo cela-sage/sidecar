@@ -165,9 +165,7 @@ const letGo = async (input: ConfirmInput, mark: Mark | undefined): Promise<void>
 const goes = (input: ConfirmInput, mark: Mark | undefined): void => {
   going.add(input.key);
   void letGo(input, mark)
-    .catch((error: unknown) =>
-      kept.set(input.key, `${errorText(error)}, so it wasn't stopped`),
-    )
+    .catch((error: unknown) => kept.set(input.key, `${errorText(error)}, so it wasn't stopped`))
     .finally(() => going.delete(input.key));
 };
 

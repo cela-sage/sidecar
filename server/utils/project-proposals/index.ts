@@ -3,7 +3,12 @@ import { basename } from "node:path";
 import z from "zod";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
-import type { FolderRead, ProjectProposal, ProposedDomain, ProposedTeam } from "../../../shared/types/project-proposal.ts";
+import type {
+  FolderRead,
+  ProjectProposal,
+  ProposedDomain,
+  ProposedTeam,
+} from "../../../shared/types/project-proposal.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
@@ -24,7 +29,8 @@ const WORKSTREAM = "#";
 
 const jobs = new Map<string, ProjectProposal>();
 
-const told = (job: ProjectProposal): void => Events.publish({ topic: "proposal.changed", key: "", data: { id: job.id } });
+const told = (job: ProjectProposal): void =>
+  Events.publish({ topic: "proposal.changed", key: "", data: { id: job.id } });
 
 const waiting = (path: string): FolderRead => ({ path, name: basename(path), state: "waiting", files: 0 });
 

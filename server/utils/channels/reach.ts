@@ -139,7 +139,10 @@ const aim = (input: AimInput): PostMentions => {
     everyone.some((one) => one.key === key && one.role === "DL" && !!token && one.project === token);
   const sideways = outside.filter((key) => !isUp(key));
   if (sideways.length && !isPrivileged(author))
-    throw new Refusal(`${listed(sideways)} not in #${slug}, and an agent can @ only the channel's members and its Domain Lead`, 2);
+    throw new Refusal(
+      `${listed(sideways)} not in #${slug}, and an agent can @ only the channel's members and its Domain Lead`,
+      2,
+    );
   const strangers = outside.filter((key) => !isConversation(key));
   if (strangers.length) throw new Refusal(`no conversation ${listed(strangers)}`, 2);
   const online = all
@@ -170,7 +173,10 @@ const note = (input: NoteInput): string => {
   const reply = { label: "Answer in its thread", command: `${cli()} task ${slug} post "${said}" --thread ${thread}` };
   const read =
     kind === "outside"
-      ? { label: "You get one read of the channel up to this message", command: `${cli()} task ${slug} channel --upto ${post}` }
+      ? {
+          label: "You get one read of the channel up to this message",
+          command: `${cli()} task ${slug} channel --upto ${post}`,
+        }
       : { label: "Read what is new in the channel", command: `${cli()} task ${slug} channel --new` };
   return ChannelNote.format({ words: `${OPENERS[kind](input)} ${text}`, hints: [reply, read] });
 };

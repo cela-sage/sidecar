@@ -19,7 +19,12 @@ const namesIn = (folder: string): string[] => readdirSync(folder).map((name) => 
 const scanOf = (path: string, others: Project[]): FolderScan => {
   const exact = others.find((one) => one.folders.includes(path));
   const holder = exact ? undefined : ProjectFolders.holding(others, path);
-  const base = { path, name: basename(path), ...(exact ? { heldBy: refOf(exact) } : {}), ...(holder ? { inside: refOf(holder) } : {}) };
+  const base = {
+    path,
+    name: basename(path),
+    ...(exact ? { heldBy: refOf(exact) } : {}),
+    ...(holder ? { inside: refOf(holder) } : {}),
+  };
   if (!isDir(path)) return { ...base, exists: false, isGit: false, hasClaude: false, hasReadme: false };
   const names = namesIn(path);
   return {

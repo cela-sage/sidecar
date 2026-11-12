@@ -21,7 +21,11 @@ The project's document holds at most 6000 characters and says what every agent o
 const Project = z.object({ project: z.literal(true), summary: z.string().default(""), scope: z.string().default("") });
 const Domain = z.object({
   domain: z.string().min(1),
-  emoji: z.string().regex(/^\p{RGI_Emoji}$/v).optional().catch(undefined),
+  emoji: z
+    .string()
+    .regex(/^\p{RGI_Emoji}$/v)
+    .optional()
+    .catch(undefined),
   note: z.string().default(""),
   folders: z.array(z.string()).default([]),
   scope: z.string().default(""),
@@ -42,13 +46,16 @@ export interface ProposeAsk {
   onTeam: (line: TeamLine) => void;
 }
 
-const sectionOf = (heading: string, lines: string[]): string[] => (lines.length ? [`# ${heading}\n\n${lines.join("\n")}`] : []);
+const sectionOf = (heading: string, lines: string[]): string[] =>
+  lines.length ? [`# ${heading}\n\n${lines.join("\n")}`] : [];
 
 const promptOf = ({ reads, files, domains, teams }: ProposeAsk): string =>
   [
     ...sectionOf(
       "What was read",
-      reads.filter((one) => one.digest).map(({ name, digest, notes }) => `## ${name}\n${digest}${notes ? `\n${notes}` : ""}\n`),
+      reads
+        .filter((one) => one.digest)
+        .map(({ name, digest, notes }) => `## ${name}\n${digest}${notes ? `\n${notes}` : ""}\n`),
     ),
     ...sectionOf("The project's files", files),
     ...sectionOf(

@@ -3,7 +3,12 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/sidecar/rules.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
-import type { OnboardDocument, OnboardEdits, OnboardReport, ProjectProposal } from "../../../shared/types/project-proposal.ts";
+import type {
+  OnboardDocument,
+  OnboardEdits,
+  OnboardReport,
+  ProjectProposal,
+} from "../../../shared/types/project-proposal.ts";
 import type { Project } from "../../../shared/types/task.ts";
 import * as Events from "../../db/events.ts";
 import { Domains } from "../tasks/domains.ts";
@@ -75,7 +80,12 @@ const applyDomains = ({ report, job, key, edits }: OnboardApplyDomainsOptions): 
       Domains.setEmoji({ slug, emoji });
       report.emojis.push({ name: domain.name, emoji });
     }
-    placed({ report, address: { project: key, domain: word }, document: { level: "domain", name: domain.name }, text: domain.scope });
+    placed({
+      report,
+      address: { project: key, domain: word },
+      document: { level: "domain", name: domain.name },
+      text: domain.scope,
+    });
   }
 };
 
@@ -94,7 +104,12 @@ const applyTeams = ({ report, job, key, edits }: OnboardApplyTeamsOptions): void
       report.teamsMoved.push({ slug: team.slug, domain: home });
     }
     if (team.isStray && !home) report.teamsWithoutHome.push(team.slug);
-    placed({ report, address: { project: key, team: team.slug }, document: { level: "team", name: team.title }, text: team.scope });
+    placed({
+      report,
+      address: { project: key, team: team.slug },
+      document: { level: "team", name: team.title },
+      text: team.scope,
+    });
   }
 };
 

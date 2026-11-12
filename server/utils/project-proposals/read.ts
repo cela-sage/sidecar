@@ -43,7 +43,9 @@ const fileSource = (folder: string, file: string): FolderSource[] => {
 const sourcesOf = async (folder: string): Promise<FolderSource[]> => {
   const names = readdirSync(folder);
   const manifests = MANIFESTS.filter((name) => names.includes(name));
-  const docs = names.filter((name) => DOCS.test(name)).sort((a, b) => Number(/claude/i.test(a)) - Number(/claude/i.test(b)));
+  const docs = names
+    .filter((name) => DOCS.test(name))
+    .sort((a, b) => Number(/claude/i.test(a)) - Number(/claude/i.test(b)));
   return [...(await logOf(folder)), ...[...manifests, ...docs].flatMap((file) => fileSource(folder, file))];
 };
 
@@ -55,7 +57,10 @@ const channelOf = (slug: string): FolderSource[] => {
 
 const workstreamSources = (slug: string, channels: string[]): FolderSource[] => {
   const text = readTextSafe(TaskFiles.pathOf(slug));
-  return [...(text?.trim() ? [{ file: `${slug}.md`, text: text.slice(0, FILE_CHARS) }] : []), ...channels.flatMap(channelOf)];
+  return [
+    ...(text?.trim() ? [{ file: `${slug}.md`, text: text.slice(0, FILE_CHARS) }] : []),
+    ...channels.flatMap(channelOf),
+  ];
 };
 
 const readmeOf = (folder: string): string[] => {

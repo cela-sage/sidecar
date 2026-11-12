@@ -62,9 +62,14 @@ const joinsOf = ({ file, folded, sessions }: Synced, { token, room }: Seating): 
   const since = Date.parse(folded.lines.at(-1)?.at ?? "") || 0;
   const isTeam = Workstreams.isTeam(file.task);
   const isDomain = Workstreams.isDomain(file.task);
-  const fresh = Members.derive({ sessions, slug: file.slug, token, isTeam, isDomain, ...(room ? { room } : {}) }).filter(
-    ({ session }) => !folded.joined.has(session.key),
-  );
+  const fresh = Members.derive({
+    sessions,
+    slug: file.slug,
+    token,
+    isTeam,
+    isDomain,
+    ...(room ? { room } : {}),
+  }).filter(({ session }) => !folded.joined.has(session.key));
   const spawners = fresh.length ? Spawns.spawners() : new Map<string, string>();
   const freshKeys = new Set(fresh.map((one) => one.session.key));
   const settled = sessions.filter((one) => !freshKeys.has(one.key));
@@ -159,15 +164,12 @@ export interface SyncSettledOptions {
   record: (done: string[]) => void;
 }
 
-const settled = async ({ keys, act, record }: SyncSettledOptions
-): Promise<Settled> => {
+const settled = async ({ keys, act, record }: SyncSettledOptions): Promise<Settled> => {
   for (const key of keys) settling.add(key);
   const outcomes = await Promise.allSettled(keys.map(act));
   const done = keys.filter((_, i) => outcomes[i]?.status === "fulfilled");
   const refused = outcomes.flatMap((one, i) =>
-    one.status === "rejected"
-      ? [{ key: keys[i] ?? "", reason: errorText(one.reason) }]
-      : [],
+    one.status === "rejected" ? [{ key: keys[i] ?? "", reason: errorText(one.reason) }] : [],
   );
   if (done.length) record(done);
   for (const key of keys) settling.delete(key);

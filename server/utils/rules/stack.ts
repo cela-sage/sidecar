@@ -45,7 +45,9 @@ const placeOf = ({ project, domain, team }: RuleAddress): Place => {
 const yourRules = (): RuleStackRow[] => {
   const path = join(configRoot(), "CLAUDE.md");
   const text = readTextSafe(path);
-  return text ? [lockedRow({ id: "you", name: "Your rules", who: "You wrote them, for every project", text, path })] : [];
+  return text
+    ? [lockedRow({ id: "you", name: "Your rules", who: "You wrote them, for every project", text, path })]
+    : [];
 };
 
 const seatRow = (seat: Seat): RuleStackRow[] => {
@@ -97,7 +99,9 @@ const ruleRow = ({ level, address, who, loaded }: StackRuleRowOptions): RuleStac
 const of = (project: Project, address: RuleAddress): RuleStack => {
   const { domain, team } = placeOf(address);
   const seat: Seat = team ? "IC" : "DL";
-  const loaded = Layers.onPath({ title: titleOf({ project, seat, word: team?.slug ?? domain?.word }) }).map((one) => one.level);
+  const loaded = Layers.onPath({ title: titleOf({ project, seat, word: team?.slug ?? domain?.word }) }).map(
+    (one) => one.level,
+  );
   const base = { project: project.key };
   return {
     seat: team ? `an Individual Contributor on ${team.title}` : `the Domain Lead of ${domain?.title ?? project.name}`,
@@ -105,7 +109,9 @@ const of = (project: Project, address: RuleAddress): RuleStack => {
     rows: [
       ...yourRules(),
       ruleRow({ level: "project", address: base, who: project.name, loaded }),
-      ...(domain ? [ruleRow({ level: "domain", address: { ...base, domain: domain.word }, who: domain.title, loaded })] : []),
+      ...(domain
+        ? [ruleRow({ level: "domain", address: { ...base, domain: domain.word }, who: domain.title, loaded })]
+        : []),
       ...(team ? [ruleRow({ level: "team", address: { ...base, team: team.slug }, who: team.title, loaded })] : []),
       ...seatRow(seat),
       ...(team ? repoRows(project) : []),

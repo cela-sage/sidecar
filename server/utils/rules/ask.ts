@@ -30,7 +30,9 @@ const ask = async (project: Project, { question, ...level }: Asked): Promise<Rul
   const address: RuleAddress = { project: project.key, ...level };
   const { rows, seat } = RuleStacks.of(project, address);
   const layers = rows.flatMap((row, at) =>
-    row.isLoaded && row.text.trim() ? [`# Layer ${at + 1}, ${row.name} (${row.who})\n\n${row.text.slice(0, LAYER_CHARS)}`] : [],
+    row.isLoaded && row.text.trim()
+      ? [`# Layer ${at + 1}, ${row.name} (${row.who})\n\n${row.text.slice(0, LAYER_CHARS)}`]
+      : [],
   );
   const reply = await Agent.haiku({
     effort: "medium",

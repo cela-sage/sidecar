@@ -171,7 +171,10 @@ const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFil
     );
   const was = file.task.state;
   if (Workstreams.isArchived(was) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
-    throw new Refusal(`${file.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`, 2);
+    throw new Refusal(
+      `${file.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,
+      2,
+    );
   const now = reached({ was, asked, caller });
   if (was === now && !reason) return file;
   const task = { ...file.task, state: now, ...(now === "unassigned" ? { project: undefined } : {}) };
@@ -234,7 +237,10 @@ const rename = ({ given, caller, title }: { given: string; caller: Caller; title
   if (caller.who !== "YOU" && Workstreams.isDomain(file.task))
     throw new Refusal(`a domain is ${SidecarConfig.user()}'s to rename`, 2);
   if (caller.who !== "YOU" && Workstreams.isTeam(file.task))
-    throw new Refusal(`a team's name is raised to ${SidecarConfig.user()}: sidecar team rename ${file.slug} "<name>"`, 2);
+    throw new Refusal(
+      `a team's name is raised to ${SidecarConfig.user()}: sidecar team rename ${file.slug} "<name>"`,
+      2,
+    );
   const now = title.trim();
   if (!now || now.includes("\n"))
     throw new Refusal('rename needs the new title in quotes, on one line: rename "<title>"', 2);
@@ -284,7 +290,10 @@ const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   if (!project) throw new Refusal(`${file.slug} is on no project, so it has no domain to move to`, 2);
   const domain = Domains.named(project, name);
   if (!domain?.task.domain) {
-    const known = Domains.all(project).map((one) => one.title).join(", ") || "none yet";
+    const known =
+      Domains.all(project)
+        .map((one) => one.title)
+        .join(", ") || "none yet";
     throw new Refusal(`no domain '${name}' on ${project}. One of: ${known}`, 2);
   }
   if (file.task.domain === domain.task.domain) return file;
@@ -298,7 +307,12 @@ const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
 const projectOf = (given: string): Project => {
   const hit = Projects.named(given);
   if (hit) return hit;
-  throw new Refusal(`no project '${given}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
+  throw new Refusal(
+    `no project '${given}'. One of: ${Projects.list()
+      .map((one) => one.key)
+      .join(", ")}`,
+    2,
+  );
 };
 
 export interface LaneLandingOptions {
@@ -310,7 +324,8 @@ export interface LaneLandingOptions {
 // A workstream takes a domain as it lands on a project, so no agent on it ever sits in none.
 const landingOf = ({ file, asked, caller }: LaneLandingOptions): Landing => {
   const named = Domains.all().find((one) => one.slug === asked.toLowerCase());
-  if (named?.task.project && named.task.domain) return { project: projectOf(named.task.project), domain: named.task.domain };
+  if (named?.task.project && named.task.domain)
+    return { project: projectOf(named.task.project), domain: named.task.domain };
   const project = projectOf(asked);
   if (file.task.project === project.key && file.task.domain) return { project, domain: file.task.domain };
   const places = Domains.placesOf(project.key);
@@ -327,7 +342,10 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
   const domain = landing.domain ?? "";
   const moves = domain !== (file.task.domain ?? "");
   if (moves && Workstreams.isPermanent(file.task))
-    throw new Refusal(`${file.slug} is permanent, so its domain moves with sidecar team move ${file.slug} --domain <d>`, 2);
+    throw new Refusal(
+      `${file.slug} is permanent, so its domain moves with sidecar team move ${file.slug} --domain <d>`,
+      2,
+    );
   const was = file.task.state;
   const now = was === "unassigned" ? "assigned" : was;
   const stamped = TaskFiles.restamp(file, { ...file.task, project: landing.project.key, state: now });
@@ -475,7 +493,9 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
     at,
   };
   const question = String(thread.body ?? "");
-  const { text, option } = chosen ? answerOf({ ask: thread.ask, question, answer: String(chosen) }) : { text: judged.text };
+  const { text, option } = chosen
+    ? answerOf({ ask: thread.ask, question, answer: String(chosen) })
+    : { text: judged.text };
   const lead: Caller = { who: "DL", ...(judged.from ? { from: judged.from } : {}) };
   const ask: TaskAsk = {
     ...thread.ask,

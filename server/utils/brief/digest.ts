@@ -40,7 +40,8 @@ const Cached = z.object({
   at: z.string(),
 });
 
-const budgetMs = (): number => z.coerce.number().nonnegative().catch(BUDGET_MS).parse(process.env.SIDECAR_BRIEF_BUDGET_MS);
+const budgetMs = (): number =>
+  z.coerce.number().nonnegative().catch(BUDGET_MS).parse(process.env.SIDECAR_BRIEF_BUDGET_MS);
 
 const isPost = (line: ChannelLine): line is ChannelPost => line.kind === "post";
 
@@ -64,8 +65,7 @@ const marksOf = (post: ChannelPost): string => {
 
 const inputOf = ({ title, slug, posts, folded }: ChannelWindow): string => {
   const lines = posts.map(
-    (post) =>
-      `[${post.id}] ${authorOf(post.by, folded)}${marksOf(post)}: ${Plain.of(post.text).slice(0, POST_CHARS)}`,
+    (post) => `[${post.id}] ${authorOf(post.by, folded)}${marksOf(post)}: ${Plain.of(post.text).slice(0, POST_CHARS)}`,
   );
   const kept: string[] = [];
   let chars = 0;

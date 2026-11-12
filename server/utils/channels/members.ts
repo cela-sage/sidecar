@@ -61,7 +61,10 @@ const derive = (input: DeriveInput): Candidate[] =>
     if (session.archived && session.presence !== "online") return [];
     const title = session.name ? Titles.parse(session.name) : undefined;
     if (!title?.role) return [];
-    const isIn = input.isDomain && input.room ? joinsDomain({ title, token: input.token, room: input.room }) : joinsWorkstream(title, input);
+    const isIn =
+      input.isDomain && input.room
+        ? joinsDomain({ title, token: input.token, room: input.room })
+        : joinsWorkstream(title, input);
     return isIn ? [{ session, role: title.role }] : [];
   });
 

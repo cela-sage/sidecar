@@ -23,7 +23,11 @@ export interface NamedInput {
 // The user, the Assistant and the channel's own Domain Lead bring a guest in, so a lead needs no one to add a specialist.
 const hosts = ({ file, folded }: Synced, { by, who }: Author): void => {
   const isHost = who === "YOU" || who === "EA" || (who === "DL" && folded.joined.has(by));
-  if (!isHost) throw new Refusal(`only ${SidecarConfig.user()}, the Assistant or the Domain Lead of #${file.slug} invites a guest`, 2);
+  if (!isHost)
+    throw new Refusal(
+      `only ${SidecarConfig.user()}, the Assistant or the Domain Lead of #${file.slug} invites a guest`,
+      2,
+    );
 };
 
 // A guest joins by a line rather than its title, so it keeps its own row and workstream and leaves only by /uninvite.
