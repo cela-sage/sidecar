@@ -73,10 +73,10 @@ const Turn = z.object({
 
 export type ConversationTurn = z.infer<typeof Turn>;
 
-export function asTurn(value: unknown): ConversationTurn | undefined {
+export const asTurn = (value: unknown): ConversationTurn | undefined => {
   return Turn.safeParse(value).data;
-}
+};
 
-export function parseTurn(raw: string): ConversationTurn | undefined {
+export const parseTurn = (raw: string): ConversationTurn | undefined => {
   return Json.parse(Turn, raw);
-}
+};

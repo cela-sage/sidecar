@@ -12,7 +12,7 @@ interface Stretch {
 
 const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
 
-function stretchesOf(doc: Document): { stretches: Stretch[]; text: string } {
+const stretchesOf = (doc: Document): { stretches: Stretch[]; text: string } => {
   const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) => {
       const parent = node.parentElement;
@@ -28,9 +28,9 @@ function stretchesOf(doc: Document): { stretches: Stretch[]; text: string } {
     text += node.data;
   }
   return { stretches, text };
-}
+};
 
-function pointAt(stretches: Stretch[], offset: number): { node: Text; offset: number } | undefined {
+const pointAt = (stretches: Stretch[], offset: number): { node: Text; offset: number } | undefined => {
   let low = 0;
   let high = stretches.length - 1;
   while (low < high) {
@@ -40,10 +40,10 @@ function pointAt(stretches: Stretch[], offset: number): { node: Text; offset: nu
   }
   const held = stretches[low];
   return held && { node: held.node, offset: offset - held.at };
-}
+};
 
 // Matched across the whole text rather than node by node, so a word split by highlighting or inline tags is still found.
-function search(doc: Document, query: string): Range[] {
+const search = (doc: Document, query: string): Range[] => {
   const needle = query.toLocaleLowerCase();
   if (!needle) return [];
   const { stretches, text } = stretchesOf(doc);
@@ -59,9 +59,9 @@ function search(doc: Document, query: string): Range[] {
     ranges.push(range);
   }
   return ranges;
-}
+};
 
-function paint(docs: Document[], ranges: Range[], active?: Range): void {
+const paint = (docs: Document[], ranges: Range[], active?: Range): void => {
   for (const doc of docs) {
     const win = doc.defaultView;
     if (!win?.CSS.highlights) continue;
@@ -75,10 +75,10 @@ function paint(docs: Document[], ranges: Range[], active?: Range): void {
     win.CSS.highlights.set(ALL, new win.Highlight(...own));
     win.CSS.highlights.set(NOW, new win.Highlight(...(active?.startContainer.ownerDocument === doc ? [active] : [])));
   }
-}
+};
 
-function reveal(range: Range): void {
+const reveal = (range: Range): void => {
   range.startContainer.parentElement?.scrollIntoView({ block: "center", inline: "nearest" });
-}
+};
 
 export const PageFind = { paint, reveal, search };

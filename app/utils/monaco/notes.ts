@@ -43,7 +43,7 @@ const HINT: MonacoApi.IMarkdownString = {
     .join(" ")}`,
 };
 
-function linesOf(editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan {
+const linesOf = (editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan => {
   const selection = editor.getSelection();
   const start = selection?.startLineNumber ?? 1;
   const end = selection?.endLineNumber ?? start;
@@ -53,18 +53,18 @@ function linesOf(editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan 
   }
   const at = line ?? selection?.positionLineNumber ?? 1;
   return [at, at];
-}
+};
 
 // A comment icon in the glyph margin follows the pointer, so a note is one click from any line; ⌘K and the menu have it too.
-function attach({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes {
+const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes => {
   const hovered = editor.createDecorationsCollection();
   const noted = editor.createDecorationsCollection();
 
-  function quoteOf(model: MonacoApi.editor.ITextModel, [start, end]: LineSpan): string {
+  const quoteOf = (model: MonacoApi.editor.ITextModel, [start, end]: LineSpan): string => {
     return model.getValueInRange(new api.Range(start, 1, end, model.getLineMaxColumn(end)));
-  }
+  };
 
-  function note(line?: number): void {
+  const note = (line?: number): void => {
     const model = editor.getModel();
     const box = editor.getDomNode()?.getBoundingClientRect();
     if (!model || !box) return;
@@ -76,9 +76,9 @@ function attach({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
       x: Math.max(12, Math.min(box.left + (at?.left ?? 0), window.innerWidth - POPOVER.width)),
       y: Math.max(12, Math.min(box.top + (at?.top ?? 0) + 6, window.innerHeight - POPOVER.height)),
     });
-  }
+  };
 
-  function offer(): void {
+  const offer = (): void => {
     if (!onOffer) return;
     const model = editor.getModel();
     const selection = editor.getSelection();
@@ -90,7 +90,7 @@ function attach({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
     const top = box.top + at.top;
     const left = box.left + at.left;
     onOffer({ end: { bottom: top + at.height, left, right: left, top }, lines, quote: quoteOf(model, lines) });
-  }
+  };
 
   const listeners = [
     // Offered once the drag or the keys let go, so the chip never chases a selection still being made.
@@ -125,7 +125,7 @@ function attach({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
     }),
   ];
 
-  function paint(spans: { lines: LineSpan; text: string }[]): void {
+  const paint = (spans: { lines: LineSpan; text: string }[]): void => {
     noted.set(
       spans.map(({ lines, text }) => ({
         options: {
@@ -137,25 +137,25 @@ function attach({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
         range: new api.Range(lines[0], 1, lines[1], 1),
       })),
     );
-  }
+  };
 
-  function dispose(): void {
+  const dispose = (): void => {
     for (const listener of listeners) listener.dispose();
     hovered.clear();
     noted.clear();
     onOffer?.(undefined);
-  }
+  };
 
   return { dispose, note, paint };
-}
+};
 
-function spanOf([first, last]: LineSpan): string {
+const spanOf = ([first, last]: LineSpan): string => {
   return first === last ? `line ${first}` : `lines ${first}-${last}`;
-}
+};
 
-function parse(span: string): LineSpan | undefined {
+const parse = (span: string): LineSpan | undefined => {
   const [, first, last] = /(\d+)(?:-(\d+))?/.exec(span) ?? [];
   return first ? [Number(first), Number(last ?? first)] : undefined;
-}
+};
 
 export const EditorNotes = { attach, parse, spanOf };

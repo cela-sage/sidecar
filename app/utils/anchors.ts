@@ -34,20 +34,20 @@ interface Placed {
 
 const LABEL_PREFIX = 24;
 
-function flatten(text: string): string {
+const flatten = (text: string): string => {
   return text.replace(/\s+/g, " ").trim().toLowerCase();
-}
+};
 
-function byQuote(quote: string, marks: FrameMark[]): Placed | undefined {
+const byQuote = (quote: string, marks: FrameMark[]): Placed | undefined => {
   const needle = flatten(quote);
   if (!needle) return undefined;
   const hits = marks.filter((mark) => flatten(mark.text).includes(needle));
   const [first] = hits;
   if (!first) return undefined;
   return { key: first.key, label: first.label, state: "quote", top: first.top, weak: hits.length > 1 };
-}
+};
 
-function byLabel({
+const byLabel = ({
   anchors,
   label,
   marks,
@@ -55,7 +55,7 @@ function byLabel({
   anchors: FrameAnchor[];
   label: string;
   marks: FrameMark[];
-}): Placed | undefined {
+}): Placed | undefined => {
   const needle = flatten(label).slice(0, LABEL_PREFIX);
   if (!needle) return undefined;
   const mark = marks.find((one) => flatten(one.label).startsWith(needle));
@@ -63,13 +63,13 @@ function byLabel({
   const anchor = anchors.find((one) => flatten(one.label).startsWith(needle));
   if (!anchor) return undefined;
   return { key: `label:${needle}`, label: anchor.label, state: "label", top: anchor.top, weak: false };
-}
+};
 
 /**
  * A thread that cannot be placed is an orphan, never a pin at the top of the page: the artifact
  * was rewritten under it and saying so beats pointing at the wrong paragraph.
  */
-export function anchorThreads({ anchors = [], marks = [], threads }: AnchorInput): Anchoring {
+export const anchorThreads = ({ anchors = [], marks = [], threads }: AnchorInput): Anchoring => {
   const orphans: ReviewThread[] = [];
   const found = new Map<string, Pin>();
 
@@ -95,4 +95,4 @@ export function anchorThreads({ anchors = [], marks = [], threads }: AnchorInput
   }));
   pins.sort((a, b) => a.top - b.top);
   return { orphans, pins };
-}
+};

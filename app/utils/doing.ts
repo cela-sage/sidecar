@@ -14,7 +14,7 @@ export type Doing = {
   long?: boolean;
 };
 
-export function doingOf({ turn, awaiting, wrote, long }: Doing): MascotState {
+export const doingOf = ({ turn, awaiting, wrote, long }: Doing): MascotState => {
   if (awaiting) return "thinking";
   if (!turn) return "idle";
   const tool = turn.kind === "acting" ? turn.tool : undefined;
@@ -26,11 +26,11 @@ export function doingOf({ turn, awaiting, wrote, long }: Doing): MascotState {
   // Once it has written, reading is part of the same job rather than a fresh investigation.
   if (wrote) return "coding";
   return "investigating";
-}
+};
 
-export function wroteIn(turn?: ConversationTurn): boolean {
+export const wroteIn = (turn?: ConversationTurn): boolean => {
   return turn?.kind === "acting" && !!turn.tool && WRITE.has(turn.tool);
-}
+};
 
 const VERB: Record<string, string> = {
   Read: "Reading",
@@ -54,15 +54,15 @@ const actingOf = (tool: string, arg?: string): string => {
   return arg ? `${verb} ${arg}` : verb;
 };
 
-export function phaseOf({ turn, awaiting }: Doing): string {
+export const phaseOf = ({ turn, awaiting }: Doing): string => {
   if (awaiting) return "Reading your message";
   return turn?.kind === "thinking" ? "Thinking" : "Working";
-}
+};
 
-export function stepOf({ turn, awaiting }: Doing): string | undefined {
+export const stepOf = ({ turn, awaiting }: Doing): string | undefined => {
   if (awaiting) return "Reading your message";
   if (!turn) return undefined;
   if (turn.kind === "thinking") return "Thinking";
   if (turn.kind === "acting" && turn.tool) return actingOf(turn.tool, turn.arg);
   return turn.text.trim().split("\n")[0] || undefined;
-}
+};

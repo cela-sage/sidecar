@@ -2,10 +2,10 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export function homePath(cwd: string): string {
+export const homePath = (cwd: string): string => {
   const home = cwd.match(/^\/Users\/[^/]+/)?.[0];
   return home ? `~${cwd.slice(home.length)}` : cwd;
-}
+};
 
 const SIZE_UNITS = [
   { unit: "kilobyte", from: 1024 },
@@ -24,17 +24,17 @@ export const sizeLabel = (bytes: number): string => {
   }).format(bytes / from);
 };
 
-export function basename(path: string): string {
+export const basename = (path: string): string => {
   return path.split("/").filter(Boolean).at(-1) ?? path;
-}
+};
 
 /** Slugs are the fallback when an artifact carries no title of its own. */
-export function deslug(slug: string): string {
+export const deslug = (slug: string): string => {
   const words = slug.replace(/[-_]+/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : slug;
-}
+};
 
-export function relativeAge(stamp?: string, now: number = Date.now()): string {
+export const relativeAge = (stamp?: string, now: number = Date.now()): string => {
   if (!stamp) return "";
   const at = Date.parse(stamp);
   if (Number.isNaN(at)) return stamp;
@@ -44,16 +44,16 @@ export function relativeAge(stamp?: string, now: number = Date.now()): string {
   if (ago < DAY) return `${Math.floor(ago / HOUR)} hr`;
   const days = Math.floor(ago / DAY);
   return days === 1 ? "1 day" : `${days} days`;
-}
+};
 
 /** "user" is the seed's own word for the person at the keyboard; the design shows the author as YOU. */
-export function authorOf(by: string): string {
+export const authorOf = (by: string): string => {
   return by === "user" ? "you" : by;
-}
+};
 
-export function plural(count: number, noun: string): string {
+export const plural = (count: number, noun: string): string => {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
-}
+};
 
 export const isToday = (at: Date | string | number, now: Date | number = new Date()): boolean =>
   new Date(at).toDateString() === new Date(now).toDateString();
@@ -70,7 +70,7 @@ export const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 /** Flattens first: a prompt's newlines would otherwise survive into a one-line label. */
-export function shorten(text: string, max: number): string {
+export const shorten = (text: string, max: number): string => {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
-}
+};

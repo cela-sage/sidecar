@@ -23,7 +23,7 @@ export const $notes = defineStore(() => {
   const isWaking = ref(false);
   const sendingLabel = computed(() => (isWaking.value ? "Waking…" : "Sending…"));
 
-  async function deliver({ text, key = sc.sessionKey.value, slug }: DeliverOptions): Promise<Delivery | undefined> {
+  const deliver = async ({ text, key = sc.sessionKey.value, slug }: DeliverOptions): Promise<Delivery | undefined> => {
     if (!key || !text || isSending.value) return undefined;
     isSending.value = true;
     isWaking.value = isOffline(sc.sessions.value, key);
@@ -39,17 +39,17 @@ export const $notes = defineStore(() => {
       isSending.value = false;
       isWaking.value = false;
     }
-  }
+  };
 
   // Claude Code is the chat, so the sidecar only hands over what was left on a page or a line.
-  async function send(): Promise<void> {
+  const send = async (): Promise<void> => {
     const handover = tray.handOver("");
     const reply = await deliver({ text: handover.text });
     if (!reply) return;
     if (!reply.delivered) return chrome.toast(FAILED[reply.reason], "warning");
     handover.settle();
     chrome.toast("Sent to Claude", "success");
-  }
+  };
 
   return { deliver, isSending, send, sendingLabel };
 });

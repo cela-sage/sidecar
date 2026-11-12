@@ -1,3 +1,3 @@
-export function tokenPx(name: string): number {
+export const tokenPx = (name: string): number => {
   return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-}
+};

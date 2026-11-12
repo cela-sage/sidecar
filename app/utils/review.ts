@@ -27,11 +27,11 @@ export interface ReviewRowsOptions {
 
 const CONTEXT = 3;
 
-function rowKey(old: number, neu: number): string {
+const rowKey = (old: number, neu: number): string => {
   return neu >= 0 ? `n${neu}` : `o${old}`;
-}
+};
 
-function rows({ file, isCompact, unfolded }: ReviewRowsOptions): ReviewRow[] {
+const rows = ({ file, isCompact, unfolded }: ReviewRowsOptions): ReviewRow[] => {
   const out: ReviewRow[] = [];
   let i = 0;
   let j = 0;
@@ -65,39 +65,39 @@ function rows({ file, isCompact, unfolded }: ReviewRowsOptions): ReviewRow[] {
   });
   same(file.original.length - i, true);
   return out;
-}
+};
 
-function hunkOf(file: ReviewFile, change: number): ReviewPicks {
+const hunkOf = (file: ReviewFile, change: number): ReviewPicks => {
   const c = file.changes[change];
   if (!c) return { old: [], new: [] };
   const span = (from: number, to: number): number[] => Array.from({ length: to - from }, (_, k) => from + k + 1);
   return { old: span(c.oldStart, c.oldEnd), new: span(c.newStart, c.newEnd) };
-}
+};
 
-function counts(file: ReviewFile): { added: number; removed: number } {
+const counts = (file: ReviewFile): { added: number; removed: number } => {
   return file.changes.reduce(
     (sum, c) => ({ added: sum.added + c.newEnd - c.newStart, removed: sum.removed + c.oldEnd - c.oldStart }),
     { added: 0, removed: 0 },
   );
-}
+};
 
-function spanOf(lines: readonly number[]): string {
+const spanOf = (lines: readonly number[]): string => {
   const sorted = [...lines].sort((a, b) => a - b);
   if (sorted.length === 1) return `line ${sorted[0]}`;
   return `lines ${sorted[0]}-${sorted.at(-1)}`;
-}
+};
 
 // A tree row stands for every file still under it, so a folder's press carries those paths, never the folder.
-function under(files: readonly ReviewFile[], path: string): string[] {
+const under = (files: readonly ReviewFile[], path: string): string[] => {
   return files.filter((file) => file.path === path || file.path.startsWith(`${path}/`)).map((file) => file.path);
-}
+};
 
-function spotNear(event: MouseEvent): { x: number; y: number } {
+const spotNear = (event: MouseEvent): { x: number; y: number } => {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   return {
     x: Math.max(12, Math.min(box.left, window.innerWidth - 432)),
     y: Math.max(12, Math.min(box.top - 312, window.innerHeight - 312)),
   };
-}
+};
 
 export const Review = { counts, hunkOf, rows, spanOf, spotNear, under };

@@ -14,13 +14,13 @@ export const $artifact = defineStore(() => {
     if (!full) isListed.value = false;
   });
 
-  function toggleFull(): void {
+  const toggleFull = (): void => {
     if (canGrow.value) isFull.value = !isFull.value;
-  }
+  };
 
-  function markOpened(slug: string): void {
+  const markOpened = (slug: string): void => {
     openedAt.value = { ...openedAt.value, [slug]: Date.now() };
-  }
+  };
 
   return { canGrow, isFull, isListed, link, markOpened, openedAt, toggleFull };
 });

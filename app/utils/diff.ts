@@ -37,11 +37,11 @@ export interface DiffReading {
   diff?: FileDiff;
 }
 
-function assertNever(value: never): never {
+const assertNever = (value: never): never => {
   throw new Error(`unhandled ${JSON.stringify(value)}`);
-}
+};
 
-function parse(patch: string): DiffRow[] {
+const parse = (patch: string): DiffRow[] => {
   const rows: DiffRow[] = [];
   for (const line of patch.split("\n")) {
     if (!line) continue;
@@ -62,14 +62,14 @@ function parse(patch: string): DiffRow[] {
     else rows.push({ kind: "context", text: line.slice(1) });
   }
   return rows;
-}
+};
 
 /**
  * Every gap the store can report is a different sentence. Collapsing any of them into an empty
  * pane would tell the reader nothing happened, which is the one thing that must never be said
  * about a change we could not compute.
  */
-function gapOf({ reason, file, to }: { reason: DiffGap; file: FileVersions; to: DiffTarget }): DiffState {
+const gapOf = ({ reason, file, to }: { reason: DiffGap; file: FileVersions; to: DiffTarget }): DiffState => {
   switch (reason) {
     case "skipped":
       return { kind: "absent", reason: `not versioned, ${file.skipped || "it was over the size budget"}` };
@@ -94,26 +94,26 @@ function gapOf({ reason, file, to }: { reason: DiffGap; file: FileVersions; to: 
     default:
       return assertNever(reason);
   }
-}
+};
 
-function read({ file, to, diff }: DiffReading): DiffState {
+const read = ({ file, to, diff }: DiffReading): DiffState => {
   if (!diff) return { kind: "unknown", reason: "the diff request never came back" };
   if (!diff.computed) return gapOf({ reason: diff.reason, file, to });
   const rows = parse(diff.patch);
   // A binary patch reports its counts as "-", which reaches us as 0, so the patch outranks them.
   if (rows.length) return { kind: "changed", rows, added: diff.added, removed: diff.removed };
   return { kind: "unchanged" };
-}
+};
 
-function readPair({ file, to, pair }: PairReading): DiffState {
+const readPair = ({ file, to, pair }: PairReading): DiffState => {
   if (!pair) return { kind: "unknown", reason: "the diff request never came back" };
   if (!pair.computed) return gapOf({ reason: pair.reason, file, to });
   if (!pair.file.changes.length) return { kind: "unchanged" };
   return { kind: "paired", file: pair.file, added: pair.added, removed: pair.removed };
-}
+};
 
 /** An unknown baseline is an honest gap and says so; a reconstructed one is a good answer, quietly. */
-function baselineNote(baseline: BaselineOrigin): DiffNote | undefined {
+const baselineNote = (baseline: BaselineOrigin): DiffNote | undefined => {
   switch (baseline) {
     case "exact":
       return undefined;
@@ -129,9 +129,9 @@ function baselineNote(baseline: BaselineOrigin): DiffNote | undefined {
     default:
       return assertNever(baseline);
   }
-}
+};
 
-function stateNote(state: DiffState): DiffNote | undefined {
+const stateNote = (state: DiffState): DiffNote | undefined => {
   switch (state.kind) {
     case "changed":
     case "paired":
@@ -146,6 +146,6 @@ function stateNote(state: DiffState): DiffNote | undefined {
     default:
       return assertNever(state);
   }
-}
+};
 
 export const Diff = { baselineNote, read, readPair, stateNote };

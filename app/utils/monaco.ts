@@ -39,7 +39,7 @@ const BY_NAME: Record<string, string> = {
 };
 
 // Loaded on first use, so the editor's few megabytes never weigh on a face that does not show a file.
-function load(): Promise<typeof MonacoApi> {
+const load = (): Promise<typeof MonacoApi> => {
   loading ??= (async () => {
     const [monaco, editor, json, css, html, ts] = await Promise.all([
       import("monaco-editor"),
@@ -69,17 +69,17 @@ function load(): Promise<typeof MonacoApi> {
     return monaco;
   })();
   return loading;
-}
+};
 
 // Monaco sends a link to a browser tab until the app hands it the Artifacts opener.
 let opener = (_href: string): boolean => false;
 
-function openLinksWith(open: (href: string) => boolean): void {
+const openLinksWith = (open: (href: string) => boolean): void => {
   opener = open;
-}
+};
 
 // Undefined leaves the choice to Monaco, which reads the model URI's extension and file name itself.
-function languageOf(path: string): string | undefined {
+const languageOf = (path: string): string | undefined => {
   const name = path.split("/").pop() ?? "";
   const extension = name.includes(".") ? name.split(".").pop()?.toLowerCase() : undefined;
   return (
@@ -87,6 +87,6 @@ function languageOf(path: string): string | undefined {
     (name.startsWith(".env") ? "shell" : undefined) ??
     (extension ? BY_EXTENSION[extension] : undefined)
   );
-}
+};
 
 export const Monaco = { languageOf, load, openLinksWith };

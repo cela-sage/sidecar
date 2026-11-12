@@ -34,14 +34,14 @@ export const $web = defineStore(() => {
   // A frame the sidecar just (re)made lands where it was sent, so a redirect there replaces that page rather than adding one.
   let isLanding = true;
 
-  function reload(): void {
+  const reload = (): void => {
     state.value = "starting";
     isBusy.value = true;
     isLanding = true;
     edition.value += 1;
-  }
+  };
 
-  function step(by: -1 | 1): void {
+  const step = (by: -1 | 1): void => {
     const to = trail.value.urls[trail.value.at + by];
     if (!to) return;
     aim = trail.value.at + by;
@@ -52,44 +52,44 @@ export const $web = defineStore(() => {
     }
     page.value = { title: "", url: to };
     reload();
-  }
+  };
 
-  function seed(held?: WebTrail): void {
+  const seed = (held?: WebTrail): void => {
     if (!trail.value.urls.length && held) trail.value = held;
-  }
+  };
 
-  function arrive({ how, url }: { how: WebArrival; url: string }): void {
+  const arrive = ({ how, url }: { how: WebArrival; url: string }): void => {
     trail.value = Trail.arrive(trail.value, { aim, how: isLanding ? "replace" : how, url });
     aim = undefined;
     isLanding = false;
-  }
+  };
 
-  function askAddress(): void {
+  const askAddress = (): void => {
     addressing.value += 1;
-  }
+  };
 
-  function reset(): void {
+  const reset = (): void => {
     page.value = undefined;
     trail.value = { at: 0, urls: [] };
     aim = undefined;
     isLanding = true;
     state.value = "starting";
     isBusy.value = true;
-  }
+  };
 
   // Inside the artifact, whatever site it is on, as a tab goes wherever its address bar is sent.
-  function visit(url: URL): void {
+  const visit = (url: URL): void => {
     trail.value = Trail.arrive(trail.value, { how: "push", url: url.href });
     page.value = { title: "", url: url.href };
     reload();
-  }
+  };
 
-  async function reread(): Promise<void> {
+  const reread = async (): Promise<void> => {
     sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
-  }
+  };
 
   // The server records it against the conversation, and the next poll would only say so seconds later.
-  async function open(url: string, { reuse = false }: WebOpenOptions = {}): Promise<WebOpenReply> {
+  const open = async (url: string, { reuse = false }: WebOpenOptions = {}): Promise<WebOpenReply> => {
     const key = sc.sessionKey.value;
     const got = await $fetch<WebOpenReply>("/api/web", { body: { reuse, session: key, url }, method: "POST" });
     await reread();
@@ -97,9 +97,9 @@ export const $web = defineStore(() => {
       one.key === key && !one.artifacts.includes(got.slug) ? { ...one, artifacts: [got.slug, ...one.artifacts] } : one,
     );
     return got;
-  }
+  };
 
-  async function putBack(): Promise<void> {
+  const putBack = async (): Promise<void> => {
     const held = undo;
     undo = undefined;
     if (!held) return;
@@ -110,9 +110,9 @@ export const $web = defineStore(() => {
     } catch {
       chrome.toast("The entry could not be put back", "destructive");
     }
-  }
+  };
 
-  async function forget(meta: ArtifactMeta): Promise<() => Promise<void>> {
+  const forget = async (meta: ArtifactMeta): Promise<() => Promise<void>> => {
     if (meta.kind === "file") {
       const { path } = await $fetch<{ path: string }>(`/api/files/${meta.slug}`, { method: "DELETE" });
       const session = sc.sessionKey.value;
@@ -120,10 +120,10 @@ export const $web = defineStore(() => {
     }
     const record = await $fetch<Record<string, unknown>>(`/api/web/${meta.slug}`, { method: "DELETE" });
     return async () => void (await $fetch(`/api/web/${meta.slug}`, { body: record, method: "PUT" }));
-  }
+  };
 
   // Only the entry goes: a web artifact's cookies and storage, or a file on disk, stay for when it is put back.
-  async function remove(meta: ArtifactMeta): Promise<void> {
+  const remove = async (meta: ArtifactMeta): Promise<void> => {
     const name = meta.title || meta.slug;
     try {
       const put = await forget(meta);
@@ -139,10 +139,10 @@ export const $web = defineStore(() => {
     } catch {
       chrome.toast(`${name} could not be removed`, "destructive");
     }
-  }
+  };
 
   // The pointer wins over focus, since a row clicked earlier keeps focus long after the pointer moved on.
-  function removeAimed(): boolean {
+  const removeAimed = (): boolean => {
     const row =
       document.querySelector<HTMLElement>(`${REMOVABLE_ROW}:hover`) ??
       document.activeElement?.closest<HTMLElement>(REMOVABLE_ROW);
@@ -150,15 +150,15 @@ export const $web = defineStore(() => {
     if (!meta) return false;
     void remove(meta);
     return true;
-  }
+  };
 
   // Only while its toast is up, so a later ⌘Z can't bring back something long gone.
-  function undoRemove(): boolean {
+  const undoRemove = (): boolean => {
     const held = undo;
     if (!held || !chrome.toasts.value.some((one) => one.id === held.toast)) return false;
     void putBack();
     return true;
-  }
+  };
 
   useEventListener(window, "keydown", (event: KeyboardEvent) => {
     if (!(event.metaKey || event.ctrlKey) || event.shiftKey) return;

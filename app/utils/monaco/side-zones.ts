@@ -31,24 +31,24 @@ interface Placed {
 const START_HEIGHT = 120;
 
 // Monaco's own peek view does the same: the zone only holds the room, and an overlay widget carries what you click.
-function attach({ api, editor }: SideZonesOptions): SideZones {
+const attach = ({ api, editor }: SideZonesOptions): SideZones => {
   const placed = new Map<string, Placed>();
   const lit = editor.createDecorationsCollection();
   let shown: SideLight[] = [];
 
-  function frame(host: HTMLElement): void {
+  const frame = (host: HTMLElement): void => {
     const info = editor.getLayoutInfo();
     host.style.left = `${info.contentLeft}px`;
     host.style.width = `${Math.max(0, info.width - info.contentLeft - info.verticalScrollbarWidth - info.minimap.minimapWidth)}px`;
-  }
+  };
 
-  function addZone(one: Placed): void {
+  const addZone = (one: Placed): void => {
     editor.changeViewZones((accessor) => {
       one.zone = accessor.addZone(one.delegate);
     });
-  }
+  };
 
-  function place(id: string, afterLine: number, host: HTMLElement): void {
+  const place = (id: string, afterLine: number, host: HTMLElement): void => {
     if (placed.has(id)) return;
     host.style.position = "absolute";
     host.style.top = "-100000px";
@@ -70,19 +70,19 @@ function attach({ api, editor }: SideZonesOptions): SideZones {
     placed.set(id, one);
     editor.addOverlayWidget(one.widget);
     addZone(one);
-  }
+  };
 
   // A zone scrolled out of view reports no height, so a zero would collapse the room for good.
-  function fit(id: string, height: number): void {
+  const fit = (id: string, height: number): void => {
     const one = placed.get(id);
     if (!one || height <= 0 || one.delegate.heightInPx === height) return;
     one.delegate.heightInPx = height;
     editor.changeViewZones((accessor) => {
       if (one.zone) accessor.layoutZone(one.zone);
     });
-  }
+  };
 
-  function remove(id: string): void {
+  const remove = (id: string): void => {
     const one = placed.get(id);
     if (!one) return;
     editor.changeViewZones((accessor) => {
@@ -90,9 +90,9 @@ function attach({ api, editor }: SideZonesOptions): SideZones {
     });
     editor.removeOverlayWidget(one.widget);
     placed.delete(id);
-  }
+  };
 
-  function light(spans: SideLight[]): void {
+  const light = (spans: SideLight[]): void => {
     shown = spans;
     const count = editor.getModel()?.getLineCount() ?? 0;
     lit.set(
@@ -103,11 +103,11 @@ function attach({ api, editor }: SideZonesOptions): SideZones {
           range: new api.Range(lines[0], 1, Math.min(lines[1], count), 1),
         })),
     );
-  }
+  };
 
-  function reveal([first, last]: LineSpan): void {
+  const reveal = ([first, last]: LineSpan): void => {
     editor.revealLinesInCenterIfOutsideViewport(first, last);
-  }
+  };
 
   const listeners = [
     editor.onDidLayoutChange(() => {
@@ -124,13 +124,13 @@ function attach({ api, editor }: SideZonesOptions): SideZones {
     }),
   ];
 
-  function dispose(): void {
+  const dispose = (): void => {
     for (const listener of listeners) listener.dispose();
     for (const id of [...placed.keys()]) remove(id);
     lit.clear();
-  }
+  };
 
   return { dispose, fit, light, place, remove, reveal };
-}
+};
 
 export const SideZones = { attach };

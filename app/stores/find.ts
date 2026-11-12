@@ -23,7 +23,7 @@ export const $find = defineStore(() => {
   const focusing = ref(0);
   let target: FindTarget | undefined;
 
-  function search(how: FindSearch): void {
+  const search = (how: FindSearch): void => {
     if (!target || !isOpen.value) return;
     if (!query.value) {
       target.clear();
@@ -31,48 +31,48 @@ export const $find = defineStore(() => {
       return;
     }
     target.search(query.value, how);
-  }
+  };
 
-  function attach(next: FindTarget): () => void {
+  const attach = (next: FindTarget): (() => void) => {
     target = next;
     return () => {
       if (target !== next) return;
       close();
       target = undefined;
     };
-  }
+  };
 
-  function open(): boolean {
+  const open = (): boolean => {
     if (!target) return false;
     isOpen.value = true;
     focusing.value += 1;
     search({ forward: true, fresh: true });
     return true;
-  }
+  };
 
-  function close(): void {
+  const close = (): void => {
     if (!isOpen.value) return;
     isOpen.value = false;
     result.value = undefined;
     target?.stop();
-  }
+  };
 
-  function leave(): void {
+  const leave = (): void => {
     close();
     target?.focus();
-  }
+  };
 
-  function step(by: -1 | 1): boolean {
+  const step = (by: -1 | 1): boolean => {
     if (!target) return false;
     if (!isOpen.value) return open();
     search({ forward: by > 0, fresh: false });
     return true;
-  }
+  };
 
-  function rerun(): void {
+  const rerun = (): void => {
     result.value = undefined;
     search({ forward: true, fresh: true });
-  }
+  };
 
   watch(query, () => search({ forward: true, fresh: true }));
 

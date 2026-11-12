@@ -22,12 +22,12 @@ const NAMED: Record<string, Tint> = {
   yellow: "amber",
 };
 
-function fromKey(key: string): Tint {
+const fromKey = (key: string): Tint => {
   let hash = 0;
   for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return TINTS[hash % TINTS.length] ?? "violet";
-}
+};
 
-export function tintOf(color: string | undefined, key: string): Tint {
+export const tintOf = (color: string | undefined, key: string): Tint => {
   return (color && NAMED[color.toLowerCase()]) || fromKey(key);
-}
+};

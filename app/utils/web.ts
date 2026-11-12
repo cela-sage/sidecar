@@ -6,43 +6,43 @@ export interface WebElsewhere {
   page: string;
 }
 
-function pageOf(href: string): string {
+const pageOf = (href: string): string => {
   const at = new URL(href);
   return `${at.pathname}${at.search}`;
-}
+};
 
 // The hash only scrolls, so a note made at #setup still belongs to the page without it.
-function addressOf(href: string): string {
+const addressOf = (href: string): string => {
   const at = new URL(href);
   return `${at.origin}${at.pathname}${at.search}`;
-}
+};
 
 // The address as one would type it: the scheme goes only when typing it back would bring the same one.
-function typed(href: string): string {
+const typed = (href: string): string => {
   const at = new URL(href);
   const bare = href.slice(at.protocol.length + 2).replace(/^([^/?#]*)\/$/, "$1");
   return parseTarget(bare)?.href === at.href ? bare : href;
-}
+};
 
 // Shorter when it is on the site already showing, the way a tab names a page of its own site.
-function shortOf(address: string, { from }: { from?: string }): string {
+const shortOf = (address: string, { from }: { from?: string }): string => {
   const at = new URL(address);
   return from && new URL(from).origin === at.origin ? pageOf(address) : `${at.host}${pageOf(address)}`;
-}
+};
 
-function isLocal(href: string): boolean {
+const isLocal = (href: string): boolean => {
   const host = new URL(href).hostname;
   return host === "localhost" || host.endsWith(".localhost") || host.startsWith("127.") || host === "[::1]";
-}
+};
 
 const pageOfThread = (thread: ReviewThread): string => thread.anchor?.page ?? "";
 
-function threadsOn(threads: ReviewThread[], page: string): ReviewThread[] {
+const threadsOn = (threads: ReviewThread[], page: string): ReviewThread[] => {
   return threads.filter((thread) => pageOfThread(thread) === page);
-}
+};
 
 // The page with the newest open thread leads, since that is the one being worked on.
-function elsewhere(threads: ReviewThread[], page: string): WebElsewhere[] {
+const elsewhere = (threads: ReviewThread[], page: string): WebElsewhere[] => {
   const groups = new Map<string, { count: number; latest: string }>();
   for (const thread of threads) {
     const on = pageOfThread(thread);
@@ -54,7 +54,7 @@ function elsewhere(threads: ReviewThread[], page: string): WebElsewhere[] {
   return [...groups]
     .sort(([, a], [, b]) => b.latest.localeCompare(a.latest))
     .map(([on, { count }]) => ({ count, page: on }));
-}
+};
 
 export const Web = {
   addressOf,

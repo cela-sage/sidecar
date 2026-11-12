@@ -51,7 +51,7 @@ export interface RestoreQuery {
 const SPAWN = /^spawned\s/;
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
-function kindOf({
+const kindOf = ({
   entry,
   version,
   isDeleted,
@@ -65,16 +65,16 @@ function kindOf({
   isWritten: boolean;
   isSettled: boolean;
   isCapped: boolean;
-}): TurnFileKind {
+}): TurnFileKind => {
   if (version) return version.deleted ? "deleted" : version.created ? "created" : "changed";
   // A finished turn the store committed with no difference left the file as it found it.
   if (isSettled && entry && !entry.skipped && entry.versions.length > 0) return "unchanged";
   // The store lists no entry without a version, so a file made and removed inside the turn has none at all.
   if (isSettled && !entry && !isCapped && isWritten && isDeleted) return "unchanged";
   return isDeleted ? "deleted" : "changed";
-}
+};
 
-function stateOf({
+const stateOf = ({
   receipt,
   newest,
   status,
@@ -82,13 +82,13 @@ function stateOf({
   receipt: TurnReceipt;
   newest?: number;
   status?: SessionStatus;
-}): TurnState {
+}): TurnState => {
   if (receipt.turn !== newest || !status || status === "idle") return "done";
   return status === "waiting" ? "waiting" : "running";
-}
+};
 
 /** Newest first, the order the list reads in. */
-function build({ receipts, versions, replies, status }: TurnsInput): Turn[] {
+const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
   const stored = new Map((versions?.files ?? []).map((one) => [one.path, one]));
   const newest = receipts.at(-1)?.turn;
   const turns = receipts.map((receipt): Turn => {
@@ -132,20 +132,20 @@ function build({ receipts, versions, replies, status }: TurnsInput): Turn[] {
     };
   });
   return turns.reverse();
-}
+};
 
-function laterLine(later: number[]): string {
+const laterLine = (later: number[]): string => {
   const [only] = later;
   if (later.length === 1) return `Turn ${only} also changed it, so its edits go too.`;
   return `Turns ${LIST.format(later.map(String))} also changed it, so their edits go too.`;
-}
+};
 
-function pointOf(turn: Turn): string {
+const pointOf = (turn: Turn): string => {
   return turn.isOpen ? "this work" : `turn ${turn.turn}`;
-}
+};
 
 /** Restore always means "before this turn": the store's end of the turn before it. */
-function restoreOf({ turn, file, versions }: RestoreQuery): RestorePlan {
+const restoreOf = ({ turn, file, versions }: RestoreQuery): RestorePlan => {
   const blocked = (tip: string): RestorePlan => ({ isEnabled: false, tip });
   const point = pointOf(turn);
   const label = turn.isOpen ? "This work" : `Turn ${turn.turn}`;
@@ -171,6 +171,6 @@ function restoreOf({ turn, file, versions }: RestoreQuery): RestorePlan {
   const later = [...new Set(entry.versions.filter((one) => one.turn > turn.turn).map((one) => one.turn))];
   const lead = `${own.deleted ? "Bring" : "Put"} ${file.name} back the way it was before ${point}`;
   return { isEnabled: true, tip: later.length ? `${lead}. ${laterLine(later)}` : lead };
-}
+};
 
 export const Turns = { build, pointOf, restoreOf };

@@ -10,12 +10,12 @@ interface Folder {
   files: string[];
 }
 
-function byName(a: TreeEntry, b: TreeEntry): number {
+const byName = (a: TreeEntry, b: TreeEntry): number => {
   return a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "dir" ? -1 : 1;
-}
+};
 
 // JetBrains' commit tree: the shared folder on top, and a folder that only holds one folder merged into it as `a/b`.
-function fromPaths(paths: readonly string[]): PathTree | undefined {
+const fromPaths = (paths: readonly string[]): PathTree | undefined => {
   if (!paths.length) return undefined;
   const shared = paths
     .map((path) => path.split("/").slice(0, -1))
@@ -59,6 +59,6 @@ function fromPaths(paths: readonly string[]): PathTree | undefined {
   const parent = root.slice(0, cut) || "/";
   children.set(parent, [{ name: root.slice(cut + 1), path: root, kind: "dir" }]);
   return { root: parent, children };
-}
+};
 
 export const Tree = { fromPaths };
