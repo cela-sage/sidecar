@@ -2,14 +2,13 @@ const LOOPBACK_NAME = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$|\.localhost$/i;
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const SEARCH = "https://www.google.com/search?q=";
 
-/** A URL as typed, scheme optional: a name on this machine defaults to http and anything else to https. */
+// A lone word is a search, as a browser reads it, unless it names this machine or carries a port, and a local name defaults to http.
 export const parseTarget = (raw: string): URL | undefined => {
   const typed = raw.trim();
   if (!typed || /\s/.test(typed)) return undefined;
   const hasScheme = SCHEME.test(typed);
   const authority = typed.replace(SCHEME, "").split(/[/?#]/)[0] ?? "";
   const host = authority.startsWith("[") ? authority.replace(/\]:\d+$/, "]") : authority.replace(/:\d+$/, "");
-  // A browser reads a lone word as a search, unless it names this machine or carries a port.
   if (!hasScheme && !host.includes(".") && !LOOPBACK_NAME.test(host) && host === authority) return undefined;
   const given = hasScheme ? typed : `${LOOPBACK_NAME.test(host) ? "http" : "https"}://${typed}`;
   try {

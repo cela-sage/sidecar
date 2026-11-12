@@ -21,6 +21,7 @@ import {
   type Envelope,
   type SidecarMessage,
   type WebHit,
+  type WebKey,
   type WebSelection,
 } from "./protocol.ts";
 
@@ -86,6 +87,13 @@ const clearSelection = (): void => {
   post({ type: "select" });
 };
 
+// A re-render swaps the picked node for a new one with the same words.
+const refindPicked = (): void => {
+  if (!picked || picked.el.isConnected) return;
+  const again = locate(indexed, document, picked);
+  picked = again ? { ...picked, el: again } : undefined;
+};
+
 const layout = (): void => {
   frame = 0;
   if (stale) {
@@ -93,11 +101,7 @@ const layout = (): void => {
     indexed = docs.reduce<Indexed[]>((into, doc) => indexBlocks(doc, into), []);
     for (const doc of docs) bind(doc);
     stale = false;
-    // A re-render swaps the picked node for a new one with the same words.
-    if (picked && !picked.el.isConnected) {
-      const again = locate(indexed, document, picked);
-      picked = again ? { ...picked, el: again } : undefined;
-    }
+    refindPicked();
   }
   const icon = document.querySelector<HTMLLinkElement>("link[rel~='icon']")?.href || `${location.origin}/favicon.ico`;
   const page = `${location.href}\n${document.title}\n${icon}`;
@@ -152,6 +156,11 @@ const widen = (on: boolean): void => {
   schedule();
 };
 
+// Read once the site has had the press, so a site's own search, as Docs has, keeps ⌘F and its own dialog keeps Escape.
+const postUnlessTaken = (event: KeyboardEvent, key: WebKey): void => {
+  setTimeout(() => event.defaultPrevented || post({ type: "key", key }));
+};
+
 const onKeyDown = (event: KeyboardEvent): void => {
   const meta = event.metaKey || event.ctrlKey;
   const by = isTyping(event.target) ? undefined : stepOf(event);
@@ -169,8 +178,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
     event.preventDefault();
     post({ type: "key", key: "search" });
   } else if (find) {
-    // A site with a search of its own, as Docs has, keeps ⌘F the way Chrome lets it.
-    setTimeout(() => event.defaultPrevented || post({ type: "key", key: find }));
+    postUnlessTaken(event, find);
   } else if (meta && event.key.toLowerCase() === "k") {
     event.preventDefault();
     post({ type: "key", key: "comment" });
@@ -185,14 +193,25 @@ const onKeyDown = (event: KeyboardEvent): void => {
     event.preventDefault();
     post({ type: "key", key: "escape" });
   } else if (event.key === "Escape") {
-    // Read once the site has had the press, so closing its own dialog doesn't also leave fullscreen.
-    setTimeout(() => event.defaultPrevented || post({ type: "key", key: "escape" }));
+    postUnlessTaken(event, "escape");
   } else if (!meta && !event.altKey && !isTyping(event.target) && event.key.toLowerCase() === "c" && !event.repeat) {
     holdCode = event.code;
     post({ type: "key", key: "hold" });
   } else if (!meta && !event.altKey && !isTyping(event.target) && event.key.toLowerCase() === "f" && !event.repeat) {
     post({ type: "key", key: "full" });
   }
+};
+
+// The selection settles after the release, so it is read on the next frame.
+const selectOnRelease = (doc: Document): void => {
+  requestAnimationFrame(() => postSelection(doc));
+};
+
+// By the physical key, since ⌥ held over it turns the c of its release into a ç on a Mac.
+const releaseHold = (event: KeyboardEvent): void => {
+  if (event.code !== (holdCode ?? "KeyC")) return;
+  holdCode = undefined;
+  post({ type: "key", key: "release" });
 };
 
 const bind = (doc: Document): void => {
@@ -250,8 +269,7 @@ const bind = (doc: Document): void => {
     linked = url;
     post({ type: "link", url: url || undefined });
   });
-  // The selection settles after the release, so it is read on the next frame.
-  win.addEventListener("pointerup", () => requestAnimationFrame(() => postSelection(doc)), true);
+  win.addEventListener("pointerup", () => selectOnRelease(doc), true);
   doc.addEventListener("selectionchange", () => {
     if (selectedIn === doc && doc.getSelection()?.isCollapsed !== false) clearSelection();
   });
@@ -264,11 +282,7 @@ const bind = (doc: Document): void => {
         widen(false);
         post({ type: "key", key: "narrow" });
       }
-      // By the physical key, since ⌥ held over it turns the c of its release into a ç on a Mac.
-      if (event.code === (holdCode ?? "KeyC")) {
-        holdCode = undefined;
-        post({ type: "key", key: "release" });
-      }
+      releaseHold(event);
     },
     true,
   );

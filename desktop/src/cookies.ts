@@ -119,21 +119,30 @@ const widenedTwins = (rows: CookieRow[]): CookiesSetDetails[] => {
     }));
 };
 
-export const importChromeCookies = async (session: Session, { profile = "Default" }: { profile?: string }): Promise<CookieImport> => {
-  const db = join(profileDir(profile), "Cookies");
-  if (!existsSync(db)) throw new Error(`no Chrome cookie database at ${db}`);
-  const key = cookieKey();
-  // A copy, since Chrome holds a lock on the live database while it runs.
+// A copy, since Chrome holds a lock on the live database while it runs.
+const copyOf = (db: string): string => {
   const copy = join(mkdtempSync(join(tmpdir(), "sidecar-cookies-")), "Cookies");
   copyFileSync(db, copy);
+  return copy;
+};
+
+// expires_utc counts microseconds since 1601, past the safe-integer range, so integers come back as BigInt.
+const rowsOf = (copy: string): CookieRow[] => {
   const handle = new DatabaseSync(copy, { readOnly: true });
   const statement = handle.prepare(
     "SELECT host_key, name, encrypted_value, path, is_secure, is_httponly, expires_utc, samesite FROM cookies",
   );
-  // expires_utc counts microseconds since 1601, past the safe-integer range, so integers come back as BigInt.
   statement.setReadBigInts(true);
   const rows = statement.all() as unknown as CookieRow[];
   handle.close();
+  return rows;
+};
+
+export const importChromeCookies = async (session: Session, { profile = "Default" }: { profile?: string }): Promise<CookieImport> => {
+  const db = join(profileDir(profile), "Cookies");
+  if (!existsSync(db)) throw new Error(`no Chrome cookie database at ${db}`);
+  const key = cookieKey();
+  const rows = rowsOf(copyOf(db));
 
   const out: CookieImport = { failed: 0, set: 0, skipped: 0 };
   for (const twin of widenedTwins(rows)) {

@@ -12,9 +12,9 @@ const CANDIDATES: string[] = [
   "/usr/bin/chromium-browser",
 ];
 
+// An override that silently falls back to a different browser is worse than an error.
 const findChrome = (): string | undefined => {
   const fromEnv = process.env.CHROME_PATH;
-  // an override that silently falls back to a different browser is worse than an error
   if (fromEnv) {
     if (!existsSync(fromEnv)) throw new Error(`CHROME_PATH points at ${fromEnv}, which does not exist.`);
     return fromEnv;
@@ -61,11 +61,7 @@ export const launchChrome = (width: number, height: number, timeoutMs: number): 
   const stop = (): void => {
     if (isStopped) return;
     isStopped = true;
-    try {
-      child.kill("SIGKILL");
-    } catch {
-      // already gone
-    }
+    child.kill("SIGKILL");
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     process.off("exit", stop);
   };

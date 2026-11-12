@@ -89,6 +89,23 @@ const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
   });
 };
 
+// pnpm leaves node-pty's spawn-helper without its exec bit, and a chmod at run time would write inside the signed bundle.
+const markHelpersExecutable = (resources: string): void => {
+  for (const helper of globSync(
+    join(resources, "output", "server", "node_modules", "node-pty", "prebuilds", "*", "spawn-helper"),
+  ))
+    chmodSync(helper, 0o755);
+};
+
+// Copied per subdir rather than whole-repo, since the plugin dest lives under the repo's own out/ and cpSync rejects copying a tree into itself.
+const copyPlugin = (repo: string, plugin: string): void => {
+  for (const dir of PLUGIN_DIRS)
+    cpSync(join(repo, dir), join(plugin, dir), {
+      filter: (src) => !/(^|\/)node_modules(\/|$)/.test(src),
+      recursive: true,
+    });
+};
+
 // The production server and the plugin files it reads are bundled in, so the app runs everything itself.
 const bundleServer = async (app: string): Promise<void> => {
   const repo = join(root, "..");
@@ -100,18 +117,9 @@ const bundleServer = async (app: string): Promise<void> => {
   });
   const resources = join(app, "Contents", "Resources");
   cpSync(built, join(resources, "output"), { recursive: true, verbatimSymlinks: true });
-  // pnpm leaves node-pty's spawn-helper without its exec bit, and a chmod at run time would write inside the signed bundle.
-  for (const helper of globSync(
-    join(resources, "output", "server", "node_modules", "node-pty", "prebuilds", "*", "spawn-helper"),
-  ))
-    chmodSync(helper, 0o755);
-  // Copied per subdir rather than whole-repo, since the plugin dest lives under the repo's own out/ and cpSync rejects copying a tree into itself.
+  markHelpersExecutable(resources);
   const plugin = join(resources, "plugin");
-  for (const dir of PLUGIN_DIRS)
-    cpSync(join(repo, dir), join(plugin, dir), {
-      filter: (src) => !/(^|\/)node_modules(\/|$)/.test(src),
-      recursive: true,
-    });
+  copyPlugin(repo, plugin);
   await bundleScripts(repo, plugin);
 };
 
@@ -129,6 +137,16 @@ const packDmg = (app: string): string => {
   return image;
 };
 
+// Overwrite Electron's own icon in place, so the name in Info.plist still resolves and no stale icon is cached under a new name.
+const replaceIcon = (app: string): void => cpSync(join(root, "icon.icns"), join(app, "Contents", "Resources", "electron.icns"));
+
+// Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
+const resign = (app: string): void => {
+  execFileSync("codesign", ["--force", "--deep", "--timestamp=none", "--sign", signingIdentity(), app], {
+    stdio: "inherit",
+  });
+};
+
 // Packaged by hand rather than @electron/packager, whose dependency walker cannot resolve its own modules under pnpm.
 const packageApp = async (): Promise<string> => {
   const source = join(root, "node_modules", "electron", "dist", "Electron.app");
@@ -140,9 +158,7 @@ const packageApp = async (): Promise<string> => {
 
   const macos = join(app, "Contents", "MacOS");
   renameSync(join(macos, "Electron"), join(macos, NAME));
-
-  // Overwrite Electron's own icon in place, so the name in Info.plist still resolves and no stale icon is cached under a new name.
-  cpSync(join(root, "icon.icns"), join(app, "Contents", "Resources", "electron.icns"));
+  replaceIcon(app);
 
   const plistPath = join(app, "Contents", "Info.plist");
   let plist = readFileSync(plistPath, "utf8");
@@ -166,15 +182,12 @@ const packageApp = async (): Promise<string> => {
 
   await bundleServer(app);
   bundleLauncher(app);
-
-  // Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
-  execFileSync("codesign", ["--force", "--deep", "--timestamp=none", "--sign", signingIdentity(), app], {
-    stdio: "inherit",
-  });
+  resign(app);
   console.log(`packaged ${app}`);
   return app;
 };
 
+// The shell bundles to .cjs, since the package is type:module and Electron would otherwise load the CommonJS output as ESM.
 const main = async (): Promise<void> => {
   await generate();
   await build({
@@ -186,7 +199,6 @@ const main = async (): Promise<void> => {
     },
     external: ["electron"],
     format: "cjs",
-    // .cjs, since the package is type:module and Electron would otherwise load the CommonJS output as ESM.
     outExtension: { ".js": ".cjs" },
     outdir: dist,
     platform: "node",

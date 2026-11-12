@@ -61,16 +61,20 @@ const chromeUserAgent = (): string => {
   return session.defaultSession.getUserAgent().replace(new RegExp(` (Electron|${NAME}|sidecar-desktop)/\\S+`, "g"), "");
 };
 
-const webviewSession = (): void => {
-  const ses = session.fromPartition(PARTITION);
-  ses.setUserAgent(chromeUserAgent());
-  // Stripped for webviews alone, so an inline script runs in the real page's world, but a sidecar page keeps its own, or a site could frame it.
+// Stripped for webviews alone, so an inline script runs in the real page's world, but a sidecar page keeps its own, or a site could frame it.
+const stripPagePolicy = (ses: Electron.Session): void => {
   ses.webRequest.onHeadersReceived((details, done) => {
     const headers = details.responseHeaders ?? {};
     const isOwn = OwnHost.isOrigin({ host: new URL(SIDECAR_URL).host, origin: new URL(details.url).origin });
     if (!isOwn) for (const name of Object.keys(headers)) if (/^content-security-policy/i.test(name)) delete headers[name];
     done({ responseHeaders: headers });
   });
+};
+
+const webviewSession = (): void => {
+  const ses = session.fromPartition(PARTITION);
+  ses.setUserAgent(chromeUserAgent());
+  stripPagePolicy(ses);
   ses.setCertificateVerifyProc(({ errorCode, hostname }, done) => {
     if (!errorCode) return done(-3);
     void Reach.resolve(hostname).then((reach) => done(reach === "loopback" ? 0 : -3));
@@ -168,16 +172,20 @@ const zoomWindow = (to: (factor: number) => number): void => {
   reglue();
 };
 
-const openPopup = (child: BrowserWindow, url: string, opener: string): void => {
-  const id = child.webContents.id;
-  popups.set(id, { win: child });
-  // Leave the parent before closing: a child of a fullscreen window drags its exit-fullscreen transition on close and crashes AppKit.
+// Leave the parent before closing: a child of a fullscreen window drags its exit-fullscreen transition on close and crashes AppKit.
+const leaveParentOnClose = (child: BrowserWindow): void => {
   child.once("close", (event) => {
     if (!child.getParentWindow()) return;
     event.preventDefault();
     child.setParentWindow(null);
     child.close();
   });
+};
+
+const openPopup = (child: BrowserWindow, url: string, opener: string): void => {
+  const id = child.webContents.id;
+  popups.set(id, { win: child });
+  leaveParentOnClose(child);
   child.once("closed", () => {
     popups.delete(id);
     mainWindow?.webContents.send("popup:closed", id);
@@ -185,6 +193,7 @@ const openPopup = (child: BrowserWindow, url: string, opener: string): void => {
   mainWindow?.webContents.send("popup:open", { id, opener, origin: new URL(url).host });
 };
 
+// The traffic lights stay hidden until the page reports their place, so they never flash at Electron's default inset first.
 const createWindow = (): void => {
   const win = new BrowserWindow({
     backgroundColor: "#17151e",
@@ -197,7 +206,6 @@ const createWindow = (): void => {
     webPreferences: { contextIsolation: true, preload: UI_PRELOAD, sandbox: true, webviewTag: true },
     width: 1280,
   });
-  // Hidden until the page reports their place, so they never flash at Electron's default inset first.
   win.setWindowButtonVisibility(false);
   win.on("enter-full-screen", () => win.webContents.send("window:full-screen", true));
   win.on("leave-full-screen", () => win.webContents.send("window:full-screen", false));
@@ -284,6 +292,24 @@ const menu = (): Menu => {
   ]);
 };
 
+// A relaunch while the app sits in the dock with every window closed must open one, or it looks like nothing happened.
+const reopen = (argv: string[]): void => {
+  if (argv.includes(Quit.FLAG)) return quitUnasked();
+  const [win] = BrowserWindow.getAllWindows();
+  if (!win) return createWindow();
+  if (win.isMinimized()) win.restore();
+  win.focus();
+};
+
+// The preload and the safe prefs are forced here rather than trusted from the <webview> attributes.
+const forceWebviewPrefs = (contents: WebContents): void => {
+  contents.on("will-attach-webview", (_event, prefs) => {
+    prefs.preload = WEBVIEW_PRELOAD;
+    prefs.nodeIntegration = false;
+    prefs.contextIsolation = true;
+  });
+};
+
 if (process.argv.includes("--import")) {
   app.whenReady().then(async () => {
     try {
@@ -297,14 +323,7 @@ if (process.argv.includes("--import")) {
 } else if (!app.requestSingleInstanceLock() || process.argv.includes(Quit.FLAG)) {
   app.quit();
 } else {
-  app.on("second-instance", (_event, argv) => {
-    if (argv.includes(Quit.FLAG)) return quitUnasked();
-    const [win] = BrowserWindow.getAllWindows();
-    // A relaunch while the app sits in the dock with every window closed must open one, or it looks like nothing happened.
-    if (!win) return createWindow();
-    if (win.isMinimized()) win.restore();
-    win.focus();
-  });
+  app.on("second-instance", (_event, argv) => reopen(argv));
 
   app.whenReady().then(async () => {
     powerMonitor.on("shutdown", quitUnasked);
@@ -314,14 +333,7 @@ if (process.argv.includes("--import")) {
     app.on("web-contents-created", (_event, contents) => {
       if (contents.getType() === "webview") guardWebview(contents);
     });
-    // The preload and the safe prefs are forced here rather than trusted from the <webview> attributes.
-    app.on("web-contents-created", (_event, contents) => {
-      contents.on("will-attach-webview", (_event, prefs) => {
-        prefs.preload = WEBVIEW_PRELOAD;
-        prefs.nodeIntegration = false;
-        prefs.contextIsolation = true;
-      });
-    });
+    app.on("web-contents-created", (_event, contents) => forceWebviewPrefs(contents));
 
     ipcMain.on("shell:info", (event) => {
       event.returnValue = {

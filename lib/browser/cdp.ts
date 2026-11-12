@@ -68,11 +68,7 @@ export class Cdp {
   close(): void {
     for (const pending of this.pending.values()) clearTimeout(pending.timer);
     this.pending.clear();
-    try {
-      this.socket.close();
-    } catch {
-      // a socket already torn down by Browser.close is the normal exit path
-    }
+    this.socket.close();
   }
 
   private receive(raw: string): void {

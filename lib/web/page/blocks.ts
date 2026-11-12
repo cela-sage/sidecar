@@ -144,6 +144,11 @@ export const isTyping = (target: unknown): boolean => {
   return Boolean(node?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 };
 
+// A margin between two paragraphs belongs to their wrapper, which would flash the whole of it.
+const heldAcross = (around: Element | undefined, hot?: Element): Element | undefined => {
+  return hot && around && !around.matches("html, body") && around.contains(hot) ? hot : undefined;
+};
+
 // The frame is a second realm, so `instanceof Element` from outside is always false; duck-typing is the only test.
 export const blockAt = (target: unknown, { hot, wide = false }: BlockAtOptions = {}): Element | undefined => {
   const node = target as Element | undefined;
@@ -153,9 +158,7 @@ export const blockAt = (target: unknown, { hot, wide = false }: BlockAtOptions =
   const box = boxOf(media ?? node);
   if (box && ownsText(box)) return wide ? outerOf(box) : box;
   if (wide && box && norm(box.textContent)) return box;
-  // A margin between two paragraphs belongs to their wrapper, which would flash the whole of it.
-  const around = box ?? node.closest(OUTER);
-  return hot && around && !around.matches("html, body") && around.contains(hot) ? hot : undefined;
+  return heldAcross(box ?? node.closest(OUTER) ?? undefined, hot);
 };
 
 // A triple click ends the range on an empty box at the start of the next block, which is not where the words end.
@@ -240,7 +243,7 @@ export const readAnchors = (doc: Document, scroll: number): FrameAnchor[] => {
   return out;
 };
 
-// The mirror of blockAt(): a pick this walk misses has no key and cannot be anchored.
+// The mirror of blockAt(), down to every box between the words and their container, since a pick this walk misses cannot be anchored.
 export const indexBlocks = (doc: Document, indexed: Indexed[] = []): Indexed[] => {
   const held = new Set<Element>(indexed.map(({ el }) => el));
   const take = (el: Element): void => {
@@ -260,7 +263,6 @@ export const indexBlocks = (doc: Document, indexed: Indexed[] = []): Indexed[] =
       if (!child.matches(OUTER)) take(tighten(child));
     }
   }
-  // Every box from the words up to their container, since ⌥ and a gap can each light any of them.
   const words = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT);
   for (let text = words.nextNode(); text; text = words.nextNode()) {
     const parent = text.parentElement;

@@ -488,9 +488,6 @@
     "no-console": {
       "count": 3
     },
-    "sidecar/comment-in-body": {
-      "count": 5
-    },
     "sidecar/max-params": {
       "count": 1
     },
@@ -500,9 +497,6 @@
   },
   "desktop/src/cookies.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "sidecar/comment-in-body": {
       "count": 2
     },
     "sidecar/max-params": {
@@ -524,9 +518,6 @@
     },
     "no-restricted-syntax": {
       "count": 3
-    },
-    "sidecar/comment-in-body": {
-      "count": 5
     },
     "sidecar/max-params": {
       "count": 1
@@ -785,17 +776,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
   },
   "lib/browser/chrome.ts": {
-    "sidecar/comment-in-body": {
-      "count": 2
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -847,9 +832,6 @@
     },
     "no-restricted-syntax": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 5
     }
   },
   "lib/web/page/blocks.ts": {
@@ -859,9 +841,6 @@
     "max-lines": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
-      "count": 2
-    },
     "sidecar/max-params": {
       "count": 1
     },
@@ -869,18 +848,8 @@
       "count": 1
     }
   },
-  "lib/web/page/keys.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "lib/web/reach.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "lib/web/target.ts": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
