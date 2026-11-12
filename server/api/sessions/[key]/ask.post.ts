@@ -5,7 +5,7 @@ import type { AskClaudeReply } from "~~/shared/types/ask-claude";
 // The newest twenty, the same window /btw replays, so a follow-up can lean on what was asked before.
 const HISTORY_MAX = 20;
 
-const Exchange = z.object({ question: z.string(), response: z.string() });
+const Exchange = z.looseObject({ question: z.string(), response: z.string() });
 const Request = z.object({
   question: z.string().trim().min(1),
   history: z
