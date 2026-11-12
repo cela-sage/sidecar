@@ -53,7 +53,7 @@ const withRefs = (nodes: Node[]): Node[] =>
       return path ? [["file-ref", { path }, node]] : [node];
     }
     if (!tag || tag === "code" || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withRefs(children as Node[])]];
+    return [[tag, attrs, ...withRefs(children)]];
   });
 
 export const FileRefs = { absolute, of, withRefs };

@@ -30,9 +30,8 @@ const capitalised = (text: string): string => text.charAt(0).toUpperCase() + tex
 
 const summaryOf = (turns: ConversationTurn[]): string => {
   const calls = turns.filter((turn) => turn.kind === "acting").map(kindOf);
-  const parts = (Object.keys(WORDS) as Kind[]).flatMap((kind) => {
-    const count = calls.filter((one) => one === kind).length;
-    const { one, many, did } = WORDS[kind];
+  const parts = Object.entries(WORDS).flatMap(([kind, { one, many, did }]) => {
+    const count = calls.filter((call) => call === kind).length;
     return count ? [`${did} ${count} ${count === 1 ? one : many}`] : [];
   });
   return capitalised(parts.join(", "));

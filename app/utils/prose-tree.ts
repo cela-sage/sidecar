@@ -32,7 +32,8 @@ const lastFenceOf = (nodes: Node[]): Element | undefined => {
   for (const node of nodes.toReversed()) {
     if (typeof node === "string") continue;
     if (node[0] === "pre") return node;
-    const inner = lastFenceOf(node.slice(2) as Node[]);
+    const [, , ...children] = node;
+    const inner = lastFenceOf(children);
     if (inner) return inner;
   }
   return undefined;
@@ -117,7 +118,8 @@ const joined = (lines: Node[][]): Node[] => lines.flatMap((line, at) => (at ? ["
 const withPages = (nodes: Node[], pages: ArtifactMeta[]): Node[] =>
   nodes.flatMap((node): Node[] => {
     if (!pages.length || typeof node === "string" || node[0] !== "p") return [node];
-    const lines = linesOf(node.slice(2) as Node[]);
+    const [, , ...children] = node;
+    const lines = linesOf(children);
     if (!lines.some((line) => pageOn(line, pages))) return [node];
     const out: Node[] = [];
     let plain: Node[][] = [];

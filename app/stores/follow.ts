@@ -1,4 +1,5 @@
-import type { FollowTarget } from "~~/shared/types/review";
+import { Json } from "~~/lib/json";
+import { FollowTarget } from "~~/shared/types/review";
 
 export interface FollowOptions {
   /** Jump on the very first read too, for a page that has no conversation of its own to stay on. */
@@ -71,8 +72,10 @@ export const $follow = defineStore(() => {
     const connect = (): void => {
       source = Stream.open("/api/follow/stream");
       source.addEventListener("follow", (event: MessageEvent<string>) => {
-        target.value = JSON.parse(event.data) as FollowTarget;
-        if (!isBaseline) heard(target.value, isEager);
+        const next = Json.parse(FollowTarget, event.data);
+        if (!next) return;
+        target.value = next;
+        if (!isBaseline) heard(next, isEager);
         isBaseline = false;
       });
       source.addEventListener("error", () => {

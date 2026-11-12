@@ -31,7 +31,13 @@ export interface WindowFrame {
   hasLights: boolean;
 }
 
-export const sidecarShell = (): SidecarShell => (window as unknown as { sidecarShell: SidecarShell }).sidecarShell;
+declare global {
+  interface Window {
+    sidecarShell: SidecarShell;
+  }
+}
+
+export const sidecarShell = (): SidecarShell => window.sidecarShell;
 
 // A plugin update reaches a running app that keeps its older shell, so the pickers can be missing until it is reinstalled.
 export const ShellPicks = {

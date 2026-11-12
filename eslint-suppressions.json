@@ -413,11 +413,6 @@
       "count": 1
     }
   },
-  "app/stores/follow.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "app/stores/git.ts": {
     "max-lines": {
       "count": 1
@@ -438,88 +433,13 @@
       "count": 1
     }
   },
-  "app/stores/search.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/ask-claude.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "app/utils/channel-refs.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "app/utils/channel-view.ts": {
     "max-lines": {
       "count": 1
     }
   },
-  "app/utils/conversation-refs.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/fail.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "app/utils/file-refs.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/media-refs.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
-    }
-  },
-  "app/utils/mention-refs.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "app/utils/notice-cards.ts": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "app/utils/prose-tree.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "app/utils/review.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/shell.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "app/utils/suggested-command.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/tool-group.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/tool-rows.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "app/utils/tree.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },

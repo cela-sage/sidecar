@@ -21,7 +21,7 @@ const marked = (children: Node[], found: string[]): Node[] =>
     }
     if (typeof child === "string" || SKIPPED.has(tagOf(child))) return child;
     const [tag, attrs, ...inner] = child;
-    return tag ? [tag, attrs, ...marked(inner as Node[], found)] : child;
+    return tag ? [tag, attrs, ...marked(inner, found)] : child;
   });
 
 const setOf = (found: string[]): Node[] => (found.length ? [["media-set", { paths: found.join("\n") }]] : []);
@@ -32,15 +32,15 @@ const withMedia = (nodes: Node[]): Node[] =>
     const [tag, attrs, ...children] = node;
     const found: string[] = [];
     if (!tag) return [node];
-    if (tag === "p") return [[tag, attrs, ...marked(children as Node[], found)], ...setOf(found)];
+    if (tag === "p") return [[tag, attrs, ...marked(children, found)], ...setOf(found)];
     if (tag === "li") {
-      const inner = (children as Node[]).flatMap((child) =>
+      const inner = children.flatMap((child) =>
         BLOCKS.has(tagOf(child)) ? withMedia([child]) : marked([child], found),
       );
       return [[tag, attrs, ...inner, ...setOf(found)]];
     }
     if (tag === "pre" || tag === "code") return [node];
-    return [[tag, attrs, ...withMedia(children as Node[])]];
+    return [[tag, attrs, ...withMedia(children)]];
   });
 
 export const MediaRefs = { withMedia };

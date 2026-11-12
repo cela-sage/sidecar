@@ -30,7 +30,7 @@ const withRefs = (nodes: Node[]): Node[] =>
       const command = of(children[0]);
       return command ? ["command-ref", { command }, node] : node;
     }
-    return !tag || VERBATIM.has(tag) ? node : [tag, attrs, ...withRefs(children as Node[])];
+    return !tag || VERBATIM.has(tag) ? node : [tag, attrs, ...withRefs(children)];
   });
 
 export const SuggestedCommand = { of, withRefs };

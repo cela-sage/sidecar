@@ -117,7 +117,7 @@ const textOf = (node?: Node): string => {
   if (!node) return "";
   if (typeof node === "string") return node;
   const [, , ...children] = node;
-  return children.map((child) => textOf(child as Node)).join("");
+  return children.map((child) => textOf(child)).join("");
 };
 
 // Text nodes only, so a ref inside a code span or a fence stays code.
@@ -130,7 +130,7 @@ const withLineRefs = (nodes: Node[], file: string): Node[] => {
     }
     const [tag, attrs, ...children] = node;
     if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withLineRefs(children as Node[], file)]];
+    return [[tag, attrs, ...withLineRefs(children, file)]];
   });
 };
 

@@ -45,7 +45,7 @@ const withRefs = (nodes: Node[], titles?: ReadonlyMap<string, string>): Node[] =
     if (key) return [["conversation-ref", { conversation: key }, node]];
     const [tag, attrs, ...children] = node;
     if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withRefs(children as Node[], titles)]];
+    return [[tag, attrs, ...withRefs(children, titles)]];
   });
 
 export const ConversationRefs = { of, withRefs };

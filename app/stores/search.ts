@@ -136,15 +136,20 @@ export const $search = defineStore(() => {
     place: ({ place }) => nav.go(place),
   };
 
+  const openRow = <T extends SearchRow["type"]>(type: T, row: Extract<SearchRow, { type: T }>): boolean => {
+    const opener: ((one: Extract<SearchRow, { type: T }>) => void) | undefined = OPEN[type];
+    if (!opener) return false;
+    opener(row);
+    return true;
+  };
+
   const pick = (row: SearchRow): void => {
     if (row.type === "offer") return take(row.chip);
     if (row.type === "more") {
       kind.value = row.kind;
       return;
     }
-    const opener = OPEN[row.type] as ((one: SearchRow) => void) | undefined;
-    if (!opener) return;
-    opener(row);
+    if (!openRow(row.type, row)) return;
     close();
   };
 

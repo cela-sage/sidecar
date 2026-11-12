@@ -15,6 +15,12 @@ const byName = (a: TreeEntry, b: TreeEntry): number => {
   return a.kind === "dir" ? -1 : 1;
 };
 
+const onlyDir = (folder: Folder): [string, Folder] | undefined => {
+  if (folder.files.length || folder.dirs.size !== 1) return undefined;
+  const [entry] = folder.dirs;
+  return entry;
+};
+
 // JetBrains' commit tree: the shared folder on top, and a folder that only holds one folder merged into it as `a/b`.
 const fromPaths = (paths: readonly string[]): PathTree | undefined => {
   if (!paths.length) return undefined;
@@ -42,10 +48,9 @@ const fromPaths = (paths: readonly string[]): PathTree | undefined => {
     for (const [first, start] of folder.dirs) {
       let name = first;
       let inner = start;
-      while (!inner.files.length && inner.dirs.size === 1) {
-        const [[part, only]] = [...inner.dirs] as [[string, Folder]];
-        name = `${name}/${part}`;
-        inner = only;
+      for (let only = onlyDir(inner); only; only = onlyDir(inner)) {
+        name = `${name}/${only[0]}`;
+        inner = only[1];
       }
       const path = `${at === "/" ? "" : at}/${name}`;
       entries.push({ name, path, kind: "dir" });

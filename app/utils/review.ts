@@ -95,10 +95,11 @@ const under = (files: readonly ReviewFile[], path: string): string[] => {
 };
 
 const spotNear = (event: MouseEvent): { x: number; y: number } => {
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const { left, top } =
+    event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : { left: 0, top: 0 };
   return {
-    x: Math.max(12, Math.min(box.left, window.innerWidth - 432)),
-    y: Math.max(12, Math.min(box.top - 312, window.innerHeight - 312)),
+    x: Math.max(12, Math.min(left, window.innerWidth - 432)),
+    y: Math.max(12, Math.min(top - 312, window.innerHeight - 312)),
   };
 };
 

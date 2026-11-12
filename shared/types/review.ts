@@ -1,3 +1,4 @@
+import z from "zod";
 import type { DeliveryRefusal } from "./session.ts";
 
 export interface ReviewFile {
@@ -41,17 +42,19 @@ export type ReviewAction =
 export type ReviewActionReply = { delivered: true } | { delivered: false; reason: "bad-action" | DeliveryRefusal };
 
 // `claude` is an explicit `sidecar open`, `prompt` someone typing in that session's prompt, `terminal` Terminal's front tab switching.
-export type FollowSource = "claude" | "prompt" | "terminal" | "none";
+export const FollowSource = z.enum(["claude", "prompt", "terminal", "none"]);
+export type FollowSource = z.infer<typeof FollowSource>;
 
-export interface FollowTarget {
+export const FollowTarget = z.object({
   /** The face to show there, such as Review; the client ignores one it does not know. */
-  face?: string;
-  key?: string;
-  name?: string;
+  face: z.string().optional(),
+  key: z.string().optional(),
+  name: z.string().optional(),
   /** An artifact to open there, which always shows in Artifacts. */
-  slug?: string;
-  source: FollowSource;
-}
+  slug: z.string().optional(),
+  source: FollowSource,
+});
+export type FollowTarget = z.infer<typeof FollowTarget>;
 
 export interface FollowReply {
   listeners: number;

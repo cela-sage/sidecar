@@ -53,7 +53,8 @@ const stateOf = (result: ConversationTurn | undefined, isBusy: boolean): ToolSta
 const readOf = ({ call }: ConversationTurn): ReadFile[] => {
   if (call?.kind !== "read") return [];
   const { path, from, to } = call;
-  return [{ path, name: nameOf(path), ...(from ? { lines: [from, to ?? from] as [number, number] } : {}) }];
+  const lines: [number, number] | undefined = from ? [from, to ?? from] : undefined;
+  return [{ path, name: nameOf(path), ...(lines ? { lines } : {}) }];
 };
 
 const rowOf = ({ turn, state, key, result }: Called): ToolRow => {

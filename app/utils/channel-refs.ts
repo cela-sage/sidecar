@@ -34,7 +34,7 @@ const withRefs = (nodes: Node[]): Node[] =>
     if (typeof node === "string") return split(node);
     const [tag, attrs, ...children] = node;
     if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withRefs(children as Node[])]];
+    return [[tag, attrs, ...withRefs(children)]];
   });
 
 export const ChannelRefs = { withRefs };
