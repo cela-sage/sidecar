@@ -1347,9 +1347,6 @@
     }
   },
   "app/utils/doing.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }

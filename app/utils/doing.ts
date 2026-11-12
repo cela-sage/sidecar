@@ -4,7 +4,7 @@ import type { ConversationTurn } from "~/utils/conversation-turn";
 const WRITE = new Set(["Write", "Edit", "NotebookEdit"]);
 const OFFLOAD = new Set(["Agent", "Task", "Workflow"]);
 
-export type Doing = {
+export interface Doing {
   /** The newest assistant block of any kind, not only tool calls. */
   turn?: ConversationTurn;
   /** Asked, nothing back yet. */
@@ -12,7 +12,7 @@ export type Doing = {
   wrote?: boolean;
   /** The open call is genuinely long-running: backgrounded, or outstanding past the threshold. */
   long?: boolean;
-};
+}
 
 export const doingOf = ({ turn, awaiting, wrote, long }: Doing): MascotState => {
   if (awaiting) return "thinking";
