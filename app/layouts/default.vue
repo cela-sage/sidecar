@@ -15,6 +15,7 @@ const side = computed(() => Math.max(TREE_MIN, Math.min(tree.value, layout.sideC
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
 const boardEl = useTemplateRef<HTMLElement>("boardEl");
+// Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sc.failure.value);
 const isFullScreen = ref(false);
@@ -72,8 +73,6 @@ useResizeObserver(boardEl, ([entry]) => {
 </script>
 
 <template>
-  <!-- Unset until measured, so the first frame takes the CSS fallback rather than
-       reserving nothing and shifting the reading surface once the observer reports. -->
   <div
     ref="shellEl"
     class="shell"

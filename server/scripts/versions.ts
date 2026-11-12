@@ -105,6 +105,7 @@ const withLock = <T>(key: string, run: () => T): T => {
   }
 };
 
+// 256 is the lowest gc.auto git honours, so a store packs at a few hundred loose objects, not 6700.
 const init = (key: string): void => {
   rmSync(storeDir(key), { recursive: true, force: true });
   mkdirSync(treeDir(key), { recursive: true });
@@ -112,14 +113,13 @@ const init = (key: string): void => {
   git(key, ["config", "user.name", "sidecar"]);
   git(key, ["config", "user.email", "sidecar@local"]);
   git(key, ["config", "core.autocrlf", "false"]);
-  // 256 is the lowest gc.auto git honours, so a store packs at a few hundred loose objects, not 6700.
   git(key, ["config", "gc.auto", "256"]);
   git(key, ["config", "gc.autoDetach", "false"]);
 };
 
+// Forced: a .gitignore the conversation wrote is mirrored too, and must not hide the store's own files.
 const commit = (key: string, { message, by, at }: { message: string; by: string; at: number }): void => {
   const stamp = new Date(at).toISOString();
-  // Forced: a .gitignore the conversation wrote is mirrored too, and must not hide the store's own files.
   git(key, ["add", "-A", "-f", "."]);
   execFileSync(
     "git",
@@ -214,6 +214,7 @@ const touchesUpTo = ({ turns, turn, path }: { turns: ParsedTurn[]; turn: number;
   return out;
 };
 
+// An incremental run rewrites the last turn seen, which may have been open, and keeps the attribution of versions it is not re-committing.
 const build = (key: string): StoreIndex => {
   const ref = transcriptIndex().get(key);
   const empty: StoreIndex = { key, id: "", size: 0, turns: 0, bytes: 0, files: {} };
@@ -226,12 +227,9 @@ const build = (key: string): StoreIndex => {
   const who = identityOf(ref).names[0] || key;
   const fresh = !known || known.id !== ref.id || known.turns > plan.plans.length || !existsSync(treeDir(key));
   if (fresh) init(key);
-  // The last turn seen may have still been open; rewriting it adds versions only for what changed since.
   const reopened = fresh ? 0 : known.turns;
   const isStored = (path: string): boolean => existsSync(join(treeDir(key), storePath(path)));
 
-  // Built over every turn, not only the newly committed ones, so an incremental run keeps the
-  // attribution of versions it is not re-committing.
   const marks = new Map<string, Map<number, { by: string; deleted?: true }>>();
   const gitBaselines = new Map<string, string>();
   for (const turn of plan.plans) {
@@ -293,7 +291,17 @@ const build = (key: string): StoreIndex => {
 
 type Marks = Map<string, Map<number, { by: string; deleted?: true }>>;
 
-// One `git log --numstat` beats a diff per version: the whole line count arrives in a single pass.
+// A conversation that has not written anything yet has a store with no commit, and so no versions.
+const hasCommit = (key: string): boolean => {
+  try {
+    execFileSync("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: treeDir(key), stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// One `git log --numstat` beats a diff per version, and a rebuild mid-turn commits that turn again, which must stay one version.
 const hydrate = ({
   key,
   index,
@@ -307,16 +315,10 @@ const hydrate = ({
   marks: Marks;
   who: string;
 }): void => {
-  // A conversation that has not written anything yet has a store with no commit, and so no versions.
-  try {
-    execFileSync("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: treeDir(key), stdio: "ignore" });
-  } catch {
-    return;
-  }
+  if (!hasCommit(key)) return;
   const log = git(key, ["log", "--reverse", "--numstat", "--format=%x00%H %s", "--no-renames"]);
   const at = new Map(plans.map((one) => [one.turn, one.at]));
-  // The store's history is one straight line, so the commit read before another is its parent.
-  const before = new Map<string, string>();
+  const parentOf = new Map<string, string>();
   const turnStart = new Map<string, string>();
   let turn = 0;
   let sha = "";
@@ -326,7 +328,7 @@ const hydrate = ({
       const [head, ...rest] = line.slice(1).split(" ");
       if (sha) prev = sha;
       sha = head || "";
-      before.set(sha, prev);
+      parentOf.set(sha, prev);
       const match = /^turn (\d+)$/.exec(rest.join(" "));
       turn = match ? Number(match[1]) : 0;
       continue;
@@ -338,7 +340,6 @@ const hydrate = ({
     const entry = index.files[path] || { baseline: "unknown", versions: [] };
     const mark = marks.get(path)?.get(turn);
     const last = entry.versions.at(-1);
-    // A rebuild in the middle of a turn commits that turn again, and one turn must stay one version.
     if (last?.turn === turn) {
       const [net = "", gone = ""] = git(key, ["diff", "--numstat", turnStart.get(path)!, sha, "--", file]).split("\t");
       Object.assign(last, {
@@ -351,8 +352,8 @@ const hydrate = ({
       });
       continue;
     }
-    if (!entry.versions.length) entry.base = before.get(sha);
-    turnStart.set(path, before.get(sha) || EMPTY_TREE);
+    if (!entry.versions.length) entry.base = parentOf.get(sha);
+    turnStart.set(path, parentOf.get(sha) || EMPTY_TREE);
     entry.versions.push({
       path,
       turn,
@@ -460,16 +461,16 @@ const resolveTarget = ({ index, path, from, to }: Omit<Range, "key">): FileVersi
   return versionAt({ index, path, turn: to });
 };
 
+// Unknown baselines are checked before the missing target, so an empty patch never reads as unchanged.
+// Both sides on one commit is the one real no-change.
 const diff = ({ key, index, path, from, to }: Range): FileDiff => {
   const entry = index.files[path];
   const gap = (reason: DiffGap): FileDiff => ({ path, from, to, computed: false, reason });
   if (entry?.skipped) return gap("skipped");
   const b = resolveTarget({ index, path, from, to });
   const a = versionAt({ index, path, turn: from });
-  // Checked before the missing target: an empty patch would read as "nothing changed".
   if (!a && entry?.baseline === "unknown") return gap("unknown-baseline");
   if (!b) return gap(entry?.versions.length ? "unresolved-target" : "missing-content");
-  // Both sides on one commit is a real no-change, the only place an empty patch is honest.
   if (a && a.sha === b.sha) return { path, from, to, computed: true, patch: "", added: 0, removed: 0 };
   const left = a ? a.sha : baseOf({ key, index, path });
   const file = storePath(path);

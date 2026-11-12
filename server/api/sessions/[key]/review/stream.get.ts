@@ -8,6 +8,7 @@ import { liveEntries } from "~~/server/utils/sessions/registry";
 // The mod writes a blob and then review.json for one change, so a burst settles into one push.
 const SETTLE_MS = 120;
 
+// Watching the parent folder catches the session's own folder being created by its first edit.
 export default defineEventHandler((event): Promise<void> => {
   const key = getRouterParam(event, "key") || "";
   const withJobs = getQuery(event).jobs === "1";
@@ -20,7 +21,6 @@ export default defineEventHandler((event): Promise<void> => {
     void stream.push({ event: "review", data: JSON.stringify(snapshotOf({ key, live, withJobs })) });
   };
 
-  // Watching the parent folder catches the session's own folder being created by its first edit.
   mkdirSync(reviewHome(), { recursive: true });
   for (const home of [reviewHome(), legacyReviewHome()]) {
     try {

@@ -54,9 +54,9 @@ const swapInApp = (built: string): boolean => {
   return true;
 };
 
+// pnpm can link Electron without running its postinstall, so fetch the binary ourselves when it is absent.
 const built = async (): Promise<string | undefined> => {
   const electron = join(DESKTOP, "node_modules", "electron");
-  // pnpm can link Electron without running its postinstall, so fetch the binary ourselves when it is absent.
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
     spawnSync(process.execPath, [join(electron, "install.js")], { cwd: DESKTOP, env: Runtime.asNode(), stdio: "inherit" });
   }

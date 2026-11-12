@@ -18,11 +18,11 @@ const requestOf = (raw: unknown): AskClaudeRequest | undefined => {
   return typeof record?.path === "string" && record.path ? { ...asked, path: record.path } : asked;
 };
 
+// A closed tab or a cancel drops the connection, which is the only signal the answer is no longer wanted.
 export default defineEventHandler(async (event): Promise<AskClaudeReply> => {
   const key = getRouterParam(event, "key") || "";
   const request = requestOf(await readBody(event));
   if (!key || !request) throw createError({ statusCode: 400, statusMessage: "Invalid request body" });
-  // A closed tab or a cancel drops the connection, which is the only signal the answer is no longer wanted.
   const abort = new AbortController();
   event.node.res.on("close", () => abort.abort());
   return askBlank({ key, ...request, signal: abort.signal });

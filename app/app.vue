@@ -60,18 +60,18 @@ const typing = (event: KeyboardEvent): boolean => {
 // The physical key, since ⌥ held over it turns the c of its release into a ç on a Mac.
 let armKey: string | undefined;
 
+// ⌘K means comment everywhere: an editor notes its selection itself, so what reaches here arms the picker.
+// A held key auto-repeats into the popover its own click focused.
 const onKeyDown = (event: KeyboardEvent): void => {
   const meta = event.metaKey || event.ctrlKey;
   if (event.key === "Alt") {
     chrome.comment.widen(true);
     return;
   }
-  // A held key auto-repeats into the popover box its own click just focused.
   if (armKey && event.code === armKey) {
     event.preventDefault();
     return;
   }
-  // ⌘K means comment everywhere: an editor notes its selection itself, so what reaches here arms the picker.
   if (meta && event.key.toLowerCase() === "k") {
     event.preventDefault();
     if (task.isEditing) return task.askTune();
@@ -107,10 +107,10 @@ const onKeyUp = (event: KeyboardEvent): void => {
   chrome.comment.release();
 };
 
+// A held key loses its keyup on blur, so blur disarms, but clicking into an iframe or webview blurs the window without leaving the app.
 const onBlur = (): void => {
   armKey = undefined;
   chrome.comment.widen(false);
-  // Clicking into the artifact frame, or a live site's webview on desktop, blurs this window too, and that is not leaving the app.
   if (document.activeElement?.matches("iframe, webview")) return;
   chrome.comment.disarm();
 };
@@ -192,7 +192,6 @@ onMounted(() => {
   void terminal.load();
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
-  // A held key loses its keyup on blur, and would leave the page swallowing every click.
   window.addEventListener("blur", onBlur);
   onScopeDispose(() => {
     window.removeEventListener("keydown", onKeyDown);

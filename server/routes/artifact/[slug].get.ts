@@ -25,6 +25,9 @@ const RENDER: Record<Exclude<ArtifactFormat, "media">, (input: Render) => Promis
   },
 };
 
+// The file on disk is rewritten by every rebuild, so a cached frame would show a stale page.
+const PAGE_HEADERS = { "cache-control": "no-store", "content-type": "text/html; charset=utf-8" };
+
 // A stored version of a .md or a notebook is raw text, so the read view asks this route to render it rather than using srcdoc.
 export default defineEventHandler(async (event): Promise<string> => {
   const slug = getRouterParam(event, "slug");
@@ -34,9 +37,7 @@ export default defineEventHandler(async (event): Promise<string> => {
   if (!source || source.kind === "web" || source.format === "media")
     throw createError({ statusCode: 404, statusMessage: `no page matching '${slug}'` });
 
-  setResponseHeader(event, "content-type", "text/html; charset=utf-8");
-  // The file on disk is rewritten by every rebuild, so a cached frame would show a stale page.
-  setResponseHeader(event, "cache-control", "no-store");
+  setResponseHeaders(event, PAGE_HEADERS);
   const title = source.title || slug;
   const { cells, session, turn } = getQuery(event);
   const at = Number(turn) || 0;

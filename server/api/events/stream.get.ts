@@ -1,13 +1,12 @@
 import * as Events from "~~/server/db/events.ts";
 import { EventListeners } from "~~/server/utils/listeners";
 
-// Each SSE message is named after its topic and carries its offset as the id, so a browser's own reconnect resumes it.
+// Each message is named after its topic with its offset as id, so a reconnect resumes it, and ready hands a consumer with no event yet its offset.
 export default defineEventHandler((event): Promise<void> => {
   const stream = createEventStream(event);
   const query = getQuery(event);
   const topics = new Set([query.topic].flat().filter((one): one is string => typeof one === "string"));
   const since = Number(query.since ?? getHeader(event, "last-event-id"));
-  // No offset reads from the end, the way a new Kafka consumer starts at latest.
   let offset = Number.isFinite(since) && since >= 0 ? since : Events.end();
 
   const emit = (): void => {
@@ -26,7 +25,6 @@ export default defineEventHandler((event): Promise<void> => {
     leave();
   });
   emit();
-  // Hands a consumer that saw no event yet the offset it resumes from after a reconnect.
   void stream.push({ id: String(offset), event: "ready", data: String(offset) });
   return stream.send();
 });

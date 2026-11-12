@@ -2,9 +2,6 @@
   "app/app.vue": {
     "no-restricted-syntax": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 4
     }
   },
   "app/components/artifact/diff.vue": {
@@ -389,11 +386,6 @@
   },
   "app/composables/useWebviewShell.ts": {
     "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/layouts/default.vue": {
-    "vue/no-multiple-template-root": {
       "count": 1
     }
   },
@@ -972,11 +964,6 @@
       "count": 1
     }
   },
-  "server/api/events/stream.get.ts": {
-    "sidecar/comment-in-body": {
-      "count": 2
-    }
-  },
   "server/api/models/fast.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -1040,36 +1027,15 @@
   "server/api/sessions/[key]/ask.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "server/api/sessions/[key]/files/content.put.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "server/api/sessions/[key]/review/index.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/review/stream.get.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/stream.get.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/versions/content.get.ts": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -1106,11 +1072,6 @@
       "count": 1
     }
   },
-  "server/api/web/icon.get.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "server/db/documents.ts": {
     "sidecar/max-params": {
       "count": 3
@@ -1134,11 +1095,6 @@
       "count": 2
     }
   },
-  "server/middleware/host.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
   "server/plugins/artifacts.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -1151,11 +1107,6 @@
   },
   "server/plugins/transcripts.ts": {
     "no-empty": {
-      "count": 1
-    }
-  },
-  "server/routes/artifact/[slug].get.ts": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },
@@ -1174,9 +1125,6 @@
     },
     "no-restricted-syntax": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 10
     }
   },
   "server/utils/artifacts.ts": {
@@ -1783,9 +1731,6 @@
   "shared/utils/highlight.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     }
   },
   "shared/utils/history.ts": {
@@ -1813,11 +1758,6 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "tools/desktop.ts": {
-    "sidecar/comment-in-body": {
       "count": 1
     }
   },

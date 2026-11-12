@@ -45,9 +45,9 @@ const ALIASES: Record<string, ShjLanguage> = {
   perl: "pl",
 };
 
+// speed-highlight never throws on an id it doesn't know, and still escapes the text.
 const resolve = (lang?: string): ShjLanguage => {
   const key = (lang || "plain").toLowerCase();
-  // speed-highlight never throws on an id it doesn't know, and still escapes the text.
   return ALIASES[key] ?? (key as ShjLanguage);
 };
 
