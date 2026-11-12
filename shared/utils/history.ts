@@ -1,5 +1,5 @@
 import type { HistoryEntry, HistoryKind, Move } from "../types/history.ts";
-import type { Role } from "../types/task.ts";
+import type { Role, Tester, TicketLabel } from "../types/task.ts";
 import { Titles } from "./titles.ts";
 import { Workstreams } from "./workstream.ts";
 
@@ -21,6 +21,9 @@ const ROLE_NAME: Record<Role, string> = {
   IC: "the Individual Contributor",
 };
 
+const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR" };
+const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
+
 const moved = (move?: Move): string[] => (move ? [`${move.was} to ${move.now}`] : []);
 
 const listed = (parts: string[]): string =>
@@ -35,18 +38,34 @@ const deciderLead = (who: string): string => (who === "YOU" ? "You decided: " : 
 
 const isMark = ({ move, who }: EntryOf["state"]): boolean => who === "YOU" && Workstreams.isArchived(move.now);
 
+const testedBy = (testing: Tester[]): string =>
+  testing.length ? `Tested by ${listed(testing.map((one) => TESTER_NAME[one]))}.` : "With no review.";
+
 const movedTo = (entry: EntryOf["state"]): string => {
-  const { move } = entry;
+  const { move, testing } = entry;
   if (move.now === "running" && move.was === "waiting") return "Picked it back up.";
+  if (move.now === "review") return "Handed it off for review.";
   if (move.now === "finished") return "Finished it, and it waits on your mark.";
   if (Workstreams.isArchived(move.now)) return isMark(entry) ? "You archived it." : "Archived it.";
-  return `Moved it to ${move.now}.`;
+  return testing ? `Moved it to ${move.now}. ${testedBy(testing)}` : `Moved it to ${move.now}.`;
 };
 
 const stated = (entry: EntryOf["state"]): string => {
   const { move, on, reason } = entry;
   if (move.now === "waiting") return `Waiting${on ? ` on ${on}` : ""}${reason ? `: ${reason}` : "."}`;
   return reason ? `${movedTo(entry)} ${reason}` : movedTo(entry);
+};
+
+const ticketed = ({ bug, label, priority, team }: EntryOf["ticket"]): string => {
+  const marked = bug ? "marked it a bug" : "took its bug mark away";
+  const parts = [
+    ...(label ? [`labelled it ${LABEL_NAME[label]}`] : []),
+    ...(priority ? [`set its priority to ${priority}`] : []),
+    ...(typeof bug === "boolean" ? [marked] : []),
+    ...(team ? [`gave it to #${team}`] : []),
+  ];
+  const said = listed(parts);
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
 };
 
 const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
@@ -63,6 +82,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: stated(entry),
     chips: [...(isMark(entry) ? ["decision"] : []), ...moved(entry.move)],
   }),
+  ticket: (entry) => ({ lead: "", text: ticketed(entry), chips: ["ticket"] }),
   assign: ({ move, project }) => ({ lead: "", text: `Put it on ${project}.`, chips: moved(move) }),
   content: ({ parts }) => ({
     lead: "",

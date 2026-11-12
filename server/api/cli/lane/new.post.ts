@@ -8,6 +8,7 @@ const Body = LaneCli.Asked.extend({
   title: z.string(),
   description: z.string().optional(),
   kind: z.enum(WorkstreamKind),
+  bug: z.boolean().optional(),
 });
 
 export default defineEventHandler(async (event): Promise<LaneCreated> => {

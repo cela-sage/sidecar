@@ -26,11 +26,12 @@ interface Levels {
 
 const TASK_MARK: Record<TaskState, Mark> = {
   unassigned: "queued",
-  assigned: "queued",
-  assessed: "queued",
+  backlog: "queued",
+  todo: "queued",
   running: "idle",
   blocked: "needs",
   waiting: "third",
+  review: "needs",
   finished: "needs",
   archived: "archived",
 };

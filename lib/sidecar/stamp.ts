@@ -1,5 +1,5 @@
 import z from "zod";
-import { TaskState, type ArtifactTask } from "../../shared/types/task.ts";
+import { Priority, TaskState, Tester, TicketLabel, type ArtifactTask, type TicketFields } from "../../shared/types/task.ts";
 import { pad } from "../text.ts";
 
 const StampField = [
@@ -18,6 +18,10 @@ const StampField = [
   "emoji",
   "team",
   "thread",
+  "label",
+  "bug",
+  "priority",
+  "testing",
 ] as const;
 type StampField = (typeof StampField)[number];
 export type StampFields = Partial<Record<StampField, string>>;
@@ -25,6 +29,16 @@ export type StampFields = Partial<Record<StampField, string>>;
 const BLOCK = /<!--\s*artifact\b([\s\S]*?)-->/;
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
 const STATE = z.enum(TaskState);
+const NO_TESTER = "none";
+const TICKET = z.object({
+  label: z.enum(TicketLabel).optional().catch(undefined),
+  priority: z.enum(Priority).optional().catch(undefined),
+  bug: z.literal("yes").optional().catch(undefined),
+  testing: z
+    .string()
+    .transform((list) => list.split(",").flatMap((word) => Tester.find((one) => one === word.trim()) ?? []))
+    .optional(),
+});
 
 const isField = (key: string): key is StampField => StampField.some((one) => one === key);
 
@@ -50,8 +64,29 @@ const write = (text: string, patch: StampFields): string => {
   return `${text.slice(0, at)}${block}\n${text.slice(at)}`;
 };
 
+const ticket = ({ team, ...stamped }: StampFields): TicketFields => {
+  const { label, priority, bug, testing } = TICKET.parse(stamped);
+  return {
+    ...(label ? { label } : {}),
+    ...(bug ? { bug: true as const } : {}),
+    ...(priority ? { priority } : {}),
+    ...(team ? { team } : {}),
+    ...(testing ? { testing } : {}),
+  };
+};
+
+// An empty list of testers still has to read as set, so it is written as a word.
+const ticketFields = ({ label, bug, priority, team, testing }: TicketFields): StampFields => ({
+  label: label ?? "",
+  bug: bug ? "yes" : "",
+  priority: priority ?? "",
+  team: team ?? "",
+  testing: testing ? testing.join(",") || NO_TESTER : "",
+});
+
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.
-const task = ({ domain, emoji, kind, lead, project, state }: StampFields): ArtifactTask | undefined => {
+const task = (stamped: StampFields): ArtifactTask | undefined => {
+  const { domain, emoji, kind, lead, project, state } = stamped;
   const parsed = STATE.safeParse(state);
   if (!parsed.success) return undefined;
   return {
@@ -61,7 +96,8 @@ const task = ({ domain, emoji, kind, lead, project, state }: StampFields): Artif
     ...(kind === "permanent" || kind === "domain" ? { kind } : {}),
     ...(domain ? { domain } : {}),
     ...(emoji ? { emoji } : {}),
+    ...ticket(stamped),
   };
 };
 
-export const Stamp = { fields, task, write };
+export const Stamp = { fields, task, ticketFields, write };

@@ -1,4 +1,4 @@
-import type { ArtifactTask, TaskState } from "../types/task.ts";
+import type { ArtifactTask, TaskState, TicketLabel } from "../types/task.ts";
 
 const DESCRIPTION_MAX = 140;
 const NO_EMOJI = "◇";
@@ -17,4 +17,22 @@ const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(t
 
 const emojiOf = ({ emoji }: Pick<ArtifactTask, "emoji">): string => emoji || NO_EMOJI;
 
-export const Workstreams = { DESCRIPTION_MAX, closes, emojiOf, isArchived, isDomain, isPermanent, isTeam, neverCloses };
+const isTicket = (task: Pick<ArtifactTask, "kind" | "project">): boolean => !!task.project && !neverCloses(task);
+
+const labelOf = ({ label }: Pick<ArtifactTask, "label">): TicketLabel => label ?? "draft";
+
+const isReady = (task: Pick<ArtifactTask, "bug" | "label">): boolean => !!task.bug || labelOf(task) === "refined";
+
+export const Workstreams = {
+  DESCRIPTION_MAX,
+  closes,
+  emojiOf,
+  isArchived,
+  isDomain,
+  isPermanent,
+  isReady,
+  isTeam,
+  isTicket,
+  labelOf,
+  neverCloses,
+};

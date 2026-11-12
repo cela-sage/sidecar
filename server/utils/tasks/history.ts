@@ -1,7 +1,7 @@
 import z from "zod";
 import { Streams } from "../../db/streams.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
-import { AskKind, TaskState, WorkstreamKind } from "../../../shared/types/task.ts";
+import { AskKind, Priority, TaskState, Tester, TicketLabel, WorkstreamKind } from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
 
 const Said = { at: z.string(), who: WHO, from: z.string().optional() };
@@ -11,7 +11,22 @@ const Kind = z.enum(AskKind);
 const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("turn"), text: z.string() }),
   z.object({ ...Said, kind: z.literal("message"), text: z.string(), to: z.string() }),
-  z.object({ ...Said, kind: z.literal("state"), move: Move, reason: z.string().optional(), on: z.string().optional() }),
+  z.object({
+    ...Said,
+    kind: z.literal("state"),
+    move: Move,
+    reason: z.string().optional(),
+    on: z.string().optional(),
+    testing: z.array(z.enum(Tester)).optional(),
+  }),
+  z.object({
+    ...Said,
+    kind: z.literal("ticket"),
+    label: z.enum(TicketLabel).optional(),
+    priority: z.enum(Priority).optional(),
+    bug: z.boolean().optional(),
+    team: z.string().optional(),
+  }),
   z.object({ ...Said, kind: z.literal("assign"), project: z.string(), move: Move.optional() }),
   z.object({ ...Said, kind: z.literal("content"), parts: z.array(z.string()) }),
   z.object({

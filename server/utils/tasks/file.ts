@@ -5,12 +5,13 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Resolve } from "../resolve.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Stamp, type StampFields } from "../../../lib/sidecar/stamp.ts";
-import type { ArtifactTask, TaskFile, WorkstreamKind } from "../../../shared/types/task.ts";
+import type { ArtifactTask, TaskFile, TicketFields, WorkstreamKind } from "../../../shared/types/task.ts";
 
 export interface NewTask {
   title: string;
   description?: string;
   kind?: WorkstreamKind;
+  bug?: boolean;
 }
 
 export interface NewDomain {
@@ -79,9 +80,14 @@ const localDate = (at: Date): string =>
 
 // Read again at the write, since a thread may have landed in the same file a moment before.
 const restamp = (file: TaskFile, task: ArtifactTask): TaskFile => {
-  const patch = { project: task.project ?? "", state: task.state, updated: localDate(new Date()) };
+  const patch = {
+    ...Stamp.ticketFields(task),
+    project: task.project ?? "",
+    state: task.state,
+    updated: localDate(new Date()),
+  };
   writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), patch));
-  return { ...file, task: { ...file.task, ...task } };
+  return { ...file, task };
 };
 
 // The file name is the slug every link holds, so a new title rewrites the stamp and the heading and never the name.
@@ -150,16 +156,17 @@ const writeNew = ({ path, body, fields }: FileWriteNewOptions): void => {
   writeFileSync(path, Stamp.write(body, { ...fields, updated: localDate(new Date()) }), { flag: "wx" });
 };
 
-const create = ({ title, description = "", kind }: NewTask): TaskFile => {
+const create = ({ title, description = "", kind, bug = false }: NewTask): TaskFile => {
   const slug = freeSlug(title);
   const path = pathOf(slug);
   const permanent = permanentOf(kind);
+  const ticket: TicketFields = bug ? { bug: true } : {};
   writeNew({
     path,
     body: fourParts(title),
-    fields: { slug, title, description, kind: permanent, state: "unassigned" },
+    fields: { ...Stamp.ticketFields(ticket), slug, title, description, kind: permanent, state: "unassigned" },
   });
-  const task: ArtifactTask = { state: "unassigned", ...(permanent ? { kind: permanent } : {}) };
+  const task: ArtifactTask = { state: "unassigned", ...(permanent ? { kind: permanent } : {}), ...ticket };
   return { path, slug, title, description: description || undefined, task };
 };
 

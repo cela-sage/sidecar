@@ -1,20 +1,30 @@
 import { parseArgs } from "node:util";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { TaskState } from "../../../shared/types/task.ts";
+import { Priority, TaskState, TicketLabel } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { BoardVerbs } from "./board.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { LaneVerbs } from "./lane.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
-  new "<title>" [--description "<line>"] [--permanent]
+  new "<title>" [--description "<line>"] [--permanent | --bug]
                              write an unassigned task with the four parts as headings, and print its slug; inside a
-                             team a new temporary one is a spinoff, a document and a thread in the team's channel
+                             team a new temporary one is a spinoff, a document and a thread in the team's channel;
+                             --bug files a bug ticket, which goes to your team's backlog and needs no refinement
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
-  state <state> [--reason "why"] [--on "who"]
-                             set its state, one of ${TaskState.join(", ")}; waiting needs --reason
+  state <state> [--reason "why"] [--on "who"] [--testing qa,you,pr|none]
+                             set its state, one of ${TaskState.join(", ")}; waiting needs --reason; todo is the
+                             user's move, on a refined ticket or a bug, and needs --testing, who reviews it
   assign <project|domain>    put it on a project and in a domain, such as cela-product; a project alone takes your
-                             domain, or its only one, and no agent goes on a workstream in no domain
+                             domain, or its only one, and no agent goes on a workstream in no domain; a temporary
+                             workstream on a project is a ticket, and it lands in the project's backlog
+  label ${TicketLabel.join("|")}
+                             a ticket's label in the backlog: draft as it is filed, refine when the draft is ready to be
+                             refined, refined when its spec is complete
+  priority ${Priority.join("|")}
+                             a ticket's priority, which orders the tickets in todo before their age does
+  bug [--clear]              mark a ticket a bug, which exempts it from refinement, or take the mark away
+  team <slug>                give a ticket to a team of its project, whose Accountable Lead plans it
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
@@ -71,9 +81,10 @@ export interface Run {
 }
 
 export type Values = Partial<
-  Record<"reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told", string>
+  Record<"reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told" | "testing", string>
 > & {
   options?: string[];
+  bug?: boolean;
   json?: boolean;
   settle?: boolean;
   new?: boolean;
@@ -94,6 +105,8 @@ const OPTIONS = {
   upto: { type: "string" },
   description: { type: "string" },
   told: { type: "string" },
+  testing: { type: "string" },
+  bug: { type: "boolean" },
   json: { type: "boolean" },
   settle: { type: "boolean" },
   new: { type: "boolean" },

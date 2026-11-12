@@ -1,4 +1,4 @@
-import type { AskKind, TaskState, Who, WorkstreamKind } from "./task.ts";
+import type { AskKind, Priority, TaskState, Tester, TicketLabel, Who, WorkstreamKind } from "./task.ts";
 
 export interface Said {
   at: string;
@@ -16,7 +16,8 @@ export type HistoryEntry =
   | (Said & { kind: "message"; text: string; to: string })
   | (Said & { kind: "no-lead"; why: string })
   | (Said & { kind: "onboard"; project: string; told?: string })
-  | (Said & { kind: "state"; move: Move; reason?: string; on?: string })
+  | (Said & { kind: "state"; move: Move; reason?: string; on?: string; testing?: Tester[] })
+  | (Said & { kind: "ticket"; label?: TicketLabel; priority?: Priority; bug?: boolean; team?: string })
   | (Said & { kind: "assign"; project: string; move?: Move })
   | (Said & { kind: "content"; parts: string[] })
   | (Said & { kind: "ask"; thread: string; ask: AskKind; text: string; options: string[]; move?: Move })

@@ -1,14 +1,32 @@
 export const TaskState = [
   "unassigned",
-  "assigned",
-  "assessed",
+  "backlog",
+  "todo",
   "running",
   "blocked",
   "waiting",
+  "review",
   "finished",
   "archived",
 ] as const;
 export type TaskState = (typeof TaskState)[number];
+
+export const TicketLabel = ["draft", "refine", "refined"] as const;
+export type TicketLabel = (typeof TicketLabel)[number];
+
+export const Priority = ["urgent", "high", "normal", "low"] as const;
+export type Priority = (typeof Priority)[number];
+
+export const Tester = ["qa", "you", "pr"] as const;
+export type Tester = (typeof Tester)[number];
+
+export interface TicketFields {
+  label?: TicketLabel;
+  bug?: true;
+  priority?: Priority;
+  team?: string;
+  testing?: Tester[];
+}
 
 export const Role = ["EA", "DL", "SL", "AL", "IC"] as const;
 export type Role = (typeof Role)[number];
@@ -55,7 +73,7 @@ export type AskThread = Thread & { ask: TaskAsk };
 export const WorkstreamKind = ["permanent", "temporary"] as const;
 export type WorkstreamKind = (typeof WorkstreamKind)[number];
 
-export interface ArtifactTask {
+export interface ArtifactTask extends TicketFields {
   project?: string;
   state: TaskState;
   lead?: string;

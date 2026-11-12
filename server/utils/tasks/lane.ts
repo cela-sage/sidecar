@@ -3,7 +3,7 @@ import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { Threads } from "../comments/threads.ts";
-import type { HistoryEntry, Move, Said } from "../../../shared/types/history.ts";
+import type { HistoryEntry, Move } from "../../../shared/types/history.ts";
 import type {
   AskKind,
   AskThread,
@@ -11,6 +11,7 @@ import type {
   TaskAsk,
   TaskFile,
   TaskState,
+  Tester,
   Thread,
   WorkstreamKind,
 } from "../../../shared/types/task.ts";
@@ -26,6 +27,8 @@ import { Domains } from "./domains.ts";
 import { Hires } from "./hires.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
 import { TaskHistory } from "./history.ts";
+import { TaskRecord } from "./record.ts";
+import { Tickets } from "./ticket.ts";
 import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { removeSession } from "../sessions/removal.ts";
@@ -38,6 +41,7 @@ export interface StateInput {
   state: TaskState;
   reason?: string;
   on?: string;
+  testing?: Tester[];
 }
 
 export interface DescribeInput {
@@ -120,21 +124,8 @@ export interface Read {
 const HIRE = ["Approve", "Refuse"];
 const H2 = /^##[ \t]+(.+?)[ \t#]*$/;
 
-const now = (): string => new Date().toISOString();
 const uid8 = (): string => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
-const saidBy = (caller: Caller): Said => ({
-  at: now(),
-  who: caller.who,
-  ...(caller.from ? { from: caller.from } : {}),
-});
-
-const changed = (file: TaskFile): void =>
-  Events.publish({ topic: "task.changed", data: { slug: file.slug, state: file.task.state } });
-
-const record = (file: TaskFile, entry: HistoryEntry): void => {
-  TaskHistory.append(file.slug, entry);
-  changed(file);
-};
+const { append: record, changed, now, saidBy } = TaskRecord;
 
 const move = (file: TaskFile, now: TaskState): { file: TaskFile; move?: Move } => {
   const was = file.task.state;
@@ -154,8 +145,9 @@ const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
   return Workstreams.isArchived(was) ? was : "finished";
 };
 
-const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFile => {
+const state = ({ given, caller, state: asked, reason, on, testing }: StateInput): TaskFile => {
   const file = TaskFiles.open(given);
+  if (asked === "todo") Tickets.demandTodo({ file, caller, ...(testing ? { testing } : {}) });
   if (Workstreams.isDomain(file.task) && Workstreams.closes(asked))
     throw new Refusal(`${file.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(file.task) && Workstreams.closes(asked))
@@ -177,7 +169,8 @@ const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFil
     );
   const now = reached({ was, asked, caller });
   if (was === now && !reason) return file;
-  const task = { ...file.task, state: now, ...(now === "unassigned" ? { project: undefined } : {}) };
+  const tested = now === "todo" && testing ? { testing } : {};
+  const task = { ...file.task, state: now, ...tested, ...(now === "unassigned" ? { project: undefined } : {}) };
   const next = TaskFiles.restamp(file, task);
   record(next, {
     ...saidBy(caller),
@@ -185,6 +178,7 @@ const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFil
     move: { was, now },
     ...(reason ? { reason } : {}),
     ...(on ? { on } : {}),
+    ...tested,
   });
   return next;
 };
@@ -200,9 +194,9 @@ const descriptionOf = (text: string): string => {
   return line;
 };
 
-const create = ({ title, description = "", kind, caller }: CreateInput): TaskFile => {
+const create = ({ title, description = "", kind, bug = false, caller }: CreateInput): TaskFile => {
   const line = descriptionOf(description);
-  const file = TaskFiles.create({ title, description: line, kind });
+  const file = TaskFiles.create({ title, description: line, kind, bug });
   if (line) record(file, { ...saidBy(caller), kind: "describe", now: line });
   if (Workstreams.isPermanent(file.task)) record(file, { ...saidBy(caller), kind: "kind", now: "permanent" });
   changed(file);
@@ -347,7 +341,7 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
       2,
     );
   const was = file.task.state;
-  const now = was === "unassigned" ? "assigned" : was;
+  const now = was === "unassigned" ? "backlog" : was;
   const stamped = TaskFiles.restamp(file, { ...file.task, project: landing.project.key, state: now });
   const next = moves ? TaskFiles.redomain(stamped, domain) : stamped;
   record(next, {

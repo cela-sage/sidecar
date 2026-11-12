@@ -24,38 +24,41 @@ export interface TaskStep {
 
 const LOOK: Record<TaskState, TaskLook> = {
   unassigned: "waiting",
-  assigned: "waiting",
-  assessed: "waiting",
+  backlog: "waiting",
+  todo: "waiting",
   running: "running",
   blocked: "needs",
   waiting: "waiting",
+  review: "needs",
   finished: "needs",
   archived: "archived",
 };
 
-const STEP_LABEL: Partial<Record<TaskState, string>> = { unassigned: "Backlog", running: "In progress" };
+const STEP_LABEL: Partial<Record<TaskState, string>> = { unassigned: "Inbox", running: "In progress" };
 
 const TIP: Record<TaskState, string> = {
   unassigned: "Not on a project yet",
-  assigned: "On its project, before the Domain Lead reads it",
-  assessed: "The Domain Lead read it",
+  backlog: "On its project's board, where it is refined",
+  todo: "Refined, and it waits for its lead to be free",
   running: "An Individual Contributor runs it",
   blocked: "The Individual Contributor is blocked on you",
   waiting: "It waits on a third party",
+  review: "Handed off, and it waits on its review",
   finished: "The Individual Contributor finished it, and it waits on your mark",
   archived: "Archived is your mark, and it means you checked it and closed it",
 };
 
 // Each project keeps its colour from the design, in the order the default lanes come in.
 const TINTS = ["blue", "violet", "cyan", "green", "slate"];
-const PATH: TaskState[] = ["unassigned", "assigned", "assessed", "running"];
+const PATH: TaskState[] = ["unassigned", "backlog", "todo", "running"];
 const PRESSING: TaskState[] = [
+  "review",
   "finished",
   "blocked",
   "running",
   "waiting",
-  "assessed",
-  "assigned",
+  "todo",
+  "backlog",
   "unassigned",
   "archived",
 ];
@@ -119,6 +122,7 @@ const stepsOf = (state: TaskState, story: TaskStory = {}): TaskStep[] => {
       tip: "An escalation stopped it, and the decision is in the history",
     });
   if (state === "blocked") steps.push({ label: "Blocked", kind: LOOK[state], tip: TIP[state] });
+  if (state === "review") steps.push({ label: "Review", kind: LOOK[state], tip: TIP[state] });
   if (state === "finished") steps.push({ label: "Finished", kind: LOOK[state], tip: TIP[state] });
   if (state === "waiting")
     steps.push({ label: waiting?.on ? `Waiting on ${waiting.on}` : "Waiting", kind: LOOK[state], tip: TIP[state] });

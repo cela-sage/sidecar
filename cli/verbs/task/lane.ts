@@ -2,7 +2,15 @@ import z from "zod";
 import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LanePlace, LaneShown } from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
-import { TaskState, WorkstreamKind, type AskThread, type TaskFile } from "../../../shared/types/task.ts";
+import {
+  Priority,
+  TaskState,
+  Tester,
+  TicketLabel,
+  WorkstreamKind,
+  type AskThread,
+  type TaskFile,
+} from "../../../shared/types/task.ts";
 import { HistoryLines } from "../../../shared/utils/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { clock } from "../../clock.ts";
@@ -147,12 +155,59 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
   return 0;
 };
 
+const NO_TESTER = "none";
+
+const testersOf = (given: string): Tester[] => {
+  const words = given.split(",").map((one) => one.trim().toLowerCase());
+  if (words.length === 1 && words[0] === NO_TESTER) return [];
+  const testers = words.flatMap((word) => Tester.find((one) => one === word) ?? []);
+  if (testers.length !== words.length)
+    throw new Refusal(`--testing is ${Tester.join(", ")} in any mix, such as qa,you, or ${NO_TESTER}`, 2);
+  return testers;
+};
+
+const pickOf = <T extends string>(name: string, known: readonly T[], word = ""): T => {
+  const hit = known.find((one) => one === word.toLowerCase());
+  if (!hit) throw new Refusal(`${name} is one of: ${known.join(", ")}`, 2);
+  return hit;
+};
+
+const ticketed = async (run: Run, fields: object): Promise<TaskFile> =>
+  (await filed({ run, verb: "ticket", fields })).file;
+
 const VERBS: Record<string, (run: Run) => Promise<number>> = {
   state: async (run) => {
-    const { reason, on } = run.values;
-    const fields = { state: stateOf(run.words[0]), ...(reason ? { reason } : {}), ...(on ? { on } : {}) };
+    const { reason, on, testing } = run.values;
+    const fields = {
+      state: stateOf(run.words[0]),
+      ...(reason ? { reason } : {}),
+      ...(on ? { on } : {}),
+      ...(testing ? { testing: testersOf(testing) } : {}),
+    };
     const { file } = await filed({ run, verb: "state", fields });
     console.log(`${file.slug} is ${file.task.state}`);
+    return 0;
+  },
+  label: async (run) => {
+    const file = await ticketed(run, { label: pickOf("a label", TicketLabel, run.words[0]) });
+    console.log(`${file.slug} is labelled ${Workstreams.labelOf(file.task)}`);
+    return 0;
+  },
+  priority: async (run) => {
+    const file = await ticketed(run, { priority: pickOf("a priority", Priority, run.words[0]) });
+    console.log(`${file.slug} has priority ${file.task.priority}`);
+    return 0;
+  },
+  bug: async (run) => {
+    const file = await ticketed(run, { bug: !run.values.clear });
+    console.log(file.task.bug ? `${file.slug} is a bug` : `${file.slug} is no bug`);
+    return 0;
+  },
+  team: async (run) => {
+    const [team] = run.words;
+    if (!team) throw new Refusal("team needs the team's slug: team <slug>", 2);
+    const file = await ticketed(run, { team });
+    console.log(`${file.slug} is with #${file.task.team}`);
     return 0;
   },
   assign: async (run) => {
@@ -231,13 +286,15 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
   },
 };
 
-const created = async ({ title, values: { description, permanent }, address }: Created): Promise<number> => {
+const created = async ({ title, values: { bug, description, permanent }, address }: Created): Promise<number> => {
   if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
+  if (bug && permanent) throw new Refusal("a bug is a ticket, and a permanent workstream is none: drop --bug or --permanent", 2);
   const body = {
     session: ServerCall.sessionOf(),
     title: title.trim(),
     kind: permanent ? "permanent" : "temporary",
     ...(description ? { description } : {}),
+    ...(bug ? { bug } : {}),
   };
   const { slug, team, thread } = await ServerCall.post({
     address,
