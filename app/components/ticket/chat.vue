@@ -1,0 +1,145 @@
+<script lang="ts" setup>
+import { ArrowUp } from "@lucide/vue";
+import type { TaskMeta } from "~/utils/tasks";
+
+const { meta } = defineProps<{ meta: TaskMeta }>();
+
+const RING = 2 * Math.PI * 6;
+
+const ticket = $ticket();
+const draft = ref("");
+const scroller = useTemplateRef<HTMLElement>("scroller");
+
+const turns = computed(() => ticket.chat?.turns ?? []);
+const filled = computed(() => {
+  const { used = 0, limit = 1 } = ticket.chat ?? {};
+  return Math.min(used / limit, 1);
+});
+const ringTip = computed(() => `${Math.round(filled.value * 100)}% of its context is in use`);
+const canTake = computed(() => meta.task.state === "backlog");
+
+const send = async (): Promise<void> => {
+  const text = draft.value.trim();
+  if (!text || ticket.isLive) return;
+  if (await ticket.say(text)) draft.value = "";
+};
+
+const onKey = (event: KeyboardEvent): void => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  void send();
+};
+
+watch(
+  () => [turns.value.length, ticket.isLive],
+  () => void nextTick(() => scroller.value?.scrollTo({ top: scroller.value.scrollHeight })),
+  { immediate: true },
+);
+</script>
+
+<template>
+  <aside class="chat" aria-label="The board assistant on this ticket">
+    <header class="top">
+      <h2 class="typo-body font-semibold">Assistant</h2>
+      <span class="grow" />
+      <svg v-if="ticket.chat?.used" class="ring" aria-hidden="true" viewBox="0 0 16 16" :data-tip="ringTip">
+        <circle class="track" cx="8" cy="8" r="6" />
+        <circle class="fill" cx="8" cy="8" r="6" :stroke-dasharray="`${filled * RING} ${RING}`" />
+      </svg>
+    </header>
+    <div ref="scroller" class="turns scrollbar-none">
+      <div v-for="turn in turns" :key="turn.at" class="turn" :data-failed="!!turn.failed" :data-who="turn.who">
+        <Prose v-if="turn.text" :value="turn.text" />
+        <div v-if="turn.proposal" class="proposal">
+          <Prose :value="turn.proposal" />
+          <UiButton v-if="canTake" size="xs" variant="secondary" @click="ticket.take(turn.proposal)">
+            Use this description
+          </UiButton>
+        </div>
+      </div>
+      <span v-if="ticket.isLive" class="live"><span class="spinner" /></span>
+    </div>
+    <form class="composer" @submit.prevent="send">
+      <UiTextarea
+        v-model="draft"
+        auto-fit
+        :max-rows="8"
+        placeholder="Ask about this ticket"
+        :rows="1"
+        @keydown="onKey"
+      />
+      <UiIconButton
+        aria-label="Send"
+        :disabled="!draft.trim() || ticket.isLive"
+        :icon="ArrowUp"
+        size="sm"
+        tone="primary"
+        type="submit"
+        variant="filled"
+      />
+    </form>
+  </aside>
+</template>
+
+<style scoped>
+.chat {
+  @apply flex min-h-0 min-w-0 flex-col border-l border-l-border bg-canvas;
+}
+
+.top {
+  @apply flex h-11 flex-none items-center gap-2 border-b border-b-border px-4;
+}
+
+.top h2 {
+  @apply m-0;
+}
+
+.grow {
+  @apply flex-1;
+}
+
+.ring {
+  @apply size-4 flex-none -rotate-90 fill-none stroke-2;
+}
+
+.track {
+  @apply stroke-border-strong;
+}
+
+.fill {
+  @apply stroke-secondary;
+  stroke-linecap: round;
+}
+
+.turns {
+  @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4;
+}
+
+.turn {
+  @apply flex min-w-0 flex-none flex-col gap-2 typo-body;
+}
+
+.turn[data-who="you"] {
+  @apply max-w-[85%] self-end rounded-box bg-sunken px-3 py-2;
+}
+
+.turn[data-failed="true"] {
+  @apply text-error;
+}
+
+.proposal {
+  @apply flex flex-col items-start gap-3 rounded-box border border-border bg-raised p-3;
+}
+
+.live {
+  @apply flex h-6 flex-none items-center text-muted;
+}
+
+.composer {
+  @apply flex flex-none items-end gap-2 border-t border-t-border p-3 pb-(--float-clear);
+}
+
+.composer > :first-child {
+  @apply min-w-0 flex-1;
+}
+</style>

@@ -1,0 +1,177 @@
+<script lang="ts" setup>
+import { TicketBoard } from "~/utils/ticket/board";
+import { ChevronDown, Plus } from "@lucide/vue";
+import type { BoardFilter } from "~/utils/ticket/board";
+
+const ticket = $ticket();
+const task = $task();
+const nav = $nav();
+const chrome = useChrome();
+
+const title = ref("");
+const isBug = ref(false);
+
+const project = computed(() => task.projects.find((one) => one.key === ticket.project));
+const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
+const domains = computed(() => TicketBoard.domainsOf(ticket.tickets));
+const count = computed(() => ticket.columns.flatMap((one) => one.tickets).length);
+
+const filter = (next: BoardFilter, close: () => void): void => {
+  const { team, domain } = { ...ticket.filter, ...next };
+  ticket.filter = { ...(team ? { team } : {}), ...(domain ? { domain } : {}) };
+  close();
+};
+
+const file = async (close: () => void): Promise<void> => {
+  const named = title.value.trim();
+  if (!named || !ticket.project) return;
+  const filed = await $fetch<{ slug: string }>("/api/tasks", {
+    method: "POST",
+    body: { title: named, project: ticket.project, ...(isBug.value ? { bug: true } : {}) },
+  }).catch((error: unknown) => chrome.toast(failReason(error) ?? "The ticket was not filed", "destructive"));
+  title.value = "";
+  isBug.value = false;
+  close();
+  await task.readTasks();
+  if (filed) nav.go({ kind: "ticket", slug: filed.slug });
+};
+
+void task.loadProjects();
+</script>
+
+<template>
+  <section class="board" data-region="board" :aria-label="`Board of ${project?.name ?? ticket.project}`">
+    <header class="bar">
+      <h1 class="name typo-heading">Board</h1>
+      <UiPopover placement="bottom" width="w-56">
+        <template #trigger>
+          <UiChip data-tip="Shows the tickets of one team" :selected="!!ticket.filter.team" size="xs">
+            Team {{ ticket.filter.team ? `#${ticket.filter.team}` : "All" }}<UiIcon :icon="ChevronDown" size="xs" />
+          </UiChip>
+        </template>
+        <template #default="{ close }">
+          <UiMenuItem :aria-pressed="!ticket.filter.team" @click="filter({ team: '' }, close)">All</UiMenuItem>
+          <UiMenuItem
+            v-for="one in teams"
+            :key="one"
+            :aria-pressed="ticket.filter.team === one"
+            @click="filter({ team: one }, close)"
+          >
+            #{{ one }}
+          </UiMenuItem>
+        </template>
+      </UiPopover>
+      <UiPopover placement="bottom" width="w-56">
+        <template #trigger>
+          <UiChip data-tip="Shows the tickets of one domain" :selected="!!ticket.filter.domain" size="xs">
+            Domain {{ ticket.filter.domain ?? "All" }}<UiIcon :icon="ChevronDown" size="xs" />
+          </UiChip>
+        </template>
+        <template #default="{ close }">
+          <UiMenuItem :aria-pressed="!ticket.filter.domain" @click="filter({ domain: '' }, close)">All</UiMenuItem>
+          <UiMenuItem
+            v-for="one in domains"
+            :key="one"
+            :aria-pressed="ticket.filter.domain === one"
+            @click="filter({ domain: one }, close)"
+          >
+            {{ one }}
+          </UiMenuItem>
+        </template>
+      </UiPopover>
+      <span class="grow" />
+      <span class="count mono-meta">{{ count }} tickets</span>
+      <UiPopover placement="bottom" width="w-80">
+        <template #trigger>
+          <UiButton
+            data-tip="A new ticket starts in the backlog, as a draft"
+            :icon="Plus"
+            size="xs"
+            variant="secondary"
+          >
+            New ticket
+          </UiButton>
+        </template>
+        <template #default="{ close }">
+          <form class="new" @submit.prevent="file(close)">
+            <UiTextInput v-model="title" placeholder="Name the ticket" />
+            <div class="new-row">
+              <UiChip data-tip="A bug needs no refinement" :selected="isBug" size="xs" @click="isBug = !isBug">
+                <TicketKind :bug="isBug" />{{ isBug ? "Bug" : "Ticket" }}
+              </UiChip>
+              <span class="grow" />
+              <UiButton :disabled="!title.trim()" size="xs" type="submit" variant="secondary">File it</UiButton>
+            </div>
+          </form>
+        </template>
+      </UiPopover>
+    </header>
+    <div class="columns">
+      <section v-for="column in ticket.columns" :key="column.key" class="column" :aria-label="column.title">
+        <header class="column-head">
+          <h2 class="typo-caption font-semibold">{{ column.title }}</h2>
+          <span class="mono-meta">{{ column.tickets.length }}</span>
+        </header>
+        <div class="cards scrollbar-none">
+          <TicketBoardCard
+            v-for="meta in column.tickets"
+            :key="meta.slug"
+            :meta="meta"
+            @open="nav.go({ kind: 'ticket', slug: meta.slug })"
+            @sign="ticket.move({ slug: meta.slug, state: 'archived' })"
+          />
+        </div>
+      </section>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.board {
+  @apply absolute inset-0 flex flex-col gap-2 bg-canvas p-2 pb-(--float-clear);
+}
+
+.bar {
+  @apply flex h-9 flex-none items-center gap-2 pl-2;
+}
+
+.name {
+  @apply mr-2;
+}
+
+.grow {
+  @apply flex-1;
+}
+
+.count {
+  @apply text-subtle;
+}
+
+.columns {
+  @apply grid min-h-0 flex-1 grid-cols-6 gap-2;
+}
+
+.column {
+  @apply flex min-h-0 min-w-0 flex-col gap-2;
+}
+
+.column-head {
+  @apply flex h-6 flex-none items-center gap-2 px-2 text-muted;
+}
+
+.column-head h2 {
+  @apply text-fg;
+}
+
+.cards {
+  @apply flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2;
+}
+
+.new {
+  @apply flex flex-col gap-2 p-2;
+}
+
+.new-row {
+  @apply flex items-center gap-2;
+}
+</style>

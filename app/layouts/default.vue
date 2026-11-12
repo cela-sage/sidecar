@@ -6,6 +6,7 @@ const chrome = useChrome();
 const route = useRoute();
 const artifact = $artifact();
 const task = $task();
+const ticket = $ticket();
 const layout = $layout();
 
 const TREE_W = 320;
@@ -101,6 +102,7 @@ useResizeObserver(boardEl, ([entry]) => {
       <ChromeBar :inert="isDown">
         <template #title>
           <ChannelTitle v-if="task.slug" />
+          <TicketBoardTitle v-else-if="ticket.project" />
           <slot v-else name="title" />
         </template>
         <slot name="bar" />
@@ -108,10 +110,12 @@ useResizeObserver(boardEl, ([entry]) => {
 
       <div class="body">
         <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
-        <div v-show="!task.slug" class="page" :inert="isDown">
+        <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
           <slot />
         </div>
         <ChannelFront v-if="task.slug" :inert="isDown" />
+        <TicketFront v-else-if="ticket.slug" :inert="isDown" />
+        <TicketBoardFront v-else-if="ticket.project" :inert="isDown" />
 
         <!-- One row, so the notes take whatever width the board leaves rather than
              the two hugging opposite corners and colliding in the middle. -->
@@ -129,7 +133,7 @@ useResizeObserver(boardEl, ([entry]) => {
       </div>
 
       <!-- Under the body rather than over it, so the notes and the door ride above it on the prompt's line. -->
-      <div v-if="!task.slug" class="contents" :inert="isDown">
+      <div v-if="!task.slug && !ticket.project" class="contents" :inert="isDown">
         <slot name="strip" />
       </div>
 

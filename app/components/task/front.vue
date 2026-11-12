@@ -1,23 +1,14 @@
 <script lang="ts" setup>
-import { Titles } from "~~/shared/utils/titles";
-
 const sc = useSidecar();
 const task = $task();
 
 const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
 const project = computed(() => task.projects.find((one) => one.key === meta.value?.task.project));
 const rail = computed(() => (meta.value ? Tasks.railOf(sc.sessions.value, meta.value.slug) : []));
-
-// Notes on the document go to whoever runs it, and with nobody on it yet to the conversation already in front.
-const conversation = computed(() => {
-  const lead = meta.value?.task.lead;
-  const oldest = [...rail.value].sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0));
-  const held =
-    oldest.find((session) => nameOf(session) === lead) ??
-    oldest.find((session) => Titles.parse(nameOf(session))?.role === "IC") ??
-    oldest[0];
-  return held?.key ?? sc.sessionKey.value;
-});
+const conversation = useHolder(
+  () => rail.value,
+  () => meta.value?.task.lead,
+);
 </script>
 
 <template>

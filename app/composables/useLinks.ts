@@ -36,6 +36,7 @@ export const useLinks = (): Links => {
   const web = $web();
   const follow = $follow();
   const task = $task();
+  const ticket = $ticket();
   const filesPick = useConversationPick("fl:picks");
   const fileLines = useFileLines();
 
@@ -61,6 +62,7 @@ export const useLinks = (): Links => {
     try {
       if (WEB.test(raw)) {
         const opened = await web.open(raw, { reuse: true });
+        if (ticket.showBeside(opened.slug)) return;
         task.close();
         follow.show({ key, slug: opened.slug });
         return;
@@ -69,7 +71,9 @@ export const useLinks = (): Links => {
         body: { base: base ?? cwd(), path: pathOf(raw), session: key },
         method: "POST",
       });
+      if (got.at === "artifacts" && ticket.showBeside(got.slug)) return;
       task.close();
+      ticket.close();
       if (got.at === "files") {
         fileLines.value = lines ? { path: got.path, lines } : undefined;
         filesPick.value = got.path;

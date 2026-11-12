@@ -189,8 +189,8 @@ screen, with the toast a new page gets, and one said while the sidecar was stopp
 ## Workstreams
 
 A workstream is a `.md` in the artifacts folder whose stamp holds a state, which the Mode plugin writes with
-`sidecar stamp <slug> --project cela --state running`. The state is one of unassigned, assigned, assessed,
-running, blocked, waiting, finished and archived, and a workstream is unassigned exactly while its project is empty.
+`sidecar stamp <slug> --project cela --state running`. The state is one of unassigned, backlog, todo,
+running, blocked, waiting, review, finished and archived, and a workstream is unassigned exactly while its project is empty.
 Archived is your mark alone: an Individual Contributor's work ends in finished, and only you archive it. A workstream picked
 in the tree opens its channel in the main panel in place of the conversation, and the channel's Document tab holds the sheet, which shows where the workstream is in its
 life, its four parts, and the conversations on it: a conversation is the workstream's when its title has a role token and the workstream's slug, as
@@ -295,8 +295,8 @@ your mark, and the archived fold lists archived ones alone. A row has no Attach,
 workstream opens it in the main panel in place of the conversation, on any screen, until you pick a conversation again.
 
 The workstream's Document tab is its sheet with Document and History, Edit, Comment, Fullscreen and the conversations toggle in
-its bar, and esc closes it back to the conversation. The document renders like any `.md` in Artifacts, under the workstream's title and its strip, Backlog,
-Assigned, Assessed, In progress and Archived, where clicking a step moves the workstream there through the same lane once
+its bar, and esc closes it back to the conversation. The document renders like any `.md` in Artifacts, under the workstream's title and its strip, Inbox,
+Backlog, Todo, In progress and Archived, where clicking a step moves the workstream there through the same lane once
 it is on a project, and an escalation that settles puts a blocked workstream back in progress. A finished workstream shows a red
 Finished step before Archived, and clicking Archived there is your mark, filed in the history as your decision, which
 the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online, as the row's menu does. The conversations on
@@ -1097,6 +1097,48 @@ sidecar task <slug> decide --told "his own words"     # an agent files what you 
 sidecar task <slug> done                              # a lead's: finished, waiting on your mark; at your own terminal: archived
 ```
 
+### The ticket board
+
+A temporary workstream on a project is a ticket, and Board, the first row under a project in the tree, shows the
+project's tickets in six columns: Backlog, Todo, In progress, Blocked, Review and Done. A card holds the ticket or bug
+icon, its team, its priority, its title and where it stands, and it is tinted while it waits on you: blocked on your
+answer, or at your step of its review. Team and Domain above the columns filter them, and New ticket files a draft in
+the backlog.
+
+A ticket in the backlog carries a label, draft, to refine or refined, drawn as a stepper in its header, and the icon
+in the header marks it a bug, which needs no refinement. Priority and Team are set there too. Setting to refine starts
+the board assistant's first pass: Sonnet at medium effort, reading the project's folders, with a chat kept with the
+ticket in the pane beside it, resumed turn after turn and compacted at 128K. It never writes a file. A reply that
+proposes a description carries Use this description, which writes it as your edit, and the ring in the pane's header
+is how much of that context is in use.
+
+Todo is the stepper's last step, open on a refined ticket or a bug that has a team, and it asks who tests the ticket:
+QA, you, and the pull request's approval where the project's row in `config.json` has `"needsPr": true`. A free
+Accountable Lead takes the next todo ticket of its team, by priority and then by how long it waited, and the ticket
+moves to In progress. The tasks on the lead's board whose subject starts with `<slug>: ` are the ticket's subtasks,
+listed in its Subtasks tab and drawn as segments on its card.
+
+A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
+first tester. QA passes its step with `sidecar task <slug> pass`, and your steps show Accept and Send back in the
+review rail, where Send back needs a note and returns the ticket to In progress. Your accept or merge archives the
+ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done.
+
+Edit on a backlog ticket's description opens blocks: typed Markdown shortcuts, pasted or dropped images, two columns,
+coloured text, and a mermaid or svg fence drawn under its source. The file stays Markdown, with columns as `::columns`
+and a colour as `[text]{.tone-error}`. Blocks open only on a description they write back unchanged, so one with a
+table or raw HTML opens in the Markdown source, where ⌘K tunes a paragraph. A link in a description opens beside the
+ticket, in place of the assistant.
+
+```sh
+sidecar task new "<title>" --bug                 # a bug ticket, in your team's backlog when filed from a team
+sidecar task <slug> label refine                 # draft, refine or refined, in the backlog
+sidecar task <slug> priority high                # urgent, high, normal or low
+sidecar task <slug> team <team-slug>             # the team whose lead takes it
+sidecar task <slug> state todo --testing qa,you  # yours alone; --testing none for no review
+sidecar task <slug> pass "<note>"                # the step it is at passes
+sidecar task <slug> back "<note>"                # back to running, with what is wrong
+```
+
 Each verb rewrites the stamp in the layout Mode writes, appends to the workstream's history and publishes on the
 event bus, so an open workstream updates as it happens. An escalation is a thread on the document with an `ask`
 holding its options, the Domain Lead's verdict and pick, and in the end the decision; it blocks the workstream, and
@@ -1421,6 +1463,7 @@ stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it i
 | `task.changed`         | `slug`, `state`                               | the workstream lane, for every stamp change and every history entry                                                                                                 | The open workstream reads itself again                                                |
 | `task.escalated`       | `slug`, `title`, `thread`, `kind`, `question` | `sidecar task <slug> escalate` and `hire`                                                                                                                           | Shows the escalation and notifies you                                                 |
 | `task.decided`         | `slug`, `thread`, `text`, `who`               | `sidecar task <slug> decide`, and a choice on the open workstream                                                                                                   | Settles the escalation on the workstream                                              |
+| `ticket.chat`          | `slug`, `live`                                | the board assistant starting or ending a turn on a ticket                                                                                                           | Reads the ticket's chat again and spins the stepper while it refines                  |
 | `terminal.changed`     | `following`, `held`                           | the server, when `sidecar terminal` connects, leaves or attaches a conversation                                                                                     | The rail's Attach and a chip's terminal mark                                          |
 | `dock.changed`         | `tabs`                                        | the server, when a dock tab opens, ends or its running program changes                                                                                              | The dock's tabs and the shells still running, and each run's status and failing lines |
 | `runs.changed`         | `project`                                     | `sidecar run <project> add` and `remove`                                                                                                                            | The run widget's menu reads the project again                                         |

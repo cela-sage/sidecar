@@ -1,0 +1,68 @@
+<script lang="ts" setup>
+import { TicketBlocks } from "~/utils/ticket/blocks";
+import type { FileContent } from "~~/shared/types/files";
+import { TicketSource } from "~~/shared/utils/ticket";
+
+const { slug } = defineProps<{ slug: string }>();
+
+type Mode = "blocks" | "markdown";
+
+interface EditorHandle {
+  finish: () => Promise<boolean>;
+}
+
+const held = useTemplateRef<EditorHandle>("held");
+const mode = ref<Mode>();
+const canBlock = ref(false);
+
+const finish = async (): Promise<boolean> => !held.value || (await held.value.finish());
+
+const fits = async (): Promise<boolean> => {
+  const got = await $fetch<FileContent>(`/api/artifacts/${encodeURIComponent(slug)}/source`).catch(() => undefined);
+  return !!got && "text" in got && TicketBlocks.isFaithful(TicketSource.split(got.text).body);
+};
+
+const turn = async (next: Mode): Promise<void> => {
+  if (!(await finish())) return;
+  canBlock.value = await fits();
+  mode.value = next === "blocks" && !canBlock.value ? "markdown" : next;
+};
+
+onMounted(async () => {
+  canBlock.value = await fits();
+  mode.value = canBlock.value ? "blocks" : "markdown";
+});
+
+defineExpose({ finish });
+</script>
+
+<template>
+  <div class="write" :data-mode="mode">
+    <TicketDescriptionBlocks v-if="mode === 'blocks'" ref="held" :slug="slug">
+      <UiButton
+        data-tip="Edit the Markdown source, where ⌘K tunes a paragraph"
+        size="xs"
+        variant="ghost"
+        @click="turn('markdown')"
+      >
+        Markdown
+      </UiButton>
+    </TicketDescriptionBlocks>
+    <template v-else-if="mode === 'markdown'">
+      <div v-if="canBlock" class="bar">
+        <UiButton size="xs" variant="ghost" @click="turn('blocks')">Blocks</UiButton>
+      </div>
+      <TaskEditor ref="held" :slug="slug" />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.write {
+  @apply flex min-h-0 flex-1 flex-col;
+}
+
+.bar {
+  @apply flex h-10 flex-none items-center justify-end border-b border-b-border px-3;
+}
+</style>

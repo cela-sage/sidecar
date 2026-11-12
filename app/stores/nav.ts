@@ -1,3 +1,4 @@
+import { TicketBoard } from "~/utils/ticket/board";
 import type { NavHistory, Place } from "~/utils/nav";
 
 type Kind = Place["kind"];
@@ -7,37 +8,57 @@ export const $nav = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
   const channel = $channel();
+  const ticket = $ticket();
   const history = ref<NavHistory>(Nav.empty);
 
   const here = computed((): Place | undefined => {
+    if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
+    if (ticket.project) return { kind: "board", project: ticket.project };
     if (task.slug) return { kind: "channel", slug: task.slug, ...(channel.thread ? { thread: channel.thread } : {}) };
     return sc.sessionKey.value ? { kind: "conversation", key: sc.sessionKey.value } : undefined;
   });
 
-  const exists = (place: Place): boolean =>
-    place.kind === "conversation"
-      ? sc.sessions.value.some((one) => one.key === place.key)
-      : Tasks.withDomains(sc.catalogue.value).some((one) => one.slug === place.slug);
+  const EXISTS: { [K in Kind]: (place: PlaceOf<K>) => boolean } = {
+    conversation: ({ key }) => sc.sessions.value.some((one) => one.key === key),
+    channel: ({ slug }) => Tasks.withDomains(sc.catalogue.value).some((one) => one.slug === slug),
+    board: ({ project }) => task.projects.some((one) => one.key === project),
+    ticket: ({ slug }) => sc.catalogue.value.some((one) => one.slug === slug && TicketBoard.isTicket(one)),
+  };
+
+  const existsAs = <K extends Kind>(kind: K, place: PlaceOf<K>): boolean => EXISTS[kind](place);
+
+  const exists = (place: Place): boolean => existsAs(place.kind, place);
 
   const GO: { [K in Kind]: (place: PlaceOf<K>) => void } = {
     conversation: ({ key }) => {
       task.close();
+      ticket.close();
       if (key === sc.sessionKey.value) return;
       sc.sessionKey.value = key;
       void navigateTo(`/c/${key}`, { replace: true });
     },
     channel: ({ slug, thread }) => channel.land({ slug, ...(thread ? { thread } : {}) }),
+    board: ({ project }) => ticket.openBoard(project),
+    ticket: ({ slug }) => ticket.open(slug),
   };
 
   const goTo = <K extends Kind>(kind: K, place: PlaceOf<K>): void => GO[kind](place);
 
   const go = (place: Place): void => goTo(place.kind, place);
 
-  const labelOf = (place: Place): string => {
-    if (place.kind === "channel") return `#${place.slug}`;
-    const session = sc.sessions.value.find((one) => one.key === place.key);
-    return session ? (session.agent?.name ?? nameOf(session)) : place.key;
+  const LABEL: { [K in Kind]: (place: PlaceOf<K>) => string } = {
+    conversation: ({ key }) => {
+      const session = sc.sessions.value.find((one) => one.key === key);
+      return session ? (session.agent?.name ?? nameOf(session)) : key;
+    },
+    channel: ({ slug }) => `#${slug}`,
+    board: ({ project }) => `the board of ${task.projects.find((one) => one.key === project)?.name ?? project}`,
+    ticket: ({ slug }) => sc.catalogue.value.find((one) => one.slug === slug)?.title ?? slug,
   };
+
+  const labelAs = <K extends Kind>(kind: K, place: PlaceOf<K>): string => LABEL[kind](place);
+
+  const labelOf = (place: Place): string => labelAs(place.kind, place);
 
   const recent = computed((): Place[] => {
     const seen: Place[] = here.value ? [here.value] : [];

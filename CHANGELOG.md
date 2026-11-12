@@ -7,6 +7,26 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.168.0
+
+### Added
+
+- **A project has a board of tickets.** Board, under a project in the tree, shows its temporary workstreams in Backlog, Todo, In progress, Blocked, Review and Done, with Team and Domain filters and New ticket. A card is tinted while it waits on you.
+- **A ticket has its own screen.** Its header holds the ticket or bug icon, the label as a stepper and the move to todo, which asks who tests it. Description, Subtasks, Handoff and Activity are its tabs, and the tickets of its column list beside it.
+- **The board assistant.** A chat kept with each ticket, on Sonnet at medium effort, that reads the project's folders, makes a first pass when a ticket is set to refine, and proposes a description you take with one press. It never writes a file.
+- **A free lead takes the next todo ticket** of its team, by priority and then by how long it waited. The tasks on its board that start with the ticket's slug are the ticket's subtasks, on the card and in the Subtasks tab.
+- **A review with steps.** A lead's `done` on a ticket needs `<slug>-handoff.md` and lands in Review at its first tester. `sidecar task <slug> pass` and `back "<note>"` judge a step, and Accept and Send back do it from the ticket.
+- **Blocks for a description.** Edit opens a block editor with images, two columns, coloured text and drawn mermaid and svg fences, on Markdown that stays the file. A description it cannot write back unchanged opens in the Markdown source.
+- A link in a ticket's description opens beside the ticket.
+- `sidecar task <slug> label|priority|bug|team`, `state todo --testing`, and `sidecar task new --bug`.
+
+### Changed
+
+- **The states of a workstream are unassigned, backlog, todo, running, blocked, waiting, review, finished and archived.** `assigned` and `assessed` are gone: a stamp that held either is rewritten to `backlog` at the server's next start, with `label: refined` where it was assessed, and `state assigned` is refused with the list of states.
+- Putting a workstream on a project lands it in `backlog`.
+- A ticket moves to todo only by your hand, once it is refined or a bug, has a team and names its testers.
+- **The code editor takes the Claude app's code colours** in Files, Review, History and the task editor: a neutral `#191919` ground, purple keywords, green strings and plain white names, in place of One Dark.
+
 ## 0.167.0
 
 ### Added

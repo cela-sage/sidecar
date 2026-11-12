@@ -286,6 +286,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `team`          | a permanent workstream in a domain: its seats, hires, raises and board sweep                                    |
 | `terminal`      | a pty and its screen                                                                                            |
 | `text`          | words and numbers formatted for the reader                                                                      |
+| `ticket`        | a temporary workstream on a project as its board shows it: label, testers, review, chat, subtasks and blocks    |
 | `title`         | the conversation title grammar the tree and the channels read                                                   |
 | `usage`         | a conversation's context and cost, and the plan's limits                                                        |
 | `version`       | each version of a file a conversation wrote, and restoring one                                                  |

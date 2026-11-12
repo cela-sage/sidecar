@@ -4,6 +4,8 @@ import type { LiveSession } from "~~/shared/types/session";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { Place } from "~/utils/nav";
 
+type RecentPlace = Extract<Place, { kind: "conversation" | "channel" }>;
+
 export type SearchKind = "all" | "agents" | "channels" | "threads";
 
 export interface Chip {
@@ -25,7 +27,7 @@ export type SearchRow =
   | (Base & { type: "head"; label: string; count: string })
   | (Base & { type: "hint"; token: string; note: string })
   | (Base & { type: "more"; label: string; kind: SearchKind })
-  | (Base & { type: "place"; place: Place })
+  | (Base & { type: "place"; place: RecentPlace })
   | (Base & { type: "offer"; chip: Chip; label: string; note: string; isYou?: boolean; key?: string })
   | (Base & { type: "agent"; result: AgentResult })
   | (Base & { type: "channel"; result: ChannelResult })
@@ -140,7 +142,9 @@ const fromOffers = ({ members, sessions, chips, roomSlug }: RowsInput, typed: st
 };
 
 const recentRows = ({ recent, here }: RowsInput): SearchRow[] => {
-  const places = recent.slice(0, RECENT_MAX);
+  const places = recent
+    .flatMap((place): RecentPlace[] => (place.kind === "conversation" || place.kind === "channel" ? [place] : []))
+    .slice(0, RECENT_MAX);
   return [
     ...(places.length ? [head("Recent")] : []),
     ...places.map((place): SearchRow => ({

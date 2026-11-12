@@ -1,0 +1,131 @@
+<script lang="ts" setup>
+import { TicketBoard } from "~/utils/ticket/board";
+import { Check } from "@lucide/vue";
+import type { TaskMeta } from "~/utils/tasks";
+
+const { meta } = defineProps<{ meta: TaskMeta }>();
+
+const ticket = $ticket();
+const task = $task();
+const note = ref("");
+const isSending = ref(false);
+
+const steps = computed(() => TicketBoard.reviewOf(meta));
+const isYours = computed(() => meta.task.review === "you" || meta.task.review === "pr");
+const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
+const accept = computed(() => {
+  if (meta.task.review === "pr") return "Mark it merged";
+  return needsPr.value && meta.task.testing?.includes("pr") ? "Accept" : "Accept and close";
+});
+const passed = computed(() =>
+  ticket.entries.flatMap((entry) => (entry.kind === "review" && entry.verdict === "pass" ? [entry] : [])),
+);
+
+const saidAt = (step: string): string | undefined => passed.value.findLast((entry) => entry.step === step)?.note;
+
+const judge = async (verdict: "pass" | "back"): Promise<void> => {
+  isSending.value = true;
+  const said = note.value.trim();
+  await ticket.judge({ slug: meta.slug, verdict, ...(said ? { note: said } : {}) });
+  isSending.value = false;
+  note.value = "";
+  if (!ticket.meta || ticket.meta.task.state !== "review") ticket.toBoard();
+};
+</script>
+
+<template>
+  <aside class="review" aria-label="Review of this ticket">
+    <header class="top">
+      <h2 class="typo-body font-semibold">Review</h2>
+    </header>
+    <ol class="rail scrollbar-none">
+      <li v-for="step in steps" :key="step.key" class="step" :data-state="step.state">
+        <span class="spine" aria-hidden="true">
+          <span class="node"><UiIcon v-if="step.state === 'done'" :icon="Check" size="xs" /></span>
+          <span class="wire" />
+        </span>
+        <div class="body">
+          <span class="typo-body font-semibold">{{ step.tip }}</span>
+          <p v-if="saidAt(step.key)" class="said typo-body">{{ saidAt(step.key) }}</p>
+          <template v-if="step.state === 'now' && isYours">
+            <UiTextarea v-model="note" placeholder="A note, needed if you send it back" />
+            <span class="acts">
+              <UiButton :disabled="isSending" size="sm" variant="secondary" @click="judge('pass')">{{
+                accept
+              }}</UiButton>
+              <UiButton :disabled="isSending || !note.trim()" size="sm" variant="outline" @click="judge('back')">
+                Send back
+              </UiButton>
+            </span>
+          </template>
+        </div>
+      </li>
+    </ol>
+  </aside>
+</template>
+
+<style scoped>
+.review {
+  @apply flex min-h-0 min-w-0 flex-col border-l border-l-border;
+}
+
+.top {
+  @apply flex h-11 flex-none items-center border-b border-b-border px-4;
+}
+
+.top h2 {
+  @apply m-0;
+}
+
+.rail {
+  @apply m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto p-4;
+}
+
+.step {
+  @apply grid grid-cols-[--spacing(5)_minmax(0,1fr)] gap-3;
+}
+
+.spine {
+  @apply flex flex-col items-center gap-1;
+}
+
+.node {
+  @apply grid size-5 flex-none place-items-center rounded-full border border-border-strong text-success-content;
+}
+
+.step[data-state="done"] .node {
+  @apply border-success bg-success;
+}
+
+.step[data-state="now"] .node {
+  @apply border-secondary bg-secondary;
+}
+
+.step[data-state="todo"] .node {
+  @apply border-dashed;
+}
+
+.wire {
+  @apply w-px flex-1 bg-border-strong;
+}
+
+.step:last-child .wire {
+  @apply hidden;
+}
+
+.body {
+  @apply flex min-w-0 flex-col gap-2 pb-5;
+}
+
+.step[data-state="todo"] .body {
+  @apply text-muted;
+}
+
+.said {
+  @apply m-0 text-muted;
+}
+
+.acts {
+  @apply flex flex-wrap gap-2;
+}
+</style>

@@ -1,4 +1,8 @@
-export type Place = { kind: "conversation"; key: string } | { kind: "channel"; slug: string; thread?: string };
+export type Place =
+  | { kind: "conversation"; key: string }
+  | { kind: "channel"; slug: string; thread?: string }
+  | { kind: "board"; project: string }
+  | { kind: "ticket"; slug: string };
 
 export interface NavHistory {
   places: Place[];
@@ -12,12 +16,12 @@ export interface Stop {
 
 const CAP = 50;
 
-const sameAs = (a: Place | undefined, b: Place): boolean => {
-  if (!a || a.kind !== b.kind) return false;
-  return a.kind === "conversation"
-    ? b.kind === "conversation" && a.key === b.key
-    : b.kind === "channel" && a.slug === b.slug;
+const idOf = (place: Place): string => {
+  if (place.kind === "conversation") return place.key;
+  return place.kind === "board" ? place.project : place.slug;
 };
+
+const sameAs = (a: Place | undefined, b: Place): boolean => !!a && a.kind === b.kind && idOf(a) === idOf(b);
 
 // Opening a thread is not a move, so the same place only refreshes its entry and Back returns to the pane as it was.
 const EMPTY: NavHistory = { places: [], at: -1 };

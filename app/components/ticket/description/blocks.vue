@@ -1,0 +1,265 @@
+<script lang="ts" setup>
+import { Columns2, ImagePlus, Palette } from "@lucide/vue";
+import CodeBlock from "@tiptap/extension-code-block";
+import { EditorContent, VueNodeViewRenderer, useEditor } from "@tiptap/vue-3";
+import { useDebounceFn } from "@vueuse/core";
+import TicketFence from "~/components/ticket/description/fence.vue";
+import { BlockTone, TicketBlocks } from "~/utils/ticket/blocks";
+import type { ArtifactUpload } from "~~/shared/types/artifact";
+import type { FileContent, FileSave } from "~~/shared/types/files";
+import { TicketSource } from "~~/shared/utils/ticket";
+
+const { slug } = defineProps<{ slug: string }>();
+
+interface Disk {
+  hash: string;
+  text: string;
+}
+
+const SAVE_MS = 800;
+
+const chrome = useChrome();
+const picker = useTemplateRef<HTMLInputElement>("picker");
+const disk = shallowRef<Disk>();
+const unread = ref<string>();
+const isDirty = ref(false);
+
+let saving: Promise<boolean> = Promise.resolve(true);
+
+const base = computed(() => `/api/artifacts/${encodeURIComponent(slug)}`);
+
+const write = async (body: string): Promise<boolean> => {
+  const opened = disk.value;
+  if (!opened) return true;
+  const text = TicketSource.withBody(opened.text, body);
+  if (text === opened.text) return true;
+  const reply = await $fetch<FileSave>(`${base.value}/source`, {
+    body: { base: opened.hash, text },
+    method: "PUT",
+  }).catch(() => undefined);
+  if (!reply?.saved) {
+    chrome.toast(
+      reply ? "The file changed on disk since you opened it" : "The save never reached the sidecar",
+      "destructive",
+    );
+    return false;
+  }
+  disk.value = { hash: reply.hash, text };
+  return true;
+};
+
+const writeAfter = async (previous: Promise<boolean>, body: string): Promise<boolean> => {
+  await previous;
+  return write(body);
+};
+
+const save = (): Promise<boolean> => {
+  if (!editor.value || !isDirty.value) return saving;
+  isDirty.value = false;
+  saving = writeAfter(saving, editor.value.getMarkdown());
+  return saving;
+};
+
+const autosave = useDebounceFn(() => void save(), SAVE_MS);
+
+const upload = async (image: File): Promise<void> => {
+  const got = await $fetch<ArtifactUpload>(`${base.value}/uploads`, {
+    body: image,
+    headers: { "content-type": image.type },
+    method: "POST",
+  }).catch((error: unknown) => {
+    chrome.toast(failReason(error) ?? "The image did not upload", "destructive");
+    return undefined;
+  });
+  if (got) editor.value?.chain().focus().setImage({ alt: image.name, src: got.link }).run();
+};
+
+const take = (files?: FileList): boolean => {
+  const images = [...(files ?? [])].filter((file) => file.type.startsWith("image/"));
+  for (const image of images) void upload(image);
+  return images.length > 0;
+};
+
+const editor = useEditor({
+  editable: false,
+  editorProps: {
+    handleDrop: (_view, event) => take(event.dataTransfer?.files),
+    handlePaste: (_view, event) => take(event.clipboardData?.files),
+  },
+  extensions: TicketBlocks.extensions(CodeBlock.extend({ addNodeView: () => VueNodeViewRenderer(TicketFence) })),
+  onUpdate: () => {
+    isDirty.value = true;
+    void autosave();
+  },
+});
+
+const tone = (picked: BlockTone | undefined, close: () => void): void => {
+  const chain = editor.value?.chain().focus();
+  if (picked) chain?.setMark("tone", { tone: picked }).run();
+  else chain?.unsetMark("tone").run();
+  close();
+};
+
+const pick = (event: Event): void => {
+  if (!(event.target instanceof HTMLInputElement)) return;
+  take(event.target.files ?? undefined);
+  event.target.value = "";
+};
+
+onMounted(async () => {
+  const got = await $fetch<FileContent>(`${base.value}/source`).catch(() => undefined);
+  if (!got || !("text" in got)) {
+    unread.value = "The description could not be read.";
+    return;
+  }
+  disk.value = { hash: got.hash, text: got.text };
+  editor.value?.commands.setContent(TicketSource.split(got.text).body, { contentType: "markdown", emitUpdate: false });
+  editor.value?.setEditable(true);
+  editor.value?.commands.focus();
+});
+
+onBeforeUnmount(() => void save());
+
+defineExpose({ finish: save });
+</script>
+
+<template>
+  <div class="blocks" data-region="ticket-blocks">
+    <div class="tools">
+      <UiIconButton
+        aria-label="Add an image"
+        data-tip="Add an image"
+        :icon="ImagePlus"
+        size="sm"
+        @click="picker?.click()"
+      />
+      <UiIconButton
+        aria-label="Add two columns"
+        data-tip="Add two columns"
+        :icon="Columns2"
+        size="sm"
+        @click="editor?.chain().focus().insertContent(TicketBlocks.columnsOf(2)).run()"
+      />
+      <UiPopover placement="bottom" width="w-40">
+        <template #trigger>
+          <UiIconButton aria-label="Colour the selection" data-tip="Colour the selection" :icon="Palette" size="sm" />
+        </template>
+        <template #default="{ close }">
+          <UiMenuItem v-for="one in BlockTone" :key="one" @click="tone(one, close)">
+            <i class="swatch" :data-tone="one" />{{ one }}
+          </UiMenuItem>
+          <UiMenuItem @click="tone(undefined, close)">none</UiMenuItem>
+        </template>
+      </UiPopover>
+      <span class="grow" />
+      <slot />
+      <input ref="picker" accept="image/*" class="picker" multiple type="file" @change="pick" />
+    </div>
+    <UiStateMessage v-if="unread" align="center" kind="error">{{ unread }}</UiStateMessage>
+    <EditorContent v-else class="page scrollbar-none" :editor="editor" />
+  </div>
+</template>
+
+<style scoped>
+.blocks {
+  @apply flex min-h-0 flex-1 flex-col;
+}
+
+.tools {
+  @apply flex h-10 flex-none items-center gap-1 border-b border-b-border px-3;
+}
+
+.grow {
+  @apply flex-1;
+}
+
+.picker {
+  @apply hidden;
+}
+
+.swatch {
+  @apply size-3 flex-none rounded-full bg-current;
+}
+
+.page {
+  @apply min-h-0 flex-1 overflow-y-auto pb-(--float-clear);
+}
+
+.page :deep(.tiptap) {
+  @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 typo-body leading-relaxed outline-none;
+}
+
+.page :deep(.tiptap h1) {
+  @apply m-0 typo-display font-extrabold;
+}
+
+.page :deep(.tiptap h2) {
+  @apply m-0 mt-3 typo-heading;
+}
+
+.page :deep(.tiptap h3) {
+  @apply m-0 mt-2 typo-body-strong;
+}
+
+.page :deep(.tiptap p) {
+  @apply m-0;
+}
+
+.page :deep(.tiptap ul),
+.page :deep(.tiptap ol) {
+  @apply m-0 flex flex-col gap-1 pl-5;
+}
+
+.page :deep(.tiptap blockquote) {
+  @apply m-0 border-l-2 border-l-border-strong pl-3.5 text-muted;
+}
+
+.page :deep(.tiptap pre) {
+  @apply m-0 overflow-x-auto rounded-xl bg-sunken p-3 typo-mono-meta font-mono;
+}
+
+.page :deep(.tiptap :not(pre) > code) {
+  @apply rounded-sm bg-sunken px-1 font-mono;
+}
+
+.page :deep(.tiptap img) {
+  @apply max-w-full rounded-xl;
+}
+
+.page :deep(.tiptap a) {
+  @apply text-secondary underline;
+}
+
+.page :deep(.tiptap [data-columns]) {
+  @apply grid auto-cols-fr grid-flow-col gap-5;
+}
+
+.page :deep(.tiptap [data-column]) {
+  @apply flex min-w-0 flex-col gap-3 rounded-lg outline-1 outline-border outline-dashed;
+}
+
+.page :deep([data-tone="error"]),
+.swatch[data-tone="error"] {
+  @apply text-error;
+}
+
+.page :deep([data-tone="warning"]),
+.swatch[data-tone="warning"] {
+  @apply text-warning;
+}
+
+.page :deep([data-tone="success"]),
+.swatch[data-tone="success"] {
+  @apply text-success;
+}
+
+.page :deep([data-tone="info"]),
+.swatch[data-tone="info"] {
+  @apply text-info;
+}
+
+.page :deep([data-tone="accent"]),
+.swatch[data-tone="accent"] {
+  @apply text-secondary;
+}
+</style>

@@ -35,6 +35,15 @@ const TASK_CSS = `body:has(>.page[data-task]){background:transparent}
 .impact .card[data-waiting]{background:none;border-color:var(--border-strong);border-style:dashed}
 .impact .card[data-waiting]>strong{color:var(--muted)}`;
 
+const BLOCK_CSS = `columns{display:grid;gap:20px;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
+column{display:block;min-width:0}
+column>:first-child{margin-top:0}
+.tone-error{color:var(--bad)}
+.tone-warning{color:var(--warn)}
+.tone-success{color:var(--ok)}
+.tone-info{color:var(--info)}
+.tone-accent{color:var(--accent)}`;
+
 let houseCss: string | undefined;
 
 // an unstyled page still reads, which beats failing the route over a stylesheet
@@ -42,5 +51,5 @@ const readStyle = (name: string): string => readTextSafe(join(Sidecar.root(), "l
 
 export const pageCss = (): string => {
   houseCss ??= STYLESHEETS.map(readStyle).join("\n");
-  return [houseCss, MARKDOWN_CSS, DIAGRAM_CSS, PROPOSAL_CSS, FIGURE_CSS, TASK_CSS].join("\n");
+  return [houseCss, MARKDOWN_CSS, DIAGRAM_CSS, PROPOSAL_CSS, FIGURE_CSS, TASK_CSS, BLOCK_CSS].join("\n");
 };
