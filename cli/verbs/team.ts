@@ -11,7 +11,7 @@ A Domain Lead runs these, each raises a yes or no in the domain's channel, and t
 
 const Done = z.object({ said: z.string() });
 
-type Values = { domain?: string };
+interface Values { domain?: string }
 
 const needs = (word: string | undefined, what: string): string => {
   if (word?.trim()) return word;

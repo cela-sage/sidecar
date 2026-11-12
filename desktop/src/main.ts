@@ -22,7 +22,7 @@ const SIDECAR_ROOT = app.isPackaged ? join(process.resourcesPath, "plugin") : RE
 const STOP_ALL_URL = `${SIDECAR_URL}/api/sessions/stop-all`;
 const STOP_ALL_MS = 40_000;
 
-type Rect = { height: number; width: number; x: number; y: number };
+interface Rect { height: number; width: number; x: number; y: number }
 
 let server: ChildProcess | undefined;
 let mainWindow: BrowserWindow | undefined;

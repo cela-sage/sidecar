@@ -479,11 +479,6 @@
       "count": 1
     }
   },
-  "cli/verbs/team.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
   "cli/verbs/terminal.ts": {
     "no-restricted-syntax": {
       "count": 4
@@ -518,9 +513,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "@typescript-eslint/no-dynamic-delete": {
       "count": 1
     },
@@ -546,9 +538,6 @@
   "desktop/src/preload-ui.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
     }
   },
   "desktop/src/preload-webview.ts": {

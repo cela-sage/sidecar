@@ -6,8 +6,8 @@ interface ShellInfo {
   partition: string;
 }
 
-type Rect = { height: number; width: number; x: number; y: number };
-type PopupOpen = { id: number; opener: string; origin: string };
+interface Rect { height: number; width: number; x: number; y: number }
+interface PopupOpen { id: number; opener: string; origin: string }
 
 const info = ipcRenderer.sendSync("shell:info") as ShellInfo;
 
