@@ -1,17 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 
 import ts from "typescript";
-import z from "zod";
 
-const BASELINE = "structure-suppressions.json";
+import { Lists } from "./lists.ts";
+
 const MAX_FILES = 15;
 const SKIPPED = ["server/api/", "server/routes/", "app/pages/"];
 const TWO_PART_KINDS = ["app", "server", "shared"];
 
-const Baseline = z.record(z.string(), z.array(z.string()));
-type Misses = z.infer<typeof Baseline>;
+type Misses = Record<string, string[]>;
 
 const RULES = {
   "shared-first-word": "a shared first word is a folder",
@@ -93,33 +92,39 @@ const measure = (paths: string[]): Misses => {
   };
 };
 
-const readBaseline = (): Misses =>
-  existsSync(BASELINE) ? Baseline.parse(JSON.parse(readFileSync(BASELINE, "utf8"))) : {};
-
 const current = measure(sources());
-const baseline = readBaseline();
-const bootstrap = !existsSync(BASELINE);
+const baseline = Lists.structure.read();
 let rose = false;
 for (const [rule, text] of Object.entries(RULES)) {
   const misses = current[rule] ?? [];
-  const allowed = new Set(baseline[rule]);
-  const added = bootstrap ? [] : misses.filter((miss) => !allowed.has(miss));
+  const allowed = new Set(baseline.misses[rule]);
+  const added = misses.filter((miss) => !allowed.has(miss));
   console.log(`${rule}: ${misses.length - added.length} counted${added.length ? `, ${added.length} new` : ""}`);
   for (const miss of added) console.error(`  ${miss}  (${text})`);
   rose ||= added.length > 0;
 }
 
+const ignored = Lists.prettier.read().paths.length;
+const allowedIgnored = baseline["prettier-ignored"];
+console.log(`prettier-ignored: ${ignored} listed${ignored > allowedIgnored ? `, ${allowedIgnored} allowed` : ""}`);
+if (ignored > allowedIgnored) {
+  console.error(`  ${Lists.prettier.path} lists ${ignored - allowedIgnored} more  (format a file, never list it)`);
+  rose = true;
+}
+
 if (process.argv.includes("--prune")) {
-  const kept = Object.fromEntries(
-    Object.entries(current).map(([rule, misses]) => [
-      rule,
-      misses.filter((miss) => bootstrap || baseline[rule]?.includes(miss)).toSorted(),
-    ]),
-  );
-  writeFileSync(BASELINE, `${JSON.stringify(kept, undefined, 2)}\n`);
+  Lists.structure.write({
+    "prettier-ignored": Math.min(ignored, allowedIgnored),
+    misses: Object.fromEntries(
+      Object.entries(current).map(([rule, misses]) => [
+        rule,
+        misses.filter((miss) => baseline.misses[rule]?.includes(miss)).toSorted(),
+      ]),
+    ),
+  });
 }
 
 if (rose) {
-  console.error(`A name rule has new misses, so fix the paths above. ${BASELINE} only shrinks.`);
+  console.error(`A list grew, so fix what is printed above. ${Lists.structure.path} only shrinks.`);
   process.exitCode = 1;
 }
