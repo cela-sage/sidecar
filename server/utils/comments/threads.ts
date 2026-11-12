@@ -73,7 +73,7 @@ const write = (path: string, doc: Doc): void => {
 
 const byAt = (a: Thread, b: Thread): number => {
   const [x, y] = [String(a.at || ""), String(b.at || "")];
-  return x < y ? -1 : x > y ? 1 : 0;
+  return Number(x > y) - Number(x < y);
 };
 
 const merge = (a: Thread[], b: Thread[]): Thread[] => {

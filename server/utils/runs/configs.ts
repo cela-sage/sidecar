@@ -71,8 +71,10 @@ const reposOf = (root: string): string[] => {
   }
 };
 
-const folderOf = (project: Project, folder?: string): string =>
-  !folder ? project.folder : isAbsolute(folder) ? folder : join(project.folder, folder);
+const folderOf = (project: Project, folder?: string): string => {
+  if (!folder) return project.folder;
+  return isAbsolute(folder) ? folder : join(project.folder, folder);
+};
 
 const groupsOf = (project: Project): RunGroup[] => {
   const repos = reposOf(project.folder).flatMap((repo): RunGroup[] => {

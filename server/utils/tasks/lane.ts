@@ -402,12 +402,13 @@ const pending = (threads: Thread[], n?: string): AskThread => {
   const hit = n ? asks.find((one) => String(one.n) === n || one.id === n) : newest;
   if (!hit)
     throw new Refusal(n ? `no escalation or hire #${n} on this task` : "nothing on this task waits on a decision", 2);
-  if (hit.status === "resolved")
-    throw new Refusal(
-      `#${n} is settled already${hit.ask.decision?.recordedBy ? ` on ${SidecarConfig.user()}'s word` : hit.ask.decision?.who === "DL" ? " by the Domain Lead" : ""}`,
-      2,
-    );
+  if (hit.status === "resolved") throw new Refusal(`#${n} is settled already${settledBy(hit.ask.decision)}`, 2);
   return hit;
+};
+
+const settledBy = (decision: TaskAsk["decision"]): string => {
+  if (decision?.recordedBy) return ` on ${SidecarConfig.user()}'s word`;
+  return decision?.who === "DL" ? " by the Domain Lead" : "";
 };
 
 const replace = (threads: Thread[], thread: Thread): Thread[] =>
@@ -533,11 +534,8 @@ const tell = async (
   if (!key) return false;
   const what = ask.kind === "hire" ? "the hire" : "your escalation";
   const { recordedBy, who } = ask.decision ?? {};
-  const by = recordedBy
-    ? `${SidecarConfig.userAtStart()}'s decision, as ${recordedBy} recorded their words`
-    : who === "DL"
-      ? "The Domain Lead settled it"
-      : "My decision";
+  const settler = who === "DL" ? "The Domain Lead settled it" : "My decision";
+  const by = recordedBy ? `${SidecarConfig.userAtStart()}'s decision, as ${recordedBy} recorded their words` : settler;
   const sent = await deliver({ key, text: `On ${what} in ${file.slug}, "${question}". ${by}: ${text}`, ...sender });
   return sent.delivered;
 };

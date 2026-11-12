@@ -65,7 +65,8 @@ const savedOf = ({ key, id }: ShellRun, text: string): ShellSaved => {
 };
 
 const printedRow = (run: ShellRun, { text, wasFullScreen }: ShellPrinted, holding: Holding, exit: number): string => {
-  const tail = holding.isFrozen ? ShellRow.HELD : !text && wasFullScreen ? ShellRow.FULL : "";
+  const screenTail = !text && wasFullScreen ? ShellRow.FULL : "";
+  const tail = holding.isFrozen ? ShellRow.HELD : screenTail;
   const stdout = [text, tail].filter(Boolean).join("\n");
   const stderr = holding.isStopping ? ShellRow.INTERRUPTED : "";
   const limit = Math.min(Math.max(holding.maxChars, OUTPUT_CHARS.least), OUTPUT_CHARS.most);

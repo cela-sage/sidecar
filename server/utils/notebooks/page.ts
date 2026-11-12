@@ -74,12 +74,10 @@ const ansi = (text: string): string => {
   return up.ansi_to_html(text);
 };
 
-const textOf = (value: unknown): string =>
-  typeof value === "string"
-    ? value
-    : Array.isArray(value)
-      ? value.filter((one) => typeof one === "string").join("")
-      : "";
+const textOf = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  return Array.isArray(value) ? value.filter((one) => typeof one === "string").join("") : "";
+};
 
 const base64Of = (value: unknown): string => textOf(value).replace(/\s/g, "");
 

@@ -44,7 +44,8 @@ const pick = ({ original, current, old, new: picked, isAccept }: PickOptions): T
     if (isAccept) lines.splice(change.oldStart, change.oldEnd - change.oldStart, ...merged);
     else lines.splice(change.newStart, change.newEnd - change.newStart, ...merged);
   }
-  const source = target.lines.length > 0 ? target : isAccept ? current : original;
+  const other = isAccept ? current : original;
+  const source = target.lines.length > 0 ? target : other;
   return { lines, hasEol: source.hasEol };
 };
 

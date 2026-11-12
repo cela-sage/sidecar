@@ -1165,17 +1165,9 @@
       "count": 1
     }
   },
-  "server/utils/claude/update.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "server/utils/comments/threads.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "server/utils/dock/tabs.ts": {
@@ -1260,11 +1252,6 @@
       "count": 1
     }
   },
-  "server/utils/git/turns.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "server/utils/git/worktrees.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -1285,9 +1272,6 @@
   },
   "server/utils/notebooks/page.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "no-nested-ternary": {
       "count": 1
     }
   },
@@ -1321,9 +1305,6 @@
     }
   },
   "server/utils/review/keep/diff.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1352,11 +1333,6 @@
   "server/utils/rules/stack.ts": {
     "sidecar/max-params": {
       "count": 2
-    }
-  },
-  "server/utils/runs/configs.ts": {
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "server/utils/search/embedder.ts": {
@@ -1556,9 +1532,6 @@
     }
   },
   "server/utils/shell/runs.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 2
     }
@@ -1571,9 +1544,6 @@
   "server/utils/tasks/lane.ts": {
     "max-lines": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
     },
     "no-restricted-syntax": {
       "count": 1
@@ -1594,11 +1564,6 @@
   },
   "server/utils/threads.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/utils/tree/index.ts": {
-    "no-nested-ternary": {
       "count": 1
     }
   },

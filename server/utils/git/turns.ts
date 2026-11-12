@@ -91,7 +91,10 @@ const of = async ({ root, turns, work }: GitTurnsOptions): Promise<GitTurnGroup[
     for (const [turn, rows] of perTurn) add(turn, { ...base, box: boxOfRows(rows, staged), rows });
   }
   return [...byTurn]
-    .sort(([a], [b]) => (a === OUTSIDE ? 1 : b === OUTSIDE ? -1 : b - a))
+    .sort(([a], [b]) => {
+      if (a === OUTSIDE) return 1;
+      return b === OUTSIDE ? -1 : b - a;
+    })
     .map(([turn, files]) => ({ box: boxOfFiles(files), files, label: labelOf(turns, turn), turn }));
 };
 

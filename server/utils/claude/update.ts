@@ -70,11 +70,11 @@ const update = async (): Promise<void> => {
   await Promise.all(drained);
   const installed = await ClaudeInstalls.installed();
   const isOk = ended === 0;
-  const words = isOk
-    ? installed && installed.version !== was
+  const upTo =
+    installed && installed.version !== was
       ? `Claude Code is on ${installed.version}`
-      : (said.at(-1) ?? "Claude Code is up to date")
-    : said.slice(-3).join(" ") || `claude update ended with ${ended}`;
+      : (said.at(-1) ?? "Claude Code is up to date");
+  const words = isOk ? upTo : said.slice(-3).join(" ") || `claude update ended with ${ended}`;
   change({
     isUpdating: false,
     ...(isOk && installed ? { installed, isNew: !ClaudeProven.has(installed.version) } : {}),

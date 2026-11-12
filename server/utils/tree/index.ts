@@ -63,6 +63,9 @@ export const listingOf = ({ root, dir, showIgnored }: ListingOptions): TreeListi
       ...(ignored.has(relativeOf(one.name, one.isDir)) ? { ignored: true as const } : {}),
     }))
     .filter((entry) => showIgnored || !entry.ignored)
-    .sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "dir" ? -1 : 1));
+    .sort((a, b) => {
+      if (a.kind === b.kind) return a.name.localeCompare(b.name);
+      return a.kind === "dir" ? -1 : 1;
+    });
   return { root, dir: at, entries };
 };
