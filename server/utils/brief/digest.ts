@@ -89,7 +89,13 @@ const linesOf = (reply: string, known: Set<string>): BriefDigestLine[] =>
       return { text: (hit ? line.slice(0, hit.index) : line).trim(), ids };
     });
 
-const written = (window: ChannelWindow, lines: BriefDigestLine[], at: string): BriefDigest => ({
+export interface DigestWrittenOptions {
+  window: ChannelWindow;
+  lines: BriefDigestLine[];
+  at: string;
+}
+
+const written = ({ window, lines, at }: DigestWrittenOptions): BriefDigest => ({
   slug: window.slug,
   title: window.title,
   posts: window.posts.length,
@@ -100,7 +106,7 @@ const written = (window: ChannelWindow, lines: BriefDigestLine[], at: string): B
 
 const cached = (window: ChannelWindow): BriefDigest | undefined => {
   const hit = Documents.get(KIND, window.slug, Cached);
-  return hit?.signature === signatureOf(window) ? written(window, hit.lines, hit.at) : undefined;
+  return hit?.signature === signatureOf(window) ? written({ window, lines: hit.lines, at: hit.at }) : undefined;
 };
 
 const write = async (window: ChannelWindow): Promise<BriefDigest> => {
@@ -112,7 +118,7 @@ const write = async (window: ChannelWindow): Promise<BriefDigest> => {
   const lines = linesOf(reply, new Set(window.posts.map((post) => post.id)));
   const at = new Date().toISOString();
   Documents.put(KIND, window.slug, { signature: signatureOf(window), lines, at });
-  return written(window, lines, at);
+  return written({ window, lines, at });
 };
 
 const running = new Map<string, Promise<BriefDigest>>();
@@ -170,7 +176,13 @@ const all = async (windows: ChannelWindow[]): Promise<BriefDigest[]> => {
   );
 };
 
-const markRead = (windows: ChannelWindow[], reader: string, digests: BriefDigest[]): void => {
+export interface DigestMarkReadOptions {
+  windows: ChannelWindow[];
+  reader: string;
+  digests: BriefDigest[];
+}
+
+const markRead = ({ windows, reader, digests }: DigestMarkReadOptions): void => {
   const done = new Set(digests.filter((one) => one.state === "written").map((one) => one.slug));
   for (const window of windows) {
     if (!done.has(window.slug) || !window.lastLine || window.cursor === window.lastLine) continue;

@@ -38,16 +38,22 @@ const rank = (role: Role): number => ORDER.indexOf(role);
 const isProjectLead = (title: RoleTitle, token?: string): boolean =>
   title.role === "DL" && !!token && sameWord(title.token, token);
 
-const isHome = (title: RoleTitle, token: string | undefined, { word, places }: DomainRoom): boolean =>
+export interface MembersRoomOptions {
+  title: RoleTitle;
+  token?: string;
+  room: DomainRoom;
+}
+
+const isHome = ({ title, token, room: { word, places } }: MembersRoomOptions): boolean =>
   sameWord(title.token, token) && DomainSeats.homeOf(title, places) === word;
 
-const joinsDomain = (title: RoleTitle, token: string | undefined, room: DomainRoom): boolean =>
-  !!title.role && DOMAIN_SEATS.includes(title.role) && isHome(title, token, room);
+const joinsDomain = ({ title, token, room }: MembersRoomOptions): boolean =>
+  !!title.role && DOMAIN_SEATS.includes(title.role) && isHome({ title, token, room });
 
 const joinsWorkstream = (title: RoleTitle, { slug, token, isTeam, room }: DeriveInput): boolean => {
   if (Titles.isSlugged(title.role) && Titles.belongsTo(title, slug)) return true;
   if (isTeam || !isProjectLead(title, token)) return false;
-  return !room || isHome(title, token, room);
+  return !room || isHome({ title, token, room });
 };
 
 const derive = (input: DeriveInput): Candidate[] =>
@@ -55,7 +61,7 @@ const derive = (input: DeriveInput): Candidate[] =>
     if (session.archived && session.presence !== "online") return [];
     const title = session.name ? Titles.parse(session.name) : undefined;
     if (!title?.role) return [];
-    const isIn = input.isDomain && input.room ? joinsDomain(title, input.token, input.room) : joinsWorkstream(title, input);
+    const isIn = input.isDomain && input.room ? joinsDomain({ title, token: input.token, room: input.room }) : joinsWorkstream(title, input);
     return isIn ? [{ session, role: title.role }] : [];
   });
 
@@ -66,7 +72,7 @@ const strays = ({ folded, sessions, token, room }: StrayInput): string[] => {
   return [...folded.joined.keys()].filter((key) => {
     const name = byKey.get(key)?.name;
     const title = name ? Titles.parse(name) : undefined;
-    return !folded.guests.has(key) && !!title?.role && !isHome(title, token, room);
+    return !folded.guests.has(key) && !!title?.role && !isHome({ title, token, room });
   });
 };
 

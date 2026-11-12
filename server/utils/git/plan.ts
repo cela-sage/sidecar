@@ -80,7 +80,15 @@ export const printed = ({ args, bin = "git" }: GitCall): string =>
 
 export const commitsWord = (count: number): string => `${count} ${count === 1 ? "commit" : "commits"}`;
 
-const move = (kind: GitMoveKind, label: string, sub: string, call: GitCall, running = "Running"): GitMove => ({
+export interface PlanMoveOptions {
+  kind: GitMoveKind;
+  label: string;
+  sub: string;
+  call: GitCall;
+  running?: string;
+}
+
+const move = ({ kind, label, sub, call, running = "Running" }: PlanMoveOptions): GitMove => ({
   call,
   kind,
   running,
@@ -90,24 +98,34 @@ const move = (kind: GitMoveKind, label: string, sub: string, call: GitCall, runn
 const hookNote = (facts: GitPlanFacts): string => (facts.hasPrePush ? "Running the repo's pre-push hook" : "Pushing");
 
 const pushBranch = (facts: GitWorktreeFacts): GitMove =>
-  move(
-    "push",
-    `Push to ${facts.main} on origin`,
-    "a shared remote",
-    { args: ["-C", facts.root, "push", "origin", `${facts.ref}:${facts.main}`], timeoutMs: LONG_MS },
-    hookNote(facts),
-  );
+  move({
+    kind: "push",
+    label: `Push to ${facts.main} on origin`,
+    sub: "a shared remote",
+    call: { args: ["-C", facts.root, "push", "origin", `${facts.ref}:${facts.main}`], timeoutMs: LONG_MS },
+    running: hookNote(facts),
+  });
 
 const fastForward = (facts: GitWorktreeFacts, from: string): GitMove =>
-  move("land", `Fast-forward ${facts.main}`, "in the base checkout", {
-    args: ["-C", facts.base, "merge", "--ff-only", from],
+  move({
+    kind: "land",
+    label: `Fast-forward ${facts.main}`,
+    sub: "in the base checkout",
+    call: {
+      args: ["-C", facts.base, "merge", "--ff-only", from],
+    },
   });
 
 const install = (facts: GitWorktreeFacts): GitMove =>
-  move("install", "Install dependencies", "pnpm-lock.yaml changes in these commits", {
-    args: ["-C", facts.base, "install", "--frozen-lockfile"],
-    bin: "pnpm",
-    timeoutMs: LONG_MS,
+  move({
+    kind: "install",
+    label: "Install dependencies",
+    sub: "pnpm-lock.yaml changes in these commits",
+    call: {
+      args: ["-C", facts.base, "install", "--frozen-lockfile"],
+      bin: "pnpm",
+      timeoutMs: LONG_MS,
+    },
   });
 
 const baseMoves = (facts: GitWorktreeFacts): GitMove[] => [
@@ -244,13 +262,13 @@ const fromWorktree = (facts: GitWorktreeFacts): GitPlanned => {
 const fromMain = (facts: GitMainFacts): GitPlanned => {
   if (!facts.commits) return nothingLeft(facts);
   const what = commitsWord(facts.commits);
-  const push = move(
-    "push",
-    `Push to ${facts.main} on origin`,
-    "a shared remote",
-    { args: ["-C", facts.base, "push", "origin", facts.main], timeoutMs: LONG_MS },
-    hookNote(facts),
-  );
+  const push = move({
+    kind: "push",
+    label: `Push to ${facts.main} on origin`,
+    sub: "a shared remote",
+    call: { args: ["-C", facts.base, "push", "origin", facts.main], timeoutMs: LONG_MS },
+    running: hookNote(facts),
+  });
   return {
     facts,
     moves: [push],
@@ -272,13 +290,13 @@ const fromBranch = (facts: GitBranchFacts): GitPlanned => {
   if (!facts.commits) return nothingLeft(facts);
   const { base, commits, hasPrePush, main: branch, remote, upstream } = facts;
   const what = commitsWord(commits);
-  const push = move(
-    "push",
-    upstream ? "Push" : "Push and track",
-    upstream ? "a shared remote" : "a new branch on origin",
-    { args: ["-C", base, "push", ...(upstream ? [] : ["-u"]), "origin", branch], timeoutMs: LONG_MS },
-    hasPrePush ? "Running the repo's pre-push hook" : "Pushing",
-  );
+  const push = move({
+    kind: "push",
+    label: upstream ? "Push" : "Push and track",
+    sub: upstream ? "a shared remote" : "a new branch on origin",
+    call: { args: ["-C", base, "push", ...(upstream ? [] : ["-u"]), "origin", branch], timeoutMs: LONG_MS },
+    running: hasPrePush ? "Running the repo's pre-push hook" : "Pushing",
+  });
   const name = upstream ? `Push ${branch} to origin` : `Publish ${branch}`;
   return {
     facts,

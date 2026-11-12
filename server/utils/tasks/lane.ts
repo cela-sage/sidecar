@@ -142,8 +142,14 @@ const move = (file: TaskFile, now: TaskState): { file: TaskFile; move?: Move } =
   return { file: TaskFiles.restamp(file, { ...file.task, state: now }), move: { was, now } };
 };
 
+export interface LaneReachedOptions {
+  was: TaskState;
+  asked: TaskState;
+  caller: Caller;
+}
+
 // Archived is the user's mark, so a lead asking for it files the workstream finished and never undoes a mark they gave.
-const reached = (was: TaskState, asked: TaskState, caller: Caller): TaskState => {
+const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
   if (!Workstreams.isArchived(asked) || caller.who === "YOU") return asked;
   return Workstreams.isArchived(was) ? was : "finished";
 };
@@ -166,7 +172,7 @@ const state = ({ given, caller, state: asked, reason, on }: StateInput): TaskFil
   const was = file.task.state;
   if (Workstreams.isArchived(was) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
     throw new Refusal(`${file.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`, 2);
-  const now = reached(was, asked, caller);
+  const now = reached({ was, asked, caller });
   if (was === now && !reason) return file;
   const task = { ...file.task, state: now, ...(now === "unassigned" ? { project: undefined } : {}) };
   const next = TaskFiles.restamp(file, task);
@@ -295,8 +301,14 @@ const projectOf = (given: string): Project => {
   throw new Refusal(`no project '${given}'. One of: ${Projects.list().map((one) => one.key).join(", ")}`, 2);
 };
 
+export interface LaneLandingOptions {
+  file: TaskFile;
+  asked: string;
+  caller: Caller;
+}
+
 // A workstream takes a domain as it lands on a project, so no agent on it ever sits in none.
-const landingOf = (file: TaskFile, asked: string, caller: Caller): Landing => {
+const landingOf = ({ file, asked, caller }: LaneLandingOptions): Landing => {
   const named = Domains.all().find((one) => one.slug === asked.toLowerCase());
   if (named?.task.project && named.task.domain) return { project: projectOf(named.task.project), domain: named.task.domain };
   const project = projectOf(asked);
@@ -311,7 +323,7 @@ const landingOf = (file: TaskFile, asked: string, caller: Caller): Landing => {
 
 const assign = ({ given, caller, project }: { given: string; caller: Caller; project: string }): TaskFile => {
   const file = TaskFiles.open(given);
-  const landing = landingOf(file, project, caller);
+  const landing = landingOf({ file, asked: project, caller });
   const domain = landing.domain ?? "";
   const moves = domain !== (file.task.domain ?? "");
   if (moves && Workstreams.isPermanent(file.task))
@@ -421,14 +433,26 @@ const pickOf = (options: string[], given?: number): number | undefined => {
   return given;
 };
 
-const answerOf = (ask: TaskAsk, question: string, answer: string): { text: string; option?: number } => {
+export interface LaneAnswerOptions {
+  ask: TaskAsk;
+  question: string;
+  answer: string;
+}
+
+const answerOf = ({ ask, question, answer }: LaneAnswerOptions): { text: string; option?: number } => {
   const option = /^\d+$/.test(answer.trim()) ? pickOf(ask.options, Number(answer)) : undefined;
   if (!option) return { text: answer.trim() };
   if (ask.kind === "hire") return { text: `${option === 1 ? "Approved" : "Refused"}: ${question}`, option };
   return { text: ask.options[option - 1] ?? answer, option };
 };
 
-const unblocked = (opened: TaskFile, threads: Thread[], thread: AskThread): { file: TaskFile; move?: Move } => {
+export interface LaneUnblockedOptions {
+  opened: TaskFile;
+  threads: Thread[];
+  thread: AskThread;
+}
+
+const unblocked = ({ opened, threads, thread }: LaneUnblockedOptions): { file: TaskFile; move?: Move } => {
   const stillBlocked = asksOf(threads).some((one) => one.status !== "resolved" && one.ask.kind === "escalation");
   const unblocks = thread.ask.kind === "escalation" && opened.task.state === "blocked" && !stillBlocked;
   return unblocks ? move(opened, "running") : { file: opened };
@@ -451,7 +475,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
     at,
   };
   const question = String(thread.body ?? "");
-  const { text, option } = chosen ? answerOf(thread.ask, question, String(chosen)) : { text: judged.text };
+  const { text, option } = chosen ? answerOf({ ask: thread.ask, question, answer: String(chosen) }) : { text: judged.text };
   const lead: Caller = { who: "DL", ...(judged.from ? { from: judged.from } : {}) };
   const ask: TaskAsk = {
     ...thread.ask,
@@ -465,7 +489,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
     ...(settle ? { status: "resolved", resolvedBy: "claude" } : {}),
   });
   Threads.write(opened.path, { ...doc, updated: at, threads });
-  const { file, move: moved } = settle ? unblocked(opened, threads, thread) : { file: opened };
+  const { file, move: moved } = settle ? unblocked({ opened, threads, thread }) : { file: opened };
   record(file, {
     ...saidBy(caller),
     kind: "judge",
@@ -492,7 +516,7 @@ const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): 
   const doc = Threads.read(opened.path);
   const thread = pending(doc.threads, n);
   const question = String(thread.body ?? "");
-  const { text, option } = answerOf(thread.ask, question, answer);
+  const { text, option } = answerOf({ ask: thread.ask, question, answer });
   const at = now();
   const marked = recordedBy ? { recordedBy } : {};
   const ask: TaskAsk = {
@@ -507,7 +531,7 @@ const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): 
     updated: at,
   });
   Threads.write(opened.path, { ...doc, updated: at, threads });
-  const { file, move: moved } = unblocked(opened, threads, thread);
+  const { file, move: moved } = unblocked({ opened, threads, thread });
   TaskHistory.append(file.slug, {
     ...saidBy(caller),
     kind: "decide",

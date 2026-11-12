@@ -12,12 +12,14 @@ const NO_NEWLINE = "\\ No newline at end of file\n";
 
 const rangeOf = (start: number, count: number): string => `${count ? start + 1 : start},${count}`;
 
-const linesOf = (
-  prefix: string,
-  lines: readonly string[],
-  [from, to]: [number, number],
-  endsInNewline: boolean,
-): string => {
+export interface PatchLinesOptions {
+  prefix: string;
+  lines: readonly string[];
+  span: [number, number];
+  endsInNewline: boolean;
+}
+
+const linesOf = ({ prefix, lines, span: [from, to], endsInNewline }: PatchLinesOptions): string => {
   let out = "";
   for (let at = from; at < to; at++) {
     out += `${prefix}${lines[at]}\n`;
@@ -34,8 +36,13 @@ const of = ({ after, before, changes, path }: GitPatchOptions): string => {
     const newCount = change.newEnd - change.newStart;
     return [
       `@@ -${rangeOf(change.oldStart, oldCount)} +${rangeOf(change.newStart, newCount)} @@\n`,
-      linesOf("-", from, [change.oldStart, change.oldEnd], before.endsWith("\n")),
-      linesOf("+", to, [change.newStart, change.newEnd], after.endsWith("\n")),
+      linesOf({
+        prefix: "-",
+        lines: from,
+        span: [change.oldStart, change.oldEnd],
+        endsInNewline: before.endsWith("\n"),
+      }),
+      linesOf({ prefix: "+", lines: to, span: [change.newStart, change.newEnd], endsInNewline: after.endsWith("\n") }),
     ].join("");
   });
   return hunks.length ? `--- a/${path}\n+++ b/${path}\n${hunks.join("")}` : "";

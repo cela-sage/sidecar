@@ -44,7 +44,13 @@ const boxOf = (staged?: GitKind, unstaged?: GitKind): GitBox => {
   return unstaged ? "mix" : "on";
 };
 
-const place = (out: GitStatus, xy: string, change: Omit<GitChange, "kind">): void => {
+export interface ParsePlaceOptions {
+  out: GitStatus;
+  xy: string;
+  change: Omit<GitChange, "kind">;
+}
+
+const place = ({ out, xy, change }: ParsePlaceOptions): void => {
   const staged = KIND_OF[xy[0] ?? ""];
   const unstaged = KIND_OF[xy[1] ?? ""];
   out.work.push({ ...change, box: boxOf(staged, unstaged), kind: staged ?? unstaged ?? "M" });
@@ -57,8 +63,9 @@ const status = (raw: string): GitStatus => {
     const line = tokens[at] ?? "";
     if (line.startsWith("# ")) header(out, line);
     if (line.startsWith("? ")) out.work.push({ box: "off", kind: "U", path: line.slice(2) });
-    if (line.startsWith("1 ")) place(out, line.slice(2, 4), { path: pathAfter(line, 8) });
-    if (line.startsWith("2 ")) place(out, line.slice(2, 4), { path: pathAfter(line, 9), from: tokens[++at] });
+    if (line.startsWith("1 ")) place({ out, xy: line.slice(2, 4), change: { path: pathAfter(line, 8) } });
+    if (line.startsWith("2 "))
+      place({ out, xy: line.slice(2, 4), change: { path: pathAfter(line, 9), from: tokens[++at] } });
     if (line.startsWith("u ")) out.work.push({ box: "off", kind: "M", path: pathAfter(line, 10) });
   }
   return out;

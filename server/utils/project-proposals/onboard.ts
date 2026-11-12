@@ -41,14 +41,28 @@ const authorised = (session: string, told?: string): Caller => {
 
 const isSaved = (address: RuleAddress): boolean => !RuleStore.read(address).isDraft && !RuleStore.isBlank(address);
 
-const placed = (report: OnboardReport, address: RuleAddress, document: OnboardDocument, text?: string): void => {
+export interface OnboardPlacedOptions {
+  report: OnboardReport;
+  address: RuleAddress;
+  document: OnboardDocument;
+  text?: string;
+}
+
+const placed = ({ report, address, document, text }: OnboardPlacedOptions): void => {
   if (!text) return;
   if (isSaved(address)) return void report.kept.push(document);
   RuleStore.write({ address, text, isDraft: true });
   report.written.push(document);
 };
 
-const applyDomains = (report: OnboardReport, job: ProjectProposal, key: string, edits: OnboardEdits): void => {
+export interface OnboardApplyDomainsOptions {
+  report: OnboardReport;
+  job: ProjectProposal;
+  key: string;
+  edits: OnboardEdits;
+}
+
+const applyDomains = ({ report, job, key, edits }: OnboardApplyDomainsOptions): void => {
   for (const domain of job.domains) {
     const opened = domain.word ? undefined : Domains.open({ name: domain.name, project: key, note: domain.note });
     if (opened) report.domainsOpened.push({ slug: opened.slug, title: opened.title });
@@ -61,11 +75,18 @@ const applyDomains = (report: OnboardReport, job: ProjectProposal, key: string, 
       Domains.setEmoji({ slug, emoji });
       report.emojis.push({ name: domain.name, emoji });
     }
-    placed(report, { project: key, domain: word }, { level: "domain", name: domain.name }, domain.scope);
+    placed({ report, address: { project: key, domain: word }, document: { level: "domain", name: domain.name }, text: domain.scope });
   }
 };
 
-const applyTeams = (report: OnboardReport, job: ProjectProposal, key: string, edits: OnboardEdits): void => {
+export interface OnboardApplyTeamsOptions {
+  report: OnboardReport;
+  job: ProjectProposal;
+  key: string;
+  edits: OnboardEdits;
+}
+
+const applyTeams = ({ report, job, key, edits }: OnboardApplyTeamsOptions): void => {
   for (const team of job.teams) {
     const home = edits.homes?.[team.slug] ?? team.home;
     if (team.isStray && home) {
@@ -73,11 +94,18 @@ const applyTeams = (report: OnboardReport, job: ProjectProposal, key: string, ed
       report.teamsMoved.push({ slug: team.slug, domain: home });
     }
     if (team.isStray && !home) report.teamsWithoutHome.push(team.slug);
-    placed(report, { project: key, team: team.slug }, { level: "team", name: team.title }, team.scope);
+    placed({ report, address: { project: key, team: team.slug }, document: { level: "team", name: team.title }, text: team.scope });
   }
 };
 
-const noted = (job: ProjectProposal, key: string, caller: Caller, told?: string): void => {
+export interface OnboardNotedOptions {
+  job: ProjectProposal;
+  key: string;
+  caller: Caller;
+  told?: string;
+}
+
+const noted = ({ job, key, caller, told }: OnboardNotedOptions): void => {
   const entry: HistoryEntry = {
     at: new Date().toISOString(),
     who: caller.who,
@@ -103,11 +131,11 @@ const apply = ({ id, project, caller, told, edits = {} }: ApplyAsk): OnboardRepo
     kept: [],
     emojis: [],
   };
-  applyDomains(report, job, project.key, edits);
-  applyTeams(report, job, project.key, edits);
+  applyDomains({ report, job, key: project.key, edits });
+  applyTeams({ report, job, key: project.key, edits });
   const rule = job.rule.state === "drafted" ? job.rule.text : undefined;
-  placed(report, { project: project.key }, { level: "project", name: project.name }, rule);
-  noted(job, project.key, caller, told);
+  placed({ report, address: { project: project.key }, document: { level: "project", name: project.name }, text: rule });
+  noted({ job, key: project.key, caller, told });
   Events.publish({ topic: "rule.changed", key: "", data: { project: project.key } });
   Events.publish({ topic: "projects.changed", key: "", data: {} });
   return report;

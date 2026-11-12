@@ -52,7 +52,13 @@ const metaOf = (upstream: string, track: string): string => {
   return `↑${ahead} ↓${behind}`;
 };
 
-const holderOf = (ref: GitTreeRef, base: string, people: GitPerson[]): GitBranchRow["holder"] => {
+export interface BranchesHolderOptions {
+  ref: GitTreeRef;
+  base: string;
+  people: GitPerson[];
+}
+
+const holderOf = ({ ref, base, people }: BranchesHolderOptions): GitBranchRow["holder"] => {
   const person =
     people.find((one) => one.isOnline && one.cwd === ref.path) ?? people.find((one) => one.cwd === ref.path);
   const name = person?.name;
@@ -95,7 +101,7 @@ const list = async ({ crew, repo }: { crew: GitCrew; repo: GitRepo }): Promise<G
       const isCurrent = !repo.isDetached && repo.label === name;
       const held = isCurrent ? undefined : trees.find((one) => one.branch === name && one.path !== root);
       return {
-        holder: held && holderOf(held, base, crew.people),
+        holder: held && holderOf({ ref: held, base, people: crew.people }),
         isCurrent,
         isRemote: false,
         meta: metaOf(upstream, track),

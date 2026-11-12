@@ -25,10 +25,11 @@ const kill = async ({ given, by }: KillInput): Promise<Killed> => {
   const stop = async (key: string): Promise<void> => {
     if ((await Lifecycle.kill(key)).stopping) stopping.add(key);
   };
-  const { done, refused } = await ChannelSync.settled(keys, stop, (ended) => {
+  const record = (ended: string[]): void => {
     const killed = ended.filter((key) => !stopping.has(key));
     if (killed.length) ChannelStore.append(file.slug, { kind: "offline", keys: killed, by });
-  });
+  };
+  const { done, refused } = await ChannelSync.settled({ keys, act: stop, record });
   ChannelSync.changed(file.slug);
   return { killed: done.filter((key) => !stopping.has(key)), stopping: [...stopping], refused };
 };
@@ -45,9 +46,11 @@ const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
       key,
       reason: crew.has(key) ? "already online" : `not an Individual Contributor of ${file.slug}`,
     }));
-  const { done, refused } = await ChannelSync.settled(able, Lifecycle.resume, (resumed) =>
-    ChannelStore.append(file.slug, { kind: "online", keys: resumed, by }),
-  );
+  const { done, refused } = await ChannelSync.settled({
+    keys: able,
+    act: Lifecycle.resume,
+    record: (resumed) => ChannelStore.append(file.slug, { kind: "online", keys: resumed, by }),
+  });
   ChannelSync.changed(file.slug);
   return { resumed: done, refused: [...unable, ...refused] };
 };

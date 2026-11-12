@@ -88,16 +88,20 @@ const commit = async ({
   });
 
   const run = async (): Promise<void> => {
-    Runs.setStep(landing, 0, {
-      answer: repo.hasPreCommit ? "Running the repo's pre-commit hook" : "Committing",
-      isLive: true,
-      mark: "run",
+    Runs.setStep({
+      landing,
+      index: 0,
+      change: {
+        answer: repo.hasPreCommit ? "Running the repo's pre-commit hook" : "Committing",
+        isLive: true,
+        mark: "run",
+      },
     });
     onChange();
     const answer = await Exec.ask(call);
     const said = Runs.saidBy(answer);
     if (!answer.isOk) {
-      Runs.setStep(landing, 0, { answer: undefined, isLive: false, mark: "bad", refusal: said });
+      Runs.setStep({ landing, index: 0, change: { answer: undefined, isLive: false, mark: "bad", refusal: said } });
       Runs.patch(landing, {
         at: Date.now(),
         intro: `${whyRefused(said)}, so nothing was committed, and the stage and the message are as you left them.`,
@@ -108,7 +112,7 @@ const commit = async ({
       });
       return;
     }
-    Runs.setStep(landing, 0, { answer: said, isLive: false, mark: "done" });
+    Runs.setStep({ landing, index: 0, change: { answer: said, isLive: false, mark: "done" } });
     const sha = await Runs.shaOf(repo.root, "HEAD");
     const reread = await Repo.read(cwd);
     if (reread.kind !== "repo") return;
@@ -158,12 +162,12 @@ const commit = async ({
       });
       return;
     }
-    Runs.setStep(landing, 1, {});
+    Runs.setStep({ landing, index: 1, change: {} });
     await Runs.drive({ at: 1, landing, onChange, planned, stopAs });
   };
 
   const lock = read.planned ? read.planned.facts.base : `${LOCK_PREFIX}${repo.root}`;
-  Runs.hold(lock, run, landing, onChange);
+  Runs.hold({ lock, work: run, landing, onChange });
   return landing;
 };
 

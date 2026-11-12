@@ -38,7 +38,7 @@ const decodeEntity = (raw: string): string => {
   return ENTITY[raw.toLowerCase()] ?? `&${raw};`;
 };
 
-const atomsIn = (html: string, from: number, to: number): TextAtom[] => {
+const atomsIn = (html: string, { from, to }: Omit<TextAtom, "ch">): TextAtom[] => {
   const out: TextAtom[] = [];
   let i = from;
   let skip = 0;
@@ -267,7 +267,8 @@ export const applyArtifactEdit = (input: {
   const { page, tail } = pageOf(input.html);
   const found = locatePath(parseTree(page), path);
   if (!("el" in found)) return { ok: false, reason: found.reason };
-  if (folded(atomsIn(page, found.el.innerFrom, found.el.innerTo)).text !== guard) return { ok: false, reason: "stale" };
+  if (folded(atomsIn(page, { from: found.el.innerFrom, to: found.el.innerTo })).text !== guard)
+    return { ok: false, reason: "stale" };
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
   const prev = page.slice(found.el.innerFrom, found.el.innerTo);
   const wrapped = `<del data-sc-edit="${id}">${prev}</del><ins data-sc-edit="${id}">${escapeHtml(input.replacement)}</ins>`;

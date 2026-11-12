@@ -45,7 +45,14 @@ export interface ViewInput {
 
 const by = (said?: string): { by?: string } => (said ? { by: said } : {});
 
-const turned = (folded: Folded, keys: string[], from: Presence, to: Presence): string[] => {
+export interface FoldTurnedOptions {
+  folded: Folded;
+  keys: string[];
+  from: Presence;
+  to: Presence;
+}
+
+const turned = ({ folded, keys, from, to }: FoldTurnedOptions): string[] => {
   const moved = keys.filter((key) => folded.joined.has(key) && folded.presence.get(key) === from);
   for (const key of moved) folded.presence.set(key, to);
   return moved;
@@ -88,7 +95,13 @@ const rekey = (folded: Folded, { from, to }: Moved): void => {
   folded.lines = folded.lines.map((line) => rekeyed(line, swap));
 };
 
-const answer = (folded: Folded, thread: string, at: string): void => {
+export interface FoldAnswerOptions {
+  folded: Folded;
+  thread: string;
+  at: string;
+}
+
+const answer = ({ folded, thread, at }: FoldAnswerOptions): void => {
   for (const one of folded.posts.values()) {
     const isIn = one.id === thread || one.thread === thread;
     if (!isIn || !one.reach.boss) continue;
@@ -97,7 +110,13 @@ const answer = (folded: Folded, thread: string, at: string): void => {
   }
 };
 
-const reactedBy = (post: ChannelPost, emoji: string, key: string): boolean =>
+export interface FoldReactedByOptions {
+  post: ChannelPost;
+  emoji: string;
+  key: string;
+}
+
+const reactedBy = ({ post, emoji, key }: FoldReactedByOptions): boolean =>
   !!post.reactions?.find((one) => one.emoji === emoji)?.by.includes(key);
 
 const stands = (post: ChannelPost): boolean => !!post.reactions?.some((one) => one.by.includes("YOU"));
@@ -124,7 +143,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
         outside: mentions.outside.map((key) => ({ key })),
       },
     };
-    if (thread && author === "YOU") answer(folded, thread, at);
+    if (thread && author === "YOU") answer({ folded, thread, at });
     folded.posts.set(id, post);
     folded.lines.push(post);
   },
@@ -163,7 +182,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     folded.lines.push({ kind: "uninvite", id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
   },
   offline: (folded, entry) => {
-    const keys = turned(folded, entry.keys, "online", "offline");
+    const keys = turned({ folded, keys: entry.keys, from: "online", to: "offline" });
     if (keys.length)
       folded.lines.push({
         kind: "offline",
@@ -175,7 +194,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       });
   },
   online: (folded, entry) => {
-    const keys = turned(folded, entry.keys, "offline", "online");
+    const keys = turned({ folded, keys: entry.keys, from: "offline", to: "online" });
     if (keys.length) folded.lines.push({ kind: "online", id: entry.id, at: entry.at, keys, ...by(entry.by) });
   },
   removed: (folded, { id, at, keys: asked }) => {
@@ -231,7 +250,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   },
   react: (folded, { at, post, by: who, emoji }) => {
     const hit = folded.posts.get(post);
-    if (!hit || reactedBy(hit, emoji, who)) return;
+    if (!hit || reactedBy({ post: hit, emoji, key: who })) return;
     const found = hit.reactions?.find((one) => one.emoji === emoji);
     if (found) found.by.push(who);
     else {
@@ -268,7 +287,13 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   },
 };
 
-const apply = <K extends Kind>(folded: Folded, kind: K, entry: EntryOf<K>): void => STEPS[kind](folded, entry);
+export interface FoldApplyOptions<K extends Kind> {
+  folded: Folded;
+  kind: K;
+  entry: EntryOf<K>;
+}
+
+const apply = <K extends Kind>({ folded, kind, entry }: FoldApplyOptions<K>): void => STEPS[kind](folded, entry);
 
 const fold = (entries: ChannelEntry[], dismissed = new Set<string>()): Folded => {
   const folded: Folded = {
@@ -285,7 +310,7 @@ const fold = (entries: ChannelEntry[], dismissed = new Set<string>()): Folded =>
     told: new Set(),
     owed: [],
   };
-  for (const entry of entries) apply(folded, entry.kind, entry);
+  for (const entry of entries) apply({ folded, kind: entry.kind, entry });
   return folded;
 };
 

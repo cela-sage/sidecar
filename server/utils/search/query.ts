@@ -192,16 +192,25 @@ const amongOf = (narrowed: Narrowed): number[] | undefined => {
   return rowsOf({ query: "among", rows, schema: RowNumber }).map((one) => one.row);
 };
 
+export interface QueryAddOptions {
+  row: number;
+  rank: number;
+  weight: number;
+  worded?: Worded;
+}
+
 const fuse = ({ worded: words, near, floor }: MergeInput): Fused[] => {
   const scored = new Map<number, Fused>();
-  const add = (row: number, rank: number, weight: number, worded?: Worded): void => {
+  const add = ({ row, rank, weight, worded }: QueryAddOptions): void => {
     const one = scored.get(row) ?? { row, score: 0 };
     one.score += weight / (RRF_K + rank + 1);
     if (worded) one.worded = worded;
     scored.set(row, one);
   };
-  for (const [rank, one] of words.entries()) add(one.row, rank, one.isWeak ? WEAK_WEIGHT : 1, one);
-  for (const [rank, one] of near.filter((each) => each.distance <= floor).entries()) add(one.row, rank, 1);
+  for (const [rank, one] of words.entries())
+    add({ row: one.row, rank, weight: one.isWeak ? WEAK_WEIGHT : 1, worded: one });
+  for (const [rank, one] of near.filter((each) => each.distance <= floor).entries())
+    add({ row: one.row, rank, weight: 1 });
   return [...scored.values()].sort((a, b) => b.score - a.score);
 };
 

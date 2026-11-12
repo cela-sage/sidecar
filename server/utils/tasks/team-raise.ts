@@ -90,7 +90,13 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
   },
 };
 
-const planned = <V extends Verb>(verb: V, ask: Of<V>, project?: string): Plan => PLANS[verb](ask, project);
+export interface TeamRaisePlannedOptions<V extends Verb> {
+  verb: V;
+  ask: Of<V>;
+  project?: string;
+}
+
+const planned = <V extends Verb>({ verb, ask, project }: TeamRaisePlannedOptions<V>): Plan => PLANS[verb](ask, project);
 
 const projectOf = ({ from }: Caller): string | undefined => {
   const token = from ? Titles.parse(from)?.token : undefined;
@@ -110,7 +116,7 @@ const run = async (ask: TeamAsk, session: string): Promise<TeamDone> => {
   if (caller.who !== "YOU" && caller.who !== "DL")
     throw new Refusal(`only a Domain Lead raises a team change, and ${SidecarConfig.user()} decides it`, 2);
   const project = projectOf(caller);
-  const plan = planned(ask.verb, ask, project);
+  const plan = planned({ verb: ask.verb, ask, project });
   if (caller.who === "YOU") return { said: TeamChanges.land(plan.change) };
   if (plan.domain.task.project !== project)
     throw new Refusal(`${plan.domain.slug} is not a domain of your project, so its Domain Lead raises this`, 2);

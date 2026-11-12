@@ -13,5 +13,5 @@ export default defineEventHandler(async (event): ReturnType<typeof Git.draft> =>
     if (!event.node.res.writableEnded) abort.abort();
   });
   const why = turn ? turnsOf({ key }).turns.find((one) => one.receipt.turn === turn)?.receipt.prompt : undefined;
-  return Git.draft(cwd, abort.signal, why);
+  return Git.draft({ cwd, signal: abort.signal, why });
 });

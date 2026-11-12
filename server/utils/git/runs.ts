@@ -103,7 +103,13 @@ const STOPS: Record<GitMoveKind, (options: GitStopOptions) => Promise<GitStop>> 
 
 const patch = (landing: GitLanding, change: Partial<GitLanding>): void => void Object.assign(landing, change);
 
-const setStep = (landing: GitLanding, index: number, change: Partial<GitStep>): void => {
+export interface RunsSetStepOptions {
+  landing: GitLanding;
+  index: number;
+  change: Partial<GitStep>;
+}
+
+const setStep = ({ landing, index, change }: RunsSetStepOptions): void => {
   landing.steps = landing.steps.map((step, at) => (at === index ? { ...step, ...change } : step));
 };
 
@@ -120,16 +126,16 @@ const drive = async ({ at = 0, landing, onChange, planned, stopAs = (one) => one
   for (const [offset, move] of planned.moves.entries()) {
     if (!move.call) continue;
     const index = at + offset;
-    setStep(landing, index, { answer: move.running, isLive: true, mark: "run" });
+    setStep({ landing, index, change: { answer: move.running, isLive: true, mark: "run" } });
     onChange();
     const answer = await Exec.ask(move.call);
     const said = saidBy(answer);
     if (answer.isOk) {
-      setStep(landing, index, { answer: said, isLive: false, mark: "done" });
+      setStep({ landing, index, change: { answer: said, isLive: false, mark: "done" } });
       continue;
     }
     const stop = stopAs(await STOPS[move.kind]({ facts: planned.facts, said }));
-    setStep(landing, index, { answer: undefined, isLive: false, mark: "bad", refusal: said });
+    setStep({ landing, index, change: { answer: undefined, isLive: false, mark: "bad", refusal: said } });
     landing.steps = landing.steps.map((step, stepAt) => (stepAt > index ? { ...step, mark: "skip" } : step));
     patch(landing, { ...stop, at: Date.now(), isBad: true, phase: "stopped", title: `Stopped at step ${index + 1}` });
     return;
@@ -153,7 +159,14 @@ const stop = (root: string, start: Pick<GitLanding, "intro" | "steps" | "title">
   return landing;
 };
 
-const hold = (lock: string, work: () => Promise<void>, landing: GitLanding, onChange: () => void): void => {
+export interface RunsHoldOptions {
+  lock: string;
+  work: () => Promise<void>;
+  landing: GitLanding;
+  onChange: () => void;
+}
+
+const hold = ({ lock, work, landing, onChange }: RunsHoldOptions): void => {
   if (busy.has(lock)) throw refuse("A landing is already running on this checkout.");
   busy.add(lock);
   void work()
@@ -175,21 +188,21 @@ const run = ({ finish, lock, meta, onChange, refused, root, steps, title }: GitR
   });
   const work = async (): Promise<void> => {
     for (const [index, { call }] of steps.entries()) {
-      setStep(landing, index, { answer: "Running", isLive: true, mark: "run" });
+      setStep({ landing, index, change: { answer: "Running", isLive: true, mark: "run" } });
       onChange();
       const answer = await Exec.ask(call);
       const said = saidBy(answer);
       if (!answer.isOk) {
-        setStep(landing, index, { answer: undefined, isLive: false, mark: "bad", refusal: said });
+        setStep({ landing, index, change: { answer: undefined, isLive: false, mark: "bad", refusal: said } });
         landing.steps = landing.steps.map((step, at) => (at > index ? { ...step, mark: "skip" } : step));
         patch(landing, { ...refused(said, index), at: Date.now(), isBad: true, phase: "stopped" });
         return;
       }
-      setStep(landing, index, { answer: said, isLive: false, mark: "done" });
+      setStep({ landing, index, change: { answer: said, isLive: false, mark: "done" } });
     }
     patch(landing, { ...(await finish()), at: Date.now(), phase: "done" });
   };
-  hold(lock ?? root, work, landing, onChange);
+  hold({ lock: lock ?? root, work, landing, onChange });
   return landing;
 };
 

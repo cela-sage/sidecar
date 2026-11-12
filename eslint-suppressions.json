@@ -1022,172 +1022,43 @@
       "count": 1
     }
   },
-  "server/utils/brief/cards.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "server/utils/brief/digest.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
   "server/utils/channels/fold.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 4
     }
   },
   "server/utils/channels/index.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/channels/members.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "server/utils/channels/sync.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },
   "server/utils/dock/tabs.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "server/utils/edits/html.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/git/branches.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/git/diff.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/git/draft.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/git/index.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "server/utils/git/parse.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/git/patch.ts": {
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "server/utils/git/plan.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },
   "server/utils/git/repo.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/git/rollback.ts": {
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "server/utils/git/runs.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "server/utils/git/stage.ts": {
-    "sidecar/max-params": {
-      "count": 4
-    }
-  },
-  "server/utils/git/status.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/git/worktrees.ts": {
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "server/utils/notebooks/runs.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/project-proposals/onboard.ts": {
-    "sidecar/max-params": {
-      "count": 4
     }
   },
   "server/utils/review/keep/book.ts": {
     "max-lines": {
       "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 4
-    }
-  },
-  "server/utils/review/keep/diff.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/review/keep/index.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/review/ledger.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/rules/stack.ts": {
-    "sidecar/max-params": {
-      "count": 2
     }
   },
   "server/utils/search/query.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -1206,26 +1077,8 @@
       "count": 1
     }
   },
-  "server/utils/shell/runs.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "server/utils/tasks/file.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "server/utils/tasks/lane.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 4
-    }
-  },
-  "server/utils/tasks/team-raise.ts": {
-    "sidecar/max-params": {
       "count": 1
     }
   },

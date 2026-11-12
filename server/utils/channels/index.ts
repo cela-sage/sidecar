@@ -109,7 +109,13 @@ const raisedIn = (folded: Folded, thread: string): string[] => [
   ),
 ];
 
-const speakerOf = (by: string, members: ChannelMember[], sessions: LiveSession[]): Speaker => {
+export interface ChannelSpeakerOptions {
+  by: string;
+  members: ChannelMember[];
+  sessions: LiveSession[];
+}
+
+const speakerOf = ({ by, members, sessions }: ChannelSpeakerOptions): Speaker => {
   const name = (members.find((one) => one.key === by)?.agent ?? sessions.find((one) => one.key === by)?.agent)?.name;
   return { by, ...(name ? { name } : {}) };
 };
@@ -173,7 +179,7 @@ const post = async ({
     ...mentions.outside.map((key): [string, NoteKind] => [key, "outside"]),
     ...answered.map((key): [string, NoteKind] => [key, "answer"]),
   ]);
-  const asker = speakerOf(author.by, members, sessions);
+  const asker = speakerOf({ by: author.by, members, sessions });
   const speaker = Reach.speakerOf(asker);
   const handle = author.who === "YOU" || author.who === "EA" ? undefined : (asker.name ?? author.by);
   const from = author.by === "YOU" ? undefined : author.by;

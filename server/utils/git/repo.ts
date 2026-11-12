@@ -137,7 +137,13 @@ const lastOf = async (root: string, sha: string): Promise<GitLast> => {
 
 const commitStepCommand = (root: string): string => printed({ args: ["-C", root, "commit", "-F", "-"] });
 
-const commitPushOf = (root: string, facts: GitPlanFacts, work: GitWorkChange[]): GitCommitPush => {
+export interface RepoCommitPushOptions {
+  root: string;
+  facts: GitPlanFacts;
+  work: GitWorkChange[];
+}
+
+const commitPushOf = ({ root, facts, work }: RepoCommitPushOptions): GitCommitPush => {
   const next = Plan.of(Plan.afterACommit(facts));
   if (next.block) return next.block;
   const staged = work.filter((one) => one.box !== "off").length;
@@ -234,7 +240,7 @@ const read = async (cwd: string): Promise<GitRead> => {
     Exec.read(root, "ls-files", "-s"),
   ]);
   const trees = Parse.worktrees(rawWorktrees);
-  const status = Status.work(rawStatus, root, trees);
+  const status = Status.work({ raw: rawStatus, dir: root, trees });
   const remote = remoteAnswer.isOk ? remoteAnswer.stdout.trim() : undefined;
   const base = Parse.baseOf(rawWorktrees);
   const main = await mainOf(base ?? root);
@@ -288,7 +294,7 @@ const read = async (cwd: string): Promise<GitRead> => {
       repo: {
         ...repo,
         against,
-        commitPush: commitPushOf(root, facts, status.work),
+        commitPush: commitPushOf({ root, facts, work: status.work }),
         logScope: await scoped(planned),
         plan: planned.plan,
       },
@@ -323,7 +329,7 @@ const read = async (cwd: string): Promise<GitRead> => {
     repo: {
       ...repo,
       against,
-      commitPush: commitPushOf(root, facts, status.work),
+      commitPush: commitPushOf({ root, facts, work: status.work }),
       logScope: await scoped(planned),
       plan: planned.plan,
     },

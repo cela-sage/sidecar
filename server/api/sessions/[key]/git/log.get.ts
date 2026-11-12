@@ -14,5 +14,5 @@ const Query = z.object({
 export default defineEventHandler(async (event): Promise<GitLogPage> => {
   const filter = await getValidatedQuery(event, (raw) => Query.parse(raw));
   const { cwd, key } = gitConversationOf(event);
-  return Git.log(cwd, filter, gitCrewOf(key));
+  return Git.log({ cwd, filter, crew: gitCrewOf(key) });
 });

@@ -152,7 +152,13 @@ const pathOf = (slug: string): string => join(Sidecar.artifacts(), `${slug}.md`)
 
 const fourParts = (title: string): string => `# ${title}\n\n${PARTS.map((part) => `## ${part}\n`).join("\n")}`;
 
-const writeNew = (path: string, body: string, fields: StampFields): void => {
+export interface FileWriteNewOptions {
+  path: string;
+  body: string;
+  fields: StampFields;
+}
+
+const writeNew = ({ path, body, fields }: FileWriteNewOptions): void => {
   mkdirSync(Sidecar.artifacts(), { recursive: true });
   writeFileSync(path, Stamp.write(body, { ...fields, updated: localDate(new Date()) }), { flag: "wx" });
 };
@@ -161,14 +167,22 @@ const create = ({ title, description = "", kind }: NewTask): TaskFile => {
   const slug = freeSlug(title);
   const path = pathOf(slug);
   const permanent = permanentOf(kind);
-  writeNew(path, fourParts(title), { slug, title, description, kind: permanent, state: "unassigned" });
+  writeNew({
+    path,
+    body: fourParts(title),
+    fields: { slug, title, description, kind: permanent, state: "unassigned" },
+  });
   const task: ArtifactTask = { state: "unassigned", ...(permanent ? { kind: permanent } : {}) };
   return { path, slug, title, description: description || undefined, task };
 };
 
 const createDomain = ({ slug, title, description = "", project, word }: NewDomain): TaskFile => {
   const path = pathOf(slug);
-  writeNew(path, `# ${title}\n`, { slug, title, description, kind: "domain", project, domain: word, state: "running" });
+  writeNew({
+    path,
+    body: `# ${title}\n`,
+    fields: { slug, title, description, kind: "domain", project, domain: word, state: "running" },
+  });
   const task: ArtifactTask = { state: "running", project, kind: "domain", domain: word };
   return { path, slug, title, description: description || undefined, task };
 };
@@ -176,7 +190,7 @@ const createDomain = ({ slug, title, description = "", project, word }: NewDomai
 // No state line, so a spinoff never counts as a workstream: no row, no lane and no channel, only its team's thread.
 const createSpinoff = ({ slug, title, description = "", team, thread }: NewSpinoff): string => {
   const path = pathOf(slug);
-  writeNew(path, fourParts(title), { slug, title, description, team, thread });
+  writeNew({ path, body: fourParts(title), fields: { slug, title, description, team, thread } });
   return path;
 };
 

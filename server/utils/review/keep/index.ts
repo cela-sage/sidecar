@@ -93,14 +93,23 @@ const filesOf = (paths: readonly string[], shown: (path: string) => string): str
 
 const zeroBased = (numbers: readonly number[]): number[] => numbers.map((line) => line - 1);
 
-const act = (port: Port, action: ReviewAction, shown: (path: string) => string): Promise<void> => {
+export interface ReviewActOptions {
+  port: Port;
+  action: ReviewAction;
+  shown: (path: string) => string;
+}
+
+const act = ({ port, action, shown }: ReviewActOptions): Promise<void> => {
   if ("paths" in action) {
     const { paths } = action;
     const isApprove = action.do === "approve";
     const label = `${isApprove ? "approving" : "rejecting"} ${filesOf(paths, shown)}`;
-    return ReviewBook.record(port, { label, paths }, () =>
-      isApprove ? ReviewBook.approve(port, paths) : ReviewBook.reject(port, { paths, shown }),
-    );
+    return ReviewBook.record({
+      port,
+      label,
+      paths,
+      decide: () => (isApprove ? ReviewBook.approve(port, paths) : ReviewBook.reject(port, { paths, shown })),
+    });
   }
   if ("path" in action) {
     const { path } = action;
@@ -108,9 +117,12 @@ const act = (port: Port, action: ReviewAction, shown: (path: string) => string):
     const isAccept = action.do === "accept-lines";
     const which = picked.length > 0 ? ReviewBook.spanOf(picked) : `the removed original ${ReviewBook.spanOf(old)}`;
     const label = `${isAccept ? "accepting" : "rejecting"} ${which} of ${shown(path)}`;
-    return ReviewBook.record(port, { label, paths: [path] }, () =>
-      ReviewBook.lines(port, { path, old, new: picked, isAccept, shown: shown(path) }),
-    );
+    return ReviewBook.record({
+      port,
+      label,
+      paths: [path],
+      decide: () => ReviewBook.lines(port, { path, old, new: picked, isAccept, shown: shown(path) }),
+    });
   }
   return ReviewBook.travel(port, { way: action.do, shown });
 };
@@ -124,13 +136,15 @@ const run = async (port: Port, { cwd, step }: Omit<ReviewAsk, "session">): Promi
   if (step.event === "recheck") await ReviewBook.recheck(port);
   if (step.event === "patch")
     for (const { path, hunks } of step.files) {
-      await ReviewBook.baselineFromPatch(port, absolute(path), hunks);
+      await ReviewBook.baselineFromPatch({ port, path: absolute(path), hunks });
       await ReviewBook.touched(port, absolute(path));
     }
   if (step.event !== "act") return true;
   const action = Action.safeParse(step.action);
   if (!action.success) return false;
-  await act(port, action.data, shown).catch(() => port.toast(`The sidecar review could not ${action.data.do} that`));
+  await act({ port, action: action.data, shown }).catch(() =>
+    port.toast(`The sidecar review could not ${action.data.do} that`),
+  );
   return true;
 };
 

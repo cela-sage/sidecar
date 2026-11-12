@@ -35,7 +35,13 @@ const accountableOf = ({ token }: Project, sessions: LiveSession[]): BriefPerson
         Number(a.seat === "AL") - Number(b.seat === "AL"),
     );
 
-const workstreamOf = (file: TaskFile, sessions: LiveSession[], token?: string): BriefWorkstream => ({
+export interface CardsWorkstreamOptions {
+  file: TaskFile;
+  sessions: LiveSession[];
+  token?: string;
+}
+
+const workstreamOf = ({ file, sessions, token }: CardsWorkstreamOptions): BriefWorkstream => ({
   slug: file.slug,
   title: file.title,
   state: file.task.state,
@@ -45,15 +51,18 @@ const workstreamOf = (file: TaskFile, sessions: LiveSession[], token?: string): 
     .map(({ session, role }) => personOf(session, role)),
 });
 
-const groupedOf = (
-  files: TaskFile[],
-  sessions: LiveSession[],
-  token?: string,
+export interface CardsGroupedOptions {
+  files: TaskFile[];
+  sessions: LiveSession[];
+  token?: string;
+}
+
+const groupedOf = ({ files, sessions, token }: CardsGroupedOptions
 ): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
   const domains = new Map<string, BriefWorkstream[]>();
   const workstreams: BriefWorkstream[] = [];
   for (const file of files.filter(({ task }) => !Workstreams.isDomain(task))) {
-    const row = workstreamOf(file, sessions, token);
+    const row = workstreamOf({ file, sessions, token });
     const { domain } = file.task;
     if (!domain) workstreams.push(row);
     else domains.set(domain, [...(domains.get(domain) ?? []), row]);

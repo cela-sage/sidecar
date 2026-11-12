@@ -64,7 +64,14 @@ const savedOf = ({ key, id }: ShellRun, text: string): ShellSaved => {
   return { path, size: `${(Buffer.byteLength(text) / 1024).toFixed(1)}KB` };
 };
 
-const printedRow = (run: ShellRun, { text, wasFullScreen }: ShellPrinted, holding: Holding, exit: number): string => {
+export interface RunsPrintedRowOptions {
+  run: ShellRun;
+  printed: ShellPrinted;
+  holding: Holding;
+  exit: number;
+}
+
+const printedRow = ({ run, printed: { text, wasFullScreen }, holding, exit }: RunsPrintedRowOptions): string => {
   const screenTail = !text && wasFullScreen ? ShellRow.FULL : "";
   const tail = holding.isFrozen ? ShellRow.HELD : screenTail;
   const stdout = [text, tail].filter(Boolean).join("\n");
@@ -73,7 +80,13 @@ const printedRow = (run: ShellRun, { text, wasFullScreen }: ShellPrinted, holdin
   return ShellRow.output({ stdout, stderr, exit, ...(stdout.length > limit ? { saved: savedOf(run, stdout) } : {}) });
 };
 
-const ended = async (run: ShellRun, holding: Holding, ending: { exitCode: number; signal?: number }): Promise<void> => {
+export interface RunsEndedOptions {
+  run: ShellRun;
+  holding: Holding;
+  ending: { exitCode: number; signal?: number };
+}
+
+const ended = async ({ run, holding, ending }: RunsEndedOptions): Promise<void> => {
   const killed = ending.signal ? 128 + ending.signal : ending.exitCode;
   const exit = holding.isStopping ? ShellRow.STOPPED_EXIT : killed;
   const ms = Date.now() - (holding.ranAt ?? run.startedAt);
@@ -84,7 +97,7 @@ const ended = async (run: ShellRun, holding: Holding, ending: { exitCode: number
     id: run.id,
     input: ShellRow.input(run.command),
     ms,
-    output: printedRow(run, printed, holding, exit),
+    output: printedRow({ run, printed, holding, exit }),
     isStopped: !!holding.isStopping,
   };
   const sent = await deliver({
@@ -126,7 +139,7 @@ const start = (id: string): void => {
       if (!holding.isFrozen) screen.resize(size);
     },
     onExit: (ending) => {
-      void ended(run, holding, ending).catch((error: unknown) => {
+      void ended({ run, holding, ending }).catch((error: unknown) => {
         console.error(`[shell] run ${id} did not land`, error);
         change(id, { state: "missed" });
       });

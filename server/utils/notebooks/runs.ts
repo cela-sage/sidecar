@@ -65,7 +65,13 @@ const bookOf = (path: string): Book => {
   return book;
 };
 
-const setState = (book: Book, state: KernelState, note?: string): void => {
+export interface RunsSetStateOptions {
+  book: Book;
+  state: KernelState;
+  note?: string;
+}
+
+const setState = ({ book, state, note }: RunsSetStateOptions): void => {
   if (book.state === state && book.note === note) return;
   book.state = state;
   book.note = note;
@@ -187,12 +193,12 @@ const receive = (book: Book, { content, msgType, parent }: JupyterMessage): void
   if (msgType === "status") {
     const { execution_state } = Content.status.parse(content);
     if (execution_state === "busy" || execution_state === "idle" || execution_state === "starting")
-      setState(book, execution_state);
+      setState({ book, state: execution_state });
     if (active && (execution_state === "restarting" || execution_state === "dead")) {
       book.active = undefined;
       tell(book, { cell: active.cell, run: "failed", type: "cell" });
       cancelQueue(book);
-      setState(book, "starting", "The kernel died and is restarting");
+      setState({ book, state: "starting", note: "The kernel died and is restarting" });
       return;
     }
     if (active && parent === active.msgId && execution_state === "idle") {
@@ -226,7 +232,7 @@ const lost = (book: Book): void => {
   book.active = undefined;
   if (active) tell(book, { cell: active.cell, run: "failed", type: "cell" });
   cancelQueue(book);
-  setState(book, "off", "The kernel stopped. Running a cell starts a new one.");
+  setState({ book, state: "off", note: "The kernel stopped. Running a cell starts a new one." });
 };
 
 const connect = (book: Book, kernel: string): Promise<JupyterKernel> => {
@@ -247,7 +253,7 @@ const pump = async (book: Book, kernel: string): Promise<void> => {
   book.isPumping = true;
   try {
     while (!book.active && book.queue.length) {
-      if (!book.connection) setState(book, "starting");
+      if (!book.connection) setState({ book, state: "starting" });
       const connection = await connect(book, kernel);
       const notebook = await read(book.path);
       const cell = book.queue.shift() ?? "";
@@ -275,7 +281,11 @@ const pump = async (book: Book, kernel: string): Promise<void> => {
     const reason = errorText(error);
     if (!missing) console.error(`[notebooks] could not run ${book.path}`, error);
     cancelQueue(book);
-    setState(book, missing ? "missing" : "dead", missing ? reason : `The kernel could not start: ${reason}`);
+    setState({
+      book,
+      state: missing ? "missing" : "dead",
+      note: missing ? reason : `The kernel could not start: ${reason}`,
+    });
   } finally {
     book.isPumping = false;
   }
@@ -309,7 +319,7 @@ const restart = async (path: string): Promise<void> => {
   if (active) tell(book, { cell: active.cell, run: "cancelled", type: "cell" });
   const connection = await book.connection;
   if (!connection) return;
-  setState(book, "starting");
+  setState({ book, state: "starting" });
   await connection.restart();
 };
 

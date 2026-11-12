@@ -111,10 +111,10 @@ const lastWords = (by: string): string =>
 
 const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
   const { file } = ChannelSync.sync(given);
-  const { done } = await ChannelSync.settled(
-    [key],
-    async (one) => void (await Lifecycle.kill(one)),
-    (ended) => {
+  const { done } = await ChannelSync.settled({
+    keys: [key],
+    act: async (one) => void (await Lifecycle.kill(one)),
+    record: (ended) => {
       ChannelStore.append(file.slug, { kind: "offline", keys: ended, by: author.by, confirmed: true });
       TaskHistory.append(file.slug, {
         at: new Date().toISOString(),
@@ -124,7 +124,7 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
         name: nameOf(key),
       });
     },
-  );
+  });
   if (done.length) {
     const raised = ChannelFold.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
       const one = ChannelSync.refold(file.slug).posts.get(post);

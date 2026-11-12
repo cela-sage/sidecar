@@ -89,7 +89,8 @@ const diff = async ({ cwd, ...rest }: Omit<GitDiffOptions, "root"> & { cwd: stri
   guardPaths(root, [rest.path, rest.from]);
   const row = read.repo.work.find((one) => one.path === rest.path);
   const paths = rest.from ? [rest.path, rest.from] : [rest.path];
-  const restoreCommand = rest.scope === "work" && row ? Rollback.commandFor(root, row.kind === "U", paths) : undefined;
+  const restoreCommand =
+    rest.scope === "work" && row ? Rollback.commandFor({ root, isUntracked: row.kind === "U", paths }) : undefined;
   return Diffs.of({ root, ...rest, restoreCommand });
 };
 
@@ -146,8 +147,14 @@ const undo = (cwd: string): Promise<void> => Rollback.undo(cwd);
 
 const undoCommit = (cwd: string, head: string): Promise<{ body: string; subject: string }> => Commits.undo(cwd, head);
 
-const draft = async (cwd: string, signal: AbortSignal, why?: string): Promise<GitDraft> =>
-  Drafts.of(await rootOf(cwd), signal, why);
+export interface GitDraftOptions {
+  cwd: string;
+  signal: AbortSignal;
+  why?: string;
+}
+
+const draft = async ({ cwd, signal, why }: GitDraftOptions): Promise<GitDraft> =>
+  Drafts.of({ root: await rootOf(cwd), signal, why });
 
 const repoOf = async (cwd: string): Promise<GitRepo> => {
   const read = await Repo.read(cwd);
@@ -155,7 +162,13 @@ const repoOf = async (cwd: string): Promise<GitRepo> => {
   return read.repo;
 };
 
-const log = async (cwd: string, filter: GitLogFilter, crew: GitCrew = NO_ONE): Promise<GitLogPage> => {
+export interface GitLogPageOptions {
+  cwd: string;
+  filter: GitLogFilter;
+  crew?: GitCrew;
+}
+
+const log = async ({ cwd, filter, crew = NO_ONE }: GitLogPageOptions): Promise<GitLogPage> => {
   const { hasRemote, mainName, root } = await repoOf(cwd);
   const page = await Logs.page({ filter, hasRemote, mainName, root });
   if (!crew.people.length) return page;

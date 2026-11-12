@@ -26,7 +26,7 @@ const land = async ({ cwd, head, onChange }: GitLandOptions): Promise<GitLanding
     return landing;
   }
 
-  Runs.hold(planned.facts.base, () => Runs.drive({ landing, onChange, planned }), landing, onChange);
+  Runs.hold({ lock: planned.facts.base, work: () => Runs.drive({ landing, onChange, planned }), landing, onChange });
   return landing;
 };
 

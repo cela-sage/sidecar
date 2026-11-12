@@ -53,7 +53,7 @@ const cardOf = (
     name: project.name,
     ...(purpose ? { purpose: purpose.text, purposeSource: purpose.source } : {}),
     accountable: project.key ? BriefCards.accountableOf(project, sessions) : [],
-    ...BriefCards.groupedOf(open, sessions, token),
+    ...BriefCards.groupedOf({ files: open, sessions, token }),
     waiting: [...open.flatMap(BriefWaits.ofWorkstream), ...(prompts.get(project.token) ?? [])],
     decisions: own.flatMap((file) => BriefWaits.decisionsOf(file, sinceIso)).sort((a, b) => b.at.localeCompare(a.at)),
     digests: channels.flatMap((one) => (one.posts.length ? (digests.get(one.slug) ?? []) : [])),
@@ -74,7 +74,7 @@ const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
     .map((one) => ChannelDigest.windowOf(one, lasting));
   const fresh = windows.filter((one) => one.posts.length);
   const written = await ChannelDigest.all(fresh);
-  if (reader && reader === lasting) ChannelDigest.markRead(fresh, reader, written);
+  if (reader && reader === lasting) ChannelDigest.markRead({ windows: fresh, reader, digests: written });
   const sources: CardSources = {
     files,
     sessions,

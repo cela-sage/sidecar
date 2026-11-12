@@ -22,10 +22,10 @@ let offset: number | undefined;
 
 
 const offlineFrom = (slug: string, lead: string): After => async (key) => {
-  const { refused } = await ChannelSync.settled(
-    [key],
-    async (one) => void (await Lifecycle.kill(one)),
-    (ended) => {
+  const { refused } = await ChannelSync.settled({
+    keys: [key],
+    act: async (one) => void (await Lifecycle.kill(one)),
+    record: (ended) => {
       ChannelStore.append(slug, { kind: "offline", keys: ended, by: lead });
       TaskHistory.append(slug, {
         at: new Date().toISOString(),
@@ -35,7 +35,7 @@ const offlineFrom = (slug: string, lead: string): After => async (key) => {
         name: Faces.nameOf(key),
       });
     },
-  );
+  });
   for (const { key: one, reason } of refused) console.error(`[context] ${one} stayed online: ${reason}`);
   ChannelSync.changed(slug);
 };

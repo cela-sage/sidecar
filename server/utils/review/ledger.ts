@@ -84,7 +84,13 @@ const ledgerOf = (dir: string): Ledger | undefined => {
   return { turn, files, undo, redo };
 };
 
-const fileOf = (dir: string, path: string, tracked: Tracked): ReviewFile | undefined => {
+export interface LedgerFileOptions {
+  dir: string;
+  path: string;
+  tracked: Tracked;
+}
+
+const fileOf = ({ dir, path, tracked }: LedgerFileOptions): ReviewFile | undefined => {
   const before = tracked.blob ? readReviewable(join(dir, "blobs", tracked.blob)) : { text: "" };
   if (!before) return undefined;
   const after = readReviewable(path);
@@ -123,7 +129,7 @@ export const snapshotOf = ({
   if (!dir || !ledger) return { key, live, turn: 0, files: [] };
   const files = Object.entries(ledger.files)
     .filter(([path]) => !isHidden({ path, withJobs }))
-    .map(([path, tracked]) => fileOf(dir, path, tracked))
+    .map(([path, tracked]) => fileOf({ dir, path, tracked }))
     .filter((file): file is ReviewFile => !!file && file.changes.length > 0);
   const undo = ledger.undo.at(-1)?.label;
   const redo = ledger.redo.at(-1)?.label;

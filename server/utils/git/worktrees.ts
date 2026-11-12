@@ -85,7 +85,13 @@ const standingOf = async ({ crew, root }: Omit<GitTreesOptions, "mainName">): Pr
   return { count: people.length, lead: leads.join(" and "), people };
 };
 
-const isHeldOnABranch = async (root: string, ref: GitTreeRef, isLanded: boolean): Promise<boolean> => {
+export interface WorktreesIsHeldOnABranchOptions {
+  root: string;
+  ref: GitTreeRef;
+  isLanded: boolean;
+}
+
+const isHeldOnABranch = async ({ root, ref, isLanded }: WorktreesIsHeldOnABranchOptions): Promise<boolean> => {
   if (ref.branch || isLanded) return true;
   return !!(await Exec.read(root, "for-each-ref", "--contains", ref.head, "refs/heads")).trim();
 };
@@ -109,7 +115,7 @@ const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeF
         ahead,
         base,
         isBase: index === 0,
-        isHeld: await isHeldOnABranch(root, ref, isLanded),
+        isHeld: await isHeldOnABranch({ root, ref, isLanded }),
         isLanded,
         mainName,
         person: pickOne(placed.get(ref.path)),
@@ -236,7 +242,7 @@ const list = async (options: GitTreesOptions): Promise<GitTreeRow[]> => {
 const detail = async ({ mainName, path }: { mainName?: string; path: string }): Promise<GitTreeDetail> => {
   const MAX_COMMITS = 100;
   const raw = await Exec.read(path, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all");
-  const changes = Status.work(raw, path, await Status.treesOf(path)).work;
+  const changes = Status.work({ raw, dir: path, trees: await Status.treesOf(path) }).work;
   if (!mainName) return { changes, commits: [], path, total: 0 };
   const range = `${mainName}..HEAD`;
   const [log, total] = await Promise.all([

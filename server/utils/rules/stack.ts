@@ -62,10 +62,23 @@ const repoRows = ({ folders }: Project): RuleStackRow[] =>
     return [lockedRow({ id: `repo:${folder}`, name: "The repo's own CLAUDE.md", who: basename(folder), text, path })];
   });
 
-const titleOf = ({ token }: Project, seat: Seat, word?: string): string =>
+export interface StackTitleOptions {
+  project: Project;
+  seat: Seat;
+  word?: string;
+}
+
+const titleOf = ({ project: { token }, seat, word }: StackTitleOptions): string =>
   `[${token}] ${seat}${word ? ` ${word}` : ""} ${NOT_A_WORD}`;
 
-const ruleRow = (level: LayerLevel, address: RuleAddress, who: string, loaded: LayerLevel[]): RuleStackRow => {
+export interface StackRuleRowOptions {
+  level: LayerLevel;
+  address: RuleAddress;
+  who: string;
+  loaded: LayerLevel[];
+}
+
+const ruleRow = ({ level, address, who, loaded }: StackRuleRowOptions): RuleStackRow => {
   const { text, isDraft } = RuleStore.read(address);
   const { domain, team } = address;
   return {
@@ -84,16 +97,16 @@ const ruleRow = (level: LayerLevel, address: RuleAddress, who: string, loaded: L
 const of = (project: Project, address: RuleAddress): RuleStack => {
   const { domain, team } = placeOf(address);
   const seat: Seat = team ? "IC" : "DL";
-  const loaded = Layers.onPath({ title: titleOf(project, seat, team?.slug ?? domain?.word) }).map((one) => one.level);
+  const loaded = Layers.onPath({ title: titleOf({ project, seat, word: team?.slug ?? domain?.word }) }).map((one) => one.level);
   const base = { project: project.key };
   return {
     seat: team ? `an Individual Contributor on ${team.title}` : `the Domain Lead of ${domain?.title ?? project.name}`,
     isDrafting: RuleDraft.isDrafting(project.key),
     rows: [
       ...yourRules(),
-      ruleRow("project", base, project.name, loaded),
-      ...(domain ? [ruleRow("domain", { ...base, domain: domain.word }, domain.title, loaded)] : []),
-      ...(team ? [ruleRow("team", { ...base, team: team.slug }, team.title, loaded)] : []),
+      ruleRow({ level: "project", address: base, who: project.name, loaded }),
+      ...(domain ? [ruleRow({ level: "domain", address: { ...base, domain: domain.word }, who: domain.title, loaded })] : []),
+      ...(team ? [ruleRow({ level: "team", address: { ...base, team: team.slug }, who: team.title, loaded })] : []),
       ...seatRow(seat),
       ...(team ? repoRows(project) : []),
     ],

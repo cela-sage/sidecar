@@ -49,7 +49,13 @@ const pick = ({ original, current, old, new: picked, isAccept }: PickOptions): T
   return { lines, hasEol: source.hasEol };
 };
 
-const locate = (lines: readonly string[], block: readonly string[], near: number): number => {
+export interface DiffLocateOptions {
+  lines: readonly string[];
+  block: readonly string[];
+  near: number;
+}
+
+const locate = ({ lines, block, near }: DiffLocateOptions): number => {
   const fits = (at: number): boolean =>
     at >= 0 && at + block.length <= lines.length && block.every((line, i) => lines[at + i] === line);
   for (let distance = 0; distance <= 50; distance++) {
@@ -68,7 +74,7 @@ const unapply = (after: Text, hunks: readonly PatchHunk[]): Text | undefined => 
     const removedSide = body.filter((line) => !line.startsWith("+")).map((line) => line.slice(1));
     const addedSide = body.filter((line) => !line.startsWith("-")).map((line) => line.slice(1));
     const near = hunk.newLines === 0 ? hunk.newStart : hunk.newStart - 1;
-    const at = locate(text.lines, addedSide, Math.max(0, near));
+    const at = locate({ lines: text.lines, block: addedSide, near: Math.max(0, near) });
     if (at < 0) return undefined;
     text.lines.splice(at, addedSide.length, ...removedSide);
     for (const [i, line] of hunk.lines.entries()) {

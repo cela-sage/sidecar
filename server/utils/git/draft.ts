@@ -13,7 +13,13 @@ const DIFF_CHARS = 40_000;
 const SYSTEM = (user: string): string =>
   `You write one git commit message for a change ${user} is about to commit. You get the repo's last commit subjects, which set its shape, and the staged diff. Answer with the message and nothing else, no preamble and no code fence: the subject on the first line in the repo's shape, then a blank line and a body of at most three sentences saying why, or only the subject when the diff speaks for itself. Describe only what the diff shows.`;
 
-const of = async (root: string, signal: AbortSignal, why?: string): Promise<GitDraft> => {
+export interface DraftOfOptions {
+  root: string;
+  signal: AbortSignal;
+  why?: string;
+}
+
+const of = async ({ root, signal, why }: DraftOfOptions): Promise<GitDraft> => {
   const [diff, subjects] = await Promise.all([
     Exec.read(root, "diff", "--cached"),
     Exec.read(root, "log", "--max-count=20", "--format=%s").catch(() => ""),

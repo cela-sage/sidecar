@@ -120,7 +120,13 @@ const forget = (one: Live): void => {
   if (!one.row) changed();
 };
 
-const keep = (tab: DockTab, pty: IPty, viewers = new Set<DockViewer>()): DockTab => {
+export interface TabsKeepOptions {
+  tab: DockTab;
+  pty: IPty;
+  viewers?: Set<DockViewer>;
+}
+
+const keep = ({ tab, pty, viewers = new Set<DockViewer>() }: TabsKeepOptions): DockTab => {
   const one: Live = { tab, pty, backlog: "", viewers };
   live.set(tab.id, one);
   pty.onData((data) => {
@@ -142,8 +148,14 @@ const keep = (tab: DockTab, pty: IPty, viewers = new Set<DockViewer>()): DockTab
 // An Enter typed into a permission prompt or a question picks its first option, so nothing is typed while one is open.
 const isWaiting = (key: string): boolean => entryOf(key)?.status === "waiting";
 
+export interface TabsTypeInOptions {
+  pty: IPty;
+  line: string;
+  isSafe?: () => boolean;
+}
+
 // `claude attach` keeps what is typed while a stopped session starts, so the line goes in once the attach has drawn.
-const typeIn = (pty: IPty, line: string, isSafe: () => boolean = () => true): void => {
+const typeIn = ({ pty, line, isSafe = () => true }: TabsTypeInOptions): void => {
   let quiet: ReturnType<typeof setTimeout> | undefined;
   const stop = (): void => {
     clearTimeout(quiet);
@@ -167,7 +179,7 @@ const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
   const file = process.env.SHELL || "/bin/zsh";
   const cwd = folder && existsSync(folder) ? folder : homedir();
   const pty = Pty.spawn({ file, args: ["-l"], cwd, cols, rows });
-  return keep({ id: randomUUID(), project, kind: "shell", title: basename(file) }, pty);
+  return keep({ tab: { id: randomUUID(), project, kind: "shell", title: basename(file) }, pty });
 };
 
 const holding = (key: string): Live | undefined => staying().find((one) => one.tab.key === key);
@@ -186,8 +198,11 @@ const session = ({ project, key, cols, rows, typed, window }: SessionOpening): D
     return held.tab;
   }
   const pty = Pty.spawn({ file: Host.binary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
-  if (typed) typeIn(pty, typed, () => !isWaiting(key));
-  return keep({ id: randomUUID(), project, kind: "session", title: key, key, ...(window ? { window } : {}) }, pty);
+  if (typed) typeIn({ pty, line: typed, isSafe: () => !isWaiting(key) });
+  return keep({
+    tab: { id: randomUUID(), project, kind: "session", title: key, key, ...(window ? { window } : {}) },
+    pty,
+  });
 };
 
 const runOf = (project: string, config: string): Live | undefined =>
@@ -215,7 +230,7 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
     config: config.id,
     status: "running",
   };
-  return keep(tab, pty, before?.viewers);
+  return keep({ tab, pty, viewers: before?.viewers });
 };
 
 const run = (opening: RunOpening): Promise<DockTab> => {

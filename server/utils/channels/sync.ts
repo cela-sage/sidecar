@@ -153,10 +153,13 @@ const sync = (given: string): Synced => {
   return { file, folded: caught, sessions: named };
 };
 
-const settled = async (
-  keys: string[],
-  act: (key: string) => Promise<unknown>,
-  record: (done: string[]) => void,
+export interface SyncSettledOptions {
+  keys: string[];
+  act: (key: string) => Promise<unknown>;
+  record: (done: string[]) => void;
+}
+
+const settled = async ({ keys, act, record }: SyncSettledOptions
 ): Promise<Settled> => {
   for (const key of keys) settling.add(key);
   const outcomes = await Promise.allSettled(keys.map(act));

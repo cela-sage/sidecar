@@ -13,7 +13,13 @@ const touchesTree = (path: string, nested: string[]): boolean => {
   return nested.some((one) => clean === one || clean.startsWith(`${one}/`) || one.startsWith(`${clean}/`));
 };
 
-const work = (raw: string, dir: string, trees: GitTreeRef[]): GitStatus => {
+export interface StatusWorkOptions {
+  raw: string;
+  dir: string;
+  trees: GitTreeRef[];
+}
+
+const work = ({ raw, dir, trees }: StatusWorkOptions): GitStatus => {
   const status = Parse.status(raw);
   const nested = inside(dir, trees);
   return { ...status, work: status.work.filter((one) => !touchesTree(one.path, nested)) };

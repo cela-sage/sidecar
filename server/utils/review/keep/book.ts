@@ -50,7 +50,6 @@ export interface RejectOptions {
   shown: Shown;
 }
 
-// Line indices are 0-based here; the sidecar's 1-based numbers are converted at the edge.
 export interface LinesOptions {
   path: string;
   old: readonly number[];
@@ -60,8 +59,10 @@ export interface LinesOptions {
 }
 
 export interface RecordOptions {
+  port: Port;
   label: string;
   paths: readonly string[];
+  decide: () => Promise<void>;
 }
 
 export interface TravelOptions {
@@ -69,6 +70,7 @@ export interface TravelOptions {
   shown: Shown;
 }
 
+// Line indices are 0-based here; the sidecar's 1-based numbers are converted at the edge.
 interface Pair {
   original: Text;
   current: Text;
@@ -100,7 +102,13 @@ const hashOf = async (text: string): Promise<string> => {
 const isReviewable = (content?: Content): boolean =>
   !content || (content.text.length < MAX_BYTES && !content.text.includes("\u0000"));
 
-const originalOf = async (port: Port, dir: string, tracked: Tracked): Promise<Content | undefined> =>
+export interface BookOriginalOptions {
+  port: Port;
+  dir: string;
+  tracked: Tracked;
+}
+
+const originalOf = async ({ port, dir, tracked }: BookOriginalOptions): Promise<Content | undefined> =>
   tracked.blob ? { text: await port.read(blobPath(dir, tracked.blob)) } : undefined;
 
 const without = (files: Book["files"], paths: readonly string[]): Book["files"] =>
@@ -133,7 +141,13 @@ const store = async (port: Port, text: string): Promise<string> => {
   return blob;
 };
 
-const remember = async (port: Port, path: string, original?: Content): Promise<void> => {
+export interface BookRememberOptions {
+  port: Port;
+  path: string;
+  original?: Content;
+}
+
+const remember = async ({ port, path, original }: BookRememberOptions): Promise<void> => {
   if (!isReviewable(original)) return;
   const blob = original && (await store(port, original.text));
   await mutate(port, (current) =>
@@ -146,7 +160,7 @@ const remember = async (port: Port, path: string, original?: Content): Promise<v
 const isSettled = async (port: Port, path: string): Promise<boolean> => {
   const { dir, files } = port.book.get();
   const tracked = files[path];
-  return !tracked || isSame(await originalOf(port, dir, tracked), await contentOf(port, path));
+  return !tracked || isSame(await originalOf({ port, dir, tracked }), await contentOf(port, path));
 };
 
 const snapshotOf = async (port: Port, paths: readonly string[]): Promise<Snapshot> => {
@@ -190,17 +204,23 @@ const beginTurn = (port: Port): Promise<void> => mutate(port, (current) => ({ ..
 
 const baseline = async (port: Port, path: string): Promise<void> => {
   if (port.book.get().files[path]) return;
-  await remember(port, path, await contentOf(port, path));
+  await remember({ port, path, original: await contentOf(port, path) });
 };
 
+export interface BookBaselineFromPatchOptions {
+  port: Port;
+  path: string;
+  hunks: readonly PatchHunk[];
+}
+
 // A Bash command reports its hunks after it ran, so the left side is rebuilt from them.
-const baselineFromPatch = async (port: Port, path: string, hunks: readonly PatchHunk[]): Promise<void> => {
+const baselineFromPatch = async ({ port, path, hunks }: BookBaselineFromPatchOptions): Promise<void> => {
   if (port.book.get().files[path]) return;
   const isCreated = hunks.every((hunk) => hunk.lines.every((line) => line.startsWith("+") || line.startsWith("\\")));
-  if (isCreated) return remember(port, path);
+  if (isCreated) return remember({ port, path });
   const after = await contentOf(port, path);
   const original = ReviewDiff.unapply(ReviewDiff.textOf(after?.text), hunks);
-  if (original) await remember(port, path, { text: ReviewDiff.sourceOf(original) });
+  if (original) await remember({ port, path, original: { text: ReviewDiff.sourceOf(original) } });
 };
 
 const touched = async (port: Port, path: string): Promise<void> => {
@@ -225,7 +245,7 @@ const pair = async (port: Port, path: string): Promise<Pair | undefined> => {
   const { dir, files } = port.book.get();
   const tracked = files[path];
   if (!tracked) return undefined;
-  const [original, current] = await Promise.all([originalOf(port, dir, tracked), contentOf(port, path)]);
+  const [original, current] = await Promise.all([originalOf({ port, dir, tracked }), contentOf(port, path)]);
   return { original: ReviewDiff.textOf(original?.text), current: ReviewDiff.textOf(current?.text) };
 };
 
@@ -241,7 +261,7 @@ const reject = async (port: Port, { paths, shown }: RejectOptions): Promise<void
     if (!tracked) continue;
     const current = await contentOf(port, path);
     if (current) await port.write(`${dir}/rejected/${now}${path}`, current.text);
-    const original = await originalOf(port, dir, tracked);
+    const original = await originalOf({ port, dir, tracked });
     if (original) await port.write(path, original.text);
     else await port.remove(path);
     undone.push(`${shown(path)}${original ? "" : " (new, so deleted)"}`);
@@ -280,7 +300,7 @@ const lines = async (port: Port, { path, old, new: picked, isAccept, shown }: Li
 };
 
 // Both sides of what a decision touched are kept, so the sidecar can put either one back.
-const record = async (port: Port, { label, paths }: RecordOptions, decide: () => Promise<void>): Promise<void> => {
+const record = async ({ port, label, paths, decide }: RecordOptions): Promise<void> => {
   const before = await snapshotOf(port, paths);
   await decide();
   const after = await snapshotOf(port, paths);

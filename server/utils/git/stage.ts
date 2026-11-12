@@ -66,16 +66,29 @@ const stagedRows = ({ disk, head, index }: GitSides, changes: ReviewChange[]): G
   };
 };
 
-const textFor = ({ disk, head }: Omit<GitSides, "index">, changes: ReviewChange[], staged: GitRows): string => {
+export interface StageTakeOptions {
+  text?: string;
+  isLast: boolean;
+  ends: boolean;
+}
+
+export interface StageTextForOptions {
+  sides: Omit<GitSides, "index">;
+  changes: ReviewChange[];
+  staged: GitRows;
+}
+
+const textFor = ({ sides: { disk, head }, changes, staged }: StageTextForOptions): string => {
   const headLines = Lines.split(head);
   const diskLines = Lines.split(disk);
   const out: string[] = [];
   let endsInNewline = true;
-  const take = (text: string | undefined, isLast: boolean, ends: boolean): void => {
+  const take = ({ text, isLast, ends }: StageTakeOptions): void => {
     out.push(text ?? "");
     endsInNewline = isLast ? ends : true;
   };
-  const fromHead = (at: number): void => take(headLines[at], at === headLines.length - 1, head.endsWith("\n"));
+  const fromHead = (at: number): void =>
+    take({ text: headLines[at], isLast: at === headLines.length - 1, ends: head.endsWith("\n") });
   const oldOn = new Set(staged.old);
   const newOn = new Set(staged.new);
   let at = 0;
@@ -83,7 +96,8 @@ const textFor = ({ disk, head }: Omit<GitSides, "index">, changes: ReviewChange[
     for (; at < change.oldStart; at++) fromHead(at);
     for (let old = change.oldStart; old < change.oldEnd; old++) if (!oldOn.has(old)) fromHead(old);
     for (let line = change.newStart; line < change.newEnd; line++) {
-      if (newOn.has(line)) take(diskLines[line], line === diskLines.length - 1, disk.endsWith("\n"));
+      if (newOn.has(line))
+        take({ text: diskLines[line], isLast: line === diskLines.length - 1, ends: disk.endsWith("\n") });
     }
     at = change.oldEnd;
   }
@@ -108,13 +122,19 @@ const pickOf = async ({ changes, now, path, root, was }: GitPickOptions): Promis
   const staged = stagedRows(sides, changes);
   return {
     hunkCommand: printed({ args: ["-C", root, "apply", "-R", "--unidiff-zero", "-"] }),
-    isWhole: textFor(sides, changes, staged) !== index.text,
+    isWhole: textFor({ sides, changes, staged }) !== index.text,
     stamp: stampOf(sides),
     staged,
   };
 };
 
-const merged = (current: number[], rows: number[], isOn: boolean): number[] => {
+export interface StageMergedOptions {
+  current: number[];
+  rows: number[];
+  isOn: boolean;
+}
+
+const merged = ({ current, rows, isOn }: StageMergedOptions): number[] => {
   const out = new Set(current);
   for (const row of rows) {
     if (isOn) out.add(row);
@@ -123,7 +143,14 @@ const merged = (current: number[], rows: number[], isOn: boolean): number[] => {
   return [...out];
 };
 
-const applyToIndex = async (root: string, path: string, before: string, after: string): Promise<void> => {
+export interface StageApplyToIndexOptions {
+  root: string;
+  path: string;
+  before: string;
+  after: string;
+}
+
+const applyToIndex = async ({ root, path, before, after }: StageApplyToIndexOptions): Promise<void> => {
   const patch = Patch.of({ after, before, path });
   if (!patch) return;
   const applied = await Exec.ask({
@@ -139,9 +166,12 @@ const setRows = async ({ from, isOn, path, root, rows, stamp }: GitStageRows): P
   if (stampOf(sides) !== stamp) throw refuse("The file changed since this was shown, so nothing was staged.");
   const changes = Lines.changes(Lines.split(sides.head), Lines.split(sides.disk));
   const staged = stagedRows(sides, changes);
-  if (textFor(sides, changes, staged) !== sides.index) throw refuse("That file can only be staged whole.");
-  const next = { new: merged(staged.new, rows.new, isOn), old: merged(staged.old, rows.old, isOn) };
-  await applyToIndex(root, path, sides.index, textFor(sides, changes, next));
+  if (textFor({ sides, changes, staged }) !== sides.index) throw refuse("That file can only be staged whole.");
+  const next = {
+    new: merged({ current: staged.new, rows: rows.new, isOn }),
+    old: merged({ current: staged.old, rows: rows.old, isOn }),
+  };
+  await applyToIndex({ root, path, before: sides.index, after: textFor({ sides, changes, staged: next }) });
 };
 
 const setRowsNow = async (ask: Omit<GitStageRows, "stamp">): Promise<void> => {

@@ -27,7 +27,13 @@ const restoreCall = (root: string, paths: string[]): GitCall => ({
 
 const deleteCall = (root: string, path: string): GitCall => ({ args: ["--", join(root, path)], bin: "rm" });
 
-const commandFor = (root: string, isUntracked: boolean, paths: string[]): string =>
+export interface RollbackCommandForOptions {
+  root: string;
+  isUntracked: boolean;
+  paths: string[];
+}
+
+const commandFor = ({ root, isUntracked, paths }: RollbackCommandForOptions): string =>
   isUntracked ? `rm -- ${root}/${paths[0]}` : printed(restoreCall(root, paths));
 
 const indexEntryOf = async (root: string, path: string): Promise<GitKept["files"][number]["index"]> => {
@@ -36,7 +42,13 @@ const indexEntryOf = async (root: string, path: string): Promise<GitKept["files"
   return mode && sha ? { mode, sha } : undefined;
 };
 
-const snapshot = async (root: string, paths: string[], label: string): Promise<GitKept> => {
+export interface RollbackSnapshotOptions {
+  root: string;
+  paths: string[];
+  label: string;
+}
+
+const snapshot = async ({ root, paths, label }: RollbackSnapshotOptions): Promise<GitKept> => {
   const files = await Promise.all(
     paths.map(async (path) => {
       const [disk, index] = await Promise.all([Texts.onDisk(root, path), indexEntryOf(root, path)]);
@@ -46,6 +58,13 @@ const snapshot = async (root: string, paths: string[], label: string): Promise<G
   return { files, id: `${Date.now()}-${randomUUID().slice(0, 8)}`, label };
 };
 
+export interface RollbackFinishOptions {
+  call: GitCall;
+  stepLabel: string;
+  sub: string;
+  title: string;
+}
+
 const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<GitLanding> => {
   const read = await Repo.read(cwd);
   if (read.kind !== "repo") throw Runs.refuse("This folder is not a git repository.");
@@ -53,10 +72,10 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
   const row = repo.work.find((one) => one.path === path);
   const isUntracked = row?.kind === "U";
   const label = basename(path);
-  const kept = await snapshot(repo.root, from ? [path, from] : [path], label);
+  const kept = await snapshot({ root: repo.root, paths: from ? [path, from] : [path], label });
   Rolled.keep(repo.root, kept);
 
-  const finish = async (call: GitCall, stepLabel: string, sub: string, title: string): Promise<GitLanding> => {
+  const finish = async ({ call, stepLabel, sub, title }: RollbackFinishOptions): Promise<GitLanding> => {
     const landing = Runs.begin(repo.root, {
       meta: "the sidecar keeps the text",
       steps: [{ command: printed(call), label: stepLabel, mark: "todo", sub }],
@@ -66,11 +85,11 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
     const said = Runs.saidBy(answer);
     if (!answer.isOk) {
       Rolled.drop(repo.root, kept.id);
-      Runs.setStep(landing, 0, { mark: "bad", refusal: said });
+      Runs.setStep({ landing, index: 0, change: { mark: "bad", refusal: said } });
       Runs.patch(landing, { at: Date.now(), isBad: true, meta: "nothing changed", phase: "stopped" });
       return landing;
     }
-    Runs.setStep(landing, 0, { answer: said || DONE_QUIET, mark: "done" });
+    Runs.setStep({ landing, index: 0, change: { answer: said || DONE_QUIET, mark: "done" } });
     const hashes = await Promise.all(
       kept.files.map(async (file) => {
         const now = await Texts.onDisk(repo.root, file.path);
@@ -86,10 +105,7 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
     const paths = from ? [path, from] : [path];
     const call = isUntracked ? deleteCall(repo.root, path) : restoreCall(repo.root, paths);
     return finish(
-      call,
-      isUntracked ? "Delete the file" : "Go back to HEAD",
-      isUntracked ? "untracked" : "the whole file",
-      isUntracked ? `Deleted ${path}` : `Rolled back ${path}`,
+      { call, stepLabel: isUntracked ? "Delete the file" : "Go back to HEAD", sub: isUntracked ? "untracked" : "the whole file", title: isUntracked ? `Deleted ${path}` : `Rolled back ${path}` },
     );
   }
 
@@ -110,14 +126,11 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
     old: staged.old.filter((line) => line < target.oldStart || line >= target.oldEnd),
   };
   if (next.new.length !== staged.new.length || next.old.length !== staged.old.length) {
-    await Stage.applyToIndex(repo.root, path, sides.index, Stage.textFor(sides, changes, next));
+    await Stage.applyToIndex({ root: repo.root, path, before: sides.index, after: Stage.textFor({ sides, changes, staged: next }) });
   }
   const patch = Patch.of({ after: sides.disk, before: sides.head, changes: [target], path });
   return finish(
-    { args: ["-C", repo.root, "apply", "-R", "--unidiff-zero", "-"], input: patch },
-    "Reverse the hunk",
-    "this hunk only",
-    `Rolled back 1 hunk of ${path}`,
+    { call: { args: ["-C", repo.root, "apply", "-R", "--unidiff-zero", "-"], input: patch }, stepLabel: "Reverse the hunk", sub: "this hunk only", title: `Rolled back 1 hunk of ${path}` },
   );
 };
 
