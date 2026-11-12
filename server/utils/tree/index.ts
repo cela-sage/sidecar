@@ -14,21 +14,21 @@ export interface ListingOptions {
 }
 
 // The live process knows its cwd first; an ended conversation still has its transcript's.
-export function cwdOf(key: string): string | undefined {
+export const cwdOf = (key: string): string | undefined => {
   const live = liveEntries().find((entry) => keyOf(entry.id) === key)?.cwd;
   if (live) return live;
   const ref = transcriptIndex().get(key);
   return ref ? identityOf(ref).cwd || cwdFromSlug(ref.slug) : undefined;
-}
+};
 
-export function isInside(root: string, path: string): boolean {
+export const isInside = (root: string, path: string): boolean => {
   const from = resolve(root);
   const to = resolve(path);
   return to === from || to.startsWith(from + sep);
-}
+};
 
 // Git decides what is ignored, so nested .gitignore files, excludes and tracked exceptions all hold.
-function ignoredOf(root: string, candidates: string[]): Set<string> {
+const ignoredOf = (root: string, candidates: string[]): Set<string> => {
   if (!candidates.length) return new Set();
   const run = spawnSync("git", ["-C", root, "check-ignore", "--stdin", "-z"], {
     encoding: "utf8",
@@ -38,9 +38,9 @@ function ignoredOf(root: string, candidates: string[]): Set<string> {
   // Exit 1 means nothing matched and 128 means not a repository, which both read as nothing ignored.
   if (run.status !== 0 || !run.stdout) return new Set();
   return new Set(run.stdout.split("\0").filter(Boolean));
-}
+};
 
-export function listingOf({ root, dir, showIgnored }: ListingOptions): TreeListing | undefined {
+export const listingOf = ({ root, dir, showIgnored }: ListingOptions): TreeListing | undefined => {
   const at = resolve(root, dir);
   if (!isInside(root, at)) return undefined;
   let names: { name: string; isDir: boolean }[];
@@ -66,4 +66,4 @@ export function listingOf({ root, dir, showIgnored }: ListingOptions): TreeListi
     .filter((entry) => showIgnored || !entry.ignored)
     .sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "dir" ? -1 : 1));
   return { root, dir: at, entries };
-}
+};

@@ -32,23 +32,23 @@ export interface OpenedRecord {
 }
 
 const NAME_MAX = 24;
-function webHome(): string {
+const webHome = (): string => {
   return join(Sidecar.home(), "web");
-}
+};
 
-export function recordPath(slug: string): string {
+export const recordPath = (slug: string): string => {
   return join(webHome(), `${slug}.json`);
-}
+};
 
-export function isWebRecord(path: string): boolean {
+export const isWebRecord = (path: string): boolean => {
   return dirname(path) === webHome() && path.endsWith(".json");
-}
+};
 
 // Node gives up on each address after 250ms, which no connect beats on a slow link, so every site would read as down.
 const PATIENT = { autoSelectFamilyAttemptTimeout: 5000, keepAlive: true, maxFreeSockets: 64, maxSockets: 256 };
 export const siteAgents = { http: new HttpAgent(PATIENT), https: new HttpsAgent(PATIENT) };
 
-function webSlug(url: URL): string {
+const webSlug = (url: URL): string => {
   const name = (getDomainWithoutSuffix(url.hostname) || url.hostname)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -56,25 +56,25 @@ function webSlug(url: URL): string {
     .slice(0, NAME_MAX)
     .replace(/-+$/, "");
   return `${name || "site"}${url.port ? `-${url.port}` : ""}-${randomBytes(3).toString("hex")}`;
-}
+};
 
 const SLUG = /^[a-z0-9-]+$/;
 
 // The hash only scrolls, so an address with one is the page without it.
-function addressOf(href: string): string {
+const addressOf = (href: string): string => {
   const at = new URL(href);
   return `${at.origin}${at.pathname}${at.search}`;
-}
+};
 
 // A thread from when an entry was one site kept only its path, which was always on the entry's own origin.
-function placed(thread: unknown, origin: string): unknown {
+const placed = (thread: unknown, origin: string): unknown => {
   if (!isObject(thread)) return thread;
   const { anchor } = thread as { anchor?: { page?: unknown } };
   if (typeof anchor?.page !== "string" || !anchor.page.startsWith("/")) return thread;
   return { ...thread, anchor: { ...anchor, page: `${origin}${anchor.page}` } };
-}
+};
 
-function recordOf(raw: unknown): WebRecord | undefined {
+const recordOf = (raw: unknown): WebRecord | undefined => {
   if (!isObject(raw)) return undefined;
   const rec = raw as Partial<Omit<WebRecord, "v">> & { v?: number };
   if (typeof rec.slug !== "string" || !SLUG.test(rec.slug)) return undefined;
@@ -91,19 +91,19 @@ function recordOf(raw: unknown): WebRecord | undefined {
     url: rec.url,
     v: 2,
   };
-}
+};
 
-export function readRecord(slug: string): WebRecord | undefined {
+export const readRecord = (slug: string): WebRecord | undefined => {
   return SLUG.test(slug) ? recordOf(Documents.get(KIND, slug, z.unknown())) : undefined;
-}
+};
 
-export function listRecords(): WebRecord[] {
+export const listRecords = (): WebRecord[] => {
   return Documents.all(KIND, z.unknown()).flatMap(({ value }) => recordOf(value) ?? []);
-}
+};
 
-export function writeRecord(record: WebRecord): void {
+export const writeRecord = (record: WebRecord): void => {
   Documents.put(KIND, record.slug, record, Date.parse(record.updated) || Date.now());
-}
+};
 
 export interface OpenRecordOptions {
   /** Artifacts that may be reused, a conversation's own, so a link opened again lands on the tab already showing it. */
@@ -118,15 +118,15 @@ export interface FindRecordOptions {
 }
 
 // A tab that has since gone to another page still holds the address it was opened on.
-export function findRecord({ among, url }: FindRecordOptions): WebRecord | undefined {
+export const findRecord = ({ among, url }: FindRecordOptions): WebRecord | undefined => {
   const at = addressOf(url.href);
   return among
     .map(readRecord)
     .find((one) => !!one && (addressOf(one.url) === at || (!!one.opened && addressOf(one.opened) === at)));
-}
+};
 
 /** A new web artifact, a tab of its own, unless one in reuse already shows or was opened on the address. */
-export function openRecord({ reuse = [], title, url }: OpenRecordOptions): OpenedRecord {
+export const openRecord = ({ reuse = [], title, url }: OpenRecordOptions): OpenedRecord => {
   const held = findRecord({ among: reuse, url });
   const now = new Date().toISOString();
   if (held) {
@@ -153,7 +153,7 @@ export function openRecord({ reuse = [], title, url }: OpenRecordOptions): Opene
   };
   writeRecord(record);
   return { isNew: true, record };
-}
+};
 
 export interface PageUpdate {
   title?: string;
@@ -162,7 +162,7 @@ export interface PageUpdate {
 }
 
 /** Where the artifact's page went, so the list and a reopen land where the person left off. */
-export function updateRecord(slug: string, { title, trail, url }: PageUpdate): WebRecord | undefined {
+export const updateRecord = (slug: string, { title, trail, url }: PageUpdate): WebRecord | undefined => {
   const held = readRecord(slug);
   if (!held) return undefined;
   const record: WebRecord = {
@@ -174,18 +174,18 @@ export function updateRecord(slug: string, { title, trail, url }: PageUpdate): W
   };
   writeRecord(record);
   return record;
-}
+};
 
 /** Deletes the artifact and its threads; the session every artifact shares stays. */
-export function removeRecord(slug: string): WebRecord | undefined {
+export const removeRecord = (slug: string): WebRecord | undefined => {
   const gone = readRecord(slug);
   if (!gone) return undefined;
   Documents.drop(KIND, slug);
   return gone;
-}
+};
 
-export function restoreRecord(raw: unknown): WebRecord | undefined {
+export const restoreRecord = (raw: unknown): WebRecord | undefined => {
   const back = recordOf(raw);
   if (back) writeRecord(back);
   return back;
-}
+};

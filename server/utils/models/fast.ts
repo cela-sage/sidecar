@@ -22,22 +22,22 @@ const REPLIES: Record<FastTask, FastModelReply["kind"]> = {
   tune: "edit",
 };
 
-function formatReply({ task, text, by }: FormatReplyOptions): FastModelReply {
+const formatReply = ({ task, text, by }: FormatReplyOptions): FastModelReply => {
   if (REPLIES[task] === "edit") {
     return { kind: "edit", replacement: text, by };
   }
   return { kind: "answer", text, by };
-}
+};
 
-function isDelegateReply(reply: string): boolean {
+const isDelegateReply = (reply: string): boolean => {
   const firstLine = reply
     .split("\n")
     .map((line) => line.trim())
     .find((line) => Boolean(line));
   return firstLine === "DELEGATE";
-}
+};
 
-function buildUserMessage(request: FastModelRequest): string {
+const buildUserMessage = (request: FastModelRequest): string => {
   const parts: string[] = [`Task: ${request.task}`];
   if (request.context) {
     const label = request.task === "tune" ? "Paragraph" : "Surrounding passage";
@@ -48,9 +48,9 @@ function buildUserMessage(request: FastModelRequest): string {
   }
   parts.push(`Instruction:\n${request.instruction}`);
   return parts.join("\n\n");
-}
+};
 
-function promptOf(request: FastModelRequest): string {
+const promptOf = (request: FastModelRequest): string => {
   const parts: string[] = [];
   if (request.task === "chat" && request.history && request.history.length > 0) {
     const historyText = request.history
@@ -60,9 +60,9 @@ function promptOf(request: FastModelRequest): string {
   }
   parts.push(buildUserMessage(request));
   return parts.join("\n\n");
-}
+};
 
-export async function fast(request: FastModelRequest): Promise<FastModelReply> {
+export const fast = async (request: FastModelRequest): Promise<FastModelReply> => {
   const prompt = promptOf(request);
   const quick = await Agent.haiku({ prompt, system: HAIKU_SYSTEM_PROMPT }).catch(() => undefined);
   if (quick && !isDelegateReply(quick)) {
@@ -80,4 +80,4 @@ export async function fast(request: FastModelRequest): Promise<FastModelReply> {
       statusMessage: "Claude Code could not answer",
     });
   }
-}
+};

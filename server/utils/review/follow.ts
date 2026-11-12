@@ -36,27 +36,27 @@ let watch: Watch | undefined;
 
 export type Point = { face?: string; key: string; slug?: string; source: Exclude<FollowSource, "none"> };
 
-function targetAt({ face, key, slug, source }: Point): FollowTarget {
+const targetAt = ({ face, key, slug, source }: Point): FollowTarget => {
   const entry = liveEntries().find((one) => keyOf(one.id) === key);
   return { face, key, name: entry?.name, slug, source };
-}
+};
 
-export function followTarget(): FollowTarget | undefined {
+export const followTarget = (): FollowTarget | undefined => {
   return watch?.seen ? target : undefined;
-}
+};
 
-function publish(next: FollowTarget): number {
+const publish = (next: FollowTarget): number => {
   target = next;
   for (const listener of listeners) listener(target);
   return listeners.size;
-}
+};
 
-export function pointAt(point: Point): number {
+export const pointAt = (point: Point): number => {
   pointedFrom = frontKey();
   return publish(targetAt(point));
-}
+};
 
-export function onFollow(listener: Listener): () => void {
+export const onFollow = (listener: Listener): (() => void) => {
   listeners.add(listener);
   if (!watch) watchTerminal();
   return () => {
@@ -65,42 +65,42 @@ export function onFollow(listener: Listener): () => void {
     clearInterval(watch.timer);
     watch = undefined;
   };
-}
+};
 
-function frontTitle(): Promise<{ title: string } | undefined> {
+const frontTitle = (): Promise<{ title: string } | undefined> => {
   return new Promise((resolve) => {
     execFile("osascript", ["-e", SCRIPT], { timeout: 2000 }, (error, stdout) =>
       resolve(error ? undefined : { title: String(stdout).trim() }),
     );
   });
-}
+};
 
 // Claude Code prefixes a busy session's title with a spinner glyph that changes on every read.
-function nameOf(title: string): string {
+const nameOf = (title: string): string => {
   return title.replace(/^[^\p{L}\p{N}[]+/u, "").trim();
-}
+};
 
-function newest(entries: RegistryEntry[]): RegistryEntry | undefined {
+const newest = (entries: RegistryEntry[]): RegistryEntry | undefined => {
   return [...entries].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-}
+};
 
-async function frontKey(): Promise<Front | undefined> {
+const frontKey = async (): Promise<Front | undefined> => {
   const read = await frontTitle();
   if (!read) return undefined;
   const name = nameOf(read.title);
   const entry = name ? newest(liveEntries().filter((one) => one.name === name)) : undefined;
   return { key: entry && keyOf(entry.id) };
-}
+};
 
-async function settledKey(seen?: Front): Promise<Front | undefined> {
+const settledKey = async (seen?: Front): Promise<Front | undefined> => {
   const first = await frontKey();
   if (!first || (seen && seen.key === first.key)) return first;
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
   const again = await frontKey();
   return again && again.key === first.key ? first : undefined;
-}
+};
 
-async function tick(current: Watch): Promise<void> {
+const tick = async (current: Watch): Promise<void> => {
   const front = await settledKey(current.seen);
   const from = await pointedFrom;
   if (watch !== current || !front) return;
@@ -114,11 +114,11 @@ async function tick(current: Watch): Promise<void> {
   pointedFrom = undefined;
   if (!front.key) publish({ source: "terminal" });
   else if (!before || front.key !== target.key) publish(targetAt({ key: front.key, source: "terminal" }));
-}
+};
 
 // Polls only while a page listens, because one osascript call takes about a tenth of a second.
-function watchTerminal(): void {
+const watchTerminal = (): void => {
   const current: Watch = { timer: setInterval(() => void tick(current), TERMINAL_EVERY_MS) };
   watch = current;
   void tick(current);
-}
+};

@@ -23,15 +23,15 @@ const TITLE = /<title[^>]*>([\s\S]*?)<\/title>/i;
 const kept = new Map<string, Kept>();
 
 // An image from a host closer to this machine than its page would let a remote page make the sidecar reach it.
-async function imageOf(raw: string | undefined, page: URL): Promise<string | undefined> {
+const imageOf = async (raw: string | undefined, page: URL): Promise<string | undefined> => {
   if (!raw || !URL.canParse(raw, page)) return undefined;
   const image = new URL(raw, page);
   if (image.protocol !== "http:" && image.protocol !== "https:") return undefined;
   const [own, at] = await Promise.all([reachOf(page.hostname), reachOf(image.hostname)]);
   return Reach.rank[at] > Reach.rank[own] ? undefined : image.href;
-}
+};
 
-async function lookUp({ url, userAgent }: PreviewInput): Promise<LinkPreview | undefined> {
+const lookUp = async ({ url, userAgent }: PreviewInput): Promise<LinkPreview | undefined> => {
   const got = await PageHead.fetchFollowing(url, { accept: "text/html,application/xhtml+xml", userAgent });
   const declared = got?.response.headers.get("content-type") ?? "";
   if (!got?.response.ok || (declared && !declared.includes("html"))) {
@@ -56,9 +56,9 @@ async function lookUp({ url, userAgent }: PreviewInput): Promise<LinkPreview | u
     title: title || undefined,
     url: got.at.href,
   };
-}
+};
 
-export function linkPreview({ url, userAgent }: PreviewInput): Promise<LinkPreview | undefined> {
+export const linkPreview = ({ url, userAgent }: PreviewInput): Promise<LinkPreview | undefined> => {
   const held = kept.get(url.href);
   if (held && held.until > Date.now()) return held.preview;
   if (kept.size >= KEPT_MAX) kept.delete(kept.keys().next().value ?? "");
@@ -67,4 +67,4 @@ export function linkPreview({ url, userAgent }: PreviewInput): Promise<LinkPrevi
   kept.set(url.href, entry);
   void preview.then((found) => (entry.until = Date.now() + (found ? HIT_FOR : MISS_FOR)));
   return preview;
-}
+};

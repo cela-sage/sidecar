@@ -61,16 +61,16 @@ const freePort = (): Promise<number> =>
     });
   });
 
-function unavailable(python: string, said: string): JupyterUnavailable {
+const unavailable = (python: string, said: string): JupyterUnavailable => {
   if (/No module named/.test(said))
     return new JupyterUnavailable(
       `Running needs Jupyter in ${python}: ${python} -m pip install jupyter_server ipykernel`,
     );
   const last = said.trim().split("\n").at(-1);
   return new JupyterUnavailable(last ? `Jupyter did not start: ${last}` : "Jupyter did not start");
-}
+};
 
-async function ready({ base, token }: Pick<Server, "base" | "token">): Promise<void> {
+const ready = async ({ base, token }: Pick<Server, "base" | "token">): Promise<void> => {
   const isUp = await until(
     async () => {
       const up = await fetch(`${base}/api/status`, { headers: { authorization: `token ${token}` } }).catch(
@@ -81,9 +81,9 @@ async function ready({ base, token }: Pick<Server, "base" | "token">): Promise<v
     { every: 150, within: READY_MS },
   );
   if (!isUp) throw new JupyterUnavailable("Jupyter did not answer in time");
-}
+};
 
-async function boot(): Promise<Server> {
+const boot = async (): Promise<Server> => {
   const python = await NotebookPython.ensure();
   const port = await freePort();
   const token = randomBytes(24).toString("hex");
@@ -116,17 +116,17 @@ async function boot(): Promise<Server> {
   child.once("exit", () => (server = undefined));
   console.info(`[notebooks] Jupyter is up on ${base}`);
   return { base, child, exited, token };
-}
+};
 
-function up(): Promise<Server> {
+const up = (): Promise<Server> => {
   server ??= boot().catch((error: unknown) => {
     server = undefined;
     throw error;
   });
   return server;
-}
+};
 
-async function call(path: string, init: RequestInit = {}): Promise<unknown> {
+const call = async (path: string, init: RequestInit = {}): Promise<unknown> => {
   const { base, token } = await up();
   const reply = await fetch(`${base}${path}`, {
     ...init,
@@ -134,9 +134,9 @@ async function call(path: string, init: RequestInit = {}): Promise<unknown> {
   });
   if (!reply.ok) throw new Error(`Jupyter answered ${reply.status} to ${path}`);
   return reply.status === 204 ? undefined : reply.json();
-}
+};
 
-function parse(raw: unknown): JupyterMessage | undefined {
+const parse = (raw: unknown): JupyterMessage | undefined => {
   if (typeof raw !== "string") return undefined;
   const wire = Json.parse(Wire, raw);
   return (
@@ -147,10 +147,10 @@ function parse(raw: unknown): JupyterMessage | undefined {
       parent: wire.parent_header?.msg_id,
     }
   );
-}
+};
 
 // The kernel's folder is the notebook's own, so a relative read in a cell finds the files beside it.
-async function open({ kernel, onClose, onMessage, path }: JupyterKernelOptions): Promise<JupyterKernel> {
+const open = async ({ kernel, onClose, onMessage, path }: JupyterKernelOptions): Promise<JupyterKernel> => {
   const { base, token } = await up();
   const session = Session.parse(
     await call("/api/sessions", {
@@ -206,10 +206,10 @@ async function open({ kernel, onClose, onMessage, path }: JupyterKernelOptions):
     interrupt: async () => void (await call(`/api/kernels/${id}/interrupt`, { method: "POST" })),
     restart: async () => void (await call(`/api/kernels/${id}/restart`, { method: "POST" })),
   };
-}
+};
 
 // A server that ignores SIGTERM keeps the sidecar's process alive for good, so it gets a grace and then SIGKILL.
-async function stop(graceMs = 5_000): Promise<void> {
+const stop = async (graceMs = 5_000): Promise<void> => {
   const held = await server?.catch(() => undefined);
   server = undefined;
   if (!held) return;
@@ -218,6 +218,6 @@ async function stop(graceMs = 5_000): Promise<void> {
   await held.exited;
   clearTimeout(force);
   held.child.stderr?.destroy();
-}
+};
 
 export const Jupyter = { open, stop };

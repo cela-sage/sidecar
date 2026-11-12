@@ -27,17 +27,17 @@ interface Ledger {
   redo: Step[];
 }
 
-export function reviewHome(): string {
+export const reviewHome = (): string => {
   return join(Sidecar.home(), "review");
-}
+};
 
 // A session whose mod loaded before the move keeps writing here until it restarts.
-export function legacyReviewHome(): string {
+export const legacyReviewHome = (): string => {
   return join(configRoot(), "turn-diff");
-}
+};
 
 // One folder per session, named by the full session id.
-export function ledgerDirOf(key: string): string | undefined {
+export const ledgerDirOf = (key: string): string | undefined => {
   for (const home of [reviewHome(), legacyReviewHome()]) {
     try {
       const name = readdirSync(home).find((one) => one.startsWith(key));
@@ -47,16 +47,16 @@ export function ledgerDirOf(key: string): string | undefined {
     }
   }
   return undefined;
-}
+};
 
-function isHidden({ path, withJobs }: { path: string; withJobs: boolean }): boolean {
+const isHidden = ({ path, withJobs }: { path: string; withJobs: boolean }): boolean => {
   const parts = path.split("/");
   const at = parts.indexOf(".claude");
   return at >= 0 && !(withJobs && parts[at + 1] === "jobs");
-}
+};
 
 // Wrapped so an empty file stays distinct from a missing one.
-function readReviewable(path: string): { text: string } | undefined {
+const readReviewable = (path: string): { text: string } | undefined => {
   try {
     if (statSync(path).size > MAX_BYTES) return undefined;
   } catch {
@@ -64,9 +64,9 @@ function readReviewable(path: string): { text: string } | undefined {
   }
   const text = readTextSafe(path) ?? "";
   return text.includes("\u0000") ? undefined : { text };
-}
+};
 
-function ledgerOf(dir: string): Ledger | undefined {
+const ledgerOf = (dir: string): Ledger | undefined => {
   const raw = readTextSafe(join(dir, "review.json"));
   if (!raw) return undefined;
   try {
@@ -75,9 +75,9 @@ function ledgerOf(dir: string): Ledger | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
-function fileOf(dir: string, path: string, tracked: Tracked): ReviewFile | undefined {
+const fileOf = (dir: string, path: string, tracked: Tracked): ReviewFile | undefined => {
   const before = tracked.blob ? readReviewable(join(dir, "blobs", tracked.blob)) : { text: "" };
   if (!before) return undefined;
   const after = readReviewable(path);
@@ -92,17 +92,17 @@ function fileOf(dir: string, path: string, tracked: Tracked): ReviewFile | undef
     ...(tracked.blob ? { blob: tracked.blob } : { isNew: true as const }),
     ...(after ? { hash: hashOf(after.text) } : { isDeleted: true as const }),
   };
-}
+};
 
 // Where a reviewed file's original is kept; a file the review does not track has none, and one it saw created never had one.
-export function originalOf({ key, path }: { key: string; path: string }): ReviewOriginal {
+export const originalOf = ({ key, path }: { key: string; path: string }): ReviewOriginal => {
   const dir = ledgerDirOf(key);
   const tracked = dir ? ledgerOf(dir)?.files[path] : undefined;
   if (!dir || !tracked) return { kind: "untracked" };
   return tracked.blob ? { kind: "blob", file: join(dir, "blobs", tracked.blob) } : { kind: "created" };
-}
+};
 
-export function snapshotOf({
+export const snapshotOf = ({
   key,
   live,
   withJobs = false,
@@ -110,7 +110,7 @@ export function snapshotOf({
   key: string;
   live: boolean;
   withJobs?: boolean;
-}): ReviewSnapshot {
+}): ReviewSnapshot => {
   const dir = ledgerDirOf(key);
   const ledger = dir ? ledgerOf(dir) : undefined;
   if (!dir || !ledger) return { key, live, turn: 0, files: [] };
@@ -121,4 +121,4 @@ export function snapshotOf({
   const undo = ledger.undo.at(-1)?.label;
   const redo = ledger.redo.at(-1)?.label;
   return { key, live, turn: ledger.turn, files, ...(undo && { undo }), ...(redo && { redo }) };
-}
+};

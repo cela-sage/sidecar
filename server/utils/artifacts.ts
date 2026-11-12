@@ -33,13 +33,13 @@ const FORMAT_OF: Partial<Record<FileKind, ArtifactFormat>> = { markdown: "md", n
 // A notebook carries its plots inline, so past this its title is not worth reading the whole file for.
 const NOTEBOOK_BYTES = 4 * 1024 * 1024;
 
-function formatOf(path: string): ArtifactFormat {
+const formatOf = (path: string): ArtifactFormat => {
   const kind = FileKind.of(path);
   return (kind && FORMAT_OF[kind]) || "media";
-}
+};
 
 // The list route touches every file in the dir, so a partial fd read beats loading each one whole.
-async function readHead(path: string, bytes: number = HEAD_BYTES): Promise<string> {
+const readHead = async (path: string, bytes: number = HEAD_BYTES): Promise<string> => {
   const handle = await open(path, "r");
   try {
     const buf = Buffer.alloc(bytes);
@@ -48,7 +48,7 @@ async function readHead(path: string, bytes: number = HEAD_BYTES): Promise<strin
   } finally {
     await handle.close();
   }
-}
+};
 
 interface ParseMetaInput {
   format: ArtifactFormat;
@@ -57,18 +57,18 @@ interface ParseMetaInput {
   path: string;
 }
 
-function kindOf(path: string): ArtifactKind {
+const kindOf = (path: string): ArtifactKind => {
   const folder = dirname(path);
   if (folder === Sidecar.artifacts()) return "page";
   return folder === plansHome() ? "plan" : "document";
-}
+};
 
-function titleOf(head: string, format: ArtifactFormat): string {
+const titleOf = (head: string, format: ArtifactFormat): string => {
   if (format === "html") return TITLE_TAG.exec(head)?.[1]?.trim() || "";
   return H1.exec(head.replace(COMMENT, "").replace(FENCE, ""))?.[1] || "";
-}
+};
 
-function parseMeta({ format, head, fallbackSlug, path }: ParseMetaInput): ArtifactMeta {
+const parseMeta = ({ format, head, fallbackSlug, path }: ParseMetaInput): ArtifactMeta => {
   const fields = Stamp.fields(head);
   // A document's slug carries a hash, so its own file name reads better than a deslugged fallback.
   const title = fields.title || titleOf(head, format) || (format === "md" ? basename(path, ".md") : "");
@@ -87,7 +87,7 @@ function parseMeta({ format, head, fallbackSlug, path }: ParseMetaInput): Artifa
     kind: kindOf(path),
     task: format === "md" ? Stamp.task(fields) : undefined,
   };
-}
+};
 
 interface DescribeInput {
   file: ArtifactFile;
@@ -132,7 +132,7 @@ export const ENTITY: Record<string, string> = {
   hellip: "…",
 };
 
-function previewOf(head: string): string | undefined {
+const previewOf = (head: string): string | undefined => {
   const at = BODY_TAG.exec(head);
   if (!at) return undefined;
   const text = head
@@ -143,9 +143,9 @@ function previewOf(head: string): string | undefined {
     .replace(/\s+/g, " ")
     .trim();
   return text ? text.slice(0, PREVIEW_CHARS) : undefined;
-}
+};
 
-async function readTail(path: string, size: number): Promise<string> {
+const readTail = async (path: string, size: number): Promise<string> => {
   const length = Math.min(TAIL_BYTES, size);
   const handle = await open(path, "r");
   try {
@@ -155,10 +155,10 @@ async function readTail(path: string, size: number): Promise<string> {
   } finally {
     await handle.close();
   }
-}
+};
 
 // Undefined rather than 0 when the window missed the seed: no layer and an unread one differ.
-function countThreads({
+const countThreads = ({
   format,
   tail,
   whole,
@@ -166,7 +166,7 @@ function countThreads({
   format: ArtifactFormat;
   tail: string;
   whole: boolean;
-}): number | undefined {
+}): number | undefined => {
   if (format === "md") {
     if (tail.includes(MD_SEED_START)) return parseThreads(tail, format).length;
     // A .md grows its block with the first thread, so a file read whole without one has none.
@@ -174,7 +174,7 @@ function countThreads({
   }
   if (!RV_LAYER_START.test(tail)) return undefined;
   return RV_SEED.test(tail) ? parseThreads(tail, format).length : undefined;
-}
+};
 
 interface ArtifactFile {
   format: ArtifactFormat;
@@ -182,13 +182,13 @@ interface ArtifactFile {
   slug: string;
 }
 
-function fileOf(name: string): ArtifactFile | undefined {
+const fileOf = (name: string): ArtifactFile | undefined => {
   if (name.endsWith(SRC_SUFFIX)) return undefined;
   const format = FORMATS.find((one) => name.endsWith(`.${one}`));
   return format ? { format, name, slug: name.slice(0, -format.length - 1) } : undefined;
-}
+};
 
-async function artifactFiles(dir: string): Promise<ArtifactFile[]> {
+const artifactFiles = async (dir: string): Promise<ArtifactFile[]> => {
   let names: string[];
   try {
     names = await readdir(dir);
@@ -201,7 +201,7 @@ async function artifactFiles(dir: string): Promise<ArtifactFile[]> {
     if (file && (!held || FORMATS.indexOf(file.format) < FORMATS.indexOf(held.format))) best.set(file.slug, file);
   }
   return [...best.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
+};
 
 // Each row costs 160 KB of reads, so a list that has not changed on disk is answered from here.
 const listed = new Map<string, { size: number; mtimeMs: number; storedAt?: number; meta: ArtifactMeta }>();
@@ -213,7 +213,7 @@ interface MetaOfInput {
   stored: boolean;
 }
 
-async function metaOf({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> {
+const metaOf = async ({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> => {
   // A stored document's threads change without touching the document, so its store is part of the cache key.
   const storedAt = stored ? StoredComments.at(path) : undefined;
   const hit = listed.get(path);
@@ -221,9 +221,9 @@ async function metaOf({ file, path, stats, stored }: MetaOfInput): Promise<Artif
   const meta = await READ_META[file.format]({ file, path, stats, stored });
   listed.set(path, { size: stats.size, mtimeMs: stats.mtimeMs, storedAt, meta });
   return meta;
-}
+};
 
-async function pageMeta({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> {
+const pageMeta = async ({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> => {
   const [head, tail] = await Promise.all([readHead(path, BODY_BYTES), readTail(path, stats.size)]);
   const comments = stored ? StoredComments.read(path, tail) : undefined;
   return {
@@ -233,7 +233,7 @@ async function pageMeta({ file, path, stats, stored }: MetaOfInput): Promise<Art
       : countThreads({ format: file.format, tail, whole: stats.size <= TAIL_BYTES }),
     preview: previewOf(file.format === "md" ? `<body>${await Markdown.body(head)}` : head),
   };
-}
+};
 
 const storedCount = (path: string): number => threadsOf(StoredComments.read(path, "")?.threads).length;
 
@@ -247,7 +247,7 @@ const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<Artifact
   media: async ({ file, path }) => ({ ...DESCRIBE.media({ file, path, text: "" }), threadCount: storedCount(path) }),
 };
 
-function webMeta(record: WebRecord): ArtifactMeta {
+const webMeta = (record: WebRecord): ArtifactMeta => {
   return {
     format: "html",
     kind: "web",
@@ -259,14 +259,14 @@ function webMeta(record: WebRecord): ArtifactMeta {
     updated: record.updated,
     url: record.url,
   };
-}
+};
 
 // A file a link opened is listed as a file even when a conversation also wrote it.
-function outsidePaths(): Map<string, string> {
+const outsidePaths = (): Map<string, string> => {
   return new Map([...Documents.paths(), ...Tracked.paths()]);
-}
+};
 
-export async function listArtifacts(): Promise<ArtifactMeta[]> {
+export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
   const dir = Sidecar.artifacts();
   const tracked = Tracked.paths();
   const outside = [...outsidePaths()].map(([slug, path]) => ({ file: documentFile({ path, slug }), path }));
@@ -285,9 +285,9 @@ export async function listArtifacts(): Promise<ArtifactMeta[]> {
     }
   }
   return rows.sort((a, b) => b.mtime - a.mtime).map((r) => r.meta);
-}
+};
 
-async function artifactFile(slug: string): Promise<(ArtifactFile & { path: string }) | undefined> {
+const artifactFile = async (slug: string): Promise<(ArtifactFile & { path: string }) | undefined> => {
   if (!SAFE_SLUG.test(slug)) return undefined;
   const dir = Sidecar.artifacts();
   for (const format of FORMATS) {
@@ -299,25 +299,25 @@ async function artifactFile(slug: string): Promise<(ArtifactFile & { path: strin
   return recorded && (await isFileAsync(recorded))
     ? { ...documentFile({ path: recorded, slug }), path: recorded }
     : undefined;
-}
+};
 
-function documentFile({ path, slug }: { path: string; slug: string }): ArtifactFile {
+const documentFile = ({ path, slug }: { path: string; slug: string }): ArtifactFile => {
   return { format: formatOf(path), name: basename(path), slug };
-}
+};
 
-async function readWhole(path: string): Promise<string | undefined> {
+const readWhole = async (path: string): Promise<string | undefined> => {
   try {
     return await readFile(path, "utf8");
   } catch {
     return undefined;
   }
-}
+};
 
 export interface ArtifactSource extends ArtifactMeta {
   text: string;
 }
 
-export async function readArtifact(slug: string): Promise<ArtifactSource | undefined> {
+export const readArtifact = async (slug: string): Promise<ArtifactSource | undefined> => {
   const record = readRecord(slug);
   if (record) return { ...webMeta(record), text: "" };
   const file = await artifactFile(slug);
@@ -327,18 +327,18 @@ export async function readArtifact(slug: string): Promise<ArtifactSource | undef
   const head = file.format === "ipynb" ? text : text.slice(0, HEAD_BYTES);
   const meta = DESCRIBE[file.format]({ file: { ...file, slug }, path: file.path, text: head });
   return { ...meta, kind: Tracked.paths().has(slug) ? "file" : meta.kind, text };
-}
+};
 
-export function describeDraft({ path, slug, text }: { path: string; slug: string; text: string }): ArtifactMeta {
+export const describeDraft = ({ path, slug, text }: { path: string; slug: string; text: string }): ArtifactMeta => {
   return DESCRIBE.md({ file: { format: "md", name: basename(path), slug }, path, text: text.slice(0, HEAD_BYTES) });
-}
+};
 
 /** The sidecar draws the notes in its own gutter, so the page's own comment surface would be a second one. */
-export function stripReviewLayer(html: string): string {
+export const stripReviewLayer = (html: string): string => {
   return html.replace(RV_LAYER, "");
-}
+};
 
-export async function getArtifact(slug: string): Promise<ArtifactDetail | undefined> {
+export const getArtifact = async (slug: string): Promise<ArtifactDetail | undefined> => {
   const source = await readArtifact(slug);
   if (!source) return undefined;
   const { text, ...meta } = source;
@@ -349,22 +349,22 @@ export async function getArtifact(slug: string): Promise<ArtifactDetail | undefi
   if (isStoredArtifact(meta.path))
     return { ...meta, threads: threadsOf(StoredComments.read(meta.path, text)?.threads) };
   return { ...meta, threads: parseThreads(text, meta.format) };
-}
+};
 
-export async function writeArtifact({ path, text }: { path: string; text: string }): Promise<void> {
+export const writeArtifact = async ({ path, text }: { path: string; text: string }): Promise<void> => {
   await writeFile(path, text, "utf8");
   listed.delete(path);
   Watched.own(path, await Watched.signatureOf(path));
-}
+};
 
 // A comment rewrites the seed inside a page or a .md, so what a reader shows is told apart from the threads stored in it.
-export async function contentSignature({ format, path }: Pick<ArtifactMeta, "format" | "path">): Promise<string> {
+export const contentSignature = async ({ format, path }: Pick<ArtifactMeta, "format" | "path">): Promise<string> => {
   if (format !== "html" && format !== "md") return Watched.signatureOf(path);
   const text = await readFile(path, "utf8");
   const shown = format === "md" ? text.replace(MD_SEED, "") : text.replace(RV_LAYER, "").replace(RV_SEED, "");
   return createHash("sha1").update(shown).digest("hex");
-}
+};
 
-export function isStoredArtifact(path: string): boolean {
+export const isStoredArtifact = (path: string): boolean => {
   return isStoredDocument(path, Sidecar.artifacts());
-}
+};

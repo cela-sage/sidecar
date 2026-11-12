@@ -28,11 +28,11 @@ export interface AgentRun {
 type Result = { type?: string; subtype?: string; is_error?: boolean; result?: unknown };
 type Failure = Error & { code?: unknown; killed?: boolean; stderr?: string; stdout?: string };
 
-function resultOf(stdout: string): Result {
+const resultOf = (stdout: string): Result => {
   const parsed = Json.of(stdout) as Result | Result[] | undefined;
   // With no setting sources the CLI prints every event as an array, so the answer is its result event.
   return (Array.isArray(parsed) ? parsed.findLast((event) => event.type === "result") : parsed) ?? {};
-}
+};
 
 // Safe mode and not --bare, which skips the keychain and so needs an API key: the blank run stays on Claude Code's own login.
 const flagsOf = ({
@@ -63,7 +63,7 @@ const flagsOf = ({
   system,
 ];
 
-async function run(input: AgentRun & { model: string }): Promise<string> {
+const run = async (input: AgentRun & { model: string }): Promise<string> => {
   const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
   const pending = execFileAsync(Host.binary(), [...flagsOf(input), "--output-format", "json"], {
     cwd,
@@ -87,7 +87,7 @@ async function run(input: AgentRun & { model: string }): Promise<string> {
     throw new Error(said || "Claude Code gave no answer");
   }
   return reply.result;
-}
+};
 
 const StreamEvent = z.object({
   type: z.string().optional(),
@@ -100,7 +100,7 @@ export interface AgentStream extends AgentRun {
   onLine: (line: string) => void;
 }
 
-async function stream({ onLine, ...input }: AgentStream & { model: string }): Promise<void> {
+const stream = async ({ onLine, ...input }: AgentStream & { model: string }): Promise<void> => {
   const { prompt, cwd = tmpdir(), signal, timeoutMs = TIMEOUT_MS } = input;
   const flags = [...flagsOf(input), "--output-format", "stream-json", "--verbose", "--include-partial-messages"];
   const child = spawn(Host.binary(), flags, { cwd, signal, timeout: timeoutMs, stdio: ["pipe", "pipe", "pipe"] });
@@ -134,7 +134,7 @@ async function stream({ onLine, ...input }: AgentStream & { model: string }): Pr
   if (signal?.aborted) throw new Error("Cancelled before Claude answered");
   if (failure) throw new Error(failure);
   if (code) throw new Error(errors.trim().split("\n").at(-1) || `Claude Code stopped with ${code}`);
-}
+};
 
 export const Agent = {
   haiku: (input: AgentRun): Promise<string> => {

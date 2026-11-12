@@ -11,13 +11,13 @@ const KIND = "tracked";
 const Path = z.string();
 
 // The path is real, so a folder reached through a symlink must be compared real too.
-function isIn(path: string, folder: string): boolean {
+const isIn = (path: string, folder: string): boolean => {
   try {
     return dirname(path) === realpathSync(folder);
   } catch {
     return false;
   }
-}
+};
 
 const isPage = (path: string): boolean => isIn(path, Sidecar.artifacts()) && /\.(html|ipynb|md)$/i.test(path);
 

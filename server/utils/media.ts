@@ -12,7 +12,7 @@ import { NotebookPage } from "./notebooks/page.ts";
 type Span = { start: number; end: number };
 
 // One span is all a media element asks for, so a multi-range header is served whole; range-parser ships no types.
-function spanOf(header: string | undefined, size: number): Span | undefined {
+const spanOf = (header: string | undefined, size: number): Span | undefined => {
   const [unit, spec = ""] = (header ?? "").split("=");
   if (unit !== "bytes" || spec.includes(",")) return undefined;
   const [from = "", to = ""] = spec.split("-");
@@ -20,15 +20,15 @@ function spanOf(header: string | undefined, size: number): Span | undefined {
   const start = from ? Number(from) : Math.max(0, size - Number(to));
   const end = from && to ? Math.min(Number(to), size - 1) : size - 1;
   return Number.isInteger(start) && Number.isInteger(end) && start <= end ? { start, end } : undefined;
-}
+};
 
-function typeOf(name: string): string {
+const typeOf = (name: string): string => {
   const type = mime.getType(name) ?? "application/octet-stream";
   return type.startsWith("text/") || type.endsWith("+xml") ? `${type}; charset=utf-8` : type;
-}
+};
 
 // A preview in Files has nothing listening for a run, so a notebook draws there without its run buttons.
-async function pageOf({ file, name }: Pick<Media.Send, "file" | "name">): Promise<string> {
+const pageOf = async ({ file, name }: Pick<Media.Send, "file" | "name">): Promise<string> => {
   const text = readTextSafe(file) ?? "";
   const title = basename(name);
   if (FileKind.of(name) !== "notebook") return Markdown.page({ markdown: text, title });
@@ -36,10 +36,10 @@ async function pageOf({ file, name }: Pick<Media.Send, "file" | "name">): Promis
   if (!notebook)
     throw createError({ statusCode: 422, statusMessage: `${title} is not a notebook the sidecar can read` });
   return NotebookPage.page({ notebook, runnable: false, title });
-}
+};
 
 // `file` is what is read and `name` what it is, since a review original sits in a blob with no extension.
-async function send(event: H3Event, { file, name, asPage }: Media.Send): Promise<unknown> {
+const send = async (event: H3Event, { file, name, asPage }: Media.Send): Promise<unknown> => {
   // A turn rewrites the file in place, so a cached copy would show the version before it.
   setResponseHeader(event, "cache-control", "no-store");
   if (asPage) {
@@ -63,7 +63,7 @@ async function send(event: H3Event, { file, name, asPage }: Media.Send): Promise
     "content-range": `bytes ${span.start}-${span.end}/${size}`,
   });
   return sendStream(event, createReadStream(file, span));
-}
+};
 
 export const Media = { send };
 

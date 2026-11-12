@@ -9,7 +9,7 @@ import { Ask } from "./tasks/ask.ts";
 export const RV_SEED = /<script type="application\/json" id="rv-seed">([\s\S]*?)<\/script>/;
 export const MD_SEED_START = "<!-- rv:seed\n";
 
-function toReply(raw: unknown): ThreadReply | undefined {
+const toReply = (raw: unknown): ThreadReply | undefined => {
   if (!isObject(raw) || typeof raw.id !== "string" || typeof raw.body !== "string") return undefined;
   return {
     id: raw.id,
@@ -17,9 +17,9 @@ function toReply(raw: unknown): ThreadReply | undefined {
     at: typeof raw.at === "string" ? raw.at : "",
     body: raw.body,
   };
-}
+};
 
-export function toAnchor(raw: unknown): ThreadAnchor | undefined {
+export const toAnchor = (raw: unknown): ThreadAnchor | undefined => {
   if (!isObject(raw)) return undefined;
   const label = typeof raw.label === "string" ? raw.label : undefined;
   const page = typeof raw.page === "string" ? raw.page : undefined;
@@ -27,9 +27,9 @@ export function toAnchor(raw: unknown): ThreadAnchor | undefined {
   const sel = typeof raw.sel === "string" ? raw.sel : undefined;
   const text = typeof raw.text === "string" ? raw.text : undefined;
   return label || quote || sel || text ? { label, page, quote, sel, text } : undefined;
-}
+};
 
-function toThread(raw: unknown): ReviewThread | undefined {
+const toThread = (raw: unknown): ReviewThread | undefined => {
   if (!isObject(raw) || typeof raw.id !== "string" || typeof raw.n !== "number") return undefined;
   const replies = Array.isArray(raw.replies)
     ? raw.replies.map(toReply).filter((r): r is ThreadReply => Boolean(r))
@@ -47,32 +47,32 @@ function toThread(raw: unknown): ReviewThread | undefined {
     replies,
     ...(ask ? { ask } : {}),
   };
-}
+};
 
-function seedOf(text: string, format: ArtifactFormat): string | undefined {
+const seedOf = (text: string, format: ArtifactFormat): string | undefined => {
   return format === "md" ? MD_SEED.exec(text)?.[2] : RV_SEED.exec(text)?.[1];
-}
+};
 
-export function threadsOf(raw: unknown): ReviewThread[] {
+export const threadsOf = (raw: unknown): ReviewThread[] => {
   return Array.isArray(raw) ? raw.map(toThread).filter((t): t is ReviewThread => Boolean(t)) : [];
-}
+};
 
 // A half-written seed block reads as no threads rather than crashing the route.
-export function parseThreads(text: string, format: ArtifactFormat): ReviewThread[] {
+export const parseThreads = (text: string, format: ArtifactFormat): ReviewThread[] => {
   const captured = seedOf(text, format);
   if (!captured) return [];
   const doc = Json.of(captured);
   return threadsOf(isObject(doc) ? doc.threads : undefined);
-}
+};
 
-function parseSeed(text: string, format: ArtifactFormat): Record<string, unknown> | undefined {
+const parseSeed = (text: string, format: ArtifactFormat): Record<string, unknown> | undefined => {
   // A .md has nothing to install first, so no block is an empty one; an unreadable block is still refused.
   if (format === "md" && !MD_SEED.test(text)) return { v: 1, threads: [] };
   const captured = seedOf(text, format);
   if (!captured) return undefined;
   const doc = Json.of(captured);
   return isObject(doc) ? doc : undefined;
-}
+};
 
 interface WriteSeedInput {
   format: ArtifactFormat;
@@ -81,7 +81,7 @@ interface WriteSeedInput {
 }
 
 // Replacer functions, not strings: a `$&` typed into a comment would otherwise be expanded by String.replace.
-function writeSeed({ format, seed, text }: WriteSeedInput): string {
+const writeSeed = ({ format, seed, text }: WriteSeedInput): string => {
   if (format === "md") {
     // `-->` in a comment body would end the block early; the escape reads back as the same text.
     const block = `${MD_SEED_START}${JSON.stringify(seed).replace(/-->/g, "--\\u003e")}\n-->\n`;
@@ -90,15 +90,15 @@ function writeSeed({ format, seed, text }: WriteSeedInput): string {
   if (!RV_SEED.test(text)) return text;
   const json = JSON.stringify(seed).replace(/</g, "\\u003c");
   return text.replace(RV_SEED, () => `<script type="application/json" id="rv-seed">${json}</script>`);
-}
+};
 
-function nowIso(): string {
+const nowIso = (): string => {
   return new Date().toISOString();
-}
+};
 
-function uid8(): string {
+const uid8 = (): string => {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 8);
-}
+};
 
 export type ArtifactReviewFail = "invalid" | "not-found" | "no-seed";
 
@@ -118,7 +118,7 @@ interface ThreadChangeInput {
 export type ThreadChange =
   { ok: true; thread?: ReviewThread; threads: ReviewThread[] } | { ok: false; reason: ArtifactReviewFail };
 
-function changeThreads(input: ThreadChangeInput): ThreadChange {
+const changeThreads = (input: ThreadChangeInput): ThreadChange => {
   const { threads } = input;
 
   if (input.action === "create") {
@@ -160,9 +160,9 @@ function changeThreads(input: ThreadChangeInput): ThreadChange {
   };
   const next = threads.map((one, i) => (i === at ? thread : one));
   return { ok: true, thread, threads: next };
-}
+};
 
-export function applyReviewChange(input: {
+export const applyReviewChange = (input: {
   action: "create" | "reply" | "resolve";
   anchor?: ThreadAnchor;
   body?: string;
@@ -170,7 +170,7 @@ export function applyReviewChange(input: {
   format: ArtifactFormat;
   id?: string;
   text: string;
-}): ArtifactReviewOutcome {
+}): ArtifactReviewOutcome => {
   const seed = parseSeed(input.text, input.format);
   if (!seed) return { ok: false, reason: "no-seed" };
   const threads = Array.isArray(seed.threads)
@@ -180,23 +180,23 @@ export function applyReviewChange(input: {
   if (!change.ok) return change;
   const text = writeSeed({ format: input.format, seed: { ...seed, threads: change.threads }, text: input.text });
   return { ...change, text };
-}
+};
 
 /** A document outside the artifacts folder keeps its threads in the sidecar's store, and its text changes only to lose an old block. */
-export function applyStoredReview(
+export const applyStoredReview = (
   input: Omit<ThreadChangeInput, "threads"> & { path: string; text: string },
-): ArtifactReviewOutcome {
+): ArtifactReviewOutcome => {
   const doc = StoredComments.read(input.path, input.text);
   const change = changeThreads({ ...input, threads: threadsOf(doc?.threads) });
   if (!change.ok) return change;
   StoredComments.write(input.path, { ...doc, threads: change.threads });
   return { ...change, text: hasLegacyBlock(input.text) ? withoutLegacyBlock(input.text) : input.text };
-}
+};
 
-export function applyWebReview(input: Omit<ThreadChangeInput, "threads"> & { slug: string }): ThreadChange {
+export const applyWebReview = (input: Omit<ThreadChangeInput, "threads"> & { slug: string }): ThreadChange => {
   const record = readRecord(input.slug);
   if (!record) return { ok: false, reason: "not-found" };
   const change = changeThreads({ ...input, threads: threadsOf(record.threads) });
   if (change.ok) writeRecord({ ...record, threads: change.threads });
   return change;
-}
+};

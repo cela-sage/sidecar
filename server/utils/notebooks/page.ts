@@ -106,23 +106,23 @@ const OUTPUT: {
   execute_result: async ({ data }) => bundleHtml(data),
 };
 
-async function bundleHtml(data: Record<string, unknown>): Promise<string> {
+const bundleHtml = async (data: Record<string, unknown>): Promise<string> => {
   const mime = MIMES.find((one) => one in data);
   return mime ? `<div class="nb-out" data-kind="data">${await RENDER[mime](data[mime])}</div>` : "";
-}
+};
 
-async function outputHtml(output: NotebookOutput): Promise<string> {
+const outputHtml = async (output: NotebookOutput): Promise<string> => {
   const known = NotebookFormat.known(output);
   if (!known) return "";
   const render = OUTPUT[known.output_type] as (output: KnownOutput) => Promise<string>;
   return render(known);
-}
+};
 
-async function outputs(list: NotebookOutput[]): Promise<string> {
+const outputs = async (list: NotebookOutput[]): Promise<string> => {
   return (await Promise.all(list.map(outputHtml))).join("");
-}
+};
 
-function withAttachments(html: string, cell: NotebookCell): string {
+const withAttachments = (html: string, cell: NotebookCell): string => {
   const held = NotebookFormat.isCode(cell) ? undefined : cell.attachments;
   if (!held) return html;
   return html.replace(/src="attachment:([^"]+)"/g, (whole, name: string) => {
@@ -130,7 +130,7 @@ function withAttachments(html: string, cell: NotebookCell): string {
     const mime = bundle && Object.keys(bundle).find((one) => one.startsWith("image/"));
     return mime && bundle ? `src="data:${mime};base64,${base64Of(bundle[mime])}"` : whole;
   });
-}
+};
 
 interface CellOptions {
   cell: NotebookCell;
@@ -139,7 +139,7 @@ interface CellOptions {
   runnable: boolean;
 }
 
-async function cellHtml({ cell, index, language, runnable }: CellOptions): Promise<string> {
+const cellHtml = async ({ cell, index, language, runnable }: CellOptions): Promise<string> => {
   const key = escape(NotebookFormat.keyOf(cell, index));
   const source = NotebookFormat.textOf(cell.source);
   if (cell.cell_type === "markdown")
@@ -157,7 +157,7 @@ async function cellHtml({ cell, index, language, runnable }: CellOptions): Promi
     `<div class="nb-outputs">${await outputs(cell.outputs)}</div>`,
     "</div>",
   ].join("");
-}
+};
 
 export interface NotebookPageOptions {
   ds?: string;
@@ -167,11 +167,11 @@ export interface NotebookPageOptions {
   title: string;
 }
 
-async function page({ ds, notebook, runnable = true, title }: NotebookPageOptions): Promise<string> {
+const page = async ({ ds, notebook, runnable = true, title }: NotebookPageOptions): Promise<string> => {
   const language = NotebookFormat.languageOf(notebook);
   const cells = await Promise.all(notebook.cells.map((cell, index) => cellHtml({ cell, index, language, runnable })));
   const body = cells.length ? cells.join("\n") : '<p class="nb-raw">This notebook has no cells yet.</p>';
   return Markdown.document({ body, css: CSS, ds, title });
-}
+};
 
 export const NotebookPage = { outputs, page };

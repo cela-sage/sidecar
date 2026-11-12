@@ -33,7 +33,7 @@ const SIGNATURES: [string, number[]][] = [
 const kept = new Map<string, Kept>();
 
 // The page agent's own pick, so the typed address and the loaded page show the same icon.
-function linkedIcon(html: string, page: URL): URL | undefined {
+const linkedIcon = (html: string, page: URL): URL | undefined => {
   const links = PageHead.tagsOf(html, "link").map((attrs) => ({
     href: attrs.href,
     rel: (attrs.rel ?? "").toLowerCase().split(/\s+/),
@@ -46,10 +46,10 @@ function linkedIcon(html: string, page: URL): URL | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
 // A favicon is often served as octet-stream or text, so the bytes decide when the header doesn't say image.
-function imageTypeOf(declared: string, body: Uint8Array): string | undefined {
+const imageTypeOf = (declared: string, body: Uint8Array): string | undefined => {
   const type = declared.split(";")[0]?.trim().toLowerCase() ?? "";
   if (!body.byteLength) return undefined;
   if (type.startsWith("image/")) return type;
@@ -57,9 +57,9 @@ function imageTypeOf(declared: string, body: Uint8Array): string | undefined {
   if (sniffed) return sniffed;
   const head = new TextDecoder().decode(body.subarray(0, 512)).trimStart();
   return /^(<\?xml[^>]*>\s*)?<svg\b/i.test(head) ? "image/svg+xml" : undefined;
-}
+};
 
-async function iconAt(url: URL, userAgent?: string): Promise<SiteIcon | undefined> {
+const iconAt = async (url: URL, userAgent?: string): Promise<SiteIcon | undefined> => {
   const got = await PageHead.fetchFollowing(url, {
     accept: "image/avif,image/webp,image/svg+xml,image/*,*/*;q=0.8",
     userAgent,
@@ -71,9 +71,9 @@ async function iconAt(url: URL, userAgent?: string): Promise<SiteIcon | undefine
   const body = await PageHead.readUpTo(got.response, { max: ICON_MAX });
   const type = imageTypeOf(got.response.headers.get("content-type") ?? "", body);
   return type ? { body, type } : undefined;
-}
+};
 
-async function lookUp({ origin, userAgent }: IconInput): Promise<SiteIcon | undefined> {
+const lookUp = async ({ origin, userAgent }: IconInput): Promise<SiteIcon | undefined> => {
   const root = new URL("/", origin);
   const got = await PageHead.fetchFollowing(root, { accept: "text/html,application/xhtml+xml", userAgent });
   const declared = got?.response.headers.get("content-type");
@@ -87,10 +87,10 @@ async function lookUp({ origin, userAgent }: IconInput): Promise<SiteIcon | unde
   const isWeb = linked?.protocol === "http:" || linked?.protocol === "https:";
   const fromLink = linked && isWeb ? await iconAt(linked, userAgent) : undefined;
   return fromLink ?? iconAt(new URL("/favicon.ico", got?.at ?? root), userAgent);
-}
+};
 
 /** A site's favicon, looked up once per origin and kept, so typing an address fetches it a single time. */
-export function siteIcon({ origin, userAgent }: IconInput): Promise<SiteIcon | undefined> {
+export const siteIcon = ({ origin, userAgent }: IconInput): Promise<SiteIcon | undefined> => {
   const held = kept.get(origin);
   if (held && held.until > Date.now()) return held.icon;
   if (kept.size >= KEPT_MAX) kept.delete(kept.keys().next().value ?? "");
@@ -99,4 +99,4 @@ export function siteIcon({ origin, userAgent }: IconInput): Promise<SiteIcon | u
   kept.set(origin, entry);
   void icon.then((found) => (entry.until = Date.now() + (found ? HIT_FOR : MISS_FOR)));
   return icon;
-}
+};

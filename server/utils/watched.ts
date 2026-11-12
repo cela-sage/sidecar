@@ -18,29 +18,29 @@ const holds = new Map<string, number>();
 const owned = new Map<string, string>();
 let watcher: FSWatcher | undefined;
 
-async function signatureOf(path: string): Promise<string> {
+const signatureOf = async (path: string): Promise<string> => {
   const { mtimeMs, size } = await stat(path);
   if (size > HASH_LIMIT) return `${size}:${mtimeMs}`;
   return createHash("sha1")
     .update(await readFile(path))
     .digest("hex");
-}
+};
 
-async function announce(path: string): Promise<void> {
+const announce = async (path: string): Promise<void> => {
   const hash = await signatureOf(path).catch(() => "");
   if (!hash) return;
   changes.emit("changed", { hash, isOwn: owned.get(path) === hash, path });
-}
+};
 
-function watcherOf(): FSWatcher {
+const watcherOf = (): FSWatcher => {
   watcher ??= watch([], { awaitWriteFinish: { pollInterval: 40, stabilityThreshold: 120 }, ignoreInitial: true })
     .on("change", (path) => void announce(path))
     .on("add", (path) => void announce(path))
     .on("error", (error) => console.error("[watched] a file watch failed", error));
   return watcher;
-}
+};
 
-function hold(path: string, onChange: (change: FileChange) => void): () => void {
+const hold = (path: string, onChange: (change: FileChange) => void): (() => void) => {
   const held = holds.get(path) ?? 0;
   holds.set(path, held + 1);
   if (!held) watcherOf().add(path);
@@ -56,15 +56,15 @@ function hold(path: string, onChange: (change: FileChange) => void): () => void 
     owned.delete(path);
     watcher?.unwatch(path);
   };
-}
+};
 
-function own(path: string, hash: string): void {
+const own = (path: string, hash: string): void => {
   owned.set(path, hash);
-}
+};
 
-async function close(): Promise<void> {
+const close = async (): Promise<void> => {
   await watcher?.close();
   watcher = undefined;
-}
+};
 
 export const Watched = { close, hold, own, signatureOf };

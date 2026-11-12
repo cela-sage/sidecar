@@ -57,26 +57,26 @@ const events = new EventEmitter<{ event: [path: string, event: NotebookEvent] }>
 
 const tell = (book: Book, event: NotebookEvent): boolean => events.emit("event", book.path, event);
 
-function bookOf(path: string): Book {
+const bookOf = (path: string): Book => {
   const held = books.get(path);
   if (held) return held;
   const book: Book = { isPumping: false, path, queue: [], state: "off" };
   books.set(path, book);
   return book;
-}
+};
 
-function setState(book: Book, state: KernelState, note?: string): void {
+const setState = (book: Book, state: KernelState, note?: string): void => {
   if (book.state === state && book.note === note) return;
   book.state = state;
   book.note = note;
   tell(book, { note, state, type: "kernel" });
-}
+};
 
-async function read(path: string): Promise<Notebook> {
+const read = async (path: string): Promise<Notebook> => {
   const notebook = NotebookFormat.parse(await readFile(path, "utf8"));
   if (!notebook) throw new Error(`${path} is not a notebook the sidecar can read`);
   return notebook;
-}
+};
 
 const indexOf = (notebook: Notebook, key: string): number =>
   notebook.cells.findIndex((cell, index) => NotebookFormat.keyOf(cell, index) === key);
@@ -126,7 +126,7 @@ const OUTPUT: Record<string, (active: Active, content: Record<string, unknown>) 
 };
 
 // nbformat keeps text as a list of lines, so a saved run diffs line by line like Jupyter's own.
-function stored(output: NotebookOutput): NotebookOutput {
+const stored = (output: NotebookOutput): NotebookOutput => {
   if (output.output_type === "stream" && typeof output.text === "string")
     return { ...output, text: NotebookFormat.linesOf(output.text) };
   if (!("data" in output) || !isObject(output.data)) return output;
@@ -139,9 +139,9 @@ function stored(output: NotebookOutput): NotebookOutput {
     ]),
   );
   return { ...output, data };
-}
+};
 
-async function save(path: string, { cell, count, outputs }: Active): Promise<void> {
+const save = async (path: string, { cell, count, outputs }: Active): Promise<void> => {
   const notebook = await read(path);
   const target = notebook.cells[indexOf(notebook, cell)];
   if (!target || !NotebookFormat.isCode(target)) return;
@@ -149,13 +149,13 @@ async function save(path: string, { cell, count, outputs }: Active): Promise<voi
   target.execution_count = count ?? null; // external contract: nbformat
   await writeFile(path, NotebookFormat.write(notebook));
   Watched.own(path, await Watched.signatureOf(path));
-}
+};
 
-function cancelQueue(book: Book): void {
+const cancelQueue = (book: Book): void => {
   for (const cell of book.queue.splice(0)) tell(book, { cell, run: "cancelled", type: "cell" });
-}
+};
 
-function flush(book: Book): void {
+const flush = (book: Book): void => {
   if (book.flush) return;
   book.flush = setTimeout(async () => {
     book.flush = undefined;
@@ -165,9 +165,9 @@ function flush(book: Book): void {
     if (book.active === active)
       tell(book, { cell: active.cell, count: active.count, html, run: "running", type: "cell" });
   }, FLUSH_MS);
-}
+};
 
-async function finish(book: Book): Promise<void> {
+const finish = async (book: Book): Promise<void> => {
   const active = book.active;
   if (!active?.idle || !active.replied) return;
   book.active = undefined;
@@ -180,9 +180,9 @@ async function finish(book: Book): Promise<void> {
   tell(book, { cell: active.cell, count: active.count, html, run: active.failed ? "failed" : "done", type: "cell" });
   if (active.failed) cancelQueue(book);
   void pump(book, active.kernel);
-}
+};
 
-function receive(book: Book, { content, msgType, parent }: JupyterMessage): void {
+const receive = (book: Book, { content, msgType, parent }: JupyterMessage): void => {
   const active = book.active;
   if (msgType === "status") {
     const { execution_state } = Content.status.parse(content);
@@ -218,18 +218,18 @@ function receive(book: Book, { content, msgType, parent }: JupyterMessage): void
   }
   handle(active, content);
   flush(book);
-}
+};
 
-function lost(book: Book): void {
+const lost = (book: Book): void => {
   book.connection = undefined;
   const active = book.active;
   book.active = undefined;
   if (active) tell(book, { cell: active.cell, run: "failed", type: "cell" });
   cancelQueue(book);
   setState(book, "off", "The kernel stopped. Running a cell starts a new one.");
-}
+};
 
-function connect(book: Book, kernel: string): Promise<JupyterKernel> {
+const connect = (book: Book, kernel: string): Promise<JupyterKernel> => {
   book.connection ??= Jupyter.open({
     kernel,
     onClose: () => lost(book),
@@ -240,9 +240,9 @@ function connect(book: Book, kernel: string): Promise<JupyterKernel> {
     throw error;
   });
   return book.connection;
-}
+};
 
-async function pump(book: Book, kernel: string): Promise<void> {
+const pump = async (book: Book, kernel: string): Promise<void> => {
   if (book.active || book.isPumping) return;
   book.isPumping = true;
   try {
@@ -279,9 +279,9 @@ async function pump(book: Book, kernel: string): Promise<void> {
   } finally {
     book.isPumping = false;
   }
-}
+};
 
-async function run(path: string, cells?: string[]): Promise<void> {
+const run = async (path: string, cells?: string[]): Promise<void> => {
   const book = bookOf(path);
   const notebook = await read(path);
   const code = notebook.cells.flatMap((cell, index) =>
@@ -293,15 +293,15 @@ async function run(path: string, cells?: string[]): Promise<void> {
     tell(book, { cell, run: "queued", type: "cell" });
   }
   void pump(book, NotebookFormat.kernelOf(notebook));
-}
+};
 
-async function interrupt(path: string): Promise<void> {
+const interrupt = async (path: string): Promise<void> => {
   const book = bookOf(path);
   cancelQueue(book);
   await (await book.connection)?.interrupt();
-}
+};
 
-async function restart(path: string): Promise<void> {
+const restart = async (path: string): Promise<void> => {
   const book = bookOf(path);
   cancelQueue(book);
   const active = book.active;
@@ -311,9 +311,9 @@ async function restart(path: string): Promise<void> {
   if (!connection) return;
   setState(book, "starting");
   await connection.restart();
-}
+};
 
-async function snapshot(path: string): Promise<NotebookEvent[]> {
+const snapshot = async (path: string): Promise<NotebookEvent[]> => {
   const book = bookOf(path);
   const active = book.active;
   const running: NotebookEvent[] = active
@@ -332,20 +332,20 @@ async function snapshot(path: string): Promise<NotebookEvent[]> {
     ...running,
     ...book.queue.map((cell): NotebookEvent => ({ cell, run: "queued", type: "cell" })),
   ];
-}
+};
 
-function on(path: string, handler: (event: NotebookEvent) => void): () => void {
+const on = (path: string, handler: (event: NotebookEvent) => void): (() => void) => {
   const listener = (at: string, event: NotebookEvent): void => {
     if (at === path) handler(event);
   };
   events.on("event", listener);
   return () => events.off("event", listener);
-}
+};
 
-async function stopAll(): Promise<void> {
+const stopAll = async (): Promise<void> => {
   await Promise.all([...books.values()].map(async (book) => (await book.connection?.catch(() => undefined))?.close()));
   books.clear();
   await Jupyter.stop();
-}
+};
 
 export const NotebookRuns = { interrupt, on, restart, run, snapshot, stopAll };

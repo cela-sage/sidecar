@@ -2,7 +2,7 @@ import { Reach } from "../../../lib/web/reach.ts";
 
 const reaches = new Map<string, Promise<Reach>>();
 
-export function reachOf(host: string): Promise<Reach> {
+export const reachOf = (host: string): Promise<Reach> => {
   const name = host.replace(/^\[|\]$/g, "").toLowerCase();
   let held = reaches.get(name);
   if (!held) {
@@ -10,4 +10,4 @@ export function reachOf(host: string): Promise<Reach> {
     reaches.set(name, held);
   }
   return held;
-}
+};

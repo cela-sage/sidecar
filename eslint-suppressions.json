@@ -1180,9 +1180,6 @@
     }
   },
   "server/utils/artifacts.ts": {
-    "func-style": {
-      "count": 25
-    },
     "max-lines": {
       "count": 1
     },
@@ -1261,9 +1258,6 @@
     }
   },
   "server/utils/edits/html.ts": {
-    "func-style": {
-      "count": 15
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -1369,9 +1363,6 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     },
-    "func-style": {
-      "count": 4
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -1383,9 +1374,6 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     },
-    "func-style": {
-      "count": 3
-    },
     "sidecar/comment-in-body": {
       "count": 3
     }
@@ -1394,43 +1382,19 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 5
-    },
     "sidecar/comment-in-body": {
       "count": 1
-    }
-  },
-  "server/utils/notebooks/index.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "server/utils/notebooks/jupyter.ts": {
-    "func-style": {
-      "count": 8
     }
   },
   "server/utils/notebooks/page.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 6
-    },
     "no-nested-ternary": {
       "count": 1
     }
   },
-  "server/utils/notebooks/python.ts": {
-    "func-style": {
-      "count": 3
-    }
-  },
   "server/utils/notebooks/runs.ts": {
-    "func-style": {
-      "count": 18
-    },
     "max-lines": {
       "count": 1
     },
@@ -1456,9 +1420,6 @@
   "server/utils/review/follow.ts": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 3
-    },
-    "func-style": {
-      "count": 12
     }
   },
   "server/utils/review/keep/book.ts": {
@@ -1491,9 +1452,6 @@
   "server/utils/review/ledger.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 9
     },
     "sidecar/max-params": {
       "count": 1
@@ -1801,9 +1759,6 @@
     }
   },
   "server/utils/threads.ts": {
-    "func-style": {
-      "count": 14
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -1811,15 +1766,7 @@
       "count": 2
     }
   },
-  "server/utils/tracked.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "server/utils/tree/index.ts": {
-    "func-style": {
-      "count": 4
-    },
     "no-nested-ternary": {
       "count": 1
     },
@@ -1827,43 +1774,19 @@
       "count": 1
     }
   },
-  "server/utils/watched.ts": {
-    "func-style": {
-      "count": 6
-    }
-  },
-  "server/utils/web/head.ts": {
-    "func-style": {
-      "count": 4
-    }
-  },
   "server/utils/web/icon.ts": {
-    "func-style": {
-      "count": 5
-    },
     "no-restricted-syntax": {
       "count": 1
     }
   },
   "server/utils/web/preview.ts": {
-    "func-style": {
-      "count": 3
-    },
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "server/utils/web/reach.ts": {
-    "func-style": {
       "count": 1
     }
   },
   "server/utils/web/records.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "func-style": {
-      "count": 15
     }
   },
   "shared/types/git.ts": {

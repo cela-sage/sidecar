@@ -29,16 +29,16 @@ export type ArtifactEditFail = "ambiguous" | "invalid" | "not-found" | "stale";
 
 export type ArtifactEditOutcome = { html: string; id?: string; ok: true } | { ok: false; reason: ArtifactEditFail };
 
-function decodeEntity(raw: string): string {
+const decodeEntity = (raw: string): string => {
   if (raw[0] === "#") {
     const hex = raw[1] === "x" || raw[1] === "X";
     const n = Number.parseInt(raw.slice(hex ? 2 : 1), hex ? 16 : 10);
     return Number.isFinite(n) && n ? String.fromCodePoint(n) : `&${raw};`;
   }
   return ENTITY[raw.toLowerCase()] ?? `&${raw};`;
-}
+};
 
-function atomsIn(html: string, from: number, to: number): TextAtom[] {
+const atomsIn = (html: string, from: number, to: number): TextAtom[] => {
   const out: TextAtom[] = [];
   let i = from;
   let skip = 0;
@@ -74,9 +74,9 @@ function atomsIn(html: string, from: number, to: number): TextAtom[] {
     i += 1;
   }
   return out;
-}
+};
 
-function folded(atoms: TextAtom[]): { at: number[]; text: string } {
+const folded = (atoms: TextAtom[]): { at: number[]; text: string } => {
   const chars: string[] = [];
   const at: number[] = [];
   let pending = false;
@@ -98,17 +98,17 @@ function folded(atoms: TextAtom[]): { at: number[]; text: string } {
     started = true;
   }
   return { at, text: chars.join("") };
-}
+};
 
-function pageOf(html: string): { page: string; tail: string } {
+const pageOf = (html: string): { page: string; tail: string } => {
   const at = html.search(RV_LAYER_START);
   if (at < 0) return { page: html, tail: "" };
   return { page: html.slice(0, at), tail: html.slice(at) };
-}
+};
 
-function escapeHtml(text: string): string {
+const escapeHtml = (text: string): string => {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+};
 
 interface El {
   tag: string;
@@ -120,13 +120,13 @@ interface El {
   innerTo: number;
 }
 
-function attrOf(token: string, name: string): string | undefined {
+const attrOf = (token: string, name: string): string | undefined => {
   const re = new RegExp(`(?:\\s|^)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i");
   const hit = re.exec(token.slice(1));
   return hit?.[1] || hit?.[2] || hit?.[3] || undefined;
-}
+};
 
-function parseTree(html: string): El {
+const parseTree = (html: string): El => {
   const root: El = { tag: "#document", children: [], innerFrom: 0, innerTo: html.length };
   const stack: El[] = [root];
   let i = 0;
@@ -195,7 +195,7 @@ function parseTree(html: string): El {
     if (held) held.innerTo = html.length;
   }
   return root;
-}
+};
 
 interface PathStep {
   id?: string;
@@ -203,11 +203,11 @@ interface PathStep {
   nth?: number;
 }
 
-function unescapeCss(raw: string): string {
+const unescapeCss = (raw: string): string => {
   return raw.replace(/\\(.)/g, "$1");
-}
+};
 
-function stepsOf(path: string): PathStep[] | undefined {
+const stepsOf = (path: string): PathStep[] | undefined => {
   const steps: PathStep[] = [];
   for (const part of path.trim().split(" > ")) {
     if (part.startsWith("#")) {
@@ -222,21 +222,21 @@ function stepsOf(path: string): PathStep[] | undefined {
     steps.push({ tag: hit[1].toLowerCase(), nth: nth || undefined });
   }
   return steps.length ? steps : undefined;
-}
+};
 
-function matchStep(el: El, step: PathStep): boolean {
+const matchStep = (el: El, step: PathStep): boolean => {
   if (step.id) return el.id === step.id;
   if (step.tag && el.tag !== step.tag) return false;
   if (!step.nth) return true;
   const kin = (el.parent?.children ?? []).filter((child) => child.tag === el.tag);
   return kin.indexOf(el) + 1 === step.nth;
-}
+};
 
-function descendantsOf(el: El): El[] {
+const descendantsOf = (el: El): El[] => {
   return el.children.flatMap((child) => [child, ...descendantsOf(child)]);
-}
+};
 
-function queryPath(root: El, path: string): El[] {
+const queryPath = (root: El, path: string): El[] => {
   const steps = stepsOf(path);
   if (!steps) return [];
   const [first, ...rest] = steps;
@@ -246,21 +246,21 @@ function queryPath(root: El, path: string): El[] {
     cur = cur.flatMap((el) => el.children.filter((child) => matchStep(child, step)));
   }
   return cur;
-}
+};
 
-function locatePath(root: El, path: string): { el: El } | { reason: ArtifactEditFail } {
+const locatePath = (root: El, path: string): { el: El } | { reason: ArtifactEditFail } => {
   const all = queryPath(root, path);
   if (all.length > 1) return { reason: "ambiguous" };
   const [el] = all;
   return el ? { el } : { reason: "not-found" };
-}
+};
 
-export function applyArtifactEdit(input: {
+export const applyArtifactEdit = (input: {
   html: string;
   path: string;
   replacement: string;
   selection: string;
-}): ArtifactEditOutcome {
+}): ArtifactEditOutcome => {
   const path = input.path.trim();
   const guard = input.selection.replace(/\s+/g, " ").trim();
   if (!path || !guard || !input.replacement) return { ok: false, reason: "invalid" };
@@ -272,14 +272,14 @@ export function applyArtifactEdit(input: {
   const prev = page.slice(found.el.innerFrom, found.el.innerTo);
   const wrapped = `<del data-sc-edit="${id}">${prev}</del><ins data-sc-edit="${id}">${escapeHtml(input.replacement)}</ins>`;
   return { html: `${page.slice(0, found.el.innerFrom)}${wrapped}${page.slice(found.el.innerTo)}${tail}`, id, ok: true };
-}
+};
 
-export function resolveArtifactEdit(input: {
+export const resolveArtifactEdit = (input: {
   action: "accept" | "revert";
   html: string;
   id: string;
   path: string;
-}): ArtifactEditOutcome {
+}): ArtifactEditOutcome => {
   const path = input.path.trim();
   const id = input.id.trim();
   if (!path || !id) return { ok: false, reason: "invalid" };
@@ -293,4 +293,4 @@ export function resolveArtifactEdit(input: {
   const kept =
     input.action === "accept" ? page.slice(ins.innerFrom, ins.innerTo) : page.slice(del.innerFrom, del.innerTo);
   return { html: `${page.slice(0, found.el.innerFrom)}${kept}${page.slice(found.el.innerTo)}${tail}`, ok: true };
-}
+};

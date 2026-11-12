@@ -12,15 +12,15 @@ let building: Promise<string> | undefined;
 
 const path = (): string => process.env.SIDECAR_PYTHON || join(Sidecar.python(), "bin", "python");
 
-function failure(error: unknown): JupyterUnavailable {
+const failure = (error: unknown): JupyterUnavailable => {
   if (error instanceof Error && "code" in error && error.code === "ENOENT")
     return new JupyterUnavailable("python3 was not found, so a notebook cannot run");
   const last = error instanceof Error && "stderr" in error ? `${error.stderr}`.trim().split("\n").at(-1) : undefined;
   return new JupyterUnavailable(last ? `Jupyter could not be installed: ${last}` : "Jupyter could not be installed");
-}
+};
 
 // A venv, since Jupyter writes <sys.prefix>/etc/jupyter and no JUPYTER_*_DIR setting moves that.
-async function build(): Promise<string> {
+const build = async (): Promise<string> => {
   const folder = Sidecar.python();
   console.info(`[notebooks] Installing Jupyter into ${folder}`);
   try {
@@ -31,12 +31,12 @@ async function build(): Promise<string> {
     throw failure(error);
   }
   return path();
-}
+};
 
-async function ensure(): Promise<string> {
+const ensure = async (): Promise<string> => {
   if (process.env.SIDECAR_PYTHON || existsSync(path())) return path();
   building ??= build().finally(() => (building = undefined));
   return building;
-}
+};
 
 export const NotebookPython = { ensure, path };
