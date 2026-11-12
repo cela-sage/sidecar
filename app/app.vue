@@ -27,8 +27,7 @@ const account = $account();
 const claude = $claude();
 const newProject = $newProject();
 const sc = useSidecar();
-const inlineArmed = useState<boolean>("sc:inline-armed", () => false);
-const inlineAsk = useState<boolean>("sc:inline-ask", () => false);
+const comment = $comment();
 
 // The installed app's title bar takes the canvas, so it follows the theme toggle rather than the OS.
 const titleBar = ref<string>();
@@ -76,8 +75,8 @@ const onKeyDown = (event: KeyboardEvent): void => {
     event.preventDefault();
     if (task.isEditing) return task.askTune();
     if (chrome.comment.openOffer()) return;
-    if (inlineArmed.value) {
-      inlineAsk.value = true;
+    if (comment.isInlineArmed) {
+      comment.isInlineAsk = true;
       return;
     }
     if (chrome.comment.armed.value) chrome.comment.disarm();

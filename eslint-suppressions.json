@@ -1,9 +1,4 @@
 {
-  "app/app.vue": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "app/components/artifact/diff.vue": {
     "vue/no-v-html": {
       "count": 1
@@ -12,9 +7,6 @@
   "app/components/artifact/reader.vue": {
     "max-lines": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "app/components/artifacts/view.vue": {
@@ -24,11 +16,6 @@
   },
   "app/components/channel/post.vue": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/chrome/comment-popover.vue": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },

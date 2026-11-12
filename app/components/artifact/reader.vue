@@ -40,8 +40,7 @@ const awaiting = ref(false);
 const closedIds = new Set<string>();
 const frameReady = ref(false);
 const zoom = ref(1);
-const inlineAsk = useState<boolean>("sc:inline-ask", () => false);
-const inlineArmed = useState<boolean>("sc:inline-armed", () => false);
+const comment = $comment();
 
 // The last page stays in sc.artifact until the next one lands, and none of it belongs to this slug.
 const held = computed(() => (sc.artifact.value?.slug === slug ? sc.artifact.value : undefined));
@@ -190,14 +189,17 @@ watch(
 );
 
 watch([() => chrome.comment.pick.value, live, isPage], ([hit, on, page]) => {
-  if (shown.value) inlineArmed.value = Boolean(hit) && on && page;
+  if (shown.value) comment.isInlineArmed = Boolean(hit) && on && page;
 });
 
-watch(inlineAsk, (ask) => {
-  if (!ask) return;
-  inlineAsk.value = false;
-  openInline();
-});
+watch(
+  () => comment.isInlineAsk,
+  (ask) => {
+    if (!ask) return;
+    comment.isInlineAsk = false;
+    openInline();
+  },
+);
 
 // Re-asserted after every pull, like the conversation key: the poll re-picks a slug whenever the held one is unknown.
 watch(
@@ -241,7 +243,7 @@ watch(
 
 onScopeDispose(() => {
   window.removeEventListener("keydown", onWin);
-  inlineArmed.value = false;
+  comment.isInlineArmed = false;
   chrome.comment.disarm();
   sides.leave({ key: conversation, surface: "artifact", place: slug });
 });

@@ -5,7 +5,7 @@ import type { CommentSpot } from "~/composables/useChrome";
 const { spot } = defineProps<{ spot: CommentSpot }>();
 
 const chrome = useChrome();
-const inlineAsk = useState<boolean>("sc:inline-ask", () => false);
+const comment = $comment();
 
 const draft = ref("");
 const asking = computed(() => !!spot.ask && draft.value.trim().endsWith("?"));
@@ -37,7 +37,7 @@ const onKey = (event: KeyboardEvent): void => {
 
 // The pick is left standing: the artifact page reads it to place the edit panel, then closes this one.
 const onEdit = (): void => {
-  inlineAsk.value = true;
+  comment.isInlineAsk = true;
 };
 </script>
 
