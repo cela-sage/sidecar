@@ -46,7 +46,7 @@ let queued = 0;
 let sent = { dock: -1, board: -1 };
 
 // rAF: dock and board are flex siblings, so a sync write re-notifies the other observer.
-function publish(dock: number, board: number): void {
+const publish = (dock: number, board: number): void => {
   if (dock === sent.dock && board === sent.board) return;
   sent = { dock, board };
   cancelAnimationFrame(queued);
@@ -54,7 +54,7 @@ function publish(dock: number, board: number): void {
     dockHeight.value = dock;
     chrome.frame.set({ dock, board });
   });
-}
+};
 
 onScopeDispose(() => cancelAnimationFrame(queued));
 

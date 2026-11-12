@@ -17,10 +17,10 @@ const parts = import.meta.glob<Component>(
   { import: "default" },
 );
 
-function part(path: string): Component | undefined {
+const part = (path: string): Component | undefined => {
   const load = parts[`../../../components/${path}.vue`];
   return load && defineAsyncComponent(load);
-}
+};
 
 const built: Record<Face, Component | undefined> = {
   conversation: part("conversation/view"),

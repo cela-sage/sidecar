@@ -60,23 +60,23 @@ const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isRea
 
 const { isUp } = SidecarServer;
 
-function waitUntilUp(): Promise<boolean> {
+const waitUntilUp = (): Promise<boolean> => {
   return until(isUp, { every: 500, within: 30_000 });
-}
+};
 
-function listeners(): number[] {
+const listeners = (): number[] => {
   const { stdout } = spawnSync("lsof", ["-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" });
   return stdout.split("\n").filter(Boolean).map(Number);
-}
+};
 
-function processes(): Proc[] {
+const processes = (): Proc[] => {
   return execFileSync("ps", ["-A", "-o", "pid=,ppid=,args="], { encoding: "utf8" })
     .split("\n")
     .flatMap((line) => {
       const m = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
       return m ? [{ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] ?? "" }] : [];
     });
-}
+};
 
 const isServerProcess = ({ args }: Proc): boolean =>
   args
@@ -85,7 +85,7 @@ const isServerProcess = ({ args }: Proc): boolean =>
     .some((word) => /(^|\/)(pnpm|nuxt|nuxi)(\.[cm]?js)?$/.test(word));
 
 // Climbs from the listener while the parent is still pnpm or nuxt, so a terminal's `pnpm dev` stops whole and its shell stays.
-function serverTree(listener: number): number[] {
+const serverTree = (listener: number): number[] => {
   const table = processes();
   const byPid = new Map(table.map((p) => [p.pid, p]));
   const callers = new Set<number>();
@@ -101,9 +101,9 @@ function serverTree(listener: number): number[] {
   const tree = [top];
   for (let i = 0; i < tree.length; i++) tree.push(...table.filter((p) => p.ppid === tree[i]).map((p) => p.pid));
   return tree.filter((pid) => !callers.has(pid));
-}
+};
 
-function signal(pids: number[], name: NodeJS.Signals): void {
+const signal = (pids: number[], name: NodeJS.Signals): void => {
   for (const pid of pids) {
     try {
       process.kill(pid, name);
@@ -111,11 +111,11 @@ function signal(pids: number[], name: NodeJS.Signals): void {
       continue;
     }
   }
-}
+};
 
-function holderOf(pid: number): string {
+const holderOf = (pid: number): string => {
   return spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
-}
+};
 
 // A sidecar too busy to answer in time is still ours, and a restart is how a hung one is recovered.
 const isSidecar = async (pid: number): Promise<boolean> =>
@@ -135,7 +135,7 @@ const fingerprintSaying = async (): Promise<string | undefined> => {
   return read.data.state === "ready" ? "the fingerprint prompt can ask" : undefined;
 };
 
-async function status(): Promise<number> {
+const status = async (): Promise<number> => {
   const broken = Projects.problem();
   if (broken) console.error(`${broken}, so there are no projects until it is fixed`);
   const [pid] = listeners();
@@ -151,7 +151,7 @@ async function status(): Promise<number> {
   if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
   else console.log(`down. pnpm server:start brings it up at ${ADDRESS}`);
   return 1;
-}
+};
 
 // Beside the build the server reads as it runs. Never blocking, because the lock's holder has to keep showing it is alive.
 const compile = (): Promise<boolean> =>
@@ -183,7 +183,7 @@ const canBuild = (): boolean => {
 
 
 // launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
-async function launch(): Promise<number> {
+const launch = async (): Promise<number> => {
   const plan = job();
   release();
   const handed = await LaunchAgent.install(plan);
@@ -196,10 +196,10 @@ async function launch(): Promise<number> {
   }
   console.error(`it did not come up; the log is ${LOG}${handed ? "" : `\n${OUTSIDE}`}`);
   return goBack();
-}
+};
 
 // A build that passes can still crash at boot, so the build it replaced comes back and the release still reads as failed.
-async function goBack(): Promise<number> {
+const goBack = async (): Promise<number> => {
   if (!existsSync(OLD)) return 1;
   rmSync(OUTPUT, { recursive: true, force: true });
   renameSync(OLD, OUTPUT);
@@ -210,9 +210,9 @@ async function goBack(): Promise<number> {
       : "and the build it replaced did not come up either",
   );
   return 1;
-}
+};
 
-async function start(): Promise<number> {
+const start = async (): Promise<number> => {
   if (await isUp()) {
     console.log(`already up at ${ADDRESS}`);
     return 0;
@@ -229,10 +229,10 @@ async function start(): Promise<number> {
   }
   swap();
   return launch();
-}
+};
 
 // The held file goes first, so launchd does not start the server again the moment it exits.
-async function stop(): Promise<number> {
+const stop = async (): Promise<number> => {
   hold();
   const [pid] = listeners();
   if (!pid) {
@@ -250,7 +250,7 @@ async function stop(): Promise<number> {
   signal(tree, "SIGKILL");
   console.log("stopped");
   return 0;
-}
+};
 
 // The server keeps running through the build, so the page is covered for a few seconds and a failed build changes nothing.
 const restart = async (): Promise<number> => {

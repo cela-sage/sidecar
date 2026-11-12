@@ -3,7 +3,7 @@ import { applyReviewChange, applyStoredReview, applyWebReview, toAnchor } from "
 import type { ArtifactReviewReply, ArtifactReviewRequest } from "~~/shared/types/artifact";
 import { isObject } from "~~/lib/text";
 
-function payloadOf(raw: unknown): ArtifactReviewRequest | undefined {
+const payloadOf = (raw: unknown): ArtifactReviewRequest | undefined => {
   if (!isObject(raw)) return undefined;
   const rec = raw as Record<string, unknown>;
   const action = rec.action;
@@ -14,7 +14,7 @@ function payloadOf(raw: unknown): ArtifactReviewRequest | undefined {
   if (action === "create") return { action, anchor: toAnchor(rec.anchor), body };
   if (action === "reply") return { action, body, by, id };
   return { action, id };
-}
+};
 
 export default defineEventHandler(async (event): Promise<ArtifactReviewReply> => {
   const slug = getRouterParam(event, "slug");

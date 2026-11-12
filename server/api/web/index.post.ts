@@ -5,10 +5,10 @@ import { isKey } from "~~/server/utils/sessions/paths";
 import type { WebOpenReply } from "~~/shared/types/web";
 import { isObject } from "~~/lib/text";
 
-function fieldOf(body: Record<string, unknown>, name: string): string {
+const fieldOf = (body: Record<string, unknown>, name: string): string => {
   const value = body[name];
   return typeof value === "string" ? value.trim() : "";
-}
+};
 
 export default defineEventHandler(async (event): Promise<WebOpenReply> => {
   const raw: unknown = await readBody(event);

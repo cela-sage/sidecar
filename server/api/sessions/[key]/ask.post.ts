@@ -4,19 +4,19 @@ import type { AskClaudeExchange, AskClaudeReply, AskClaudeRequest } from "~~/sha
 // The newest twenty, the same window /btw replays, so a follow-up can lean on what was asked before.
 const HISTORY_MAX = 20;
 
-function isExchange(value: unknown): value is AskClaudeExchange {
+const isExchange = (value: unknown): value is AskClaudeExchange => {
   const record = value as Record<string, unknown> | undefined;
   return typeof record?.question === "string" && typeof record.response === "string";
-}
+};
 
-function requestOf(raw: unknown): AskClaudeRequest | undefined {
+const requestOf = (raw: unknown): AskClaudeRequest | undefined => {
   const record = raw as Record<string, unknown> | undefined;
   const question = typeof record?.question === "string" ? record.question.trim() : "";
   const history = record?.history ?? [];
   if (!question || !Array.isArray(history) || !history.every(isExchange)) return undefined;
   const asked = { question, history: history.slice(-HISTORY_MAX) };
   return typeof record?.path === "string" && record.path ? { ...asked, path: record.path } : asked;
-}
+};
 
 export default defineEventHandler(async (event): Promise<AskClaudeReply> => {
   const key = getRouterParam(event, "key") || "";

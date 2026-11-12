@@ -18,18 +18,18 @@ type MessageBody = {
 type MessageResponse =
   { delivered: true; session: string } | { delivered: false; reason: "unknown-slug" | DeliveryRefusal };
 
-function isKind(value: unknown): value is Kind {
+const isKind = (value: unknown): value is Kind => {
   return value === "approval" || value === "comment";
-}
+};
 
-function payloadOf(raw: unknown): MessageBody | undefined {
+const payloadOf = (raw: unknown): MessageBody | undefined => {
   if (!isObject(raw)) return undefined;
   const record = raw as Record<string, unknown>;
   const slug = typeof record.slug === "string" ? record.slug.trim() : "";
   const text = typeof record.text === "string" ? record.text : "";
   if (!slug || !text || !isKind(record.kind)) return undefined;
   return { slug, kind: record.kind, text };
-}
+};
 
 export default defineEventHandler(async (event): Promise<MessageResponse> => {
   const body = payloadOf(await readBody(event));

@@ -7,10 +7,10 @@ import { isKey } from "~~/server/utils/sessions/paths";
 import type { FileOpenReply } from "~~/shared/types/files";
 import { isObject } from "~~/lib/text";
 
-function fieldOf(raw: unknown, name: string): string {
+const fieldOf = (raw: unknown, name: string): string => {
   const value = isObject(raw) ? raw[name] : "";
   return typeof value === "string" ? value.trim() : "";
-}
+};
 
 export default defineEventHandler(async (event): Promise<FileOpenReply> => {
   const raw: unknown = await readBody(event);

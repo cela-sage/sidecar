@@ -1,10 +1,10 @@
 import type { DiffTarget, FileDiff } from "~~/shared/types/versions";
 import { Versions } from "~~/server/utils/sessions/versions";
 
-function targetOf(raw: unknown): DiffTarget {
+const targetOf = (raw: unknown): DiffTarget => {
   if (raw === "head" || raw === "next") return raw;
   return Number(raw) || 0;
-}
+};
 
 export default defineEventHandler((event): Promise<FileDiff> => {
   const key = getRouterParam(event, "key") || "";

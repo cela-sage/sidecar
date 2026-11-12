@@ -2,18 +2,18 @@ import { Models } from "../../utils/models";
 import type { FastChatMessage, FastModelReply, FastModelRequest, FastTask } from "../../../shared/types/models";
 import { isObject } from "~~/lib/text";
 
-function isTask(value: unknown): value is FastTask {
+const isTask = (value: unknown): value is FastTask => {
   return value === "edit" || value === "tune" || value === "answer" || value === "chat";
-}
+};
 
-function isChatMessage(value: unknown): value is FastChatMessage {
+const isChatMessage = (value: unknown): value is FastChatMessage => {
   if (!isObject(value)) return false;
   const record = value as Record<string, unknown>;
   const validRole = record.role === "user" || record.role === "assistant";
   return validRole && typeof record.text === "string";
-}
+};
 
-function parseRequest(raw: unknown): FastModelRequest | undefined {
+const parseRequest = (raw: unknown): FastModelRequest | undefined => {
   if (!isObject(raw)) return undefined;
   const record = raw as Record<string, unknown>;
   if (!isTask(record.task)) return undefined;
@@ -37,7 +37,7 @@ function parseRequest(raw: unknown): FastModelRequest | undefined {
     ...(context ? { context } : {}),
     ...(history ? { history } : {}),
   };
-}
+};
 
 export default defineEventHandler(async (event): Promise<FastModelReply> => {
   const request = parseRequest(await readBody(event));

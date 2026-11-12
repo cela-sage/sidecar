@@ -53,14 +53,14 @@ useHead({
 
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
-function typing(event: KeyboardEvent): boolean {
+const typing = (event: KeyboardEvent): boolean => {
   return event.target instanceof Element && Boolean(event.target.closest(EDITABLE));
-}
+};
 
 // The physical key, since ⌥ held over it turns the c of its release into a ç on a Mac.
 let armKey: string | undefined;
 
-function onKeyDown(event: KeyboardEvent): void {
+const onKeyDown = (event: KeyboardEvent): void => {
   const meta = event.metaKey || event.ctrlKey;
   if (event.key === "Alt") {
     chrome.comment.widen(true);
@@ -98,22 +98,22 @@ function onKeyDown(event: KeyboardEvent): void {
     armKey = event.code;
     chrome.comment.arm(true);
   } else if (event.key === "!") chrome.canvas.fit.value?.();
-}
+};
 
-function onKeyUp(event: KeyboardEvent): void {
+const onKeyUp = (event: KeyboardEvent): void => {
   if (event.key === "Alt") chrome.comment.widen(false);
   if (!armKey || event.code !== armKey) return;
   armKey = undefined;
   chrome.comment.release();
-}
+};
 
-function onBlur(): void {
+const onBlur = (): void => {
   armKey = undefined;
   chrome.comment.widen(false);
   // Clicking into the artifact frame, or a live site's webview on desktop, blurs this window too, and that is not leaving the app.
   if (document.activeElement?.matches("iframe, webview")) return;
   chrome.comment.disarm();
-}
+};
 
 useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {
   const elsewhere = key === sc.sessionKey.value ? undefined : sc.sessions.value.find((one) => one.key === key);

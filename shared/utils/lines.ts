@@ -3,13 +3,13 @@ import type { ReviewChange } from "../types/review.ts";
 // Past this many edits the two texts are reported as one whole replacement instead of a minimal script.
 const MAX_EDITS = 4000;
 
-function split(text: string): string[] {
+const split = (text: string): string[] => {
   if (!text) return [];
   return (text.endsWith("\n") ? text.slice(0, -1) : text).split("\n");
-}
+};
 
 // Myers' O(ND) diff over interned lines, after trimming the common head and tail.
-function changes(a: readonly string[], b: readonly string[]): ReviewChange[] {
+const changes = (a: readonly string[], b: readonly string[]): ReviewChange[] => {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let endA = a.length;
@@ -29,9 +29,9 @@ function changes(a: readonly string[], b: readonly string[]): ReviewChange[] {
     newStart: change.newStart + start,
     newEnd: change.newEnd + start,
   }));
-}
+};
 
-function shortestScript(a: readonly number[], b: readonly number[]): ReviewChange[] {
+const shortestScript = (a: readonly number[], b: readonly number[]): ReviewChange[] => {
   const n = a.length;
   const m = b.length;
   const whole: ReviewChange[] = [{ oldStart: 0, oldEnd: n, newStart: 0, newEnd: m }];
@@ -56,9 +56,9 @@ function shortestScript(a: readonly number[], b: readonly number[]): ReviewChang
     }
   }
   return whole;
-}
+};
 
-function backtrack(trace: readonly Int32Array[], n: number, m: number): ReviewChange[] {
+const backtrack = (trace: readonly Int32Array[], n: number, m: number): ReviewChange[] => {
   const edits: { x: number; y: number; isInsert: boolean }[] = [];
   let x = n;
   let y = m;
@@ -84,6 +84,6 @@ function backtrack(trace: readonly Int32Array[], n: number, m: number): ReviewCh
     } else out.push({ oldStart: edit.x, oldEnd, newStart: edit.y, newEnd });
   }
   return out;
-}
+};
 
 export const Lines = { changes, split };

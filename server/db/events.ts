@@ -197,13 +197,13 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
 };
 
-export function isTopic(name: string): name is Topic {
+export const isTopic = (name: string): name is Topic => {
   return Object.hasOwn(PARSE, name);
-}
+};
 
-function parse<T extends Topic>(topic: T, data: unknown): Topics[T] | undefined {
+const parse = <T extends Topic>(topic: T, data: unknown): Topics[T] | undefined => {
   return isObject(data) ? PARSE[topic](data as Fields) : undefined;
-}
+};
 
 export const publish = <T extends Topic>({ topic, data, key = Host.key() || undefined }: Publish<T>): void => {
   const clean = parse(topic, data);

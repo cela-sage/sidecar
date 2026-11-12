@@ -3,10 +3,10 @@ import { pointAt } from "~~/server/utils/review/follow";
 import { isKey } from "~~/server/utils/sessions/paths";
 import { isObject } from "~~/lib/text";
 
-function fieldOf(raw: unknown, name: string): string {
+const fieldOf = (raw: unknown, name: string): string => {
   const value = isObject(raw) ? raw[name] : "";
   return typeof value === "string" ? value : "";
-}
+};
 
 export default defineEventHandler(async (event): Promise<FollowReply> => {
   const raw: unknown = await readBody(event);

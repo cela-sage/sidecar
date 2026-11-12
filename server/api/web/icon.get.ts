@@ -1,6 +1,6 @@
 import { siteIcon } from "~~/server/utils/web/icon";
 
-function originOf(raw: unknown): string | undefined {
+const originOf = (raw: unknown): string | undefined => {
   if (typeof raw !== "string") return undefined;
   try {
     const url = new URL(raw);
@@ -8,7 +8,7 @@ function originOf(raw: unknown): string | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
 export default defineEventHandler(async (event): Promise<Uint8Array> => {
   const origin = originOf(getQuery(event).origin);

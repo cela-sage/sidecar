@@ -51,38 +51,38 @@ interface StoreIndex {
   files: Record<string, IndexedFile>;
 }
 
-function storeHome(): string {
+const storeHome = (): string => {
   return join(Sidecar.home(), "versions");
-}
+};
 
-function storeDir(key: string): string {
+const storeDir = (key: string): string => {
   return join(storeHome(), key);
-}
+};
 
-function treeDir(key: string): string {
+const treeDir = (key: string): string => {
   return join(storeDir(key), "tree");
-}
+};
 
-function git(key: string, args: string[]): string {
+const git = (key: string, args: string[]): string => {
   return execFileSync("git", args, { cwd: treeDir(key), encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
-}
+};
 
-function readIndex(key: string): StoreIndex | undefined {
+const readIndex = (key: string): StoreIndex | undefined => {
   try {
     const parsed: unknown = JSON.parse(readFileSync(join(storeDir(key), "index.json"), "utf8"));
     return typeof parsed === "object" && !!parsed ? (parsed as StoreIndex) : undefined;
   } catch {
     return undefined;
   }
-}
+};
 
-function writeIndex(index: StoreIndex): void {
+const writeIndex = (index: StoreIndex): void => {
   mkdirSync(storeDir(index.key), { recursive: true });
   writeFileSync(join(storeDir(index.key), "index.json"), JSON.stringify(index));
-}
+};
 
 // A browser polling two panels and a rebuild from the CLI would otherwise share one git index.
-function withLock<T>(key: string, run: () => T): T {
+const withLock = <T>(key: string, run: () => T): T => {
   const path = join(storeDir(key), "lock");
   mkdirSync(storeDir(key), { recursive: true });
   for (let attempt = 0; ; attempt++) {
@@ -103,9 +103,9 @@ function withLock<T>(key: string, run: () => T): T {
       unlinkSync(path);
     } catch {}
   }
-}
+};
 
-function init(key: string): void {
+const init = (key: string): void => {
   rmSync(storeDir(key), { recursive: true, force: true });
   mkdirSync(treeDir(key), { recursive: true });
   git(key, ["init", "-q", "-b", "main", "--template="]);
@@ -115,9 +115,9 @@ function init(key: string): void {
   // 256 is the lowest gc.auto git honours, so a store packs at a few hundred loose objects, not 6700.
   git(key, ["config", "gc.auto", "256"]);
   git(key, ["config", "gc.autoDetach", "false"]);
-}
+};
 
-function commit(key: string, { message, by, at }: { message: string; by: string; at: number }): void {
+const commit = (key: string, { message, by, at }: { message: string; by: string; at: number }): void => {
   const stamp = new Date(at).toISOString();
   // Forced: a .gitignore the conversation wrote is mirrored too, and must not hide the store's own files.
   git(key, ["add", "-A", "-f", "."]);
@@ -130,12 +130,12 @@ function commit(key: string, { message, by, at }: { message: string; by: string;
       env: { ...process.env, GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp },
     },
   );
-}
+};
 
 /* The mirror follows whatever the transcript last said a path was, and a path can be a file in one
    turn and a directory in the next. Either shape blocks the other: rm on a directory throws EISDIR
    and mkdir under a file throws ENOTDIR, and one such path aborted the whole build. */
-function clearShape(root: string, target: string): void {
+const clearShape = (root: string, target: string): void => {
   if (statSync(target, { throwIfNoEntry: false })?.isDirectory()) rmSync(target, { force: true, recursive: true });
   for (let dir = dirname(target); dir.startsWith(root) && dir !== root; dir = dirname(dir)) {
     const found = statSync(dir, { throwIfNoEntry: false });
@@ -143,9 +143,9 @@ function clearShape(root: string, target: string): void {
     if (found.isDirectory()) break;
     rmSync(dir, { force: true });
   }
-}
+};
 
-function put({ key, path, content }: { key: string; path: string; content?: string }): void {
+const put = ({ key, path, content }: { key: string; path: string; content?: string }): void => {
   const root = treeDir(key);
   const target = join(root, storePath(path));
   clearShape(root, target);
@@ -155,14 +155,14 @@ function put({ key, path, content }: { key: string; path: string; content?: stri
   }
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, content);
-}
+};
 
-function userGit(cwd: string, args: string[]): string {
+const userGit = (cwd: string, args: string[]): string => {
   return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-}
+};
 
 // The transcript never sees a shell write, so a tracked file's own history is the honest starting point.
-function trackedBaseline({ path, at }: { path: string; at: number }): { content: string; sha: string } | undefined {
+const trackedBaseline = ({ path, at }: { path: string; at: number }): { content: string; sha: string } | undefined => {
   const dir = dirname(path);
   let root: string;
   try {
@@ -190,9 +190,9 @@ function trackedBaseline({ path, at }: { path: string; at: number }): { content:
   } catch {
     return undefined;
   }
-}
+};
 
-function replay(content: string, touches: FileTouch[]): string | undefined {
+const replay = (content: string, touches: FileTouch[]): string | undefined => {
   let next: string | undefined = content;
   for (const touch of touches) {
     if (touch.kind === "delete") return undefined;
@@ -202,19 +202,19 @@ function replay(content: string, touches: FileTouch[]): string | undefined {
     else next = applyEdit(pre, touch.edit) ?? pre;
   }
   return next;
-}
+};
 
 // Cumulative: a git-reconstructed baseline only patches the turn that found it, so later turns replay the whole chain.
-function touchesUpTo({ turns, turn, path }: { turns: ParsedTurn[]; turn: number; path: string }): FileTouch[] {
+const touchesUpTo = ({ turns, turn, path }: { turns: ParsedTurn[]; turn: number; path: string }): FileTouch[] => {
   const out: FileTouch[] = [];
   for (const one of turns) {
     if (one.receipt.turn > turn) break;
     out.push(...one.touches.filter((t) => t.path === path));
   }
   return out;
-}
+};
 
-function build(key: string): StoreIndex {
+const build = (key: string): StoreIndex => {
   const ref = transcriptIndex().get(key);
   const empty: StoreIndex = { key, id: "", size: 0, turns: 0, bytes: 0, files: {} };
   if (!ref) return empty;
@@ -289,12 +289,12 @@ function build(key: string): StoreIndex {
   hydrate({ key, index, plans: plan.plans, marks, who });
   writeIndex(index);
   return index;
-}
+};
 
 type Marks = Map<string, Map<number, { by: string; deleted?: true }>>;
 
 // One `git log --numstat` beats a diff per version: the whole line count arrives in a single pass.
-function hydrate({
+const hydrate = ({
   key,
   index,
   plans,
@@ -306,7 +306,7 @@ function hydrate({
   plans: { turn: number; at: number }[];
   marks: Marks;
   who: string;
-}): void {
+}): void => {
   // A conversation that has not written anything yet has a store with no commit, and so no versions.
   try {
     execFileSync("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: treeDir(key), stdio: "ignore" });
@@ -367,27 +367,27 @@ function hydrate({
     });
     index.files[path] = entry;
   }
-}
+};
 
-function blobBytes({ key, sha, file }: { key: string; sha: string; file: string }): number {
+const blobBytes = ({ key, sha, file }: { key: string; sha: string; file: string }): number => {
   try {
     return Number(git(key, ["cat-file", "-s", `${sha}:${file}`]).trim()) || 0;
   } catch {
     return 0;
   }
-}
+};
 
-function dirBytes(dir: string): number {
+const dirBytes = (dir: string): number => {
   try {
     return Number(execFileSync("du", ["-sk", dir], { encoding: "utf8" }).split("\t")[0]) * 1024;
   } catch {
     return 0;
   }
-}
+};
 
 // The store is a cache: every byte of it is rebuildable from the transcript, so dropping the
 // coldest conversations costs nothing but the next rebuild.
-function prune(keep: number): { kept: string[]; dropped: string[]; bytes: number } {
+const prune = (keep: number): { kept: string[]; dropped: string[]; bytes: number } => {
   let keys: string[];
   try {
     keys = readdirSync(storeHome());
@@ -401,9 +401,9 @@ function prune(keep: number): { kept: string[]; dropped: string[]; bytes: number
   for (const key of dropped) rmSync(storeDir(key), { recursive: true, force: true });
   const kept = ranked.slice(0, keep).map((one) => one.key);
   return { kept, dropped, bytes: kept.reduce((sum, key) => sum + dirBytes(storeDir(key)), 0) };
-}
+};
 
-function versionsOf(index: StoreIndex, path?: string): ConversationVersions {
+const versionsOf = (index: StoreIndex, path?: string): ConversationVersions => {
   const entries = Object.entries(index.files).filter(([one]) => !path || one === path);
   return {
     key: index.key,
@@ -414,7 +414,7 @@ function versionsOf(index: StoreIndex, path?: string): ConversationVersions {
       .filter(([, file]) => file.versions.length || file.skipped || file.baseline === "unknown")
       .map(([one, file]) => ({ path: one, baseline: file.baseline, versions: file.versions, skipped: file.skipped })),
   };
-}
+};
 
 interface At {
   key: string;
@@ -428,14 +428,14 @@ interface Range extends Omit<At, "turn"> {
   to: DiffTarget;
 }
 
-function versionAt({ index, path, turn }: Omit<At, "key">): FileVersion | undefined {
+const versionAt = ({ index, path, turn }: Omit<At, "key">): FileVersion | undefined => {
   const versions = index.files[path]?.versions || [];
   let found: FileVersion | undefined;
   for (const version of versions) if (version.turn <= turn) found = version;
   return found;
-}
+};
 
-function show({ key, index, path, turn }: At): VersionContent {
+const show = ({ key, index, path, turn }: At): VersionContent => {
   const entry = index.files[path];
   const version = versionAt({ index, path, turn });
   if (!version) {
@@ -451,16 +451,16 @@ function show({ key, index, path, turn }: At): VersionContent {
   } catch {
     return { path, turn: version.turn, found: false, reason: "missing-content" };
   }
-}
+};
 
-function resolveTarget({ index, path, from, to }: Omit<Range, "key">): FileVersion | undefined {
+const resolveTarget = ({ index, path, from, to }: Omit<Range, "key">): FileVersion | undefined => {
   const versions = index.files[path]?.versions || [];
   if (to === "head") return versions[versions.length - 1];
   if (to === "next") return versions.find((one) => one.turn > from);
   return versionAt({ index, path, turn: to });
-}
+};
 
-function diff({ key, index, path, from, to }: Range): FileDiff {
+const diff = ({ key, index, path, from, to }: Range): FileDiff => {
   const entry = index.files[path];
   const gap = (reason: DiffGap): FileDiff => ({ path, from, to, computed: false, reason });
   if (entry?.skipped) return gap("skipped");
@@ -478,10 +478,10 @@ function diff({ key, index, path, from, to }: Range): FileDiff {
     ? git(key, ["diff", "--numstat", left, b.sha, "--", file]).split("\t").map(Number)
     : [];
   return { path, from, to, computed: true, patch, added: added || 0, removed: removed || 0 };
-}
+};
 
 // Same two sides as `diff`, handed over whole so a reader can lay them side by side.
-function pair({ key, index, path, from, to }: Range): FilePair {
+const pair = ({ key, index, path, from, to }: Range): FilePair => {
   const entry = index.files[path];
   const gap = (reason: DiffGap): FilePair => ({ path, from, to, computed: false, reason });
   if (entry?.skipped) return gap("skipped");
@@ -493,21 +493,21 @@ function pair({ key, index, path, from, to }: Range): FilePair {
   // A side the file is missing from, created or deleted, reads as empty rather than failing the pair.
   const at = (rev: string): string => contentAt({ key, rev, file }) ?? "";
   return { path, from, to, computed: true, original: at(a ? a.sha : baseOf({ key, index, path })), current: at(b.sha) };
-}
+};
 
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
-function contentAt({ key, rev, file }: { key: string; rev: string; file: string }): string | undefined {
+const contentAt = ({ key, rev, file }: { key: string; rev: string; file: string }): string | undefined => {
   try {
     execFileSync("git", ["cat-file", "-e", `${rev}:${file}`], { cwd: treeDir(key), stdio: "ignore" });
   } catch {
     return undefined;
   }
   return git(key, ["show", `${rev}:${file}`]);
-}
+};
 
 // An index written before `base` was recorded falls back to the first version's parent.
-function baseOf({ key, index, path }: Omit<At, "turn">): string {
+const baseOf = ({ key, index, path }: Omit<At, "turn">): string => {
   const entry = index.files[path];
   const first = entry?.versions[0];
   if (entry?.base) return entry.base;
@@ -517,10 +517,10 @@ function baseOf({ key, index, path }: Omit<At, "turn">): string {
   } catch {
     return EMPTY_TREE;
   }
-}
+};
 
 // Every turn before a file's first version stands on its baseline, so "before turn 1" is restorable.
-function standing({ key, index, path, turn }: At): { turn: number; content: string } | { reason: string } {
+const standing = ({ key, index, path, turn }: At): { turn: number; content: string } | { reason: string } => {
   const entry = index.files[path];
   const first = entry?.versions[0];
   if (!entry || !first) return { reason: "no version of this file in the store" };
@@ -541,9 +541,9 @@ function standing({ key, index, path, turn }: At): { turn: number; content: stri
   return typeof content === "string"
     ? { turn: version.turn, content }
     : { reason: "that turn has no version of this file" };
-}
+};
 
-function restore({ key, index, path, turn, force }: At & { force?: boolean }): RestoreResult {
+const restore = ({ key, index, path, turn, force }: At & { force?: boolean }): RestoreResult => {
   const refuse = (reason: string): RestoreResult => ({ path, turn, restored: false, forceable: false, reason });
   if (!isAbsolute(path) || normalize(path) !== path) return refuse("path is not a plain absolute path");
   const target = standing({ key, index, path, turn });
@@ -562,11 +562,11 @@ function restore({ key, index, path, turn, force }: At & { force?: boolean }): R
   }
   writeFileSync(path, target.content);
   return { path, turn: target.turn, restored: true, forceable: false, was: force ? undefined : held?.turn };
-}
+};
 
 // Matching any stored state is enough: an earlier restore also leaves disk off head, and
 // refusing that would make every restore after the first need force.
-function heldTurn({ key, index, path }: Omit<At, "turn">): { turn: number } | undefined {
+const heldTurn = ({ key, index, path }: Omit<At, "turn">): { turn: number } | undefined => {
   const entry = index.files[path];
   const first = entry?.versions[0];
   if (!entry || !first) return undefined;
@@ -586,26 +586,26 @@ function heldTurn({ key, index, path }: Omit<At, "turn">): { turn: number } | un
   } catch {
     return undefined;
   }
-}
+};
 
-function arg(name: string): string | undefined {
+const arg = (name: string): string | undefined => {
   const at = process.argv.indexOf(`--${name}`);
   return at > 0 ? process.argv[at + 1] : undefined;
-}
+};
 
-function target(): DiffTarget {
+const target = (): DiffTarget => {
   const raw = arg("to") || "head";
   if (raw === "head" || raw === "next") return raw;
   return Number(raw) || 0;
-}
+};
 
-function need(name: string): string {
+const need = (name: string): string => {
   const value = arg(name);
   if (!value) throw new Error(`--${name} is required`);
   return value;
-}
+};
 
-function main(): void {
+const main = (): void => {
   const [command, key] = process.argv.slice(2);
   const keep = Number(arg("keep"));
   if (command === "prune") return out(prune(Number.isFinite(keep) ? keep : 20));
@@ -634,11 +634,11 @@ function main(): void {
       ),
     );
   throw new Error(`unknown command ${command}`);
-}
+};
 
-function out(value: unknown): void {
+const out = (value: unknown): void => {
   process.stdout.write(JSON.stringify(value));
-}
+};
 
 try {
   main();

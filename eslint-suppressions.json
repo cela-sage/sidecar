@@ -1,8 +1,5 @@
 {
   "app/app.vue": {
-    "func-style": {
-      "count": 4
-    },
     "no-restricted-syntax": {
       "count": 2
     },
@@ -396,15 +393,7 @@
     }
   },
   "app/layouts/default.vue": {
-    "func-style": {
-      "count": 1
-    },
     "vue/no-multiple-template-root": {
-      "count": 1
-    }
-  },
-  "app/pages/c/[key]/index.vue": {
-    "func-style": {
       "count": 1
     }
   },
@@ -974,9 +963,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 2
     }
@@ -991,22 +977,9 @@
       "count": 2
     }
   },
-  "server/api/files/open.post.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "server/api/follow/index.post.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "server/api/models/fast.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "func-style": {
-      "count": 3
     }
   },
   "server/api/projects/[key]/ask.post.ts": {
@@ -1068,15 +1041,7 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
-    "func-style": {
-      "count": 2
-    },
     "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/conversation.get.ts": {
-    "func-style": {
       "count": 1
     }
   },
@@ -1088,16 +1053,8 @@
       "count": 1
     }
   },
-  "server/api/sessions/[key]/receipts.get.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "server/api/sessions/[key]/review/index.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "func-style": {
       "count": 1
     }
   },
@@ -1116,30 +1073,12 @@
       "count": 1
     }
   },
-  "server/api/sessions/[key]/versions/diff.get.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/versions/pair.get.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
-  "server/api/sessions/[key]/versions/restore.post.ts": {
-    "func-style": {
-      "count": 1
-    }
-  },
   "server/api/sessions/message.post.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 2
     }
   },
   "server/api/tasks/[slug]/channel.get.ts": {
@@ -1168,15 +1107,7 @@
     }
   },
   "server/api/web/icon.get.ts": {
-    "func-style": {
-      "count": 1
-    },
     "sidecar/comment-in-body": {
-      "count": 1
-    }
-  },
-  "server/api/web/index.post.ts": {
-    "func-style": {
       "count": 1
     }
   },
@@ -1188,9 +1119,6 @@
   "server/db/events.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "func-style": {
-      "count": 2
     }
   },
   "server/db/import-json.ts": {
@@ -1234,9 +1162,6 @@
   "server/scripts/versions.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 36
     },
     "max-lines": {
       "count": 1
@@ -1960,9 +1885,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 3
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -1973,20 +1895,7 @@
     }
   },
   "shared/utils/lines.ts": {
-    "func-style": {
-      "count": 4
-    },
     "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "shared/utils/question.ts": {
-    "func-style": {
-      "count": 3
-    }
-  },
-  "shared/utils/sessions.ts": {
-    "func-style": {
       "count": 1
     }
   },
@@ -2004,17 +1913,11 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "func-style": {
-      "count": 3
-    },
     "no-restricted-syntax": {
       "count": 1
     }
   },
   "tools/desktop.ts": {
-    "func-style": {
-      "count": 4
-    },
     "sidecar/comment-in-body": {
       "count": 1
     }
@@ -2022,9 +1925,6 @@
   "tools/server.ts": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "func-style": {
-      "count": 11
     }
   },
   "types/index.d.ts": {

@@ -31,15 +31,15 @@ const buildDesktop = (): Promise<number> =>
 const isRunning = (): boolean => spawnSync("pgrep", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]).status === 0;
 
 // A running app keeps its old code, so an install quits it, by the flag because any other quit asks about the agents.
-async function quit(): Promise<void> {
+const quit = async (): Promise<void> => {
   if (!isRunning()) return;
   spawnSync(join(DESKTOP_APP, "Contents", "MacOS", NAME), [Quit.FLAG]);
   await until(() => !isRunning(), { every: 200, within: 8000 });
   if (isRunning()) spawnSync("pkill", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]);
-}
+};
 
 // Staged beside the live bundle and swapped in by rename, so a running app never spawns a helper from a half-copied one.
-function swapInApp(built: string): boolean {
+const swapInApp = (built: string): boolean => {
   const staged = `${DESKTOP_APP}.new`;
   const replaced = `${DESKTOP_APP}.old`;
   rmSync(staged, { force: true, recursive: true });
@@ -52,9 +52,9 @@ function swapInApp(built: string): boolean {
   renameSync(staged, DESKTOP_APP);
   rmSync(replaced, { force: true, recursive: true });
   return true;
-}
+};
 
-async function built(): Promise<string | undefined> {
+const built = async (): Promise<string | undefined> => {
   const electron = join(DESKTOP, "node_modules", "electron");
   // pnpm can link Electron without running its postinstall, so fetch the binary ourselves when it is absent.
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
@@ -74,9 +74,9 @@ async function built(): Promise<string | undefined> {
   if (existsSync(app)) return app;
   console.error(`the packaged app is not at ${app}`);
   return undefined;
-}
+};
 
-async function install(): Promise<number> {
+const install = async (): Promise<number> => {
   const app = await built();
   if (!app) return 1;
   mkdirSync(dirname(DESKTOP_APP), { recursive: true });
@@ -84,7 +84,7 @@ async function install(): Promise<number> {
   if (!(await SidecarServer.isUp()) && (await Server.start()) !== 0) return 1;
   console.log(`installed the desktop app at ${DESKTOP_APP}`);
   return 0;
-}
+};
 
 if (import.meta.main) {
   if ((await install()) !== 0) process.exit(1);

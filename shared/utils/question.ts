@@ -3,14 +3,14 @@ import { isObject } from "../../lib/text.ts";
 
 const textOf = (value: unknown): string | undefined => (typeof value === "string" && value ? value : undefined);
 
-function toolOf(value: unknown): QuestionTool | undefined {
+const toolOf = (value: unknown): QuestionTool | undefined => {
   if (!isObject(value) || !("name" in value) || !("input" in value)) return undefined;
   const name = textOf(value.name);
   const input = textOf(value.input);
   return name && input ? { name, input } : undefined;
-}
+};
 
-function optionOf(value: unknown): QuestionOption[] {
+const optionOf = (value: unknown): QuestionOption[] => {
   if (!isObject(value) || !("label" in value)) return [];
   const label = textOf(value.label);
   const description = "description" in value ? textOf(value.description) : undefined;
@@ -26,10 +26,10 @@ function optionOf(value: unknown): QuestionOption[] {
         },
       ]
     : [];
-}
+};
 
 // The tool's own input says multiSelect, the sidecar's turns say multi, and both read here.
-function questionOf(value: unknown): Question[] {
+const questionOf = (value: unknown): Question[] => {
   if (!isObject(value) || !("question" in value)) return [];
   const question = textOf(value.question);
   if (!question) return [];
@@ -50,7 +50,7 @@ function questionOf(value: unknown): Question[] {
       ...(line ? { line } : {}),
     },
   ];
-}
+};
 
 const of = (value: unknown): Question[] | undefined => {
   const questions = Array.isArray(value) ? value.flatMap(questionOf) : [];
