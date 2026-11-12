@@ -89,7 +89,7 @@ const append = (slug: string, entry: NewEntry): ChannelEntry => {
   return saved;
 };
 
-const read = (slug: string): ChannelEntry[] => Streams.read(`${PREFIX}${slug}`, Entry);
+const read = (slug: string): ChannelEntry[] => Streams.read({ stream: `${PREFIX}${slug}`, schema: Entry });
 
 const slugs = (): string[] => Streams.names(PREFIX);
 

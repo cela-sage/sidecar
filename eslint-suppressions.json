@@ -889,11 +889,6 @@
       "count": 1
     }
   },
-  "server/db/streams.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "server/scripts/versions.ts": {
     "max-lines": {
       "count": 1

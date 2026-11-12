@@ -24,7 +24,7 @@ const release = (pid: number): void => {
 
 const record = ({ from, to }: Moved): void => Streams.append({ stream: MOVES, body: { from, to } });
 
-const recorded = (): Moved[] => Streams.read(MOVES, Move);
+const recorded = (): Moved[] => Streams.read({ stream: MOVES, schema: Move });
 
 const latest = (key: string): string => {
   let now = key;

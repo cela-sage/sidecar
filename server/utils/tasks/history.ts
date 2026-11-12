@@ -61,7 +61,7 @@ const trashedOf = (slug: string): string => `trashed-history:${slug}`;
 const append = (slug: string, entry: HistoryEntry): void =>
   Streams.append({ stream: streamOf(slug), body: entry, at: entry.at });
 
-const read = (slug: string): HistoryEntry[] => Streams.read(streamOf(slug), Entry);
+const read = (slug: string): HistoryEntry[] => Streams.read({ stream: streamOf(slug), schema: Entry });
 
 const signature = (slug: string): string | undefined => Streams.signature(streamOf(slug));
 

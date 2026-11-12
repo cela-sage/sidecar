@@ -13,7 +13,13 @@ const append = ({ stream, body, at = new Date().toISOString() }: StreamAppendOpt
   db().insert(entries).values({ stream, at, body }).run();
 };
 
-const read = <T>(stream: string, schema: z.ZodType<T>, since = 0): T[] =>
+export interface StreamReadOptions<T> {
+  stream: string;
+  schema: z.ZodType<T>;
+  since?: number;
+}
+
+const read = <T>({ stream, schema, since = 0 }: StreamReadOptions<T>): T[] =>
   db()
     .select({ body: entries.body })
     .from(entries)
