@@ -485,9 +485,6 @@
     }
   },
   "desktop/build.ts": {
-    "no-console": {
-      "count": 3
-    },
     "sidecar/max-params": {
       "count": 1
     },
@@ -511,9 +508,6 @@
       "count": 1
     },
     "max-lines": {
-      "count": 1
-    },
-    "no-console": {
       "count": 1
     },
     "no-restricted-syntax": {

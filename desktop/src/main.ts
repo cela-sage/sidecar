@@ -314,7 +314,7 @@ if (process.argv.includes("--import")) {
   app.whenReady().then(async () => {
     try {
       const got = await importCookies();
-      console.log(`imported ${got.set} cookies (${got.skipped} skipped, ${got.failed} failed)`);
+      console.info(`imported ${got.set} cookies (${got.skipped} skipped, ${got.failed} failed)`);
     } catch (error) {
       console.error(String(error));
     }

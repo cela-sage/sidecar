@@ -183,7 +183,7 @@ const packageApp = async (): Promise<string> => {
   await bundleServer(app);
   bundleLauncher(app);
   resign(app);
-  console.log(`packaged ${app}`);
+  console.info(`packaged ${app}`);
   return app;
 };
 
@@ -204,10 +204,10 @@ const main = async (): Promise<void> => {
     platform: "node",
     target: "node22",
   });
-  console.log(`built ${dist}`);
+  console.info(`built ${dist}`);
   if (!process.argv.includes("--package") && !process.argv.includes("--dmg")) return;
   const app = await packageApp();
-  if (process.argv.includes("--dmg")) console.log(`packed ${packDmg(app)}`);
+  if (process.argv.includes("--dmg")) console.info(`packed ${packDmg(app)}`);
 };
 
 await main();
