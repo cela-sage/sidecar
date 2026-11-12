@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import z from "zod";
 import type {
   ConversationVersions,
+  DiffGap,
   DiffTarget,
   FileDiff,
   FilePair,
@@ -11,14 +13,72 @@ import type {
   VersionPair,
 } from "../../../shared/types/versions.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
+import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Runtime } from "../../../lib/sidecar/runtime.ts";
 
 const run = promisify(execFile);
 const BUDGET_MS = 120_000;
 
+const Gap = z.enum([
+  "unknown-baseline",
+  "missing-content",
+  "unresolved-target",
+  "store-failed",
+  "skipped",
+]) satisfies z.ZodType<DiffGap>;
+const Target = z.union([z.number(), z.literal("head"), z.literal("next")]) satisfies z.ZodType<DiffTarget>;
+const Span = { path: z.string(), from: z.number(), to: Target };
+const Missed = z.looseObject({ ...Span, computed: z.literal(false), reason: Gap });
+const Version = z.looseObject({
+  path: z.string(),
+  turn: z.number(),
+  at: z.number(),
+  by: z.string(),
+  sha: z.string(),
+  bytes: z.number(),
+  added: z.number(),
+  removed: z.number(),
+  created: z.boolean().optional(),
+  deleted: z.boolean().optional(),
+});
+const Listed = z.looseObject({
+  key: z.string(),
+  turns: z.number(),
+  bytes: z.number(),
+  capped: z.boolean().optional(),
+  files: z.array(
+    z.looseObject({
+      path: z.string(),
+      baseline: z.enum(["absent", "exact", "reconstructed", "unknown"]),
+      versions: z.array(Version),
+      skipped: z.string().optional(),
+    }),
+  ),
+}) satisfies z.ZodType<ConversationVersions>;
+const Content = z.union([
+  z.looseObject({ path: z.string(), turn: z.number(), found: z.literal(true), content: z.string() }),
+  z.looseObject({ path: z.string(), turn: z.number(), found: z.literal(false), reason: Gap }),
+]) satisfies z.ZodType<VersionContent>;
+const Diffed = z.union([
+  z.looseObject({ ...Span, computed: z.literal(true), patch: z.string(), added: z.number(), removed: z.number() }),
+  Missed,
+]) satisfies z.ZodType<FileDiff>;
+const Paired = z.union([
+  z.looseObject({ ...Span, computed: z.literal(true), original: z.string(), current: z.string() }),
+  Missed,
+]) satisfies z.ZodType<FilePair>;
+const Restored = z.looseObject({
+  path: z.string(),
+  turn: z.number(),
+  restored: z.boolean(),
+  forceable: z.boolean(),
+  reason: z.string().optional(),
+  was: z.number().optional(),
+}) satisfies z.ZodType<RestoreResult>;
+
 // Nitro never opens the store: two sessions and a browser writing one git index is what this avoids.
-const call = async <T>(args: string[]): Promise<T | undefined> => {
+const call = async <S extends z.ZodType>(schema: S, args: string[]): Promise<z.output<S> | undefined> => {
   try {
     const { stdout } = await run(
       process.execPath,
@@ -30,7 +90,7 @@ const call = async <T>(args: string[]): Promise<T | undefined> => {
         timeout: BUDGET_MS,
       },
     );
-    return stdout ? (JSON.parse(stdout) as T) : undefined;
+    return Json.parse(schema, stdout);
   } catch {
     return undefined;
   }
@@ -38,22 +98,22 @@ const call = async <T>(args: string[]): Promise<T | undefined> => {
 
 export const Versions = {
   async list({ key, path }: Versions.Query): Promise<ConversationVersions> {
-    const found = await call<ConversationVersions>(["list", key, ...(path ? ["--path", path] : [])]);
+    const found = await call(Listed, ["list", key, ...(path ? ["--path", path] : [])]);
     return found || { key, turns: 0, bytes: 0, files: [] };
   },
 
   async content({ key, path, turn }: Versions.At): Promise<VersionContent> {
-    const got = await call<VersionContent>(["show", key, "--path", path, "--turn", String(turn)]);
+    const got = await call(Content, ["show", key, "--path", path, "--turn", String(turn)]);
     return got || { path, turn, found: false, reason: "store-failed" };
   },
 
   async diff({ key, path, from, to }: Versions.Range): Promise<FileDiff> {
-    const found = await call<FileDiff>(["diff", key, "--path", path, "--from", String(from), "--to", String(to)]);
+    const found = await call(Diffed, ["diff", key, "--path", path, "--from", String(from), "--to", String(to)]);
     return found || { path, from, to, computed: false, reason: "store-failed" };
   },
 
   async pair({ key, path, from, to }: Versions.Range): Promise<VersionPair> {
-    const found = await call<FilePair>(["pair", key, "--path", path, "--from", String(from), "--to", String(to)]);
+    const found = await call(Paired, ["pair", key, "--path", path, "--from", String(from), "--to", String(to)]);
     if (!found) return { path, from, to, computed: false, reason: "store-failed" };
     if (!found.computed) return found;
     const original = Lines.split(found.original);
@@ -69,7 +129,7 @@ export const Versions = {
   },
 
   async restore({ key, path, turn, force }: Versions.At): Promise<RestoreResult> {
-    const found = await call<RestoreResult>([
+    const found = await call(Restored, [
       "restore",
       key,
       "--path",

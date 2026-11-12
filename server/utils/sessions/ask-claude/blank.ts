@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import type { AskClaudeExchange, AskClaudeReply } from "../../../../shared/types/ask-claude.ts";
 import { Agent } from "../../models/agent";
 import { identityOf, transcriptIndex } from "../transcripts.ts";
+import { errorText } from "../../../../lib/text.ts";
 
 export interface AskBlank {
   key: string;
@@ -63,6 +64,6 @@ export const askBlank = async ({ key, question, history, path, signal }: AskBlan
       ? { answered: true, answer: answer.trim() }
       : { answered: false, message: "Claude gave no answer." };
   } catch (error) {
-    return { answered: false, message: (error as Error).message };
+    return { answered: false, message: errorText(error) };
   }
 };

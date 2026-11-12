@@ -172,9 +172,9 @@ const spoke = ({ text, at, queued = false, joined = false, via }: Spoken): Conve
 const joinedOf = ({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] => {
   const at = atOf(timestamp);
   if (!at || !isObject(attachment)) return [];
-  const sent = attachment as Record<string, unknown>;
-  const said = sent.type === "queued_command" && sent.commandMode === "prompt" ? saidOf(sent.prompt) : undefined;
-  return said ? spoke({ text: said.text, at, joined: true, via: viaOf(sent) }) : [];
+  const isPrompt = attachment.type === "queued_command" && attachment.commandMode === "prompt";
+  const said = isPrompt ? saidOf(attachment.prompt) : undefined;
+  return said ? spoke({ text: said.text, at, joined: true, via: viaOf(attachment) }) : [];
 };
 
 const ranIn = (content: unknown, at: number): ConversationTurn[] => {
@@ -190,7 +190,7 @@ const isContext = (entry: Record<string, unknown>): boolean =>
 
 // A mark is on the board already, and a row here would read as your words and split the turn it landed in.
 const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
-  entry.isMeta === true && BoardNote.isNote(text) && (entry.origin as { kind?: unknown } | undefined)?.kind === "plugin";
+  entry.isMeta === true && BoardNote.isNote(text) && Json.record(entry.origin)?.kind === "plugin";
 
 const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
   if (!isObject(origin)) return undefined;
@@ -245,7 +245,7 @@ export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] =
   if (entry.isApiErrorMessage === true) {
     return [{ role: "assistant", text: said.text, at, kind: "fault", fault: Faults.faultOf(entry, said.text) }];
   }
-  const model = modelOf(message as Record<string, unknown>);
+  const model = modelOf(message);
   const effort = effortOf(entry);
   return [
     {
@@ -279,18 +279,17 @@ interface Said {
 const optionsOf = (raw: unknown): QuestionOption[] => {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((one) => {
-    const rec = one as Record<string, unknown>;
+    const rec = Json.record(one);
     if (typeof rec?.label !== "string" || !rec.label) return [];
     return [{ label: rec.label, description: typeof rec.description === "string" ? rec.description : undefined }];
   });
 };
 
 const asksOf = (input: unknown): Question[] | undefined => {
-  if (!isObject(input)) return undefined;
-  const { questions } = input as { questions?: unknown };
+  const questions = Json.record(input)?.questions;
   if (!Array.isArray(questions)) return undefined;
   const out = questions.flatMap((one) => {
-    const rec = one as Record<string, unknown>;
+    const rec = Json.record(one);
     if (typeof rec?.question !== "string" || !rec.question) return [];
     return [
       {
@@ -317,18 +316,17 @@ const saidOf = (content: unknown): Said | undefined => {
   let bg: true | undefined;
   let ask: Question[] | undefined;
   for (const part of content) {
-    if (!isObject(part)) continue;
-    const rec = part as Record<string, unknown>;
+    const rec = Json.record(part);
+    if (!rec) continue;
     if (rec.type === "text" && typeof rec.text === "string") spoken.push(rec.text);
     else if (rec.type === "thinking" && typeof rec.thinking === "string") thought.push(rec.thinking);
     else if (rec.type === "tool_use" && typeof rec.name === "string" && !tool) {
       tool = rec.name;
       arg = argOf(rec.name, rec.input);
       call = ToolCalls.callOf(rec.name, rec.input);
-      ask =rec.name === "AskUserQuestion" ? asksOf(rec.input) : undefined;
+      ask = rec.name === "AskUserQuestion" ? asksOf(rec.input) : undefined;
       ref = typeof rec.id === "string" ? rec.id : undefined;
-      const input = rec.input as Record<string, unknown> | undefined;
-      bg = input?.run_in_background === true ? true : undefined;
+      bg = Json.record(rec.input)?.run_in_background === true ? true : undefined;
     }
   }
   const say = spoken.join("");

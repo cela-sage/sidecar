@@ -150,22 +150,22 @@ export const titleBefore = ({ path, size }: TranscriptRef, other: string): strin
 // Each row a /branch copies names the session it forked from, and a conversation that was never forked has none.
 export const forkedFromOf = ({ path }: TranscriptRef): string | undefined => {
   for (const entry of readRecords({ path, from: "head", bytes: HEAD_BYTES })) {
-    const from = Json.text((entry.forkedFrom as Record<string, unknown> | undefined)?.sessionId);
+    const from = Json.text(Json.record(entry.forkedFrom)?.sessionId);
     if (from) return from;
   }
   return undefined;
 };
 
 const modelOf = (entry: Record<string, unknown>): string | undefined => {
-  const message = entry.message as Record<string, unknown> | undefined;
+  const message = Json.record(entry.message);
   const model = Json.text(message?.model);
   return model === "<synthetic>" ? undefined : model;
 };
 
 export const saidBy = (entry: Record<string, unknown>): string => {
-  const { content } = (entry.message ?? {}) as Record<string, unknown>;
+  const content = Json.record(entry.message)?.content;
   if (typeof content === "string") return content;
-  return Array.isArray(content) ? String((content[0] as Record<string, unknown> | undefined)?.text ?? "") : "";
+  return Array.isArray(content) ? String(Json.record(content[0])?.text ?? "") : "";
 };
 
 export const isTurn = (entry: Record<string, unknown>): boolean => {

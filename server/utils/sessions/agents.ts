@@ -25,7 +25,7 @@ const ranOf = (transcript: string): SessionAgentState => {
   const last = readRecords({ path: transcript, from: "tail", bytes: TAIL_BYTES }).findLast(
     (entry) => entry.type === "user" || entry.type === "assistant",
   );
-  const stop = (last?.message as Record<string, unknown> | undefined)?.stop_reason;
+  const stop = Json.record(last?.message)?.stop_reason;
   if (last?.type === "assistant" && typeof stop === "string" && stop !== "tool_use") return "idle";
   return Date.now() - (mtimeOf(transcript) ?? 0) < STALE_MS ? "working" : "idle";
 };

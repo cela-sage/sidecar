@@ -32,7 +32,7 @@ const permissionsOf = ({ permissions }: SettingsObject): Record<string, unknown>
 
 const namesIn = (permissions: Record<string, unknown>, list: RuleList): unknown[] => {
   const rules = permissions[list];
-  return Array.isArray(rules) ? [...(rules as unknown[])] : [];
+  return Array.isArray(rules) ? Array.from<unknown>(rules) : [];
 };
 
 const readable = (place: RulePlace, cwd: string): SettingsObject => {

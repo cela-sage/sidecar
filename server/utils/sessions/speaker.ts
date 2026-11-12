@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from "node:util";
 import { BlockedWords } from "../../../shared/utils/blocked-words.ts";
 import { ShellRow, type ShellPiece } from "../../../shared/utils/shell-row.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
-import { isObject } from "../../../lib/text.ts";
+import { Json } from "../../../lib/json.ts";
 
 export interface SystemNote {
   label: string;
@@ -139,8 +139,8 @@ const ARG_KEYS = [
 
 // One argument per call, chosen rather than dumped, and AskUserQuestion's sits a level deeper than any other tool's.
 export const argOf = (tool: string, input: unknown): string | undefined => {
-  if (!isObject(input)) return undefined;
-  const rec = input as Record<string, unknown>;
+  const rec = Json.record(input);
+  if (!rec) return undefined;
   if (tool === "AskUserQuestion") return firstQuestion(rec);
   const preferred = tool === "Bash" ? ["description", "command"] : ARG_KEYS;
   for (const key of preferred) {
@@ -153,10 +153,10 @@ export const argOf = (tool: string, input: unknown): string | undefined => {
 };
 
 const firstQuestion = (rec: Record<string, unknown>): string | undefined => {
-  const { questions } = rec as { questions?: unknown };
+  const { questions } = rec;
   if (!Array.isArray(questions)) return undefined;
   for (const one of questions) {
-    const asked = (one as Record<string, unknown>)?.question;
+    const asked = Json.record(one)?.question;
     if (typeof asked === "string" && asked.trim()) return asked.trim();
   }
   return undefined;

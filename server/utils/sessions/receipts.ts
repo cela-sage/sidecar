@@ -301,7 +301,7 @@ const removedPaths = (command: string, cwd?: string): string[] => {
     const words = shellWords(segment);
     let head = words[0] === "sudo" ? words.slice(1) : words;
     if (head[0] === "git") head = head.slice(1);
-    if (!head.length || !REMOVERS.has(head[0] as string)) continue;
+    if (!REMOVERS.has(head[0] ?? "")) continue;
     for (const word of head.slice(1)) {
       if (word.startsWith("-") || /[*?$`~[\]{}]/.test(word)) continue;
       const path = isAbsolute(word) ? word : cwd && resolve(cwd, word);
@@ -318,7 +318,7 @@ const shellWords = (segment: string): string[] => {
   let quote = "";
   let open = false;
   for (let i = 0; i < segment.length; i++) {
-    const char = segment[i] as string;
+    const char = segment.charAt(i);
     if (quote) {
       if (char === quote) quote = "";
       else word += char;

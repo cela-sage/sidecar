@@ -1191,66 +1191,17 @@
       "count": 1
     }
   },
-  "server/utils/sessions/agents.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/ask-claude/blank.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/conversation.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 8
-    },
     "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/jobs.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },
   "server/utils/sessions/receipts.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
     }
   },
-  "server/utils/sessions/registry.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/rules.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/speaker.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    }
-  },
-  "server/utils/sessions/transcripts.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
-    }
-  },
-  "server/utils/sessions/versions.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/worked.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }

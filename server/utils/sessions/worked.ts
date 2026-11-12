@@ -92,7 +92,7 @@ const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
   if (typeof id !== "string" || !isObject(usage)) return undefined;
   const { input_tokens, output_tokens, cache_creation, cache_creation_input_tokens, cache_read_input_tokens, speed } = usage;
   const written = count(cache_creation_input_tokens);
-  const writtenLong = count((cache_creation as Record<string, unknown> | undefined)?.ephemeral_1h_input_tokens);
+  const writtenLong = count(Json.record(cache_creation)?.ephemeral_1h_input_tokens);
   const isFast = speed === "fast";
   const pricedAs = Prices.standInFor(model);
   return {
