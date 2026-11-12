@@ -15,7 +15,7 @@ const isPage = (url: unknown): url is string =>
 
 const of = (raw: unknown): WebTrail | undefined => {
   if (!isObject(raw)) return undefined;
-  const { at, urls } = raw as Partial<WebTrail>;
+  const { at, urls } = raw;
   if (!Array.isArray(urls) || !urls.length || urls.length > DEPTH || !urls.every(isPage)) return undefined;
   return typeof at === "number" && Number.isInteger(at) && at >= 0 && at < urls.length ? { at, urls } : undefined;
 };

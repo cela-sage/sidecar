@@ -29,7 +29,7 @@ const WORDY = /[\p{L}\p{N}]/u;
 
 const SLUGGED: readonly Role[] = ["SL", "AL", "IC"];
 
-const isRole = (word = ""): word is Role => (Role as readonly string[]).includes(word);
+const isRole = (word = ""): word is Role => Role.some((one) => one === word);
 
 const isSlugged = (role?: Role): boolean => !!role && SLUGGED.includes(role);
 

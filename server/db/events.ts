@@ -66,14 +66,14 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "terminal.changed": (data) => {
     if (typeof data.following !== "boolean") return undefined;
-    const held = isObject(data.held) ? (data.held as Fields) : {};
+    const held = isObject(data.held) ? data.held : {};
     const [key, name] = [text(held.key), text(held.name)];
     return { following: data.following, ...(key ? { held: { key, ...(name ? { name } : {}) } } : {}) };
   },
   "dock.changed": (data) => {
     if (!Array.isArray(data.tabs)) return undefined;
     const tabs = data.tabs.flatMap((raw: unknown): DockTab[] => {
-      const one = isObject(raw) ? (raw as Fields) : {};
+      const one = isObject(raw) ? raw : {};
       const [id, project, title, key, config, window] = [one.id, one.project, one.title, one.key, one.config, one.window].map(text);
       const kind = oneOf(DockKind, one.kind);
       const status = oneOf(RunStatus, one.status);
@@ -202,7 +202,7 @@ export const isTopic = (name: string): name is Topic => {
 };
 
 const parse = <T extends Topic>(topic: T, data: unknown): Topics[T] | undefined => {
-  return isObject(data) ? PARSE[topic](data as Fields) : undefined;
+  return isObject(data) ? PARSE[topic](data) : undefined;
 };
 
 export const publish = <T extends Topic>({ topic, data, key = Host.key() || undefined }: Publish<T>): void => {

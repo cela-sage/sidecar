@@ -11,9 +11,11 @@ const EXTENSIONS: Record<FileKind, readonly string[]> = {
   video: ["m4v", "mov", "mp4", "ogv", "webm"],
 };
 
+const isKind = (name: string): name is FileKind => Object.hasOwn(EXTENSIONS, name);
+
 const KIND_OF = new Map(
-  (Object.entries(EXTENSIONS) as [FileKind, readonly string[]][]).flatMap(([kind, list]) =>
-    list.map((extension) => [extension, kind] as const),
+  Object.entries(EXTENSIONS).flatMap(([kind, list]) =>
+    isKind(kind) ? list.map((extension) => [extension, kind] as const) : [],
   ),
 );
 
