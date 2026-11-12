@@ -1,7 +1,6 @@
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { isFile } from "~~/lib/files";
 import { expandHome } from "~~/lib/sidecar/paths";
 import { Tracked } from "~~/server/utils/tracked";
 import { isKey } from "~~/server/utils/sessions/paths";
@@ -19,7 +18,8 @@ export default defineEventHandler(async (event): Promise<FileOpenReply> => {
   if (!given) throw createError({ statusCode: 400, statusMessage: "a path is needed" });
   const base = fieldOf(raw, "base");
   const full = resolve(base ? expandHome(base) : homedir(), expandHome(given));
-  if (!isFile(full)) throw createError({ statusCode: 404, statusMessage: `no file at ${full}` });
+  if (!statSync(full, { throwIfNoEntry: false })?.isFile())
+    throw createError({ statusCode: 404, statusMessage: `no file at ${full}` });
   const real = realpathSync(full);
   if (!Tracked.isTrackable(real)) return { at: "files", path: real };
   const session = fieldOf(raw, "session").toLowerCase();
