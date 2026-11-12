@@ -56,7 +56,7 @@ const uninvite = async ({ given, key: asked, author }: GuestInput): Promise<Gues
   const { file, folded } = synced;
   hosts(synced, author);
   const key = Moves.latest(asked);
-  const name = Faces.all().get(key)?.name ?? key;
+  const name = Faces.nameOf(key);
   if (!folded.guests.has(key)) {
     const why = folded.joined.has(key) ? "is a member by its title, not a guest" : "is not in the channel";
     throw new Refusal(`${name} ${why}, so /uninvite has nothing to take out of #${file.slug}`, 2);

@@ -20,7 +20,6 @@ const boards = new Map<string, Map<string, Seen>>();
 const finished = new Set<string>();
 let offset: number | undefined;
 
-const nameOf = (key: string): string => Faces.all().get(key)?.name ?? key;
 
 const offlineFrom = (slug: string, lead: string): After => async (key) => {
   const { refused } = await ChannelSync.settled(
@@ -31,9 +30,9 @@ const offlineFrom = (slug: string, lead: string): After => async (key) => {
       TaskHistory.append(slug, {
         at: new Date().toISOString(),
         who: "AL",
-        from: nameOf(lead),
+        from: Faces.nameOf(lead),
         kind: "offline",
-        name: nameOf(key),
+        name: Faces.nameOf(key),
       });
     },
   );

@@ -49,7 +49,7 @@ const going = new Set<string>();
 const refusals = new Map<string, OpenWork[]>();
 let watcher: ReturnType<typeof setInterval> | undefined;
 
-const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : (Faces.all().get(key)?.name ?? key));
+const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : Faces.nameOf(key));
 
 const until = async (done: () => boolean, ms: number): Promise<boolean> => {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(POLL_MS)) if (done()) return true;
@@ -121,7 +121,7 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
       TaskHistory.append(file.slug, {
         at: new Date().toISOString(),
         who: author.who,
-        ...(author.who === "YOU" ? {} : { from: Faces.all().get(author.by)?.name ?? author.by }),
+        ...(author.who === "YOU" ? {} : { from: Faces.nameOf(author.by) }),
         kind: "offline",
         name: nameOf(key),
       });

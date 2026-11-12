@@ -48,7 +48,7 @@ const signatureOf = ({ posts }: ChannelWindow): string => `${posts[0]?.id}:${pos
 
 const authorOf = (by: string, folded: Folded): string => {
   if (by === "YOU") return SidecarConfig.user();
-  const name = Faces.all().get(by)?.name ?? by;
+  const name = Faces.nameOf(by);
   const role = folded.joined.get(by)?.role;
   return role ? `${name} ${role}` : name;
 };

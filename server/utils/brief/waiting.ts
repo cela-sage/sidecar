@@ -22,13 +22,12 @@ const clipped = (text: string): string => {
   return plain.length > TEXT_CHARS ? `${plain.slice(0, TEXT_CHARS - 1)}…` : plain;
 };
 
-const nameOf = (key: string): string => Faces.all().get(key)?.name ?? key;
 
 const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
   const folded = ChannelSync.refold(slug);
   return ChannelFold.raisedOf(folded).flatMap((id) => {
     const post = folded.posts.get(id);
-    return post ? [{ kind: "raise" as const, slug, title, post: id, by: nameOf(post.by), text: clipped(post.text), at: post.at }] : [];
+    return post ? [{ kind: "raise" as const, slug, title, post: id, by: Faces.nameOf(post.by), text: clipped(post.text), at: post.at }] : [];
   });
 };
 
