@@ -60,6 +60,7 @@ export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
     const at = spot.value;
     const body = text.trim();
     if (!at || !body) return;
+    const elementSource = at.excerpt ? `${at.tell} — “${at.excerpt}”` : at.tell;
     const id = tray.add({
       block: at.block,
       file: at.file,
@@ -67,7 +68,7 @@ export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
       mark: at.mark,
       path: at.path,
       quote: at.quote ?? at.excerpt,
-      source: at.mark ? (at.slug ?? at.file ?? at.tell) : at.excerpt ? `${at.tell} — “${at.excerpt}”` : at.tell,
+      source: at.mark ? (at.slug ?? at.file ?? at.tell) : elementSource,
       text: body,
       top: at.top,
     });

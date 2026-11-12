@@ -51,7 +51,8 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
       if (!cell) continue;
       cell.dataset.state = state.run;
       const count = cell.querySelector(".nb-count");
-      if (count) count.textContent = isLive(state.run) ? "[*]" : state.count ? `[${state.count}]` : count.textContent;
+      if (count && isLive(state.run)) count.textContent = "[*]";
+      else if (count && state.count) count.textContent = `[${state.count}]`;
       const outputs = cell.querySelector(".nb-outputs");
       if (outputs && typeof state.html === "string") outputs.innerHTML = state.html;
     }
