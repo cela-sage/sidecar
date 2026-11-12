@@ -1,12 +1,12 @@
 <script lang="ts">
-const sizes = new Map<string, number | false>();
-</script>
-
-<script lang="ts" setup>
 import { FileAudio, FileImage, FileText, FileVideo } from "@lucide/vue";
 import type { Component } from "vue";
 import type { FileContent, FileStat } from "~~/shared/types/files";
 
+const sizes = new Map<string, number | false>();
+</script>
+
+<script lang="ts" setup>
 const { path } = defineProps<{ path: string }>();
 
 const DWELL_MS = 350;

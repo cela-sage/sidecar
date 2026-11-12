@@ -1,16 +1,14 @@
 <script lang="ts">
-import type { RuleList } from "~~/shared/types/rules";
+import { Check, ChevronDown, Lock, X } from "@lucide/vue";
+import { watchDebounced } from "@vueuse/core";
+import type { PermissionRule, RuleList, SavePlace } from "~~/shared/types/rules";
+import { OwnerAsks } from "~~/shared/utils/owner-asks";
+import type { RuleAnswer } from "~/utils/session-rules";
 
 export type RulesTab = RuleList | "blocked";
 </script>
 
 <script lang="ts" setup>
-import { Check, ChevronDown, Lock, X } from "@lucide/vue";
-import { watchDebounced } from "@vueuse/core";
-import type { PermissionRule, SavePlace } from "~~/shared/types/rules";
-import { OwnerAsks } from "~~/shared/utils/owner-asks";
-import type { RuleAnswer } from "~/utils/session-rules";
-
 interface Row extends PermissionRule {
   id: string;
   isGone: boolean;

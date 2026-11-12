@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { MarkdownDocument as Tree } from "comark";
+import type { Cast } from "~/utils/channel-cast";
 import ProseChannel from "./prose-channel.vue";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
@@ -28,8 +29,6 @@ const COMPONENTS = {
 </script>
 
 <script lang="ts" setup>
-import type { Cast } from "~/utils/channel-cast";
-
 const {
   canRun = false,
   cast,

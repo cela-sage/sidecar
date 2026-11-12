@@ -1,4 +1,7 @@
 <script lang="ts">
+import { FileAudio, FileImage, FileVideo, Pause, Play } from "@lucide/vue";
+import type { Component } from "vue";
+
 export interface ChatMedia {
   path: string;
   kind: "image" | "video" | "audio";
@@ -8,9 +11,6 @@ export interface ChatMedia {
 </script>
 
 <script lang="ts" setup>
-import { FileAudio, FileImage, FileVideo, Pause, Play } from "@lucide/vue";
-import type { Component } from "vue";
-
 const { media } = defineProps<{ media: ChatMedia }>();
 
 const BARS = 120;

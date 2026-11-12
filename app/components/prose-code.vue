@@ -1,12 +1,11 @@
 <script lang="ts">
+import { AppWindow, Code, Copy, FileText, Workflow } from "@lucide/vue";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
 const drawn = new Map<string, Promise<DrawnDiagram | undefined>>();
 </script>
 
 <script lang="ts" setup>
-import { AppWindow, Code, Copy, FileText, Workflow } from "@lucide/vue";
-
 const {
   filename,
   isOpen = false,

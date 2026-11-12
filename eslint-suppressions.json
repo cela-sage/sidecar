@@ -49,16 +49,8 @@
       "count": 1
     }
   },
-  "app/components/channel/card.vue": {
-    "import/first": {
-      "count": 1
-    }
-  },
   "app/components/channel/more-menu.vue": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "import/first": {
       "count": 1
     },
     "no-nested-ternary": {
@@ -107,9 +99,6 @@
     }
   },
   "app/components/conversation/media.vue": {
-    "import/first": {
-      "count": 2
-    },
     "no-restricted-syntax": {
       "count": 1
     }
@@ -119,18 +108,7 @@
       "count": 1
     }
   },
-  "app/components/conversation/peek.vue": {
-    "import/first": {
-      "count": 1
-    }
-  },
   "app/components/conversation/rules.vue": {
-    "import/first": {
-      "count": 5
-    },
-    "import/no-duplicates": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
     }
@@ -162,9 +140,6 @@
     "@typescript-eslint/consistent-type-definitions": {
       "count": 2
     },
-    "import/first": {
-      "count": 10
-    },
     "max-lines": {
       "count": 1
     },
@@ -188,9 +163,6 @@
     },
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "import/first": {
-      "count": 8
     },
     "max-lines": {
       "count": 1
@@ -225,11 +197,6 @@
   "app/components/notice/choices.vue": {
     "no-nested-ternary": {
       "count": 1
-    }
-  },
-  "app/components/org/agent-card.vue": {
-    "import/first": {
-      "count": 2
     }
   },
   "app/components/org/conversation-menu.vue": {
@@ -310,9 +277,6 @@
     }
   },
   "app/components/prose-code.vue": {
-    "import/first": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     },
@@ -320,18 +284,8 @@
       "count": 2
     }
   },
-  "app/components/prose-file.vue": {
-    "import/first": {
-      "count": 3
-    }
-  },
   "app/components/prose-shell.vue": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "app/components/prose.vue": {
-    "import/first": {
       "count": 1
     }
   },

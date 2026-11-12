@@ -1,4 +1,6 @@
 <script lang="ts">
+import { MARK_LABEL } from "~/components/org/mark.vue";
+import type { AgentCardInfo } from "~/utils/agent-icons";
 import type { Role } from "~~/shared/types/task";
 
 export const ROLE_NAME: Record<Role, string> = {
@@ -11,9 +13,6 @@ export const ROLE_NAME: Record<Role, string> = {
 </script>
 
 <script lang="ts" setup>
-import { MARK_LABEL } from "~/components/org/mark.vue";
-import type { AgentCardInfo } from "~/utils/agent-icons";
-
 const { card, icon } = defineProps<{ card: AgentCardInfo; icon: number }>();
 const emit = defineEmits<{ open: [] }>();
 

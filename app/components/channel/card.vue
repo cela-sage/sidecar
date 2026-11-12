@@ -1,12 +1,11 @@
 <script lang="ts">
+import type { TaskMeta } from "~/utils/tasks";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 
 const known = new Map<string, Channel>();
 </script>
 
 <script lang="ts" setup>
-import type { TaskMeta } from "~/utils/tasks";
-
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const KIND_LINE = { team: "team channel", domain: "domain channel", other: "channel" } as const;

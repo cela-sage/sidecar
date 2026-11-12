@@ -1,4 +1,5 @@
 <script lang="ts">
+import { MARK_LABEL } from "~/components/org/mark.vue";
 import type { HoverCardAt } from "~/composables/useHoverCard";
 
 const CARD_W = 300;
@@ -10,8 +11,6 @@ export const peekBelow = (box: DOMRect): HoverCardAt => ({
 </script>
 
 <script lang="ts" setup>
-import { MARK_LABEL } from "~/components/org/mark.vue";
-
 const { conversation } = defineProps<{ conversation: string }>();
 
 const sc = useSidecar();

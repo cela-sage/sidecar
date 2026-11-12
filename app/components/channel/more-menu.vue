@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onClickOutside, useEventListener } from "@vueuse/core";
 import type { Component } from "vue";
 
 export interface MoreItem {
@@ -11,8 +12,6 @@ export interface MoreItem {
 </script>
 
 <script lang="ts" setup>
-import { onClickOutside, useEventListener } from "@vueuse/core";
-
 const WIDTH = 252;
 const MARGIN = 8;
 const GAP = 6;

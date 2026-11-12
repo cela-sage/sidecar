@@ -1,12 +1,4 @@
 <script lang="ts">
-type Disk = { hash: string; text: string };
-
-// Module-wide, so an unsaved draft outlives switching files and leaving the face.
-const disk = new Map<string, Disk>();
-const unsaved = new Set<string>();
-</script>
-
-<script lang="ts" setup>
 import { MOTION_DURATION } from "@cela/design/utils/motion";
 import { Eye, MessageSquarePlus } from "@lucide/vue";
 import type * as MonacoApi from "monaco-editor";
@@ -16,6 +8,14 @@ import { EditorNotes, type NoteAt, type NoteOffer, type Notes } from "~/utils/mo
 import { OneDarkVivid } from "~/utils/monaco/one-dark-vivid";
 import type { FileContent, FileSave, FileUnshown } from "~~/shared/types/files";
 
+type Disk = { hash: string; text: string };
+
+// Module-wide, so an unsaved draft outlives switching files and leaving the face.
+const disk = new Map<string, Disk>();
+const unsaved = new Set<string>();
+</script>
+
+<script lang="ts" setup>
 const { conversation, path, turn } = defineProps<{ conversation: string; path: string; turn?: number }>();
 
 const UNSHOWN: Record<FileUnshown, string> = {
