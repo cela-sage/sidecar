@@ -58,7 +58,13 @@ const Said = z.object({
   newVersion: z.string().optional(),
 });
 
-const cli = async (key: string, args: string[], timeout: number): Promise<string> => {
+export interface PluginCliOptions {
+  key: string;
+  args: string[];
+  timeout: number;
+}
+
+const cli = async ({ key, args, timeout }: PluginCliOptions): Promise<string> => {
   const { stdout } = await run(Host.binary(), ["plugin", ...args], {
     cwd: cwdOf(key) ?? homedir(),
     encoding: "utf8",
@@ -108,7 +114,7 @@ const rank = ({ isLocked, folder }: InstalledPlugin): number => {
 
 const list = async (key: string): Promise<PluginList> => {
   const { installed, available } = Listed.parse(
-    JSON.parse(await cli(key, ["list", "--json", "--available"], READS_MS)),
+    JSON.parse(await cli({ key, args: ["list", "--json", "--available"], timeout: READS_MS })),
   );
   const held = new Set(installed.map(({ id }) => id));
   return {
@@ -136,7 +142,7 @@ const addsOf = (text: string): PluginAdds[] => {
 };
 
 const details = async (key: string, id: string): Promise<PluginAdds[]> =>
-  addsOf(await cli(key, ["details", id], READS_MS));
+  addsOf(await cli({ key, args: ["details", id], timeout: READS_MS }));
 
 const saidOf = (raw: string): z.infer<typeof Said> | undefined => {
   const [line] = raw.split("\n").filter((one) => one.startsWith("{"));
@@ -151,7 +157,7 @@ const stdoutOf = (error: unknown): string => {
 // Without -y the CLI refuses a marketplace's changed install command rather than accepting it unseen.
 const change = async ({ key, act, id, scope }: PluginChange): Promise<PluginDone> => {
   const args = [act, id, "--json", ...(scope ? ["--scope", scope] : [])];
-  const raw = await cli(key, args, ACTS_MS).catch((error: unknown) => {
+  const raw = await cli({ key, args, timeout: ACTS_MS }).catch((error: unknown) => {
     const message = saidOf(stdoutOf(error))?.message ?? `The plugin did not ${act}`;
     throw createError({ data: { message }, statusCode: 409, statusMessage: "The plugin did not change" });
   });

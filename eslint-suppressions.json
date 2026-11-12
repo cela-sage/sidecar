@@ -1332,26 +1332,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/background.ts": {
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "server/utils/sessions/blocked.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/board-marks.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/board.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
   "server/utils/sessions/compaction.ts": {
     "no-restricted-syntax": {
       "count": 3
@@ -1365,21 +1345,6 @@
       "count": 1
     }
   },
-  "server/utils/sessions/files.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/follows.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/index.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/jobs.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -1388,24 +1353,11 @@
       "count": 2
     }
   },
-  "server/utils/sessions/plugins.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "server/utils/sessions/questions.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/receipts.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
     },
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -1414,26 +1366,13 @@
       "count": 1
     }
   },
-  "server/utils/sessions/relay-cli.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "server/utils/sessions/removal.ts": {
     "no-restricted-syntax": {
       "count": 1
     }
   },
-  "server/utils/sessions/resumable.ts": {
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
   "server/utils/sessions/rules.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },
@@ -1447,22 +1386,9 @@
       "count": 1
     }
   },
-  "server/utils/sessions/team-boards.ts": {
-    "sidecar/max-params": {
-      "count": 4
-    }
-  },
   "server/utils/sessions/transcripts.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 4
-    },
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "server/utils/sessions/turn-state.ts": {
-    "sidecar/max-params": {
-      "count": 1
     }
   },
   "server/utils/sessions/versions.ts": {
@@ -1475,9 +1401,6 @@
       "count": 1
     },
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/max-params": {
       "count": 1
     }
   },

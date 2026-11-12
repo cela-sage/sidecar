@@ -22,8 +22,14 @@ import {
   type TranscriptRef,
 } from "./transcripts.ts";
 
+export interface RealNameOptions {
+  candidate?: string;
+  key: string;
+  id: string;
+}
+
 // The rejected build rendered a bare hex id as a title; a name that IS the id is not a name.
-export const realName = (candidate: string | undefined, key: string, id: string): string | undefined => {
+export const realName = ({ candidate, key, id }: RealNameOptions): string | undefined => {
   if (!candidate) return undefined;
   const trimmed = candidate.trim();
   if (!trimmed || trimmed === key || trimmed === id || /^[0-9a-f]{8}$/.test(trimmed)) return undefined;
@@ -62,7 +68,9 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   return {
     id,
     key,
-    name: [title, job?.name, entry?.name, ...identity.names].map((one) => realName(one, key, id)).find(Boolean),
+    name: [title, job?.name, entry?.name, ...identity.names]
+      .map((candidate) => realName({ candidate, key, id }))
+      .find(Boolean),
     cwd,
     presence,
     color: sessionColor(key),

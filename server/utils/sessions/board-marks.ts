@@ -25,7 +25,13 @@ const tell = async (key: string): Promise<boolean> => {
   return delivered;
 };
 
-const heard = (key: string, id: string, status: BoardStatus): Promise<boolean> => {
+export interface BoardMarksHeardOptions {
+  key: string;
+  id: string;
+  status: BoardStatus;
+}
+
+const heard = ({ key, id, status }: BoardMarksHeardOptions): Promise<boolean> => {
   Documents.put(KIND, key, { ...heldBy(key), [id]: status });
   return tell(key);
 };

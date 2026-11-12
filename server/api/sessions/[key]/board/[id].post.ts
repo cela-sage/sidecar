@@ -20,8 +20,8 @@ export default defineEventHandler(async (event): Promise<{ item: BoardItem }> =>
   const body = Body.safeParse(await readBody(event));
   const sessionId = isKey(key) ? Worked.sessionIdOf(key) : undefined;
   if (!sessionId || !/^\d+$/.test(id) || !body.success) throw createError({ statusCode: 400 });
-  const marked = await Board.mark(sessionId, id, body.data.status);
+  const marked = await Board.mark({ sessionId, id, status: body.data.status });
   if ("deny" in marked) throw createError({ ...DENIED[marked.deny], data: { message: DENIED[marked.deny].message } });
-  void BoardMarks.heard(key, id, body.data.status);
+  void BoardMarks.heard({ key, id, status: body.data.status });
   return marked;
 });

@@ -12,7 +12,13 @@ const MAX_BYTES = 4 * 1024 * 1024;
 // A change outranks a read in the same turn, so the dot says what mattered last.
 const WEIGHT: Record<FileAction, number> = { read: 0, edit: 1, delete: 2 };
 
-const mark = (row: SessionFile, turn: number, action: FileAction): void => {
+export interface SessionFileMarkOptions {
+  row: SessionFile;
+  turn: number;
+  action: FileAction;
+}
+
+const mark = ({ row, turn, action }: SessionFileMarkOptions): void => {
   if (turn > row.lastTurn || (turn === row.lastTurn && WEIGHT[action] > WEIGHT[row.lastAction])) {
     row.lastTurn = turn;
     row.lastAction = action;
@@ -32,13 +38,13 @@ export const filesOf = ({ key }: { key: string }): SessionFiles => {
     for (const path of receipt.read) {
       const row = rowOf(path);
       row.reads++;
-      mark(row, receipt.turn, "read");
+      mark({ row, turn: receipt.turn, action: "read" });
     }
     for (const touch of touches) {
       const row = rowOf(touch.path);
       if (touch.created) row.group = "produced";
       if (touch.kind !== "delete") row.edits++;
-      mark(row, receipt.turn, touch.kind === "delete" ? "delete" : "edit");
+      mark({ row, turn: receipt.turn, action: touch.kind === "delete" ? "delete" : "edit" });
     }
   }
   const files = [...rows.values()].sort((a, b) => b.lastTurn - a.lastTurn || a.path.localeCompare(b.path));

@@ -118,7 +118,13 @@ const stateOf = (row: Fan, isStopped: boolean): RunAgent["state"] => {
   return isStopped ? "stopped" : "running";
 };
 
-const phasesOf = (rows: Fan[], isStopped: boolean, now: number): RunPhase[] =>
+export interface BackgroundPhasesOptions {
+  rows: Fan[];
+  isStopped: boolean;
+  now: number;
+}
+
+const phasesOf = ({ rows, isStopped, now }: BackgroundPhasesOptions): RunPhase[] =>
   [...Map.groupBy(rows, (one) => one.group ?? "")].map(([title, agents]) => ({
     title,
     ms: spanOf(agents, now),
@@ -136,7 +142,13 @@ const liveAgents = (job: z.infer<typeof Job>, earlier: WorkflowRun[]): Fan[] => 
   return (job.fan ?? []).filter((one) => one.kind === "workflow" && (one.startedAt ?? 0) > endedAt);
 };
 
-const liveOf = (key: string, earlier: WorkflowRun[], now = Date.now()): LiveWorkflow[] => {
+export interface BackgroundLiveOptions {
+  key: string;
+  earlier: WorkflowRun[];
+  now?: number;
+}
+
+const liveOf = ({ key, earlier, now = Date.now() }: BackgroundLiveOptions): LiveWorkflow[] => {
   const job = jobOf(key);
   const rows = liveAgents(job, earlier);
   const isRunning = !!job.inFlight?.kinds?.includes("local_workflow") && rows.some((one) => !one.doneAt);
@@ -147,7 +159,8 @@ const liveOf = (key: string, earlier: WorkflowRun[], now = Date.now()): LiveWork
       one.type === "workflow" && !ended.has(one.id) && (halted?.has(one.id) || (isRunning && one.status === "running")),
   );
   const drawn = { agents: rows.length, ms: spanOf(rows, now) };
-  if (!flows.length) return isRunning ? [{ ...drawn, isStopped: false, phases: phasesOf(rows, false, now) }] : [];
+  if (!flows.length)
+    return isRunning ? [{ ...drawn, isStopped: false, phases: phasesOf({ rows, isStopped: false, now }) }] : [];
   return flows.map((flow, at): LiveWorkflow => {
     const isStopped = !!halted?.has(flow.id);
     return {
@@ -155,7 +168,7 @@ const liveOf = (key: string, earlier: WorkflowRun[], now = Date.now()): LiveWork
       taskId: flow.id,
       summary: flow.description,
       ...(flow.name ? { name: flow.name } : {}),
-      ...(at ? { agents: 0, ms: 0, phases: [] } : { ...drawn, phases: phasesOf(rows, isStopped, now) }),
+      ...(at ? { agents: 0, ms: 0, phases: [] } : { ...drawn, phases: phasesOf({ rows, isStopped, now }) }),
     };
   });
 };
@@ -235,12 +248,18 @@ const earlierOf = (key: string): WorkflowRun[] => {
     .slice(0, EARLIER_MAX);
 };
 
-const runningRow = (one: Fan, kind: RunningKind, canStop: boolean): RunningRow => ({
-  id: one.id,
+export interface BackgroundRowOptions {
+  fan: Fan;
+  kind: RunningKind;
+  canStop: boolean;
+}
+
+const runningRow = ({ fan, kind, canStop }: BackgroundRowOptions): RunningRow => ({
+  id: fan.id,
   kind,
-  name: one.label,
+  name: fan.label,
   canStop,
-  ...(one.startedAt ? { startedAt: one.startedAt } : {}),
+  ...(fan.startedAt ? { startedAt: fan.startedAt } : {}),
 });
 
 // A workflow agent has no id TaskStop takes, so its row stops nothing and its workflow stops from /workflows.
@@ -251,15 +270,15 @@ const runningOf = (key: string): RunningRow[] => {
   const isFlowing = live.some((one) => one.kind === "workflow") && !!job.inFlight?.kinds?.includes("local_workflow");
   const flow = isFlowing ? liveAgents(job, earlierOf(key)).filter((one) => !one.doneAt) : [];
   return [
-    ...live.filter((one) => one.kind === "agent").map((one) => runningRow(one, "agent", true)),
-    ...flow.map((one) => runningRow(one, "agent", false)),
-    ...live.filter((one) => one.kind === "shell").map((one) => runningRow(one, "shell", true)),
+    ...live.filter((one) => one.kind === "agent").map((fan) => runningRow({ fan, kind: "agent", canStop: true })),
+    ...flow.map((fan) => runningRow({ fan, kind: "agent", canStop: false })),
+    ...live.filter((one) => one.kind === "shell").map((fan) => runningRow({ fan, kind: "shell", canStop: true })),
   ];
 };
 
 const workflowsOf = (key: string): WorkflowList => {
   const earlier = earlierOf(key);
-  return { live: liveOf(key, earlier), earlier };
+  return { live: liveOf({ key, earlier }), earlier };
 };
 
 const StopAnswer: z.ZodType<StopDone> = z.object({ deny: z.string().optional() });

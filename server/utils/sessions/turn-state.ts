@@ -25,7 +25,13 @@ const heard = (key: string, { spent, live, ended }: z.infer<typeof Post>): void 
   heardBy.set(key, { spent, ...(live ? { live } : {}), ...(endedAt ? { endedAt } : {}) });
 };
 
-const withAgentFigures = (key: string, rows: RunningRow[], spent: Record<string, number>): RunningRow[] => {
+export interface TurnFiguresOptions {
+  key: string;
+  rows: RunningRow[];
+  spent: Record<string, number>;
+}
+
+const withAgentFigures = ({ key, rows, spent }: TurnFiguresOptions): RunningRow[] => {
   if (!rows.some((row) => row.kind === "agent")) return rows;
   const written = Worked.spentBy(key);
   return rows.map((row) => {
@@ -45,7 +51,7 @@ const of = (key: string): TurnState => {
   const { spent = {}, live, endedAt } = heardBy.get(key) ?? {};
   return {
     board: sessionId ? Board.of(sessionId) : [],
-    running: withAgentFigures(key, Background.runningOf(key), spent),
+    running: withAgentFigures({ key, rows: Background.runningOf(key), spent }),
     usd: Worked.totalOf(key),
     ...Worked.placeOf(key),
     ...(live ? { live } : {}),

@@ -33,7 +33,19 @@ export interface TranscriptIdentity {
 
 type Window = "head" | "tail";
 
-export const readWindow = (path: string, from: Window, bytes: number): { text: string; whole: boolean } | undefined => {
+export interface TranscriptWindowOptions {
+  path: string;
+  from: Window;
+  bytes: number;
+}
+
+export interface TranscriptRangeOptions {
+  path: string;
+  from: number;
+  to: number;
+}
+
+export const readWindow = ({ path, from, bytes }: TranscriptWindowOptions): { text: string; whole: boolean } | undefined => {
   try {
     const fd = openSync(path, "r");
     try {
@@ -51,7 +63,7 @@ export const readWindow = (path: string, from: Window, bytes: number): { text: s
 };
 
 // Through the last whole line, so a record still being written is read on the next pass rather than cut in half.
-export const readRange = (path: string, from: number, to: number): { text: string; end: number } | undefined => {
+export const readRange = ({ path, from, to }: TranscriptRangeOptions): { text: string; end: number } | undefined => {
   try {
     const fd = openSync(path, "r");
     try {
@@ -82,14 +94,14 @@ const recordsIn = (window: { text: string; whole: boolean }, from: Window): Reco
     return parsed ? [parsed] : [];
   });
 
-export const readRecords = (path: string, from: Window, bytes: number): Record<string, unknown>[] => {
-  const window = readWindow(path, from, bytes);
+export const readRecords = ({ path, from, bytes }: TranscriptWindowOptions): Record<string, unknown>[] => {
+  const window = readWindow({ path, from, bytes });
   return window ? recordsIn(window, from) : [];
 };
 
 // A sidechain record carries the subagent's own cwd, which is not the session's.
 const ownRoot = (path: string): { cwd?: string; gitBranch?: string } => {
-  for (const entry of readRecords(path, "head", HEAD_BYTES)) {
+  for (const entry of readRecords({ path, from: "head", bytes: HEAD_BYTES })) {
     if (entry.isSidechain === true) continue;
     const cwd = Json.text(entry.cwd);
     if (cwd) return { cwd, gitBranch: Json.text(entry.gitBranch) };
@@ -102,7 +114,7 @@ const latestNames = (path: string): string[] => {
   let custom: string | undefined;
   let agent: string | undefined;
   let ai: string | undefined;
-  for (const entry of readRecords(path, "tail", TAIL_BYTES)) {
+  for (const entry of readRecords({ path, from: "tail", bytes: TAIL_BYTES })) {
     custom = Json.text(entry.customTitle) || custom;
     agent = Json.text(entry.agentName) || agent;
     ai = Json.text(entry.aiTitle) || ai;
@@ -116,7 +128,7 @@ const titled = new Map<string, { scanned: number; title?: string }>();
 export const customTitleOf = ({ path, size }: TranscriptRef): string | undefined => {
   const known = titled.get(path);
   const seen = known && known.scanned <= size ? known : { scanned: 0, title: undefined };
-  const read = readRange(path, seen.scanned, size);
+  const read = readRange({ path, from: seen.scanned, to: size });
   if (!read) return seen.title;
   let { title } = seen;
   for (const line of splitLines(read.text)) {
@@ -128,7 +140,7 @@ export const customTitleOf = ({ path, size }: TranscriptRef): string | undefined
 
 export const titleBefore = ({ path, size }: TranscriptRef, other: string): string | undefined => {
   let title: string | undefined;
-  for (const line of splitLines(readRange(path, 0, size)?.text ?? "")) {
+  for (const line of splitLines(readRange({ path, from: 0, to: size })?.text ?? "")) {
     const named = line.includes('"customTitle"') ? Json.text(Json.recordOf(line)?.customTitle) : undefined;
     if (named && named !== other) title = named;
   }
@@ -137,7 +149,7 @@ export const titleBefore = ({ path, size }: TranscriptRef, other: string): strin
 
 // Each row a /branch copies names the session it forked from, and a conversation that was never forked has none.
 export const forkedFromOf = ({ path }: TranscriptRef): string | undefined => {
-  for (const entry of readRecords(path, "head", HEAD_BYTES)) {
+  for (const entry of readRecords({ path, from: "head", bytes: HEAD_BYTES })) {
     const from = Json.text((entry.forkedFrom as Record<string, unknown> | undefined)?.sessionId);
     if (from) return from;
   }
@@ -164,7 +176,7 @@ export const isTurn = (entry: Record<string, unknown>): boolean => {
 
 // A /clear writes its command, a caveat and the sidecar's note, and none of those is a conversation to resume.
 export const hasTurn = ({ path }: TranscriptRef): boolean => {
-  const window = readWindow(path, "head", TURN_BYTES);
+  const window = readWindow({ path, from: "head", bytes: TURN_BYTES });
   if (!window) return false;
   return !window.whole || recordsIn(window, "head").some(isTurn);
 };

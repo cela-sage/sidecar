@@ -71,9 +71,9 @@ const isHeadless = (records: Record<string, unknown>[]): boolean =>
 
 // A row holding a whole request can outgrow the tail, and in a short conversation it sits after the only turn.
 const recordsOf = (path: string, size: number): Record<string, unknown>[] => {
-  const head = readRecords(path, "head", HEAD_BYTES);
+  const head = readRecords({ path, from: "head", bytes: HEAD_BYTES });
   for (let bytes = TAIL_BYTES; ; bytes *= TAIL_GROWS) {
-    const records = [...head, ...readRecords(path, "tail", bytes)];
+    const records = [...head, ...readRecords({ path, from: "tail", bytes })];
     if (bytes >= size || isHeadless(records) || records.some(isTurn)) return records;
   }
 };
@@ -106,7 +106,7 @@ const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | u
     if (isPrompt(one)) prompts.add(saidBy(one).slice(0, PROMPT_CHARS));
   }
   const kept = [...prompts].filter((one) => !one.startsWith("<")).slice(-PROMPTS_KEPT);
-  const named = [custom, agent, ai].map((one) => realName(one, key, id)).find(Boolean);
+  const named = [custom, agent, ai].map((candidate) => realName({ candidate, key, id })).find(Boolean);
   return {
     key,
     id,
@@ -153,7 +153,7 @@ const rootsOf = (): ((read: Pick<Read, "title" | "folder">) => string) => {
   };
 };
 
-const inScope = (all: Read[], key: string, scope: ResumeScope): Read[] => {
+const inScope = (all: Read[], { key, scope }: Pick<ResumableQuery, "key" | "scope">): Read[] => {
   const here = all.find((one) => one.key === key) ?? { title: "", folder: cwdOf(key) ?? "" };
   if (scope === "all" || !here.folder) return all;
   const rootOf = rootsOf();
@@ -161,7 +161,7 @@ const inScope = (all: Read[], key: string, scope: ResumeScope): Read[] => {
   return all.filter((one) => rootOf(one) === root || ProjectFolders.isWithin(one.folder, here.folder));
 };
 
-const cut = (said: string, at: number, length: number): ResumableHit => {
+const cut = (said: string, { at, length }: { at: number; length: number }): ResumableHit => {
   const from = Math.max(0, at - AROUND);
   const to = Math.min(said.length, at + length + AROUND);
   return {
@@ -176,7 +176,7 @@ const matchOf = (read: Read, needle: string): Match | undefined => {
   for (const prompt of [...read.prompts].reverse()) {
     const line = prompt.replace(/\s+/g, " ");
     const at = line.toLowerCase().indexOf(needle);
-    if (at >= 0) return { hit: cut(line, at, needle.length) };
+    if (at >= 0) return { hit: cut(line, { at, length: needle.length }) };
   }
   return undefined;
 };
@@ -195,8 +195,7 @@ const presenceOf = (key: string): ((row: string) => ResumablePresence) => {
 
 const rowOf = (
   { key, title, at, branch, size, folder }: Read,
-  presence: ResumablePresence,
-  hit?: ResumableHit,
+  { presence, hit }: { presence: ResumablePresence; hit?: ResumableHit },
 ): ResumableRow => ({
   key,
   title,
@@ -210,7 +209,7 @@ const rowOf = (
 
 const list = async ({ key, scope, query = "", from = 0 }: ResumableQuery): Promise<ResumableList> => {
   const all = await allReads();
-  const here = inScope(all, key, scope);
+  const here = inScope(all, { key, scope });
   const needle = query.trim().toLowerCase();
   const found = needle
     ? here.flatMap((read) => {
@@ -220,16 +219,16 @@ const list = async ({ key, scope, query = "", from = 0 }: ResumableQuery): Promi
     : here.map((read) => ({ read, hit: undefined }));
   const presence = presenceOf(key);
   return {
-    rows: found.slice(from, from + PAGE).map(({ read, hit }) => rowOf(read, presence(read.key), hit)),
+    rows: found.slice(from, from + PAGE).map(({ read, hit }) => rowOf(read, { presence: presence(read.key), hit })),
     total: found.length,
-    counts: { project: inScope(all, key, "project").length, all: all.length },
+    counts: { project: inScope(all, { key, scope: "project" }).length, all: all.length },
   };
 };
 
 const exact = async (key: string, words: string): Promise<ResumableRow | undefined> => {
   const wanted = words.trim().toLowerCase();
   const read = (await allReads()).find((one) => one.id === wanted || one.title.toLowerCase() === wanted);
-  return read && rowOf(read, presenceOf(key)(read.key));
+  return read && rowOf(read, { presence: presenceOf(key)(read.key) });
 };
 
 const unescaped = (said: string): string => said.replace(/\\[nrt]/g, " ").replace(/\\(["\\/])/g, "$1");
@@ -244,7 +243,10 @@ const hitIn = (line: string, raw: string): ResumableHit => {
   while (to < line.length && to - at < AROUND * 2 && !isQuote(to)) to += 1;
   const before = unescaped(line.slice(from, at));
   const word = unescaped(line.slice(at, at + raw.length));
-  return cut(`${before}${word}${unescaped(line.slice(at + raw.length, to))}`, before.length, word.length);
+  return cut(`${before}${word}${unescaped(line.slice(at + raw.length, to))}`, {
+    at: before.length,
+    length: word.length,
+  });
 };
 
 const search = ({ key, scope, query = "", onRow, onDone }: ResumableSearch): (() => void) => {
@@ -269,7 +271,7 @@ const search = ({ key, scope, query = "", onRow, onDone }: ResumableSearch): (()
           const read = byPath.get(line.slice(0, pathEnd));
           if (!read) continue;
           found += 1;
-          onRow(rowOf(read, presence(read.key), hitIn(line.slice(pathEnd + 1), raw)));
+          onRow(rowOf(read, { presence: presence(read.key), hit: hitIn(line.slice(pathEnd + 1), raw) }));
         }
       });
       child.on("error", () => done());
@@ -277,7 +279,7 @@ const search = ({ key, scope, query = "", onRow, onDone }: ResumableSearch): (()
     });
 
   void (async (): Promise<void> => {
-    const here = inScope(await allReads(), key, scope);
+    const here = inScope(await allReads(), { key, scope });
     const presence = presenceOf(key);
     for (let at = 0; at < here.length && !isStopped; at += FILES_PER_GREP) {
       await grep(here.slice(at, at + FILES_PER_GREP), presence);

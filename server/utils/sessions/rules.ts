@@ -84,7 +84,13 @@ const remove = ({ cwd, list, place, rule }: RuleChange): number => {
 
 const Verdict: ZodType<RuleVerdict> = z.object({ decision: z.enum(LISTS), rule: z.string().optional() });
 
-const check = async (key: string, cwd: string, command: string): Promise<RuleCheck> => {
+export interface RuleCheckOptions {
+  key: string;
+  cwd: string;
+  command: string;
+}
+
+const check = async ({ key, cwd, command }: RuleCheckOptions): Promise<RuleCheck> => {
   const { answer: verdict } = await Asked.session({ key, name: "sidecar-rule-check", args: command, schema: Verdict });
   if (!verdict) return { answered: false };
   const found = of(cwd).find((one) => one.list === verdict.decision && one.rule === verdict.rule);

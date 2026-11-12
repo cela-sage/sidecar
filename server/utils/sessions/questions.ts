@@ -88,7 +88,13 @@ const wait = (ref: string, { holdMs = HOLD_MS, signal }: WaitOptions = {}): Prom
 
 const questionsOf = (ref: string): Question[] => asked.get(ref)?.questions ?? [];
 
-const give = (ref: string, answers: QuestionAnswers, graceMs = GRACE_MS): Promise<boolean> =>
+export interface QuestionGiveOptions {
+  ref: string;
+  answers: QuestionAnswers;
+  graceMs?: number;
+}
+
+const give = ({ ref, answers, graceMs = GRACE_MS }: QuestionGiveOptions): Promise<boolean> =>
   new Promise((done) => {
     const waiting = waiters.get(ref);
     if (waiting) {

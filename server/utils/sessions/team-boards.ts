@@ -73,7 +73,13 @@ const finishedBy = (channel: Channel): Set<string> => {
 
 const isOwnedOpen = ({ owner, status }: BoardItem): boolean => !!owner && status === "in_progress";
 
-const tasksOf = (slug: string, items: BoardItem[], crew: LiveSession[]): TeamTask[] => {
+export interface TeamTasksOptions {
+  slug: string;
+  items: BoardItem[];
+  crew: LiveSession[];
+}
+
+const tasksOf = ({ slug, items, crew }: TeamTasksOptions): TeamTask[] => {
   const owned = items.map((item) => (item.owner ? { ...item, owner: ownerOf(item.owner, crew) } : item));
   if (!owned.some(isOwnedOpen)) return owned;
   const finished = finishedBy(Channels.read(slug));
@@ -87,12 +93,18 @@ const listOf = (sessionId: string): BoardItem[] => {
   return live.length ? live : Board.keptOf(sessionId);
 };
 
-const boardOf = (slug: string, sessions: LiveSession[], runBy?: string): TeamBoard => {
+export interface TeamBoardOptions {
+  slug: string;
+  sessions: LiveSession[];
+  runBy?: string;
+}
+
+const boardOf = ({ slug, sessions, runBy }: TeamBoardOptions): TeamBoard => {
   const crew = crewOf(slug, sessions);
   const lead = leadOf(crew);
   const sessionId = lead && Worked.sessionIdOf(lead.key);
   if (!lead || !sessionId) return { slug, tasks: [], ...(runBy ? { runBy } : {}) };
-  return { slug, lead: lead.key, tasks: tasksOf(slug, listOf(sessionId), crew) };
+  return { slug, lead: lead.key, tasks: tasksOf({ slug, items: listOf(sessionId), crew }) };
 };
 
 const isOpenTeam = ({ task }: TaskFile): boolean => Workstreams.isTeam(task) && !Workstreams.isArchived(task.state);
@@ -103,8 +115,14 @@ const isDomainOf = (file: TaskFile, { task }: TaskFile): boolean =>
 const runByOf = (team: TaskFile, files: TaskFile[]): string | undefined =>
   files.find((one) => isDomainOf(one, team))?.slug;
 
+export interface DomainListsOptions {
+  domain: TaskFile;
+  files: TaskFile[];
+  sessions: LiveSession[];
+}
+
 // An archived conversation can leave an unfinished list on disk for ever, so only a conversation still in the tree counts.
-const listsOf = (domain: TaskFile, files: TaskFile[], sessions: LiveSession[]): DomainList[] => {
+const listsOf = ({ domain, files, sessions }: DomainListsOptions): DomainList[] => {
   const { project = "", domain: word = "" } = domain.task;
   const token = (Projects.named(project)?.token ?? project).toLowerCase();
   const places = Domains.placesOf(project, files);
@@ -126,7 +144,13 @@ const listsOf = (domain: TaskFile, files: TaskFile[], sessions: LiveSession[]): 
     });
 };
 
-const teamLinesOf = (domain: TaskFile, files: TaskFile[], boards: Record<string, TeamBoard>): DomainTeam[] =>
+export interface DomainTeamLinesOptions {
+  domain: TaskFile;
+  files: TaskFile[];
+  boards: Record<string, TeamBoard>;
+}
+
+const teamLinesOf = ({ domain, files, boards }: DomainTeamLinesOptions): DomainTeam[] =>
   files
     .filter((one) => isOpenTeam(one) && isDomainOf(domain, one))
     .map(({ slug, title }) => {
@@ -144,14 +168,20 @@ const all = (): BoardsRead => {
   const sessions = liveSessions();
   const files = TaskFiles.all();
   const teams = Object.fromEntries(
-    files.filter(isOpenTeam).map((one) => [one.slug, boardOf(one.slug, sessions, runByOf(one, files))]),
+    files
+      .filter(isOpenTeam)
+      .map((one) => [one.slug, boardOf({ slug: one.slug, sessions, runBy: runByOf(one, files) })]),
   );
   const domains = Object.fromEntries(
     files
       .filter(({ task }) => Workstreams.isDomain(task))
       .map((one): [string, DomainBoard] => [
         one.slug,
-        { slug: one.slug, lists: listsOf(one, files, sessions), teams: teamLinesOf(one, files, teams) },
+        {
+          slug: one.slug,
+          lists: listsOf({ domain: one, files, sessions }),
+          teams: teamLinesOf({ domain: one, files, boards: teams }),
+        },
       ]),
   );
   return { teams, domains };
@@ -160,7 +190,11 @@ const all = (): BoardsRead => {
 const of = (slug: string): TeamBoard => {
   const files = TaskFiles.all();
   const file = files.find((one) => one.slug === slug);
-  return boardOf(slug, liveSessions(), file && isOpenTeam(file) ? runByOf(file, files) : undefined);
+  return boardOf({
+    slug,
+    sessions: liveSessions(),
+    runBy: file && isOpenTeam(file) ? runByOf(file, files) : undefined,
+  });
 };
 
 const domainOf = (slug: string): DomainBoard => all().domains[slug] ?? { slug, lists: [], teams: [] };

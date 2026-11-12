@@ -22,7 +22,7 @@ const TAIL_BYTES = 64 * 1024;
 
 // A turn stays open until the model's last message ends without asking for a tool.
 const ranOf = (transcript: string): SessionAgentState => {
-  const last = readRecords(transcript, "tail", TAIL_BYTES).findLast(
+  const last = readRecords({ path: transcript, from: "tail", bytes: TAIL_BYTES }).findLast(
     (entry) => entry.type === "user" || entry.type === "assistant",
   );
   const stop = (last?.message as Record<string, unknown> | undefined)?.stop_reason;

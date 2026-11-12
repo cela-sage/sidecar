@@ -174,7 +174,13 @@ const abandon = (key: string): void => {
   if (one) one.watch.isAbandoned = true;
 };
 
-const start = ({ pid, id, startedAt }: Hold, cause: Cause, within = WITHIN_MS): Promise<Moved> => {
+export interface FollowStartOptions {
+  hold: Hold;
+  cause: Cause;
+  within?: number;
+}
+
+const start = ({ hold: { pid, id, startedAt }, cause, within = WITHIN_MS }: FollowStartOptions): Promise<Moved> => {
   Moves.hold({ pid, id, startedAt });
   const now = Date.now();
   const watch = { pid, startedAt, within, cause, seen: [id], stirred: now, isAbandoned: false };
@@ -188,7 +194,7 @@ const follow = ({ key, cause, within }: FollowInput): Promise<Moved> => {
   if (inFlight) return inFlight;
   const entry = entryOf(key);
   if (!entry) return Promise.reject(new Refusal("no process holds it"));
-  return start(entry, cause, within);
+  return start({ hold: entry, cause, within });
 };
 
 // A new process is held on its id, a gone one let go, and one on a new id is followed, whichever command moved it.
@@ -199,7 +205,9 @@ const notice = (): void => {
     const one = held.get(pid);
     if (!one || one.startedAt !== startedAt) Moves.hold({ pid, id, startedAt });
     else if (one.id !== id && !moving.has(pid))
-      void start(one, "move").catch((error: unknown) => console.error(`[move] pid ${pid} kept ${one.id}`, error));
+      void start({ hold: one, cause: "move" }).catch((error: unknown) =>
+        console.error(`[move] pid ${pid} kept ${one.id}`, error),
+      );
   }
   const pids = new Set(running.map(({ pid }) => pid));
   for (const { pid } of held.values()) if (!pids.has(pid)) Moves.release(pid);

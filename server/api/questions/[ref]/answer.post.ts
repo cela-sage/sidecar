@@ -17,5 +17,5 @@ export default defineEventHandler(async (event): Promise<{ taken: boolean }> => 
   }
   const reason = OwnerAsks.card(answer);
   if (reason) await Owner.confirm(reason);
-  return { taken: await OpenQuestions.give(ref, body.data.answers) };
+  return { taken: await OpenQuestions.give({ ref, answers: body.data.answers }) };
 });

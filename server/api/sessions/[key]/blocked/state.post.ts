@@ -8,5 +8,5 @@ const Body = z.object({
 
 export default defineEventHandler(async (event): Promise<void> => {
   const { words, state } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  Blocked.follow(getRouterParam(event, "key") ?? "", words, state);
+  Blocked.follow({ key: getRouterParam(event, "key") ?? "", words, state });
 });

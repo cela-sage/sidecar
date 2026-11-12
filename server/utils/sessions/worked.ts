@@ -145,7 +145,13 @@ const summed = (uses: Figures[]): Figures => {
 };
 
 // A stopped message wrote only the figure its stream opened with, so what it had said by then stands in for it.
-const closedOf = (open: Opened, isStopped: boolean, ms = open.until - open.at): Closed => {
+export interface WorkedCloseOptions {
+  open: Opened;
+  isStopped: boolean;
+  ms?: number;
+}
+
+const closedOf = ({ open, isStopped, ms = open.until - open.at }: WorkedCloseOptions): Closed => {
   const { at, until, messages, last } = open;
   const cut = isStopped && last ? messages.get(last) : undefined;
   const extra = cut ? Math.max(0, Math.ceil(cut.chars / CHARS_PER_TOKEN) - cut.output) : 0;
@@ -156,7 +162,7 @@ const closedOf = (open: Opened, isStopped: boolean, ms = open.until - open.at): 
 const isFinished = (open: Opened): boolean => open.stop === "end_turn" || open.stop === "stop_sequence";
 
 const settle = (fold: Fold): void => {
-  if (fold.open?.messages.size) fold.closed.push(closedOf(fold.open, !isFinished(fold.open)));
+  if (fold.open?.messages.size) fold.closed.push(closedOf({ open: fold.open, isStopped: !isFinished(fold.open) }));
   fold.open = undefined;
 };
 
@@ -188,10 +194,10 @@ const foldEntry = (fold: Fold, entry: Record<string, unknown>): void => {
     }
     if (fold.open) fold.open.until = Math.max(fold.open.until, turn.at);
     if (turn.kind === "end" && fold.open) {
-      fold.closed.push(closedOf(fold.open, false, count(entry.durationMs) || undefined));
+      fold.closed.push(closedOf({ open: fold.open, isStopped: false, ms: count(entry.durationMs) || undefined }));
       fold.open = undefined;
     } else if (turn.kind === "note" && turn.text === "Interrupted" && fold.open) {
-      fold.closed.push(closedOf(fold.open, true));
+      fold.closed.push(closedOf({ open: fold.open, isStopped: true }));
       fold.open = undefined;
     }
   }
@@ -208,7 +214,7 @@ const foldEntry = (fold: Fold, entry: Record<string, unknown>): void => {
 const foldOf = ({ path, size }: TranscriptRef): Fold => {
   const held = folds.get(path);
   const fold = held && held.offset <= size ? held : { offset: 0, closed: [] };
-  const read = readRange(path, fold.offset, Number.POSITIVE_INFINITY);
+  const read = readRange({ path, from: fold.offset, to: Number.POSITIVE_INFINITY });
   if (read) {
     for (const line of splitLines(read.text)) {
       const entry = Json.recordOf(line);
@@ -280,7 +286,7 @@ const of = (key: string): WorkedTurn[] => {
   const open = fold.open?.messages.size ? fold.open : undefined;
   const rows = [
     ...fold.closed.map((one) => ({ ...one, isOpen: false })),
-    ...(open ? [{ ...closedOf(open, !isFinished(open)), isOpen: true }] : []),
+    ...(open ? [{ ...closedOf({ open, isStopped: !isFinished(open) }), isOpen: true }] : []),
   ].map(
     ({ at, until, ms, isOpen, isStopped, output, newInput, cacheReads, usd, pricedAs }): WorkedTurn => ({
       at,

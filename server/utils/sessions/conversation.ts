@@ -99,7 +99,7 @@ export const conversationOf = ({
   until = Number.POSITIVE_INFINITY,
 }: ConversationQuery): ConversationSlice => {
   const start = Math.max(0, since);
-  const read = path ? readRange(path, start, until) : undefined;
+  const read = path ? readRange({ path, from: start, to: until }) : undefined;
   if (!read) return { turns: [], offset: path ? start : 0 };
   const turns: ConversationTurn[] = [];
   const echo = new Map<string, number>();

@@ -92,7 +92,13 @@ const dismiss = (id: string): void => {
   if (Documents.drop(KIND, id)) changed();
 };
 
-const follow = (key: string, words: string, state: "approved" | "retrying"): void => {
+export interface BlockedFollowOptions {
+  key: string;
+  words: string;
+  state: "approved" | "retrying";
+}
+
+const follow = ({ key, words, state }: BlockedFollowOptions): void => {
   const command = BlockedWords.commandOf(words);
   if (command) moved(idOf(key, command), state);
 };

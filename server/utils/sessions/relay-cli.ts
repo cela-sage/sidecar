@@ -93,7 +93,13 @@ const saidOf = (sent: Delivery): RelaySaid => {
   return sent.reason === "dropped-as-repeat" ? "dropped" : "refused";
 };
 
-const sendWaking = async ({ me, who, text, slug }: RelaySend, key: string, all: RegistryEntry[]): Promise<RelayOutcome> => {
+export interface RelayWakingOptions {
+  asked: RelaySend;
+  key: string;
+  all: RegistryEntry[];
+}
+
+const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
   const sent = await deliverTo({ key, text, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
   const entry = entryOf(key);
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
@@ -127,7 +133,7 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
       ? keyOf(one.id) === me
       : keyOf(one.id) !== me && (keyOf(one.id) === needle || (one.name || "").toLowerCase().includes(needle)),
   );
-  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me) return sendWaking(asked, needle, all);
+  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me) return sendWaking({ asked, key: needle, all });
   const [target] = live;
   if (live.length !== 1 || !text || !target) {
     const unmatched = live.length ? "ambiguous, pick a key:" : `no live session matches ${JSON.stringify(who)}:`;

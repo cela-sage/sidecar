@@ -72,6 +72,17 @@ type Event = { at: number; by: string } & (
   | ({ kind: "spawn" } & Spawn)
 );
 
+export interface ReceiptTurnOptions {
+  turn: number;
+  at: number;
+  prompt?: string;
+}
+
+const blank = ({ turn, at, prompt }: ReceiptTurnOptions): ParsedTurn => ({
+  receipt: { turn, at, prompt, read: [], wrote: [], deleted: [], ran: [] },
+  touches: [],
+});
+
 // A spawn is credited to the agent it started, not to whoever made the call.
 const creditOf = (event: Event): string => (event.kind === "spawn" ? event.agent : event.by);
 
@@ -86,12 +97,8 @@ const assemble = ({
   lastOwn: number;
 }): ParsedTurn[] => {
   if (!boundaries.length) return [];
-  const blank = (turn: number, at: number, prompt?: string): ParsedTurn => ({
-    receipt: { turn, at, prompt, read: [], wrote: [], deleted: [], ran: [] },
-    touches: [],
-  });
-  const turns = boundaries.map((one, index) => blank(index + 1, one.at, one.prompt));
-  const open = blank(turns.length + 1, lastOwn);
+  const turns = boundaries.map((one, index) => blank({ turn: index + 1, at: one.at, prompt: one.prompt }));
+  const open = blank({ turn: turns.length + 1, at: lastOwn });
   const agents = [...boundaries, undefined].map(() => new Set<string>());
   let cursor = 0;
   for (const event of events) {
@@ -357,7 +364,7 @@ const promptOf = (message: unknown, blocks: Record<string, unknown>[]): string |
 };
 
 const records = (path: string): Record<string, unknown>[] => {
-  const window = readWindow(path, "head", Number.MAX_SAFE_INTEGER);
+  const window = readWindow({ path, from: "head", bytes: Number.MAX_SAFE_INTEGER });
   if (!window) return [];
   const out: Record<string, unknown>[] = [];
   for (const line of usableLines(window, "head")) {

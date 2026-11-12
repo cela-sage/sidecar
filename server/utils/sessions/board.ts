@@ -17,6 +17,12 @@ export interface Claiming {
   id?: string;
 }
 
+export interface BoardMarkOptions {
+  sessionId: string;
+  id: string;
+  status: BoardStatus;
+}
+
 const LOCK_TRIES = 40;
 const LOCK_WAIT_MS = 25;
 const KEPT = "board-kept";
@@ -117,7 +123,7 @@ const forget = (sessionId: string): void => {
   Documents.drop(KEPT, sessionId);
 };
 
-const mark = async (sessionId: string, id: string, status: BoardStatus): Promise<Marked> => {
+const mark = async ({ sessionId, id, status }: BoardMarkOptions): Promise<Marked> => {
   const name = `${id}.json`;
   restored(sessionId, name);
   const file = join(folderOf(sessionId), name);
@@ -130,7 +136,7 @@ const mark = async (sessionId: string, id: string, status: BoardStatus): Promise
 
 const isFree = ({ status, owner }: BoardItem): boolean => status === "pending" && !owner;
 
-const take = async (sessionId: string, id: string, owner: string): Promise<Claimed> => {
+const take = async ({ sessionId, id, owner }: Required<Claiming>): Promise<Claimed> => {
   const file = join(folderOf(sessionId), `${id}.json`);
   if (!itemOf(file)) return { deny: "gone" };
   const got = await underLock(file, () => {
@@ -143,9 +149,9 @@ const take = async (sessionId: string, id: string, owner: string): Promise<Claim
 };
 
 const claim = async ({ sessionId, owner, id }: Claiming): Promise<Claimed> => {
-  if (id) return take(sessionId, id, owner);
+  if (id) return take({ sessionId, id, owner });
   for (const { id: next } of of(sessionId).filter(isFree)) {
-    const took = await take(sessionId, next, owner);
+    const took = await take({ sessionId, id: next, owner });
     if ("item" in took || took.deny === "busy") return took;
   }
   return { deny: "none" };

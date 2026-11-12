@@ -41,7 +41,7 @@ const namedIn = (text: string): Named[] => {
 
 const find = ({ key, path }: { key: string; path: string }): SentImage | undefined => {
   const transcript = transcriptIndex().get(key)?.path;
-  const text = transcript && readRange(transcript, 0, Number.POSITIVE_INFINITY)?.text;
+  const text = transcript && readRange({ path: transcript, from: 0, to: Number.POSITIVE_INFINITY })?.text;
   const hit = text ? namedIn(text).find((one) => one.path === path) : undefined;
   return hit && { path, type: hit.type, bytes: hit.data ? Buffer.from(hit.data, "base64") : undefined };
 };
