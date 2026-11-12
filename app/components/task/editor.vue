@@ -261,7 +261,8 @@ const insertImage = (link: string): void => {
   const isMid = at.startColumn > 1;
   const above = at.startLineNumber > 1 && !!model.getLineContent(at.startLineNumber - 1).trim();
   const below = !!line.slice(at.endColumn - 1).trim();
-  const before = isMid ? "\n\n" : above ? "\n" : "";
+  const lead = above ? "\n" : "";
+  const before = isMid ? "\n\n" : lead;
   editor?.executeEdits("paste", [
     { forceMoveMarkers: true, range: at, text: `${before}![${PASTED}](${link})${below ? "\n\n" : "\n"}` },
   ]);

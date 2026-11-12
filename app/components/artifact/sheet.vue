@@ -32,7 +32,11 @@ const hasBar = computed(() => !!(path && slug && conversation));
 const pill = computed<SurfaceVariant>(() => (isGrown.value ? "glass-liquid" : "sunken"));
 const list = computed(() => listName ?? LIST[chrome.view.current.value] ?? "Artifacts");
 const meta = computed(() => (slug ? sc.catalogue.value.find((one) => one.slug === slug) : undefined));
-const title = computed(() => meta.value?.title || (slug ? deslug(slug) : path ? basename(path) : ""));
+const title = computed(() => {
+  if (meta.value?.title) return meta.value.title;
+  if (slug) return deslug(slug);
+  return path ? basename(path) : "";
+});
 const format = computed(() => meta.value?.format);
 </script>
 

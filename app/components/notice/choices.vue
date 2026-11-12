@@ -33,7 +33,7 @@ const chosen = ref<string[]>([]);
 const words = ref("");
 const clipped = ref<string[]>([]);
 const typed = computed(() => words.value.trim());
-const columns = computed(() => (choices.length === 1 ? 1 : choices.length === 3 ? 3 : 2));
+const columns = computed(() => ([1, 3].includes(choices.length) ? choices.length : 2));
 const isOff = computed(() => isSleeping || isAnswering);
 
 const measure = (): void => {

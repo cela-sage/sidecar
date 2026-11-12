@@ -35,12 +35,11 @@ const draft = computed({
 });
 const went = computed(() => {
   const count = answered.value;
-  const asked =
-    count === 1
-      ? "Your question and its answer"
-      : count === 2
-        ? "Your two questions and both answers"
-        : `Your ${count} questions and their answers`;
+  const few: Partial<Record<number, string>> = {
+    1: "Your question and its answer",
+    2: "Your two questions and both answers",
+  };
+  const asked = few[count] ?? `Your ${count} questions and their answers`;
   return `${asked} went with it${thread.draft.trim() ? ", and so did what you typed" : ""}.`;
 });
 

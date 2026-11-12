@@ -103,7 +103,8 @@ const onWheel = (event: WheelEvent): void => {
 
 const onMedia = (event: Event): void => {
   const el = event.target;
-  natural.value = el instanceof HTMLImageElement ? el.naturalWidth : el instanceof HTMLVideoElement ? el.videoWidth : 0;
+  if (el instanceof HTMLImageElement) natural.value = el.naturalWidth;
+  else natural.value = el instanceof HTMLVideoElement ? el.videoWidth : 0;
   isLoaded.value = true;
 };
 

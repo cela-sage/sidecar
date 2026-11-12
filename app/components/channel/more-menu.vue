@@ -36,7 +36,8 @@ const buttons = (): HTMLElement[] => [...(panel.value?.querySelectorAll<HTMLElem
 const move = (step: number): void => {
   const list = buttons();
   const now = list.indexOf(document.activeElement as HTMLElement);
-  const next = now < 0 ? (step > 0 ? 0 : list.length - 1) : (now + step + list.length) % list.length;
+  const edge = step > 0 ? 0 : list.length - 1;
+  const next = now < 0 ? edge : (now + step + list.length) % list.length;
   list[next]?.focus();
 };
 

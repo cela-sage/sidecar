@@ -40,20 +40,22 @@ interface LeadRow {
   retry?: LeadStart;
 }
 
+const leadRow = (one: LeadStart): LeadRow => {
+  if (one.state === "started")
+    return {
+      key: one.slug,
+      state: "done",
+      title: leadName(one.key) ?? `Domain Lead for ${one.title}`,
+      meta: `Domain Lead for ${one.title}, online`,
+    };
+  if (one.state === "failed")
+    return { key: one.slug, state: "fail", title: `The lead for ${one.title} did not start`, meta: one.failure, retry: one };
+  return { key: one.slug, state: one.state === "starting" ? "run" : "wait", title: `Starting the lead for ${one.title}` };
+};
+
 const leads = computed((): LeadRow[] => {
   if (!made.value) return draft.value.domains.map((one) => ({ key: one.id, state: "wait", title: `A Domain Lead for ${one.name}`, right: "Opus 5.5 · xhigh" }));
-  return made.value.leads.map((one) => ({
-    key: one.slug,
-    state: one.state === "started" ? "done" : one.state === "failed" ? "fail" : one.state === "starting" ? "run" : "wait",
-    title:
-      one.state === "started"
-        ? (leadName(one.key) ?? `Domain Lead for ${one.title}`)
-        : one.state === "failed"
-          ? `The lead for ${one.title} did not start`
-          : `Starting the lead for ${one.title}`,
-    meta: one.state === "failed" ? one.failure : one.state === "started" ? `Domain Lead for ${one.title}, online` : undefined,
-    retry: one.state === "failed" ? one : undefined,
-  }));
+  return made.value.leads.map(leadRow);
 });
 
 const hasCreation = computed(() => !!made.value);

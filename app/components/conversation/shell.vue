@@ -22,7 +22,10 @@ const terminal = shallowRef<ShellTerminal>();
 
 const id = computed(() => shown?.id ?? run?.id);
 const command = computed(() => shown?.command ?? run?.command ?? "");
-const look = computed(() => (shown ? ShellLooks.ofShown(shown) : run ? ShellLooks.ofRun(run) : undefined));
+const look = computed(() => {
+  if (shown) return ShellLooks.ofShown(shown);
+  return run ? ShellLooks.ofRun(run) : undefined;
+});
 const isWaiting = computed(() => run?.state === "waiting" && !shown);
 const isRunning = computed(() => run?.state === "running" && !shown);
 const isHeld = computed(() => !!shown?.output && ShellLooks.isHeld(shown.output));
