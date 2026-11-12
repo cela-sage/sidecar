@@ -206,9 +206,6 @@
   "app/components/preview/pair.vue": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "prefer-const": {
-      "count": 1
     }
   },
   "app/components/preview/stage.vue": {
