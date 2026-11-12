@@ -1,6 +1,7 @@
 import z from "zod";
 import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { errorText } from "../../../lib/text.ts";
 import type {
   Channel,
   ChannelLine,
@@ -317,7 +318,7 @@ const react = async ({
   if (author.who === "YOU" && remove && before.answered && !posted.answered) clearTimeout(pending.get(timer));
   if (isFromPage && author.who === "YOU" && !remove && emoji === CONFIRMS && before.finished && before.by !== author.by)
     void ChannelOffline.confirm({ given: file.slug, author, key: before.by }).catch((error: unknown) =>
-      ChannelOffline.refuse(before.by, error instanceof Error ? error.message : String(error)),
+      ChannelOffline.refuse(before.by, errorText(error)),
     );
   ChannelSync.changed(file.slug);
   const settled = ChannelSync.refold(file.slug).posts.get(id) ?? posted;

@@ -4,6 +4,7 @@ import type { DiffState } from "~/utils/diff";
 import type { RestorePlan, Turn, TurnFile } from "~/utils/turns";
 import type { ReceiptsSlice, TurnReceipt } from "~~/shared/types/receipts";
 import type { ConversationVersions, RestoreResult, VersionPair } from "~~/shared/types/versions";
+import { errorText } from "~~/lib/text";
 
 export type FileBody = DiffState | { kind: "reading" } | { kind: "pending" };
 
@@ -204,7 +205,7 @@ export function useHistory(): History {
       if (newest) markSeen(key, newest.turn);
     } catch (caught) {
       // Only a History that never loaded says so; a refresh that fails keeps what the reader has.
-      if (mine === ticket && !mark) error.value = caught instanceof Error ? caught.message : String(caught);
+      if (mine === ticket && !mark) error.value = errorText(caught);
     } finally {
       isRefreshing = false;
       if (mine === ticket) loading.value = false;
@@ -254,7 +255,7 @@ export function useHistory(): History {
         turn,
         restored: false,
         forceable: false,
-        reason: caught instanceof Error ? caught.message : "the restore call failed",
+        reason: errorText(caught, "the restore call failed"),
       };
     } finally {
       restoring.value = undefined;

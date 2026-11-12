@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { readTextSafe } from "../../../lib/files.ts";
 import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
+import { errorText } from "../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "./paths.ts";
 import { Links } from "./links.ts";
 import { isAlive, liveEntries } from "./registry.ts";
@@ -107,7 +108,7 @@ const forgetMode = (key: string): void => {
   try {
     execFileSync(join(root, "bin", "mode"), ["--session", key, "forget"], { stdio: "ignore", timeout: 5000 });
   } catch (error) {
-    console.warn(`sidecar: mode forget ${key} failed: ${error instanceof Error ? error.message : String(error)}`);
+    console.warn(`sidecar: mode forget ${key} failed: ${errorText(error)}`);
   }
 };
 

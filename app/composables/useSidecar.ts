@@ -2,6 +2,7 @@ import { useIntervalFn } from "@vueuse/core";
 import type { ComputedRef, Ref, WritableComputedRef } from "vue";
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { LiveSession, SessionAgent } from "~~/shared/types/session";
+import { errorText } from "~~/lib/text";
 
 /** `?:` cannot express absence inside a generic, so every absent-by-default ref goes through here. */
 export type Maybe<T> = Ref<T | undefined>;
@@ -93,7 +94,7 @@ export function loadSidecar(): void {
       await pullSessions();
       sc.failure.value = undefined;
     } catch (error) {
-      sc.failure.value = error instanceof Error ? error.message : String(error);
+      sc.failure.value = errorText(error);
     } finally {
       sc.ready.value = true;
     }
@@ -105,7 +106,7 @@ export function loadSidecar(): void {
     try {
       await pullLive();
     } catch (error) {
-      sc.failure.value = error instanceof Error ? error.message : String(error);
+      sc.failure.value = errorText(error);
     }
   }
 

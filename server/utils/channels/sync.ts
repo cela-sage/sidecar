@@ -1,4 +1,5 @@
 import * as Events from "../../db/events.ts";
+import { errorText } from "../../../lib/text.ts";
 import type { Refused } from "../../../shared/types/channel.ts";
 import type { SidecarEvent } from "../../../shared/types/events.ts";
 import type { Presence, LiveSession } from "../../../shared/types/session.ts";
@@ -162,7 +163,7 @@ const settled = async (
   const done = keys.filter((_, i) => outcomes[i]?.status === "fulfilled");
   const refused = outcomes.flatMap((one, i) =>
     one.status === "rejected"
-      ? [{ key: keys[i] ?? "", reason: one.reason instanceof Error ? one.reason.message : String(one.reason) }]
+      ? [{ key: keys[i] ?? "", reason: errorText(one.reason) }]
       : [],
   );
   if (done.length) record(done);

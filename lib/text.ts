@@ -51,3 +51,6 @@ export function pyStr(value: unknown): string {
 export function pad(text: string, width: number): string {
   return text + " ".repeat(Math.max(0, width - Array.from(text).length));
 }
+
+export const errorText = (error: unknown, fallback?: string): string =>
+  error instanceof Error ? error.message : (fallback ?? String(error));

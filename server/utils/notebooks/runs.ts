@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import z from "zod";
+import { errorText } from "../../../lib/text.ts";
 import type { KernelState, NotebookEvent } from "../../../shared/types/notebook.ts";
 import { Watched } from "../watched.ts";
 import { type Notebook, NotebookFormat, type NotebookOutput } from "./format.ts";
@@ -271,7 +272,7 @@ async function pump(book: Book, kernel: string): Promise<void> {
     }
   } catch (error) {
     const missing = error instanceof JupyterUnavailable;
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = errorText(error);
     if (!missing) console.error(`[notebooks] could not run ${book.path}`, error);
     cancelQueue(book);
     setState(book, missing ? "missing" : "dead", missing ? reason : `The kernel could not start: ${reason}`);

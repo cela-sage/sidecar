@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { errorText } from "../../../lib/text.ts";
 import type { BriefDigest, BriefDigestLine } from "../../../shared/types/brief.ts";
 import type { ChannelLine, ChannelPost } from "../../../shared/types/channel.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
@@ -122,7 +123,7 @@ const job = (window: ChannelWindow): Promise<BriefDigest> => {
     running.get(key) ??
     write(window)
       .catch((error: unknown): BriefDigest => {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = errorText(error);
         console.error(`[brief] digest of #${window.slug}`, reason);
         return { slug: window.slug, title: window.title, posts: window.posts.length, state: "failed", reason };
       })

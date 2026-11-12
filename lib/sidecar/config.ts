@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ProjectRow, Role } from "../../shared/types/task.ts";
 import { readTextSafe } from "../files.ts";
+import { errorText } from "../text.ts";
 import { Sidecar } from "./paths.ts";
 
 export interface AssistantSettings {
@@ -53,7 +54,7 @@ const problem = (): string | undefined => {
   try {
     return isSettings(parsed()) ? undefined : `${file()} holds no settings`;
   } catch (error) {
-    return `${file()} is not valid JSON, ${error instanceof Error ? error.message : String(error)}`;
+    return `${file()} is not valid JSON, ${errorText(error)}`;
   }
 };
 

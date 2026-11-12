@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 import z from "zod";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { errorText } from "../../../lib/text.ts";
 import type { FolderRead, ProjectProposal, ProposedDomain, ProposedTeam } from "../../../shared/types/project-proposal.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
@@ -35,8 +36,6 @@ const workstreamRead = ({ slug, title }: TaskFile): FolderRead => ({
 });
 
 const isWorkstream = ({ path }: FolderRead): boolean => path.startsWith(WORKSTREAM);
-
-const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 const isSameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -146,7 +145,7 @@ const propose = async (job: ProjectProposal): Promise<void> => {
 const failed = (job: ProjectProposal, error: unknown): void => {
   console.error(`[proposal] ${job.id}`, error);
   job.phase = "failed";
-  job.failure = reasonOf(error);
+  job.failure = errorText(error);
   job.rule = { state: "failed", failure: job.failure };
 };
 

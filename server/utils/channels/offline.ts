@@ -4,6 +4,7 @@ import { statSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { errorText } from "../../../lib/text.ts";
 import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { Notices } from "../../../shared/utils/notices.ts";
@@ -167,7 +168,7 @@ const goes = (input: ConfirmInput, mark: Mark | undefined): void => {
   going.add(input.key);
   void letGo(input, mark)
     .catch((error: unknown) =>
-      kept.set(input.key, `${error instanceof Error ? error.message : String(error)}, so it wasn't stopped`),
+      kept.set(input.key, `${errorText(error)}, so it wasn't stopped`),
     )
     .finally(() => going.delete(input.key));
 };

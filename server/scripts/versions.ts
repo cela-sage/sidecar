@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
-import { lines } from "../../lib/text.ts";
+import { errorText, lines } from "../../lib/text.ts";
 import { applyEdit, receiptsOf, turnsOf, type FileTouch, type ParsedTurn } from "../utils/sessions/receipts.ts";
 import { identityOf, transcriptIndex } from "../utils/sessions/transcripts.ts";
 import { planOf, storePath } from "../utils/sessions/store.ts";
@@ -642,6 +642,6 @@ function out(value: unknown): void {
 try {
   main();
 } catch (error) {
-  process.stderr.write(error instanceof Error ? error.message : String(error));
+  process.stderr.write(errorText(error));
   process.exitCode = 1;
 }
