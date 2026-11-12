@@ -25,6 +25,7 @@ const deliver = (message: MessageEvent<string>): void => {
   for (const handler of handlers.get(event.topic) ?? []) handler(event);
 };
 
+// A restarting server can answer with its loading page, which closes an EventSource for good.
 const connect = (): void => {
   source = Stream.open(since ? `/api/events/stream?since=${since}` : "/api/events/stream");
   source.addEventListener("ready", (message: MessageEvent<string>) => {
@@ -32,7 +33,6 @@ const connect = (): void => {
     for (const handler of ready) handler();
   });
   for (const topic of handlers.keys()) source.addEventListener(topic, deliver);
-  // A restarting server can answer with its loading page, which closes an EventSource for good.
   source.addEventListener("error", () => {
     for (const handler of lost) handler();
     if (source?.readyState === EventSource.CLOSED) retry = window.setTimeout(connect, RETRY_MS);

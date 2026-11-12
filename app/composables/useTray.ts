@@ -80,17 +80,17 @@ const line = (item: TrayItem): string => {
   return `${head}\n${extra.join("\n")}`;
 };
 
+// Chips belong to the conversation they were made in; the session poll can swap the key under them.
+// A refresh empties the chips, but the open threads they stood for are still in the page's review file.
 export const useTray = (): Tray => {
   const sc = useSidecar();
   const held = useState<Record<string, TrayItem[]>>("sc:tray", () => ({}));
 
-  // Chips belong to the conversation they were made in; the session poll can swap the key under them.
   const items = computed<TrayItem[]>(() => {
     const key = sc.sessionKey.value;
     return (key && held.value[key]) || [];
   });
 
-  // A refresh empties the chips, but the open threads they stood for are still in the page's review file.
   const onPage = computed<TrayItem[]>(() => {
     const page = sc.artifact.value;
     const mine = sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.artifacts;
@@ -156,7 +156,6 @@ export const useTray = (): Tray => {
     // Settles only what this turn carried: a chip dropped while the post was in flight rides the next one.
     const settle = (): void => {
       if (!key) return;
-      // Bare markers, with no mark or quote for the gutter to draw, that only keep their thread from counting again.
       const marked = going
         .filter((row) => fromPage.has(row.id))
         .map((row): TrayItem => ({ id: row.id, isSent: true, kind: row.kind, text: row.text, thread: row.thread }));

@@ -94,9 +94,7 @@ export const useHistory = (): History => {
   const restoring = ref<string>();
   const seen = ref(0);
   const versions = ref<ConversationVersions>();
-  // Keyed by both sides' commits, so a running turn's next edit fetches anew and nothing else does.
   const pairs = shallowReactive(new Map<string, DiffState>());
-  // A file's last diff stays on screen while its next one loads, so a running turn never blinks to "Reading".
   const shown = shallowReactive(new Map<string, DiffState>());
   const slots = new Map<string, string>();
   const inFlight = new Set<string>();
@@ -121,6 +119,7 @@ export const useHistory = (): History => {
     return versions.value?.files.find((one) => one.path === path);
   };
 
+  // Keyed by both sides' commits, so a running turn's next edit fetches anew and nothing else does.
   const pairId = ({ turn, file }: { turn: Turn; file: TurnFile }): string | undefined => {
     const entry = entryOf(file.path);
     const own = entry?.versions.find((one) => one.turn === turn.turn);
@@ -133,6 +132,7 @@ export const useHistory = (): History => {
     return [sc.sessionKey.value, turn.turn, file.path].join("\0");
   };
 
+  // A file's last diff stays on screen while its next one loads, so a running turn never blinks to "Reading".
   const bodyOf = (file: TurnFile): FileBody => {
     const turn = picked.value;
     if (!turn) return { kind: "reading" };
@@ -156,6 +156,7 @@ export const useHistory = (): History => {
     });
     for (const one of queue) inFlight.add(one.id);
     const at = encodeURIComponent(key);
+    // Both full texts sit in each pair, so a file re-edited all turn would otherwise pile up every version.
     const lane = async (): Promise<void> => {
       for (let next = queue.shift(); next; next = queue.shift()) {
         const entry = entryOf(next.file.path);
@@ -165,7 +166,6 @@ export const useHistory = (): History => {
         if (!entry) continue;
         const state = Diff.readPair({ file: entry, to: turn.turn, pair });
         const slot = slotOf({ turn, file: next.file });
-        // Both full texts sit in each pair, so a file re-edited all turn would otherwise pile up every version.
         const replaced = slots.get(slot);
         if (replaced && replaced !== next.id) pairs.delete(replaced);
         slots.set(slot, next.id);
@@ -176,6 +176,8 @@ export const useHistory = (): History => {
     await Promise.all(Array.from({ length: PAIR_LANES }, lane));
   };
 
+  // The offset is the main transcript's size alone, and a subagent's progress only shows in the other counts.
+  // A running turn editing the same file again changes no count, so the newest turn's writes re-pull too.
   const refresh = async (key: string): Promise<void> => {
     if (isRefreshing) return;
     isRefreshing = true;
@@ -186,10 +188,8 @@ export const useHistory = (): History => {
       const newest = slice.turns.at(-1);
       const writes = slice.turns.reduce((sum, one) => sum + one.wrote.length + one.deleted.length, 0);
       const work = slice.turns.reduce((sum, one) => sum + one.ran.length + (one.by?.length ?? 0), 0);
-      // The offset is the main transcript's size alone, and a subagent's progress only shows in the other counts.
       const next = [slice.offset, slice.turns.length, writes, work].join(":");
       if (mine !== ticket || next === mark) return;
-      // A running turn editing the same file again changes no count, so the newest turn's writes re-pull too.
       const isStale = !versions.value || writes !== touched || !!newest?.wrote.length || !!newest?.deleted.length;
       const [store, snapshot] = await Promise.all([
         isStale ? $fetch<ConversationVersions>(`/api/sessions/${at}/versions`) : versions.value,
@@ -204,7 +204,6 @@ export const useHistory = (): History => {
       error.value = undefined;
       if (newest) markSeen(key, newest.turn);
     } catch (caught) {
-      // Only a History that never loaded says so; a refresh that fails keeps what the reader has.
       if (mine === ticket && !mark) error.value = errorText(caught);
     } finally {
       isRefreshing = false;
@@ -232,6 +231,7 @@ export const useHistory = (): History => {
     void refresh(key);
   };
 
+  // A call that never reached the store proves nothing about disk, so force would not help.
   const send = async ({
     file,
     turn,
@@ -249,7 +249,6 @@ export const useHistory = (): History => {
         body: { path: file.path, turn, force },
       });
     } catch (caught) {
-      // A call that never reached the store proves nothing about disk, so force would not help.
       return {
         path: file.path,
         turn,
@@ -268,6 +267,7 @@ export const useHistory = (): History => {
     return { kind: "failed", reason: done.reason || "no reason was given" };
   };
 
+  // A second Restore finds disk already on the before-state, so only the first knows where Undo goes.
   const restore = async (file: TurnFile, force?: boolean): Promise<void> => {
     const turn = picked.value;
     if (!turn) return;
@@ -275,7 +275,6 @@ export const useHistory = (): History => {
     const target = force && prior?.kind === "conflict" ? prior.turn : turn.turn - 1;
     const done = await send({ file, turn: target, force });
     const notice = noticeOf({ done, isUndo: false });
-    // A second Restore finds disk already on the before-state, so only the first knows where Undo goes.
     const kept = notice.kind === "restored" && prior?.kind === "restored" ? prior : notice;
     notices.value = { ...notices.value, [file.path]: kept };
   };
@@ -292,6 +291,11 @@ export const useHistory = (): History => {
     return turn ? Turns.restoreOf({ turn, file, versions: versions.value }) : { isEnabled: false, tip: "" };
   };
 
+  // A notice names the turn it acted on, so it must not follow the reader to another turn.
+  const forgetNotices = (): void => {
+    notices.value = {};
+  };
+
   onMounted(() => {
     watch(
       () => sc.sessionKey.value,
@@ -299,11 +303,7 @@ export const useHistory = (): History => {
       { immediate: true },
     );
     watch([picked, versions], () => void pullPairs(), { immediate: true });
-    // A notice names the turn it acted on, so it must not follow the reader to another turn.
-    watch(
-      () => picked.value?.turn,
-      () => (notices.value = {}),
-    );
+    watch(() => picked.value?.turn, forgetNotices);
     const tick = (): void => void (isShown.value && sc.sessionKey.value && refresh(sc.sessionKey.value));
     watch(isShown, tick);
     const timer = window.setInterval(tick, REFRESH_MS);

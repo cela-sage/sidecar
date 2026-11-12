@@ -3,6 +3,7 @@ import type { Pointer, Wake } from "~/utils/notice-geometry";
 
 const DWELL_MS = 150;
 
+// A resting cursor sends no move, so the stack coming out or the edge showing reads where it already is.
 export const useNoticeZone = (): void => {
   const stack = $noticeStack();
   const win = useWindowSize();
@@ -62,7 +63,6 @@ export const useNoticeZone = (): void => {
     stack.press({ isInside: stack.sight === "out" && isInBox({ x: event.clientX, y: event.clientY }), isControl });
   };
 
-  // A resting cursor sends no move, so the stack coming out or the edge showing reads where it already is.
   watch(
     () => [stack.sight, stack.layout.height] as const,
     () => {

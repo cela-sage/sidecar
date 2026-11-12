@@ -27,11 +27,11 @@ interface ConversationSnapshot {
   turns: unknown[];
 }
 
+// Never shown, but a replayed or re-queued turn is only recognised against what already arrived.
 export const useConversation = (keyOf: () => string | undefined): Conversation => {
   const sc = useSidecar();
   const session = computed(() => sc.sessions.value.find((one) => one.key === keyOf()));
 
-  // Never shown, but a replayed or re-queued turn is only recognised against what already arrived.
   let turns: ConversationTurn[] = [];
   const stream = shallowRef<ConversationTurn[]>([]);
   const show = (turn: ConversationTurn): void => {
@@ -95,9 +95,9 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     source = undefined;
   };
 
+  // A re-queued message repeats on a later slice, with replies already between the two copies.
   const held = (turn: ConversationTurn): boolean => {
     if (turns.some((row) => row.at === turn.at && row.role === turn.role && row.text === turn.text)) return true;
-    // A re-queued message repeats on a later slice, with replies already between the two copies.
     return (
       turn.role === "user" &&
       turns.some((row) => row.role === "user" && row.text === turn.text && Math.abs(turn.at - row.at) < ECHO_MS)
@@ -165,14 +165,14 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     return true;
   };
 
+  // Queued means the turn it belongs to has not started and joined that it already has, so neither settles the one in flight.
+  // Ahead of every answer mutation below: a compaction lands mid-turn and must not disturb them.
   const append = (turn: ConversationTurn): void => {
     if (turn.mode) mode.value = turn.mode;
-    // A withdrawn or delivered queue entry: drop the pending copy rather than leaving it standing.
     if (turn.kind === "drop") {
       turns = turns.filter((row) => !row.queued || (!!turn.text && row.text !== turn.text));
       return;
     }
-    // A tool result carries no words and is not a note: it only reports that the call it names closed.
     if (turn.kind === "done") {
       finish(turn.ref);
       if (turn.ref) {
@@ -186,14 +186,12 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
       settle();
       return;
     }
-    // The delivered copy replaces the pending one, which is what clears the queued mark.
     if (turn.role === "user" && !turn.queued) {
       const pending = turns.findIndex((row) => row.queued && row.text === turn.text);
       if (pending >= 0) turns.splice(pending, 1);
     }
     if (held(turn)) return;
     if (turn.role === "user") {
-      // Queued means the turn it belongs to has not started and joined that it already has, so neither settles the one in flight.
       if (!turn.queued && !turn.joined) {
         settle();
         wrote.value = false;
@@ -203,7 +201,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
       turns.push(turn);
       return;
     }
-    // Ahead of every answer mutation below: a compaction lands mid-turn and must not disturb them.
     if (turn.role === "system") {
       if (echoesNote(turn, turns.at(-1))) return;
       const joined = commands.join(turn, turns);
@@ -224,7 +221,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
       show(turn);
       return;
     }
-    // Narration detects no state of its own, so it drops the mascot back to thinking.
     if (turn.kind === "narration" || turn.kind === "thinking") {
       block(turn);
       if (turn.kind === "narration") {
@@ -248,6 +244,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     });
   };
 
+  // A replay can leave a call dangling on the live-stream timers; settle now so reload skips the flash.
   const follow = async (key?: string): Promise<void> => {
     const mine = ++ticket;
     disconnect();
@@ -277,7 +274,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
         const turn = asTurn(row);
         if (turn) append(turn);
       }
-      // A replay can leave a call dangling on the live-stream timers; settle now so reload skips the flash.
       if (session.value?.status !== "busy") settle();
       listen(key);
     } catch {
@@ -291,7 +287,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
 
   onMounted(() => {
     watch(keyOf, (key) => void follow(key), { immediate: true });
-    // The registry is the only thing that knows the turn is over; a text block never says so itself.
     watch(
       () => session.value?.status,
       (now, before) => {

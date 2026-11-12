@@ -40,11 +40,12 @@ const frameOf = ({ height, left, top, width }: Box, radius: string, depth: "lg" 
   };
 };
 
+// Where the sheet is headed, set as either motion starts, while isExpanded holds the fixed layout until a shrink lands.
+// Post flush, so a face leaving on the same switch has already cleared it.
 export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetFullscreenOptions): SheetFullscreen => {
   const artifact = $artifact();
   const shown = useFaceShown();
   const isExpanded = ref(false);
-  // Where the sheet is headed, set as either motion starts, while isExpanded holds the fixed layout until a shrink lands.
   const isGrown = ref(false);
   let restRadius = "0px";
   let growth: Animation | undefined;
@@ -62,6 +63,7 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
     growth = pane.animate([frameOf(from, restRadius, "sm"), frameOf(boxOf(pane), "0px", "lg")], GROW);
   };
 
+  // Held on its last frame until the class comes off, or the sheet would flash full size for a frame.
   const collapse = async (): Promise<void> => {
     isGrown.value = false;
     const pane = preview.value?.$el;
@@ -70,7 +72,6 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
       return;
     }
     growth?.cancel();
-    // Held on its last frame until the class comes off, or the sheet would flash full size for a frame.
     const shrink = pane.animate([frameOf(boxOf(pane), "0px", "lg"), frameOf(boxOf(slot.value), restRadius, "sm")], {
       ...SHRINK,
       fill: "forwards",
@@ -92,23 +93,23 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
   watch(conversation, () => {
     if (shown.value) artifact.isFull = false;
   });
-  // Post flush, so a face leaving on the same switch has already cleared it.
   watchEffect(
     () => {
       if (shown.value) artifact.canGrow = !!(path() && conversation());
     },
     { flush: "post" },
   );
-  useEventListener(window, "keydown", (event: KeyboardEvent) => {
+  // Read once the press is done, since the app's handler, listening after this one, claims it when Esc closes comment mode.
+  const onKeyDown = (event: KeyboardEvent): void => {
     if (!shown.value) return;
-    // Read once the press is done, since the app's handler, listening after this one, claims it when Esc closes comment mode.
     if (event.key === "Escape" && artifact.isFull)
       setTimeout(() => {
         if (!event.defaultPrevented) artifact.isFull = false;
       });
     const isPlain = !(event.metaKey || event.ctrlKey || event.altKey || event.repeat || isTyping(event.target));
     if (isPlain && event.key.toLowerCase() === "f") artifact.toggleFull();
-  });
+  };
+  useEventListener(window, "keydown", onKeyDown);
   onBeforeUnmount(() => {
     artifact.isFull = false;
     artifact.canGrow = false;

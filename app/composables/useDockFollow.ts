@@ -14,6 +14,7 @@ export interface DockFollowing {
   session: MaybeComputed<LiveSession>;
 }
 
+// Separate sources compare by value, because a getter's fresh array fires on every poll and presence must move no tool, tab or keyboard.
 export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing => {
   const route = useRoute();
   const sc = useSidecar();
@@ -72,7 +73,6 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
   const isDown = computed(() => !!sc.failure.value);
   const isFocusInDock = (): boolean => !!document.activeElement?.closest('[data-region="dock"]');
 
-  // Separate sources compare by value, because a getter's fresh array fires on every poll and presence must move no tool, tab or keyboard.
   watch(
     [() => dock.isReady, () => dock.isOpen, () => dock.tool, () => session.value?.key, () => front.value.key],
     ([isReady, isOpen, tool, , project], [wasReady, wasOpen, wasTool, , wasProject]) => {
@@ -86,16 +86,20 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
 
   let wasInDock = false;
   // A dying tab takes the focus with it before the page knows the server went down, so this keeps where focus last landed.
-  useEventListener(document, "focusin", () => (wasInDock = isFocusInDock()));
+  const rememberFocus = (): void => {
+    wasInDock = isFocusInDock();
+  };
+  useEventListener(document, "focusin", rememberFocus);
 
   // A restart ends every tab behind the cover while the panel stays mounted, and a tab still standing means the server never went away.
-  watch(isDown, async (down) => {
+  const recover = async (down: boolean): Promise<void> => {
     if (down || session.value?.presence !== "online" || !dock.isOpen) return;
     await dock.load();
     if (dock.tabsOf(front.value.key, dock.tool).length) return;
     dock.isQuiet = !wasInDock;
     enter();
-  });
+  };
+  watch(isDown, recover);
 
   const leaving = computed(() =>
     dock.isReady

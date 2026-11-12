@@ -4,6 +4,7 @@ import type { ArtifactReviewReply } from "~~/shared/types/artifact";
 import { clamp, POPOVER_H, POPOVER_W, ringOf, spotOf } from "./comment-spot";
 import type { CommentHover, CommentOffer, CommentOwner, CommentSpot } from "./comment-spot";
 
+// Distinct from `holding`: that says the arm belongs to a hold, this says the key is down right now.
 export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "dismiss"> => {
   const tray = useTray();
   const sc = useSidecar();
@@ -11,7 +12,6 @@ export const useComment = (toast: Chrome["toast"]): Pick<Chrome, "comment" | "di
 
   const armed = useState<boolean>("sc:cmt-armed", () => false);
   const holding = useState<boolean>("sc:cmt-hold", () => false);
-  // Distinct from `holding`: that says the arm belongs to a hold, this says the key is down right now.
   const held = useState<boolean>("sc:cmt-held", () => false);
   const spot = useState<CommentSpot | undefined>("sc:cmt-spot");
   const hover = useState<CommentHover | undefined>("sc:cmt-hover");

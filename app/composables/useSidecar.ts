@@ -1,6 +1,7 @@
 import { useIntervalFn } from "@vueuse/core";
 import type { ComputedRef, Ref, WritableComputedRef } from "vue";
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
+import type { SidecarEvent } from "~~/shared/types/events";
 import type { LiveSession, SessionAgent } from "~~/shared/types/session";
 import { errorText } from "~~/lib/text";
 
@@ -69,6 +70,7 @@ export const loadSidecar = (): void => {
   };
 
   // The full list grows with every conversation ever had, so the poll asks only for what can still change.
+  // A chat's links are recorded with no event, so the catalogue would never hold them otherwise.
   const pullLive = async (): Promise<void> => {
     const fresh = await $fetch<LiveSession[]>("/api/sessions", {
       query: { scope: "live", key: sc.sessionKey.value },
@@ -76,10 +78,8 @@ export const loadSidecar = (): void => {
     const byKey = new Map(fresh.map((s) => [s.key, s]));
     const known = new Set(sc.sessions.value.map((s) => s.key));
     const listed = new Set(sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts);
-    // A chat's links are recorded with no event, so the catalogue would never hold them otherwise.
     if (byKey.get(sc.sessionKey.value ?? "")?.artifacts.some((slug) => !listed.has(slug)))
       sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
-    // Left out of a live answer means its process has ended.
     const kept = sc.sessions.value.map(
       (s): LiveSession =>
         byKey.get(s.key) ?? (s.presence === "online" ? { ...s, presence: "offline", status: undefined } : s),
@@ -111,20 +111,25 @@ export const loadSidecar = (): void => {
   };
 
   const events = useEvents();
+
   // The catalogue is read once, so a page made after that would never list without this.
-  events.on("artifact.created", () => {
+  const onCreated = (): void => {
     void $fetch<ArtifactMeta[]>("/api/artifacts")
       .then((catalogue) => (sc.catalogue.value = catalogue))
       .catch(() => {});
-  });
+  };
+
   // A specialist spawned since the last poll is not listed yet, and the next poll brings it in with its state.
-  events.on("agent.changed", ({ data }) => {
+  const onAgent = ({ data }: SidecarEvent<"agent.changed">): void => {
     const settled = (agent: SessionAgent): SessionAgent =>
       agent.id === data.id ? { ...agent, state: data.state } : agent;
     sc.sessions.value = sc.sessions.value.map((s) =>
       s.key === data.key ? { ...s, agents: s.agents?.map(settled) } : s,
     );
-  });
+  };
+
+  events.on("artifact.created", onCreated);
+  events.on("agent.changed", onAgent);
   const route = useRoute();
   events.on("session.moved", ({ data: { from, to } }) => {
     const sessions = sc.sessions.value;
@@ -135,41 +140,35 @@ export const loadSidecar = (): void => {
       void navigateTo(route.fullPath.replace(`/c/${from}`, `/c/${to}`), { replace: true });
     void poll();
   });
-  // A restart can be over before the next poll, so a dropped stream checks at once.
   events.onLost(() => void poll());
 
   onMounted(() => void pullOnce());
-  // A sidecar to running conversations is wrong the moment it stops looking, and down it asks often, so the cover lifts at once.
   useIntervalFn(
     () => void poll(),
     () => (sc.failure.value ? DOWN_MS : REFRESH_MS),
   );
 
   // Any page in the catalogue may be held, since Files opens one this conversation never stamped.
-  watch(
-    [() => sc.sessionKey.value, () => sc.sessions.value, () => sc.catalogue.value],
-    () => {
-      const held = sc.slug.value;
-      const slugs = sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts ?? [];
-      const isKnown = !!held && (slugs.includes(held) || sc.catalogue.value.some((meta) => meta.slug === held));
-      if (!isKnown) sc.slug.value = slugs[0];
-    },
-    { immediate: true },
-  );
+  const holdKnown = (): void => {
+    const held = sc.slug.value;
+    const slugs = sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts ?? [];
+    const isKnown = !!held && (slugs.includes(held) || sc.catalogue.value.some((meta) => meta.slug === held));
+    if (!isKnown) sc.slug.value = slugs[0];
+  };
+  watch([() => sc.sessionKey.value, () => sc.sessions.value, () => sc.catalogue.value], holdKnown, {
+    immediate: true,
+  });
 
-  watch(
-    () => sc.slug.value,
-    async (slug) => {
-      if (!slug) {
-        sc.artifact.value = undefined;
-        return;
-      }
-      const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
-      // Two picks in one tick fetch twice, and only the one still held may land.
-      if (sc.slug.value !== slug) return;
-      sc.artifact.value = got;
-      sc.missing.value = got ? undefined : slug;
-    },
-    { immediate: true },
-  );
+  // Two picks in one tick fetch twice, and only the one still held may land.
+  const loadArtifact = async (slug: string | undefined): Promise<void> => {
+    if (!slug) {
+      sc.artifact.value = undefined;
+      return;
+    }
+    const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
+    if (sc.slug.value !== slug) return;
+    sc.artifact.value = got;
+    sc.missing.value = got ? undefined : slug;
+  };
+  watch(() => sc.slug.value, loadArtifact, { immediate: true });
 };

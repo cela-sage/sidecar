@@ -201,6 +201,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     publish();
   };
 
+  // A nested page that navigates or loads late brings new blocks, so the whole tree is read again.
   const bind = (doc: Document): void => {
     const win = doc.defaultView;
     if (!win) return;
@@ -218,9 +219,9 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
       if (!picked) chrome.comment.light(undefined);
     };
     // Unarmed the page is being read, so a block click stays the page's own: no ring, no composer.
+    // A drag that ended here selected words, and the chip asks about those rather than the block.
     const onClick = (event: MouseEvent): void => {
       if (event.defaultPrevented || chrome.comment.spot.value || !chrome.comment.armed.value) return;
-      // A drag that ended here selected words, and the chip asks about those rather than the block.
       if (doc.getSelection()?.isCollapsed === false) return;
       const node = blockUnder(
         { clientX: event.clientX, clientY: event.clientY, doc, target: event.target },
@@ -248,13 +249,13 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
         withdraw();
       }
     };
+    // A held key auto-repeats into the popover box its own click just focused.
     const onKeyDown = (event: KeyboardEvent): void => {
       const meta = event.metaKey || event.ctrlKey;
       if (event.key === "Alt") {
         chrome.comment.widen(true);
         return;
       }
-      // A held key auto-repeats into the popover box its own click just focused.
       if (armKey && event.code === armKey) {
         event.preventDefault();
         return;
@@ -287,7 +288,6 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     };
     const resize = new ResizeObserver(() => schedule());
     resize.observe(doc.body ?? doc.documentElement);
-    // A nested page that navigates or loads late brings new blocks, so the whole tree is read again.
     const frames = [...doc.querySelectorAll("iframe")];
 
     doc.addEventListener("mousemove", onMove);

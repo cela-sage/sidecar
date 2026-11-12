@@ -30,6 +30,7 @@ export interface VersionsInput {
 }
 
 /** `at` unset means the file as it sits on disk, which is what Latest returns you to. */
+// The version at turn-1 is whatever preceded this turn, not literally turn-1; versionAt walks back to it.
 export const useReadVersions = ({ path, sessionKey, diffable }: VersionsInput): ReadVersions => {
   const at = ref<number>();
   const content = ref<VersionContent>();
@@ -89,7 +90,6 @@ export const useReadVersions = ({ path, sessionKey, diffable }: VersionsInput): 
     content.value = undefined;
     diff.value = undefined;
     if (!turn || !key || !one) return;
-    // The version at turn-1 is whatever preceded this turn, not literally turn-1; versionAt walks back to it.
     const wantsDiff = diffable?.value && !list.value.find((version) => version.turn === turn)?.created;
     reading.value = true;
     try {
@@ -105,7 +105,6 @@ export const useReadVersions = ({ path, sessionKey, diffable }: VersionsInput): 
         if (mine === reader) content.value = got;
       }
     } catch {
-      // A fetch that threw means the store never answered, which is not the same as an empty version.
       if (mine === reader) {
         if (wantsDiff) diff.value = { path: one, from: turn - 1, to: turn, computed: false, reason: "store-failed" };
         else content.value = { path: one, turn, found: false, reason: "store-failed" };

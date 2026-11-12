@@ -347,9 +347,6 @@
     }
   },
   "app/composables/chrome/comment-spot.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/max-params": {
       "count": 1
     }
@@ -362,7 +359,7 @@
       "count": 8
     },
     "sidecar/comment-in-body": {
-      "count": 2
+      "count": 1
     },
     "sidecar/max-params": {
       "count": 1
@@ -418,9 +415,6 @@
     "no-restricted-syntax": {
       "count": 5
     },
-    "sidecar/comment-in-body": {
-      "count": 3
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -432,9 +426,6 @@
     "no-restricted-syntax": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
-      "count": 3
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -444,16 +435,13 @@
       "count": 1
     },
     "sidecar/comment-in-body": {
-      "count": 11
+      "count": 1
     },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useDockFollow.ts": {
-    "sidecar/comment-in-body": {
-      "count": 3
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -461,9 +449,6 @@
   "app/composables/useEvents.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "sidecar/comment-in-body": {
-      "count": 1
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -511,7 +496,7 @@
       "count": 2
     },
     "sidecar/comment-in-body": {
-      "count": 10
+      "count": 1
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -545,9 +530,6 @@
     }
   },
   "app/composables/useNoticeZone.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -568,9 +550,6 @@
     }
   },
   "app/composables/useReadVersions.ts": {
-    "sidecar/comment-in-body": {
-      "count": 2
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -587,9 +566,6 @@
     }
   },
   "app/composables/useScreen.ts": {
-    "sidecar/comment-in-body": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -602,9 +578,6 @@
   "app/composables/useSheetFullscreen.ts": {
     "@typescript-eslint/consistent-type-definitions": {
       "count": 1
-    },
-    "sidecar/comment-in-body": {
-      "count": 4
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -621,9 +594,6 @@
   "app/composables/useSidecar.ts": {
     "no-restricted-syntax": {
       "count": 6
-    },
-    "sidecar/comment-in-body": {
-      "count": 8
     },
     "sidecar/kebab-case-file": {
       "count": 1
@@ -664,18 +634,12 @@
     "no-restricted-syntax": {
       "count": 1
     },
-    "sidecar/comment-in-body": {
-      "count": 3
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useWebAgent.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/comment-in-body": {
       "count": 1
     },
     "sidecar/kebab-case-file": {

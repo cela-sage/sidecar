@@ -122,10 +122,10 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
     else if (key === "address") web.askAddress();
   };
 
+  // A layout sent before the site heard the clear still carries the old pick, so it only moves a pick still held.
   const onLayout = (message: Extract<AgentMessage, { type: "layout" }>): void => {
     events.marks(message.marks);
     events.anchors(message.anchors);
-    // A layout sent before the site heard the clear still carries the old pick, so it only moves a pick still held.
     const picked = chrome.comment.pick.value && message.picked && hitOf(message.picked);
     if (picked) chrome.comment.select(picked);
     if (chrome.comment.spot.value) return;

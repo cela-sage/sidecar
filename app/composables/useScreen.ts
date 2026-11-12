@@ -20,12 +20,12 @@ export const placeOf = (session: LiveSession): string => {
   return [homePath(session.cwd), session.gitBranch].filter(Boolean).join(" · ");
 };
 
+// A live process that has not reported a status yet is treated as idle rather than guessed busy.
 export const useScreen = (): Screen => {
   const sc = useSidecar();
 
   const session = computed(() => sc.sessions.value.find((s) => s.key === sc.sessionKey.value));
 
-  // A live process that has not reported a status yet is treated as idle rather than guessed busy.
   const sessionState = computed<SessionState>(() => {
     const here = session.value;
     if (here?.presence !== "online") return "gone";

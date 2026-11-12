@@ -81,6 +81,7 @@ export const ringOf = (hit: FrameHit): CommentHover => {
   };
 };
 
+// Edit rewrites the picked block, and a selection picks none.
 export const spotOf = ({ hit, owner = {}, quote }: SpotOptions): CommentSpot => {
   const { canAsk = false, canEdit = false, file = hit.page, slug } = owner;
   const label = hit.label || hit.path;
@@ -104,7 +105,6 @@ export const spotOf = ({ hit, owner = {}, quote }: SpotOptions): CommentSpot => 
           }
         : undefined,
     block: hit.text,
-    // Edit rewrites the picked block, and a selection picks none.
     canEdit: canEdit && !quote,
     excerpt: words,
     file,
