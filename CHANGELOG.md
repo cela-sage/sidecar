@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.173.0
+
+### Changed
+
+- **A bug you report gets its ticket first.** Every agent is told to file it with `sidecar task new "<title>" --bug` before it starts on the fix, and to move that ticket through `state running` and `done` as it fixes it, so every bug and its fix are on the board.
+
+### Fixed
+
+- The session rule no longer sends an agent to `agents.jsonl` for a name's key, since the sidecar keeps names in its database now. It points at a channel's member list.
+
 ## 0.172.3
 
 ### Fixed
