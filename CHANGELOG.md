@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.172.1
+
+### Changed
+
+- The folder and the branch of a conversation left the top bar for that conversation's own header, beside its cost, so the bar holds nothing that follows the conversation in front.
+
 ## 0.172.0
 
 ### Changed

@@ -958,8 +958,8 @@ time and output tokens, up to five open items, then what is left and done, which
 the fold is remembered for every conversation. It goes when everything is done. A team's channel shows its Accountable Lead's board, and a domain's channel its Domain Lead's list with one line per team. With no board the working line carries the time
 and tokens. Your message says when you sent it, and a quiet line under a reply says what the turn took,
 `Worked 7 min 14 s · ↓ 67k with 3 agents`, whose tooltip splits the agents and gives new input, cache reads and cost. A turn you
-stopped reads `Stopped after 1 min 12 s · about ↓ 3k`. The right of the faces row holds the branch and any merge request this
-conversation opened, the board's count, and what runs in the background with its time, its tokens and Stop. A workflow's agents
+stopped reads `Stopped after 1 min 12 s · about ↓ 3k`. The right of the faces row holds the folder, the branch and any merge request this
+conversation opened, then its cost, the board's count, and what runs in the background with its time, its tokens and Stop. A workflow's agents
 are listed there and stop from `/workflows`, because they have no id `TaskStop` takes.
 
 The board is read from `tasks/<session id>/*.json`. What a turn took comes from the transcript and its agents' files, so it reads
@@ -1098,8 +1098,8 @@ sidecar task <slug> done                              # a lead's: finished, wait
 
 ### The ticket board
 
-The window is one frame. A bar runs across the top with Back and Forward, the project in front, the folder and the
-branch of the conversation in front, the search, and the tools. A stripe on the left switches between Org, Board and
+The window is one frame. A bar runs across the top with Back and Forward, the project in front, the search, the run
+widget and the tools, none of which follows the conversation in front. A stripe on the left switches between Org, Board and
 Files, with Terminal, Run and Claude at its foot, and a stripe on the right holds the faces of the conversation in front, or
 on the board its assistant and the reviews that wait on you. The tree and the main pane sit between them as two
 islands, and a line at the bottom says where you are, how many tickets wait on you and how much of the 5-hour and

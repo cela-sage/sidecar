@@ -14,6 +14,7 @@ const openMenu = (event: MouseEvent): void =>
 <template>
   <nav class="faces" aria-label="This conversation">
     <ConversationTitle class="title" :session="session" />
+    <ConversationTurnRepo :cwd="session.cwd" />
     <ConversationTurnBar />
     <div class="presence">
       <template v-if="session.presence === 'offline'">
