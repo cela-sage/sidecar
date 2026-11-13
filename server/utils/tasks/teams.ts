@@ -43,6 +43,11 @@ export interface HeldByOptions {
 const heldBy = ({ team, sessions, seat }: HeldByOptions): number =>
   Members.derive({ sessions, slug: team.slug, isTeam: true }).filter((one) => one.role === seat).length;
 
+const seatedIn = (team: TaskFile, sessions: LiveSession[]): LiveSession[] =>
+  Members.derive({ sessions, slug: team.slug, isTeam: true }).flatMap((one) =>
+    isCapped(one.role) ? [one.session] : [],
+  );
+
 const countsOf = (team: TaskFile, sessions: LiveSession[]): TeamCount[] =>
   SEATS.map((seat) => ({ seat, held: heldBy({ team, sessions, seat }), cap: capOf(seat) }));
 
@@ -57,4 +62,4 @@ const inside = (from = ""): TaskFile | undefined => {
   return TaskFiles.all().find((one) => Workstreams.isTeam(one.task) && Titles.belongsTo(title, one.slug));
 };
 
-export const Teams = { bySlug, countsOf, heldBy, inside, isCapped, noteOf };
+export const Teams = { bySlug, countsOf, heldBy, inside, isCapped, noteOf, seatedIn };

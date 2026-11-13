@@ -14,7 +14,6 @@ import { Teams } from "./teams.ts";
 export type TeamAsk =
   | { verb: "new"; name: string; domain: string }
   | { verb: "rename"; slug: string; name: string }
-  | { verb: "dismiss"; slug: string }
   | { verb: "move"; slug: string; domain: string };
 
 type Verb = TeamAsk["verb"];
@@ -59,14 +58,6 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
       change: { kind: "rename", slug: team.slug, name: title },
       domain: domainOf(team),
       question: `rename the team ${team.title} to ${title}?`,
-    };
-  },
-  dismiss: ({ slug }) => {
-    const team = Teams.bySlug(slug);
-    return {
-      change: { kind: "dismiss", slug: team.slug },
-      domain: domainOf(team),
-      question: `dismiss the team ${team.title}? It stops being a team and its workstream is archived.`,
     };
   },
   move: ({ slug, domain: given }) => {

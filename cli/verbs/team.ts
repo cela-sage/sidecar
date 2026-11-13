@@ -5,14 +5,16 @@ import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar team new "<name>" --domain <d>
        sidecar team rename <slug> "<name>"
-       sidecar team dismiss <slug>
        sidecar team move <slug> --domain <d>
-A Domain Lead runs these, each raises a yes or no in the domain's channel, and the change lands on the user's ✅. Run by the user, it lands at once.`;
+       sidecar team dismiss <slug> [--project <key>]
+A Domain Lead runs new, rename and move, each raises a yes or no in the domain's channel, and the change lands on the user's ✅. Run by the user, it lands at once.
+dismiss removes the team's Accountable Lead and Individual Contributors and archives the team. The Assistant runs it on any team of --project and a Domain Lead on a team of its own domain, each after the user's Touch ID, and the user's own terminal lands it at once.`;
 
 const Done = z.object({ said: z.string() });
 
 interface Values {
   domain?: string;
+  project?: string;
 }
 
 const needs = (word: string | undefined, what: string): string => {
@@ -31,7 +33,11 @@ const ASKS: Record<string, (words: string[], values: Values) => object> = {
     slug: needs(slug, "the team"),
     name: needs(words.join(" "), "the name"),
   }),
-  dismiss: ([slug]) => ({ verb: "dismiss", slug: needs(slug, "the team") }),
+  dismiss: ([slug], { project }) => ({
+    verb: "dismiss",
+    slug: needs(slug, "the team"),
+    ...(project ? { project } : {}),
+  }),
   move: ([slug], { domain }) => ({ verb: "move", slug: needs(slug, "the team"), domain: needs(domain, "--domain") }),
 };
 
@@ -39,7 +45,7 @@ const team = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { domain: { type: "string" } },
+    options: { domain: { type: "string" }, project: { type: "string" } },
   });
   const [verb = "", ...words] = positionals;
   const asked = ASKS[verb];

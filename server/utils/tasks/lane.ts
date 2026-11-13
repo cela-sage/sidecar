@@ -266,7 +266,7 @@ const setKind = ({ given, caller, kind }: KindInput): TaskFile => {
   const file = TaskFiles.open(given);
   if (Workstreams.isDomain(file.task)) throw new Refusal(`${file.slug} is a domain, so it has no workstream kind`, 2);
   if (caller.who !== "YOU" && Workstreams.isTeam(file.task))
-    throw new Refusal(`a team ends only through ${SidecarConfig.user()}'s yes: sidecar team dismiss ${file.slug}`, 2);
+    throw new Refusal(`a team ends only through sidecar team dismiss ${file.slug}`, 2);
   if (Workstreams.isPermanent(file.task) === (kind === "permanent")) return file;
   const next = TaskFiles.rekind(file, kind);
   record(next, { ...saidBy(caller), kind: "kind", now: kind });

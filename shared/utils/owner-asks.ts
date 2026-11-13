@@ -24,6 +24,18 @@ export interface PluginChoice {
   scope?: PluginScope;
 }
 
+export interface DismissChoice {
+  actor: string;
+  title: string;
+  count: number;
+}
+
+export interface RemoveChoice {
+  actor: string;
+  name: string;
+  place: string;
+}
+
 const LIST_NAMES: Record<RuleChange["list"], string> = { allow: "Allow", ask: "Ask", deny: "Deny" };
 
 const PLACE_WORDS: Record<RuleChange["place"], string> = {
@@ -79,4 +91,29 @@ const card = (answer: CardAnswer): string | undefined => {
 const saying = (lead: string, why: string): string | undefined =>
   why.startsWith("because ") ? `${lead}, ${why}.` : undefined;
 
-export const OwnerAsks = { card, config, isForgotten, plugin, ruleAdded, ruleBack, ruleRemoved, saying };
+const goes = (count: number, noun: string): string => {
+  if (!count) return `, which has no ${noun}s`;
+  return count === 1 ? ` and remove its one ${noun}` : ` and remove its ${count} ${noun}s`;
+};
+
+const teamDismissed = ({ actor, title, count }: DismissChoice): string =>
+  `let ${actor} dismiss ${title}${goes(count, "conversation")}`;
+
+const domainDismissed = ({ actor, title, count }: DismissChoice): string =>
+  `let ${actor} dismiss the domain ${title}${goes(count, "lead")}`;
+
+const agentRemoved = ({ actor, name, place }: RemoveChoice): string => `let ${actor} remove ${name} from ${place}`;
+
+export const OwnerAsks = {
+  agentRemoved,
+  card,
+  config,
+  domainDismissed,
+  isForgotten,
+  plugin,
+  ruleAdded,
+  ruleBack,
+  ruleRemoved,
+  saying,
+  teamDismissed,
+};

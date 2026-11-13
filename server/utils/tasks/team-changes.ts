@@ -7,7 +7,6 @@ import { TaskLane } from "./lane.ts";
 const Change = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("new"), name: z.string(), project: z.string(), domain: z.string() }),
   z.object({ kind: z.literal("rename"), slug: z.string(), name: z.string() }),
-  z.object({ kind: z.literal("dismiss"), slug: z.string() }),
   z.object({ kind: z.literal("move"), slug: z.string(), domain: z.string() }),
 ]);
 
@@ -33,11 +32,6 @@ const LAND: { [K in Kind]: (change: Of<K>) => string } = {
   rename: ({ slug, name }) => {
     TaskLane.rename({ given: slug, caller: OWNER, title: name });
     return `${slug} is named ${name} now`;
-  },
-  dismiss: ({ slug }) => {
-    TaskLane.setKind({ given: slug, caller: OWNER, kind: "temporary" });
-    TaskLane.state({ given: slug, caller: OWNER, state: "archived" });
-    return `${slug} is dismissed and archived`;
   },
   move: ({ slug, domain }) => {
     TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });

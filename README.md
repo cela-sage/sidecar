@@ -48,8 +48,11 @@ sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --re
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>"  # a new unassigned task, printing its slug
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
-sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename, emoji, dismiss and list too; all but list are yours alone, and dismiss archives the domain and its channel and is refused while a team sits in it
-sidecar team new "<name>" --domain <d>  # rename, dismiss and move too; a Domain Lead's, each a yes or no raised in the domain's channel that lands on your ✅
+sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename, emoji and list too, and all but list are yours alone
+sidecar domain dismiss <project-domain> [--project <key>]  # remove an empty domain's Domain Lead and Solution Lead and archive it and its channel; refused while a team sits in it; the Assistant's on --project after your Touch ID, and yours at once
+sidecar team new "<name>" --domain <d>  # rename and move too; a Domain Lead's, each a yes or no raised in the domain's channel that lands on your ✅
+sidecar team dismiss <slug> [--project <key>]  # remove the team's Accountable Lead and Individual Contributors and archive it; the Assistant's on --project and a Domain Lead's on its own domain, after your Touch ID, and yours at once
+sidecar agent dismiss <@name|key> [--project <key>]  # remove one conversation; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, after your Touch ID, and yours at once
 sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] starts one, under a team's slug with --team
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
@@ -1771,7 +1774,9 @@ A change that loosens what can run without asking takes your hand as well: addin
 workflows, changing `sidecar.url`, Install and Enable on `/plugin`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
 so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the mod marks
 with `isSessionOnly`. A prompt always names what the touch approves, so Allow always on a card the server no longer holds
-refuses rather than asking blind. These go through `server/utils/owner.ts`, after the
+refuses rather than asking blind. A dismissal takes it too, because it removes conversations: `sidecar team dismiss`,
+`domain dismiss` and `agent dismiss` from any conversation ask once `server/utils/tasks/dismissal/reach.ts` finds the target in
+the caller's reach, and only your own terminal, a call with no session, lands at once. These go through `server/utils/owner.ts`, after the
 page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
 so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing

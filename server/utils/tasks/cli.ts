@@ -106,7 +106,7 @@ const ownerOnly = (session: string): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;
   throw new Refusal(
-    `a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens, renames or dismisses one`,
+    `a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens or renames one`,
     2,
   );
 };
@@ -118,10 +118,6 @@ const openDomain = async ({ session, ...asked }: Asked & OpenDomain): Promise<{ 
 
 const renameDomain = async ({ session, given, title }: OnTask & { title: string }): Promise<{ slug: string }> => ({
   slug: TaskLane.rename({ given: Domains.bySlug(given).slug, caller: ownerOnly(session), title }).slug,
-});
-
-const dismissDomain = async ({ session, given }: OnTask): Promise<{ slug: string }> => ({
-  slug: TaskLane.dismissDomain({ given, caller: ownerOnly(session) }).slug,
 });
 
 const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: string }): Promise<{ slug: string }> => {
@@ -280,7 +276,6 @@ export const LaneCli = {
   allocate,
   judge,
   kind,
-  dismissDomain,
   listDomains,
   openDomain,
   rename,

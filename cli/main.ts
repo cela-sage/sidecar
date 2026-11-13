@@ -19,11 +19,15 @@ const USAGE = `usage: sidecar [command]
               or a hire that notifies you, a verdict or a decision, every one kept in its history, and
               its channel, read and posted to by its crew. sidecar task alone lists the verbs
   domain new "<name>" --project <key> [--note "<line>"] | domain rename <project-domain> "<name>"
-  domain emoji <project-domain> "<emoji>" | domain dismiss <project-domain> | domain list --project <key>
-              open, rename, give an emoji to or dismiss a domain of a project, whose channel is #<project>-<domain>,
-              which is the user's alone and refused while a team sits in it, or list its domains and teams
-  team new "<name>" --domain <d> | team rename <slug> "<name>" | team dismiss <slug> | team move <slug> --domain <d>
+  domain emoji <project-domain> "<emoji>" | domain list --project <key>
+              open, rename or give an emoji to a domain of a project, whose channel is #<project>-<domain>,
+              which is yours alone, or list its domains and teams
+  team new "<name>" --domain <d> | team rename <slug> "<name>" | team move <slug> --domain <d>
               change a team: a Domain Lead's verbs, each a yes or no raised in the domain's channel that lands on your ✅
+  team dismiss <slug> | domain dismiss <project-domain> | agent dismiss <@name|key>, each [--project <key>]
+              remove a team's Accountable Lead and Individual Contributors and archive it, an empty domain's leads
+              and archive it, or one agent: the Assistant, a Domain Lead or an Accountable Lead within its reach,
+              after your Touch ID, and from your own terminal at once
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" [--team s] [--name t] [--cwd d] [--agent a]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background, under a team's slug with --team
@@ -63,6 +67,7 @@ const COMMANDS = {
   task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args, ServerCall.loopback),
   domain: async () => (await import("./verbs/domain.ts")).DomainCommand.run(args),
   team: async () => (await import("./verbs/team.ts")).TeamCommand.run(args),
+  agent: async () => (await import("./verbs/agent.ts")).AgentCommand.run(args),
   relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(args),
   brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),

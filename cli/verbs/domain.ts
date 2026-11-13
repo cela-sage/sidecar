@@ -7,11 +7,12 @@ import { ServerCall } from "../client.ts";
 const USAGE = `usage: sidecar domain new "<name>" --project <key> [--note "<line>"]
        sidecar domain rename <project-domain> "<name>"
        sidecar domain emoji <project-domain> "<emoji>"
-       sidecar domain dismiss <project-domain>
+       sidecar domain dismiss <project-domain> [--project <key>]
        sidecar domain list --project <key>
-A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming, giving one an emoji and dismissing it is the user's alone, and a domain that still holds a team is not dismissed.`;
+A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming and giving one an emoji is the user's alone. dismiss removes the domain's Domain Lead and Solution Lead and archives it, and is refused while a team still sits in it. The Assistant runs it on a domain of --project after the user's Touch ID, and the user's own terminal lands it at once.`;
 
 const Slug = z.object({ slug: z.string() });
+const Said = z.object({ said: z.string() });
 const Listed = z.custom<DomainsListed>();
 
 const seatsOf = (seats: TeamSeats[]): string =>
@@ -55,8 +56,15 @@ const emojied = async (given: string, emoji: string): Promise<number> => {
   return 0;
 };
 
-const dismissed = async (given: string): Promise<number> => {
-  console.log(`${(await ask("dismiss", { given })).slug} is dismissed and archived`);
+const dismissed = async (given: string, project?: string): Promise<number> => {
+  const { said } = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/domain/dismiss",
+    body: { session: ServerCall.sessionOf(), given, ...(project ? { project } : {}) },
+    reply: Said,
+    isOnce: true,
+  });
+  console.log(said);
   return 0;
 };
 
@@ -80,7 +88,7 @@ const domain = async (argv: string[]): Promise<number> => {
   const [verb, ...words] = positionals;
   if (verb === "rename" && words[0] && words[1]) return renamed(words[0], words.slice(1).join(" "));
   if (verb === "emoji" && words[0]) return emojied(words[0], words[1] ?? "");
-  if (verb === "dismiss" && words[0]) return dismissed(words[0]);
+  if (verb === "dismiss" && words[0]) return dismissed(words[0], values.project);
   if (!values.project || (verb !== "new" && verb !== "list")) throw new Refusal(USAGE, 2);
   return verb === "new"
     ? opened({ name: words.join(" "), project: values.project, note: values.note })
