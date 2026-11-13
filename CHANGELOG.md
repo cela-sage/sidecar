@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.172.2
+
+### Fixed
+
+- A resize handle draws a thin line while you hold it, where it drew a bar as wide as a tooltip's padding, beside the tree and over the tool window.
+- The tool window resizes again. A drag snapped it to its smallest height, because the handle measured the room from the tool window alone.
+
 ## 0.172.1
 
 ### Changed

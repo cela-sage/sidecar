@@ -31,9 +31,10 @@ let startSize = 0;
 
 const at = (event: PointerEvent): number => (axis === "x" ? event.clientX : event.clientY);
 
+// The positioned box both panes share, since a handle can sit in a wrapper as small as its own pane, as the tool window's does.
 const bound = (next: number): number => {
-  const parent = handle.value?.parentElement;
-  const room = (axis === "x" ? parent?.clientWidth : parent?.clientHeight) ?? Number.POSITIVE_INFINITY;
+  const shared = handle.value?.offsetParent;
+  const room = (axis === "x" ? shared?.clientWidth : shared?.clientHeight) ?? Number.POSITIVE_INFINITY;
   return Math.round(Math.max(min, Math.min(next, max, room - MAIN_MIN[axis])));
 };
 
@@ -111,26 +112,27 @@ onScopeDispose(onUp);
   @apply -my-1.5 h-3 w-full cursor-row-resize;
 }
 
-.resizer::after {
+/* ::before, because data-tip's ::after carries the tip's padding, which would widen the line to the tip's size. */
+.resizer::before {
   @apply absolute rounded-full bg-primary opacity-0 transition-opacity duration-(--duration-base) ease-out content-[''];
 }
 
-.resizer[data-axis="x"]::after {
+.resizer[data-axis="x"]::before {
   @apply inset-x-1.25 inset-y-3;
 }
 
-.resizer[data-axis="y"]::after {
+.resizer[data-axis="y"]::before {
   @apply inset-x-3 inset-y-1.25;
 }
 
-.resizer:hover::after,
-.resizer:focus-visible::after,
-.resizer[data-dragging="true"]::after {
+.resizer:hover::before,
+.resizer:focus-visible::before,
+.resizer[data-dragging="true"]::before {
   @apply opacity-100;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .resizer::after {
+  .resizer::before {
     @apply transition-none;
   }
 }
