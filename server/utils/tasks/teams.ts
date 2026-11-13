@@ -1,3 +1,4 @@
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { LeadRole, TaskFile } from "../../../shared/types/task.ts";
@@ -22,6 +23,12 @@ interface NoteInput {
 
 const SOFT_CAP: Record<CappedSeat, number> = { IC: 3, AL: 1 };
 const SEATS: CappedSeat[] = ["IC", "AL"];
+
+const bySlug = (given: string): TaskFile => {
+  const file = TaskFiles.open(given);
+  if (Workstreams.isTeam(file.task)) return file;
+  throw new Refusal(`${file.slug} is not a team`, 2);
+};
 
 const capOf = (seat: CappedSeat): number => SidecarConfig.read().softCap?.[seat] ?? SOFT_CAP[seat];
 
@@ -50,4 +57,4 @@ const inside = (from = ""): TaskFile | undefined => {
   return TaskFiles.all().find((one) => Workstreams.isTeam(one.task) && Titles.belongsTo(title, one.slug));
 };
 
-export const Teams = { countsOf, heldBy, inside, isCapped, noteOf };
+export const Teams = { bySlug, countsOf, heldBy, inside, isCapped, noteOf };

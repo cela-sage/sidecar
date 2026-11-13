@@ -3,14 +3,13 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Channels } from "../channels/index.ts";
 import { Projects } from "../projects.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
 import { Domains } from "./domains.ts";
-import { TaskFiles } from "./file.ts";
 import { TaskNotice } from "./notice.ts";
 import { TeamChanges, type TeamChange } from "./team-changes.ts";
+import { Teams } from "./teams.ts";
 
 export type TeamAsk =
   | { verb: "new"; name: string; domain: string }
@@ -30,12 +29,6 @@ interface Plan {
 export interface TeamDone {
   said: string;
 }
-
-const teamOf = (slug: string): TaskFile => {
-  const file = TaskFiles.open(slug);
-  if (!Workstreams.isTeam(file.task)) throw new Refusal(`${file.slug} is not a team`, 2);
-  return file;
-};
 
 const domainOf = ({ slug, task }: TaskFile): TaskFile => {
   const hit = task.project && task.domain ? Domains.named(task.project, task.domain) : undefined;
@@ -60,7 +53,7 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
     };
   },
   rename: ({ slug, name }) => {
-    const team = teamOf(slug);
+    const team = Teams.bySlug(slug);
     const title = nameOf(name);
     return {
       change: { kind: "rename", slug: team.slug, name: title },
@@ -69,7 +62,7 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
     };
   },
   dismiss: ({ slug }) => {
-    const team = teamOf(slug);
+    const team = Teams.bySlug(slug);
     return {
       change: { kind: "dismiss", slug: team.slug },
       domain: domainOf(team),
@@ -77,7 +70,7 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
     };
   },
   move: ({ slug, domain: given }) => {
-    const team = teamOf(slug);
+    const team = Teams.bySlug(slug);
     const domain = Domains.resolve(given, team.task.project);
     if (domain.task.project !== team.task.project)
       throw new Refusal(`${team.slug} is on ${team.task.project}, and ${domain.slug} is not one of its domains`, 2);
@@ -98,10 +91,8 @@ export interface TeamRaisePlannedOptions<V extends Verb> {
 
 const planned = <V extends Verb>({ verb, ask, project }: TeamRaisePlannedOptions<V>): Plan => PLANS[verb](ask, project);
 
-const projectOf = ({ from }: Caller): string | undefined => {
-  const token = from ? Titles.parse(from)?.token : undefined;
-  return Projects.list().find((one) => one.token === token)?.key;
-};
+const projectOf = ({ from }: Caller): string | undefined =>
+  Projects.byToken(from ? Titles.parse(from)?.token : undefined)?.key;
 
 const raise = async ({ change, domain, question }: Plan, session: string): Promise<TeamDone> => {
   const text = `@boss Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.`;

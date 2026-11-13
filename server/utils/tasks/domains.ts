@@ -121,4 +121,13 @@ const roomOf = ({ task }: TaskFile): DomainRoom | undefined => {
   return word && task.project ? { word, places: placesOf(task.project) } : undefined;
 };
 
-export const Domains = { all, bySlug, demand, named, open, placesOf, resolve, roomOf, setEmoji, teamsOf };
+const demandEmpty = (file: TaskFile): void => {
+  const teams = teamsOf(file);
+  if (!teams.length) return;
+  throw new Refusal(
+    `${file.slug} still holds ${teams.map((one) => one.title).join(", ")}, so it stays. Move or dismiss each first: sidecar team move <slug> --domain <d>, or sidecar team dismiss <slug>`,
+    2,
+  );
+};
+
+export const Domains = { all, bySlug, demand, demandEmpty, named, open, placesOf, resolve, roomOf, setEmoji, teamsOf };
