@@ -4,16 +4,17 @@ import type { TaskMeta } from "~/utils/tasks";
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const task = $task();
+const flow = $projectFlow();
 const chrome = useChrome();
 const button = useTemplateRef<HTMLButtonElement>("button");
-const picker = ref<HTMLElement>();
+const isPicking = computed(() => flow.pickingEmojiFor === meta.slug);
 
 const toggle = (): void => {
-  picker.value = picker.value ? undefined : (button.value ?? undefined);
+  flow.pickingEmojiFor = isPicking.value ? undefined : meta.slug;
 };
 
 const pick = async (emoji: string): Promise<void> => {
-  picker.value = undefined;
+  flow.pickingEmojiFor = undefined;
   await $fetch("/api/cli/domain/emoji", { body: { session: "", given: meta.slug, emoji }, method: "POST" }).catch(
     (error: unknown) => chrome.toast(failReason(error) ?? "The emoji was not changed", "destructive"),
   );
@@ -32,7 +33,12 @@ const pick = async (emoji: string): Promise<void> => {
   >
     {{ Workstreams.emojiOf(meta.task) }}
   </button>
-  <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="pick" />
+  <LazyChannelEmojiPicker
+    v-if="isPicking && button"
+    :anchor="button"
+    @close="flow.pickingEmojiFor = undefined"
+    @pick="pick"
+  />
 </template>
 
 <style scoped>

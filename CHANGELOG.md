@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.172.3
+
+### Fixed
+
+- The chevron on a domain's row in the tree opens and folds it again. A click on it opened the emoji picker, because the hidden emoji sat over the chevron and took the click. The emoji is now changed from the domain's right-click menu, with Change emoji.
+
 ## 0.172.2
 
 ### Fixed

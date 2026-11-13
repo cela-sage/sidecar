@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { BookText, FolderPlus, Pencil, RefreshCw } from "@lucide/vue";
+import { BookText, FolderPlus, Pencil, RefreshCw, SmilePlus } from "@lucide/vue";
 import type { Project } from "~~/shared/types/task";
 
 export interface ProjectMenuTarget {
@@ -45,6 +45,9 @@ defineExpose({ openFor });
         <UiMenuItem :icon="BookText" @click="act(close, openRules)">Rules</UiMenuItem>
         <UiMenuItem :icon="Pencil" @click="act(close, ({ domain }) => (flow.renamingDomain = domain?.slug))"
           >Rename</UiMenuItem
+        >
+        <UiMenuItem :icon="SmilePlus" @click="act(close, ({ domain }) => (flow.pickingEmojiFor = domain?.slug))"
+          >Change emoji</UiMenuItem
         >
       </template>
       <template v-else>

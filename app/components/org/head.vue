@@ -128,8 +128,9 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     @apply bg-fg/5;
   }
 
+  /* A hidden glyph still paints over the chevron, so it would take the chevron's click. */
   .head[data-folds="true"]:hover .glyph {
-    @apply opacity-0;
+    @apply pointer-events-none opacity-0;
   }
 
   .head[data-folds="true"]:hover .chevron {
