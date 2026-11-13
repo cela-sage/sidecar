@@ -7,6 +7,22 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.174.0
+
+### Added
+
+- **`sidecar agent dismiss <@name|key> [--project <key>]` removes one conversation.** The Assistant removes any agent of `--project`, a Domain Lead the Accountable Leads, Individual Contributors and Solution Lead seated in its own domain, and an Accountable Lead the Individual Contributors of its own team. A conversation with no role in its title is yours, so only your own terminal removes it.
+
+### Changed
+
+- **A dismissal is decided by role and confirmed by your Touch ID.** `sidecar team dismiss` is the Assistant's on any team of `--project` and a Domain Lead's on a team of its own domain, and `sidecar domain dismiss` is the Assistant's on a domain of `--project`. Every run from a conversation asks your fingerprint with the target and the count, such as "let the Assistant dismiss Context and remove its 4 conversations", and only your own terminal lands at once. A failed, cancelled or unanswered touch changes nothing, and the CLI prints why, such as "Context stays, because you cancelled Touch ID".
+- **A team dismissal removes the team's Accountable Lead and Individual Contributors** before it archives the team, and a domain dismissal removes the domain's Domain Lead and Solution Lead. A Solution Lead whose title names a team stays with that team's dismissal, since it serves the whole domain. Removals stop at the first one that fails, and the team or domain is archived only once every one passed, so the same command runs again for the rest.
+- A run that would remove its own caller is refused before the touch, and every refusal names the rule it met.
+
+### Removed
+
+- A team dismissal no longer raises a yes or no in the domain's channel. `team new`, `rename` and `move` keep that raise.
+
 ## 0.173.0
 
 ### Changed
