@@ -18,10 +18,10 @@ const OFFERS: Record<DockOffer, { label: string; tip: string }> = {
 };
 const HEIGHT = 224;
 
-const route = useRoute();
 const dock = $dock();
 
-const front = computed(() => dock.projectOf(String(route.params.key ?? "")));
+const front = computed(() => dock.front);
+const isShown = computed(() => dock.isOpen && dock.isReady && (dock.tool !== "claude" || dock.isFacing));
 const theirs = computed(() => dock.tabsOf(front.value.key, dock.tool));
 const shown = computed(() => dock.shownOf(front.value.key, dock.tool));
 const isTerminal = computed(() => dock.tool === "terminal");
@@ -92,7 +92,7 @@ useShortcuts({
 
 <template>
   <Teleport defer to="#tool-window">
-    <div v-if="dock.isOpen && dock.isReady" class="low">
+    <div v-if="isShown" class="low">
       <PaneResizer
         v-model="dock.height"
         axis="y"

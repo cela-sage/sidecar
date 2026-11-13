@@ -216,9 +216,10 @@ Every screen is one window: the tree runs its full height on the left and the ma
 assistant's door at the bottom right. The tree's 44px top row holds the traffic lights in the desktop app, Back and
 Forward after them, and at its right end New workstream, the theme toggle and the
 three dots of the More menu, whose first rows pick the chat detail, Answers, Default or Verbose. A
-44px bar sits over the main panel only, starting at the tree's edge, because what it holds, the run widget of the
-conversation in front, belongs to what you picked in the tree. Terminal, Run and Claude sit at the foot of the left stripe: each opens the dock on
-its tool and closes it again, Run shows a dot while a run is live, and ⌥F12 opens the dock where you left it. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
+44px bar runs over the window, and what it holds, the project, the search and the run widget, belongs to the project
+in the bar and never to the conversation in front. Terminal, Run and Claude sit at the foot of the left stripe: each opens the dock on
+its tool and closes it again, Run shows a dot while a run is live, and ⌥F12 opens the dock where you left it. Terminal and Run
+work on every screen, and Claude needs a conversation in front, since it attaches that one. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
 History, switched in place so Back never leaves the conversation, with a count beside Artifacts and, once Review
 has read it, Review. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
 right as a tool window, resized from its edge as `sc:pane`. `?face=review` picks a face and `?task=<slug>` opens a
@@ -804,8 +805,9 @@ same way an Attach to the follower detaches the dock's tab for that conversation
 
 ### The terminal dock
 
-Each project has its own terminal, a dark island of its own under the conversation's main panel, opened from Terminal,
-Run or Claude at the foot of the left stripe, or with ⌥F12. The stripe picks the tool, so the island's header lists
+Each project has its own terminal, a dark island that spans the window under the tree and the main panel, opened from Terminal,
+Run or Claude at the foot of the left stripe, or with ⌥F12. It belongs to the project in the bar, so it stays under the
+board, a ticket and a channel as well. The stripe picks the tool, so the island's header lists
 only that tool's tabs, and Hide puts it away. Terminal holds plain shells and never attaches: each
 shell is your login shell in the project's folder, named after what runs in it, New terminal (⌘T in the desktop app)
 opens another, and the first time Terminal shows a project it opens one. A tab shows an × while you
@@ -1030,8 +1032,8 @@ Every send wakes a sleeping conversation before delivering: a relay to a key, an
 The run widget in the window's bar runs the project's commands without leaving the workspace. Its menu
 lists the `package.json` scripts and `Makefile` targets of every repo one level under the project's folder,
 grouped by repo and then by file, followed by the ones written for the project, with a filter at the top whose
-Enter runs the first match. The repo the conversation runs in heads the list when its folder is inside one, and
-the first `dev` in that order, else the first entry, is the pick until you choose another. A script runs through the runner its lockfile names, pnpm, bun or yarn, else npm, and
+Enter runs the first match. The widget belongs to the project in the bar, so it shows on every screen and the
+conversation in front never reorders it: the first `dev`, else the first entry, is the pick until you choose another. A script runs through the runner its lockfile names, pnpm, bun or yarn, else npm, and
 a target through `make`. The widget is one pill: the picked configuration, remembered per project as `sc:run-picked`,
 with its name and a chevron that opens the list, a breathing green dot while it runs and a red one when its last run
 failed, then after a hairline its action. Run (⌃R) starts it, and while it runs Restart (⌘R) and Stop (⌘F2) take its

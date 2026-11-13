@@ -13,10 +13,10 @@ export const $runs = defineStore(() => {
     if (got) groups.value = { ...groups.value, [project]: got };
   };
 
-  const groupsOf = (project: string, cwd?: string): RunGroup[] => RunOrder.frontFirst(groups.value[project] ?? [], cwd);
+  const groupsOf = (project: string): RunGroup[] => groups.value[project] ?? [];
 
-  const pickedOf = (project: string, cwd?: string): RunConfig | undefined => {
-    const configs = groupsOf(project, cwd).flatMap((group) => group.configs);
+  const pickedOf = (project: string): RunConfig | undefined => {
+    const configs = groupsOf(project).flatMap((group) => group.configs);
     return (
       configs.find((one) => one.id === picked.value[project]) ?? configs.find((one) => one.name === "dev") ?? configs[0]
     );

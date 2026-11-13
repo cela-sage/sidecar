@@ -54,10 +54,17 @@ export const $dock = defineStore(() => {
 
   const groupOf = (project: string): DockProject => {
     const group = tree.value.projects.find((one) => one.project.key === project);
-    return group
-      ? { key: project, name: group.project.name, project: group.project, tint: group.tint }
-      : { key: project, name: project === NO_PROJECT ? "No project" : project };
+    if (!group) return { key: project, name: project === NO_PROJECT ? "No project" : project };
+    const { name, folder } = group.project;
+    return { key: project, name, folder, project: group.project, tint: group.tint };
   };
+
+  const { project } = useFrontProject();
+  const ticket = $ticket();
+  const routed = (): string => String(router.currentRoute.value.params.key ?? "");
+  const isFacing = computed(() => !ticket.project && !task.slug && !!routed());
+  const home = computed((): DockProject => (project.value ? groupOf(project.value.key) : projectOf(routed())));
+  const front = computed((): DockProject => (tool.value === "claude" ? projectOf(routed()) : home.value));
 
   const toolOf = (tab: DockTab): DockTool => TOOL_OF[tab.kind];
 
@@ -205,10 +212,13 @@ export const $dock = defineStore(() => {
     attach,
     close,
     follow,
+    front,
     groupOf,
     heard,
     height,
     holds,
+    home,
+    isFacing,
     isOpen,
     isQuiet,
     isReady,

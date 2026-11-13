@@ -3,10 +3,8 @@ import { Asterisk, Folder, Network, Play, SquareKanban, Terminal } from "@lucide
 import type { StripeTool } from "~/components/chrome/shell/stripe.vue";
 import type { DockTool } from "~/stores/dock";
 
-const route = useRoute();
 const sc = useSidecar();
 const dock = $dock();
-const key = computed(() => String(route.params.key ?? ""));
 const chrome = useChrome();
 const ticket = $ticket();
 const task = $task();
@@ -61,22 +59,21 @@ const tools = computed((): StripeTool[] => [
   },
 ]);
 
-const isAway = computed(() => !!ticket.project || !!task.slug || !key.value);
 const run = computed(() => {
-  const runs = dock.tabsOf(dock.projectOf(key.value).key, "run");
+  const runs = dock.tabsOf(dock.home.key, "run");
   return runs.find((one) => one.status === "failed") ?? runs.find((one) => one.status === "running");
 });
 
-const isShown = (tool: DockTool): boolean => dock.isOpen && dock.tool === tool && !isAway.value;
+const isShown = (tool: DockTool): boolean => dock.isOpen && dock.tool === tool && (tool !== "claude" || dock.isFacing);
 
 const low = computed((): StripeTool[] => [
   {
     key: "terminal",
     name: "Terminal",
-    tip: "Terminal · ⌥F12",
+    tip: `Terminal of ${dock.home.name} · ⌥F12`,
     icon: Terminal,
     isOn: isShown("terminal"),
-    isOff: isAway.value,
+    isOff: !dock.isReady,
     go: () => (isShown("terminal") ? dock.toggle() : dock.open("terminal")),
   },
   {
@@ -85,7 +82,7 @@ const low = computed((): StripeTool[] => [
     tip: run.value ? `Run, ${run.value.title} · ${run.value.status}` : "Run, what the run box started",
     icon: Play,
     isOn: isShown("run"),
-    isOff: isAway.value,
+    isOff: !dock.isReady,
     isLive: run.value?.status === "running",
     go: () => (isShown("run") ? dock.toggle() : dock.open("run", run.value)),
   },
@@ -95,7 +92,7 @@ const low = computed((): StripeTool[] => [
     tip: "Claude, the conversation in front attached to a terminal",
     icon: Asterisk,
     isOn: isShown("claude"),
-    isOff: isAway.value,
+    isOff: !dock.isFacing,
     go: () => (isShown("claude") ? dock.toggle() : dock.open("claude")),
   },
 ]);

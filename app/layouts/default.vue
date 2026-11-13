@@ -7,6 +7,7 @@ const route = useRoute();
 const artifact = $artifact();
 const task = $task();
 const ticket = $ticket();
+const dock = $dock();
 const layout = $layout();
 
 const TREE_W = 320;
@@ -83,7 +84,7 @@ useResizeObserver(boardEl, ([entry]) => {
     :style="{ '--side-w': `${side}px`, ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}) }"
   >
     <ChromeBar :inert="isDown">
-      <slot name="bar" />
+      <RunWidget v-if="dock.home.project" :project="dock.home" />
     </ChromeBar>
 
     <ChromeShellViews :inert="isDown" />
@@ -135,12 +136,15 @@ useResizeObserver(boardEl, ([entry]) => {
         <ProjectOver :inert="isDown" />
       </div>
 
-      <div v-show="!ticket.project && !task.slug" id="tool-window" class="low" :inert="isDown" />
-
       <!-- The tree and the column stay mounted under it, so the conversation, its draft and its place are as they were. -->
-      <TicketFront v-if="ticket.slug" class="desk" :inert="isDown" />
-      <TicketBoardFront v-else-if="ticket.project" class="desk" :inert="isDown" />
-      <div v-if="ticket.project && !ticket.slug && !isDown" class="desk-door"><ChromeAskDoor /></div>
+      <div v-if="ticket.project" class="desk">
+        <TicketFront v-if="ticket.slug" :inert="isDown" />
+        <TicketBoardFront v-else :inert="isDown" />
+        <div v-if="!ticket.slug && !isDown" class="desk-door"><ChromeAskDoor /></div>
+      </div>
+
+      <div id="tool-window" class="low" :inert="isDown" />
+      <DockPanel />
     </div>
 
     <ChromeShellSides :inert="isDown" />
@@ -160,11 +164,11 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .side {
-  @apply col-start-1 row-span-2 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
 }
 
 .low {
-  @apply col-start-3 row-start-2 min-w-0;
+  @apply col-span-full row-start-2 min-w-0;
 }
 
 /* Over a grown sheet the tree floats at its left edge, so another task opens without leaving fullscreen. */
@@ -173,6 +177,7 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .desk {
+  @apply relative col-span-full row-start-1 min-h-0 min-w-0;
   --float-clear: --spacing(4);
 }
 
@@ -186,7 +191,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* Placed by track, since the floating tree leaves the grid and auto-placement would slide both into its column. */
 .resizer {
-  @apply col-start-2 row-span-2 row-start-1;
+  @apply col-start-2 row-start-1;
 }
 
 /* Over the window's rows the handle still resizes, where a drag region would move the window instead. */

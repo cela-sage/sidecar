@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.172.0
+
+### Changed
+
+- **The tool window spans the window.** It sits under the tree and the main panel, and it belongs to the project in the bar, so Terminal and Run open it on the board, a ticket, a channel and the Listening screen as well. Claude still needs a conversation in front, since it attaches that one.
+- **The run widget belongs to the project in the bar.** It shows on every screen, and the conversation in front no longer puts its own repo first in the list, so a project's default pick is the same everywhere.
+
 ## 0.171.0
 
 ### Changed

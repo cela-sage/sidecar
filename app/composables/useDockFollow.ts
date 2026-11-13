@@ -24,7 +24,7 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
   const attaching = ref<string>();
 
   const session = computed(() => sc.sessions.value.find((one) => one.key === route.params.key));
-  const claudes = computed(() => dock.tabsOf(front.value.key, "claude"));
+  const claudes = computed(() => dock.tabsOf(dock.projectOf(String(route.params.key ?? "")).key, "claude"));
   const offer = computed(() => DockFollow.offerOf({ session: session.value, tabs: claudes.value }));
 
   const opening = async (open: () => Promise<void>): Promise<void> => {
