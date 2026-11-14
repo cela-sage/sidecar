@@ -1,7 +1,8 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
-import type { DomainPlaces } from "../../../shared/utils/domain-seats.ts";
+import { DomainSeats, type DomainPlaces } from "../../../shared/utils/domain-seats.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { TaskFiles } from "./file.ts";
@@ -130,4 +131,32 @@ const demandEmpty = (file: TaskFile): void => {
   );
 };
 
-export const Domains = { all, bySlug, demand, demandEmpty, named, open, placesOf, resolve, roomOf, setEmoji, teamsOf };
+export interface LeadHome {
+  domain?: string;
+  choices: string[];
+}
+
+const leadHomeOf = (from = ""): LeadHome | undefined => {
+  const title = Titles.parse(from);
+  const project = Projects.byToken(title?.token);
+  if (title?.role !== "DL" || !project) return undefined;
+  const word = DomainSeats.homeOf(title, placesOf(project.key));
+  const choices = all(project.key).map((one) => one.slug);
+  const domain = word ? (named(project.key, word)?.slug ?? `${project.key}-${word}`) : undefined;
+  return { ...(domain ? { domain } : {}), choices: choices.length ? choices : [project.key] };
+};
+
+export const Domains = {
+  all,
+  bySlug,
+  demand,
+  demandEmpty,
+  leadHomeOf,
+  named,
+  open,
+  placesOf,
+  resolve,
+  roomOf,
+  setEmoji,
+  teamsOf,
+};

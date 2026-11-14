@@ -273,7 +273,8 @@ const created = async ({ title, values: { bug, description, permanent }, address
   });
   console.log(slug);
   if (team) console.error(`a spinoff of #${team}: sidecar task ${team} post "<text>" --thread ${thread}`);
-  if (backlog) console.error(`in the backlog of #${backlog}, label draft: sidecar task ${slug} label refine when it is`);
+  if (backlog)
+    console.error(`in the backlog of #${backlog}, label draft: sidecar task ${slug} label refine when it is`);
   if (assign)
     console.error(`in the inbox, since your title names no domain: sidecar task ${slug} assign <${assign.join("|")}>`);
   return 0;

@@ -13,8 +13,6 @@ import type {
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { AskKind, TaskFile, TaskState, Tester, WorkstreamKind } from "../../../shared/types/task.ts";
-import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { Faces } from "../sessions/faces.ts";
@@ -230,16 +228,11 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
 };
 
 const intoBacklog = (slug: string, caller: Caller): LaneCreated => {
-  const title = caller.who === "DL" && caller.from ? Titles.parse(caller.from) : undefined;
-  const project = Projects.byToken(title?.token);
-  if (!title || !project) return { slug };
-  const home = DomainSeats.homeOf(title, Domains.placesOf(project.key));
-  if (!home) {
-    const domains = Domains.all(project.key).map((one) => one.slug);
-    return { slug, assign: domains.length ? domains : [project.key] };
-  }
-  TaskLane.assign({ given: slug, caller, project: project.key });
-  return { slug, backlog: Domains.named(project.key, home)?.slug ?? `${project.key}-${home}` };
+  const home = Domains.leadHomeOf(caller.from);
+  if (!home) return { slug };
+  if (!home.domain) return { slug, assign: home.choices };
+  TaskLane.assign({ given: slug, caller, project: home.domain });
+  return { slug, backlog: home.domain };
 };
 
 // A bug filed from inside a team is a ticket of that team at once, where any other new one is still a spinoff.
