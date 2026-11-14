@@ -699,9 +699,13 @@ included: `/compact`, `/effort status`, `/mode:ic new nav`. It goes through `POS
 `{ name, args }`, and a slash later in the text, or a path such as `/Users/me/notes`, stays a message. Typing the
 slash lists the commands and skills the session has, on the keystroke, in the chat's prompt, the door's field and a
 Individual Contributor's message field alike, since all three are one component, `app/components/composer/input.vue` (the door
-lists the conversation it routes to, and sends a picked command there). An `@` in any of them lists conversations
-too, the project's own in a conversation's prompt and an Individual Contributor's field, so in Acme only Acme's, and
-everyone in the tree in the door. A picked mention and an attached file draw as a tinted mark in the field's own weight,
+lists the conversation it routes to, and sends a picked command there). Each symbol lists one kind of thing: `@` the
+agents, inserted as `@Name`, which wakes one only in a channel; `#` the conversations, inserted as `#[Title] (key)`; and
+`!` the tickets of the conversation's project, inserted as `![Title] (slug)`. The lists are the project's own in a
+conversation's prompt and an Individual Contributor's field, so in Acme only Acme's, and everyone in the tree in the
+door, and the ticket chat and the channel composer hold them too. A `#` or `!` mention is a tag, with no side effect, and
+a ticket's tag opens it, while a ticket mentioned in a sent message adds one `mention` entry to its activity, kept once
+per message. Backticks, headings and a `#` or `!` inside a word or a URL stay plain text. A picked mention and an attached file draw as a tinted mark in the field's own weight,
 because the caret belongs to the textarea and a wider glyph in the copy under it would put the caret left of the text. ↑ and ↓ move, Tab or Enter
 completes the name, and esc closes the list. A row reads as Claude Code's does, the name and its line, then where it
 comes from, `user` for yours, the plugin's name, or `mcp`, and nothing for a builtin. The list is loaded when the

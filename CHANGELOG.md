@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.178.0
+
+### Added
+
+- **`#` mentions a conversation and `!` mentions a ticket, and `@` lists agents only,** in the conversation's prompt, the channel composer and the ticket chat. A conversation reads as `#[Title] (key)` and a ticket as `![Title] (slug)`, a ticket's tag opens it, and one whose ticket or conversation is gone stays plain text. `@Name` still wakes its agent in a channel, and a `#` or `!` mention never wakes anyone, even when a title holds an `@word`.
+- **A ticket mentioned in a message adds one `mention` entry to its activity,** with who mentioned it and a link to the message or conversation, and a message that is sent again adds none.
+
+### Changed
+
+- **`@` no longer lists every conversation,** only the agents, and the old `@[Title] (key)` in a message now draws as a conversation tag. The ticket chat's field is the shared composer, so its picker and Enter work as the others do.
+
 ## 0.177.0
 
 ### Changed
