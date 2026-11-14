@@ -22,8 +22,12 @@ const extensionOf = (contentType: string | undefined): string | undefined =>
 
 const { isSafe } = UploadedFiles;
 
-const pathOf = ({ name, slug }: { name: string; slug: string }): string | undefined =>
-  isSafe(slug) && isSafe(name) ? join(Sidecar.uploads(), slug, name) : undefined;
+const folderOf = (slug: string): string | undefined => (isSafe(slug) ? join(Sidecar.uploads(), slug) : undefined);
+
+const pathOf = ({ name, slug }: { name: string; slug: string }): string | undefined => {
+  const folder = folderOf(slug);
+  return folder && isSafe(name) ? join(folder, name) : undefined;
+};
 
 const isLink = (src: string): boolean => src.startsWith(LINK);
 
@@ -71,7 +75,7 @@ const attach = async ({ bytes, name }: Uploads.Attach): Promise<AttachedFile> =>
   return { name: basename(path), path };
 };
 
-export const Uploads = { attach, extensionOf, isLink, isSafe, maxBytes, pathOf, safeNameOf, save };
+export const Uploads = { attach, extensionOf, folderOf, isLink, isSafe, maxBytes, pathOf, safeNameOf, save };
 
 export namespace Uploads {
   export interface Save {

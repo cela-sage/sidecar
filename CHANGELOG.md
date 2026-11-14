@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.180.0
+
+### Added
+
+- **A ticket's assistant reads the images pasted into that ticket,** in `~/.claude/sidecar/uploads/<slug>/`, which its header names whenever the folder exists. It reads no other ticket's images, no `uploads/door/` and no artifact, and its tools stay Read, Glob and Grep.
+
+### Changed
+
+- **While a ticket is to refine, the description its assistant gives is written into the ticket on its own,** under the template's four headings, and the history says the board assistant wrote it. If the description changed while it answered, or once the ticket is past to refine, the reply carries Use this description as before. The first pass always writes one now, with its questions above it.
+
 ## 0.179.1
 
 ### Fixed
