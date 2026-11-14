@@ -1276,7 +1276,8 @@ member is offline or its process is down, first wakes it, so it takes the post u
 all agents one `@all` would restart the whole channel. `@boss` raises it to you: the post counts as waiting
 on you, the workstream with it, until you answer in its thread, and your answer is delivered to the agent that asked,
 waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way
-an escalation does, through `channel.raised`. An agent can @ only the channel's members and is refused otherwise,
+an escalation does, through `channel.raised`. A Domain Lead's `@boss` that names a page in the artifacts folder and no
+ticket is refused before it raises, because a proposal is a ticket, and the refusal gives the `sidecar task new` line. An agent can @ only the channel's members and is refused otherwise,
 while you and the Assistant can @ any conversation, and one outside the channel gets the message with the command for
 its one read, the channel up to that message, and may answer in the thread of that mention alone, whether the mention
 opened the thread or sits in one of its replies. A wake that fails lists the

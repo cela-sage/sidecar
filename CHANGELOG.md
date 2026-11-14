@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **A Domain Lead's `sidecar task new` lands in its own domain's backlog,** the domain its title names or the project's only one, so `assign` is no step it can forget. A title that names no domain in a project with several keeps the inbox and prints the `assign` line to run.
+- **A Domain Lead's `@boss` that names a page and no ticket is refused** before it raises, with the `sidecar task new` and `label refine` lines to run, because a proposal is a ticket. An `@boss` that names a ticket, or one posted in a ticket's own channel, still raises.
 
 ## 0.176.0
 

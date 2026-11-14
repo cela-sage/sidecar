@@ -6,6 +6,7 @@ import { TaskCaller } from "../tasks/caller.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskNotice } from "../tasks/notice.ts";
+import { TicketProposal } from "../ticket/proposal.ts";
 import { Channels } from "./index.ts";
 import type { Author } from "./reach.ts";
 
@@ -49,6 +50,7 @@ const names = (): Record<string, string> => Object.fromEntries([...Faces.all()].
 
 const post = async ({ text, thread, broadcast, finished, ...asked }: PostAsked): Promise<CliPosted> => {
   const { file, author } = opened(asked);
+  TicketProposal.demandTicket({ file, author, text });
   const posted = await Channels.post({
     given: file.slug,
     author,
