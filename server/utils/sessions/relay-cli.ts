@@ -12,6 +12,7 @@ import type { Delivery } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
+import { TaskCaller } from "../tasks/caller.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Teams } from "../tasks/teams.ts";
@@ -166,8 +167,18 @@ const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated
   };
 };
 
+const demandBuilder = (me: string, agent?: string): void => {
+  const title = me ? Titles.parse(TaskCaller.titleByKey(me) ?? "") : undefined;
+  if (title?.role !== "DL" || !agent || Roles.seatOf(agent) !== "IC") return;
+  throw new Refusal(
+    "a Domain Lead starts no Individual Contributor: a ticket reaches its team through todo, and the team's Accountable Lead starts its own",
+    2,
+  );
+};
+
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { me, text, model, effort, team } = asked;
+  demandBuilder(me, team ? (asked.agent ?? Roles.agentOf("IC")) : asked.agent);
   const seat = team ? seated(asked) : undefined;
   const { cwd, name, agent } = seat ?? asked;
   if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
