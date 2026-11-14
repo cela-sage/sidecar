@@ -1,4 +1,5 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { AskState, AskType, type Ask } from "../../shared/types/asks.ts";
 
 export const events = sqliteTable(
   "events",
@@ -51,4 +52,18 @@ export const entries = sqliteTable(
     body: text({ mode: "json" }).notNull(),
   },
   (table) => [index("entries_stream_id").on(table.stream, table.id)],
+);
+
+export const asks = sqliteTable(
+  "asks",
+  {
+    id: text().primaryKey(),
+    kind: text({ enum: AskType }).notNull(),
+    slug: text(),
+    state: text({ enum: AskState }).notNull(),
+    at: text().notNull(),
+    closed: text(),
+    body: text({ mode: "json" }).$type<Ask>().notNull(),
+  },
+  (table) => [index("asks_state_kind").on(table.state, table.kind), index("asks_closed").on(table.closed)],
 );

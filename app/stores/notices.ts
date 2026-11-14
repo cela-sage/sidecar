@@ -1,27 +1,29 @@
+import type z from "zod";
+import type { Ask, AskReply } from "~~/shared/types/asks";
 import type { Topics } from "~~/shared/types/events";
-import type { NoticeDoneItem, NoticeFeed, NoticeRow } from "~~/shared/types/notices";
+import type { NoticeEntry, NoticeFeed } from "~~/shared/types/notices";
 
 export interface NoticeAim {
   slugs?: string[];
   keys?: string[];
 }
 
-const ASK_MS = 2400;
+export interface NoticeAnswerOptions<T> {
+  id: string;
+  reply: AskReply;
+  schema: z.ZodType<T>;
+}
 
-const EMPTY: NoticeFeed = {
-  raises: [],
-  asks: [],
-  finished: [],
-  updates: [],
-  done: [],
-  read: [],
-  hidden: [],
-  earlier: [],
+const ASK_MS = 2400;
+const EMPTY: NoticeFeed = { asks: [], earlier: [], hidden: [] };
+
+const keyOf = (ask: Ask): string | undefined => {
+  if (ask.kind === "mention") return ask.detail.from;
+  return "key" in ask.detail ? ask.detail.key : ask.from;
 };
 
 export const $notices = defineStore(() => {
   const sc = useSidecar();
-  const busy = $busy();
   const channel = $channel();
   const nav = $nav();
   const chrome = useChrome();
@@ -29,11 +31,11 @@ export const $notices = defineStore(() => {
   const asked = shallowRef<{ line?: string }>();
   let askTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const open = computed(() => Notices.open({ feed: feed.value, sessions: sc.sessions.value, busy: busy.keys }));
-  const raises = computed(() => open.value.filter((row) => row.kind === "raise"));
   const asks = computed(() => feed.value.asks);
+  const open = computed(() => Notices.open(feed.value.asks, sc.sessions.value));
+  const raises = computed(() => open.value.filter(({ ask }) => ask.kind === "mention"));
   const hidden = computed(() => new Set(feed.value.hidden));
-  const earlier = computed(() => Notices.earlier({ feed: feed.value, sessions: sc.sessions.value }));
+  const earlier = computed(() => Notices.earlier(feed.value.earlier, sc.sessions.value));
 
   const load = async (): Promise<void> => {
     const next = await $fetch<NoticeFeed>("/api/notices").catch(() => undefined);
@@ -41,35 +43,38 @@ export const $notices = defineStore(() => {
   };
 
   const heard = ({ slug, raised }: Topics["channel.changed"]): void => {
-    if (feed.value.raises.filter((one) => one.slug === slug).length !== raised) void load();
+    if (feed.value.asks.filter((one) => one.kind === "mention" && one.slug === slug).length !== raised) void load();
   };
 
-  const done = async (rows: NoticeRow[]): Promise<void> => {
-    if (!rows.length) return;
-    feed.value = { ...feed.value, done: [...feed.value.done, ...rows.map((row) => row.id)] };
-    const items = rows.map(({ id, slug, who, where, what }): NoticeDoneItem => ({
-      id,
-      who,
-      where,
-      what,
-      ...(slug ? { slug } : {}),
-    }));
-    await $fetch("/api/notices/done", { method: "POST", body: { items } }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not mark it done", "destructive");
-      void load();
-    });
+  const answer = async (id: string, reply: AskReply): Promise<unknown> =>
+    await $fetch(`/api/asks/${encodeURIComponent(id)}/answer`, { method: "POST", body: reply });
+
+  const answerFor = async <T>({ id, reply, schema }: NoticeAnswerOptions<T>): Promise<T> =>
+    schema.parse(await answer(id, reply));
+
+  const drop = (ids: string[]): void => {
+    feed.value = { ...feed.value, asks: feed.value.asks.filter((one) => !ids.includes(one.id)) };
   };
 
-  const hasRaise = (post: string): boolean => raises.value.some((row) => row.id === Notices.raiseId(post));
-
-  const markRead = async (post: string): Promise<void> => {
-    const id = Notices.raiseId(post);
-    feed.value = { ...feed.value, read: [...feed.value.read, id] };
-    await $fetch("/api/notices/read", { method: "POST", body: { ids: [id] } }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not mark it read", "destructive");
-      void load();
-    });
+  const settle = async (ids: string[], pick: "done" | "read"): Promise<void> => {
+    if (!ids.length) return;
+    drop(ids);
+    const tried = await Promise.allSettled(ids.map((id) => answer(id, { pick })));
+    const failed = tried.find((one) => one.status === "rejected");
+    if (!failed) return;
+    chrome.toast(failReason(failed.reason) ?? `Could not mark it ${pick}`, "destructive");
+    void load();
   };
+
+  const done = (entries: NoticeEntry[]): Promise<void> =>
+    settle(
+      entries.map(({ ask }) => ask.id),
+      "done",
+    );
+
+  const hasRaise = (post: string): boolean => raises.value.some(({ ask }) => ask.id === Notices.raiseId(post));
+
+  const markRead = (post: string): Promise<void> => settle([Notices.raiseId(post)], "read");
 
   const hide = async (id: string, isHidden: boolean): Promise<void> => {
     const others = feed.value.hidden.filter((one) => one !== id);
@@ -82,13 +87,8 @@ export const $notices = defineStore(() => {
     );
   };
 
-  const keyOf = ({ target }: NoticeRow): string | undefined => {
-    if (target.kind === "conversation") return target.key;
-    return target.kind === "raise" ? target.raise.from : undefined;
-  };
-
   const lineFor = ({ slugs = [], keys = [] }: NoticeAim): string | undefined =>
-    open.value.find((row) => (!!row.slug && slugs.includes(row.slug)) || keys.includes(keyOf(row) ?? ""))?.id;
+    open.value.find(({ ask }) => (!!ask.slug && slugs.includes(ask.slug)) || keys.includes(keyOf(ask) ?? ""))?.ask.id;
 
   const showBell = (aim: NoticeAim = {}): void => {
     const line = lineFor(aim);
@@ -97,14 +97,31 @@ export const $notices = defineStore(() => {
     askTimer = setTimeout(() => (asked.value = undefined), ASK_MS);
   };
 
-  const go = ({ id, kind, target }: NoticeRow): void => {
+  const go = ({ ask }: NoticeEntry): void => {
     const stack = $noticeStack();
-    if (kind !== "raise" && kind !== "finished" && stack.reveal(id)) return;
-    if (target.kind === "claude") void $claude().update();
-    else if (target.kind === "conversation") nav.go({ kind: "conversation", key: target.key });
-    else if (target.kind === "document") channel.land({ slug: target.slug, tab: "document" });
-    else void stack.reach(target.raise);
+    if (ask.kind !== "mention" && ask.kind !== "finished" && stack.reveal(ask.id)) return;
+    if (ask.kind === "mention") void stack.reach(ask.detail);
+    else if (ask.kind === "update") void $claude().update();
+    else if (ask.slug) channel.land({ slug: ask.slug, tab: "document" });
+    else if (keyOf(ask)) nav.go({ kind: "conversation", key: keyOf(ask) ?? "" });
   };
 
-  return { asked, asks, done, earlier, go, hasRaise, heard, hidden, hide, load, markRead, open, raises, showBell };
+  return {
+    answer,
+    answerFor,
+    asked,
+    asks,
+    done,
+    earlier,
+    go,
+    hasRaise,
+    heard,
+    hidden,
+    hide,
+    load,
+    markRead,
+    open,
+    raises,
+    showBell,
+  };
 });

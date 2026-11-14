@@ -28,6 +28,7 @@ const HOLD_MS = 20_000;
 const GRACE_MS = 2_000;
 
 const asked = new Map<string, AskedQuestion>();
+const askedAt = new Map<string, number>();
 const waiters = new Map<string, Waiter>();
 const held = new Map<string, Held>();
 const dismissed = new Set<string>();
@@ -37,6 +38,7 @@ const publish = (data: QuestionChanged): void => Events.publish({ topic: "questi
 // A tool call reaches the transcript only once it is answered, so an open question is known from the mod alone.
 const ask = (question: AskedQuestion): void => {
   asked.set(question.ref, question);
+  askedAt.set(question.ref, Date.now());
   publish(question);
   TurnBus.ask(question.key, true);
 };
@@ -51,6 +53,7 @@ const close = (ref: string): void => {
   const question = asked.get(ref);
   if (!question) return;
   asked.delete(ref);
+  askedAt.delete(ref);
   publish({ key: question.key, ref });
   if (![...asked.values()].some((one) => one.key === question.key)) TurnBus.ask(question.key, false);
 };
@@ -66,6 +69,8 @@ const has = (ref: string): boolean => asked.has(ref);
 const isDismissed = (ref: string): boolean => dismissed.has(ref);
 
 const open = (): AskedQuestion[] => [...asked.values()];
+
+const sinceOf = (ref: string): number => askedAt.get(ref) ?? Date.now();
 
 const wait = (ref: string, { holdMs = HOLD_MS, signal }: WaitOptions = {}): Promise<QuestionAnswers | undefined> =>
   new Promise((done) => {
@@ -114,4 +119,16 @@ const give = ({ ref, answers, graceMs = GRACE_MS }: QuestionGiveOptions): Promis
     });
   });
 
-export const OpenQuestions = { ask, close, dismiss, give, has, isDismissed, open, questionsOf, release, wait };
+export const OpenQuestions = {
+  ask,
+  close,
+  dismiss,
+  give,
+  has,
+  isDismissed,
+  open,
+  questionsOf,
+  release,
+  sinceOf,
+  wait,
+};

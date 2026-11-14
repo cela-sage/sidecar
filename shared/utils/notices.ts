@@ -1,16 +1,19 @@
-import type { NoticeEarlier, NoticeFeed, NoticeRow } from "../types/notices.ts";
+import type { Ask, AskType } from "../types/asks.ts";
+import type { NoticeEarlier, NoticeEntry, NoticeLine } from "../types/notices.ts";
 import type { LiveSession } from "../types/session.ts";
-import type { Busy } from "./busy.ts";
 import { Plain } from "./plain.ts";
 import { Titles } from "./titles.ts";
 
-export interface NoticeInput {
-  feed: NoticeFeed;
-  sessions: LiveSession[];
-  busy: Record<string, Busy>;
-}
-
 const RAISE = "raise:";
+const BELL: ReadonlySet<AskType> = new Set([
+  "mention",
+  "escalation",
+  "hire",
+  "finished",
+  "update",
+  "prompt",
+  "dismiss",
+]);
 
 const raiseId = (post: string): string => `${RAISE}${post}`;
 const postOf = (id: string): string | undefined => (id.startsWith(RAISE) ? id.slice(RAISE.length) : undefined);
@@ -18,6 +21,10 @@ const askId = (slug: string, thread: string): string => `ask:${slug}:${thread}`;
 const finishedId = (slug: string, at: string): string => `finished:${slug}:${at}`;
 const promptId = (key: string, since: number): string => `prompt:${key}:${since}`;
 const updateId = (version: string): string => `claude:${version}`;
+const questionId = (ref: string): string => `question:${ref}`;
+const blockId = (id: string, at: number): string => `blocked:${id}:${at}`;
+const stoppedId = (key: string, at: number): string => `stopped:${key}:${at}`;
+const loginId = (key: string, since: number): string => `login:${key}:${since}`;
 
 const whoOf = (from: string | undefined, sessions: LiveSession[]): string => {
   if (!from) return "An agent";
@@ -34,25 +41,18 @@ const whereOf = ({ name, cwd }: LiveSession): string => {
   return slug ? `#${slug}` : `[${title.token}]`;
 };
 
-const promptOf =
-  (sessions: LiveSession[]) =>
-  (session: LiveSession): NoticeRow => {
-    const since = session.waitingSince ?? session.lastActive ?? 0;
-    return {
-      id: promptId(session.key, since),
-      kind: "prompt",
-      who: whoOf(session.key, sessions),
-      where: whereOf(session),
-      what: session.needs ?? "Waits on your answer",
-      at: new Date(since).toISOString(),
-      target: { kind: "conversation", key: session.key },
-    };
-  };
+const placeOf = (ask: Ask, sessions: LiveSession[]): string => {
+  if (ask.slug) return `#${ask.slug}`;
+  if (ask.kind === "update") return "Update";
+  const session = sessions.find((one) => one.key === ask.from);
+  return session ? whereOf(session) : "";
+};
 
-const isWaiting =
-  (busy: NoticeInput["busy"]) =>
-  ({ key, presence, status }: LiveSession): boolean =>
-    presence === "online" && (status === "waiting" || !!busy[key]?.asking);
+const lineOf = (ask: Ask, sessions: LiveSession[]): NoticeLine => ({
+  who: whoOf(ask.from, sessions),
+  where: placeOf(ask, sessions),
+  what: ask.what,
+});
 
 const raisedText = (text: string): string => Plain.of(text.replace(/^@boss[\s,:]*/i, ""));
 
@@ -60,54 +60,42 @@ const timeOf = (at: string): number => Date.parse(at) || 0;
 
 const newestFirst = <T extends { at: string }>(rows: T[]): T[] => rows.toSorted((a, b) => timeOf(b.at) - timeOf(a.at));
 
-const open = ({ feed, sessions, busy }: NoticeInput): NoticeRow[] => {
-  const done = new Set([...feed.done, ...feed.read]);
-  const rows: NoticeRow[] = [
-    ...feed.raises.map((raise): NoticeRow => ({
-      id: raiseId(raise.post),
-      kind: "raise",
-      slug: raise.slug,
-      who: whoOf(raise.from, sessions),
-      where: `#${raise.slug}`,
-      what: raisedText(raise.text),
-      at: raise.at,
-      target: { kind: "raise", raise },
-    })),
-    ...feed.asks.map((ask): NoticeRow => ({
-      id: askId(ask.slug, ask.thread),
-      kind: ask.kind,
-      slug: ask.slug,
-      who: whoOf(ask.from, sessions),
-      where: `#${ask.slug}`,
-      what: ask.kind === "hire" ? `Hire: ${ask.question}` : ask.question,
-      at: ask.at,
-      target: { kind: "document", slug: ask.slug },
-    })),
-    ...feed.finished.map((one): NoticeRow => ({
-      id: finishedId(one.slug, one.at),
-      kind: "finished",
-      slug: one.slug,
-      who: whoOf(one.from, sessions),
-      where: `#${one.slug}`,
-      what: `Finished ${one.title}, which waits on your mark`,
-      at: one.at,
-      target: { kind: "document", slug: one.slug },
-    })),
-    ...feed.updates.map((one): NoticeRow => ({
-      id: updateId(one.to),
-      kind: "update",
-      who: "Claude Code",
-      where: "Update",
-      what: `${one.to} is available, and this is ${one.from}`,
-      at: new Date(one.at).toISOString(),
-      target: { kind: "claude" },
-    })),
-    ...sessions.filter(isWaiting(busy)).map(promptOf(sessions)),
-  ];
-  return newestFirst(rows.filter((row) => !done.has(row.id)));
+const open = (asks: Ask[], sessions: LiveSession[]): NoticeEntry[] =>
+  newestFirst(asks.filter((ask) => BELL.has(ask.kind))).map((ask) => ({ ask, ...lineOf(ask, sessions) }));
+
+const earlier = (asks: Ask[], sessions: LiveSession[]): NoticeEarlier[] =>
+  newestFirst(
+    asks.flatMap((ask): NoticeEarlier[] => {
+      const { outcome } = ask;
+      if (!outcome || outcome.how === "read" || !BELL.has(ask.kind)) return [];
+      return [
+        {
+          id: ask.id,
+          at: outcome.at,
+          how: outcome.how,
+          who: whoOf(outcome.by ?? ask.from, sessions),
+          where: placeOf(ask, sessions),
+          what: outcome.text ?? ask.what,
+        },
+      ];
+    }),
+  );
+
+export const Notices = {
+  askId,
+  blockId,
+  earlier,
+  finishedId,
+  lineOf,
+  loginId,
+  open,
+  postOf,
+  promptId,
+  questionId,
+  raiseId,
+  raisedText,
+  stoppedId,
+  updateId,
+  whereOf,
+  whoOf,
 };
-
-const earlier = ({ feed, sessions }: Pick<NoticeInput, "feed" | "sessions">): NoticeEarlier[] =>
-  newestFirst(feed.earlier).map((one) => ({ ...one, who: whoOf(one.who, sessions) }));
-
-export const Notices = { askId, earlier, open, postOf, raiseId, raisedText, whereOf, whoOf };

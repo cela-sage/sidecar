@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Bell, Check } from "@lucide/vue";
-import type { NoticeRow } from "~~/shared/types/notices";
+import type { NoticeEntry } from "~~/shared/types/notices";
 
 const notices = $notices();
 const stack = $noticeStack();
@@ -9,7 +9,7 @@ const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover
 const stopped = computed(() => stack.stoppedCard);
 const count = computed(() => notices.open.length + (stopped.value ? 1 : 0));
 
-const go = (row: NoticeRow): void => {
+const go = (row: NoticeEntry): void => {
   popover.value?.close();
   notices.go(row);
 };
@@ -90,11 +90,11 @@ watch(
           </li>
           <li
             v-for="row in notices.open"
-            :key="row.id"
+            :key="row.ask.id"
             class="row"
-            :data-asked="notices.asked?.line === row.id"
-            :data-kind="row.kind"
-            :data-line="row.id"
+            :data-asked="notices.asked?.line === row.ask.id"
+            :data-kind="row.ask.kind"
+            :data-line="row.ask.id"
           >
             <button class="open" type="button" @click="go(row)">
               <span class="line">

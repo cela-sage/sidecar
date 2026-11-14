@@ -7,9 +7,9 @@ import { ServerCall } from "../client.ts";
 const USAGE = `usage: sidecar domain new "<name>" --project <key> [--note "<line>"]
        sidecar domain rename <project-domain> "<name>"
        sidecar domain emoji <project-domain> "<emoji>"
-       sidecar domain dismiss <project-domain> [--project <key>]
+       sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]
        sidecar domain list --project <key>
-A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming and giving one an emoji is the user's alone. dismiss removes the domain's Domain Lead and Solution Lead and archives it, and is refused while a team still sits in it. The Assistant runs it on a domain of --project after the user's Touch ID, and the user's own terminal lands it at once.`;
+A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming and giving one an emoji is the user's alone. dismiss asks the user to remove each domain's Domain Lead and Solution Lead and archive it, as one ask with one Touch ID, and is refused while a team still sits in one. The Assistant asks about the domains of --project, and hears the answer as a message. The user's own terminal lands it at once, with no reason.`;
 
 const Slug = z.object({ slug: z.string() });
 const Said = z.object({ said: z.string() });
@@ -56,11 +56,22 @@ const emojied = async (given: string, emoji: string): Promise<number> => {
   return 0;
 };
 
-const dismissed = async (given: string, project?: string): Promise<number> => {
+interface DomainDismissedOptions {
+  targets: string[];
+  project?: string;
+  reason?: string;
+}
+
+const dismissed = async ({ targets, project, reason }: DomainDismissedOptions): Promise<number> => {
   const { said } = await ServerCall.post({
     address: ServerCall.loopback,
     path: "/api/cli/domain/dismiss",
-    body: { session: ServerCall.sessionOf(), given, ...(project ? { project } : {}) },
+    body: {
+      session: ServerCall.sessionOf(),
+      targets,
+      ...(project ? { project } : {}),
+      ...(reason ? { reason } : {}),
+    },
     reply: Said,
     isOnce: true,
   });
@@ -83,12 +94,13 @@ const domain = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { project: { type: "string" }, note: { type: "string" } },
+    options: { project: { type: "string" }, note: { type: "string" }, reason: { type: "string" } },
   });
   const [verb, ...words] = positionals;
   if (verb === "rename" && words[0] && words[1]) return renamed(words[0], words.slice(1).join(" "));
   if (verb === "emoji" && words[0]) return emojied(words[0], words[1] ?? "");
-  if (verb === "dismiss" && words[0]) return dismissed(words[0], values.project);
+  if (verb === "dismiss" && words[0])
+    return dismissed({ targets: words, project: values.project, reason: values.reason });
   if (!values.project || (verb !== "new" && verb !== "list")) throw new Refusal(USAGE, 2);
   return verb === "new"
     ? opened({ name: words.join(" "), project: values.project, note: values.note })

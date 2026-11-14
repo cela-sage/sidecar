@@ -5,8 +5,7 @@ import type { SidecarEvent } from "../../../shared/types/events.ts";
 import type { Presence, LiveSession } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { NoticeDone } from "../notices/done.ts";
-import { NoticeRead } from "../notices/read.ts";
+import { Asks } from "../asks/store.ts";
 import { Projects } from "../projects.ts";
 import { Faces } from "../sessions/faces.ts";
 import { liveSessions } from "../sessions/index.ts";
@@ -46,8 +45,7 @@ interface RelaysInput {
 // A kill or resume in flight writes its own line, so a read meanwhile must not write one for the same keys.
 const settling = new Set<string>();
 
-const refold = (slug: string): Folded =>
-  ChannelFold.fold(ChannelStore.read(slug), new Set([...NoticeDone.raises(), ...NoticeRead.raises()]));
+const refold = (slug: string): Folded => ChannelFold.fold(ChannelStore.read(slug), Asks.settledPosts());
 
 const changed = (slug: string, folded: Folded = refold(slug)): void =>
   Events.publish({ topic: "channel.changed", data: { slug, raised: ChannelFold.raisedOf(folded).length } });

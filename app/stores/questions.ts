@@ -1,3 +1,4 @@
+import z from "zod";
 import type { QuestionChanged } from "~~/shared/types/events";
 import type { Question } from "~~/shared/types/question";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
@@ -28,6 +29,8 @@ interface Answered {
   taken: boolean;
   refusal?: string;
 }
+
+const Taken = z.object({ taken: z.boolean(), refusal: z.string().optional() }) satisfies z.ZodType<Answered>;
 
 const REJECTION = "No. I turned this question down, so go on without my pick.";
 
@@ -67,13 +70,12 @@ export const $questions = defineStore(() => {
     if (live.questions.some((one) => !picks[one.question])) return;
     live.isAnswering = true;
     live.isAsking = !!OwnerAsks.card({ questions: live.questions, answers: picks });
-    const reply = await $fetch<Answered>(`/api/questions/${encodeURIComponent(ref)}/answer`, {
-      body: { answers: picks },
-      method: "POST",
-    }).catch((error: unknown): Answered => ({
-      taken: false,
-      refusal: OwnerAsks.saying("It isn't saved", failReason(error) ?? ""),
-    }));
+    const reply = await $notices()
+      .answerFor({ id: Notices.questionId(ref), reply: { answers: picks }, schema: Taken })
+      .catch((error: unknown): Answered => ({
+        taken: false,
+        refusal: OwnerAsks.saying("It isn't saved", failReason(error) ?? ""),
+      }));
     live.isAsking = false;
     if (reply.taken) return;
     live.isAnswering = false;

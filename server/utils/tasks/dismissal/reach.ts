@@ -1,12 +1,10 @@
-import { SidecarConfig } from "../../../../lib/sidecar/config.ts";
+import type { DismissKind } from "../../../../shared/types/asks.ts";
 import type { LiveSession } from "../../../../shared/types/session.ts";
 import type { Role, TaskFile, Who } from "../../../../shared/types/task.ts";
 import { DomainSeats } from "../../../../shared/utils/domain-seats.ts";
 import type { RoleTitle } from "../../../../shared/utils/titles.ts";
 import { Domains } from "../domains.ts";
 import { Teams } from "../teams.ts";
-
-export type DismissTarget = "team" | "domain" | "agent";
 
 export interface DismissSeat {
   who: Who;
@@ -26,9 +24,9 @@ export type Dismissable =
   | (Aim & { kind: "domain"; file: TaskFile })
   | (Aim & { kind: "agent"; session: LiveSession; seat: DismissSeat });
 
-export type DismissableOf<K extends DismissTarget> = Extract<Dismissable, { kind: K }>;
-type Check<K extends DismissTarget> = (caller: DismissSeat, target: DismissableOf<K>) => string | undefined;
-type Row = { [K in DismissTarget]: Check<K> };
+export type DismissableOf<K extends DismissKind> = Extract<Dismissable, { kind: K }>;
+type Check<K extends DismissKind> = (caller: DismissSeat, target: DismissableOf<K>) => string | undefined;
+type Row = { [K in DismissKind]: Check<K> };
 
 const SEAT_WORDS: Record<Role, string> = {
   EA: "the Assistant",
@@ -61,9 +59,6 @@ const nothing = (seat: string): Row => {
   return { team: why, domain: why, agent: why };
 };
 
-const hasRole: Check<"agent"> = (_caller, { seat, label }) =>
-  seat.title?.role ? undefined : `${label} has no role in its title, so it is ${SidecarConfig.user()}'s own and stays`;
-
 const ownDomainTeam: Check<"team"> = (caller, { file }) => {
   const home = homeOf(caller);
   if (!home) return `${DL_TEAMS}, and your title names none of ${caller.project}'s`;
@@ -90,7 +85,7 @@ const ownTeamContributor: Check<"agent"> = (caller, { seat, label }) => {
 
 const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed },
-  EA: { team: allowed, domain: allowed, agent: hasRole },
+  EA: { team: allowed, domain: allowed, agent: allowed },
   DL: {
     team: ownDomainTeam,
     domain: never("a Domain Lead never dismisses a domain, which is the Assistant's to do"),
@@ -105,13 +100,13 @@ const REACH: Record<Who, Row> = {
   IC: nothing("an Individual Contributor"),
 };
 
-interface CheckedOptions<K extends DismissTarget> {
+interface CheckedOptions<K extends DismissKind> {
   row: Row;
   caller: DismissSeat;
   target: DismissableOf<K>;
 }
 
-const checked = <K extends DismissTarget>({ row, caller, target }: CheckedOptions<K>): string | undefined =>
+const checked = <K extends DismissKind>({ row, caller, target }: CheckedOptions<K>): string | undefined =>
   row[target.kind](caller, target);
 
 const of = (caller: DismissSeat, target: Dismissable): string | undefined => {

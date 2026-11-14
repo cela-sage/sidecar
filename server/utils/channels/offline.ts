@@ -130,7 +130,7 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
       const one = ChannelSync.refold(file.slug).posts.get(post);
       return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];
     });
-    if (raised.length) NoticeFeeds.read(raised);
+    if (raised.length) NoticeFeeds.settle(raised, "read");
   }
   ChannelSync.changed(file.slug);
   if (!done.length) kept.set(key, "Claude Code did not accept the stop, so it stays online");

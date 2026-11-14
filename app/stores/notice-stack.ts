@@ -1,11 +1,15 @@
 import { useDocumentVisibility, useWindowSize } from "@vueuse/core";
+import z from "zod";
+import type { LoginMethod } from "~~/shared/types/account";
+import { AskState, type AskReply } from "~~/shared/types/asks";
 import type { ChannelRaised, SidecarEvent } from "~~/shared/types/events";
 import { Notices } from "~~/shared/utils/notices";
-import type { Answer } from "~/stores/task";
 import type {
   BlockedCard,
+  DismissCard,
   EscalationCard,
   Home,
+  LoginCard,
   MentionCard,
   PermissionCard,
   QuestionCard,
@@ -14,6 +18,23 @@ import type {
   StoppedLine,
 } from "~/utils/notice-cards";
 import type { Shape, Sight, Wake } from "~/utils/notice-geometry";
+
+const Replied = z.object({ reach: z.object({ notified: z.array(z.string()) }) });
+const Delivered = z.object({ delivered: z.boolean() });
+const Closed = z.object({
+  state: z.enum(AskState),
+  outcome: z.object({ how: z.string(), text: z.string().optional() }).optional(),
+});
+
+const endOf = (card: DismissCard, { state, outcome }: z.infer<typeof Closed>): string | undefined => {
+  if (state === "open" || !outcome) return undefined;
+  if (outcome.how === "no") return `Dropped, and ${card.name} hears no.`;
+  if (state === "void") return outcome.text;
+  return `Done. ${outcome.text ?? ""}`.trim();
+};
+
+const without = <T>(record: Record<string, T>, id: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(record).filter(([one]) => one !== id));
 
 const COUNT_MS = 5000;
 const KEPT_MS = 3000;
@@ -33,12 +54,14 @@ export const $noticeStack = defineStore(() => {
   const visibility = useDocumentVisibility();
   const win = useWindowSize();
 
-  const kept = ref<Record<string, MentionCard>>({});
+  const kept = ref<Record<string, StackCard>>({});
   const read = ref<Record<string, true>>({});
   const expanded = ref<Record<string, true>>({});
   const rooms = ref<Record<string, number>>({});
   const wasSticky = ref(false);
   const deciding = ref<Record<string, true>>({});
+  const dismissing = ref<Record<string, { pick: "no" } | { pick: "touch"; from: number }>>({});
+  const refusals = ref<Record<string, string>>({});
   const arrived = ref(false);
   const run = ref(0);
   const sticky = ref(false);
@@ -61,12 +84,10 @@ export const $noticeStack = defineStore(() => {
 
   const built = computed(() =>
     NoticeCards.cardsOf({
-      rows: notices.open,
       asks: notices.asks,
       asked: Object.values(questions.open),
       askedAt: questions.askedAt,
       blocked: blocked.rows,
-      login: { keys: logins.keys, since: logins.since },
       stopped: { rows: stopped.rows, batch: stopped.batch },
       sessions: sc.sessions.value,
       projectOf,
@@ -76,7 +97,13 @@ export const $noticeStack = defineStore(() => {
   const stoppedCard = computed(() => built.value.find((one): one is StoppedCard => one.kind === "stopped"));
 
   const isViewed = (card: StackCard): boolean => {
-    if (card.kind === "mention" || card.kind === "login" || card.kind === "blocked" || card.kind === "stopped")
+    if (
+      card.kind === "mention" ||
+      card.kind === "login" ||
+      card.kind === "blocked" ||
+      card.kind === "stopped" ||
+      card.kind === "dismiss"
+    )
       return false;
     if (card.kind === "escalation") return task.slug === card.slug && channel.tab === "document";
     return !task.slug && sc.sessionKey.value === card.key;
@@ -120,18 +147,32 @@ export const $noticeStack = defineStore(() => {
     if (card.kind === "question") return card.question.options.length;
     if (card.kind === "escalation") return card.options.length;
     if (card.kind === "stopped") return card.lines.length;
+    if (card.kind === "dismiss") return card.rows.length;
     return 0;
   };
 
+  const dismissLine = (card: DismissCard): string | undefined => {
+    const pressed = dismissing.value[card.id];
+    const { removed, rows, line } = card.detail;
+    if (!pressed) return refusals.value[card.id] ?? line;
+    if (pressed.pick === "no") return undefined;
+    const total = rows.filter((one) => !one.gone || one.isDone).flatMap((one) => one.goes).length;
+    return removed.length > pressed.from ? `Removing ${removed.length} of ${total}` : "Waiting for your fingerprint.";
+  };
+
+  const lineOf = (card: StackCard): string | undefined =>
+    card.kind === "dismiss" ? dismissLine(card) : NoticeCards.lineOf(card);
+
   const shapeOf = (card: StackCard): Shape => {
+    const isGated = card.kind === "permission" || card.kind === "blocked";
     const shape: Shape = {
       kind: card.kind,
       options: optionsOf(card),
       isFull:
-        card.kind === "stopped"
+        card.kind === "stopped" || card.kind === "dismiss"
           ? !!expanded.value[card.id]
-          : (card.kind === "permission" || card.kind === "blocked") && !!read.value[card.ref],
-      lineChars: card.kind === "permission" || card.kind === "blocked" ? NoticeCards.lineOf(card)?.length : undefined,
+          : isGated && !!read.value[card.ref],
+      lineChars: isGated || card.kind === "dismiss" ? lineOf(card)?.length : undefined,
       isReplying: replying.value === card.id,
       grow: 0,
     };
@@ -192,6 +233,7 @@ export const $noticeStack = defineStore(() => {
     if (card.kind === "mention") channel.land({ slug: card.raise.slug, thread: card.raise.post });
     else if (card.kind === "escalation") channel.land({ slug: card.slug, tab: "document" });
     else if (card.kind === "stopped") openStopped(card.lines);
+    else if (card.kind === "dismiss") openLine(card.speaker?.key ?? "");
     else if (card.kind !== "login") nav.go({ kind: "conversation", key: card.key });
   };
 
@@ -238,7 +280,7 @@ export const $noticeStack = defineStore(() => {
     );
     const { slug, post, from } = card.raise;
     isSending.value = true;
-    const sent = await channel.send({ slug, text, thread: post }).catch((error: unknown) => {
+    const sent = await notices.answerFor({ id: card.id, reply: { text }, schema: Replied }).catch((error: unknown) => {
       chrome.toast(failReason(error) ?? `Could not reply to ${card.name}`, "destructive");
       return undefined;
     });
@@ -259,22 +301,25 @@ export const $noticeStack = defineStore(() => {
   const drop = (id: string): void => {
     clearTimeout(timers.get(id));
     timers.delete(id);
-    kept.value = Object.fromEntries(Object.entries(kept.value).filter(([one]) => one !== id));
+    kept.value = without(kept.value, id);
   };
 
-  const react = async (card: MentionCard, emoji: string): Promise<void> => {
-    const { slug, post } = card.raise;
-    try {
-      await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, { method: "POST", body: { post, emoji } });
-    } catch (error) {
-      chrome.toast(failReason(error) ?? "Could not react", "destructive");
-      return;
-    }
-    kept.value = { ...kept.value, [card.id]: { ...card, emoji } };
+  const keep = (card: StackCard): void => {
+    kept.value = { ...kept.value, [card.id]: card };
     timers.set(
       card.id,
       setTimeout(() => drop(card.id), KEPT_MS),
     );
+  };
+
+  const react = async (card: MentionCard, emoji: string): Promise<void> => {
+    try {
+      await notices.answer(card.id, { pick: emoji });
+    } catch (error) {
+      chrome.toast(failReason(error) ?? "Could not react", "destructive");
+      return;
+    }
+    keep({ ...card, emoji });
     void notices.load();
   };
 
@@ -291,14 +336,42 @@ export const $noticeStack = defineStore(() => {
   const answer = (card: QuestionCard | PermissionCard, pick: string): Promise<void> =>
     questions.pick({ ref: card.ref, question: card.question.question, answer: pick });
 
-  const decide = async (card: EscalationCard, given: Answer): Promise<void> => {
+  const decide = async (card: EscalationCard, reply: AskReply): Promise<void> => {
     if (deciding.value[card.id]) return;
     deciding.value = { ...deciding.value, [card.id]: true };
-    await $fetch(`/api/tasks/${encodeURIComponent(card.slug)}/decide`, {
-      method: "POST",
-      body: { thread: card.thread, ...given },
-    }).catch((error: unknown) => chrome.toast(failReason(error) ?? "Could not send the decision", "destructive"));
-    deciding.value = Object.fromEntries(Object.entries(deciding.value).filter(([one]) => one !== card.id));
+    await notices
+      .answer(card.id, reply)
+      .catch((error: unknown) => chrome.toast(failReason(error) ?? "Could not send the decision", "destructive"));
+    deciding.value = without(deciding.value, card.id);
+    void notices.load();
+  };
+
+  const approve = async (card: BlockedCard): Promise<void> => {
+    const reply = { pick: "Approve" };
+    const sent = await notices.answerFor({ id: card.id, reply, schema: Delivered }).catch((error: unknown) => {
+      chrome.toast(failReason(error) ?? "It did not reach the conversation", "destructive");
+      return undefined;
+    });
+    if (sent && !sent.delivered)
+      chrome.toast("It did not reach the conversation, so try again in a moment", "destructive");
+    await blocked.load();
+  };
+
+  const signIn = (card: LoginCard, method: LoginMethod): Promise<void> => logins.signIn(method, card.ask);
+
+  const dismiss = async (card: DismissCard, pick: string): Promise<void> => {
+    if (dismissing.value[card.id]) return;
+    const pressed =
+      pick === "No" ? { pick: "no" as const } : { pick: "touch" as const, from: card.detail.removed.length };
+    dismissing.value = { ...dismissing.value, [card.id]: pressed };
+    refusals.value = without(refusals.value, card.id);
+    const closed = await notices.answerFor({ id: card.id, reply: { pick }, schema: Closed }).catch((error: unknown) => {
+      refusals.value = { ...refusals.value, [card.id]: failReason(error) ?? "It did not go through, so try again" };
+      return undefined;
+    });
+    dismissing.value = without(dismissing.value, card.id);
+    const line = closed ? endOf(card, closed) : undefined;
+    if (line) keep({ ...card, options: [], detail: { ...card.detail, line, isFailed: undefined } });
     void notices.load();
   };
 
@@ -379,12 +452,16 @@ export const $noticeStack = defineStore(() => {
 
   return {
     answer,
+    approve,
     arrived,
     cards,
     closeReply,
     continueAll,
     decide,
     deciding,
+    dismiss,
+    dismissing,
+    lineOf,
     draft,
     expanded,
     files: attached.files,
@@ -409,6 +486,7 @@ export const $noticeStack = defineStore(() => {
     read,
     readAll,
     reach,
+    refusals,
     removeFile: attached.remove,
     reply,
     replying,
@@ -417,6 +495,7 @@ export const $noticeStack = defineStore(() => {
     send,
     shown,
     sight,
+    signIn,
     sticky,
     stoppedCard,
     swiped,

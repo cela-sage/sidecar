@@ -24,10 +24,11 @@ const USAGE = `usage: sidecar [command]
               which is yours alone, or list its domains and teams
   team new "<name>" --domain <d> | team rename <slug> "<name>" | team move <slug> --domain <d>
               change a team: a Domain Lead's verbs, each a yes or no raised in the domain's channel that lands on your ✅
-  team dismiss <slug> | domain dismiss <project-domain> | agent dismiss <@name|key>, each [--project <key>]
-              remove a team's Accountable Lead and Individual Contributors and archive it, an empty domain's leads
-              and archive it, or one agent: the Assistant, a Domain Lead or an Accountable Lead within its reach,
-              after your Touch ID, and from your own terminal at once
+  team dismiss <slug>... | domain dismiss <project-domain>... | agent dismiss <@name|key>...,
+  each --reason "<why>" [--project <key>]
+              ask you to remove teams' Accountable Leads and Individual Contributors and archive them, empty domains'
+              leads and archive them, or agents: the Assistant, a Domain Lead or an Accountable Lead within its reach
+              files one ask you approve with one Touch ID, and from your own terminal it lands at once
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" [--team s] [--name t] [--cwd d] [--agent a]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background, under a team's slug with --team

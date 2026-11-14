@@ -6,15 +6,16 @@ import { ServerCall } from "../client.ts";
 const USAGE = `usage: sidecar team new "<name>" --domain <d>
        sidecar team rename <slug> "<name>"
        sidecar team move <slug> --domain <d>
-       sidecar team dismiss <slug> [--project <key>]
+       sidecar team dismiss <slug>... --reason "<why>" [--project <key>]
 A Domain Lead runs new, rename and move, each raises a yes or no in the domain's channel, and the change lands on the user's ✅. Run by the user, it lands at once.
-dismiss removes the team's Accountable Lead and Individual Contributors and archives the team. The Assistant runs it on any team of --project and a Domain Lead on a team of its own domain, each after the user's Touch ID, and the user's own terminal lands it at once.`;
+dismiss asks the user to remove each team's Accountable Lead and Individual Contributors and archive it, as one ask with one Touch ID, and returns at once. The Assistant asks about any team of --project and a Domain Lead about the teams of its own domain, and you hear the answer as a message. The user's own terminal lands it at once, with no reason.`;
 
 const Done = z.object({ said: z.string() });
 
 interface Values {
   domain?: string;
   project?: string;
+  reason?: string;
 }
 
 const needs = (word: string | undefined, what: string): string => {
@@ -33,10 +34,11 @@ const ASKS: Record<string, (words: string[], values: Values) => object> = {
     slug: needs(slug, "the team"),
     name: needs(words.join(" "), "the name"),
   }),
-  dismiss: ([slug], { project }) => ({
+  dismiss: (slugs, { project, reason }) => ({
     verb: "dismiss",
-    slug: needs(slug, "the team"),
+    targets: [needs(slugs[0], "the team"), ...slugs.slice(1)],
     ...(project ? { project } : {}),
+    ...(reason ? { reason } : {}),
   }),
   move: ([slug], { domain }) => ({ verb: "move", slug: needs(slug, "the team"), domain: needs(domain, "--domain") }),
 };
@@ -45,7 +47,7 @@ const team = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { domain: { type: "string" }, project: { type: "string" } },
+    options: { domain: { type: "string" }, project: { type: "string" }, reason: { type: "string" } },
   });
   const [verb = "", ...words] = positionals;
   const asked = ASKS[verb];

@@ -4,21 +4,25 @@ import { Dismissal, type Dismissed } from "~~/server/utils/tasks/dismissal/run";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import { TeamRaise, type TeamAsk } from "~~/server/utils/tasks/team-raise";
 
-const Raised = z.discriminatedUnion("verb", [
-  z.object({ verb: z.literal("new"), name: z.string(), domain: z.string().min(1) }),
-  z.object({ verb: z.literal("rename"), slug: z.string().min(1), name: z.string() }),
-  z.object({ verb: z.literal("move"), slug: z.string().min(1), domain: z.string().min(1) }),
-]) satisfies z.ZodType<TeamAsk>;
+const Raised = z.intersection(
+  z.discriminatedUnion("verb", [
+    z.object({ verb: z.literal("new"), name: z.string(), domain: z.string().min(1) }),
+    z.object({ verb: z.literal("rename"), slug: z.string().min(1), name: z.string() }),
+    z.object({ verb: z.literal("move"), slug: z.string().min(1), domain: z.string().min(1) }),
+  ]) satisfies z.ZodType<TeamAsk>,
+  LaneCli.Asked,
+);
 
-const Dismiss = z.object({ verb: z.literal("dismiss"), slug: z.string().min(1), project: z.string().optional() });
+const Dismiss = Dismissal.Body.extend({ verb: z.literal("dismiss") });
 
-const Body = z.intersection(z.union([Raised, Dismiss]), LaneCli.Asked);
+const Body = z.union([Dismiss, Raised]);
 
 export default defineEventHandler(async (event): Promise<Dismissed> => {
-  const { session, ...ask } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  const done =
-    ask.verb === "dismiss"
-      ? Dismissal.run({ target: "team", given: ask.slug, project: ask.project }, session)
-      : TeamRaise.run(ask, session);
-  return await done.catch(TaskRoute.refused);
+  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
+  if (body.verb !== "dismiss") {
+    const { session, ...ask } = body;
+    return await TeamRaise.run(ask, session).catch(TaskRoute.refused);
+  }
+  const { session, targets, project, reason } = body;
+  return await Dismissal.run({ target: "team", given: targets, project, reason }, session).catch(TaskRoute.refused);
 });

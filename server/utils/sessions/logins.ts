@@ -8,6 +8,8 @@ const state = (): LoginChanged => {
   return { keys: [...waiting.keys()], ...(waiting.size ? { since } : {}) };
 };
 
+const list = (): { key: string; since: number }[] => [...waiting].map(([key, since]) => ({ key, since }));
+
 const publish = (): void => Events.publish({ topic: "login.changed", data: state() });
 
 const need = (key: string): void => {
@@ -26,4 +28,4 @@ const clear = (): void => {
   publish();
 };
 
-export const OpenLogins = { clear, need, settle, state };
+export const OpenLogins = { clear, list, need, settle, state };

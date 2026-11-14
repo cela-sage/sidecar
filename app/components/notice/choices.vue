@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { FingerprintPattern } from "@lucide/vue";
 import { useResizeObserver } from "@vueuse/core";
 import type { Choice } from "~/utils/notice-cards";
 
@@ -104,6 +105,7 @@ const send = (): void => {
         :variant="one.isInk ? 'primary' : 'outline'"
         @click="press(one)"
       >
+        <UiIcon v-if="one.isTouch" :icon="FingerprintPattern" size="xs" />
         <span class="label" :data-clipped="clipped.includes(one.label)" :data-label="one.label">{{ one.label }}</span>
       </UiButton>
     </div>

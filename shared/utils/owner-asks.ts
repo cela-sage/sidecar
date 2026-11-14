@@ -1,4 +1,5 @@
 import { ALWAYS_ALLOW } from "../../hooks/always-allow.ts";
+import type { DismissKind } from "../types/asks.ts";
 import type { PluginAct, PluginScope } from "../types/plugins.ts";
 import type { Question } from "../types/question.ts";
 
@@ -26,16 +27,14 @@ export interface PluginChoice {
 
 export interface DismissChoice {
   actor: string;
-  title: string;
+  kind: DismissKind;
+  names: string[];
   count: number;
+  place?: string;
 }
 
-export interface RemoveChoice {
-  actor: string;
-  name: string;
-  place: string;
-}
-
+const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
+const PLURALS: Record<DismissKind, string> = { team: "teams", domain: "domains", agent: "conversations" };
 const LIST_NAMES: Record<RuleChange["list"], string> = { allow: "Allow", ask: "Ask", deny: "Deny" };
 
 const PLACE_WORDS: Record<RuleChange["place"], string> = {
@@ -91,29 +90,32 @@ const card = (answer: CardAnswer): string | undefined => {
 const saying = (lead: string, why: string): string | undefined =>
   why.startsWith("because ") ? `${lead}, ${why}.` : undefined;
 
-const goes = (count: number, noun: string): string => {
-  if (!count) return `, which has no ${noun}s`;
-  return count === 1 ? ` and remove its one ${noun}` : ` and remove its ${count} ${noun}s`;
+const namesOf = (kind: DismissKind, names: string[]): string =>
+  names.length > 3 ? `${names.length} ${PLURALS[kind]}` : LIST.format(names);
+
+const goes = ({ names, count, kind }: Omit<DismissChoice, "actor" | "place">): string => {
+  const noun = kind === "domain" ? "lead" : "conversation";
+  const isMany = names.length > 1;
+  if (!count) return `, which ${isMany ? "have" : "has"} no ${noun}s`;
+  const what = count === 1 ? `one ${noun}` : `${count} ${noun}s`;
+  return isMany ? `, and remove their ${what}` : ` and remove its ${what}`;
 };
 
-const teamDismissed = ({ actor, title, count }: DismissChoice): string =>
-  `let ${actor} dismiss ${title}${goes(count, "conversation")}`;
-
-const domainDismissed = ({ actor, title, count }: DismissChoice): string =>
-  `let ${actor} dismiss the domain ${title}${goes(count, "lead")}`;
-
-const agentRemoved = ({ actor, name, place }: RemoveChoice): string => `let ${actor} remove ${name} from ${place}`;
+const dismissed = ({ actor, kind, names, count, place }: DismissChoice): string => {
+  const listed = namesOf(kind, names);
+  if (kind === "agent") return `let ${actor} remove ${listed}${place ? ` from ${place}` : ""}`;
+  const what = kind === "domain" && names.length <= 3 ? `the domain${names.length > 1 ? "s" : ""} ${listed}` : listed;
+  return `let ${actor} dismiss ${what}${goes({ kind, names, count })}`;
+};
 
 export const OwnerAsks = {
-  agentRemoved,
   card,
   config,
-  domainDismissed,
+  dismissed,
   isForgotten,
   plugin,
   ruleAdded,
   ruleBack,
   ruleRemoved,
   saying,
-  teamDismissed,
 };

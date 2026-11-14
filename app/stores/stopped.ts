@@ -1,6 +1,13 @@
 import { useDebounceFn } from "@vueuse/core";
-import type { StoppedResult, StoppedRow } from "~~/shared/types/stopped";
+import z from "zod";
+import { NotSent, type StoppedResult, type StoppedRow } from "~~/shared/types/stopped";
 import type { StoppedBatch } from "~/utils/notice-cards";
+
+const Result = z.object({
+  key: z.string(),
+  isSent: z.boolean(),
+  why: z.enum(NotSent).optional(),
+}) satisfies z.ZodType<StoppedResult>;
 
 const KEPT_MS = 3000;
 const SETTLE_MS = 400;
@@ -25,21 +32,19 @@ export const $stopped = defineStore(() => {
 
   const hear = useDebounceFn(load, SETTLE_MS);
 
+  const sent = ({ key, at }: StoppedRow): Promise<StoppedResult> =>
+    $notices()
+      .answerFor({ id: Notices.stoppedId(key, at), reply: { pick: "Continue" }, schema: Result })
+      .catch((error: unknown): StoppedResult => {
+        chrome.toast(failReason(error) ?? "Could not send continue", "destructive");
+        return { key, isSent: false, why: "failed" };
+      });
+
   const press = async (pressed: StoppedRow[]): Promise<void> => {
     if (!pressed.length || batch.value?.isSending) return;
     clearTimeout(timer);
     batch.value = { total: pressed.length, rows: pressed, results: {}, isSending: true };
-    const got = await $fetch<StoppedResult[]>("/api/stopped/continue", {
-      method: "POST",
-      body: { keys: pressed.map((one) => one.key) },
-    }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not send continue", "destructive");
-      return undefined;
-    });
-    if (!got) {
-      batch.value = undefined;
-      return;
-    }
+    const got = await Promise.all(pressed.map(sent));
     const results = Object.fromEntries(got.map((one) => [one.key, one]));
     batch.value = { total: pressed.length, rows: pressed, results, isSending: false };
     answered.value = {

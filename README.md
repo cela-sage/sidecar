@@ -49,10 +49,10 @@ sidecar check <slug|path>  # run a page in headless Chrome and print its script,
 sidecar task new "<title>"  # a new unassigned task, printing its slug
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
 sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename, emoji and list too, and all but list are yours alone
-sidecar domain dismiss <project-domain> [--project <key>]  # remove an empty domain's Domain Lead and Solution Lead and archive it and its channel; refused while a team sits in it; the Assistant's on --project after your Touch ID, and yours at once
+sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]  # ask you to remove empty domains' Domain Lead and Solution Lead and archive them and their channels; refused while a team sits in one; the Assistant's on --project, and yours at once with no reason
 sidecar team new "<name>" --domain <d>  # rename and move too; a Domain Lead's, each a yes or no raised in the domain's channel that lands on your ✅
-sidecar team dismiss <slug> [--project <key>]  # remove the team's Accountable Lead and Individual Contributors and archive it; the Assistant's on --project and a Domain Lead's on its own domain, after your Touch ID, and yours at once
-sidecar agent dismiss <@name|key> [--project <key>]  # remove one conversation; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, after your Touch ID, and yours at once
+sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to remove teams' Accountable Leads and Individual Contributors and archive them; the Assistant's on --project and a Domain Lead's on its own domain, and yours at once with no reason
+sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]  # ask you to remove conversations; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, and yours at once with no reason
 sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] starts one, under a team's slug with --team
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
@@ -332,16 +332,27 @@ turn open, once per version, or at once on `POST /api/sessions/:key/restart`, wh
 conversations restart, since a terminal session has no job to respawn. The config screen lists the version, with a note
 until a conversation has started on it and the mod has answered.
 
+Everything that waits on you is an ask, one row of the `asks` table in `sidecar.db`: a raise, an escalation, a hire, a
+question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a missing login, a
+Claude Code update and a dismissal. A row holds only the waiting, its kind and the line a card shows, and points at its
+source, so a post, a question or a prompt keeps its one home. `server/utils/asks/sources/` lists what each source has open,
+and `server/plugins/asks.ts` syncs a source when the bus says it changed, sweeps the ones with no event every 3 seconds
+(`SIDECAR_ASKS_SWEEP_MS`) and syncs them all at boot. A row the source no longer lists closes, as answered when the source
+says how, so an answer typed in the conversation closes its card too, and a closed row never opens again. The stack and the
+bell read only this table, and every answer from them goes through `POST /api/asks/:id/answer` with a `pick`, your own
+`text` or a question's `answers`, which asks for your fingerprint first when the option needs one and then runs that kind's
+own code.
+
 The bell beside More counts and lists only what waits on you, newest first: an unanswered `@boss` raise, an open escalation
-or hire, a conversation on a question or a permission prompt, and a temporary workstream that is finished. A click goes to
-the place, a raise to its card in the stack, an escalation or a hire or a prompt to its card too, and a finished workstream to
-its Document, and a row leaves by itself once settled. A raise's row reads as plain words, without its markers. `GET /api/notices` answers the list and the bell follows the bus,
-with no poll of its own. Done, on a row's hover, keeps it out without answering through `POST /api/notices/done`, which
-stores it in `~/.claude/sidecar/notices-done.json`, so the desktop app and Chrome
-agree. Done on a raise also clears its red mark in the tree and tells its author nothing, and a reply you send later still
-reaches them. Clear all raises does that to every open raise and leaves the rest, because hiding an escalation would hide a
-blocked agent. Earlier, below the open rows, shows read only what was answered, decided, archived or marked done in the
-last 7 days.
+or hire, a conversation on a question or a permission prompt, a dismissal, and a temporary workstream that is finished. A
+click goes to the place, a raise to its card in the stack, an escalation or a hire or a prompt or a dismissal to its card too,
+and a finished workstream to its Document, and a row leaves by itself once settled. A raise's row reads as plain words,
+without its markers. `GET /api/notices` answers the open asks, the ones closed in the last 7 days and the hidden ids, and the
+bell follows the bus, with no poll of its own. Done, on a row's hover, closes the ask without answering, through the answer
+route with `{ pick: "done" }`, so the desktop app and Chrome agree. Done on a raise also clears its red mark in the tree and
+tells its author nothing, and a reply you send later still reaches them. Clear all raises does that to every open raise and
+leaves the rest, because hiding an escalation would hide a blocked agent. Earlier, below the open rows, shows read only what
+was answered, decided, archived or marked done in the last 7 days.
 
 The notice stack sits over the window at the top right, 380 wide, and holds three kinds of card. A raise is a mention card,
 four lines of the post with Open and Reply. Any new card brings the stack out with a 2 px bar that shrinks over a linear 5
@@ -366,9 +377,9 @@ its own button that fades where its label is cut. A press outside the open reply
 reply, into the free text row of a question or into the own-words row of an escalation is saved through `/api/uploads` and
 goes with the words as an `Attached:` line, the way the composer sends one. An escalation shows the face and name of the
 agent that raised it, read from its conversation title. X and Open take a card away and keep it away across a
-reload and in every window, because the server keeps the ids in `~/.claude/sidecar/notices-hidden.json` beside
-`notices-read.json` (`POST /api/notices/hidden {ids, hidden}` hides or brings back, and `hidden` is in the feed), and the
-raise still waits in the bell until a reply or a reaction answers it.
+reload and in every window, because the server keeps the ids in `sidecar.db` (`POST /api/notices/hidden {ids, hidden}`
+hides or brings back, and `hidden` is in the feed), and the raise still waits in the bell until a reply or a reaction
+answers it.
 
 What stops an agent is a card too, in front of the mentions, and it counts its 5 seconds like any other. When they run out
 the stack slides away and the card still waits in the bell and on the tree until it is answered, and the zone brings it
@@ -378,16 +389,28 @@ pick, and Close takes the card away and tells the agent the question was dismiss
 /api/questions/:ref/dismiss`, which the hook's poll hears as a 410. A permission prompt has neither, because No already
 says it. A permission prompt shows the tool and its whole input, which the door carries as
 `tool` on the question because the question line cuts at 600 characters, with three lines of it and Read all. Allow once and
-Allow always sleep until a clipped command is read, and No stays live. An escalation or a hire shows its options from
-`GET /api/notices` and decides through the same route as the Document, and a plan approval is an Open-only card. A turn that
+Allow always sleep until a clipped command is read, and No stays live. An escalation or a hire shows its options from its
+ask and decides through the answer route, which runs the Document's decide, and a plan approval is an Open-only card. A turn that
 failed with no login held is one card for every conversation it stopped: the mod tells the server through
 `POST /api/logins/<key>` on the failure and on every check while it waits, and `DELETE` once the ask is answered or the
-login lands, `GET /api/logins` lists them and `login.changed` carries them whole. Claude account and Console start
-`POST /api/account/login`, the card waits on the browser with no buttons, and it goes when the login lands, because the
+login lands, `GET /api/logins` lists them and `login.changed` carries them whole. Claude account and Console start the
+login through the answer route, the card waits on the browser with no buttons, and it goes when the login lands, because the
 server clears it and the conversations send their ask again. The design login has no card, because nothing detects it
 failing. A card never shows for the conversation in view, an answer anywhere takes it away through
 `question.changed`, a click on its bell row brings it back without switching conversation, and its buttons wake 400 ms after
 it lands or moves.
+
+A dismissal is a card too. `sidecar team dismiss`, `domain dismiss` and `agent dismiss` from a conversation take several
+targets and a `--reason`, check every target against the role table in `server/utils/tasks/dismissal/reach.ts` and refuse
+the whole ask when one is out of reach or would remove the caller, then file one ask and return at once, so no agent waits
+on a sheet. The card names who asks and why, then what goes, a team with its count of conversations and an agent with its
+role and place, four rows and then a fold. Approve, with the fingerprint glyph, checks every target again first: one that
+was removed or left the caller's reach meanwhile is struck with a line and you approve again for exactly what goes, and an
+ask with nothing left closes void. Otherwise one Touch ID covers the whole list, and the conversations go one at a time
+through `removeSession`, the card counting them, each team or domain archived once its conversations are gone. A cancelled
+touch changes nothing, and a conversation that does not stop keeps the ask open with what is left and Try again. No closes
+it. The asker hears the outcome as a message, done with what went, no, void or stopped, and your own terminal, a call with
+no session, lands at once with no ask and no reason.
 
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp
@@ -546,7 +569,7 @@ and an edit's receipt out. The switch is the three-way control beside the theme 
 every conversation, remembered in the browser as `cela-chat-view` and starting on Default, and the open conversation
 redraws at once. A pending AskUserQuestion or permission prompt draws under the newest row while it waits on you in
 Answers, and in Default and Verbose where its call sits, as the door draws it, with its header, options and picks, and a click answers it through
-the same `POST /api/questions/:ref/answer`. Every run stays in History in both, where a turn opens with its tools, and
+the same `POST /api/asks/question:<ref>/answer`. Every run stays in History in both, where a turn opens with its tools, and
 every edit in Review.
 
 Claude's prose renders as everywhere else, with more in the chat, and leaves one blank line below every block, a
@@ -892,8 +915,9 @@ ask, a prompt that is too long or a missing model read gray with one line on wha
 
 `GET /api/stopped` lists every online conversation whose job is blocked, that is not working, with a connection error as the last
 row and nothing queued behind it, across every project. One card in the stack and one entry in the bell say how many stopped, name
-each conversation and carry **Continue all N**. `POST /api/stopped/continue` takes `{ keys }`, checks each one again, and sends
-only to the ones that still qualify, answering a row per key: sent, or `working`, `offline`, `moved` or `failed`. The card then
+each conversation and carry **Continue all N**, which answers each one's ask through `POST /api/asks/:id/answer` with
+`{ pick: "Continue" }`, checks it again, and sends only to the ones that still qualify, answering a row per conversation:
+sent, or `working`, `offline`, `moved` or `failed`. The card then
 reads `Sent continue to 2 of 4`, goes after 3 seconds, and when one didn't arrive it stays with only that one and `Continue 1`.
 Nothing continues on its own.
 
@@ -1336,8 +1360,8 @@ bar: Open the agent's conversation, which a post of yours or of a removed agent 
 waiting `@boss` post, then Copy link and Copy id, which shows the post's id and is the one `sidecar task <slug> react`
 takes. Mark read clears the post's bell row, its red and the tree's count, and a reply or a reaction still answers it,
 because the channel leaves a read raise out of what it lists as raised, which is why it stays clear after a reload and in
-every window. It is kept in `notices-read.json`, beside `notices-done.json`, and `GET /api/notices` lists the ids as
-`read`. `POST /api/notices/read` takes `{ ids }`. Copy link puts
+every window. It closes the raise's ask as read through `POST /api/asks/raise:<post>/answer` with `{ pick: "read" }`, and
+the channel counts a raise closed as read or done as settled. Copy link puts
 `<origin>/#/channel/<slug>/<post>` on the clipboard, and L does the same while the menu is open. The app follows such a
 link by landing on the channel, bringing the post to the middle and tinting it for a moment, and then drops the hash. There
 is no Edit, no Delete and no Mark unread.
@@ -1500,7 +1524,7 @@ stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it i
 | `relay.sent`           | `from`, `to`, `text`, `slug`                  | `sendToInbox`, for every message whose caller names the conversation sending it                                                                                     | A channel lists the ones between two of its members as DMs                            |
 | `channel.changed`      | `slug`, `raised`                              | the channel, for every post, reach and system line                                                                                                                  | The channel reads itself again, and the tree counts its raised posts                  |
 | `channel.raised`       | `slug`, `title`, `post`, `from`, `text`       | a post with `@boss`                                                                                                                                                 | Notifies you the way an escalation does                                               |
-| `notices.changed`      |                                               | `POST /api/notices/done`                                                                                                                                            | The bell reads its list again, in every window                                        |
+| `notices.changed`      |                                               | the asks store, whenever a row opens, closes or changes, and `POST /api/notices/hidden`                                                                             | The bell and the stack read their asks again, in every window                         |
 | `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when the sidecar or `sidecar relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
 
 A producer in the server calls `publish({ topic, data })` from `server/db/events.ts`. A component consumes with
@@ -1554,7 +1578,7 @@ back in amber, with an AskUserQuestion drawn whole: its header, the question, ea
 and whether it takes one pick or several. Each question ends on a free text row, as in Claude Code, and a permission
 prompt has none. Clicking an option answers it, Enter or Send answers with the typed words, a multi-select collects its
 picks and any typed words and sends them on Send, and several questions go back together once each has a pick, posted to
-`POST /api/questions/:ref/answer` with the call's tool id and the answers keyed by question text. The door and the
+`POST /api/asks/question:<ref>/answer` with the call's tool id and the answers keyed by question text. The door and the
 chat learn the question from `question.changed` into one `$questions` store and draw it with the same
 `QuestionAsk`, so a pick in either closes the other. The mod hands
 them to the waiting call, so the terminal's dialog closes and the model reads the same result a pick in the
@@ -1774,9 +1798,10 @@ A change that loosens what can run without asking takes your hand as well: addin
 workflows, changing `sidecar.url`, Install and Enable on `/plugin`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
 so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the mod marks
 with `isSessionOnly`. A prompt always names what the touch approves, so Allow always on a card the server no longer holds
-refuses rather than asking blind. A dismissal takes it too, because it removes conversations: `sidecar team dismiss`,
-`domain dismiss` and `agent dismiss` from any conversation ask once `server/utils/tasks/dismissal/reach.ts` finds the target in
-the caller's reach, and only your own terminal, a call with no session, lands at once. These go through `server/utils/owner.ts`, after the
+refuses rather than asking blind. A dismissal takes it too, because it removes conversations: Approve on a dismissal's card
+asks once for the whole list after every target is checked again, and only your own terminal, a call with no session, lands
+at once. A card's Allow always and a dismissal's Approve are options of an ask, so `POST /api/asks/:id/answer` asks for them,
+and your own changes on the settings page ask directly. These go through `server/utils/owner.ts`, after the
 page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
 so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing

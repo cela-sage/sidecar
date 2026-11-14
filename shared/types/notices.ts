@@ -1,5 +1,4 @@
-import type { ClaudePending } from "./claude.ts";
-import type { DeskAsk } from "./desk.ts";
+import type { Ask, AskHow } from "./asks.ts";
 import type { ChannelRaised } from "./events.ts";
 
 export interface NoticeRaise extends ChannelRaised {
@@ -20,40 +19,18 @@ export interface NoticeLine {
   what: string;
 }
 
-export type NoticeHow = "answered" | "decided" | "archived" | "done";
+export interface NoticeEntry extends NoticeLine {
+  ask: Ask;
+}
 
 export interface NoticeEarlier extends NoticeLine {
   id: string;
   at: string;
-  how: NoticeHow;
+  how: AskHow;
 }
 
 export interface NoticeFeed {
-  raises: NoticeRaise[];
-  asks: DeskAsk[];
-  finished: NoticeFinished[];
-  updates: ClaudePending[];
-  done: string[];
-  read: string[];
+  asks: Ask[];
+  earlier: Ask[];
   hidden: string[];
-  earlier: NoticeEarlier[];
-}
-
-export interface NoticeDoneItem extends NoticeLine {
-  id: string;
-  slug?: string;
-}
-
-export type NoticeTarget =
-  | { kind: "raise"; raise: NoticeRaise }
-  | { kind: "document"; slug: string }
-  | { kind: "conversation"; key: string }
-  | { kind: "claude" };
-
-export type NoticeKind = "raise" | "escalation" | "hire" | "finished" | "prompt" | "update";
-
-export interface NoticeRow extends NoticeDoneItem {
-  kind: NoticeKind;
-  at: string;
-  target: NoticeTarget;
 }

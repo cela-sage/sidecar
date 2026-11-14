@@ -1,199 +1,243 @@
+import { randomUUID } from "node:crypto";
 import { isError } from "h3";
+import z from "zod";
+import { SidecarConfig } from "../../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../../lib/sidecar/refusal.ts";
-import type { LiveSession } from "../../../../shared/types/session.ts";
-import type { TaskFile } from "../../../../shared/types/task.ts";
+import type { AskOf, DismissDetail, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
 import { OwnerAsks } from "../../../../shared/utils/owner-asks.ts";
-import { Titles } from "../../../../shared/utils/titles.ts";
-import { Members } from "../../channels/members.ts";
-import { Reach } from "../../channels/reach.ts";
+import { Asks } from "../../asks/store.ts";
 import { Owner } from "../../owner.ts";
-import { Projects } from "../../projects.ts";
-import { Faces } from "../../sessions/faces.ts";
-import { liveSessions } from "../../sessions/index.ts";
+import { OwnPage } from "../../own-page.ts";
+import { deliver } from "../../sessions/inbox.ts";
+import { refreshJobs } from "../../sessions/jobs.ts";
 import { removeSession } from "../../sessions/removal.ts";
-import { TaskCaller, type Caller } from "../caller.ts";
-import { Domains } from "../domains.ts";
+import type { Caller } from "../caller.ts";
 import { TaskLane } from "../lane.ts";
-import { Teams } from "../teams.ts";
-import { DismissReach, type DismissSeat, type DismissTarget, type Dismissable, type DismissableOf } from "./reach.ts";
+import { TaskNotice } from "../notice.ts";
+import { DismissCheck } from "./check.ts";
+import { DismissTargets } from "./targets.ts";
 
-interface DismissAsk {
-  target: DismissTarget;
-  given: string;
-  project?: string;
+const Body = z.object({
+  session: z.string(),
+  targets: z.array(z.string().min(1)).min(1),
+  project: z.string().optional(),
+  reason: z.string().optional(),
+});
+
+interface DismissAsk extends Omit<z.infer<typeof Body>, "session" | "targets"> {
+  target: DismissKind;
+  given: string[];
 }
 
 export interface Dismissed {
   said: string;
 }
 
-interface Plan {
-  goes: LiveSession[];
-  ask: (actor: string) => string;
-  land: () => void;
-  said: (removed: string[]) => string;
+type DismissAskRow = AskOf<"dismiss">;
+
+interface Removal {
+  kind: DismissKind;
+  rows: DismissRow[];
+  removed: string[];
+  onStep?: (rows: DismissRow[], removed: string[]) => void;
+}
+
+interface Removed {
+  rows: DismissRow[];
+  removed: string[];
+  names: string[];
+  failed?: string;
+}
+
+interface Ending {
+  state?: "answered" | "void";
+  how: "approved" | "no";
+  text: string;
 }
 
 const OWNER: Caller = { who: "YOU" };
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
+const NOUNS: Record<DismissKind, string> = { team: "conversation", domain: "lead", agent: "conversation" };
 
-const seatOf = (from?: string): Omit<DismissSeat, "who" | "key"> => {
-  const title = from ? Titles.parse(from) : undefined;
-  return { from, title, project: Projects.byToken(title?.token)?.key };
-};
-
-const nameOf = ({ key, name, agent }: LiveSession): string => {
-  if (name && Titles.parse(name)?.role === "EA") return "the Assistant";
-  return agent?.name ?? Faces.nameOf(key);
-};
-
-const projectNamed = (given: string): string => {
-  const hit = Projects.named(given);
-  if (hit) return hit.key;
-  const known = Projects.list()
-    .map((one) => one.key)
-    .join(", ");
-  throw new Refusal(`no project '${given}'. One of: ${known}`, 2);
-};
-
-const callerOf = (session: string, asked?: string): DismissSeat => {
-  const { who, from, key } = TaskCaller.of(session);
-  const seat = seatOf(from);
-  const named = asked ? projectNamed(asked) : undefined;
-  if (who === "EA" && !named) throw new Refusal("the Assistant names the project it acts in: --project <key>", 2);
-  if (who === "EA" || who === "YOU") return { ...seat, who, key, project: named };
-  if (!seat.project) throw new Refusal("your title names no project, so you dismiss nothing", 2);
-  if (named && named !== seat.project)
-    throw new Refusal(`you act inside ${seat.project} only, so --project ${asked} is refused`, 2);
-  return { ...seat, who, key };
-};
-
-const agentOf = (given: string, project?: string): LiveSession => {
-  const sessions = liveSessions();
-  const token = Projects.find(project)?.token;
-  const faces = Faces.all();
-  const members = sessions
-    .filter((one) => !token || (!!one.name && Titles.parse(one.name)?.token === token))
-    .map(({ key, agent }) => ({ key, name: agent?.name ?? faces.get(key)?.name }));
-  const found = Reach.resolve(given.replace(/^@/, ""), { members, left: [], everyone: [], removed: [] });
-  if (found.length > 1)
-    throw new Refusal(`${given} names ${found.map((one) => one.key).join(" and ")}, so give its key`, 2);
-  const session = sessions.find((one) => one.key === found[0]?.key);
-  if (session) return session;
-  throw new Refusal(`no conversation is named ${given}${project ? ` on ${project}` : ""}`, 2);
-};
-
-const TARGETS: Record<DismissTarget, (given: string, project?: string) => Dismissable> = {
-  team: (given) => {
-    const file = Teams.bySlug(given);
-    return { kind: "team", file, label: file.title, project: file.task.project };
+const LAND: Record<DismissKind, (slug: string) => void> = {
+  team: (slug) => {
+    TaskLane.setKind({ given: slug, caller: OWNER, kind: "temporary" });
+    TaskLane.state({ given: slug, caller: OWNER, state: "archived" });
   },
-  domain: (given, project) => {
-    const file = Domains.resolve(given, project);
-    return { kind: "domain", file, label: file.title, project: file.task.project };
+  domain: (slug) => {
+    TaskLane.dismissDomain({ given: slug, caller: OWNER });
   },
-  agent: (given, project) => {
-    const session = agentOf(given, project);
-    const seat = seatOf(session.name);
-    const label = nameOf(session);
-    return { kind: "agent", session, label, project: seat.project, seat: { ...seat, who: seat.title?.role ?? "YOU" } };
-  },
+  agent: () => undefined,
 };
 
-const archived = (label: string, removed: string[]): string => {
-  const done = `${label} is dismissed and archived`;
-  if (!removed.length) return done;
-  return `${done}, and ${LIST.format(removed)} ${removed.length === 1 ? "is" : "are"} removed`;
+const isAre = (many: unknown[]): string => (many.length === 1 ? "is" : "are");
+
+const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+const saidOf = (kind: DismissKind, { rows, names }: Pick<Removed, "rows" | "names">): string => {
+  const gone = names.length ? `${LIST.format(names)} ${isAre(names)} removed` : "";
+  if (kind === "agent") return gone || "nothing was removed";
+  const labels = rows.filter((one) => one.isDone).map((one) => one.name);
+  const done = `${LIST.format(labels)} ${isAre(labels)} dismissed and archived`;
+  return gone ? `${done}, and ${gone}` : done;
 };
 
-const domainLeadsOf = (file: TaskFile): LiveSession[] =>
-  Members.derive({
-    sessions: liveSessions(),
-    slug: file.slug,
-    isDomain: true,
-    room: Domains.roomOf(file),
-    token: Projects.find(file.task.project)?.token,
-  }).flatMap((one) => (one.role === "DL" || one.role === "SL" ? [one.session] : []));
-
-const PLANS: { [K in DismissTarget]: (target: DismissableOf<K>) => Plan } = {
-  team: ({ file, label }) => {
-    const goes = Teams.seatedIn(file, liveSessions());
-    return {
-      goes,
-      ask: (actor) => OwnerAsks.teamDismissed({ actor, title: label, count: goes.length }),
-      land: () => {
-        TaskLane.setKind({ given: file.slug, caller: OWNER, kind: "temporary" });
-        TaskLane.state({ given: file.slug, caller: OWNER, state: "archived" });
-      },
-      said: (removed) => archived(label, removed),
-    };
-  },
-  domain: ({ file, label }) => {
-    Domains.demandEmpty(file);
-    const goes = domainLeadsOf(file);
-    return {
-      goes,
-      ask: (actor) => OwnerAsks.domainDismissed({ actor, title: label, count: goes.length }),
-      land: () => {
-        TaskLane.dismissDomain({ given: file.slug, caller: OWNER });
-      },
-      said: (removed) => archived(label, removed),
-    };
-  },
-  agent: ({ session, seat, label }) => ({
-    goes: [session],
-    ask: (actor) =>
-      OwnerAsks.agentRemoved({
-        actor,
-        name: label,
-        place: Teams.inside(seat.from)?.title ?? Projects.find(seat.project)?.name ?? "the sidecar",
-      }),
-    land: () => undefined,
-    said: () => `${label} is removed`,
-  }),
+const doneSub = (kind: DismissKind, { goes }: DismissRow): string => {
+  if (kind === "agent") return "removed";
+  return goes.length ? `archived, its ${plural(goes.length, NOUNS[kind])} removed` : "archived";
 };
 
-const planned = <K extends DismissTarget>(target: DismissableOf<K>): Plan => PLANS[target.kind](target);
-
-const actorOf = ({ who, key }: DismissSeat): string => {
-  if (who === "EA") return "the Assistant";
-  if (who === "YOU" || !key) return "one of your conversations";
-  return Faces.nameOf(key);
+const removeRows = async ({ kind, rows, removed: before, onStep }: Removal): Promise<Removed> => {
+  let removed = [...before];
+  let now = rows;
+  const names: string[] = [];
+  const swap = (row: DismissRow): DismissRow[] => now.map((one) => (one.key === row.key ? row : one));
+  for (const row of rows.filter((one) => !one.gone)) {
+    for (const key of row.goes.filter((one) => !removed.includes(one))) {
+      const [name = key] = DismissTargets.namesOf([key]);
+      const outcome = await removeSession(key);
+      if (outcome.refused) {
+        const left = row.goes.filter((one) => !removed.includes(one)).length;
+        now = swap({ ...row, sub: `${left} of its ${plural(row.goes.length, NOUNS[kind])} left` });
+        const failed = `${name} did not stop: ${outcome.refused}, so ${row.name} stays until the rest go`;
+        return { rows: now, removed, names, failed };
+      }
+      removed = [...removed, key];
+      names.push(name);
+      onStep?.(now, removed);
+    }
+    LAND[kind](row.key);
+    now = swap({ ...row, gone: doneSub(kind, row), isDone: true });
+    onStep?.(now, removed);
+  }
+  return { rows: now, removed, names };
 };
 
-const scanned = async (reason: string, kept: string): Promise<void> => {
+const tell = (ask: DismissAskRow, text: string): void => {
+  if (!ask.from) return;
+  const labels = LIST.format(ask.detail.rows.map((one) => one.name));
+  deliver({
+    key: ask.from,
+    text: `On your ask to dismiss ${labels}: ${text}`,
+    fromPlugin: OwnPage.ORIGIN,
+    isRelay: false,
+  }).catch((error: unknown) => console.error(`[dismiss] could not tell ${ask.from} the outcome`, error));
+};
+
+const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
+  const hex = randomUUID().slice(0, 8);
+  const ask: DismissAskRow = {
+    id: `dismiss:${hex}`,
+    kind: "dismiss",
+    ...(detail.asker.key ? { from: detail.asker.key } : {}),
+    source: hex,
+    what: detail.reason,
+    detail,
+    options: [{ label: "Approve", touch: true }, { label: "No" }],
+    state: "open",
+    at: new Date().toISOString(),
+  };
+  Asks.put(ask);
+  const { rows } = detail;
+  const count = rows.flatMap((row) => row.goes).length;
+  TaskNotice.raise({
+    title: `${DismissTargets.actorOf(detail.asker)} asks to dismiss ${rows.length > 1 ? `${rows.length} ${kind}s` : (rows[0]?.name ?? kind)}`,
+    subtitle: `${LIST.format(rows.map((one) => one.name))}, ${plural(count, NOUNS[kind])}`,
+    text: detail.reason,
+  });
+  return ask;
+};
+
+// A conversation with no role reads as the user, but a model types its command, so only a call with no session lands at once.
+const run = async ({ target: kind, given, project, reason }: DismissAsk, session: string): Promise<Dismissed> => {
+  const asker = DismissTargets.askerOf(session);
+  const caller = DismissTargets.callerOf(asker, project);
+  await refreshJobs();
+  const rows = DismissCheck.rowsOf({ kind, given, caller });
+  if (!session) {
+    const result = await removeRows({ kind, rows, removed: [] });
+    if (result.failed) throw new Refusal(result.failed, 2);
+    return { said: saidOf(kind, result) };
+  }
+  const why = reason?.trim();
+  if (!why) throw new Refusal(`dismissing asks ${SidecarConfig.user()}, so say why with --reason "<why>"`, 2);
+  const ask = fileAsk(kind, {
+    target: kind,
+    asker,
+    ...(caller.project ? { project: caller.project } : {}),
+    reason: why,
+    rows,
+    removed: [],
+  });
+  const labels = LIST.format(rows.map((one) => one.name));
+  return {
+    said: `asked ${SidecarConfig.user()} to dismiss ${labels} as ask ${ask.source}, and you hear the answer as a message`,
+  };
+};
+
+const withDetail = (ask: DismissAskRow, change: Partial<DismissDetail>): DismissAskRow => ({
+  ...ask,
+  detail: { ...ask.detail, ...change },
+});
+
+const finish = (ask: DismissAskRow, { state = "answered", how, text }: Ending): DismissAskRow => {
+  const closed: DismissAskRow = { ...ask, state, outcome: { how, at: new Date().toISOString(), text } };
+  Asks.put(closed);
+  tell(closed, text);
+  return closed;
+};
+
+const scanned = async ({ detail: { asker, target: kind, rows, removed } }: DismissAskRow): Promise<void> => {
+  const pending = rows.filter((one) => !one.gone);
+  const count = pending.flatMap((one) => one.goes).filter((one) => !removed.includes(one)).length;
+  const actor = DismissTargets.actorOf(asker);
+  const reason = OwnerAsks.dismissed({ actor, kind, names: pending.map((one) => one.name), count });
   await Owner.confirm(reason).catch((error: unknown) => {
     if (!isError(error)) throw error;
-    throw new Refusal(`${kept}, ${error.statusMessage}`, 2);
+    throw new Refusal(`Nothing changed, ${error.statusMessage}.`, 2);
   });
 };
 
-const removedAll = async (goes: LiveSession[], kept: string): Promise<string[]> => {
-  const removed: string[] = [];
-  for (const one of goes) {
-    const name = nameOf(one);
-    const outcome = await removeSession(one.key);
-    const after = removed.length ? `, after removing ${LIST.format(removed)}` : "";
-    if (outcome.refused) throw new Refusal(`${name} did not stop: ${outcome.refused}${after}, so ${kept}`, 2);
-    removed.push(name);
+const approve = async (ask: DismissAskRow): Promise<DismissAskRow> => {
+  await refreshJobs();
+  const fresh = DismissCheck.again(ask.detail);
+  if (!fresh.rows.some((one) => !one.gone))
+    return finish(withDetail(ask, fresh), { state: "void", how: "approved", text: fresh.line ?? "nothing was left" });
+  if (fresh.line) {
+    const changed = withDetail(ask, fresh);
+    Asks.put(changed);
+    return changed;
   }
-  return removed;
+  await scanned(ask);
+  let current = withDetail(ask, { line: undefined, isFailed: undefined });
+  const result = await removeRows({
+    kind: ask.detail.target,
+    rows: ask.detail.rows,
+    removed: ask.detail.removed,
+    onStep: (rows, removed) => {
+      current = withDetail(current, { rows, removed });
+      Asks.put(current);
+    },
+  });
+  if (result.failed) {
+    const stopped: DismissAskRow = {
+      ...withDetail(current, { rows: result.rows, removed: result.removed, line: `${result.failed}.`, isFailed: true }),
+      options: [{ label: "Try again", touch: true }, { label: "No" }],
+    };
+    Asks.put(stopped);
+    tell(stopped, `${SidecarConfig.user()} approved it, but ${result.failed}.`);
+    return stopped;
+  }
+  const said = saidOf(ask.detail.target, result);
+  const done = withDetail(current, { rows: result.rows, removed: result.removed });
+  return finish(done, { how: "approved", text: `${said}.` });
 };
 
-// A conversation with no role reads as the user, so only a call with no session skips the fingerprint.
-const run = async ({ target: kind, given, project }: DismissAsk, session: string): Promise<Dismissed> => {
-  const caller = callerOf(session, project);
-  const target = TARGETS[kind](given, caller.project);
-  const refusal = DismissReach.of(caller, target);
-  if (refusal) throw new Refusal(refusal, 2);
-  const plan = planned(target);
-  if (caller.key && plan.goes.some((one) => one.key === caller.key))
-    throw new Refusal("this would remove you, so someone else runs it", 2);
-  const kept = `${target.label} stays`;
-  if (session) await scanned(plan.ask(actorOf(caller)), kept);
-  const removed = await removedAll(plan.goes, kept);
-  plan.land();
-  return { said: plan.said(removed) };
+const answer = (ask: DismissAskRow, pick: string): Promise<DismissAskRow> => {
+  if (pick === "No")
+    return Promise.resolve(finish(ask, { how: "no", text: `${SidecarConfig.user()} said no, so nothing changed.` }));
+  if (pick === "Approve" || pick === "Try again") return approve(ask);
+  throw new Refusal("a dismissal takes Approve, Try again or No", 2);
 };
 
-export const Dismissal = { run };
+export const Dismissal = { Body, answer, run };
