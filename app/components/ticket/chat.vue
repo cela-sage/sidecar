@@ -53,7 +53,8 @@ watch(
         <Prose v-if="turn.text" :value="turn.text" />
         <div v-if="turn.proposal" class="proposal">
           <Prose :value="turn.proposal" />
-          <UiButton v-if="canTake" size="xs" variant="secondary" @click="ticket.take(turn.proposal)">
+          <span v-if="turn.wrote" class="wrote">Written to the description</span>
+          <UiButton v-else-if="canTake" size="xs" variant="secondary" @click="ticket.take(turn.proposal)">
             Use this description
           </UiButton>
         </div>
@@ -161,6 +162,10 @@ watch(
 
 .proposal {
   @apply flex flex-col items-start gap-3 rounded-box border border-border bg-raised p-3;
+}
+
+.wrote {
+  @apply typo-caption text-muted;
 }
 
 .pending {

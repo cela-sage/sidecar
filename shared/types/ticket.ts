@@ -6,6 +6,7 @@ export interface TicketChatTurn {
   who: ChatWho;
   text: string;
   proposal?: string;
+  wrote?: true;
   failed?: true;
 }
 

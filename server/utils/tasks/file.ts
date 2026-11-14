@@ -189,6 +189,7 @@ const createSpinoff = ({ slug, title, description = "", team, thread }: NewSpino
 };
 
 export const TaskFiles = {
+  PARTS,
   all,
   create,
   createDomain,

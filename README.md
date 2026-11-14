@@ -1155,8 +1155,10 @@ testers, so those cards do not drag.
 A ticket in the backlog carries a label, draft, to refine or refined, drawn as a stepper in its header, and the icon
 in the header marks it a bug, which needs no refinement. Priority and Team are set there too. Setting to refine starts
 the board assistant's first pass, reading the project's folders, with a chat kept with the ticket in the pane beside
-it, resumed turn after turn and compacted at 128K. It never writes a file. A reply that proposes a description carries
-Use this description, which writes it as your edit. Next to the composer, the session picker sets the ticket's model
+it, resumed turn after turn and compacted at 128K. The assistant never writes a file itself. While the ticket is to
+refine, every description it gives is written into the ticket by the sidecar, under the template's four headings, and
+the history says the board assistant wrote it, unless the description changed while it was answering. Then, and on a
+ticket past to refine, the reply carries Use this description, which writes it as your edit. Next to the composer, the session picker sets the ticket's model
 and effort, saved with the ticket, and the ring beside it shows how much of that context is in use. A ticket with no
 pick runs on your default model and effort, and on Sonnet at medium when none is set.
 

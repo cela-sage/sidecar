@@ -10,13 +10,17 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { ChatWho, type TicketChat as Chat, type TicketChatPick } from "../../../shared/types/ticket.ts";
+import { Parts } from "../../../shared/utils/parts.ts";
 import { SessionModels } from "../../../shared/utils/session-models.ts";
 import { TicketSource } from "../../../shared/utils/ticket.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { MarkdownSource } from "../edits/source.ts";
 import { Agent } from "../models/agent.ts";
 import { Projects } from "../projects.ts";
 import { DefaultModel } from "../sessions/default-model.ts";
+import { hashOf } from "../sessions/files.ts";
 import { TaskFiles } from "../tasks/file.ts";
+import { TaskRecord } from "../tasks/record.ts";
 import { TicketMentions } from "./mentions.ts";
 
 const Pick = z.object({ model: z.string().min(1), effort: z.string().optional() });
@@ -28,6 +32,7 @@ const Stored = z.object({
   who: z.enum(ChatWho),
   text: z.string(),
   proposal: z.string().optional(),
+  wrote: z.literal(true).optional(),
   failed: z.literal(true).optional(),
   session: z.string().optional(),
   used: z.number().optional(),
@@ -49,6 +54,7 @@ const streamOf = (slug: string): string => `ticket-chat:${slug}`;
 const pickStreamOf = (slug: string): string => `ticket-chat-pick:${slug}`;
 const home = (): string => join(Sidecar.home(), "ticket-chat");
 const now = (): string => new Date().toISOString();
+const seenOf = (body: string): string => createHash("sha256").update(body).digest("hex").slice(0, 16);
 const stored = (slug: string): Stored[] => Streams.read({ stream: streamOf(slug), schema: Stored });
 const keep = (slug: string, turn: Stored): void => Streams.append({ stream: streamOf(slug), body: turn, at: turn.at });
 
@@ -58,8 +64,8 @@ const systemOf = (): string => {
     `You are the board assistant on ${user}'s project board in the sidecar. You help ${user} turn one ticket from a draft into a description a team lead can build from without asking again.`,
     `Each message opens with the ticket as it stands: its fields, and its description whenever it changed. "Now" in that header is ${user}'s local time, so resolve every relative date against it.`,
     "A description is refined when it says what the problem is and who has it, what done looks like as checks someone can run, what is out of scope, and which files or documents of the project it touches. Read the project's folders with your tools before you say what the code does, and name the files you read. Never guess what a lookup settles.",
-    `On a first pass, read the draft and what it points at, then ask for what is missing as short questions, five at most, the most blocking first. When ${user} has answered, or when the draft already holds enough, write the description.`,
-    `You never change a file. To propose a description, end your reply with the whole new description in Markdown between a line that holds only <description> and a line that holds only </description>, and keep its first heading as it is. ${user} reads the proposal and takes it or not, so say in one sentence before it what you changed. Leave the block out when you have nothing to propose.`,
+    `On a first pass, read the draft and what it points at, then write the best description you can from what you read, and ask for what is still missing as short questions above it, five at most, the most blocking first. Keep everything the draft says, and keep its headings: ${TaskFiles.PARTS.join(", ")}. When ${user} answers, write the description again with the answers in.`,
+    `You never change a file yourself. To give a description, end your reply with the whole new description in Markdown between a line that holds only <description> and a line that holds only </description>, and keep its first heading as it is. While the ticket's label is to refine, the sidecar writes it into the ticket as soon as you answer, and after that ${user} takes it or not, so say in one sentence before it what you changed. Leave the block out when you have nothing to give.`,
     `Write to ${user} in short plain sentences, with no preamble and no recap.`,
   ].join("\n\n");
 };
@@ -106,11 +112,12 @@ const read = (given: string): Chat => {
   const turns = stored(slug);
   return {
     ...pickOf(slug),
-    turns: turns.map(({ at, who, text, proposal, failed }) => ({
+    turns: turns.map(({ at, who, text, proposal, wrote, failed }) => ({
       at,
       who,
       text,
       ...(proposal ? { proposal } : {}),
+      ...(wrote ? { wrote } : {}),
       ...(failed ? { failed } : {}),
     })),
     isLive: live.has(slug),
@@ -142,7 +149,7 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   const carried = held && isFull ? await carriedFrom(file.slug, held) : undefined;
   const session = isFull ? undefined : held;
   const { body } = TicketSource.split(readFileSync(file.path, "utf8"));
-  const seen = createHash("sha256").update(body).digest("hex").slice(0, 16);
+  const seen = seenOf(body);
   const isNews = !session || seen !== last?.read;
   const project = file.task.project ? Projects.named(file.task.project) : undefined;
   const reply = await Agent.talk({
@@ -171,15 +178,30 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   };
 };
 
+const land = async (slug: string, turn: Stored): Promise<Stored> => {
+  if (!turn.proposal) return turn;
+  const file = TaskFiles.open(slug);
+  if (file.task.state !== "backlog" || Workstreams.labelOf(file.task) !== "refine") return turn;
+  const before = readFileSync(file.path, "utf8");
+  if (seenOf(TicketSource.split(before).body) !== turn.read) return turn;
+  const after = TicketSource.withBody(before, turn.proposal);
+  const saved = await MarkdownSource.save({ base: hashOf(before), path: file.path, text: after });
+  if (!saved.saved) return turn;
+  const parts = Parts.changed(before, after);
+  TaskRecord.append(file, { ...TaskRecord.saidBy({ who: "YOU" }), kind: "content", parts, by: "assistant" });
+  return { ...turn, wrote: true };
+};
+
 const run = async (file: TaskFile, text: string): Promise<void> => {
   live.add(file.slug);
   Events.publish({ topic: "ticket.chat", data: { slug: file.slug, live: true } });
-  const turn = await answer(file, text).catch((error: unknown): Stored => ({
+  const answered = await answer(file, text).catch((error: unknown): Stored => ({
     at: now(),
     who: "assistant",
     text: errorText(error),
     failed: true,
   }));
+  const turn = await land(file.slug, answered).catch(() => answered);
   keep(file.slug, turn);
   live.delete(file.slug);
   Events.publish({ topic: "ticket.chat", data: { slug: file.slug, live: false } });

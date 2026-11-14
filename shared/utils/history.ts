@@ -101,9 +101,9 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     chips: ["review", ...moved(move)],
   }),
   assign: ({ move, project }) => ({ lead: "", text: `Put it on ${project}.`, chips: moved(move) }),
-  content: ({ parts }) => ({
-    lead: "",
-    text: parts.length ? `Edited ${listed(parts)}.` : "Edited the document.",
+  content: ({ by, parts }) => ({
+    lead: by ? "The board assistant " : "",
+    text: `${by ? "wrote" : "Edited"} ${parts.length ? listed(parts) : "the document"}.`,
     chips: ["content change"],
   }),
   ask: ({ ask, move, text }) => ({

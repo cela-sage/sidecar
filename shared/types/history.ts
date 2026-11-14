@@ -28,7 +28,7 @@ export type HistoryEntry =
   | (Said & { kind: "ticket"; label?: TicketLabel; priority?: Priority; bug?: boolean; team?: string })
   | (Said & { kind: "review"; step: Tester; verdict: ReviewVerdict; note?: string; move?: Move })
   | (Said & { kind: "assign"; project: string; move?: Move })
-  | (Said & { kind: "content"; parts: string[] })
+  | (Said & { kind: "content"; parts: string[]; by?: "assistant" })
   | (Said & { kind: "ask"; thread: string; ask: AskKind; text: string; options: string[]; move?: Move })
   | (Said & { kind: "judge"; thread: string; text: string; pick?: number; settled?: true; move?: Move })
   | (Said & {
