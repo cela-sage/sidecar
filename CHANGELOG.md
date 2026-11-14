@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.177.0
+
+### Changed
+
+- **A Domain Lead's `sidecar task new` lands in its own domain's backlog,** the domain its title names or the project's only one, so `assign` is no step it can forget. A title that names no domain in a project with several keeps the inbox and prints the `assign` line to run.
+
 ## 0.176.0
 
 ### Added

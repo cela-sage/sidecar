@@ -10,7 +10,8 @@ import { TicketVerbs } from "./ticket.ts";
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
   new "<title>" [--description "<line>"] [--permanent | --bug]
                              write an unassigned task with the four parts as headings, and print its slug; inside a
-                             team a new temporary one is a spinoff, a document and a thread in the team's channel;
+                             team a new temporary one is a spinoff, a document and a thread in the team's channel,
+                             and a Domain Lead's lands in its own domain's backlog;
                              --bug files a bug ticket, which goes to your team's backlog and needs no refinement
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"] [--testing qa,you,pr|none]

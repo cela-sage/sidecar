@@ -13,6 +13,8 @@ import type {
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { AskKind, TaskFile, TaskState, Tester, WorkstreamKind } from "../../../shared/types/task.ts";
+import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { Faces } from "../sessions/faces.ts";
@@ -227,6 +229,19 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
   return settledOf(TaskLane.decide({ given, caller, answer, ...more }));
 };
 
+const intoBacklog = (slug: string, caller: Caller): LaneCreated => {
+  const title = caller.who === "DL" && caller.from ? Titles.parse(caller.from) : undefined;
+  const project = Projects.byToken(title?.token);
+  if (!title || !project) return { slug };
+  const home = DomainSeats.homeOf(title, Domains.placesOf(project.key));
+  if (!home) {
+    const domains = Domains.all(project.key).map((one) => one.slug);
+    return { slug, assign: domains.length ? domains : [project.key] };
+  }
+  TaskLane.assign({ given: slug, caller, project: project.key });
+  return { slug, backlog: Domains.named(project.key, home)?.slug ?? `${project.key}-${home}` };
+};
+
 // A bug filed from inside a team is a ticket of that team at once, where any other new one is still a spinoff.
 const createBug = ({ title, description, caller, team }: BugAsked): LaneCreated => {
   const filed = TaskLane.create({
@@ -236,7 +251,7 @@ const createBug = ({ title, description, caller, team }: BugAsked): LaneCreated 
     caller,
     ...(description ? { description } : {}),
   });
-  if (!team?.task.project) return { slug: filed.slug };
+  if (!team?.task.project) return intoBacklog(filed.slug, caller);
   TaskLane.assign({ given: filed.slug, caller, project: team.task.project });
   return { slug: Tickets.set({ given: filed.slug, caller, set: { team: team.slug } }).slug };
 };
@@ -255,9 +270,8 @@ const create = async ({ title, description, kind: asked, bug, session }: CreateA
       ...(line ? { description: line } : {}),
     });
   }
-  return {
-    slug: TaskLane.create({ title, kind: asked, caller, ...(description ? { description } : {}) }).slug,
-  };
+  const { slug } = TaskLane.create({ title, kind: asked, caller, ...(description ? { description } : {}) });
+  return asked === "temporary" ? intoBacklog(slug, caller) : { slug };
 };
 
 const heard = async ({ kind: asked, text, session }: HeardAsked): Promise<LaneHeard> => ({

@@ -46,7 +46,7 @@ sidecar open [key]  # point it at the conversation, and open the desktop app or 
 sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
-sidecar task new "<title>"  # a new unassigned task, printing its slug
+sidecar task new "<title>"  # a new unassigned task, printing its slug; a Domain Lead's lands in its own domain's backlog
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
 sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename, emoji and list too, and all but list are yours alone
 sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]  # ask you to remove empty domains' Domain Lead and Solution Lead and archive them and their channels; refused while a team sits in one; the Assistant's on --project, and yours at once with no reason

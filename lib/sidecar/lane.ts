@@ -60,6 +60,8 @@ export interface LaneCreated {
   slug: string;
   team?: string;
   thread?: string;
+  backlog?: string;
+  assign?: string[];
 }
 
 export interface LaneHeard {
