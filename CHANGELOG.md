@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.175.0
+
+### Changed
+
+- **A Domain Lead works from tickets.** Every ask that becomes work is filed as a ticket first, assigned to its domain, given a team and labelled refine, and the proposal lives in the ticket's description, never in a page beside it or an `@boss` post. A ticket reaches its team when you move it to todo, so the Domain Lead no longer hands work over in a channel post or starts Individual Contributors itself. The role file drops `state assessed`, which the board had already folded into backlog and refined.
+- The session rule says proposed work is a ticket, and the Assistant routes an ask it cannot place as a draft ticket.
+
 ## 0.174.0
 
 ### Added
