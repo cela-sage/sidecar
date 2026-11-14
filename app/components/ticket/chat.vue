@@ -64,7 +64,6 @@ watch(
         <span class="bone" />
       </div>
     </div>
-    <form class="composer" @submit.prevent="send">
     <div v-if="ticket.chat" class="options">
       <ModelPicker
         :current="ticket.chat.model"
@@ -83,6 +82,7 @@ watch(
         </svg>
       </span>
     </div>
+    <form class="composer" @submit.prevent="send">
       <ComposerInput
         v-model="draft"
         :candidates="candidates"
@@ -122,16 +122,16 @@ watch(
   @apply flex-1;
 }
 
+.options {
+  @apply flex flex-none items-center gap-2 border-t border-t-border px-3 pt-2;
+}
+
 .ring {
   @apply inline-flex size-6 flex-none items-center justify-center rounded-full;
 }
 
 .ring svg {
   @apply size-4 -rotate-90 fill-none stroke-2;
-}
-
-.options {
-  @apply flex flex-none items-center gap-2 border-t border-t-border px-3 pt-2;
 }
 
 .track {
