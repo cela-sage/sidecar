@@ -18,7 +18,11 @@ const filled = computed(() => {
   const { used = 0, limit = 1 } = ticket.chat ?? {};
   return Math.min(used / limit, 1);
 });
-const ringTip = computed(() => `${Math.round(filled.value * 100)}% of its context is in use`);
+const ringTip = computed(() => {
+  const { used = 0, limit = 0 } = ticket.chat ?? {};
+  return `${Math.round(filled.value * 100)}% of its context · ${Usage.kilo(used)} of ${Usage.kilo(limit)} tokens`;
+});
+const hasHistory = computed(() => turns.value.some((turn) => turn.who === "assistant" && !turn.failed));
 const canTake = computed(() => meta.task.state === "backlog");
 const candidates = computed(() => Org.everyone(tree.value));
 const tickets = computed(() => {
@@ -43,11 +47,6 @@ watch(
   <aside class="chat" aria-label="The board assistant on this ticket">
     <header class="top">
       <h2 class="typo-body font-semibold">Assistant</h2>
-      <span class="grow" />
-      <svg v-if="ticket.chat?.used" class="ring" aria-hidden="true" viewBox="0 0 16 16" :data-tip="ringTip">
-        <circle class="track" cx="8" cy="8" r="6" />
-        <circle class="fill" cx="8" cy="8" r="6" :stroke-dasharray="`${filled * RING} ${RING}`" />
-      </svg>
     </header>
     <div ref="scroller" class="turns scrollbar-none">
       <div v-for="turn in turns" :key="turn.at" class="turn" :data-failed="!!turn.failed" :data-who="turn.who">
@@ -62,6 +61,24 @@ watch(
       <span v-if="ticket.isLive" class="live"><span class="spinner" /></span>
     </div>
     <form class="composer" @submit.prevent="send">
+    <div v-if="ticket.chat" class="options">
+      <ModelPicker
+        :current="ticket.chat.model"
+        :effort="ticket.chat.effort"
+        :has-history="hasHistory"
+        scope="this ticket"
+        tip="Model and effort for this ticket's assistant"
+        @level="(effort) => ticket.pick({ effort })"
+        @pick="(model) => ticket.pick({ model })"
+      />
+      <span class="grow" />
+      <span v-if="ticket.chat.used" class="ring" :data-tip="ringTip">
+        <svg aria-hidden="true" viewBox="0 0 16 16">
+          <circle class="track" cx="8" cy="8" r="6" />
+          <circle class="fill" cx="8" cy="8" r="6" :stroke-dasharray="`${filled * RING} ${RING}`" />
+        </svg>
+      </span>
+    </div>
       <ComposerInput
         v-model="draft"
         :candidates="candidates"
@@ -102,7 +119,15 @@ watch(
 }
 
 .ring {
-  @apply size-4 flex-none -rotate-90 fill-none stroke-2;
+  @apply inline-flex size-6 flex-none items-center justify-center rounded-full;
+}
+
+.ring svg {
+  @apply size-4 -rotate-90 fill-none stroke-2;
+}
+
+.options {
+  @apply flex flex-none items-center gap-2 border-t border-t-border px-3 pt-2;
 }
 
 .track {
@@ -139,7 +164,7 @@ watch(
 }
 
 .composer {
-  @apply relative flex flex-none items-end gap-2 border-t border-t-border p-3 pb-(--float-clear);
+  @apply relative flex flex-none items-end gap-2 p-3 pt-1 pb-(--float-clear);
 }
 
 .composer > :first-child {

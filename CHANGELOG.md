@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.179.0
+
+### Added
+
+- **A ticket's assistant has its own model and effort,** picked with the session picker next to the chat's composer, older models and the re-read warning on a mid-chat switch included, and saved with the ticket. A ticket with no pick runs on your default model and effort, and on Sonnet at medium only when none is set, the first pass after setting it to refine included. The context ring sits beside the picker without a box, and its tooltip gives the tokens used out of the limit.
+
+### Changed
+
+- **A ticket's assistant shows a skeleton reply while it answers,** from the moment the ticket is set to refine or a message is sent until its reply or its failure lands, in place of the small spinner under the turns. The chat reads again when the server comes back, so a run that ended with a restart never leaves it on.
+- **`chat.get` and `chat.post` on a ticket return its `model` and `effort`,** and `PUT /api/tasks/<slug>/chat` saves them.
+- **`SessionModels` moved from `app/utils` to `shared/utils`,** so the server reads the effort levels too.
+
 ## 0.178.1
 
 ### Fixed

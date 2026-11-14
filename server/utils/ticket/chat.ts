@@ -9,13 +9,19 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
-import { ChatWho, type TicketChat as Chat } from "../../../shared/types/ticket.ts";
+import { ChatWho, type TicketChat as Chat, type TicketChatPick } from "../../../shared/types/ticket.ts";
+import { SessionModels } from "../../../shared/utils/session-models.ts";
 import { TicketSource } from "../../../shared/utils/ticket.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Agent } from "../models/agent.ts";
 import { Projects } from "../projects.ts";
+import { DefaultModel } from "../sessions/default-model.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TicketMentions } from "./mentions.ts";
+
+const Pick = z.object({ model: z.string().min(1), effort: z.string().optional() });
+
+const Defaults = z.object({ model: z.string().min(1), effortLevel: z.string() }).partial();
 
 const Stored = z.object({
   at: z.string(),
@@ -40,6 +46,7 @@ const CARRY =
 const live = new Set<string>();
 
 const streamOf = (slug: string): string => `ticket-chat:${slug}`;
+const pickStreamOf = (slug: string): string => `ticket-chat-pick:${slug}`;
 const home = (): string => join(Sidecar.home(), "ticket-chat");
 const now = (): string => new Date().toISOString();
 const stored = (slug: string): Stored[] => Streams.read({ stream: streamOf(slug), schema: Stored });
@@ -80,10 +87,25 @@ const headerOf = ({ slug, title, task }: TaskFile, description?: string): string
   ].join("\n");
 };
 
+const pickOf = (slug: string): TicketChatPick => {
+  const saved = Streams.read({ stream: pickStreamOf(slug), schema: Pick }).at(-1);
+  if (saved) return saved;
+  const { model, effortLevel } = Defaults.catch({}).parse(DefaultModel.held());
+  if (!model && !effortLevel) return { model: "sonnet", effort: "medium" };
+  return { model: model ?? "sonnet", ...(effortLevel ? { effort: effortLevel } : {}) };
+};
+
+const runnerOf = (slug: string): { model: string; effort?: string } => {
+  const { model, effort } = pickOf(slug);
+  const level = effort ? SessionModels.levelOn(effort, model) : undefined;
+  return { model, ...(level ? { effort: level.id } : {}) };
+};
+
 const read = (given: string): Chat => {
   const { slug } = ticketOf(given);
   const turns = stored(slug);
   return {
+    ...pickOf(slug),
     turns: turns.map(({ at, who, text, proposal, failed }) => ({
       at,
       who,
@@ -98,9 +120,16 @@ const read = (given: string): Chat => {
 };
 
 // The sidecar compacts a chat itself: past its line the old session writes what the next one needs, and the next one starts from that.
-const carriedFrom = async (session: string): Promise<string | undefined> => {
-  const asked = { prompt: CARRY, system: systemOf(), cwd: home(), resume: session, timeoutMs: TIMEOUT_MS };
-  const reply = await Agent.sonnetTalk(asked).catch(() => undefined);
+const carriedFrom = async (slug: string, session: string): Promise<string | undefined> => {
+  const asked = {
+    ...runnerOf(slug),
+    prompt: CARRY,
+    system: systemOf(),
+    cwd: home(),
+    resume: session,
+    timeoutMs: TIMEOUT_MS,
+  };
+  const reply = await Agent.talk(asked).catch(() => undefined);
   return reply?.text.trim() || undefined;
 };
 
@@ -110,13 +139,14 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   const held = last?.failed ? undefined : last?.session;
   mkdirSync(home(), { recursive: true });
   const isFull = !!held && (last?.used ?? 0) >= LIMIT;
-  const carried = held && isFull ? await carriedFrom(held) : undefined;
+  const carried = held && isFull ? await carriedFrom(file.slug, held) : undefined;
   const session = isFull ? undefined : held;
   const { body } = TicketSource.split(readFileSync(file.path, "utf8"));
   const seen = createHash("sha256").update(body).digest("hex").slice(0, 16);
   const isNews = !session || seen !== last?.read;
   const project = file.task.project ? Projects.named(file.task.project) : undefined;
-  const reply = await Agent.sonnetTalk({
+  const reply = await Agent.talk({
+    ...runnerOf(file.slug),
     prompt: [
       headerOf(file, isNews ? body.trim() : undefined),
       ...(carried ? [`What you kept from this ticket's conversation so far:\n${carried}`] : []),
@@ -176,4 +206,10 @@ const refine = (file: TaskFile): void => {
   if (!live.has(file.slug)) void run(file, FIRST_PASS);
 };
 
-export const TicketChat = { read, refine, say };
+const choose = (given: string, picked: TicketChatPick): Chat => {
+  const { slug } = ticketOf(given);
+  Streams.append({ stream: pickStreamOf(slug), body: picked });
+  return read(slug);
+};
+
+export const TicketChat = { choose, read, refine, say };

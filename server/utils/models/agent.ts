@@ -11,14 +11,12 @@ const execFileAsync = promisify(execFile);
 
 const TIMEOUT_MS = 60_000;
 
-export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
-
 export interface AgentRun {
   prompt: string;
   system: string;
   addDirs?: string[];
   cwd?: string;
-  effort?: Effort;
+  effort?: string;
   maxTurns?: number;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -203,7 +201,7 @@ export const Agent = {
     return run({ effort: "medium", ...input, model: "haiku" });
   },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
-  sonnetTalk: (input: AgentTalk): Promise<AgentReply> => talk({ effort: "medium", ...input, model: "sonnet" }),
+  talk: (input: AgentTalk & { model: string }): Promise<AgentReply> => talk(input),
   opus: (input: AgentRun): Promise<string> => run({ ...input, model: "opus" }),
   opusLines: (input: AgentStream): Promise<void> => stream({ ...input, model: "opus" }),
 };

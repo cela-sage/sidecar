@@ -9,7 +9,12 @@ export interface TicketChatTurn {
   failed?: true;
 }
 
-export interface TicketChat {
+export interface TicketChatPick {
+  model: string;
+  effort?: string;
+}
+
+export interface TicketChat extends TicketChatPick {
   turns: TicketChatTurn[];
   isLive: boolean;
   used: number;

@@ -3,7 +3,7 @@ import type { TaskAssigned } from "~~/shared/types/desk";
 import type { HistoryEntry, ReviewVerdict } from "~~/shared/types/history";
 import type { FileContent, FileSave } from "~~/shared/types/files";
 import type { Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/task";
-import type { TicketChat } from "~~/shared/types/ticket";
+import type { TicketChat, TicketChatPick } from "~~/shared/types/ticket";
 import { TicketSource } from "~~/shared/utils/ticket";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
@@ -150,6 +150,18 @@ export const $ticket = defineStore(() => {
     return !!said;
   };
 
+  const pick = async (change: Partial<TicketChatPick>): Promise<void> => {
+    const at = slug.value;
+    const held = chat.value;
+    if (!at || !held) return;
+    const { model = held.model, effort = held.effort } = change;
+    const chosen = await $fetch<TicketChat>(`/api/tasks/${encodeURIComponent(at)}/chat`, {
+      method: "PUT",
+      body: { model, ...(effort ? { effort } : {}) },
+    }).catch(failed("The model did not change"));
+    if (chosen && slug.value === at) chat.value = chosen;
+  };
+
   const take = async (proposal: string): Promise<void> => {
     const at = slug.value;
     if (!at) return;
@@ -205,6 +217,7 @@ export const $ticket = defineStore(() => {
     openBoard,
     project,
     readHistory,
+    pick,
     set,
     slug,
     tab,
