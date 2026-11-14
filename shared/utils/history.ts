@@ -21,7 +21,6 @@ const ROLE_NAME: Record<Role, string> = {
   IC: "the Individual Contributor",
 };
 
-const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR" };
 const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
 const REVIEWED: Record<Tester, string> = { qa: "QA passed it.", you: "Accepted it.", pr: "Merged it." };
 
@@ -52,7 +51,7 @@ const deciderLead = (who: string): string => (who === "YOU" ? "You decided: " : 
 const isMark = ({ move, who }: EntryOf["state"]): boolean => who === "YOU" && Workstreams.isArchived(move.now);
 
 const testedBy = (testing: Tester[]): string =>
-  testing.length ? `Tested by ${listed(testing.map((one) => TESTER_NAME[one]))}.` : "With no review.";
+  testing.length ? `Tested by ${listed(testing.map((one) => Workstreams.TESTER_NAME[one]))}.` : "With no review.";
 
 const movedTo = (entry: EntryOf["state"]): string => {
   const { move, testing } = entry;

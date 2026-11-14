@@ -1,7 +1,8 @@
-import type { ArtifactTask, TaskState, TicketLabel } from "../types/task.ts";
+import type { ArtifactTask, TaskState, Tester, TicketLabel } from "../types/task.ts";
 
 const DESCRIPTION_MAX = 140;
 const NO_EMOJI = "◇";
+const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR" };
 
 const isArchived = (state: TaskState): boolean => state === "archived";
 
@@ -27,6 +28,7 @@ const handoffOf = (slug: string): string => `${slug}-handoff`;
 
 export const Workstreams = {
   DESCRIPTION_MAX,
+  TESTER_NAME,
   closes,
   emojiOf,
   handoffOf,
