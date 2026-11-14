@@ -15,6 +15,7 @@ import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Agent } from "../models/agent.ts";
 import { Projects } from "../projects.ts";
 import { TaskFiles } from "../tasks/file.ts";
+import { TicketMentions } from "./mentions.ts";
 
 const Stored = z.object({
   at: z.string(),
@@ -159,7 +160,14 @@ const say = (given: string, text: string): Chat => {
   const said = text.trim();
   if (!said) throw new Refusal("the assistant needs something to answer", 2);
   if (live.has(file.slug)) throw new Refusal("the assistant is still answering", 2);
-  keep(file.slug, { at: now(), who: "you", text: said });
+  const turn: Stored = { at: now(), who: "you", text: said };
+  keep(file.slug, turn);
+  TicketMentions.record({
+    text: said,
+    caller: { who: "YOU" },
+    where: { kind: "ticket", slug: file.slug },
+    id: turn.at,
+  });
   void run(file, said);
   return read(file.slug);
 };

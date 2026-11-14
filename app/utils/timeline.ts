@@ -1,4 +1,4 @@
-import type { HistoryEntry, HistoryKind } from "../../shared/types/history.ts";
+import type { HistoryEntry, HistoryKind, MentionWhere } from "../../shared/types/history.ts";
 import type { TaskState, Who } from "../../shared/types/task.ts";
 import { HistoryLines } from "../../shared/utils/history.ts";
 
@@ -13,6 +13,7 @@ export interface TimelineRow {
   isDecision: boolean;
   thread?: string;
   parts?: string[];
+  where?: MentionWhere;
   folded: number[];
 }
 
@@ -50,6 +51,7 @@ const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
     isDecision: line.isDecision,
     ...(thread ? { thread } : {}),
     ...(entry.kind === "content" ? { parts: entry.parts } : {}),
+    ...(entry.kind === "mention" ? { where: entry.where } : {}),
     folded: [key],
   };
 };

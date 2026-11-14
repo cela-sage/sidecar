@@ -1,5 +1,5 @@
-import type { HistoryEntry, HistoryKind, Move } from "../types/history.ts";
-import type { Role, Tester, TicketLabel } from "../types/task.ts";
+import type { HistoryEntry, HistoryKind, MentionWhere, Move } from "../types/history.ts";
+import type { Role, Tester, TicketLabel, Who } from "../types/task.ts";
 import { Titles } from "./titles.ts";
 import { Workstreams } from "./workstream.ts";
 
@@ -33,6 +33,18 @@ const listed = (parts: string[]): string =>
 const toldWhom = (to: string): string => {
   const role = Titles.parse(to)?.role;
   return role ? ROLE_NAME[role] : to;
+};
+
+const mentioner = (who: Who): string => {
+  if (who === "YOU") return "You";
+  const name = ROLE_NAME[who];
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+};
+
+const placed = (where: MentionWhere): string => {
+  if (where.kind === "channel") return `in #${where.slug}`;
+  if (where.kind === "ticket") return `in the assistant chat of ${where.slug}`;
+  return "in a conversation";
 };
 
 const deciderLead = (who: string): string => (who === "YOU" ? "You decided: " : "Settled it: ");
@@ -134,6 +146,11 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     chips: ["removed"],
   }),
   offline: ({ name }) => ({ lead: "", text: `Took ${name} offline.`, chips: ["offline"] }),
+  mention: ({ where, who }) => ({
+    lead: "",
+    text: `${mentioner(who)} mentioned it ${placed(where)}.`,
+    chips: ["mention"],
+  }),
   read: () => ({ lead: "", text: "Read the history.", chips: [] }),
 };
 

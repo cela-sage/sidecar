@@ -19,8 +19,10 @@ import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { Projects } from "../projects.ts";
+import { TaskCaller } from "../tasks/caller.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TeamChanges } from "../tasks/team-changes.ts";
+import { TicketMentions } from "../ticket/mentions.ts";
 import { Crew } from "./crew.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
 import { Guests } from "./guests.ts";
@@ -172,6 +174,13 @@ const post = async ({
     ...(root && broadcast ? { broadcast: true as const } : {}),
     ...(finished ? { finished: true as const } : {}),
     mentions,
+  });
+  const authorTitle = TaskCaller.titleByKey(author.by);
+  TicketMentions.record({
+    text: said,
+    caller: { who: author.who, ...(authorTitle ? { from: authorTitle } : {}) },
+    where: { kind: "channel", slug: file.slug, post: saved.id },
+    id: saved.id,
   });
   const answered = author.who === "YOU" && root ? raisedIn(folded, root.id) : [];
   const notes = new Map<string, NoteKind>([

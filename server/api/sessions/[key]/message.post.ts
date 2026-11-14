@@ -4,6 +4,7 @@ import { deliver } from "~~/server/utils/sessions/inbox";
 import type { Delivery } from "~~/shared/types/session";
 import { TaskCaller } from "~~/server/utils/tasks/caller";
 import { TaskLane } from "~~/server/utils/tasks/lane";
+import { TicketMentions } from "~~/server/utils/ticket/mentions";
 
 const Body = z.object({ text: z.string().min(1), slug: z.string().min(1).optional() });
 
@@ -15,5 +16,7 @@ export default defineEventHandler(async (event): Promise<Delivery> => {
   const from = TaskCaller.titleByKey(key);
   if (sent.delivered && from && OwnPage.is(event))
     TaskLane.heard({ caller: { who: "YOU", from }, kind: "message", ...body.data });
+  if (sent.delivered && OwnPage.is(event))
+    TicketMentions.record({ text: body.data.text, caller: { who: "YOU" }, where: { kind: "conversation", key } });
   return sent;
 });

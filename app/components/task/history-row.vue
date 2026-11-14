@@ -1,8 +1,19 @@
 <script lang="ts" setup>
+import type { MentionWhere } from "~~/shared/types/history";
 import type { TimelineRow } from "~/utils/timeline";
 
 const { row, isPicked = false } = defineProps<{ row: TimelineRow; isPicked?: boolean }>();
 const emit = defineEmits<{ pick: [] }>();
+
+const nav = $nav();
+const channel = $channel();
+
+const open = (where: MentionWhere): void => {
+  if (where.kind === "channel") return channel.land({ slug: where.slug, post: where.post });
+  nav.go(
+    where.kind === "conversation" ? { kind: "conversation", key: where.key } : { kind: "ticket", slug: where.slug },
+  );
+};
 
 const at = computed(() => {
   const when = new Date(row.at);
@@ -31,6 +42,15 @@ const at = computed(() => {
       >
       <span v-if="row.chips.length" class="chips">
         <span v-for="chip in row.chips" :key="chip" class="chip mono-meta">{{ chip }}</span>
+        <span
+          v-if="row.where"
+          class="chip link mono-meta"
+          role="link"
+          tabindex="0"
+          @click.stop="open(row.where)"
+          @keydown.enter.stop="open(row.where)"
+          >open</span
+        >
       </span>
     </span>
   </button>
@@ -94,5 +114,9 @@ const at = computed(() => {
 
 .row[data-picked="true"] .chip {
   @apply bg-raised;
+}
+
+.link {
+  @apply cursor-pointer text-primary underline underline-offset-2;
 }
 </style>
