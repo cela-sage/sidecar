@@ -9,7 +9,7 @@ export interface ConversationRef {
 // The @ keeps a short git hash in prose from reading as a conversation, and the long form is the door's own.
 const REF = /(?<![\w@])@(?:([^@()\n]{1,120}?) \(([0-9a-f]{8})\)|([0-9a-f]{8}))(?![\w-])/g;
 const KEY = /^[0-9a-f]{8}$/;
-const VERBATIM = new Set(["a", "code", "pre", "line-ref", "conversation-ref", "mention-ref"]);
+const VERBATIM = new Set(["a", "code", "pre", "line-ref", "conversation-ref", "mention-ref", "ticket-ref"]);
 
 // The chip keeps the code as its fallback, so a key or title nobody knows stays code.
 const keyOf = (node: Node, titles?: ReadonlyMap<string, string>): string | undefined => {

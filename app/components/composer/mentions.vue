@@ -1,28 +1,47 @@
 <script lang="ts" setup>
-import { Titles } from "~~/shared/utils/titles";
-import type { OrgConversation } from "~/utils/org";
+import type { MentionRow } from "~/utils/mentions";
 
-const { cursor, rows } = defineProps<{ cursor: number; rows: OrgConversation[] }>();
-const emit = defineEmits<{ pick: [row: OrgConversation]; point: [at: number] }>();
+const { cursor, label, none, rows } = defineProps<{
+  cursor: number;
+  label: string;
+  none: string;
+  rows: MentionRow[];
+}>();
+const emit = defineEmits<{ pick: [row: MentionRow]; point: [at: number] }>();
 
-const tokenOf = (row?: OrgConversation): string => (row ? (Titles.parse(row.title)?.token ?? "") : "");
-const startsGroup = (at: number): boolean => at === 0 || tokenOf(rows[at - 1]) !== tokenOf(rows[at]);
+const startsGroup = (at: number): boolean => at === 0 || rows[at - 1]?.group !== rows[at]?.group;
 </script>
 
 <template>
-  <div class="mentions" role="listbox" aria-label="Pick who to message" data-region="composer-mentions">
-    <p v-if="!rows.length" class="none">Nobody in the tree matches that.</p>
-    <template v-for="(row, at) in rows" :key="row.key">
-      <span v-if="startsGroup(at)" class="section mono-meta">{{ tokenOf(row) }}</span>
+  <div class="mentions" role="listbox" :aria-label="label" data-region="composer-mentions">
+    <p v-if="!rows.length" class="none">{{ none }}</p>
+    <template v-for="(row, at) in rows" :key="row.id">
+      <span v-if="startsGroup(at)" class="section mono-meta">{{ row.group }}</span>
       <OrgRow
-        :id="row.key"
+        v-if="row.mark"
+        :id="row.id"
         :is-selected="at === cursor"
         :mark="row.mark"
-        :name="row.title"
+        :name="row.name"
         @mousemove="emit('point', at)"
         @mousedown.prevent
         @open="emit('pick', row)"
       />
+      <button
+        v-else
+        :id="row.id"
+        class="ticket plain-button focusable"
+        :data-selected="at === cursor"
+        role="option"
+        :aria-selected="at === cursor"
+        type="button"
+        @mousemove="emit('point', at)"
+        @mousedown.prevent
+        @click="emit('pick', row)"
+      >
+        <TicketKind />
+        <span class="name">{{ row.name }}</span>
+      </button>
     </template>
   </div>
 </template>
@@ -38,5 +57,17 @@ const startsGroup = (at: number): boolean => at === 0 || tokenOf(rows[at - 1]) !
 
 .none {
   @apply m-0 p-2 typo-caption text-muted;
+}
+
+.ticket {
+  @apply flex h-7 min-w-0 flex-none items-center gap-2 rounded-field border-0 bg-transparent px-1.5 text-left text-fg;
+}
+
+.ticket[data-selected="true"] {
+  @apply bg-sunken;
+}
+
+.name {
+  @apply min-w-0 truncate typo-caption;
 }
 </style>

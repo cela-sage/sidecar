@@ -15,6 +15,7 @@ const VERBATIM = new Set([
   "media-set",
   "mention-ref",
   "page-frame",
+  "ticket-ref",
 ]);
 
 const split = (text: string): Node[] => {

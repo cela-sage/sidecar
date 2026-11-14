@@ -3,10 +3,12 @@ import { Paperclip } from "@lucide/vue";
 import type { Component } from "vue";
 import type { SessionCommand } from "~~/shared/types/command";
 import type { AttachedFile } from "~~/shared/types/files";
+import { Handles, type RefKind } from "~~/shared/utils/handles";
 import type { Tone, ToneRange } from "~/utils/channel-cast";
 import type { ChannelPick } from "~/utils/channel-picker";
-import type { Typed } from "~/utils/mentions";
+import type { MentionRow, Typed } from "~/utils/mentions";
 import type { OrgConversation } from "~/utils/org";
+import type { TaskMeta } from "~/utils/tasks";
 
 export interface ComposerPieceItem {
   id: string;
@@ -33,6 +35,7 @@ const {
   pieces = [],
   placeholder,
   roster,
+  tickets = [],
 } = defineProps<{
   attached?: AttachedFile[];
   candidates?: OrgConversation[];
@@ -44,15 +47,14 @@ const {
   pieces?: ComposerPieceItem[];
   placeholder: string;
   roster?: ComposerRoster;
+  tickets?: TaskMeta[];
 }>();
 const emit = defineEmits<{ escape: []; files: [files: File[]]; fill: []; remove: [id: string]; send: [] }>();
-
-const PICKS_MAX = 30;
 
 interface Segment {
   text: string;
   kind: "text" | "mention" | "file";
-  tone?: Tone;
+  tone?: Tone | RefKind;
 }
 
 const box = useTemplateRef<HTMLTextAreaElement>("box");
@@ -97,35 +99,44 @@ const {
 
 const picking = computed(() => {
   const hit = isDismissed.value ? undefined : Mentions.typing({ text: text.value, caret: caret.value });
-  const canPick = !!roster || !!candidates.length;
-  return hit && canPick && !commandRows.value.length && !attached.some((one) => one.name === hit.query)
-    ? hit
-    : undefined;
+  if (!hit || commandRows.value.length) return undefined;
+  if (hit.symbol === "@" && attached.some((one) => one.name === hit.query)) return undefined;
+  const isOffered = hit.symbol === "@" && roster ? true : Mentions.canOffer(hit.symbol, { candidates, tickets });
+  return isOffered ? hit : undefined;
 });
-const people = computed(() => {
-  if (!picking.value || roster) return [];
-  const needle = picking.value.query.toLowerCase();
-  return candidates.filter((row) => row.title.toLowerCase().includes(needle)).slice(0, PICKS_MAX);
-});
-const picks = computed(() => (picking.value && roster ? roster.offer(picking.value.query) : []));
-const choices = computed(() => (roster ? picks.value.length : people.value.length));
+const isRoster = computed(() => !!roster && picking.value?.symbol === "@");
+const picks = computed(() => (picking.value && isRoster.value ? (roster?.offer(picking.value.query) ?? []) : []));
+const rows = computed(() =>
+  picking.value && !isRoster.value ? Mentions.rowsOf({ ...picking.value, candidates, tickets }) : [],
+);
+const menu = computed(() => Mentions.menus[picking.value?.symbol ?? "@"]);
+const choices = computed(() => (isRoster.value ? picks.value.length : rows.value.length));
 
-const pick = (row: OrgConversation): void => edit((from) => Mentions.insert(from, row));
-
-const choose = (row: ChannelPick): void => edit((from) => Mentions.put(from, row.handle));
+const choose = (row: ChannelPick | MentionRow): void =>
+  edit((from) => Mentions.put(from, "handle" in row ? row.handle : row.text));
 
 const pickAt = (at: number): void => {
-  const channel = picks.value[at];
-  const person = people.value[at];
-  if (channel) choose(channel);
-  else if (person) pick(person);
+  const row = picks.value[at] ?? rows.value[at];
+  if (row) choose(row);
 };
+
+const agentWords = computed(
+  () => new Set(candidates.flatMap((one) => (one.agent ? [one.agent.name.toLowerCase(), one.key] : []))),
+);
+
+const handles = computed(() =>
+  Handles.of(text.value)
+    .filter((one) => agentWords.value.has(one.word.toLowerCase()))
+    .map(({ start, end }) => ({ start, end, tone: "agent" as const })),
+);
 
 // The textarea draws no colour of its own, so this copy under it is what shows a mention or a file as one piece.
 const segments = computed(() => {
-  const mentions = roster
-    ? roster.tones(text.value).map((one) => ({ ...one, kind: "mention" as const }))
-    : Mentions.of(text.value).map((one) => ({ ...one, kind: "mention" as const, tone: undefined }));
+  const named = roster ? roster.tones(text.value) : handles.value;
+  const mentions = [
+    ...named.map((one) => ({ ...one, kind: "mention" as const })),
+    ...Mentions.of(text.value).map(({ kind, ...one }) => ({ ...one, kind: "mention" as const, tone: kind })),
+  ];
   const marks = [
     ...mentions,
     ...Attachments.of(text.value, attached).map((one) => ({ ...one, kind: "file" as const, tone: undefined })),
@@ -205,7 +216,7 @@ defineExpose({ edit, focus });
       @point="commandCursor = $event"
     />
     <ComposerRoster
-      v-else-if="picking && roster"
+      v-else-if="picking && isRoster"
       class="menu"
       :cursor="cursor"
       :data-opens="opens"
@@ -218,8 +229,10 @@ defineExpose({ edit, focus });
       class="menu"
       :cursor="cursor"
       :data-opens="opens"
-      :rows="people"
-      @pick="pick"
+      :label="menu.label"
+      :none="menu.none"
+      :rows="rows"
+      @pick="choose"
       @point="cursor = $event"
     />
     <div v-if="pieces.length" class="pieces">
@@ -305,8 +318,13 @@ defineExpose({ edit, focus });
   @apply bg-error-soft text-error;
 }
 
-.mention[data-tone="out"] {
+.mention[data-tone="out"],
+.mention[data-tone="conversation"] {
   @apply bg-sunken text-fg;
+}
+
+.mention[data-tone="ticket"] {
+  @apply bg-success-soft text-success;
 }
 
 .file {

@@ -1,12 +1,15 @@
 <script lang="ts" setup>
 import { ArrowUp } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
+import { TicketBoard } from "~/utils/ticket/board";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const RING = 2 * Math.PI * 6;
 
 const ticket = $ticket();
+const sc = useSidecar();
+const tree = useOrgTree();
 const draft = ref("");
 const scroller = useTemplateRef<HTMLElement>("scroller");
 
@@ -17,17 +20,16 @@ const filled = computed(() => {
 });
 const ringTip = computed(() => `${Math.round(filled.value * 100)}% of its context is in use`);
 const canTake = computed(() => meta.task.state === "backlog");
+const candidates = computed(() => Org.everyone(tree.value));
+const tickets = computed(() => {
+  const project = meta.task.project;
+  return project ? TicketBoard.ticketsOf(sc.catalogue.value, project).filter((one) => one.slug !== meta.slug) : [];
+});
 
 const send = async (): Promise<void> => {
   const text = draft.value.trim();
   if (!text || ticket.isLive) return;
   if (await ticket.say(text)) draft.value = "";
-};
-
-const onKey = (event: KeyboardEvent): void => {
-  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
-  event.preventDefault();
-  void send();
 };
 
 watch(
@@ -60,13 +62,14 @@ watch(
       <span v-if="ticket.isLive" class="live"><span class="spinner" /></span>
     </div>
     <form class="composer" @submit.prevent="send">
-      <UiTextarea
+      <ComposerInput
         v-model="draft"
-        auto-fit
-        :max-rows="8"
+        :candidates="candidates"
+        label="Ask about this ticket"
+        opens="up"
         placeholder="Ask about this ticket"
-        :rows="1"
-        @keydown="onKey"
+        :tickets="tickets"
+        @send="send"
       />
       <UiIconButton
         aria-label="Send"
@@ -136,7 +139,7 @@ watch(
 }
 
 .composer {
-  @apply flex flex-none items-end gap-2 border-t border-t-border p-3 pb-(--float-clear);
+  @apply relative flex flex-none items-end gap-2 border-t border-t-border p-3 pb-(--float-clear);
 }
 
 .composer > :first-child {

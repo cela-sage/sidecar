@@ -12,6 +12,7 @@ import ProseMediaRef from "./prose-media-ref.vue";
 import ProseMediaSet from "./prose-media-set.vue";
 import ProseMention from "./prose-mention.vue";
 import ProsePage from "./prose-page.vue";
+import MentionTicket from "./mention/ticket.vue";
 
 const COMPONENTS = {
   a: ProseLink,
@@ -25,6 +26,7 @@ const COMPONENTS = {
   "mention-ref": ProseMention,
   "page-frame": ProsePage,
   pre: ProseCode,
+  "ticket-ref": MentionTicket,
 };
 </script>
 
@@ -71,9 +73,10 @@ provide(ProseKeys.framed, framed);
 watch(
   [() => value, known, pageSlugs],
   async ([next]) => {
-    const parsed = await ProseTree.parse(next);
+    const hidden = MentionRefs.hide(next);
+    const parsed = await ProseTree.parse(hidden.text);
     if (next !== value) return;
-    const marked = cast ? MentionRefs.withMentions(parsed.nodes) : parsed.nodes;
+    const marked = MentionRefs.withMentions(parsed.nodes, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
     const referenced = conversation ? FileRefs.withRefs(media) : media;

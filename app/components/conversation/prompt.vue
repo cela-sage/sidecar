@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ArrowUp, Paperclip, TextQuote } from "@lucide/vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
+import { TicketBoard } from "~/utils/ticket/board";
 
 const {
   effort,
@@ -47,6 +48,10 @@ const folder = computed(() => {
 });
 
 const candidates = computed(() => (sc.sessionKey.value ? Org.mentionable(tree.value, sc.sessionKey.value) : []));
+const tickets = computed(() => {
+  const project = sc.sessionKey.value ? Org.placeOf(tree.value, sc.sessionKey.value)?.group?.project.key : undefined;
+  return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
+});
 const domainBoards = computed(() =>
   (sc.sessionKey.value ? Org.domainsOf(tree.value, sc.sessionKey.value) : []).flatMap(
     (slug) => boards.domains[slug] ?? [],
@@ -106,6 +111,7 @@ watch(
         :label="`Message ${name}`"
         :pieces="pieces"
         :placeholder="`Message ${name}`"
+        :tickets="tickets"
         @escape="onEscape"
         @files="uploadAll"
         @remove="prompt.unattach"

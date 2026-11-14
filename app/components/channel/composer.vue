@@ -3,11 +3,14 @@ import { ArrowUp, AtSign, Bell, BellOff } from "@lucide/vue";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Aim } from "~/utils/channel-cast";
 import type { Typed } from "~/utils/mentions";
+import { TicketBoard } from "~/utils/ticket/board";
 
 const { placeholder, thread } = defineProps<{ placeholder: string; thread?: string }>();
 
 const channel = $channel();
 const task = $task();
+const sc = useSidecar();
+const tree = useOrgTree();
 const prompt = $prompt();
 const chrome = useChrome();
 const sidecar = useSidecarCommand();
@@ -16,6 +19,12 @@ const text = ref("");
 const isBroadcast = ref(false);
 const isRunning = ref(false);
 const input = useTemplateRef<{ edit: (change: (from: Typed) => Typed) => void; focus: () => void }>("input");
+
+const candidates = computed(() => Org.everyone(tree.value));
+const tickets = computed(() => {
+  const project = sc.catalogue.value.find((one) => one.slug === task.slug)?.task?.project;
+  return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
+});
 
 const reader = computed(() => channel.room?.members.find((one) => one.presence === "online")?.key);
 const commands = computed(() => prompt.commandsOf(reader.value));
@@ -106,11 +115,13 @@ defineExpose({ focus: () => input.value?.focus() });
     <ComposerInput
       ref="input"
       v-model="text"
+      :candidates="candidates"
       :commands="commands"
       :label="placeholder"
       :pieces="pieces"
       :placeholder="placeholder"
       :roster="channel.roster"
+      :tickets="tickets"
       @files="attach"
       @remove="remove"
       @send="send"
