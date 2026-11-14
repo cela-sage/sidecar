@@ -2,7 +2,14 @@ import z from "zod";
 import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LanePlace, LaneShown } from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
-import { TaskState, Tester, WorkstreamKind, type AskThread, type TaskFile } from "../../../shared/types/task.ts";
+import {
+  TaskState,
+  Tester,
+  WorkstreamKind,
+  type ArtifactTask,
+  type AskThread,
+  type TaskFile,
+} from "../../../shared/types/task.ts";
 import { HistoryLines } from "../../../shared/utils/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { clock } from "../../clock.ts";
@@ -153,6 +160,18 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
   return 0;
 };
 
+const waitsOn = ({ review, testing = [] }: ArtifactTask): string => {
+  const names = { ...Workstreams.TESTER_NAME, you: SidecarConfig.user() };
+  const steps = review ? testing.slice(testing.indexOf(review)) : [];
+  return steps.map((one) => names[one]).join(", then ");
+};
+
+const doneOf = ({ slug, task }: TaskFile): string => {
+  if (task.state === "review") return `${slug} is in review, and waits on ${waitsOn(task)}`;
+  if (task.state === "finished") return `${slug} is finished, and waits on ${SidecarConfig.user()}'s mark`;
+  return `${slug} is ${task.state}`;
+};
+
 const NO_TESTER = "none";
 
 const testersOf = (given: string): Tester[] => {
@@ -244,11 +263,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
   },
   done: async (run) => {
     const { file } = await filed({ run, verb: "state", fields: { state: "archived" } });
-    console.log(
-      Workstreams.isArchived(file.task.state)
-        ? `${file.slug} is archived`
-        : `${file.slug} is finished, and waits on ${SidecarConfig.user()}'s mark`,
-    );
+    console.log(doneOf(file));
     return 0;
   },
 };

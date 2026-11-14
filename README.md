@@ -1124,7 +1124,7 @@ sidecar task <slug> judge "Yours, it sets the budget of every task" --pick 1
 sidecar task <slug> judge "The transcripts settle it" --pick 1 --settle  # within the Domain Lead's reach
 sidecar task <slug> decide 1                          # or decide "your own words"; --thread <n> names one
 sidecar task <slug> decide --told "his own words"     # an agent files what you told it, on your word
-sidecar task <slug> done                              # a lead's: finished, waiting on your mark; at your own terminal: archived
+sidecar task <slug> done                              # a lead's: a ticket to review at its first tester, else finished; at your own terminal: archived
 ```
 
 ### The ticket board

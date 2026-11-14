@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.178.1
+
+### Fixed
+
+- **`sidecar task <slug> done` prints the state the ticket landed in,** so a ticket that went to review reads `is in review, and waits on QA, then the PR` with its steps from `testing`, and only one that really finished says it waits on the mark.
+
 ## 0.178.0
 
 ### Added
