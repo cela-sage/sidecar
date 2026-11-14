@@ -191,6 +191,8 @@ export const $ticket = defineStore(() => {
     if (data.slug === slug.value) void readChat();
   });
 
+  events.onReady(() => void readChat());
+
   watch(
     () => task.slug,
     (opened) => {

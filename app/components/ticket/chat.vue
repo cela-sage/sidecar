@@ -58,7 +58,11 @@ watch(
           </UiButton>
         </div>
       </div>
-      <span v-if="ticket.isLive" class="live"><span class="spinner" /></span>
+      <div v-if="ticket.isLive" v-reveal class="pending" role="status" aria-label="The assistant is answering">
+        <span class="bone" />
+        <span class="bone" />
+        <span class="bone" />
+      </div>
     </div>
     <form class="composer" @submit.prevent="send">
     <div v-if="ticket.chat" class="options">
@@ -140,7 +144,7 @@ watch(
 }
 
 .turns {
-  @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4;
+  @apply relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4;
 }
 
 .turn {
@@ -159,8 +163,29 @@ watch(
   @apply flex flex-col items-start gap-3 rounded-box border border-border bg-raised p-3;
 }
 
-.live {
-  @apply flex h-6 flex-none items-center text-muted;
+.pending {
+  @apply flex flex-none flex-col gap-2 py-1;
+}
+
+.bone {
+  @apply h-3 rounded-full bg-linear-90 from-sunken via-border-strong to-sunken;
+  animation: cela-shimmer var(--duration-shimmer) linear infinite;
+  background-size: 200% 100%;
+}
+
+.bone:nth-child(2) {
+  @apply w-5/6;
+}
+
+.bone:nth-child(3) {
+  @apply w-3/5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    @apply bg-sunken bg-none;
+    animation: none;
+  }
 }
 
 .composer {
