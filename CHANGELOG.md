@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.176.0
+
+### Added
+
+- **Everything that waits on you is an ask, one row of the `asks` table.** A raise, an escalation, a hire, a question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a missing login, a Claude Code update and a dismissal each write their row when they start waiting and close it when they are answered anywhere, so an answer in the conversation closes the card too. The stack and the bell read only that table, and every answer from them goes through `POST /api/asks/:id/answer`, which asks for your fingerprint when the option needs it.
+- **A dismissal is a card in the stack and a row in the bell.** It names who asks and why, lists what goes, and one Touch ID approves the whole list. Approve checks every target again first, so one that changed comes off the list and you approve again, and an ask with nothing left closes void. A conversation that does not stop keeps the ask open with Try again, and the asker hears the outcome as a message.
+
+### Changed
+
+- **`sidecar team dismiss`, `domain dismiss` and `agent dismiss` take several targets and `--reason "<why>"`, and return at once.** From a conversation they file one ask instead of waiting on the sheet for up to 60 seconds, and one target out of reach refuses the whole ask before anything is filed. Your own terminal still lands at once, with no reason.
+- **The Assistant may ask to remove any conversation of `--project`**, one with no role in its title included, because every removal from a conversation now waits on your touch on the card.
+- A question's Allow always asks for your fingerprint through the answer route, wherever you answer it, the chat or the stack.
+
+### Removed
+
+- `POST /api/notices/done`, `POST /api/notices/read`, `POST /api/questions/:ref/answer` and `POST /api/stopped/continue`, which the answer route replaces. A migration carries every done and read mark into the asks table, so nothing open comes back.
+
 ## 0.175.0
 
 ### Changed
