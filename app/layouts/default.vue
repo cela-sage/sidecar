@@ -89,7 +89,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
     <ChromeShellViews :inert="isDown" />
 
-    <div class="stage">
+    <div class="panes">
       <aside
         v-show="!ticket.project"
         class="side"
@@ -159,7 +159,7 @@ useResizeObserver(boardEl, ([entry]) => {
   @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(11)_minmax(0,1fr)_--spacing(11)] grid-rows-[--spacing(11)_minmax(0,1fr)_--spacing(7)] overflow-hidden bg-canvas;
 }
 
-.stage {
+.panes {
   @apply relative grid min-h-0 min-w-0 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] gap-x-1;
 }
 

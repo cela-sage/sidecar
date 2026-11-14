@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.180.1
+
+### Fixed
+
+- **The notice that the server is down covers the whole window again,** where since 0.169.0 it sat in a narrow column at the bottom left and pushed the app into the top of the window.
+
 ## 0.180.0
 
 ### Added
