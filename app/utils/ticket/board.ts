@@ -155,11 +155,13 @@ const reviewOf = ({ task }: TaskMeta): TicketStep[] => {
 
 // A lead names the ticket at the start of each task it writes for it, which is the only link between the two.
 const subtasksOf = (boards: Record<string, TeamBoard>, { slug, task }: TaskMeta): TeamTask[] => {
+  const stamp = /^(?:#\d+\s+)?(?:\[[A-Z]+\]\s+)?/;
   const mark = `${slug}:`;
   const tasks = task.team ? (boards[task.team]?.tasks ?? []) : [];
-  return tasks.flatMap((one) =>
-    one.subject.toLowerCase().startsWith(mark) ? [{ ...one, subject: one.subject.slice(mark.length).trim() }] : [],
-  );
+  return tasks.flatMap((one) => {
+    const subject = one.subject.replace(stamp, "");
+    return subject.toLowerCase().startsWith(mark) ? [{ ...one, subject: subject.slice(mark.length).trim() }] : [];
+  });
 };
 
 export const TicketBoard = {

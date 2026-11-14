@@ -1158,8 +1158,8 @@ is how much of that context is in use.
 Todo is the stepper's last step, open on a refined ticket or a bug that has a team, and it asks who tests the ticket:
 QA, you, and the pull request's approval where the project's row in `config.json` has `"needsPr": true`. A free
 Accountable Lead takes the next todo ticket of its team, by priority and then by how long it waited, and the ticket
-moves to In progress. The tasks on the lead's board whose subject starts with `<slug>: ` are the ticket's subtasks,
-listed in its Subtasks tab and drawn as segments on its card.
+moves to In progress. The tasks on the lead's board whose subject starts with `<slug>: `, after any `#<id>` and
+`[AI]` the board stamps in front, are the ticket's subtasks, listed in its Subtasks tab and drawn as segments on its card.
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
 first tester. QA passes its step with `sidecar task <slug> pass`, and your steps show Accept and Send back in the

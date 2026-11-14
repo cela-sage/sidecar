@@ -15,6 +15,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **A Domain Lead's `@boss` that names a page and no ticket is refused** before it raises, with the `sidecar task new` and `label refine` lines to run, because a proposal is a ticket. An `@boss` that names a ticket, or one posted in a ticket's own channel, still raises.
 - **`sidecar relay --new` refuses a Domain Lead's Individual Contributor,** with `--agent individual-contributor` or a bare `--team`, because a ticket reaches its team through todo and the team's Accountable Lead starts its own.
 
+### Fixed
+
+- **A subtask still shows under its ticket when the board stamps an id and a category before its slug,** as in `#6 [AI] <slug>: <subject>`.
+
 ## 0.176.0
 
 ### Added
