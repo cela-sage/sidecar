@@ -80,7 +80,6 @@
       "app/utils/prose-keys.ts",
       "app/utils/prose-tree.ts",
       "app/utils/session-config.ts",
-      "app/utils/session-models.ts",
       "app/utils/session-modes.ts",
       "app/utils/session-rules.ts",
       "app/utils/shell-block.ts",
@@ -101,7 +100,8 @@
       "server/utils/sessions/relay.ts",
       "server/utils/tasks/team-changes.ts",
       "server/utils/tasks/team-context.ts",
-      "server/utils/tasks/team-raise.ts"
+      "server/utils/tasks/team-raise.ts",
+      "shared/utils/session-models.ts"
     ],
     "file-beside-folder": [
       "app/utils/monaco.ts",
