@@ -32,6 +32,8 @@ export default defineNuxtConfig({
   ],
   // <webview> is the desktop shell's real-page host, an Electron element Vue must leave as a native tag.
   vue: { compilerOptions: { isCustomElement: (tag: string) => tag === "webview" } },
+  // A release deletes the old build's chunks, so a window on it reloads onto the new one at once, not at its next navigation.
+  experimental: { emitRouteChunkError: "automatic-immediate" },
   modules: ["@comark/nuxt", "@nuxt/eslint", "@pinia/nuxt", "./app/utils/define-store/module", "./tools/icons/module"],
   nitro: {
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },

@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **The notice that the server is down covers the whole window again,** where since 0.169.0 it sat in a narrow column at the bottom left and pushed the app into the top of the window.
+- **A window open across a restart reloads itself when the server comes back on a new build,** so it never keeps the old screens while their files are gone from the server. A restart on the same build still leaves the window, its draft and its place as they were, and a lazy file that fails to load reloads the window at once.
 
 ## 0.180.0
 

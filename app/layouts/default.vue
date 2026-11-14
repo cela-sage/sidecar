@@ -42,8 +42,6 @@ watch(isDown, async (down) => {
   await nextTick();
   focused?.focus();
 });
-// Fetched while this build still serves it, since a release renames the lazy page's files.
-onMounted(() => void preloadRouteComponents("/"));
 
 let queued = 0;
 let sent = { dock: -1, board: -1 };
