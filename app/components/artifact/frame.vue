@@ -140,9 +140,10 @@ defineExpose({ clearPick: pick.clearPick, docs, element: (): HTMLIFrameElement |
 
 <style scoped>
 /* No card: a border and a shadow here read as a document sitting on a surface, and what this
-   is meant to read as is the file itself. */
+   is meant to read as is the file itself. It never shrinks, because the page inside cannot scroll
+   and a flex column that squeezed it would clip the rest with nothing to scroll. */
 .sheet {
-  @apply relative min-h-60 overflow-hidden;
+  @apply relative min-h-60 shrink-0 overflow-hidden;
 }
 
 /* The frame boots taller than the page; clip it until the real height is measured. */
