@@ -280,6 +280,9 @@ const dismissDomain = ({ given, caller }: { given: string; caller: Caller }): Ta
   return state({ given: file.slug, caller, state: "archived" });
 };
 
+const seedTeamRule = ({ slug, title }: TaskFile, project: string): void =>
+  RuleStore.create({ project, team: slug }, `What every seat of the ${title} team needs to know.`);
+
 const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   const file = TaskFiles.open(given);
   if (!Workstreams.isPermanent(file.task)) throw new Refusal(`${file.slug} is temporary, and a team is permanent`, 2);
@@ -296,7 +299,7 @@ const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   if (file.task.domain === domain.task.domain) return file;
   const was = file.task.domain && Domains.named(project, file.task.domain)?.title;
   const next = TaskFiles.redomain(file, domain.task.domain);
-  RuleStore.create({ project, team: file.slug }, `What every seat of the ${file.title} team needs to know.`);
+  seedTeamRule(next, project);
   record(next, { ...saidBy(caller), kind: "domain", ...(was ? { was } : {}), now: domain.title });
   return next;
 };
@@ -338,7 +341,8 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
   const landing = landingOf({ file, asked: project, caller });
   const domain = landing.domain ?? "";
   const moves = domain !== (file.task.domain ?? "");
-  if (moves && Workstreams.isPermanent(file.task))
+  const isPermanent = Workstreams.isPermanent(file.task);
+  if (moves && isPermanent && file.task.domain)
     throw new Refusal(
       `${file.slug} is permanent, so its domain moves with sidecar team move ${file.slug} --domain <d>`,
       2,
@@ -347,6 +351,7 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
   const now = was === "unassigned" ? "backlog" : was;
   const stamped = TaskFiles.restamp(file, { ...file.task, project: landing.project.key, state: now });
   const next = moves ? TaskFiles.redomain(stamped, domain) : stamped;
+  if (moves && isPermanent) seedTeamRule(next, landing.project.key);
   record(next, {
     ...saidBy(caller),
     kind: "assign",

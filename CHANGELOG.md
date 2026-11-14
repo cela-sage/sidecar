@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.179.1
+
+### Fixed
+
+- **`sidecar team new` lands in a project with one domain,** where it refused the team as a domain move and left a permanent workstream on the project with no domain. A permanent workstream with no domain takes its first one when it lands on a project, its team rule included, and only one that already has a domain is refused and moves with `sidecar team move`.
+
 ## 0.179.0
 
 ### Added
