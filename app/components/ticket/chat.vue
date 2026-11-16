@@ -5,8 +5,6 @@ import { TicketBoard } from "~/utils/ticket/board";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
-const RING = 2 * Math.PI * 6;
-
 const ticket = $ticket();
 const sc = useSidecar();
 const tree = useOrgTree();
@@ -14,13 +12,13 @@ const draft = ref("");
 const scroller = useTemplateRef<HTMLElement>("scroller");
 
 const turns = computed(() => ticket.chat?.turns ?? []);
-const filled = computed(() => {
+const percent = computed(() => {
   const { used = 0, limit = 1 } = ticket.chat ?? {};
-  return Math.min(used / limit, 1);
+  return Math.round(Math.min(used / limit, 1) * 100);
 });
-const ringTip = computed(() => {
+const meterTip = computed(() => {
   const { used = 0, limit = 0 } = ticket.chat ?? {};
-  return `${Math.round(filled.value * 100)}% of its context · ${Usage.kilo(used)} of ${Usage.kilo(limit)} tokens`;
+  return `Context · ${Usage.kilo(used)} of ${Usage.kilo(limit)} tokens`;
 });
 const hasHistory = computed(() => turns.value.some((turn) => turn.who === "assistant" && !turn.failed));
 const canTake = computed(() => meta.task.state === "backlog");
@@ -65,43 +63,50 @@ watch(
         <span class="bone" />
       </div>
     </div>
-    <div v-if="ticket.chat" class="options">
-      <ModelPicker
-        :current="ticket.chat.model"
-        :effort="ticket.chat.effort"
-        :has-history="hasHistory"
-        scope="this ticket"
-        tip="Model and effort for this ticket's assistant"
-        @level="(effort) => ticket.pick({ effort })"
-        @pick="(model) => ticket.pick({ model })"
-      />
-      <span class="grow" />
-      <span v-if="ticket.chat.used" class="ring" :data-tip="ringTip">
-        <svg aria-hidden="true" viewBox="0 0 16 16">
-          <circle class="track" cx="8" cy="8" r="6" />
-          <circle class="fill" cx="8" cy="8" r="6" :stroke-dasharray="`${filled * RING} ${RING}`" />
-        </svg>
-      </span>
-    </div>
     <form class="composer" @submit.prevent="send">
-      <ComposerInput
-        v-model="draft"
-        :candidates="candidates"
-        label="Ask about this ticket"
-        opens="up"
-        placeholder="Ask about this ticket"
-        :tickets="tickets"
-        @send="send"
-      />
-      <UiIconButton
-        aria-label="Send"
-        :disabled="!draft.trim() || ticket.isLive"
-        :icon="ArrowUp"
-        size="sm"
-        tone="primary"
-        type="submit"
-        variant="filled"
-      />
+      <div class="box">
+        <ComposerInput
+          v-model="draft"
+          :candidates="candidates"
+          label="Ask about this ticket"
+          opens="up"
+          placeholder="Ask about this ticket"
+          :tickets="tickets"
+          @send="send"
+        />
+        <div class="bar">
+          <ModelPicker
+            v-if="ticket.chat"
+            :current="ticket.chat.model"
+            :effort="ticket.chat.effort"
+            :has-history="hasHistory"
+            scope="this ticket"
+            tip="Model and effort for this ticket's assistant"
+            @level="(effort) => ticket.pick({ effort })"
+            @pick="(model) => ticket.pick({ model })"
+          />
+          <span class="spacer" />
+          <span
+            v-if="ticket.chat?.used"
+            class="meter focusable"
+            :aria-label="`Context, ${percent}% used`"
+            :data-tip="meterTip"
+            role="img"
+            tabindex="0"
+          >
+            <UsageContextDial :label="`${percent}%`" :percent="percent" />
+          </span>
+          <button
+            class="send plain-button focusable"
+            aria-label="Send"
+            data-tip="Send · {enter}"
+            :disabled="!draft.trim() || ticket.isLive"
+            type="submit"
+          >
+            <UiIcon :icon="ArrowUp" size="sm" />
+          </button>
+        </div>
+      </div>
     </form>
   </aside>
 </template>
@@ -117,31 +122,6 @@ watch(
 
 .top h2 {
   @apply m-0;
-}
-
-.grow {
-  @apply flex-1;
-}
-
-.options {
-  @apply flex flex-none items-center gap-2 border-t border-t-border px-3 pt-2;
-}
-
-.ring {
-  @apply inline-flex size-6 flex-none items-center justify-center rounded-full;
-}
-
-.ring svg {
-  @apply size-4 -rotate-90 fill-none stroke-2;
-}
-
-.track {
-  @apply stroke-border-strong;
-}
-
-.fill {
-  @apply stroke-secondary;
-  stroke-linecap: round;
 }
 
 .turns {
@@ -194,10 +174,38 @@ watch(
 }
 
 .composer {
-  @apply relative flex flex-none items-end gap-2 p-3 pt-1 pb-(--float-clear);
+  @apply flex-none p-3 pt-1 pb-(--float-clear);
 }
 
-.composer > :first-child {
-  @apply min-w-0 flex-1;
+.box {
+  @apply relative flex flex-col gap-1.5 rounded-2xl border border-border-strong bg-raised pt-2.5 pr-2.5 pb-2 pl-3.5 shadow-sm transition-colors duration-(--duration-fast) ease-out;
+}
+
+.box:focus-within {
+  @apply border-fg;
+}
+
+.bar {
+  @apply flex items-center gap-2;
+}
+
+.bar > :first-child {
+  @apply -ml-1.5;
+}
+
+.spacer {
+  @apply flex-1;
+}
+
+.meter {
+  @apply inline-flex h-7 items-center rounded-full pr-2.25 pl-1.75 typo-mono-meta font-medium whitespace-nowrap text-muted;
+}
+
+.send {
+  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-colors duration-(--duration-fast) ease-out;
+}
+
+.send:disabled {
+  @apply bg-sunken text-subtle;
 }
 </style>
