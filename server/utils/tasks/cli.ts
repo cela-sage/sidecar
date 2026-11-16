@@ -14,7 +14,6 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { AskKind, TaskFile, TaskState, Tester, WorkstreamKind } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { Projects } from "../projects.ts";
 import { Faces } from "../sessions/faces.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
@@ -126,14 +125,7 @@ const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: strin
 };
 
 const listDomains = async ({ project }: { project: string }): Promise<DomainsListed> => {
-  const home = Projects.named(project);
-  if (!home)
-    throw new Refusal(
-      `no project '${project}'. One of: ${Projects.list()
-        .map((one) => one.key)
-        .join(", ")}`,
-      2,
-    );
+  const home = Domains.projectOf(project);
   const sessions = liveSessions();
   const domains = Domains.all(home.key).map((domain) => ({
     slug: domain.slug,

@@ -155,6 +155,7 @@ export const Domains = {
   named,
   open,
   placesOf,
+  projectOf,
   resolve,
   roomOf,
   setEmoji,
