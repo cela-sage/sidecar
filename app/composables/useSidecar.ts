@@ -64,8 +64,13 @@ export const loadSidecar = (): void => {
     sc.sessionKey.value = first?.key;
   };
 
+  let running: Promise<void> | undefined;
+  let again = false;
+  let isFirst = true;
+
   const pullSessions = async (): Promise<void> => {
-    sc.sessions.value = await $fetch<LiveSession[]>("/api/sessions");
+    const list = await $fetch<LiveSession[]>("/api/sessions");
+    sc.sessions.value = settleSessions(sc.sessions.value, list);
     pick();
   };
 
@@ -75,16 +80,10 @@ export const loadSidecar = (): void => {
     const fresh = await $fetch<LiveSession[]>("/api/sessions", {
       query: { scope: "live", key: sc.sessionKey.value },
     });
-    const byKey = new Map(fresh.map((s) => [s.key, s]));
-    const known = new Set(sc.sessions.value.map((s) => s.key));
     const listed = new Set(sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts);
-    if (byKey.get(sc.sessionKey.value ?? "")?.artifacts.some((slug) => !listed.has(slug)))
+    if (fresh.find((s) => s.key === sc.sessionKey.value)?.artifacts.some((slug) => !listed.has(slug)))
       sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
-    const kept = sc.sessions.value.map(
-      (s): LiveSession =>
-        byKey.get(s.key) ?? (s.presence === "online" ? { ...s, presence: "offline", status: undefined } : s),
-    );
-    sc.sessions.value = [...fresh.filter((s) => !known.has(s.key)), ...kept].sort(sessionOrder);
+    sc.sessions.value = mergeLive(sc.sessions.value, fresh);
     pick();
   };
 
@@ -101,13 +100,33 @@ export const loadSidecar = (): void => {
   };
 
   // After a failure the catalogue may never have loaded, so recovery pulls everything again.
-  const poll = async (): Promise<void> => {
-    if (sc.failure.value) return pullOnce();
+  const pull = async (): Promise<void> => {
+    if (isFirst || sc.failure.value) {
+      isFirst = false;
+      return pullOnce();
+    }
     try {
       await pullLive();
     } catch (error) {
       sc.failure.value = errorText(error);
     }
+  };
+
+  // A call during a pull asks for one more right after, so an event never gets an answer older than itself.
+  const poll = (): Promise<void> => {
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      do {
+        again = false;
+        await pull();
+      } while (again);
+    })().finally(() => {
+      running = undefined;
+    });
+    return running;
   };
 
   const events = useEvents();
@@ -140,9 +159,11 @@ export const loadSidecar = (): void => {
   });
   events.onLost(() => void poll());
 
-  onMounted(() => void pullOnce());
+  onMounted(() => void poll());
   useIntervalFn(
-    () => void poll(),
+    () => {
+      if (!running) void poll();
+    },
     () => (sc.failure.value ? DOWN_MS : REFRESH_MS),
   );
 

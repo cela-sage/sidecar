@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.184.3
+
+### Fixed
+
+- **Every conversation no longer draws twice in the tree.** A poll that waited on the catalogue merged its live list into a copy of the sessions older than the one a full load had just written, so each conversation that load held was added again. The window now holds a conversation once by its key, runs one poll at a time and merges after its last wait, and a poll that brings nothing new no longer replaces the list, so the tree and every reader of it stop redrawing every five seconds.
+
 ## 0.184.2
 
 ### Fixed
