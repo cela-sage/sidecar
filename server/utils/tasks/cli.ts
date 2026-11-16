@@ -12,6 +12,7 @@ import type {
 } from "../../../lib/sidecar/lane.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { RuleStore, type RuleAddress } from "../../../lib/sidecar/rules.ts";
 import type { AskKind, TaskFile, TaskState, Tester, WorkstreamKind } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Faces } from "../sessions/faces.ts";
@@ -124,6 +125,11 @@ const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: strin
   return { slug: Domains.setEmoji({ slug: given, emoji }).slug };
 };
 
+const ownedBy = (address: RuleAddress): { owns?: string } => {
+  const owns = RuleStore.ownsOf(address);
+  return owns ? { owns } : {};
+};
+
 const listDomains = async ({ project }: { project: string }): Promise<DomainsListed> => {
   const home = Domains.projectOf(project);
   const sessions = liveSessions();
@@ -131,9 +137,11 @@ const listDomains = async ({ project }: { project: string }): Promise<DomainsLis
     slug: domain.slug,
     title: domain.title,
     ...(domain.description ? { note: domain.description } : {}),
+    ...(domain.task.domain ? ownedBy({ project: home.key, domain: domain.task.domain }) : {}),
     teams: Domains.teamsOf(domain).map((team) => ({
       slug: team.slug,
       title: team.title,
+      ...ownedBy({ project: home.key, team: team.slug }),
       seats: Teams.countsOf(team, sessions),
     })),
   }));

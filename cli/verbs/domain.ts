@@ -18,11 +18,17 @@ const Listed = z.custom<DomainsListed>();
 const seatsOf = (seats: TeamSeats[]): string =>
   seats.map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`).join(", ");
 
+const scopeLine = (owns?: string): string => (owns ? `Owns: ${owns}` : "no scope yet");
+
 const printed = ({ project, domains }: DomainsListed): string[] => {
   if (!domains.length) return [`${project} has no domains yet`];
-  return domains.flatMap(({ slug, title, note, teams }) => [
+  return domains.flatMap(({ slug, title, note, owns, teams }) => [
     `${title}  #${slug}${note ? `  ${note}` : ""}`,
-    ...teams.map((team) => `  ${team.title}  #${team.slug}  ${seatsOf(team.seats)}`),
+    `  ${scopeLine(owns)}`,
+    ...teams.flatMap((team) => [
+      `  ${team.title}  #${team.slug}  ${seatsOf(team.seats)}`,
+      `    ${scopeLine(team.owns)}`,
+    ]),
   ]);
 };
 

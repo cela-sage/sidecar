@@ -79,6 +79,8 @@ const loaded = (address: RuleAddress): string | undefined => {
   return rule.isDraft ? undefined : bodyOf(rule) || undefined;
 };
 
+const ownsOf = (address: RuleAddress): string | undefined => loaded(address)?.match(OWNS)?.[1]?.trim();
+
 const demandScope = ({ name, text }: ScopeAsk): string => {
   const scope = text.trim();
   const heading = `# ${name.trim()}`;
@@ -95,4 +97,4 @@ const demandScope = ({ name, text }: ScopeAsk): string => {
   return scope;
 };
 
-export const RuleStore = { MAX_CHARS, create, demandScope, isBlank, isWord, loaded, read, write };
+export const RuleStore = { MAX_CHARS, create, demandScope, isBlank, isWord, loaded, ownsOf, read, write };

@@ -25,6 +25,7 @@ export interface LaneShown extends LaneFiled {
 export interface DomainTeam {
   slug: string;
   title: string;
+  owns?: string;
   seats: TeamSeats[];
 }
 
@@ -32,6 +33,7 @@ export interface DomainRow {
   slug: string;
   title: string;
   note?: string;
+  owns?: string;
   teams: DomainTeam[];
 }
 

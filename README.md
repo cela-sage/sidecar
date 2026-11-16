@@ -48,7 +48,8 @@ sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --re
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>"  # a new unassigned task, printing its slug; a Domain Lead's lands in its own domain's backlog
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
-sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename, emoji and list too, and all but list are yours alone
+sidecar domain new "<name>" --project <key> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>; rename and emoji too, all yours alone
+sidecar domain list --project <key>  # each domain and team with its seats and the Owns line of its saved scope, or no scope yet while it has none or only a draft
 sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]  # ask you to remove empty domains' Domain Lead and Solution Lead and archive them and their channels; refused while a team sits in one; the Assistant's on --project, and yours at once with no reason
 sidecar team new "<name>" --domain <d> --scope <file|-> [--project <key>]  # rename and move too; a Domain Lead's in its own project and the Assistant's on --project, each a yes or no raised in the domain's channel that lands on your ✅; new is refused without a scope that opens on "# <name>" and holds **Owns:** and **Leaves to others:**, shown under the question and written as the team's rule
 sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to remove teams' Accountable Leads and Individual Contributors and archive them; the Assistant's on --project and a Domain Lead's on its own domain, and yours at once with no reason

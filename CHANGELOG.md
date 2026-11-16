@@ -9,6 +9,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.183.0
 
+### Added
+
+- **`sidecar domain list` shows what each domain and team owns,** the Owns line of its saved scope under its row, or no scope yet, so the Domain Lead and the Assistant see each one's edges when they give a ticket a domain or a team. Their role files say to read it there and to send a scope with `team new`.
+
 ### Changed
 
 - **A team is made with its scope,** where `sidecar team new` made one with an empty rule nobody loaded. It takes `--scope <file|->`, a Markdown file that opens on `# <name>` and holds an `**Owns:**` line and a `**Leaves to others:**` line within a rule's 9,500 characters, and is refused with what to add without one. The yes or no in the domain's channel shows the scope under the question, and your ✅ writes it as the team's rule.
