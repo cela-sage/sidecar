@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.180.3
+
+### Fixed
+
+- **A ticket sent back reaches its team's lead again,** where it stayed in running with nobody told and stopped its team's queue behind it. `back` moves it to todo with its testers, so the dispatcher hands it to the lead like new work, in its place by priority and by when it first reached todo, and the brief names the step that sent it back and the note. The tickets already stuck that way moved to todo once.
+
 ## 0.180.2
 
 ### Fixed

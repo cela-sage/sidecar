@@ -29,8 +29,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   team <slug>                give a ticket to a team of its project, whose Accountable Lead plans it
   pass ["<note>"]            the review step a ticket is at passes: QA passes its own step, and the user's steps are the
                              user's; the next step takes it, and the user's accept or merge signs the ticket off
-  back "<note>"              the review step sends the ticket back to running, with what is wrong, and the review
-                             starts again at its first step once the work is handed off
+  back "<note>"              the review step sends the ticket back to todo, with what is wrong, so the sidecar hands
+                             it to its team's lead again with the note, and the review starts again at its first step
+                             once the work is handed off
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and

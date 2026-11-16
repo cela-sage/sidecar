@@ -1169,7 +1169,9 @@ moves to In progress. The tasks on the lead's board whose subject starts with `<
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
 first tester. QA passes its step with `sidecar task <slug> pass`, and your steps show Accept and Send back in the
-review rail, where Send back needs a note and returns the ticket to In progress. Your accept or merge archives the
+review rail, where Send back needs a note and returns the ticket to Todo with its testers. The sidecar hands it to its
+team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
+that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
 ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done.
 
 Edit on a backlog ticket's description opens blocks: typed Markdown shortcuts, pasted or dropped images, two columns,
@@ -1185,7 +1187,7 @@ sidecar task <slug> priority high                # urgent, high, normal or low
 sidecar task <slug> team <team-slug>             # the team whose lead takes it
 sidecar task <slug> state todo --testing qa,you  # yours alone; --testing none for no review
 sidecar task <slug> pass "<note>"                # the step it is at passes
-sidecar task <slug> back "<note>"                # back to running, with what is wrong
+sidecar task <slug> back "<note>"                # back to todo, with what is wrong
 ```
 
 Each verb rewrites the stamp in the layout Mode writes, appends to the workstream's history and publishes on the

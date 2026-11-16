@@ -56,7 +56,7 @@ const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => 
   if (verdict === "back" && !said) throw new Refusal("a ticket goes back with a note that says what is wrong", 2);
   const following = verdict === "pass" ? afterOf(file.task) : undefined;
   const passed = following ? "review" : closedBy(step);
-  const now = verdict === "back" ? "running" : passed;
+  const now = verdict === "back" ? "todo" : passed;
   const next = TaskFiles.restamp(file, { ...file.task, state: now, review: following });
   TaskRecord.append(next, {
     ...TaskRecord.saidBy(caller),
@@ -69,4 +69,4 @@ const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => 
   return next;
 };
 
-export const Reviews = { judge, landing };
+export const Reviews = { STEP_NAME, judge, landing };
