@@ -1,4 +1,3 @@
-import { TicketBoard } from "~/utils/ticket/board";
 import type { NavHistory, Place } from "~/utils/nav";
 
 type Kind = Place["kind"];
@@ -20,9 +19,10 @@ export const $nav = defineStore(() => {
 
   const EXISTS: { [K in Kind]: (place: PlaceOf<K>) => boolean } = {
     conversation: ({ key }) => sc.sessions.value.some((one) => one.key === key),
-    channel: ({ slug }) => Tasks.withDomains(sc.catalogue.value).some((one) => one.slug === slug),
+    channel: ({ slug }) =>
+      !ticket.isTicket(slug) && Tasks.withDomains(sc.catalogue.value).some((one) => one.slug === slug),
     board: ({ project }) => task.projects.some((one) => one.key === project),
-    ticket: ({ slug }) => sc.catalogue.value.some((one) => one.slug === slug && TicketBoard.isTicket(one)),
+    ticket: ({ slug }) => ticket.isTicket(slug),
   };
 
   const existsAs = <K extends Kind>(kind: K, place: PlaceOf<K>): boolean => EXISTS[kind](place);

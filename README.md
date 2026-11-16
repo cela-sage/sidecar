@@ -248,8 +248,10 @@ The tree is built from the conversations agent view lists, which the server read
 the role EA, DL, SL, AL or IC and a slug after the role for SL, AL and IC, the team's for AL and IC, while a DL or SL can name its domain there. A running conversation takes the
 latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
 turn ends. The backlog of workstreams on no
-project heads it, then each project with its Domain Lead and Solution Lead conversations and its workstreams, each
-workstream with its Individual Contributors and, under each one, the specialists it hired. The assistant's conversations, titled with EA, live
+project heads it, then each project with its Domain Lead and Solution Lead conversations and its permanent workstreams,
+its domains and the teams in each, each with its Individual Contributors and, under each one, the specialists it hired.
+A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
+`#<slug>` naming it opens the ticket. The assistant's conversations, titled with EA, live
 in the door rather than the tree. No conversation is ever done: an Individual Contributor is online or offline, and an
 offline one stays under its workstream after the online ones, each group sorted by name. An
 archived workstream lists in an N archived fold at the end of its project with its Individual Contributors out of

@@ -59,8 +59,13 @@ export const $ticket = defineStore(() => {
     project.value = key;
   };
 
+  const ticketOf = (at: string): TaskMeta | undefined =>
+    sc.catalogue.value.filter(TicketBoard.isTicket).find((one) => one.slug === at);
+
+  const isTicket = (at: string): boolean => !!ticketOf(at);
+
   const open = (next: string): void => {
-    const found = sc.catalogue.value.filter(TicketBoard.isTicket).find((one) => one.slug === next);
+    const found = ticketOf(next);
     if (!found?.task.project) return;
     task.close();
     project.value = found.task.project;
@@ -209,6 +214,7 @@ export const $ticket = defineStore(() => {
     columns,
     entries,
     isLive,
+    isTicket,
     say,
     take,
     filter,

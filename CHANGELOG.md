@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **A ticket opens no channel of its own,** because it lives on the board and is talked about in its team's channel. `sidecar task <ticket> channel`, `post`, `react`, `invite`, `uninvite` and `confirm`, the channel routes and `/spawn` on a ticket are refused with the channel to use: its team's, or before it has a team its domain's. The channels tickets opened before stay on disk untouched, and the asks, the brief, the raised marks and a conversation's list of channels no longer read them, so an old raise in one stops waiting on you.
+- **The tree draws no row for a ticket,** so a domain lists its teams alone and a red mark there is never a ticket in review, which the board shows. A `#<slug>` that names a ticket opens the ticket, and search offers no ticket as a channel to search in.
 
 ## 0.180.1
 

@@ -83,6 +83,8 @@ const projectsOf = (tasks: TaskMeta[], projects: Project[]): Project[] => {
 
 const wordOf = ({ task }: Pick<TaskMeta, "task">): string => task.domain?.toLowerCase() ?? "";
 
+const isRow = ({ task }: Pick<TaskMeta, "task">): boolean => !Workstreams.isDomain(task) && !Workstreams.isTicket(task);
+
 const placesOf = ({ records, open }: Pick<Building, "records" | "open">): DomainPlaces => ({
   words: new Set(records.map(wordOf)),
   teams: new Map(open.map((one) => [one.meta.slug.toLowerCase(), wordOf(one.meta)])),
@@ -149,7 +151,7 @@ const treeOf = ({
     const inProject = ordered.filter((one) => one.task.project === project.key);
     const records = inProject.filter((one) => Workstreams.isDomain(one.task));
     const built = inProject
-      .filter((one) => !Workstreams.isDomain(one.task))
+      .filter(isRow)
       .map((one) => taskOf({ meta: one, placed: theirs, heard, board: boards[one.slug] }));
     const claimed = new Set(built.flatMap((one) => one.leads.map((row) => row.key)));
     const leads = theirs
@@ -206,7 +208,7 @@ const treeOf = ({
     inbox: ordered.filter((one) => one.task.state === "unassigned"),
     projects: Order.arranged({ items: groups, saved: order.projects, idOf: (one) => one.project.key }),
     unplaced,
-    open: tasks.filter((one) => !Workstreams.isArchived(one.task.state) && !Workstreams.isDomain(one.task)).length,
+    open: tasks.filter((one) => !Workstreams.isArchived(one.task.state) && isRow(one)).length,
     conversations: seen.size + unplaced.length,
   };
 };

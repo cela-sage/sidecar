@@ -5,6 +5,7 @@ const { slug } = defineProps<{ slug: string }>();
 
 const sc = useSidecar();
 const channel = $channel();
+const ticket = $ticket();
 
 const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug));
 const emoji = computed(() => meta.value && Tasks.domainOf(sc.catalogue.value, meta.value)?.task.emoji);
@@ -18,8 +19,9 @@ const open = (): void => {
 </script>
 
 <template>
+  <MentionTicket v-if="ticket.isTicket(slug)" :slug="slug"><slot /></MentionTicket>
   <button
-    v-if="meta"
+    v-else-if="meta"
     class="chip plain-button focusable"
     :aria-label="`Open #${slug}`"
     type="button"

@@ -36,6 +36,7 @@ export interface Reacting {
 export const $channel = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
+  const ticket = $ticket();
   const busy = $busy();
   const chrome = useChrome();
   const room = ref<Channel>();
@@ -142,6 +143,10 @@ export const $channel = defineStore(() => {
   };
 
   const land = (to: Landing): void => {
+    if (ticket.isTicket(to.slug)) {
+      ticket.open(to.slug);
+      return;
+    }
     landing = to;
     if (task.slug === to.slug) arrive(to.slug);
     else task.show({ slug: to.slug });
