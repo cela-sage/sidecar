@@ -1158,7 +1158,11 @@ the board assistant's first pass, reading the project's folders and the images p
 `~/.claude/sidecar/uploads/<slug>/`, and no other ticket's, with a chat kept with the ticket in the pane beside
 it, resumed turn after turn and compacted at 128K. The assistant never writes a file itself. While the ticket is to
 refine, every description it gives is written into the ticket by the sidecar, under the template's four headings, and
-the history says the board assistant wrote it, unless the description changed while it was answering. Then, and on a
+the history says the board assistant wrote it, unless the description changed while it was answering. While the
+ticket has no team and is no bug, the assistant also places it, reading the project's domains and teams with each
+one's Owns line: work of one team gets that team, and the domain follows it, work across teams gets the domain, and
+when it cannot tell it asks you and places nothing. A team on the ticket, set by hand or by the assistant, stays on
+every later pass, and the history says the board assistant placed it. Then, and on a
 ticket past to refine, the reply carries Use this description, which writes it as your edit. Next to the composer, the session picker sets the ticket's model
 and effort, saved with the ticket, and the ring beside it shows how much of that context is in use. A ticket with no
 pick runs on your default model and effort, and on Sonnet at medium when none is set.

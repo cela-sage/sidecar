@@ -23,6 +23,7 @@ import { TaskFiles } from "../tasks/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import { Uploads } from "../uploads.ts";
 import { TicketMentions } from "./mentions.ts";
+import { TicketPlacement } from "./placement.ts";
 
 const Pick = z.object({ model: z.string().min(1), effort: z.string().optional() });
 
@@ -33,6 +34,7 @@ const Stored = z.object({
   who: z.enum(ChatWho),
   text: z.string(),
   proposal: z.string().optional(),
+  assign: z.string().optional(),
   wrote: z.literal(true).optional(),
   failed: z.literal(true).optional(),
   session: z.string().optional(),
@@ -45,6 +47,7 @@ const LIMIT = 128_000;
 const TIMEOUT_MS = 10 * 60_000;
 const TOOLS = ["Read", "Glob", "Grep"];
 const PROPOSAL = /^<description>\n([\s\S]*?)\n<\/description>\s*$/m;
+const ASSIGN = /^<assign>\s*#?([\w-]+)\s*<\/assign>\s*$/m;
 const FIRST_PASS = "This ticket is now set to refine. Make your first pass.";
 const CARRY =
   "This conversation has grown past its line, so it continues in a new one that starts with only what you write now. Write what the next you needs: what the ticket is for, what was decided and by whom, the questions still open, and each file you read with what it settled. Write only that.";
@@ -68,6 +71,7 @@ const systemOf = (): string => {
     "When the header names the ticket's pasted images, open every one the description links with Read before you write about it, because a screenshot often holds what the text leaves out.",
     `On a first pass, read the draft and what it points at, then write the best description you can from what you read, and ask for what is still missing as short questions above it, five at most, the most blocking first. Keep everything the draft says, and keep its headings: ${TaskFiles.PARTS.join(", ")}. When ${user} answers, write the description again with the answers in.`,
     `You never change a file yourself. To give a description, end your reply with the whole new description in Markdown between a line that holds only <description> and a line that holds only </description>, and keep its first heading as it is. While the ticket's label is to refine, the sidecar writes it into the ticket as soon as you answer, and after that ${user} takes it or not, so say in one sentence before it what you changed. Leave the block out when you have nothing to give.`,
+    `When the header lists where the ticket can go, place it from that list and nowhere else, reading each one's Owns line against the files the work touches. Work inside one team's Owns goes to that team, and work that needs several teams of one domain goes to that domain. Give the pick as a line that holds only <assign>slug</assign>, above the description block, and say in one sentence why. When you cannot tell, or the work needs more than one domain, ask ${user} which and leave the line out, so nothing is placed until ${user} answers.`,
     `Write to ${user} in short plain sentences, with no preamble and no recap.`,
   ].join("\n\n");
 };
@@ -83,7 +87,8 @@ const ticketOf = (given: string): TaskFile => {
   return file;
 };
 
-const headerOf = ({ slug, title, task }: TaskFile, description?: string): string => {
+const headerOf = (file: TaskFile, description?: string): string => {
+  const { slug, title, task } = file;
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const at = new Date().toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" });
   const fields = [
@@ -91,12 +96,15 @@ const headerOf = ({ slug, title, task }: TaskFile, description?: string): string
     `state ${task.state}`,
     `label ${Workstreams.labelOf(task)}`,
     `priority ${task.priority ?? "none"}`,
+    `domain ${task.domain ?? "none"}`,
     `team ${task.team ? `#${task.team}` : "none"}`,
   ];
   const uploads = uploadsOf(slug);
+  const options = TicketPlacement.optionsOf(file);
   return [
     `Now: ${at} (${zone})`,
     `Ticket: ${title} (${slug}) · ${fields.join(" · ")}`,
+    ...(options ? [options] : []),
     ...(uploads ? [`Its pasted images: ${uploads}, where the description's ../uploads/${slug}/ links point`] : []),
     ...(description ? [`Its description now:\n"""\n${description}\n"""`] : []),
   ].join("\n");
@@ -177,29 +185,47 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
     ...(session ? { resume: session } : {}),
   });
   const proposal = PROPOSAL.exec(reply.text)?.[1]?.trim();
+  const assign = ASSIGN.exec(reply.text)?.[1];
   return {
     at: now(),
     who: "assistant",
-    text: reply.text.replace(PROPOSAL, "").trim(),
+    text: reply.text.replace(PROPOSAL, "").replace(ASSIGN, "").trim(),
     read: seen,
     ...(proposal ? { proposal } : {}),
+    ...(assign ? { assign } : {}),
     ...(reply.session ? { session: reply.session } : {}),
     ...(reply.used ? { used: reply.used } : {}),
   };
 };
 
-const land = async (slug: string, turn: Stored): Promise<Stored> => {
-  if (!turn.proposal) return turn;
-  const file = TaskFiles.open(slug);
-  if (file.task.state !== "backlog" || Workstreams.labelOf(file.task) !== "refine") return turn;
+const isRefining = ({ task }: TaskFile): boolean => task.state === "backlog" && Workstreams.labelOf(task) === "refine";
+
+const written = async (file: TaskFile, turn: Stored): Promise<boolean> => {
+  if (!turn.proposal) return false;
   const before = readFileSync(file.path, "utf8");
-  if (seenOf(TicketSource.split(before).body) !== turn.read) return turn;
+  if (seenOf(TicketSource.split(before).body) !== turn.read) return false;
   const after = TicketSource.withBody(before, turn.proposal);
   const saved = await MarkdownSource.save({ base: hashOf(before), path: file.path, text: after });
-  if (!saved.saved) return turn;
+  if (!saved.saved) return false;
   const parts = Parts.changed(before, after);
   TaskRecord.append(file, { ...TaskRecord.saidBy({ who: "YOU", by: "assistant" }), kind: "content", parts });
-  return { ...turn, wrote: true };
+  return true;
+};
+
+const placed = (slug: string, assign: string): void => {
+  try {
+    TicketPlacement.place(TaskFiles.open(slug), assign);
+  } catch (error) {
+    console.error(`[ticket-chat] ${slug} was not placed on ${assign}: ${errorText(error)}`);
+  }
+};
+
+const land = async (slug: string, turn: Stored): Promise<Stored> => {
+  const file = TaskFiles.open(slug);
+  if (!isRefining(file)) return turn;
+  const wrote = await written(file, turn);
+  if (turn.assign) placed(slug, turn.assign);
+  return wrote ? { ...turn, wrote: true } : turn;
 };
 
 const run = async (file: TaskFile, text: string): Promise<void> => {

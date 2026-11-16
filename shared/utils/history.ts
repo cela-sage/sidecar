@@ -155,8 +155,13 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
 
 const lineOf = <K extends HistoryKind>(kind: K, entry: EntryOf[K]): Line => LINES[kind](entry);
 
+const byAssistant = (line: Line): Line =>
+  line.lead
+    ? line
+    : { ...line, lead: "The board assistant ", text: `${line.text.charAt(0).toLowerCase()}${line.text.slice(1)}` };
+
 const of = (entry: HistoryEntry): HistoryLine => ({
-  ...lineOf(entry.kind, entry),
+  ...(entry.by ? byAssistant(lineOf(entry.kind, entry)) : lineOf(entry.kind, entry)),
   isDecision:
     (entry.kind === "decide" && (entry.who === "YOU" || !!entry.recordedBy)) ||
     (entry.kind === "state" && isMark(entry)),
