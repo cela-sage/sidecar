@@ -21,9 +21,11 @@ const installed = (): string | undefined => {
   return found && existsSync(found) ? realpathSync(found) : undefined;
 };
 
-// Inherited CLAUDE* variables would make a session started from here a child of this process's own.
+// Inherited CLAUDE* variables would make a session started from here a child of this one, except the config dir, the server's own root.
 const env = (): NodeJS.ProcessEnv =>
-  Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLAUDE")));
+  Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key === "CLAUDE_CONFIG_DIR" || !key.startsWith("CLAUDE")),
+  );
 
 const session = (): string => process.env.CLAUDE_CODE_SESSION_ID ?? "";
 

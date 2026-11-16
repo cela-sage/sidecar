@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.184.2
+
+### Fixed
+
+- **A second sidecar server starts, wakes and stops conversations only under its own `CLAUDE_CONFIG_DIR`.** Every Claude Code call used to drop it, so a throwaway server's lead for a todo ticket started on the real daemon. The README's throwaway wrapper now refuses every call that would start a conversation.
+
 ## 0.184.1
 
 ### Fixed

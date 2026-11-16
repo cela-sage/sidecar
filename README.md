@@ -1763,14 +1763,25 @@ A throwaway server tries a ticket without touching your board. It runs `pnpm bui
 `CLAUDE_CONFIG_DIR`, whose `sidecar/` holds copies of `config.json`, `projects/` and the artifacts it needs,
 and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. The board
 assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
-points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Every other call, such as listing,
-starting or stopping conversations, stays on the throwaway's own config, which is signed out, so the
-throwaway can never start or stop one of yours. The server also lists only the jobs under its own config.
+points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Listing conversations, MCP servers
+and plugins stays on the throwaway's own config, and every other call, such as starting, waking or stopping a
+conversation, fails, so the throwaway starts no conversation at all and a lead it would start for a todo
+ticket logs `[dispatch] <team> got no Accountable Lead`. The server passes its own `CLAUDE_CONFIG_DIR` to
+every call, so even without the wrapper nothing reaches your conversations.
 
 ```sh
 T=/tmp/try; mkdir -p $T/claude/sidecar/artifacts
 cp ~/.claude/sidecar/config.json $T/claude/sidecar/; cp -R ~/.claude/sidecar/projects $T/claude/sidecar/
-printf '#!/bin/sh\n[ "$1" = -p ] && exec env -u CLAUDE_CONFIG_DIR -u CLAUDE_BIN ~/.local/bin/claude "$@"\nexec ~/.local/bin/claude "$@"\n' > $T/claude-bin; chmod +x $T/claude-bin
+cp ~/.claude/sidecar/artifacts/{<team>,<project>-<domain>}.md $T/claude/sidecar/artifacts/
+cat > $T/claude-bin <<'EOF'
+#!/bin/sh
+case "$1" in
+  -p) exec env -u CLAUDE_CONFIG_DIR -u CLAUDE_BIN ~/.local/bin/claude "$@" ;;
+  agents|--version|mcp|plugin) exec ~/.local/bin/claude "$@" ;;
+  *) echo "a throwaway server starts no conversation: claude $1" >&2; exit 1 ;;
+esac
+EOF
+chmod +x $T/claude-bin
 env -i HOME="$HOME" PATH="$PATH" CLAUDE_CONFIG_DIR=$T/claude CLAUDE_BIN=$T/claude-bin NITRO_PORT=4848 SIDECAR_ROOT="$PWD" node .output-check/server/index.mjs
 env CLAUDE_CODE_SESSION_ID= SIDECAR_URL=http://localhost:4848 CLAUDE_CONFIG_DIR=$T/claude sidecar task new "<title>"
 ```
