@@ -7,8 +7,6 @@ const forms = $commandForms();
 const sc = useSidecar();
 const popover = useTemplateRef<{ open: () => void }>("popover");
 
-const CIRCUMFERENCE = 2 * Math.PI * 6;
-
 const context = computed(() => usage.front?.context);
 const line = computed(() => (context.value?.tokens ? usage.front?.line : undefined));
 const percent = computed(() => {
@@ -18,7 +16,6 @@ const percent = computed(() => {
 const reading = computed(() =>
   line.value ? `${Usage.kilo(context.value?.tokens ?? 0)} / ${Usage.kilo(line.value)}` : `${percent.value}%`,
 );
-const dash = computed(() => `${((Math.min(percent.value, 100) / 100) * CIRCUMFERENCE).toFixed(1)} ${CIRCUMFERENCE}`);
 const tip = computed(() => {
   if (!context.value?.tokens) return "Context";
   const held = `${Usage.kilo(context.value.tokens)} of ${Usage.kilo(context.value.window)} tokens`;
@@ -40,19 +37,15 @@ watchEffect(() => {
         aria-haspopup="dialog"
         :aria-expanded="open"
         :aria-label="usage.isCompacting ? 'Context, compacting' : `Context, ${reading}`"
-        :data-over="percent > 100 && !!line"
         :data-tip="tip"
         type="button"
       >
-        <svg v-if="usage.isCompacting" class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-          <circle class="track" cx="6" cy="6" r="4.5" />
-          <path class="arc" d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" />
-        </svg>
-        <svg v-else class="dial" viewBox="0 0 16 16" aria-hidden="true">
-          <circle class="track" cx="8" cy="8" r="6" />
-          <circle class="arc" cx="8" cy="8" r="6" :stroke-dasharray="dash" />
-        </svg>
-        <span :class="{ shimmer: usage.isCompacting }">{{ usage.isCompacting ? "Compacting" : reading }}</span>
+        <UsageContextDial
+          :is-compacting="usage.isCompacting"
+          :is-over="percent > 100 && !!line"
+          :label="reading"
+          :percent="percent"
+        />
       </button>
     </template>
     <template #default="{ close }">
@@ -75,37 +68,5 @@ watchEffect(() => {
   .meter:hover {
     @apply bg-sunken text-fg;
   }
-}
-
-svg {
-  @apply flex-none fill-none;
-}
-
-.dial {
-  @apply size-3.5 -rotate-90;
-}
-
-.spin {
-  @apply size-3;
-}
-
-.track {
-  @apply stroke-border-strong;
-  stroke-width: 2.2;
-}
-
-.arc {
-  @apply stroke-fg;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.meter[data-over="true"] .arc {
-  @apply stroke-warning;
-}
-
-.spin .track,
-.spin .arc {
-  stroke-width: 1.75;
 }
 </style>
