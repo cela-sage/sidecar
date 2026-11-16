@@ -10,7 +10,7 @@ const ticket = $ticket();
 const task = $task();
 const nav = $nav();
 const follow = $follow();
-const { project } = useFrontProject();
+const bar = $frontProject();
 
 const isFiles = computed(() => !ticket.project && !task.slug && chrome.view.current.value === "files");
 
@@ -21,7 +21,7 @@ const toFiles = (): void => {
   if (key) follow.show({ face: "files", key });
 };
 
-const boarded = computed(() => project.value ?? task.projects[0]);
+const boarded = computed(() => bar.project ?? task.projects[0]);
 
 const toBoard = (): void => {
   if (ticket.project) ticket.toBoard();

@@ -59,11 +59,11 @@ export const $dock = defineStore(() => {
     return { key: project, name, folder, project: group.project, tint: group.tint };
   };
 
-  const { project } = useFrontProject();
+  const bar = $frontProject();
   const ticket = $ticket();
   const routed = (): string => String(router.currentRoute.value.params.key ?? "");
   const isFacing = computed(() => !ticket.project && !task.slug && !!routed());
-  const home = computed((): DockProject => (project.value ? groupOf(project.value.key) : projectOf(routed())));
+  const home = computed((): DockProject => (bar.project ? groupOf(bar.project.key) : projectOf(routed())));
   const front = computed((): DockProject => (tool.value === "claude" ? projectOf(routed()) : home.value));
 
   const toolOf = (tab: DockTab): DockTool => TOOL_OF[tab.kind];

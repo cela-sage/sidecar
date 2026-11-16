@@ -1,15 +1,8 @@
-import { createSharedComposable, useLocalStorage } from "@vueuse/core";
+import { useLocalStorage } from "@vueuse/core";
 import type { Project } from "~~/shared/types/task";
-import type { MaybeComputed } from "~/composables/useSidecar";
-
-export interface FrontProject {
-  home: MaybeComputed<Project>;
-  project: MaybeComputed<Project>;
-  pick: (key: string) => void;
-}
 
 // The front itself is watched beside its project, so a pick gives way when you move to another conversation of the same project.
-export const useFrontProject = createSharedComposable((): FrontProject => {
+export const $frontProject = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
   const ticket = $ticket();
@@ -31,8 +24,10 @@ export const useFrontProject = createSharedComposable((): FrontProject => {
     { immediate: true },
   );
 
-  const project = computed(() => task.projects.find((one) => one.key === held.value) ?? task.projects[0]);
-  const home = computed(() => task.projects.find((one) => one.key === inFront()));
+  const project = computed(
+    (): Project | undefined => task.projects.find((one) => one.key === held.value) ?? task.projects[0],
+  );
+  const home = computed((): Project | undefined => task.projects.find((one) => one.key === inFront()));
 
   const pick = (key: string): void => {
     held.value = key;

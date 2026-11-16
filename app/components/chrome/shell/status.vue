@@ -7,7 +7,7 @@ const sc = useSidecar();
 const ticket = $ticket();
 const task = $task();
 const usage = $usage();
-const { home } = useFrontProject();
+const bar = $frontProject();
 const now = useNow({ interval: 30_000 });
 
 const plan = computed(() => Usage.rows(usage.limits, now.value.getTime()));
@@ -22,7 +22,7 @@ const placeOf = (): string[] => {
   return session ? [session.agent?.name ?? nameOf(session)] : [];
 };
 
-const crumbs = computed(() => [...(home.value ? [home.value.name] : []), ...placeOf()]);
+const crumbs = computed(() => [...(bar.home ? [bar.home.name] : []), ...placeOf()]);
 </script>
 
 <template>

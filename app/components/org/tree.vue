@@ -18,9 +18,9 @@ const flow = $projectFlow();
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
 
 const tree = useOrgTree();
-const { project } = useFrontProject();
+const bar = $frontProject();
 
-const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === project.value?.key));
+const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
 const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
 const room = computed(() => tree.value.assistants[0]);

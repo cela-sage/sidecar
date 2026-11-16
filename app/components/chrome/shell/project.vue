@@ -5,13 +5,13 @@ const task = $task();
 const ticket = $ticket();
 const nav = $nav();
 const flow = $projectFlow();
-const { project, pick } = useFrontProject();
+const bar = $frontProject();
 
 const letterOf = (name: string): string => name.charAt(0).toUpperCase();
 
 const choose = (key: string, close: () => void): void => {
   close();
-  pick(key);
+  bar.pick(key);
   if (ticket.project) nav.go({ kind: "board", project: key });
 };
 
@@ -28,13 +28,13 @@ void task.loadProjects();
     <template #trigger>
       <button class="chip plain-button focusable" type="button" aria-haspopup="menu" data-tip="Switch project">
         <ProjectFace
-          v-if="project"
-          :icon="project.icon"
-          :image="project.image"
-          :letter="letterOf(project.name)"
+          v-if="bar.project"
+          :icon="bar.project.icon"
+          :image="bar.project.image"
+          :letter="letterOf(bar.project.name)"
           size="sm"
         />
-        <span class="typo-body-strong">{{ project?.name ?? "No project" }}</span>
+        <span class="typo-body-strong">{{ bar.project?.name ?? "No project" }}</span>
         <UiIcon class="dim" :icon="ChevronDown" size="xs" />
       </button>
     </template>
@@ -42,7 +42,7 @@ void task.loadProjects();
       <UiMenuItem
         v-for="one in task.projects"
         :key="one.key"
-        :aria-pressed="one.key === project?.key"
+        :aria-pressed="one.key === bar.project?.key"
         @click="choose(one.key, close)"
       >
         <ProjectFace :icon="one.icon" :image="one.image" :letter="letterOf(one.name)" size="sm" />{{ one.name }}
