@@ -10,8 +10,14 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sc = useSidecar();
 const ticket = $ticket();
+const nav = $nav();
 
 const canSet = computed(() => meta.task.state === "backlog");
+const domain = computed(() => Tasks.domainOf(sc.catalogue.value, meta)?.title);
+const parent = computed(() => {
+  const slug = meta.task.parent;
+  return slug ? (sc.catalogue.value.find((one) => one.slug === slug)?.title ?? slug) : undefined;
+});
 const teams = computed(() =>
   Tasks.withDomains(sc.catalogue.value).filter(
     (one) => Workstreams.isTeam(one.task) && one.task.project === meta.task.project,
@@ -72,9 +78,21 @@ const set = (fields: TicketSet, close: () => void): void => {
         <UiStateMessage v-if="!teams.length" align="center">This project has no team yet.</UiStateMessage>
       </template>
     </UiPopover>
+    <span class="lead typo-caption" data-tip="The domain whose lead splits it, which follows the team"
+      >Domain <strong>{{ domain ?? "none" }}</strong></span
+    >
     <span v-if="lead" class="lead typo-caption"
       >Planned by <strong>{{ lead }}</strong></span
     >
+    <UiChip
+      v-if="parent"
+      class="parent"
+      data-tip="Open the ticket it is part of"
+      size="xs"
+      @click="nav.go({ kind: 'ticket', slug: meta.task.parent ?? '' })"
+    >
+      Part of <strong>{{ parent }}</strong>
+    </UiChip>
   </div>
 </template>
 
@@ -89,5 +107,9 @@ const set = (fields: TicketSet, close: () => void): void => {
 
 .lead {
   @apply pl-2 text-muted;
+}
+
+.parent {
+  @apply ml-auto max-w-64 truncate;
 }
 </style>

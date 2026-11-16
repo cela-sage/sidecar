@@ -27,6 +27,7 @@ export interface TicketFields {
   team?: string;
   testing?: Tester[];
   review?: Tester;
+  parent?: string;
 }
 
 export const Role = ["EA", "DL", "SL", "AL", "IC"] as const;

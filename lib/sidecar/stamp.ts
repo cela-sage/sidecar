@@ -30,6 +30,7 @@ const StampField = [
   "priority",
   "testing",
   "review",
+  "parent",
 ] as const;
 type StampField = (typeof StampField)[number];
 export type StampFields = Partial<Record<StampField, string>>;
@@ -73,7 +74,7 @@ const write = (text: string, patch: StampFields): string => {
   return `${text.slice(0, at)}${block}\n${text.slice(at)}`;
 };
 
-const ticket = ({ team, ...stamped }: StampFields): TicketFields => {
+const ticket = ({ team, parent, ...stamped }: StampFields): TicketFields => {
   const { label, priority, bug, testing, review } = TICKET.parse(stamped);
   return {
     ...(label ? { label } : {}),
@@ -82,17 +83,19 @@ const ticket = ({ team, ...stamped }: StampFields): TicketFields => {
     ...(team ? { team } : {}),
     ...(testing ? { testing } : {}),
     ...(review ? { review } : {}),
+    ...(parent ? { parent } : {}),
   };
 };
 
 // An empty list of testers still has to read as set, so it is written as a word.
-const ticketFields = ({ label, bug, priority, team, testing, review }: TicketFields): StampFields => ({
+const ticketFields = ({ label, bug, priority, team, testing, review, parent }: TicketFields): StampFields => ({
   label: label ?? "",
   bug: bug ? "yes" : "",
   priority: priority ?? "",
   team: team ?? "",
   testing: testing ? testing.join(",") || NO_TESTER : "",
   review: review ?? "",
+  parent: parent ?? "",
 });
 
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.

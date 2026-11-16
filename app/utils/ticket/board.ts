@@ -83,6 +83,15 @@ const columnsOf = (tickets: TaskMeta[], filter: BoardFilter = {}): BoardColumn[]
 
 const columnOf = (state: TaskState): Column | undefined => COLUMNS.find((one) => one.states.includes(state));
 
+const stateNameOf = (state: TaskState): string =>
+  columnOf(state)?.title ?? (state === "archived" ? "Archived" : "Inbox");
+
+const childrenOf = (catalogue: ArtifactMeta[], slug: string): TaskMeta[] =>
+  catalogue
+    .filter(isTicket)
+    .filter((one) => one.task.parent === slug)
+    .sort(byPriority);
+
 const teamsOf = (tickets: TaskMeta[]): string[] =>
   [...new Set(tickets.flatMap((one) => one.task.team ?? []))].sort((a, b) => a.localeCompare(b));
 
@@ -162,6 +171,8 @@ const subtasksOf = (boards: Record<string, TeamBoard>, { slug, task }: TaskMeta)
 };
 
 export const TicketBoard = {
+  childrenOf,
+  stateNameOf,
   subtasksOf,
   LABELS,
   LABEL_NAME,

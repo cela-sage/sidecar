@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.184.0
+
+### Added
+
+- **A ticket that spans teams splits into subtasks,** each its own ticket with a `parent:` line, filed with `sidecar task new "<title>" --parent <slug>` in the parent's domain backlog, where it takes one team and goes through todo and review on its own. The parent's Subtasks tab lists them with their team and column, and a subtask's header opens its parent. A subtask of a subtask is refused. Mode's stamp writer keeps the new line too.
+- **The ticket's header shows its domain,** beside the Team chip, which it follows.
+
+### Fixed
+
+- **Placing a ticket in a domain of the project it is already on** no longer adds a second "put it on" line to its history. `assign` records the project only when the project or the state changes.
+
 ## 0.183.0
 
 ### Added

@@ -7,20 +7,47 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sc = useSidecar();
 const boards = $boards();
+const nav = $nav();
 
+const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
 const tasks = computed(() => TicketBoard.subtasksOf(boards.all, meta));
 
 const ownerOf = (key: string): string => {
   const session = sc.sessions.value.find((one) => one.key === key);
   return session ? (session.agent?.name ?? nameOf(session)) : key;
 };
+
+const statusOf = ({ task }: TaskMeta): string => {
+  if (task.state === "finished" || task.state === "archived") return "completed";
+  return task.state === "running" ? "in_progress" : "pending";
+};
 </script>
 
 <template>
   <section class="subtasks" aria-label="Subtasks of this ticket">
-    <UiStateMessage v-if="!tasks.length" align="center">
-      The lead splits the ticket into subtasks when it takes it.
+    <UiStateMessage v-if="!children.length && !tasks.length" align="center">
+      {{
+        meta.task.team
+          ? "The lead splits the ticket into subtasks when it takes it."
+          : "The Domain Lead splits it into one ticket per team."
+      }}
     </UiStateMessage>
+    <button
+      v-for="child in children"
+      :key="child.slug"
+      class="row child plain-button focusable"
+      type="button"
+      :data-status="statusOf(child)"
+      @click="nav.go({ kind: 'ticket', slug: child.slug })"
+    >
+      <span class="node" aria-hidden="true">
+        <UiIcon v-if="statusOf(child) === 'completed'" :icon="Check" size="xs" />
+        <span v-else-if="statusOf(child) === 'in_progress'" class="spinner" />
+      </span>
+      <span class="subject typo-body">{{ child.title }}</span>
+      <span class="owner mono-meta">{{ child.task.team ? `#${child.task.team}` : "no team" }}</span>
+      <span class="owner typo-caption">{{ TicketBoard.stateNameOf(child.task.state) }}</span>
+    </button>
     <div v-for="task in tasks" :key="task.id" class="row" :data-status="task.status">
       <span class="node" aria-hidden="true">
         <UiIcon v-if="task.status === 'completed'" :icon="Check" size="xs" />
@@ -39,6 +66,10 @@ const ownerOf = (key: string): string => {
 
 .row {
   @apply flex min-w-0 items-center gap-3 rounded-lg px-3 py-2;
+}
+
+.child {
+  @apply border-0 bg-transparent text-left hover:bg-sunken;
 }
 
 .node {

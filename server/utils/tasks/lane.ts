@@ -202,9 +202,9 @@ const descriptionOf = (text: string): string => {
   return line;
 };
 
-const create = ({ title, description = "", kind, bug = false, caller }: CreateInput): TaskFile => {
+const create = ({ title, description = "", kind, bug = false, parent, caller }: CreateInput): TaskFile => {
   const line = descriptionOf(description);
-  const file = TaskFiles.create({ title, description: line, kind, bug });
+  const file = TaskFiles.create({ title, description: line, kind, bug, ...(parent ? { parent } : {}) });
   if (line) record(file, { ...saidBy(caller), kind: "describe", now: line });
   if (Workstreams.isPermanent(file.task)) record(file, { ...saidBy(caller), kind: "kind", now: "permanent" });
   changed(file);

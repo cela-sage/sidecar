@@ -17,16 +17,24 @@ const Created = z.object({
   assign: z.array(z.string()).optional(),
 });
 
-const created = async ({ title, values: { bug, description, permanent }, address }: NewAsked): Promise<number> => {
+const created = async ({
+  title,
+  values: { bug, description, permanent, parent },
+  address,
+}: NewAsked): Promise<number> => {
   if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
-  if (bug && permanent)
-    throw new Refusal("a bug is a ticket, and a permanent workstream is none: drop --bug or --permanent", 2);
+  if ((bug || parent) && permanent)
+    throw new Refusal(
+      `a ${parent ? "subtask" : "bug"} is a ticket, and a permanent workstream is none: drop --permanent`,
+      2,
+    );
   const body = {
     session: ServerCall.sessionOf(),
     title: title.trim(),
     kind: permanent ? "permanent" : "temporary",
     ...(description ? { description } : {}),
     ...(bug ? { bug } : {}),
+    ...(parent ? { parent } : {}),
   };
   const { slug, team, thread, backlog, assign } = await ServerCall.post({
     address,

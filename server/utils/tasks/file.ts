@@ -12,6 +12,7 @@ export interface NewTask {
   description?: string;
   kind?: WorkstreamKind;
   bug?: boolean;
+  parent?: string;
 }
 
 export interface NewDomain {
@@ -156,11 +157,11 @@ const writeNew = ({ path, body, fields }: FileWriteNewOptions): void => {
   writeFileSync(path, Stamp.write(body, { ...fields, updated: localDate(new Date()) }), { flag: "wx" });
 };
 
-const create = ({ title, description = "", kind, bug = false }: NewTask): TaskFile => {
+const create = ({ title, description = "", kind, bug = false, parent }: NewTask): TaskFile => {
   const slug = freeSlug(title);
   const path = pathOf(slug);
   const permanent = permanentOf(kind);
-  const ticket: TicketFields = bug ? { bug: true } : {};
+  const ticket: TicketFields = { ...(bug ? { bug: true } : {}), ...(parent ? { parent } : {}) };
   writeNew({
     path,
     body: fourParts(title),

@@ -9,11 +9,13 @@ import { NewVerb } from "./new.ts";
 import { TicketVerbs } from "./ticket.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
-  new "<title>" [--description "<line>"] [--permanent | --bug]
+  new "<title>" [--description "<line>"] [--permanent | --bug] [--parent <slug>]
                              write an unassigned task with the four parts as headings, and print its slug; inside a
                              team a new temporary one is a spinoff, a document and a thread in the team's channel,
                              and a Domain Lead's lands in its own domain's backlog;
-                             --bug files a bug ticket, which goes to your team's backlog and needs no refinement
+                             --bug files a bug ticket, which goes to your team's backlog and needs no refinement;
+                             --parent files a subtask of that ticket, its own ticket in the parent's domain backlog,
+                             which then takes one team and goes through todo and review on its own
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"] [--testing qa,you,pr|none]
                              set its state, one of ${TaskState.join(", ")}; waiting needs --reason; todo is the
@@ -90,7 +92,7 @@ export interface Run {
 }
 
 export type Values = Partial<
-  Record<"reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told" | "testing", string>
+  Record<"reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told" | "testing" | "parent", string>
 > & {
   options?: string[];
   bug?: boolean;
@@ -115,6 +117,7 @@ const OPTIONS = {
   description: { type: "string" },
   told: { type: "string" },
   testing: { type: "string" },
+  parent: { type: "string" },
   bug: { type: "boolean" },
   json: { type: "boolean" },
   settle: { type: "boolean" },
