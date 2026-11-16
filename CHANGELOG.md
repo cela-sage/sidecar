@@ -11,6 +11,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
+- **A todo ticket whose team has no Accountable Lead starts one,** on the lead seat's model, effort and line, where the ticket sat in todo until someone ran `relay --new --team`. One lead starts per team, an offline lead counts as one and is woken as before, and a start that fails logs `[dispatch] <team> got no Accountable Lead` and tries again after 60 seconds.
 - **`sidecar domain list` shows what each domain and team owns,** the Owns line of its saved scope under its row, or no scope yet, so the Domain Lead and the Assistant see each one's edges when they give a ticket a domain or a team. Their role files say to read it there and to send a scope with `team new`.
 
 ### Changed

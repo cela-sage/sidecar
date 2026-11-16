@@ -2,11 +2,16 @@ import { dirname, join } from "node:path";
 import * as Events from "../../db/events.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
-import { Priority, type TaskFile } from "../../../shared/types/task.ts";
+import { Priority, type Project, type TaskFile } from "../../../shared/types/task.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { failureText } from "../../../lib/text.ts";
+import { Projects } from "../projects.ts";
 import { isIdle } from "../sessions/idle.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { liveSessions } from "../sessions/index.ts";
+import { Roles } from "../sessions/roles.ts";
+import { Seats } from "../sessions/seats.ts";
 import { TeamBoards } from "../sessions/team-boards.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskHistory } from "../tasks/history.ts";
@@ -17,6 +22,7 @@ const TOPICS: Topic[] = ["task.changed", "conversation.changed"];
 const RETRY_MS = 60_000;
 
 const tried = new Map<string, number>();
+const making = new Set<string>();
 let offset: number | undefined;
 let isSweeping = false;
 
@@ -59,13 +65,45 @@ export interface HandOptions {
   sessions: LiveSession[];
 }
 
+const leadAsk = (team: TaskFile, project: Project): string =>
+  `The sidecar started you as the Accountable Lead of the team ${team.slug} of ${project.name}, because a ticket of the team reached todo. Its document is ${team.path}. The sidecar sends you the ticket next.`;
+
+// A lead that registers late is not started twice, because the retry window outlasts it.
+const startLead = async (team: TaskFile): Promise<void> => {
+  const id = `lead:${team.slug}`;
+  if (making.has(id) || Date.now() - (tried.get(id) ?? 0) < RETRY_MS) return;
+  making.add(id);
+  tried.set(id, Date.now());
+  try {
+    const project = Projects.find(team.task.project);
+    if (!project?.folder) throw new Error(`${team.slug} has no project folder to start in`);
+    const ran = await Roles.launch({
+      seat: "AL",
+      cwd: project.folder,
+      prompt: leadAsk(team, project),
+      by: "YOU",
+      name: Titles.asLead({ was: Titles.subjectOf(team.title), token: project.token, slug: team.slug, role: "AL" }),
+    });
+    if ("failed" in ran) throw new Error(ran.failed);
+    const { line } = Seats.termsOf("AL");
+    if (ran.key && line) Seats.allocate({ key: ran.key, tokens: line, slug: team.slug });
+  } finally {
+    making.delete(id);
+  }
+};
+
 // The lead hears the brief before the ticket moves, so a brief that never lands leaves the ticket in todo for the next sweep.
 const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
   const tickets = files.filter(({ task }) => Workstreams.isTicket(task) && task.team === team.slug);
   if (tickets.some(({ task }) => task.state === "running")) return;
   const [next] = queueOf(tickets);
+  if (!next) return;
   const lead = TeamBoards.leadOf(team.slug, sessions);
-  if (!next || !lead || !isFree(lead) || Date.now() - (tried.get(next.slug) ?? 0) < RETRY_MS) return;
+  if (!lead)
+    return void startLead(team).catch((error: unknown) =>
+      console.error(`[dispatch] ${team.slug} got no Accountable Lead: ${failureText(error)}`),
+    );
+  if (!isFree(lead) || Date.now() - (tried.get(next.slug) ?? 0) < RETRY_MS) return;
   tried.set(next.slug, Date.now());
   const sent = await deliver({ key: lead.key, text: briefOf(next) });
   if (!sent.delivered) return;

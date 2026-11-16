@@ -1168,6 +1168,10 @@ QA, you, and the pull request's approval where the project's row in `config.json
 Accountable Lead takes the next todo ticket of its team, by priority and then by how long it waited, and the ticket
 moves to In progress. The tasks on the lead's board whose subject starts with `<slug>: `, after any `#<id>` and
 `[AI]` the board stamps in front, are the ticket's subtasks, listed in its Subtasks tab and drawn as segments on its card.
+A todo ticket whose team has no lead, online or offline, makes the sidecar start one, titled `[<project>] AL <team> <subject>`
+in the project's folder on the lead seat's model, effort and line, once per team, so no second ticket starts another.
+The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
+Accountable Lead: <reason>`, and tries again after 60 seconds.
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
 first tester. At the QA step the sidecar starts one QA agent for the ticket, titled `[<project>] IC <qa-team> <slug> QA`,
