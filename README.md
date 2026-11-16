@@ -1224,7 +1224,7 @@ it is `osascript display notification`, whose click can only open Script Editor,
 
 ### The channel
 
-Each workstream has a channel its conversations share, kept in `~/.claude/sidecar/channels/<slug>.jsonl`
+Each team and domain has a channel its conversations share, kept in `~/.claude/sidecar/channels/<slug>.jsonl`
 beside the history, one line per post or system line. Nobody types its members in: they are the conversations whose
 title puts them under the slug, the Solution Lead and the Individual Contributors, plus the project's Domain Lead, and
 whoever joined stays a member once offline or retitled, sorted after the ones online, until its conversation is
@@ -1241,6 +1241,11 @@ place of the offline one, and the workstream moving to archived or back out of i
 archive or a restore line naming who moved it. A join line names who spawned the agent, read
 from `session.spawned`, which the sidecar records when it starts a conversation for you and anything else records by
 importing `Spawns` from `server/utils/sessions/spawns.ts` and calling `Spawns.record({ key, by })`.
+
+A ticket has no channel, because it lives on the board and its team's channel is where it is talked about. Every
+channel verb, every channel route and `/spawn` on a ticket is refused with the channel to use, the team's, or the
+domain's while it has no team. The channels tickets opened before stay on disk untouched, and the asks, the brief, the
+raised marks and a conversation's list of channels skip them.
 
 A guest is the one member a title does not put there. An `invite` line names who invited it, and from then on it
 gets what a member gets, an @ and `@all` reach it, it posts and mentions members and its presence lines show, while

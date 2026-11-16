@@ -1,4 +1,5 @@
 import * as Events from "../../db/events.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { Refused } from "../../../shared/types/channel.ts";
 import type { SidecarEvent } from "../../../shared/types/events.ts";
@@ -135,9 +136,27 @@ const relaysOf = ({ folded, joining, events }: RelaysInput): NewEntry[] => {
   });
 };
 
+const roomOf = ({ slug, task }: TaskFile): string => {
+  if (task.team) return `#${task.team}, where naming it links it`;
+  const domain = task.project && task.domain ? Domains.named(task.project, task.domain) : undefined;
+  if (domain) return `#${domain.slug}, its domain's channel until it has a team, where naming it links it`;
+  return `its team's channel once it has a team: sidecar task ${slug} team <slug>`;
+};
+
+const open = (given: string, session?: string): TaskFile => {
+  const file = TaskFiles.open(given, session);
+  if (!Workstreams.isTicket(file.task)) return file;
+  throw new Refusal(`${file.slug} is a ticket, so it has no channel: talk about it in ${roomOf(file)}`, 2);
+};
+
+const rooms = (): string[] => {
+  const tickets = new Set(TaskFiles.all().flatMap((one) => (Workstreams.isTicket(one.task) ? [one.slug] : [])));
+  return ChannelStore.slugs().filter((slug) => !tickets.has(slug));
+};
+
 // The channel catches up on what the titles, the processes and the task say each time it is read or posted to.
 const sync = (given: string): Synced => {
-  const file = TaskFiles.open(given);
+  const file = open(given);
   const sessions = liveSessions();
   const folded = refold(file.slug);
   const since = ChannelStore.offset(file.slug);
@@ -178,4 +197,4 @@ const settled = async ({ keys, act, record }: SyncSettledOptions): Promise<Settl
   return { done, refused };
 };
 
-export const ChannelSync = { changed, refold, settled, sync };
+export const ChannelSync = { changed, open, refold, rooms, settled, sync };

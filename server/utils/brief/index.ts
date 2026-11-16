@@ -67,7 +67,7 @@ const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
   const sinceDate = sinceOf(since);
   const lasting = Assistant.lasting()?.key;
   const windows = files
-    .filter((one) => !Workstreams.isArchived(one.task.state))
+    .filter((one) => !Workstreams.isArchived(one.task.state) && !Workstreams.isTicket(one.task))
     .map((one) => ChannelDigest.windowOf(one, lasting));
   const fresh = windows.filter((one) => one.posts.length);
   const written = await ChannelDigest.all(fresh);

@@ -374,7 +374,7 @@ const take = (input: TakeInput): Taken => {
 };
 
 const memberOf = (key: string): string[] =>
-  ChannelStore.slugs().filter((slug) => ChannelSync.refold(slug).joined.has(key));
+  ChannelSync.rooms().filter((slug) => ChannelSync.refold(slug).joined.has(key));
 
 const moved = ({ from, to, kind }: MoveInput): void => {
   for (const slug of memberOf(from)) {
@@ -393,7 +393,7 @@ const summary = (): Record<string, { raised: number }> => {
       .map((one) => one.slug),
   );
   return Object.fromEntries(
-    ChannelStore.slugs().map((slug) => [
+    ChannelSync.rooms().map((slug) => [
       slug,
       { raised: archived.has(slug) ? 0 : ChannelFold.raisedOf(ChannelSync.refold(slug)).length },
     ]),

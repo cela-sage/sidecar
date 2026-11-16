@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.180.2
+
+### Fixed
+
+- **A ticket opens no channel of its own,** because it lives on the board and is talked about in its team's channel. `sidecar task <ticket> channel`, `post`, `react`, `invite`, `uninvite` and `confirm`, the channel routes and `/spawn` on a ticket are refused with the channel to use: its team's, or before it has a team its domain's. The channels tickets opened before stay on disk untouched, and the asks, the brief, the raised marks and a conversation's list of channels no longer read them, so an old raise in one stops waiting on you.
+
 ## 0.180.1
 
 ### Fixed

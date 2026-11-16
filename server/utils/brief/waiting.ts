@@ -74,7 +74,7 @@ const notesOf = ({ path, slug, title }: TaskFile): BriefWaiting[] => {
 const ofWorkstream = (file: TaskFile): BriefWaiting[] => {
   if (Workstreams.isArchived(file.task.state)) return [];
   return [
-    ...raisesOf(file),
+    ...(Workstreams.isTicket(file.task) ? [] : raisesOf(file)),
     ...asksOf(file),
     ...(file.task.state === "finished" ? [{ kind: "finished" as const, slug: file.slug, title: file.title }] : []),
     ...notesOf(file),
