@@ -2,9 +2,11 @@
 import { TicketBoard } from "~/utils/ticket/board";
 import { Check } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
+import { QaTitles } from "~~/shared/utils/qa";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
+const sc = useSidecar();
 const ticket = $ticket();
 const task = $task();
 const note = ref("");
@@ -17,6 +19,9 @@ const accept = computed(() => {
   if (meta.task.review === "pr") return "Mark it merged";
   return needsPr.value && meta.task.testing?.includes("pr") ? "Accept" : "Accept and close";
 });
+const qaAgent = computed(
+  () => sc.sessions.value.find((one) => !!one.name && QaTitles.slugOf(one.name) === meta.slug)?.key,
+);
 const passed = computed(() =>
   ticket.entries.flatMap((entry) => (entry.kind === "review" && entry.verdict === "pass" ? [entry] : [])),
 );
@@ -46,6 +51,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
         </span>
         <div class="body">
           <span class="typo-body font-semibold">{{ step.tip }}</span>
+          <span v-if="step.key === 'qa' && qaAgent" class="agent"><ProseConversation :conversation="qaAgent" /></span>
           <p v-if="saidAt(step.key)" class="said typo-body">{{ saidAt(step.key) }}</p>
           <template v-if="step.state === 'now'">
             <UiTextarea v-model="note" placeholder="A note, needed if you send it back" />
@@ -123,6 +129,10 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 
 .said {
   @apply m-0 text-muted;
+}
+
+.agent {
+  @apply flex min-w-0;
 }
 
 .acts {

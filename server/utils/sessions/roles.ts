@@ -6,6 +6,7 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
 import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
+import { QaTitles } from "../../../shared/utils/qa.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
@@ -42,10 +43,26 @@ const run = promisify(execFile);
 const agentOf = (role: Role): string => SidecarConfig.read().agents?.[role] || AGENTS[role];
 
 // The same order Claude Code resolves --agent in, so a file of the user's own wins over the plugin's.
-const fileOf = (role: Role): string | undefined =>
+const pathOf = (agent: string): string | undefined =>
   [configRoot(), Sidecar.root()]
-    .map((folder) => join(folder, "agents", `${agentOf(role)}.md`))
+    .map((folder) => join(folder, "agents", `${agent}.md`))
     .find((path) => existsSync(path));
+
+const fileOf = (role: Role): string | undefined => pathOf(agentOf(role));
+
+// A plugin's agent answers to its namespaced name when the user keeps no copy of it.
+const flagOf = (agent: string): string =>
+  existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `sidecar:${agent}`;
+
+const agentFor = (name: string): { agent: string; file?: string } | undefined => {
+  if (QaTitles.slugOf(name)) {
+    const file = pathOf(QaTitles.AGENT);
+    return { agent: flagOf(QaTitles.AGENT), ...(file ? { file } : {}) };
+  }
+  const seat = Titles.parse(name)?.role;
+  const file = seat && fileOf(seat);
+  return seat ? { agent: agentOf(seat), ...(file ? { file } : {}) } : undefined;
+};
 
 const roleOf = (agent?: string): LeadRole => {
   const seats: LeadRole[] = ["AL", "SL", "IC"];
@@ -100,4 +117,4 @@ const launch = async ({
   return { key };
 };
 
-export const Roles = { agentOf, fileOf, launch, leadOf, roleOf, seatOf };
+export const Roles = { agentFor, agentOf, fileOf, flagOf, launch, leadOf, roleOf, seatOf };

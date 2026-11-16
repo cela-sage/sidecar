@@ -44,9 +44,13 @@ const termsOf = (seat: Role): SeatTerms => {
 
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
-const of = (given: string): Role | undefined => {
+const nameOf = (given: string): string | undefined => {
   const key = Moves.latest(given);
-  const name = liveSessions({ scope: "live", key }).find((one) => one.key === key)?.name;
+  return liveSessions({ scope: "live", key }).find((one) => one.key === key)?.name;
+};
+
+const of = (given: string): Role | undefined => {
+  const name = nameOf(given);
   return name ? Titles.parse(name)?.role : undefined;
 };
 
@@ -75,4 +79,4 @@ const release = (given: string): void => {
   if (held && Documents.drop(KIND, held.key)) changed(key);
 };
 
-export const Seats = { allocate, ceiling, lineOf, of, release, termsOf };
+export const Seats = { allocate, ceiling, lineOf, nameOf, of, release, termsOf };

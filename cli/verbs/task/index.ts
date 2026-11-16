@@ -27,8 +27,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              a ticket's priority, which orders the tickets in todo before their age does
   bug [--clear]              mark a ticket a bug, which exempts it from refinement, or take the mark away
   team <slug>                give a ticket to a team of its project, whose Accountable Lead plans it
-  pass ["<note>"]            the review step a ticket is at passes: QA passes its own step, and the user's steps are the
-                             user's; the next step takes it, and the user's accept or merge signs the ticket off
+  pass ["<note>"]            the review step a ticket is at passes: the ticket's QA agent passes the QA step, and the
+                             user passes any step; the next step takes it, and the user's accept or merge signs it off
   back "<note>"              the review step sends the ticket back to todo, with what is wrong, so the sidecar hands
                              it to its team's lead again with the note, and the review starts again at its first step
                              once the work is handed off

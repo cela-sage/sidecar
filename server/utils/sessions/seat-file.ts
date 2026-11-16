@@ -21,8 +21,8 @@ const framed = (body: string): string =>
   `The sidecar passes you your seat file again, because it changed since this conversation started and a restart keeps the old text. Work by this from here:\n\n${body}`;
 
 const passOn = (key: string): string | undefined => {
-  const seat = Seats.of(key);
-  const path = seat && Roles.fileOf(seat);
+  const name = Seats.nameOf(key);
+  const path = name && Roles.agentFor(name)?.file;
   if (!path) return undefined;
   const body = bodyOf(readFileSync(path, "utf8"));
   const hash = createHash("sha256").update(body).digest("hex");

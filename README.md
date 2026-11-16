@@ -1168,8 +1168,13 @@ moves to In progress. The tasks on the lead's board whose subject starts with `<
 `[AI]` the board stamps in front, are the ticket's subtasks, listed in its Subtasks tab and drawn as segments on its card.
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
-first tester. QA passes its step with `sidecar task <slug> pass`, and the review rail shows you the buttons on every
-step: Approve and Send back on the QA step, which moves the ticket to its next step, and Accept and Send back on yours, where Send back needs a note and returns the ticket to Todo with its testers. The sidecar hands it to its
+first tester. At the QA step the sidecar starts one QA agent for the ticket, titled `[<project>] IC <qa-team> <slug> QA`,
+on Opus at xhigh with a 500k line, in the QA team of the ticket's domain. A domain with no QA team gets one the first
+time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and
+the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>
+pass` or `back`, and goes offline after its verdict. It wakes when the ticket comes back to QA, hears your own verdict
+on its step if it is still testing, and is removed with its line when you sign the ticket off or delete it. The QA step
+in the review rail shows the agent live, and the review rail shows you the buttons on every step: Approve and Send back on the QA step, which moves the ticket to its next step, and Accept and Send back on yours, where Send back needs a note and returns the ticket to Todo with its testers. The sidecar hands it to its
 team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
 that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
 ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done.

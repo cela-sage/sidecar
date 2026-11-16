@@ -2,7 +2,6 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { until } from "../../../lib/polling.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { TurnBus } from "./busy.ts";
 import { liveSessions } from "./index.ts";
 import { jobs, jobStateOf, refreshJobs } from "./jobs.ts";
@@ -35,14 +34,8 @@ export const canWake = (key: string): boolean => {
 };
 
 const resumeArgs = ({ id, name }: LiveSession): string[] => {
-  const seat = name ? Titles.parse(name)?.role : undefined;
-  return [
-    "--bg",
-    "--resume",
-    id,
-    ...(name ? ["-n", name] : []),
-    ...(seat && Roles.fileOf(seat) ? ["--agent", Roles.agentOf(seat)] : []),
-  ];
+  const picked = name ? Roles.agentFor(name) : undefined;
+  return ["--bg", "--resume", id, ...(name ? ["-n", name] : []), ...(picked?.file ? ["--agent", picked.agent] : [])];
 };
 
 // A job keeps its first id, so only `respawn` wakes it without a fork, and jobs are read again because the last read still says done.

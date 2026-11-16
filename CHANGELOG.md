@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.182.0
+
+### Added
+
+- **A ticket at its QA step gets its own QA agent,** `[<project>] IC <qa-team> <slug> QA` on Opus at xhigh with a 500k line, from the QA team of its domain, which a headless run makes the first time with a rule holding the project's gates, how to start the app and the Definition of done. The agent works by the new seat file `agents/qa.md`, also after a wake, tests the ticket and passes it or sends it back. It goes offline after its verdict, wakes when the ticket returns to QA, stops when you approve or send back its step, and is removed with its line when you sign the ticket off or delete it. The QA step in the review rail shows it live.
+
+### Changed
+
+- **The Accountable Lead no longer passes QA,** and `rules/sidecar.md` names `pass` and `back`.
+
 ## 0.181.0
 
 ### Added

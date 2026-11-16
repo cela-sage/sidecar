@@ -1,4 +1,5 @@
 import { TicketDispatch } from "~~/server/utils/ticket/dispatch";
+import { QaSweep } from "~~/server/utils/ticket/qa";
 
 const SWEEP_MS = 2000;
 
@@ -7,6 +8,7 @@ export default defineNitroPlugin((nitro) => {
     TicketDispatch.sweep().catch((error: unknown) =>
       console.error("[dispatch] could not sweep the todo tickets", error),
     );
+    QaSweep.sweep().catch((error: unknown) => console.error("[qa] could not sweep the QA step", error));
   }, SWEEP_MS);
   nitro.hooks.hook("close", () => clearInterval(timer));
 });
