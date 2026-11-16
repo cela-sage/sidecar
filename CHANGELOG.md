@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **A second sidecar server no longer ends the first one's conversations.** A server lists only the jobs whose state sits under its own `CLAUDE_CONFIG_DIR`, so a throwaway server whose `CLAUDE_BIN` reaches the real Claude Code no longer removes a QA agent whose ticket it does not hold.
+- **The board assistant places work that spans teams in their domain** even while it still asks about the details, where it used to ask which team and place nothing. It holds a ticket back only when it cannot tell which teams the work touches.
 
 ## 0.184.0
 
