@@ -13,6 +13,7 @@ export interface TimelineRow {
   isDecision: boolean;
   thread?: string;
   parts?: string[];
+  by?: "assistant";
   where?: MentionWhere;
   folded: number[];
 }
@@ -34,7 +35,7 @@ const threadOf = (entry: HistoryEntry): string | undefined =>
 const sameRun = (row: TimelineRow, entry: HistoryEntry): boolean => {
   if (row.kind !== entry.kind || row.who !== entry.who) return false;
   if (entry.kind === "turn") return true;
-  return entry.kind === "content" && Date.parse(row.at) - Date.parse(entry.at) < FOLD_MS;
+  return entry.kind === "content" && row.by === entry.by && Date.parse(row.at) - Date.parse(entry.at) < FOLD_MS;
 };
 
 const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
@@ -50,7 +51,7 @@ const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
     chips: line.chips,
     isDecision: line.isDecision,
     ...(thread ? { thread } : {}),
-    ...(entry.kind === "content" ? { parts: entry.parts } : {}),
+    ...(entry.kind === "content" ? { parts: entry.parts, ...(entry.by ? { by: entry.by } : {}) } : {}),
     ...(entry.kind === "mention" ? { where: entry.where } : {}),
     folded: [key],
   };

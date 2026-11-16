@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.182.3
+
+### Fixed
+
+- **Activity keeps the board assistant's write and your own edit on separate rows,** where two within 30 minutes folded into one line that lost its subject or credited your edit to the assistant.
+
 ## 0.182.2
 
 ### Fixed
