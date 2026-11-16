@@ -2,10 +2,8 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Channels } from "../channels/index.ts";
-import { Projects } from "../projects.ts";
-import { TaskCaller, type Caller } from "./caller.ts";
+import { TaskCaller } from "./caller.ts";
 import { Domains } from "./domains.ts";
 import { TaskNotice } from "./notice.ts";
 import { TeamChanges, type TeamChange } from "./team-changes.ts";
@@ -82,9 +80,6 @@ export interface TeamRaisePlannedOptions<V extends Verb> {
 
 const planned = <V extends Verb>({ verb, ask, project }: TeamRaisePlannedOptions<V>): Plan => PLANS[verb](ask, project);
 
-const projectOf = ({ from }: Caller): string | undefined =>
-  Projects.byToken(from ? Titles.parse(from)?.token : undefined)?.key;
-
 const raise = async ({ change, domain, question }: Plan, session: string): Promise<TeamDone> => {
   const text = `@boss Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.`;
   const post = await Channels.post({ given: domain.slug, author: TaskCaller.author(session), text });
@@ -97,7 +92,7 @@ const run = async (ask: TeamAsk, session: string): Promise<TeamDone> => {
   const caller = TaskCaller.of(session);
   if (caller.who !== "YOU" && caller.who !== "DL")
     throw new Refusal(`only a Domain Lead raises a team change, and ${SidecarConfig.user()} decides it`, 2);
-  const project = projectOf(caller);
+  const project = TaskCaller.titledOf(caller);
   const plan = planned({ verb: ask.verb, ask, project });
   if (caller.who === "YOU") return { said: TeamChanges.land(plan.change) };
   if (plan.domain.task.project !== project)

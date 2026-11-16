@@ -3,6 +3,7 @@ import type { Who } from "../../../shared/types/task.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import type { Author } from "../channels/reach.ts";
+import { Projects } from "../projects.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { Moves } from "../sessions/moves.ts";
 import { keyOf } from "../sessions/paths.ts";
@@ -53,4 +54,32 @@ const author = (session: string): Author => {
   return who === "YOU" || !key ? OWNER : { by: key, who };
 };
 
-export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, titleByKey };
+const projectNamed = (given: string): string => {
+  const hit = Projects.named(given);
+  if (hit) return hit.key;
+  const known = Projects.list()
+    .map((one) => one.key)
+    .join(", ");
+  throw new Refusal(`no project '${given}'. One of: ${known}`, 2);
+};
+
+const titledOf = ({ from }: Pick<Caller, "from">): string | undefined =>
+  Projects.byToken(from ? Titles.parse(from)?.token : undefined)?.key;
+
+export interface CallerProjectOptions {
+  caller: Pick<Caller, "who" | "from">;
+  asked?: string;
+}
+
+const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined => {
+  const named = asked ? projectNamed(asked) : undefined;
+  if (caller.who === "EA" && !named)
+    throw new Refusal("the Assistant names the project it acts in: --project <key>", 2);
+  if (caller.who === "EA" || caller.who === "YOU") return named;
+  const titled = titledOf(caller);
+  if (named && titled && named !== titled)
+    throw new Refusal(`you act inside ${titled} only, so --project ${asked} is refused`, 2);
+  return titled;
+};
+
+export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, projectOf, titleByKey, titledOf };

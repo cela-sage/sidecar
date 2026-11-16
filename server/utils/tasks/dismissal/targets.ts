@@ -24,29 +24,16 @@ const nameOf = ({ key, name, agent }: LiveSession): string => {
   return agent?.name ?? Faces.nameOf(key);
 };
 
-const projectNamed = (given: string): string => {
-  const hit = Projects.named(given);
-  if (hit) return hit.key;
-  const known = Projects.list()
-    .map((one) => one.key)
-    .join(", ");
-  throw new Refusal(`no project '${given}'. One of: ${known}`, 2);
-};
-
 const askerOf = (session: string): DismissAsker => {
   const { who, from, key } = TaskCaller.of(session);
   return { who, ...(key ? { key } : {}), ...(from ? { title: from } : {}) };
 };
 
 const callerOf = (asker: DismissAsker, asked?: string): DismissSeat => {
-  const seat = seatOf(asker);
-  const named = asked ? projectNamed(asked) : undefined;
-  if (asker.who === "EA" && !named) throw new Refusal("the Assistant names the project it acts in: --project <key>", 2);
-  if (asker.who === "EA" || asker.who === "YOU") return { ...seat, project: named };
-  if (!seat.project) throw new Refusal("your title names no project, so you dismiss nothing", 2);
-  if (named && named !== seat.project)
-    throw new Refusal(`you act inside ${seat.project} only, so --project ${asked} is refused`, 2);
-  return seat;
+  const project = TaskCaller.projectOf({ caller: { who: asker.who, from: asker.title }, asked });
+  if (!project && asker.who !== "EA" && asker.who !== "YOU")
+    throw new Refusal("your title names no project, so you dismiss nothing", 2);
+  return { ...seatOf(asker), project };
 };
 
 const agentOf = (given: string, project?: string): LiveSession => {
