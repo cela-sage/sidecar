@@ -353,12 +353,13 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
   const stamped = TaskFiles.restamp(file, { ...file.task, project: landing.project.key, state: now });
   const next = moves ? TaskFiles.redomain(stamped, domain) : stamped;
   if (moves && isPermanent) seedTeamRule(next, landing.project.key);
-  record(next, {
-    ...saidBy(caller),
-    kind: "assign",
-    project: landing.project.key,
-    ...(was === now ? {} : { move: { was, now } }),
-  });
+  if (leaves || was !== now)
+    record(next, {
+      ...saidBy(caller),
+      kind: "assign",
+      project: landing.project.key,
+      ...(was === now ? {} : { move: { was, now } }),
+    });
   if (moves && domain) {
     const before = file.task.domain ? Domains.named(landing.project.key, file.task.domain)?.title : undefined;
     const after = Domains.named(landing.project.key, domain)?.title ?? domain;
