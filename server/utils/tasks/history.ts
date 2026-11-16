@@ -4,7 +4,7 @@ import { ReviewVerdict, type HistoryEntry } from "../../../shared/types/history.
 import { AskKind, Priority, TaskState, Tester, TicketLabel, WorkstreamKind } from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
 
-const Said = { at: z.string(), who: WHO, from: z.string().optional() };
+const Said = { at: z.string(), who: WHO, from: z.string().optional(), by: z.literal("assistant").optional() };
 const Move = z.object({ was: z.enum(TaskState), now: z.enum(TaskState) });
 const Kind = z.enum(AskKind);
 const MentionWhere = z.discriminatedUnion("kind", [
@@ -41,7 +41,7 @@ const Entry = z.discriminatedUnion("kind", [
     move: Move.optional(),
   }),
   z.object({ ...Said, kind: z.literal("assign"), project: z.string(), move: Move.optional() }),
-  z.object({ ...Said, kind: z.literal("content"), parts: z.array(z.string()), by: z.literal("assistant").optional() }),
+  z.object({ ...Said, kind: z.literal("content"), parts: z.array(z.string()) }),
   z.object({
     ...Said,
     kind: z.literal("ask"),
