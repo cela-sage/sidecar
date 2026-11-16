@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.181.0
+
+### Added
+
+- **The Assistant raises a team change itself,** where it had to relay the ask to the Domain Lead. `sidecar team new`, `rename` and `move` take `--project <key>`, and from the Assistant they raise the same yes or no in the domain's channel of that project, landing on your ✅. Without `--project` the Assistant is refused, the way `dismiss` refuses it, and a Domain Lead still raises in its own project only.
+
 ## 0.180.4
 
 ### Fixed

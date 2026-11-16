@@ -10,7 +10,7 @@ const Raised = z.intersection(
     z.object({ verb: z.literal("rename"), slug: z.string().min(1), name: z.string() }),
     z.object({ verb: z.literal("move"), slug: z.string().min(1), domain: z.string().min(1) }),
   ]) satisfies z.ZodType<TeamAsk>,
-  LaneCli.Asked,
+  LaneCli.Asked.extend({ project: z.string().optional() }),
 );
 
 const Dismiss = Dismissal.Body.extend({ verb: z.literal("dismiss") });
@@ -20,8 +20,8 @@ const Body = z.union([Dismiss, Raised]);
 export default defineEventHandler(async (event): Promise<Dismissed> => {
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   if (body.verb !== "dismiss") {
-    const { session, ...ask } = body;
-    return await TeamRaise.run(ask, session).catch(TaskRoute.refused);
+    const { session, project, ...ask } = body;
+    return await TeamRaise.run({ ask, session, project }).catch(TaskRoute.refused);
   }
   const { session, targets, project, reason } = body;
   return await Dismissal.run({ target: "team", given: targets, project, reason }, session).catch(TaskRoute.refused);

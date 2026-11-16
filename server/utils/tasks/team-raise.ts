@@ -88,15 +88,30 @@ const raise = async ({ change, domain, question }: Plan, session: string): Promi
   return { said: `raised in #${domain.slug} as ${post.id}, and it lands on ${SidecarConfig.user()}'s ✅` };
 };
 
-const run = async (ask: TeamAsk, session: string): Promise<TeamDone> => {
+export interface TeamRaiseOptions {
+  ask: TeamAsk;
+  session: string;
+  project?: string;
+}
+
+const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<TeamDone> => {
   const caller = TaskCaller.of(session);
-  if (caller.who !== "YOU" && caller.who !== "DL")
-    throw new Refusal(`only a Domain Lead raises a team change, and ${SidecarConfig.user()} decides it`, 2);
-  const project = TaskCaller.titledOf(caller);
+  if (caller.who !== "YOU" && caller.who !== "DL" && caller.who !== "EA")
+    throw new Refusal(
+      `only a Domain Lead or the Assistant raises a team change, and ${SidecarConfig.user()} decides it`,
+      2,
+    );
+  const project = TaskCaller.projectOf({ caller, asked }) ?? TaskCaller.titledOf(caller);
   const plan = planned({ verb: ask.verb, ask, project });
   if (caller.who === "YOU") return { said: TeamChanges.land(plan.change) };
-  if (plan.domain.task.project !== project)
-    throw new Refusal(`${plan.domain.slug} is not a domain of your project, so its Domain Lead raises this`, 2);
+  const theirs = plan.domain.task.project;
+  if (theirs !== project)
+    throw new Refusal(
+      caller.who === "EA"
+        ? `${plan.domain.slug} is on ${theirs}, so raise it with --project ${theirs}`
+        : `${plan.domain.slug} is not a domain of your project, so its Domain Lead raises this`,
+      2,
+    );
   return raise(plan, session);
 };
 
