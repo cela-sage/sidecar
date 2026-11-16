@@ -11,9 +11,9 @@ const note = ref("");
 const isSending = ref(false);
 
 const steps = computed(() => TicketBoard.reviewOf(meta));
-const isYours = computed(() => meta.task.review === "you" || meta.task.review === "pr");
 const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
 const accept = computed(() => {
+  if (meta.task.review === "qa") return "Approve";
   if (meta.task.review === "pr") return "Mark it merged";
   return needsPr.value && meta.task.testing?.includes("pr") ? "Accept" : "Accept and close";
 });
@@ -47,7 +47,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
         <div class="body">
           <span class="typo-body font-semibold">{{ step.tip }}</span>
           <p v-if="saidAt(step.key)" class="said typo-body">{{ saidAt(step.key) }}</p>
-          <template v-if="step.state === 'now' && isYours">
+          <template v-if="step.state === 'now'">
             <UiTextarea v-model="note" placeholder="A note, needed if you send it back" />
             <span class="acts">
               <UiButton :disabled="isSending" size="sm" variant="secondary" @click="judge('pass')">{{

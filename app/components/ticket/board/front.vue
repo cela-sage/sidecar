@@ -92,7 +92,7 @@ const land = (event: DragEvent, to: BoardColumnKey): void => {
   if (!meta || !drop) return;
   event.preventDefault();
   if (drop.refusal) return void chrome.toast(drop.refusal, "destructive");
-  if (drop.state === "backlog") return void ticket.move({ slug: meta.slug, state: "backlog" });
+  if (drop.state !== "todo") return void ticket.move({ slug: meta.slug, state: drop.state });
   asking.value = meta;
   todo.value?.[0]?.open();
 };
@@ -196,7 +196,7 @@ void task.loadProjects();
             v-for="meta in column.tickets"
             :key="meta.slug"
             :data-ghost="carried?.slug === meta.slug"
-            :draggable="TicketBoard.isMovable(meta)"
+            draggable="true"
             :meta="meta"
             @dragend="release"
             @dragstart="lift($event, meta)"

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.180.4
+
+### Fixed
+
+- **You act on every review step and every column.** The review rail shows you Approve and Send back on the QA step, where it showed nothing to press, and a card drags from any column to any other, where it moved only between Backlog and Todo. The server's refusal shows when a move lacks something, such as the handoff for Review.
+
 ## 0.180.3
 
 ### Fixed

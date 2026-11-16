@@ -1145,10 +1145,10 @@ front in six columns: Backlog, Todo, In progress, Blocked, Review and Done. The 
 board to another project. A card holds the ticket or bug
 icon, its team, its priority, its title and where it stands, and it is tinted while it waits on you: blocked on your
 answer, or at your step of its review. Team and Domain above the columns filter them, and New ticket files a draft in
-the backlog. The columns keep one width, so the board scrolls sideways in a narrow window. A card drags between
-Backlog and Todo, the two moves that are yours: those columns outline themselves while you carry a card, and Todo asks
-who tests it, or says why when the ticket is not refined or has no team. Past Todo a ticket moves by its lead and its
-testers, so those cards do not drag.
+the backlog. The columns keep one width, so the board scrolls sideways in a narrow window. You drag a card from any
+column to any other, and every column but its own outlines itself while you carry it. The card lands on the column's
+first state: Todo asks who tests it, or says why when the ticket is not refined or has no team, Blocked sets it
+blocked, and Review hands it to its first tester and says so when it has no handoff yet.
 
 A ticket in the backlog carries a label, draft, to refine or refined, drawn as a stepper in its header, and the icon
 in the header marks it a bug, which needs no refinement. Priority and Team are set there too. Setting to refine starts
@@ -1168,8 +1168,8 @@ moves to In progress. The tasks on the lead's board whose subject starts with `<
 `[AI]` the board stamps in front, are the ticket's subtasks, listed in its Subtasks tab and drawn as segments on its card.
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
-first tester. QA passes its step with `sidecar task <slug> pass`, and your steps show Accept and Send back in the
-review rail, where Send back needs a note and returns the ticket to Todo with its testers. The sidecar hands it to its
+first tester. QA passes its step with `sidecar task <slug> pass`, and the review rail shows you the buttons on every
+step: Approve and Send back on the QA step, which moves the ticket to its next step, and Accept and Send back on yours, where Send back needs a note and returns the ticket to Todo with its testers. The sidecar hands it to its
 team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
 that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
 ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done.

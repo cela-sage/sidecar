@@ -14,7 +14,7 @@ export interface BoardColumn {
 }
 
 export interface BoardDrop {
-  state: "backlog" | "todo";
+  state: TaskState;
   refusal?: string;
 }
 
@@ -96,16 +96,13 @@ const todoRefusal = ({ task }: TaskMeta): string | undefined => {
   return task.team ? undefined : "A ticket needs a team before it moves to todo";
 };
 
-// Past todo a ticket moves by its lead and its testers, so a drag only carries it between the backlog and todo.
 const dropOf = (meta: TaskMeta, to: BoardColumnKey): BoardDrop | undefined => {
-  const from = meta.task.state;
-  if (from === "todo" && to === "backlog") return { state: "backlog" };
-  if (from !== "backlog" || to !== "todo") return undefined;
-  const refusal = todoRefusal(meta);
-  return { state: "todo", ...(refusal ? { refusal } : {}) };
+  const column = COLUMNS.find((one) => one.key === to);
+  const [state] = column?.states ?? [];
+  if (!column || !state || column.states.includes(meta.task.state)) return undefined;
+  const refusal = state === "todo" ? todoRefusal(meta) : undefined;
+  return { state, ...(refusal ? { refusal } : {}) };
 };
-
-const isMovable = ({ task }: TaskMeta): boolean => task.state === "backlog" || task.state === "todo";
 
 const labelOf = (meta: TaskMeta): { name: string; tone: BoardTone } => {
   const label = Workstreams.labelOf(meta.task);
@@ -173,7 +170,6 @@ export const TicketBoard = {
   columnsOf,
   domainsOf,
   dropOf,
-  isMovable,
   isTicket,
   labelOf,
   pathOf,
