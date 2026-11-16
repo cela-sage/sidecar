@@ -1131,7 +1131,7 @@ The window is one frame. A bar runs across the top with Back and Forward, the pr
 widget and the tools, none of which follows the conversation in front. A stripe on the left switches between Org, Board and
 Files, with Terminal, Run and Claude at its foot, and a stripe on the right holds the faces of the conversation in front, or
 on the board its assistant and the reviews that wait on you. The tree and the main pane sit between them as two
-islands, and a line at the bottom says where you are, how many tickets wait on you and how much of the 5-hour and
+islands, and a line at the bottom says where you are, starting from the project in the bar, how many tickets wait on you and how much of the 5-hour and
 7-day plan is used.
 
 The tree shows one project at a time, the one in the bar's chip. Opening a conversation, a channel, a board or a ticket

@@ -22,7 +22,7 @@ const placeOf = (): string[] => {
   return session ? [session.agent?.name ?? nameOf(session)] : [];
 };
 
-const crumbs = computed(() => [...(bar.home ? [bar.home.name] : []), ...placeOf()]);
+const crumbs = computed(() => [...(bar.project ? [bar.project.name] : []), ...placeOf()]);
 </script>
 
 <template>

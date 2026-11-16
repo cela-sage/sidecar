@@ -20,13 +20,6 @@ export const $frontProject = defineStore(() => {
     return typeof key === "string" ? key : undefined;
   };
 
-  const inFront = (): string | undefined => {
-    if (ticket.project) return ticket.project;
-    if (task.slug) return channelOf(task.slug);
-    const key = sc.sessionKey.value;
-    return key ? conversationOf(key) : undefined;
-  };
-
   const pick = (key: string): void => {
     held.value = key;
   };
@@ -64,7 +57,6 @@ export const $frontProject = defineStore(() => {
   const project = computed(
     (): Project | undefined => task.projects.find((one) => one.key === held.value) ?? task.projects[0],
   );
-  const home = computed((): Project | undefined => task.projects.find((one) => one.key === inFront()));
 
-  return { follow, home, project, pick };
+  return { follow, project, pick };
 });

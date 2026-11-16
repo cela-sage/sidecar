@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.182.5
+
+### Fixed
+
+- **The status line names the project in the bar,** where it named the project of the conversation in front, so one screen could name two projects.
+
 ## 0.182.4
 
 ### Fixed
