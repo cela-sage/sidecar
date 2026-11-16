@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.182.2
+
+### Fixed
+
+- **A ticket's history says the board assistant wrote its description,** where Activity and `sidecar task <slug>` showed "Edited …" as your own edit, because the history reader dropped the mark the write carried.
+
 ## 0.182.1
 
 ### Fixed

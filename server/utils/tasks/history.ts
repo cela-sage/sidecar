@@ -41,7 +41,7 @@ const Entry = z.discriminatedUnion("kind", [
     move: Move.optional(),
   }),
   z.object({ ...Said, kind: z.literal("assign"), project: z.string(), move: Move.optional() }),
-  z.object({ ...Said, kind: z.literal("content"), parts: z.array(z.string()) }),
+  z.object({ ...Said, kind: z.literal("content"), parts: z.array(z.string()), by: z.literal("assistant").optional() }),
   z.object({
     ...Said,
     kind: z.literal("ask"),
