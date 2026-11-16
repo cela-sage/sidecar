@@ -151,6 +151,7 @@ export const loadSidecar = (): void => {
   const route = useRoute();
   events.on("session.moved", ({ data: { from, to } }) => {
     moved.add(from);
+    moved.delete(to);
     const sessions = sc.sessions.value;
     sc.sessions.value = sessions.some((s) => s.key === to)
       ? sessions.filter((s) => s.key !== from)

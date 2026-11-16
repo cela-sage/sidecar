@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.184.5
+
+### Fixed
+
+- **A conversation that resumes into an earlier key is no longer hidden.** The window held every key it saw move, so a move back to a key it had held before, or a move onto itself, hid the live conversation until a reload. A move now releases the key it lands on.
+
 ## 0.184.4
 
 ### Fixed
