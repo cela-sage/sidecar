@@ -6,7 +6,7 @@ import { TeamRaise, type TeamAsk } from "~~/server/utils/tasks/team-raise";
 
 const Raised = z.intersection(
   z.discriminatedUnion("verb", [
-    z.object({ verb: z.literal("new"), name: z.string(), domain: z.string().min(1) }),
+    z.object({ verb: z.literal("new"), name: z.string(), domain: z.string().min(1), scope: z.string() }),
     z.object({ verb: z.literal("rename"), slug: z.string().min(1), name: z.string() }),
     z.object({ verb: z.literal("move"), slug: z.string().min(1), domain: z.string().min(1) }),
   ]) satisfies z.ZodType<TeamAsk>,

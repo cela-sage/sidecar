@@ -77,9 +77,7 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
     if (!text.startsWith("# ") || text.length > RuleStore.MAX_CHARS)
       throw new Error(`the rule came back ${text.length} characters long, not a rule`);
     if (Domains.teamsOf(ticket).some(isQaTeam)) return;
-    TeamChanges.land({ kind: "new", name: QaTitles.TEAM, project: project.key, domain });
-    const team = Domains.teamsOf(ticket).find(isQaTeam);
-    if (team) RuleStore.write({ address: { project: project.key, team: team.slug }, text });
+    TeamChanges.land({ kind: "new", name: QaTitles.TEAM, project: project.key, domain, scope: text });
     tried.delete(id);
   } finally {
     making.delete(id);

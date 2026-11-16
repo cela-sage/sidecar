@@ -1,13 +1,15 @@
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { ServerCall } from "../client.ts";
 
-const USAGE = `usage: sidecar team new "<name>" --domain <d> [--project <key>]
+const USAGE = `usage: sidecar team new "<name>" --domain <d> --scope <file|-> [--project <key>]
        sidecar team rename <slug> "<name>" [--project <key>]
        sidecar team move <slug> --domain <d> [--project <key>]
        sidecar team dismiss <slug>... --reason "<why>" [--project <key>]
 A Domain Lead runs new, rename and move in its own project, and the Assistant in the one --project names. Each raises a yes or no in the domain's channel, and the change lands on the user's ✅. Run by the user, it lands at once.
+new takes the team's scope from a Markdown file, or stdin with -, which becomes its rule: a first line "# <name>", an "**Owns:**" line on what lands in the team, which is when a ticket goes to it, a "**Leaves to others:**" line on what it does not do and where that goes, and then "## Rules" with what no CLAUDE.md on its path says.
 dismiss asks the user to remove each team's Accountable Lead and Individual Contributors and archive it, as one ask with one Touch ID, and returns at once. The Assistant asks about any team of --project and a Domain Lead about the teams of its own domain, and you hear the answer as a message. The user's own terminal lands it at once, with no reason.`;
 
 const Done = z.object({ said: z.string() });
@@ -16,6 +18,7 @@ interface Values {
   domain?: string;
   project?: string;
   reason?: string;
+  scope?: string;
 }
 
 const needs = (word: string | undefined, what: string): string => {
@@ -23,11 +26,17 @@ const needs = (word: string | undefined, what: string): string => {
   throw new Refusal(`${what} is missing\n\n${USAGE}`, 2);
 };
 
+const scopeOf = (given: string | undefined): string => {
+  const from = needs(given, "--scope, the team's scope,");
+  return readFileSync(from === "-" ? 0 : from, "utf8");
+};
+
 const ASKS: Record<string, (words: string[], values: Values) => object> = {
-  new: (words, { domain }) => ({
+  new: (words, { domain, scope }) => ({
     verb: "new",
     name: needs(words.join(" "), "the name"),
     domain: needs(domain, "--domain"),
+    scope: scopeOf(scope),
   }),
   rename: ([slug, ...words]) => ({
     verb: "rename",
@@ -46,7 +55,12 @@ const team = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { domain: { type: "string" }, project: { type: "string" }, reason: { type: "string" } },
+    options: {
+      domain: { type: "string" },
+      project: { type: "string" },
+      reason: { type: "string" },
+      scope: { type: "string" },
+    },
   });
   const [verb = "", ...words] = positionals;
   const asked = ASKS[verb];

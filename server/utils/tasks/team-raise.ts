@@ -1,4 +1,5 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
@@ -10,7 +11,7 @@ import { TeamChanges, type TeamChange } from "./team-changes.ts";
 import { Teams } from "./teams.ts";
 
 export type TeamAsk =
-  | { verb: "new"; name: string; domain: string }
+  | { verb: "new"; name: string; domain: string; scope: string }
   | { verb: "rename"; slug: string; name: string }
   | { verb: "move"; slug: string; domain: string };
 
@@ -21,6 +22,7 @@ interface Plan {
   change: TeamChange;
   domain: TaskFile;
   question: string;
+  under?: string;
 }
 
 export interface TeamDone {
@@ -40,13 +42,15 @@ const nameOf = (name: string): string => {
 };
 
 const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
-  new: ({ name, domain: given }, project) => {
+  new: ({ name, domain: given, scope: text }, project) => {
     const domain = Domains.resolve(given, project);
     const title = nameOf(name);
+    const scope = RuleStore.demandScope({ name: title, text });
     return {
-      change: { kind: "new", name: title, project: domain.task.project ?? "", domain: domain.task.domain ?? "" },
+      change: { kind: "new", name: title, project: domain.task.project ?? "", domain: domain.task.domain ?? "", scope },
       domain,
-      question: `make ${title} a team of ${domain.title}?`,
+      question: `make ${title} a team of ${domain.title}, with this scope?`,
+      under: scope,
     };
   },
   rename: ({ slug, name }) => {
@@ -80,8 +84,10 @@ export interface TeamRaisePlannedOptions<V extends Verb> {
 
 const planned = <V extends Verb>({ verb, ask, project }: TeamRaisePlannedOptions<V>): Plan => PLANS[verb](ask, project);
 
-const raise = async ({ change, domain, question }: Plan, session: string): Promise<TeamDone> => {
-  const text = `@boss Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.`;
+const quoted = (text: string): string => `\n\n${text.replace(/^/gm, "> ")}`;
+
+const raise = async ({ change, domain, question, under }: Plan, session: string): Promise<TeamDone> => {
+  const text = `@boss Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.${under ? quoted(under) : ""}`;
   const post = await Channels.post({ given: domain.slug, author: TaskCaller.author(session), text });
   TeamChanges.hold({ channel: domain.slug, post: post.id }, change);
   TaskNotice.raise({ title: `#${domain.slug}`, subtitle: "A team change needs you", text: Plain.of(post.text) });

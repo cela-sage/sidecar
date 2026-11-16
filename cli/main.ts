@@ -22,8 +22,9 @@ const USAGE = `usage: sidecar [command]
   domain emoji <project-domain> "<emoji>" | domain list --project <key>
               open, rename or give an emoji to a domain of a project, whose channel is #<project>-<domain>,
               which is yours alone, or list its domains and teams
-  team new "<name>" --domain <d> | team rename <slug> "<name>" | team move <slug> --domain <d>
-              change a team: a Domain Lead's verbs, each a yes or no raised in the domain's channel that lands on your ✅
+  team new "<name>" --domain <d> --scope <file|-> | team rename <slug> "<name>" | team move <slug> --domain <d>
+              change a team: a Domain Lead's verbs, each a yes or no raised in the domain's channel that lands on your ✅,
+              and a new team's scope, what it owns and what it leaves to others, shown in it and written as its rule
   team dismiss <slug>... | domain dismiss <project-domain>... | agent dismiss <@name|key>...,
   each --reason "<why>" [--project <key>]
               ask you to remove teams' Accountable Leads and Individual Contributors and archive them, empty domains'

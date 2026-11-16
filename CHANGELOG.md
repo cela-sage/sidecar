@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.183.0
+
+### Changed
+
+- **A team is made with its scope,** where `sidecar team new` made one with an empty rule nobody loaded. It takes `--scope <file|->`, a Markdown file that opens on `# <name>` and holds an `**Owns:**` line and a `**Leaves to others:**` line within a rule's 9,500 characters, and is refused with what to add without one. The yes or no in the domain's channel shows the scope under the question, and your ✅ writes it as the team's rule.
+
 ## 0.182.5
 
 ### Fixed

@@ -22,9 +22,16 @@ export interface RuleWrite {
   isDraft?: boolean;
 }
 
+export interface ScopeAsk {
+  name: string;
+  text: string;
+}
+
 const MAX_CHARS = 9500;
 const DRAFT_MARK = "<!-- draft -->\n";
 const COMMENTS = /<!--[\s\S]*?-->/g;
+const OWNS = /^\*\*Owns:\*\*[ \t]*(\S.*)$/m;
+const LEAVES = /^\*\*Leaves to others:\*\*[ \t]*(\S.*)$/m;
 
 const isWord = (word: string): boolean => /^[a-z0-9][a-z0-9_-]*$/i.test(word);
 
@@ -72,4 +79,20 @@ const loaded = (address: RuleAddress): string | undefined => {
   return rule.isDraft ? undefined : bodyOf(rule) || undefined;
 };
 
-export const RuleStore = { MAX_CHARS, create, isBlank, isWord, loaded, read, write };
+const demandScope = ({ name, text }: ScopeAsk): string => {
+  const scope = text.trim();
+  const heading = `# ${name.trim()}`;
+  const [first = ""] = scope.split("\n", 1);
+  const misses = [
+    ...(first.trim() === heading ? [] : [`a first line "${heading}"`]),
+    ...(OWNS.test(scope) ? [] : ['an "**Owns:**" line on what lands in it']),
+    ...(LEAVES.test(scope) ? [] : ['a "**Leaves to others:**" line on what it does not do and where that goes']),
+  ];
+  if (misses.length)
+    throw new Refusal(`the scope of ${name} needs ${misses.join(", ")}, and then its rules under "## Rules"`, 2);
+  if (scope.length > MAX_CHARS)
+    throw new Refusal(`the scope of ${name} runs ${scope.length} characters and a rule holds ${MAX_CHARS}`, 2);
+  return scope;
+};
+
+export const RuleStore = { MAX_CHARS, create, demandScope, isBlank, isWord, loaded, read, write };

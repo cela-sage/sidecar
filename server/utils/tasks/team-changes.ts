@@ -1,11 +1,12 @@
 import z from "zod";
+import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { Documents } from "../../db/documents.ts";
 import type { Verdict } from "../../../shared/utils/emoji.ts";
 import type { Caller } from "./caller.ts";
 import { TaskLane } from "./lane.ts";
 
 const Change = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("new"), name: z.string(), project: z.string(), domain: z.string() }),
+  z.object({ kind: z.literal("new"), name: z.string(), project: z.string(), domain: z.string(), scope: z.string() }),
   z.object({ kind: z.literal("rename"), slug: z.string(), name: z.string() }),
   z.object({ kind: z.literal("move"), slug: z.string(), domain: z.string() }),
 ]);
@@ -23,10 +24,11 @@ const STORE = "team-change";
 const OWNER: Caller = { who: "YOU" };
 
 const LAND: { [K in Kind]: (change: Of<K>) => string } = {
-  new: ({ name, project, domain }) => {
+  new: ({ name, project, domain, scope }) => {
     const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
     TaskLane.assign({ given: slug, caller: OWNER, project });
     TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
+    RuleStore.write({ address: { project, team: slug }, text: scope });
     return `#${slug} is a team of ${domain} now`;
   },
   rename: ({ slug, name }) => {
