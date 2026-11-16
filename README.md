@@ -1759,6 +1759,22 @@ setup, because Chrome, curl and Node resolve any `*.localhost` to this machine a
 those names; the port is `devServer.port` in `nuxt.config.ts`. Typing's point goes to `localhost` on the
 same port, and the CLI gets the option as `SIDECAR_URL`.
 
+A throwaway server tries a ticket without touching your board. It runs a build with its own
+`CLAUDE_CONFIG_DIR`, whose `sidecar/` holds copies of `config.json`, `projects/` and the artifacts it needs,
+and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. The board
+assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
+points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Every other call, such as listing,
+starting or stopping conversations, stays on the throwaway's own config, which is signed out, so the
+throwaway can never start or stop one of yours. The server also lists only the jobs under its own config.
+
+```sh
+T=/tmp/try; mkdir -p $T/claude/sidecar/artifacts
+cp ~/.claude/sidecar/config.json $T/claude/sidecar/; cp -R ~/.claude/sidecar/projects $T/claude/sidecar/
+printf '#!/bin/sh\n[ "$1" = -p ] && exec env -u CLAUDE_CONFIG_DIR -u CLAUDE_BIN ~/.local/bin/claude "$@"\nexec ~/.local/bin/claude "$@"\n' > $T/claude-bin; chmod +x $T/claude-bin
+env -i HOME="$HOME" PATH="$PATH" CLAUDE_CONFIG_DIR=$T/claude CLAUDE_BIN=$T/claude-bin NITRO_PORT=4848 SIDECAR_ROOT="$PWD" node .output/server/index.mjs
+env CLAUDE_CODE_SESSION_ID= SIDECAR_URL=http://localhost:4848 CLAUDE_CONFIG_DIR=$T/claude sidecar task new "<title>"
+```
+
 ```
 POST /api/follow  {"key":"<8-hex session key>","source":"claude"|"prompt","face"?:"files"|"history"|"review","slug"?:"<artifact>"}  ->  {"listeners": <open pages>}
 ```

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.184.1
+
+### Fixed
+
+- **A second sidecar server no longer ends the first one's conversations.** A server lists only the jobs whose state sits under its own `CLAUDE_CONFIG_DIR`, so a throwaway server whose `CLAUDE_BIN` reaches the real Claude Code no longer removes a QA agent whose ticket it does not hold.
+
 ## 0.184.0
 
 ### Added

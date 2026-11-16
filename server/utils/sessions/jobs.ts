@@ -62,7 +62,7 @@ const oneByKey = (rows: JobEntry[]): JobEntry[] => {
   return [...byKey.values()];
 };
 
-// The CLI's JSON leaves out the job list's one-line status, so it comes off the state file.
+// The status comes off the state file, and a job with none under this root is another sidecar's to stop.
 const fromCli = async (): Promise<JobEntry[] | undefined> => {
   let raw: string;
   try {
@@ -83,6 +83,7 @@ const fromCli = async (): Promise<JobEntry[] | undefined> => {
     const job = Json.text(record.id);
     if (!listed || !job || !isKey(job)) continue;
     const state = jobStateOf(job);
+    if (!state) continue;
     const pid = Json.number(record.pid);
     const id = pid ? listed : currentSession(state, listed);
     if (!isSessionId(id)) continue;
