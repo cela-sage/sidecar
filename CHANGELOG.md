@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.184.4
+
+### Fixed
+
+- **A conversation that moves to a new key no longer draws twice.** A poll that was already in flight when the move landed still listed the old key, and the window kept it as an offline row until a reload. The window now remembers every key it saw move and its one writer drops them.
+
 ## 0.184.3
 
 ### Fixed

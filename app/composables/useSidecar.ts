@@ -67,10 +67,11 @@ export const loadSidecar = (): void => {
   let running: Promise<void> | undefined;
   let again = false;
   let isFirst = true;
+  const moved = new Set<string>();
 
   const pullSessions = async (): Promise<void> => {
     const list = await $fetch<LiveSession[]>("/api/sessions");
-    sc.sessions.value = settleSessions(sc.sessions.value, list);
+    sc.sessions.value = settleSessions({ current: sc.sessions.value, next: list, moved });
     pick();
   };
 
@@ -83,7 +84,7 @@ export const loadSidecar = (): void => {
     const listed = new Set(sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts);
     if (fresh.find((s) => s.key === sc.sessionKey.value)?.artifacts.some((slug) => !listed.has(slug)))
       sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
-    sc.sessions.value = mergeLive(sc.sessions.value, fresh);
+    sc.sessions.value = mergeLive({ current: sc.sessions.value, next: fresh, moved });
     pick();
   };
 
@@ -149,6 +150,7 @@ export const loadSidecar = (): void => {
   events.on("agent.changed", onAgent);
   const route = useRoute();
   events.on("session.moved", ({ data: { from, to } }) => {
+    moved.add(from);
     const sessions = sc.sessions.value;
     sc.sessions.value = sessions.some((s) => s.key === to)
       ? sessions.filter((s) => s.key !== from)

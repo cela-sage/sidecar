@@ -13,19 +13,27 @@ const gone = (session: LiveSession): LiveSession =>
 
 const isSame = (a: LiveSession, b: LiveSession): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-// Keyed, so a key can only be held once, and an unchanged row or list stays the same object, so a poll that brings nothing wakes nothing.
-export const settleSessions = (current: LiveSession[], next: LiveSession[]): LiveSession[] => {
+export interface SettleOptions {
+  current: LiveSession[];
+  next: LiveSession[];
+  moved: ReadonlySet<string>;
+}
+
+// Keyed, so a key is held once, and an answer fetched before a move cannot bring the old key back.
+export const settleSessions = ({ current, next, moved }: SettleOptions): LiveSession[] => {
   const held = new Map(current.map((one) => [one.key, one]));
-  const settled = [...new Map(next.map((one) => [one.key, one])).values()].map((one) => {
-    const was = held.get(one.key);
-    return was && isSame(was, one) ? was : one;
-  });
+  const settled = [...new Map(next.map((one) => [one.key, one])).values()]
+    .filter((one) => !moved.has(one.key))
+    .map((one) => {
+      const was = held.get(one.key);
+      return was && isSame(was, one) ? was : one;
+    });
   return settled.length === current.length && settled.every((one, at) => one === current[at]) ? current : settled;
 };
 
-export const mergeLive = (current: LiveSession[], fresh: LiveSession[]): LiveSession[] => {
-  const merged = new Map([...current.map(gone), ...fresh].map((one) => [one.key, one]));
-  return settleSessions(current, [...merged.values()].sort(sessionOrder));
+export const mergeLive = ({ current, next, moved }: SettleOptions): LiveSession[] => {
+  const merged = new Map([...current.map(gone), ...next].map((one) => [one.key, one]));
+  return settleSessions({ current, next: [...merged.values()].sort(sessionOrder), moved });
 };
 
 export const isOffline = (sessions: LiveSession[], key: string): boolean =>
