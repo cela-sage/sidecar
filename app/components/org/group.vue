@@ -323,19 +323,6 @@ const drop = (event: DragEvent): void => {
         </template>
       </template>
 
-      <template v-if="group.archived.length">
-        <OrgFold :depth="base" :fold="`archived:${group.project.key}`" :label="`${group.archived.length} archived`" />
-        <template v-if="folds.isOpen(`archived:${group.project.key}`)">
-          <OrgTaskRow
-            v-for="one in group.archived"
-            :key="one.meta.slug"
-            :depth="base + 1"
-            :one="one"
-            @menu="(event) => emit('menu', event, one.meta)"
-            @open="openConversation"
-          />
-        </template>
-      </template>
     </template>
     <ProjectMenu ref="placeMenu" />
   </div>

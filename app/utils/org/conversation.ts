@@ -170,13 +170,11 @@ const byName = (a: OrgConversation, b: OrgConversation): number =>
 const byCrew = (a: OrgConversation, b: OrgConversation): number =>
   Number(b.role === "AL") - Number(a.role === "AL") || byName(a, b);
 
-const openTasksOf = ({ domains, tasks, noDomain }: OrgProject): OrgTask[] => [
+const tasksOf = ({ domains, tasks, noDomain }: OrgProject): OrgTask[] => [
   ...domains.flatMap((one) => one.teams),
   ...tasks,
   ...noDomain,
 ];
-
-const tasksOf = (group: OrgProject): OrgTask[] => [...openTasksOf(group), ...group.archived];
 
 const rowsOf = (group: OrgProject): OrgConversation[] => [
   ...group.leads,
@@ -194,7 +192,6 @@ export const Rows = {
   isTeamSeat,
   looseOf,
   onlineOf,
-  openTasksOf,
   ownedOf,
   placedOf,
   presenceOf,

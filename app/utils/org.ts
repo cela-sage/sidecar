@@ -26,7 +26,7 @@ export interface CardSeat {
   project?: string;
 }
 
-const { isForYou, onlineOf, openTasksOf, presenceOf, rowsOf, tasksOf } = Rows;
+const { isForYou, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
 
 const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
   const is = (row: OrgConversation): boolean => row.key === key;
@@ -41,7 +41,7 @@ const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
 const reachableIn = (group: OrgProject): OrgConversation[] => [
   ...group.leads,
   ...group.strays,
-  ...openTasksOf(group).flatMap((one) => onlineOf(one.leads)),
+  ...tasksOf(group).flatMap((one) => onlineOf(one.leads)),
 ];
 
 const everyone = (tree: OrgTree): OrgConversation[] => [
@@ -124,7 +124,6 @@ export const Org = {
   isForYou,
   mentionable,
   onlineOf,
-  openTasksOf,
   placeOf,
   presenceOf,
   rowsOf,

@@ -150,10 +150,10 @@ const treeOf = ({
     const theirs = placed.filter((one) => one.title.role !== "EA" && sameWord(one.title.token, project.token));
     const inProject = ordered.filter((one) => one.task.project === project.key);
     const records = inProject.filter((one) => Workstreams.isDomain(one.task));
-    const built = inProject
+    const open = inProject
       .filter(isRow)
       .map((one) => taskOf({ meta: one, placed: theirs, heard, board: boards[one.slug] }));
-    const claimed = new Set(built.flatMap((one) => one.leads.map((row) => row.key)));
+    const claimed = new Set(open.flatMap((one) => one.leads.map((row) => row.key)));
     const leads = theirs
       .filter((one) => one.title.role === "DL" || one.title.role === "SL")
       .sort(byLead)
@@ -162,8 +162,6 @@ const treeOf = ({
       .filter((one) => isTeamSeat(one.title.role) && !claimed.has(one.session.key))
       .sort(byLead)
       .map((one) => conversationOf(one, heard));
-    const open = built.filter((one) => !Workstreams.isArchived(one.status));
-    const archived = built.filter((one) => Workstreams.isArchived(one.status));
     const conversations = [
       ...owned
         .filter((one) => sameWord(one.title.token, project.token))
@@ -176,7 +174,7 @@ const treeOf = ({
       .map(({ session, name }) => looseOf({ session, heard, name }));
     const levels = levelsOf({ records, open, theirs, heard, order });
     const [lead] = leads;
-    const isAlone = leads.length === 1 && !records.length && ![...built, ...strays, ...conversations].length;
+    const isAlone = leads.length === 1 && !records.length && ![...open, ...strays, ...conversations].length;
     return {
       project,
       tint: Tasks.tintOf(project.key, keys),
@@ -186,7 +184,6 @@ const treeOf = ({
       ...levels,
       tasks: Order.arranged({ items: levels.tasks, saved: order.streams[project.key], idOf: (one) => one.meta.slug }),
       strays,
-      archived,
       conversations,
     };
   });

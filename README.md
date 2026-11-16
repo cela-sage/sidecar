@@ -253,9 +253,7 @@ its domains and the teams in each, each with its Individual Contributors and, un
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
 `#<slug>` naming it opens the ticket. The assistant's conversations, titled with EA, live
 in the door rather than the tree. No conversation is ever done: an Individual Contributor is online or offline, and an
-offline one stays under its workstream after the online ones, each group sorted by name. An
-archived workstream lists in an N archived fold at the end of its project with its Individual Contributors out of
-sight, whatever its age, until Restore brings it back. A conversation whose agent has a name shows its icon and that
+offline one stays under its workstream after the online ones, each group sorted by name. A conversation whose agent has a name shows its icon and that
 name in place of its subject, with `Name · subject · online` or `offline` in the tip. Wherever the icon draws, a dot at
 its corner says its presence, filled with the `success` green while its process runs and a gray ring with no fill once
 it is offline, and gray itself belongs to a removed conversation alone, so an offline icon keeps its colour. A project starts folded
@@ -292,9 +290,7 @@ row or any other road, and a turn that ends while it is in front in a visible wi
 keeps which turns nobody opened in `~/.claude/sidecar/seen.json` with each turn's end time, so a reload, the desktop
 app and Chrome agree. A question open or a wait keeps its red, amber or clock mark over the dot, and a project or a
 workstream shows the dot while one of its conversations does and nothing waits on you. A workstream with an Individual Contributor working under it reads In progress
-whatever its state, and its own status comes back when the turn ends, so the archived fold never lists a workstream someone
-still works on. A finished workstream sits under In progress with the red mark and heads its project's workstreams, since it waits on
-your mark, and the archived fold lists archived ones alone. A row has no Attach, and the row in front has an ink bar. Clicking a conversation brings it in front, and clicking a
+whatever its state, and its own status comes back when the turn ends. A row has no Attach, and the row in front has an ink bar. Clicking a conversation brings it in front, and clicking a
 workstream opens it in the main panel in place of the conversation, on any screen, until you pick a conversation again.
 
 The workstream's Document tab is its sheet with Document and History, Edit, Comment, Fullscreen and the conversations toggle in
