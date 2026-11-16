@@ -1172,9 +1172,11 @@ QA, you, and the pull request's approval where the project's row in `config.json
 Accountable Lead takes the next todo ticket of its team, by priority and then by how long it waited, and the ticket
 moves to In progress. The tasks on the lead's board whose subject starts with `<slug>: `, after any `#<id>` and
 `[AI]` the board stamps in front, are the ticket's subtasks, listed in its Subtasks tab and drawn as segments on its card.
-A ticket that spans teams is split by its Domain Lead with `sidecar task new "<title>" --parent <slug>`, one ticket per
-team with a `parent:` line, filed in the parent's domain backlog. Each one takes its own team and goes through todo,
-review and QA on its own. The parent's Subtasks tab lists them first, each with its team and column, and the subtask's
+A ticket that spans teams is split by its Domain Lead once you mark it refined, with `sidecar task new "<title>" --parent
+<slug>`, one ticket per team with a `parent:` line, filed in the parent's domain backlog as a draft. The Domain Lead gives
+each its team and writes its four parts from its slice of the parent, then marks it refined, since the parent's
+refinement already shaped the work, or sends it to refine when the slice needs its own solution. Each one goes through
+todo, review and QA on its own, and a lead plans it like any ticket. The parent's Subtasks tab lists them first, each with its team and column, and the subtask's
 header links back to its parent. A subtask has no subtask of its own, so a piece that still spans teams is split from
 the parent again. The header also shows the ticket's domain, which follows its team.
 A todo ticket whose team has no lead, online or offline, makes the sidecar start one, titled `[<project>] AL <team> <subject>`

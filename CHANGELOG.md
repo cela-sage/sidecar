@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **A ticket that spans teams splits into subtasks,** each its own ticket with a `parent:` line, filed with `sidecar task new "<title>" --parent <slug>` in the parent's domain backlog, where it takes one team and goes through todo and review on its own. The parent's Subtasks tab lists them with their team and column, and a subtask's header opens its parent. A subtask of a subtask is refused. Mode's stamp writer keeps the new line too.
+- **The Domain Lead splits a ticket that spans teams once it is refined,** one subtask per team, each given its team and four parts from its slice of the parent, then marked refined or sent to refine when the slice needs its own solution. An Accountable Lead plans a subtask like any ticket. The role files say so.
 - **The ticket's header shows its domain,** beside the Team chip, which it follows.
 
 ### Fixed
