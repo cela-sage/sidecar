@@ -18,7 +18,7 @@ const USAGE = `usage: sidecar [command]
               a task's lane: a new unassigned task, where it stands, its state and project, an escalation
               or a hire that notifies you, a verdict or a decision, every one kept in its history, and
               its channel, read and posted to by its crew. sidecar task alone lists the verbs
-  domain new "<name>" --project <key> [--note "<line>"] | domain rename <project-domain> "<name>"
+  domain new "<name>" --project <key> --scope <file|-> [--note "<line>"] | domain rename <project-domain> "<name>"
   domain emoji <project-domain> "<emoji>" | domain list --project <key>
               open, rename or give an emoji to a domain of a project, whose channel is #<project>-<domain>,
               which is yours alone, or list its domains and teams

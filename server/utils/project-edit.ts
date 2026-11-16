@@ -37,7 +37,7 @@ const NewDomain = z.object({
   name: z.string().trim().min(1),
   note: z.string().trim().optional(),
   emoji: z.string().optional(),
-  rule: z.string().max(RuleStore.MAX_CHARS).optional(),
+  rule: z.string(),
   isDraft: z.boolean().optional(),
 });
 const Created = Fields.extend({
@@ -80,13 +80,12 @@ const domainsChecked = (key: string, domains: NewDomain[]): void => {
   if (repeated) throw new Refusal(`two domains would both be #${repeated}, so rename one`, 2);
   const taken = slugs.find((slug) => TaskFiles.isTaken(slug));
   if (taken) throw new Refusal(`#${taken} is taken already, so rename that domain`, 2);
+  for (const { name, rule } of domains) RuleStore.demandScope({ name, text: rule });
 };
 
-const opened = (project: string, { name, note, emoji, rule, isDraft }: NewDomain): TaskFile => {
-  const domain = Domains.open({ name, project, ...(note ? { note } : {}) });
-  const word = domain.task.domain;
+const opened = (project: string, { name, note, emoji, rule, isDraft = false }: NewDomain): TaskFile => {
+  const domain = Domains.open({ name, project, scope: { text: rule, isDraft }, ...(note ? { note } : {}) });
   if (emoji) Domains.setEmoji({ slug: domain.slug, emoji });
-  if (rule?.trim() && word) RuleStore.write({ address: { project, domain: word }, text: rule, isDraft: !!isDraft });
   return domain;
 };
 

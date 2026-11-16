@@ -1,5 +1,5 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { RuleStore } from "../../../lib/sidecar/rules.ts";
+import { RuleStore, type RuleWrite } from "../../../lib/sidecar/rules.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
 import { DomainSeats, type DomainPlaces } from "../../../shared/utils/domain-seats.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
@@ -11,6 +11,7 @@ export interface OpenDomain {
   name: string;
   project: string;
   note?: string;
+  scope?: Omit<RuleWrite, "address">;
 }
 
 export interface DomainEmoji {
@@ -42,15 +43,18 @@ const projectOf = (given: string): Project => {
   );
 };
 
-const open = ({ name, project, note = "" }: OpenDomain): TaskFile => {
+const open = ({ name, project, note = "", scope }: OpenDomain): TaskFile => {
   const title = name.trim();
   if (!title) throw new Refusal('domain new needs the name in quotes: sidecar domain new "<name>" --project <key>', 2);
   const home = projectOf(project);
   const word = TaskFiles.slugOf(title);
   const slug = `${home.key}-${word}`;
   if (TaskFiles.isTaken(slug)) throw new Refusal(`${slug} is taken already, so the domain was not opened`, 2);
+  const rule = scope && { ...scope, text: RuleStore.demandScope({ name: title, text: scope.text }) };
   const domain = TaskFiles.createDomain({ slug, title, description: note, project: home.key, word });
-  RuleStore.create({ project: home.key, domain: word }, `What every seat of the ${title} domain needs to know.`);
+  const address = { project: home.key, domain: word };
+  if (rule) RuleStore.write({ address, ...rule });
+  else RuleStore.create(address, `What every seat of the ${title} domain needs to know.`);
   return domain;
 };
 

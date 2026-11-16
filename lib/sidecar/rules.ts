@@ -81,17 +81,16 @@ const loaded = (address: RuleAddress): string | undefined => {
 
 const ownsOf = (address: RuleAddress): string | undefined => loaded(address)?.match(OWNS)?.[1]?.trim();
 
+// The heading is the level's own name, so a draft written before a rename or a merge still lands.
 const demandScope = ({ name, text }: ScopeAsk): string => {
-  const scope = text.trim();
-  const heading = `# ${name.trim()}`;
-  const [first = ""] = scope.split("\n", 1);
+  const [first = "", ...rest] = text.trim().split("\n");
+  const body = (/^#\s/.test(first) ? rest.join("\n") : text).trim();
+  const scope = `# ${name.trim()}\n\n${body}`;
   const misses = [
-    ...(first.trim() === heading ? [] : [`a first line "${heading}"`]),
-    ...(OWNS.test(scope) ? [] : ['an "**Owns:**" line on what lands in it']),
-    ...(LEAVES.test(scope) ? [] : ['a "**Leaves to others:**" line on what it does not do and where that goes']),
+    ...(OWNS.test(body) ? [] : ['an "**Owns:**" line on what lands in it']),
+    ...(LEAVES.test(body) ? [] : ['a "**Leaves to others:**" line on what it does not do and where that goes']),
   ];
-  if (misses.length)
-    throw new Refusal(`the scope of ${name} needs ${misses.join(", ")}, and then its rules under "## Rules"`, 2);
+  if (misses.length) throw new Refusal(`the scope of ${name} needs ${misses.join(" and ")}`, 2);
   if (scope.length > MAX_CHARS)
     throw new Refusal(`the scope of ${name} runs ${scope.length} characters and a rule holds ${MAX_CHARS}`, 2);
   return scope;

@@ -261,7 +261,8 @@ export const $newProject = defineStore(() => {
           name,
           note,
           ...(emoji ? { emoji } : {}),
-          ...(rule.trim() ? { rule, isDraft: held.ruleChoice !== "used" && !isRuleTyped } : {}),
+          rule,
+          isDraft: held.ruleChoice !== "used" && !isRuleTyped,
         })),
       },
     }).catch((error: unknown) => {

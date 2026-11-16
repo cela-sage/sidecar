@@ -15,7 +15,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **A team is made with its scope,** where `sidecar team new` made one with an empty rule nobody loaded. It takes `--scope <file|->`, a Markdown file that opens on `# <name>` and holds an `**Owns:**` line and a `**Leaves to others:**` line within a rule's 9,500 characters, and is refused with what to add without one. The yes or no in the domain's channel shows the scope under the question, and your ✅ writes it as the team's rule.
+- **A team is made with its scope,** where `sidecar team new` made one with an empty rule nobody loaded. It takes `--scope <file|->`, a Markdown file that holds an `**Owns:**` line and a `**Leaves to others:**` line within a rule's 9,500 characters, and is refused with what to add without one. The sidecar writes `# <name>` as its first line, in place of any heading it had. The yes or no in the domain's channel shows the scope under the question, and your ✅ writes it as the team's rule.
+- **A domain is opened with its scope too,** the same check and heading, where `sidecar domain new` opened one with an empty rule. It takes `--scope <file|->`, and a new project is refused until each domain's rule holds both lines, naming the domain that misses one. Onboarding still writes its drafts as they come, and the proposal asks every domain's draft for both lines, where a project with one domain names what sits outside the project.
 
 ## 0.182.5
 

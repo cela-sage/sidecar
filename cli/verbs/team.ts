@@ -9,7 +9,7 @@ const USAGE = `usage: sidecar team new "<name>" --domain <d> --scope <file|-> [-
        sidecar team move <slug> --domain <d> [--project <key>]
        sidecar team dismiss <slug>... --reason "<why>" [--project <key>]
 A Domain Lead runs new, rename and move in its own project, and the Assistant in the one --project names. Each raises a yes or no in the domain's channel, and the change lands on the user's ✅. Run by the user, it lands at once.
-new takes the team's scope from a Markdown file, or stdin with -, which becomes its rule: a first line "# <name>", an "**Owns:**" line on what lands in the team, which is when a ticket goes to it, a "**Leaves to others:**" line on what it does not do and where that goes, and then "## Rules" with what no CLAUDE.md on its path says.
+new takes the team's scope from a Markdown file, or stdin with -, which becomes its rule under "# <name>": an "**Owns:**" line on what lands in the team, which is when a ticket goes to it, a "**Leaves to others:**" line on what it does not do and where that goes, and then "## Rules" with what no CLAUDE.md on its path says.
 dismiss asks the user to remove each team's Accountable Lead and Individual Contributors and archive it, as one ask with one Touch ID, and returns at once. The Assistant asks about any team of --project and a Domain Lead about the teams of its own domain, and you hear the answer as a message. The user's own terminal lands it at once, with no reason.`;
 
 const Done = z.object({ said: z.string() });

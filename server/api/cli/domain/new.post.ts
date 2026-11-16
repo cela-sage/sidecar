@@ -6,6 +6,7 @@ const Body = LaneCli.Asked.extend({
   name: z.string(),
   project: z.string().min(1),
   note: z.string().optional(),
+  scope: z.string().transform((text) => ({ text })),
 });
 
 export default defineEventHandler(async (event): Promise<{ slug: string }> => {
