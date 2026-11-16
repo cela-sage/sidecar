@@ -3,6 +3,7 @@ import type { NavHistory, Place } from "~/utils/nav";
 type Kind = Place["kind"];
 type PlaceOf<K extends Kind> = Extract<Place, { kind: K }>;
 
+// The bar's store is reached as a conversation opens, because starting it with nav loops back into the org tree half built.
 export const $nav = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
@@ -33,6 +34,7 @@ export const $nav = defineStore(() => {
     conversation: ({ key }) => {
       task.close();
       ticket.close();
+      $frontProject().follow(key);
       if (key === sc.sessionKey.value) return;
       sc.sessionKey.value = key;
       void navigateTo(`/c/${key}`, { replace: true });

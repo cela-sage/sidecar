@@ -1134,8 +1134,9 @@ on the board its assistant and the reviews that wait on you. The tree and the ma
 islands, and a line at the bottom says where you are, how many tickets wait on you and how much of the 5-hour and
 7-day plan is used.
 
-The tree shows one project at a time, the one in the bar's chip. A conversation in front picks its own project, the
-chip's menu picks another, and the pick is remembered as `sc:project`. A domain row holds its emoji and its Domain
+The tree shows one project at a time, the one in the bar's chip. Opening a conversation, a channel, a board or a ticket
+picks its project, the chip's menu picks another, and leaving a board for Org keeps the project the bar names. The pick
+is remembered as `sc:project`. A domain row holds its emoji and its Domain
 Lead's face, a team row a hash and its Accountable Lead's face, and a person's row the face, the name, the role and
 what the person works on. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
 while the pointer is on it. Your room, at the top, opens your assistant.

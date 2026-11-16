@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.182.4
+
+### Fixed
+
+- **Leaving a board for Org keeps the project in the bar,** where it jumped to the project of the conversation in front, so Board then opened that project's board and not the one you left. Only the project chip, or opening a conversation, a channel, a board or a ticket, picks the project now.
+
 ## 0.182.3
 
 ### Fixed
