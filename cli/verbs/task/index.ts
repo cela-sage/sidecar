@@ -5,6 +5,7 @@ import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { BoardVerbs } from "./board.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { LaneVerbs } from "./lane.ts";
+import { NewVerb } from "./new.ts";
 import { TicketVerbs } from "./ticket.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
@@ -138,7 +139,7 @@ const run = async (argv: string[], address: string): Promise<number> => {
   const one = { slug, words, values, address };
   if (slug !== "new" && isChannelVerb(verb)) return ChannelVerbs[verb](one);
   if (slug !== "new" && isBoardVerb(verb)) return BoardVerbs[verb](one);
-  if (slug === "new") return LaneVerbs.created({ title: positionals.slice(1).join(" "), values, address });
+  if (slug === "new") return NewVerb.created({ title: positionals.slice(1).join(" "), values, address });
   if (!verb) return LaneVerbs.show(one);
   const act = LaneVerbs.verbs[verb] ?? TicketVerbs.verbs[verb];
   if (!act) throw new Refusal(`no task verb '${verb}'\n\n${TASK_USAGE}`, 2);

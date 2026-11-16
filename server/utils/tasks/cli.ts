@@ -2,7 +2,6 @@ import z from "zod";
 import type {
   DomainsListed,
   LaneAsked,
-  LaneCreated,
   LaneDecided,
   LaneFiled,
   LaneHeard,
@@ -23,9 +22,7 @@ import { TaskFiles } from "./file.ts";
 import { Allocations } from "./allocations.ts";
 import { TaskLane, type Decided } from "./lane.ts";
 import { TaskNotice } from "./notice.ts";
-import { Spinoff } from "./spinoff.ts";
 import { Teams } from "./teams.ts";
-import { Tickets } from "../ticket/fields.ts";
 
 const Asked = z.object({ session: z.string() });
 const OnTask = Asked.extend({ given: z.string().min(1) });
@@ -58,20 +55,6 @@ export interface DecideAsked extends OnTask {
   answer: string;
   thread?: string;
   told?: string;
-}
-
-export interface CreateAsked extends Asked {
-  title: string;
-  description?: string;
-  kind: WorkstreamKind;
-  bug?: boolean;
-}
-
-interface BugAsked {
-  title: string;
-  description?: string;
-  caller: Caller;
-  team?: TaskFile;
 }
 
 export interface HeardAsked extends Asked {
@@ -227,46 +210,6 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
   return settledOf(TaskLane.decide({ given, caller, answer, ...more }));
 };
 
-const intoBacklog = (slug: string, caller: Caller): LaneCreated => {
-  const home = Domains.leadHomeOf(caller.from);
-  if (!home) return { slug };
-  if (!home.domain) return { slug, assign: home.choices };
-  TaskLane.assign({ given: slug, caller, project: home.domain });
-  return { slug, backlog: home.domain };
-};
-
-// A bug filed from inside a team is a ticket of that team at once, where any other new one is still a spinoff.
-const createBug = ({ title, description, caller, team }: BugAsked): LaneCreated => {
-  const filed = TaskLane.create({
-    title,
-    kind: "temporary",
-    bug: true,
-    caller,
-    ...(description ? { description } : {}),
-  });
-  if (!team?.task.project) return intoBacklog(filed.slug, caller);
-  TaskLane.assign({ given: filed.slug, caller, project: team.task.project });
-  return { slug: Tickets.set({ given: filed.slug, caller, set: { team: team.slug } }).slug };
-};
-
-const create = async ({ title, description, kind: asked, bug, session }: CreateAsked): Promise<LaneCreated> => {
-  const caller = TaskCaller.of(session);
-  const team = asked === "temporary" ? Teams.inside(caller.from) : undefined;
-  if (bug && asked === "temporary")
-    return createBug({ title, caller, ...(description ? { description } : {}), ...(team ? { team } : {}) });
-  if (team) {
-    const line = TaskLane.descriptionOf(description ?? "");
-    return Spinoff.open({
-      title,
-      team,
-      author: TaskCaller.author(session),
-      ...(line ? { description: line } : {}),
-    });
-  }
-  const { slug } = TaskLane.create({ title, kind: asked, caller, ...(description ? { description } : {}) });
-  return asked === "temporary" ? intoBacklog(slug, caller) : { slug };
-};
-
 const heard = async ({ kind: asked, text, session }: HeardAsked): Promise<LaneHeard> => ({
   slugs: TaskLane.heard({ caller: TaskCaller.of(session), kind: asked, text }).map((one) => one.slug),
 });
@@ -275,7 +218,6 @@ export const LaneCli = {
   Asked,
   OnTask,
   assign,
-  create,
   decide,
   describe,
   escalate,

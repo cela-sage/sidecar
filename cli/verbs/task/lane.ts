@@ -14,7 +14,7 @@ import { HistoryLines } from "../../../shared/utils/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { clock } from "../../clock.ts";
 import { ServerCall } from "../../client.ts";
-import type { Run, Values } from "./index.ts";
+import type { Run } from "./index.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 
 interface Ask<T> {
@@ -23,12 +23,6 @@ interface Ask<T> {
   fields?: object;
   reply: z.ZodType<T>;
   isOnce?: boolean;
-}
-
-interface Created {
-  title: string;
-  values: Values;
-  address: string;
 }
 
 const File = z.custom<TaskFile>();
@@ -43,14 +37,6 @@ const Shown = z.object({
 const Asked = z.object({ file: File, n: z.string(), decisions: Entries, raised: z.enum(["page", "mac"]) });
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
 const Judged = z.object({ file: File, settled: Decided.optional() });
-const Created = z.object({
-  slug: z.string(),
-  team: z.string().optional(),
-  thread: z.string().optional(),
-  backlog: z.string().optional(),
-  assign: z.array(z.string()).optional(),
-});
-
 const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
 
 const ask = <T>({ run: { slug, address }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
@@ -268,31 +254,4 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
   },
 };
 
-const created = async ({ title, values: { bug, description, permanent }, address }: Created): Promise<number> => {
-  if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
-  if (bug && permanent)
-    throw new Refusal("a bug is a ticket, and a permanent workstream is none: drop --bug or --permanent", 2);
-  const body = {
-    session: ServerCall.sessionOf(),
-    title: title.trim(),
-    kind: permanent ? "permanent" : "temporary",
-    ...(description ? { description } : {}),
-    ...(bug ? { bug } : {}),
-  };
-  const { slug, team, thread, backlog, assign } = await ServerCall.post({
-    address,
-    path: pathOf("new"),
-    body,
-    reply: Created,
-    isOnce: true,
-  });
-  console.log(slug);
-  if (team) console.error(`a spinoff of #${team}: sidecar task ${team} post "<text>" --thread ${thread}`);
-  if (backlog)
-    console.error(`in the backlog of #${backlog}, label draft: sidecar task ${slug} label refine when it is`);
-  if (assign)
-    console.error(`in the inbox, since your title names no domain: sidecar task ${slug} assign <${assign.join("|")}>`);
-  return 0;
-};
-
-export const LaneVerbs = { created, filed, show, verbs: VERBS };
+export const LaneVerbs = { filed, show, verbs: VERBS };
