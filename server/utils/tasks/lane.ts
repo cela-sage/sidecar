@@ -341,10 +341,11 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
   const landing = landingOf({ file, asked: project, caller });
   const domain = landing.domain ?? "";
   const moves = domain !== (file.task.domain ?? "");
+  const leaves = landing.project.key !== file.task.project;
   const isPermanent = Workstreams.isPermanent(file.task);
-  if (moves && isPermanent && file.task.domain)
+  if ((moves || leaves) && isPermanent && file.task.domain)
     throw new Refusal(
-      `${file.slug} is permanent, so its domain moves with sidecar team move ${file.slug} --domain <d>`,
+      `${file.slug} is permanent, so it stays in its project and its domain moves with sidecar team move ${file.slug} --domain <d>`,
       2,
     );
   const was = file.task.state;

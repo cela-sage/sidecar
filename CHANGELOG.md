@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.182.1
+
+### Fixed
+
+- **A team stays in its project,** where `sidecar task <team> assign <project>` moved it to another project with a domain of the same name and left its team rule behind. A permanent workstream with a domain is refused a new project as it is a new domain, and its domain still moves with `sidecar team move`.
+
 ## 0.182.0
 
 ### Added
