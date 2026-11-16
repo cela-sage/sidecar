@@ -14,6 +14,7 @@ export interface Caller {
   who: Who;
   from?: string;
   key?: string;
+  by?: "assistant";
 }
 
 const OWNER: Author = { by: "YOU", who: "YOU" };

@@ -10,6 +10,7 @@ const saidBy = (caller: Caller): Said => ({
   at: now(),
   who: caller.who,
   ...(caller.from ? { from: caller.from } : {}),
+  ...(caller.by ? { by: caller.by } : {}),
 });
 
 const changed = (file: TaskFile): void =>

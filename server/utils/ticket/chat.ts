@@ -198,7 +198,7 @@ const land = async (slug: string, turn: Stored): Promise<Stored> => {
   const saved = await MarkdownSource.save({ base: hashOf(before), path: file.path, text: after });
   if (!saved.saved) return turn;
   const parts = Parts.changed(before, after);
-  TaskRecord.append(file, { ...TaskRecord.saidBy({ who: "YOU" }), kind: "content", parts, by: "assistant" });
+  TaskRecord.append(file, { ...TaskRecord.saidBy({ who: "YOU", by: "assistant" }), kind: "content", parts });
   return { ...turn, wrote: true };
 };
 
