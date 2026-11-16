@@ -205,7 +205,7 @@ defineExpose({ edit, focus });
 </script>
 
 <template>
-  <div class="composer" @dragover="onDragOver" @drop="take($event, $event.dataTransfer?.files)">
+  <div class="composer-input" @dragover="onDragOver" @drop="take($event, $event.dataTransfer?.files)">
     <ComposerCommands
       v-if="commandRows.length"
       class="menu"
@@ -273,7 +273,7 @@ defineExpose({ edit, focus });
 </template>
 
 <style scoped>
-.composer {
+.composer-input {
   @apply flex min-w-0 flex-col gap-1.5;
 }
 
