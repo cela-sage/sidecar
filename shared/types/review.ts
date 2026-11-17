@@ -41,8 +41,8 @@ export type ReviewAction =
 
 export type ReviewActionReply = { delivered: true } | { delivered: false; reason: "bad-action" | DeliveryRefusal };
 
-// `claude` is an explicit `sidecar open`, `prompt` someone typing in that session's prompt, `terminal` Terminal's front tab switching.
-export const FollowSource = z.enum(["claude", "prompt", "terminal", "none"]);
+// `claude` is an explicit `sidecar open`, `prompt` someone typing in that session's prompt.
+export const FollowSource = z.enum(["claude", "prompt", "none"]);
 export type FollowSource = z.infer<typeof FollowSource>;
 
 export const FollowTarget = z.object({

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.184.6
+
+### Fixed
+
+- **The sidecar no longer logs the Mac out after about four days.** While a page listened, the server started a new osascript every second to read Terminal's front tab, and WindowServer kept about one Mach port for each. At 305,834 ports the kernel killed WindowServer, which logged the user out and closed every app. The Terminal read is gone, and the sidecar follows only what Claude Code points it at, which a page that opens later still gets.
+
 ## 0.184.5
 
 ### Fixed

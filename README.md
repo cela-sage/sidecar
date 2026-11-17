@@ -1790,9 +1790,10 @@ env CLAUDE_CODE_SESSION_ID= SIDECAR_URL=http://localhost:4848 CLAUDE_CONFIG_DIR=
 POST /api/follow  {"key":"<8-hex session key>","source":"claude"|"prompt","face"?:"files"|"history"|"review","slug"?:"<artifact>"}  ->  {"listeners": <open pages>}
 ```
 
-The sidecar keeps the latest target in memory and streams it to every open page on `/api/follow/stream`.
-While a page listens it also reads Terminal's front tab title with osascript once a second and points the
-sidecar at the conversation that tab switches to, so a terminal tab switch counts as moving without typing.
+The sidecar keeps the latest target in memory and streams it to every open page on `/api/follow/stream`,
+and a page that connects later gets it first, so `sidecar open` lands in an app it has just launched. The sidecar
+no longer reads Terminal: a new osascript every second left WindowServer about one Mach port each, and after
+about 100 awake hours WindowServer ran out of ports and macOS logged the user out.
 
 A move by typing or by Terminal's tab no longer switches the sidecar: the page follows only what Claude points it at,
 `source: "claude"`, so an explicit `sidecar open` always lands, and so does Listening, which has no
