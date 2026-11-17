@@ -57,7 +57,7 @@ onMounted(() => void blocked.load());
           <span class="where"> · {{ whereOf(row) }}</span>
         </span>
         <UiButton
-          v-if="!row.isGone && !isApproving(row.state)"
+          v-if="!row.isGone && !isApproving(row.state) && !blocked.pressed.includes(row.id)"
           class="act"
           :data-tip="TIP"
           size="xs"
