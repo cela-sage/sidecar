@@ -2,12 +2,14 @@ import * as Events from "../../db/events.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { TaskFile, TaskState } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
+import type { Caller } from "../tasks/caller.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskLane } from "../tasks/lane.ts";
 
 const TOPICS: Topic[] = ["task.changed"];
 const WAITING: TaskState[] = ["backlog", "todo"];
 const STARTED: TaskState[] = ["running", "blocked", "waiting", "review", "finished", "archived"];
+const SWEEP: Caller = { who: "YOU", by: "sidecar" };
 
 let offset: number | undefined;
 
@@ -28,7 +30,7 @@ const follow = (parent: TaskFile, children: TaskFile[]): void => {
   if (children.every(({ task }) => Workstreams.isArchived(task.state))) {
     TaskLane.state({
       given: parent.slug,
-      caller: { who: "YOU" },
+      caller: SWEEP,
       state: "finished",
       reason: `Its ${named(slugs)} ${slugs.length < 2 ? "is" : "are"} signed off.`,
     });
@@ -38,7 +40,7 @@ const follow = (parent: TaskFile, children: TaskFile[]): void => {
   if (!WAITING.includes(state) || !started.length) return;
   TaskLane.state({
     given: parent.slug,
-    caller: { who: "YOU" },
+    caller: SWEEP,
     state: "running",
     reason: `Its ${named(started.map(({ slug }) => slug))} started.`,
   });

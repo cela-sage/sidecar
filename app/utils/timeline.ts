@@ -1,4 +1,4 @@
-import type { HistoryEntry, HistoryKind, MentionWhere } from "../../shared/types/history.ts";
+import type { HistoryEntry, HistoryKind, MentionWhere, SaidBy } from "../../shared/types/history.ts";
 import type { TaskState, Who } from "../../shared/types/task.ts";
 import { HistoryLines } from "../../shared/utils/history.ts";
 
@@ -13,7 +13,7 @@ export interface TimelineRow {
   isDecision: boolean;
   thread?: string;
   parts?: string[];
-  by?: "assistant";
+  by?: SaidBy;
   where?: MentionWhere;
   folded: number[];
 }

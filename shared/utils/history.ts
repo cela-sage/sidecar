@@ -1,4 +1,4 @@
-import type { HistoryEntry, HistoryKind, MentionWhere, Move } from "../types/history.ts";
+import type { HistoryEntry, HistoryKind, MentionWhere, Move, SaidBy } from "../types/history.ts";
 import type { Role, Tester, TicketLabel, Who } from "../types/task.ts";
 import { Titles } from "./titles.ts";
 import { Workstreams } from "./workstream.ts";
@@ -21,6 +21,7 @@ const ROLE_NAME: Record<Role, string> = {
   IC: "the Individual Contributor",
 };
 
+const BY_NAME: Record<SaidBy, string> = { assistant: "The board assistant ", sidecar: "The sidecar " };
 const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
 const REVIEWED: Record<Tester, string> = { qa: "QA passed it.", you: "Accepted it.", pr: "Merged it." };
 
@@ -102,7 +103,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
   }),
   assign: ({ move, project }) => ({ lead: "", text: `Put it on ${project}.`, chips: moved(move) }),
   content: ({ by, parts }) => ({
-    lead: by ? "The board assistant " : "",
+    lead: by ? BY_NAME[by] : "",
     text: `${by ? "wrote" : "Edited"} ${parts.length ? listed(parts) : "the document"}.`,
     chips: ["content change"],
   }),
@@ -155,13 +156,13 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
 
 const lineOf = <K extends HistoryKind>(kind: K, entry: EntryOf[K]): Line => LINES[kind](entry);
 
-const byAssistant = (line: Line): Line =>
-  line.lead
+const marked = (line: Line, by?: SaidBy): Line =>
+  !by || line.lead
     ? line
-    : { ...line, lead: "The board assistant ", text: `${line.text.charAt(0).toLowerCase()}${line.text.slice(1)}` };
+    : { ...line, lead: BY_NAME[by], text: `${line.text.charAt(0).toLowerCase()}${line.text.slice(1)}` };
 
 const of = (entry: HistoryEntry): HistoryLine => ({
-  ...(entry.by ? byAssistant(lineOf(entry.kind, entry)) : lineOf(entry.kind, entry)),
+  ...marked(lineOf(entry.kind, entry), entry.by),
   isDecision:
     (entry.kind === "decide" && (entry.who === "YOU" || !!entry.recordedBy)) ||
     (entry.kind === "state" && isMark(entry)),

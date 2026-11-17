@@ -1,4 +1,5 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import type { SaidBy } from "../../../shared/types/history.ts";
 import type { Who } from "../../../shared/types/task.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
@@ -14,7 +15,7 @@ export interface Caller {
   who: Who;
   from?: string;
   key?: string;
-  by?: "assistant";
+  by?: SaidBy;
 }
 
 const OWNER: Author = { by: "YOU", who: "YOU" };

@@ -1,10 +1,13 @@
 import type { AskKind, Priority, TaskState, Tester, TicketLabel, Who, WorkstreamKind } from "./task.ts";
 
+export const SaidBy = ["assistant", "sidecar"] as const;
+export type SaidBy = (typeof SaidBy)[number];
+
 export interface Said {
   at: string;
   who: Who;
   from?: string;
-  by?: "assistant";
+  by?: SaidBy;
 }
 
 export interface Move {
