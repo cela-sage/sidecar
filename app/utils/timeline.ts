@@ -52,7 +52,7 @@ const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
     isDecision: line.isDecision,
     ...(thread ? { thread } : {}),
     ...(entry.kind === "content" ? { parts: entry.parts, ...(entry.by ? { by: entry.by } : {}) } : {}),
-    ...(entry.kind === "mention" ? { where: entry.where } : {}),
+    ...(entry.kind === "mention" || entry.kind === "answer" ? { where: entry.where } : {}),
     folded: [key],
   };
 };

@@ -7,8 +7,9 @@ import { WHO } from "./ask.ts";
 const Said = { at: z.string(), who: WHO, from: z.string().optional(), by: z.enum(SaidBy).optional() };
 const Move = z.object({ was: z.enum(TaskState), now: z.enum(TaskState) });
 const Kind = z.enum(AskKind);
+const ChannelWhere = z.object({ kind: z.literal("channel"), slug: z.string(), post: z.string() });
 const MentionWhere = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("channel"), slug: z.string(), post: z.string() }),
+  ChannelWhere,
   z.object({ kind: z.literal("conversation"), key: z.string() }),
   z.object({ kind: z.literal("ticket"), slug: z.string() }),
 ]);
@@ -81,6 +82,14 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("remove"), stopped: z.array(z.string()) }),
   z.object({ ...Said, kind: z.literal("offline"), name: z.string() }),
   z.object({ ...Said, kind: z.literal("mention"), where: MentionWhere, source: z.string() }),
+  z.object({
+    ...Said,
+    kind: z.literal("answer"),
+    where: ChannelWhere,
+    asked: z.string(),
+    text: z.string(),
+    source: z.string(),
+  }),
   z.object({ ...Said, kind: z.literal("read") }),
 ]) satisfies z.ZodType<HistoryEntry>;
 

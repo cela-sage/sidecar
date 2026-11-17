@@ -151,6 +151,11 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: `${mentioner(who)} mentioned it ${placed(where)}.`,
     chips: ["mention"],
   }),
+  answer: ({ where, asked, text }) => ({
+    lead: `You answered in #${where.slug}: `,
+    text: `${text} · on "${asked}"`,
+    chips: ["decision"],
+  }),
   read: () => ({ lead: "", text: "Read the history.", chips: [] }),
 };
 
@@ -164,6 +169,7 @@ const marked = (line: Line, by?: SaidBy): Line =>
 const of = (entry: HistoryEntry): HistoryLine => ({
   ...marked(lineOf(entry.kind, entry), entry.by),
   isDecision:
+    entry.kind === "answer" ||
     (entry.kind === "decide" && (entry.who === "YOU" || !!entry.recordedBy)) ||
     (entry.kind === "state" && isMark(entry)),
 });

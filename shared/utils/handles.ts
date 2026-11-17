@@ -52,4 +52,10 @@ const of = (text: string): Handle[] => {
   }));
 };
 
-export const Handles = { of, refs };
+const titled = (text: string): string => {
+  let out = text;
+  for (const { start, end, title } of refs(text).toReversed()) out = `${out.slice(0, start)}${title}${out.slice(end)}`;
+  return out;
+};
+
+export const Handles = { of, refs, titled };

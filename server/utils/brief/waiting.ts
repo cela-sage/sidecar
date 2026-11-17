@@ -105,7 +105,10 @@ const promptsOf = (sessions: LiveSession[]): Map<string, BriefWaiting[]> => {
 const decisionsOf = ({ slug, title }: TaskFile, sinceIso: string): BriefDecision[] => {
   const entries = TaskHistory.read(slug);
   return entries.flatMap((entry) => {
-    if (entry.kind !== "decide" || entry.at < sinceIso) return [];
+    if (entry.at < sinceIso) return [];
+    if (entry.kind === "answer")
+      return [{ slug, title, at: entry.at, text: clipped(entry.text), question: clipped(entry.asked) }];
+    if (entry.kind !== "decide") return [];
     const asked = entries.find((one) => one.kind === "ask" && one.thread === entry.thread);
     return [
       {

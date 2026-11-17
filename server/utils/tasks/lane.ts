@@ -385,7 +385,7 @@ const asksOf = (threads: Thread[]): AskThread[] =>
   });
 
 const decisionsOf = (slug: string): HistoryEntry[] =>
-  TaskHistory.read(slug).filter((entry) => entry.kind === "decide" && entry.who === "YOU");
+  TaskHistory.read(slug).filter((entry) => entry.kind === "answer" || (entry.kind === "decide" && entry.who === "YOU"));
 
 const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput): Asked => {
   const opened = TaskFiles.open(given);

@@ -18,10 +18,13 @@ export interface Move {
 export const ReviewVerdict = ["pass", "back"] as const;
 export type ReviewVerdict = (typeof ReviewVerdict)[number];
 
-export type MentionWhere =
-  | { kind: "channel"; slug: string; post: string }
-  | { kind: "conversation"; key: string }
-  | { kind: "ticket"; slug: string };
+export interface ChannelWhere {
+  kind: "channel";
+  slug: string;
+  post: string;
+}
+
+export type MentionWhere = ChannelWhere | { kind: "conversation"; key: string } | { kind: "ticket"; slug: string };
 
 export type HistoryEntry =
   | (Said & { kind: "turn"; text: string })
@@ -53,6 +56,7 @@ export type HistoryEntry =
   | (Said & { kind: "remove"; stopped: string[] })
   | (Said & { kind: "offline"; name: string })
   | (Said & { kind: "mention"; where: MentionWhere; source: string })
+  | (Said & { kind: "answer"; where: ChannelWhere; asked: string; text: string; source: string })
   | (Said & { kind: "read" });
 
 export type HistoryKind = HistoryEntry["kind"];

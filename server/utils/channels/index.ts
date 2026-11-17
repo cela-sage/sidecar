@@ -22,6 +22,7 @@ import { Projects } from "../projects.ts";
 import { TaskCaller } from "../tasks/caller.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TeamChanges } from "../tasks/team-changes.ts";
+import { TicketAnswers } from "../ticket/answers.ts";
 import { TicketMentions } from "../ticket/mentions.ts";
 import { Crew } from "./crew.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
@@ -182,6 +183,9 @@ const post = async ({
     where: { kind: "channel", slug: file.slug, post: saved.id },
     id: saved.id,
   });
+  if (author.who === "YOU" && root)
+    for (const raise of inThread(folded, root.id))
+      TicketAnswers.record({ channel: file.slug, raise, answer: said, id: saved.id });
   const answered = author.who === "YOU" && root ? raisedIn(folded, root.id) : [];
   const notes = new Map<string, NoteKind>([
     ...mentions.keys.map((key): [string, NoteKind] => [key, "member"]),
@@ -261,12 +265,17 @@ const notify = async ({ slug, id, isFromPage }: { slug: string; id: string; isFr
   const folded = ChannelSync.refold(slug);
   const post = folded.posts.get(id);
   if (!post) return;
+  const yours = (post.reactions ?? []).flatMap(({ emoji, by }) => (by.includes("YOU") ? [emoji] : []));
+  for (const emoji of yours) {
+    const verdict = Emoji.verdictOf(emoji);
+    if (verdict)
+      TicketAnswers.record({ channel: slug, raise: post, answer: `${emoji} ${verdict}`, id: `${id}:${emoji}` });
+  }
   const raise = { channel: slug, post: id };
   const held = TeamChanges.isHeld(raise);
   if (!held && (folded.told.has(id) || !folded.answeredBy.has(id))) return;
   ChannelStore.append(slug, { kind: "told", post: id });
   const owed = new Set(folded.owed.filter((one) => one.post === id).map((one) => one.emoji));
-  const yours = (post.reactions ?? []).flatMap(({ emoji, by }) => (by.includes("YOU") ? [emoji] : []));
   const stood = held ? yours : yours.filter((one) => owed.has(one));
   if (!stood.length) return;
   const verdict = Emoji.verdictOf(stood.findLast((one) => Emoji.verdictOf(one)) ?? "");
@@ -320,7 +329,8 @@ const react = async ({
   if (!posted) throw new Error(`post ${id} did not land in #${file.slug}`);
   const timer = `${file.slug}/${id}`;
   const answers = !before.answered && posted.answered;
-  const decides = !!Emoji.verdictOf(emoji) && TeamChanges.isHeld({ channel: file.slug, post: id });
+  const decides =
+    !!Emoji.verdictOf(emoji) && (before.reach.boss || TeamChanges.isHeld({ channel: file.slug, post: id }));
   if (author.who === "YOU" && !remove && (answers || decides)) {
     const slug = file.slug;
     const later = setTimeout(

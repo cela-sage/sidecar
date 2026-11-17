@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.187.0
+
+### Added
+
+- **Your answer to an `@boss` raise that names a ticket lands in that ticket's history as your decision.** A ✅, 👍, ❌ or 👎 that still stands 3 seconds after you gave it, or a reply in the raise's thread, is filed as `You answered in #<channel>: ✅ yes · on "<the raise>"` with a link to the post, so `sidecar task <slug>`, the Activity tab's decisions, a later escalation and the brief all show it. Each emoji and each reply lands once, so a reaction taken back and given again adds nothing, and a raise that names no ticket lands nowhere.
+
 ## 0.186.2
 
 ### Fixed
