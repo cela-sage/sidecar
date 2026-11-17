@@ -20,10 +20,14 @@ const digest = (text: string): string => createHash("sha256").update(text).diges
 const sourceOf = (where: MentionWhere, id: string): string =>
   `${where.kind}:${where.kind === "conversation" ? where.key : where.slug}:${id}`;
 
-const ticketsIn = (text: string): TaskFile[] => {
-  const slugs = new Set(Handles.refs(text).flatMap((one) => (one.kind === "ticket" ? one.id : [])));
-  return slugs.size ? TaskFiles.all().filter((file) => slugs.has(file.slug) && Workstreams.isTicket(file.task)) : [];
-};
+const ticketsOf = (slugs: Set<string>): TaskFile[] =>
+  slugs.size ? TaskFiles.all().filter((file) => slugs.has(file.slug) && Workstreams.isTicket(file.task)) : [];
+
+const ticketsIn = (text: string): TaskFile[] =>
+  ticketsOf(new Set(Handles.refs(text).flatMap((one) => (one.kind === "ticket" ? one.id : []))));
+
+// A lead writes the slug bare or as #slug from the CLI, and a handle holds its slug as a word too, so every word is read.
+const ticketsNamed = (text: string): TaskFile[] => ticketsOf(new Set(text.toLowerCase().split(/[^a-z0-9-]+/)));
 
 // A message that was sent has landed, so a ticket that cannot take its note never fails the send.
 const record = ({ text, caller, where, id = digest(text) }: TicketMentionInput): void => {
@@ -39,4 +43,4 @@ const record = ({ text, caller, where, id = digest(text) }: TicketMentionInput):
   }
 };
 
-export const TicketMentions = { record, ticketsIn };
+export const TicketMentions = { record, ticketsIn, ticketsNamed };
