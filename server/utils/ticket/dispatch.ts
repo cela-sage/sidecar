@@ -17,6 +17,7 @@ import { TaskFiles } from "../tasks/file.ts";
 import { TaskHistory } from "../tasks/history.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { Reviews } from "./review.ts";
+import { TicketWorktrees } from "./worktree.ts";
 
 const TOPICS: Topic[] = ["task.changed", "conversation.changed"];
 const RETRY_MS = 60_000;
@@ -44,7 +45,8 @@ const queueOf = (tickets: TaskFile[]): TaskFile[] =>
 const sentBackOf = (slug: string): string | undefined => {
   const last = TaskHistory.read(slug).findLast((entry) => entry.kind === "review");
   if (last?.kind !== "review" || last.verdict !== "back") return undefined;
-  return `It came back from its ${Reviews.STEP_NAME[last.step]} step with this note: "${last.note ?? ""}". Fix what the note says, then write the handoff again so it says what changed.`;
+  const reopen = TicketWorktrees.reopenOf(slug);
+  return `It came back from its ${Reviews.STEP_NAME[last.step]} step with this note: "${last.note ?? ""}". Fix what the note says, then write the handoff again so it says what changed.${reopen ? ` ${reopen}` : ""}`;
 };
 
 const briefOf = ({ slug, title, path }: TaskFile): string => {

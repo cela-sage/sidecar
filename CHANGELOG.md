@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.185.0
+
+### Added
+
+- **A ticket that goes to review leaves no worktree behind,** in every project. `done` run from a worktree refuses while it has uncommitted changes or commits on no remote, with the git command that clears it, and the sidecar removes the worktree once the conversation that ran `done` goes offline, never forced, so the branch stays. A ticket sent back carries `git worktree add` on that branch in its lead's brief.
+
 ## 0.184.6
 
 ### Fixed

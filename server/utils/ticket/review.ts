@@ -8,6 +8,7 @@ import { Workstreams } from "../../../shared/utils/workstream.ts";
 import type { Caller } from "../tasks/caller.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
+import { TicketWorktrees } from "./worktree.ts";
 
 export interface ReviewInput {
   given: string;
@@ -36,6 +37,7 @@ const landing = ({ file, state, caller }: LandingAsked): Pick<ArtifactTask, "rev
       `${file.slug} goes to review with its handoff. Write what you built, how to check it and what is left to ${handoff}, then say done again`,
       2,
     );
+  TicketWorktrees.demandLanded({ slug: file.slug, caller });
   return { state: "review", review: first };
 };
 
