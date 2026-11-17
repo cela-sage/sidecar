@@ -1,6 +1,7 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface } from "claude-code";
 
+import { BlockedWords } from "../shared/utils/blocked-words";
 import type { RunningTurn } from "../types";
 import { tell } from "./tell";
 
@@ -27,7 +28,7 @@ const fieldOf = (input: unknown, name: string): string | undefined => {
 const commandOf = (tool: string, input: unknown): string =>
   (tool === "Bash" ? fieldOf(input, "command") : undefined) ?? `${tool} ${JSON.stringify(input)}`;
 
-// A command that failed still ran, and only a refusal leaves its row standing.
+// A command that failed still ran, and only a refusal leaves its row standing. A grant queued for it dies with the run.
 export async function tellBlocked($: EngineInterface, api: string, news: BlockedNews): Promise<void> {
   const command = commandOf(news.tool, news.input);
   if (news.kind === "denied") {
@@ -37,6 +38,7 @@ export async function tellBlocked($: EngineInterface, api: string, news: Blocked
   }
   if (news.error?.includes(DENIED)) return;
   await update($, blocks, ({ total }) => ({ inRow: 0, total }));
+  await update($, approved, (held) => held.filter((words) => BlockedWords.commandOf(words) !== command));
   await tell($, api, "blocked/ran", { command });
 }
 
@@ -55,7 +57,7 @@ async function startRetry($: EngineInterface, api: string, words: string): Promi
 
 export async function retryBlocked($: EngineInterface, api: string, words: string): Promise<void> {
   if (!(await read($, runningTurn)).turnId) return startRetry($, api, words);
-  await update($, approved, (held) => [...held, words]);
+  await update($, approved, (held) => (held.includes(words) ? held : [...held, words]));
   await tell($, api, "blocked/state", { words, state: "approved" });
   if (!(await read($, runningTurn)).turnId) await settleBlocked($, api);
 }
