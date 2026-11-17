@@ -18,7 +18,7 @@ const record = ({ channel, raise, answer, id }: TicketAnswerInput): void => {
   const source = `channel:${channel}:${id}`;
   try {
     const asked = Plain.of(Handles.titled(raise.text));
-    for (const file of TicketMentions.ticketsIn(raise.text)) {
+    for (const file of TicketMentions.ticketsNamed(raise.text)) {
       if (TaskHistory.read(file.slug).some((one) => one.kind === "answer" && one.source === source)) continue;
       TaskRecord.append(file, {
         ...TaskRecord.saidBy({ who: "YOU" }),

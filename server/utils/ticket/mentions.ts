@@ -43,4 +43,4 @@ const record = ({ text, caller, where, id = digest(text) }: TicketMentionInput):
   }
 };
 
-export const TicketMentions = { record, ticketsIn, ticketsNamed };
+export const TicketMentions = { record, ticketsNamed };

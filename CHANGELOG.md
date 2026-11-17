@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.187.1
+
+### Fixed
+
+- **Your answer lands on a ticket that an `@boss` raise names by its bare slug or `#slug`,** the way a lead writes it from the CLI, where only a ticket link counted, so a lead's raise landed nowhere. The answer and the check that a Domain Lead's page proposal names a ticket now read a ticket's name the same way, while a plain mention still counts only a ticket link.
+
 ## 0.187.0
 
 ### Added
