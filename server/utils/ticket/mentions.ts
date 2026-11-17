@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { MentionWhere } from "../../../shared/types/history.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import type { Caller } from "../tasks/caller.ts";
@@ -19,14 +20,16 @@ const digest = (text: string): string => createHash("sha256").update(text).diges
 const sourceOf = (where: MentionWhere, id: string): string =>
   `${where.kind}:${where.kind === "conversation" ? where.key : where.slug}:${id}`;
 
+const ticketsIn = (text: string): TaskFile[] => {
+  const slugs = new Set(Handles.refs(text).flatMap((one) => (one.kind === "ticket" ? one.id : [])));
+  return slugs.size ? TaskFiles.all().filter((file) => slugs.has(file.slug) && Workstreams.isTicket(file.task)) : [];
+};
+
 // A message that was sent has landed, so a ticket that cannot take its note never fails the send.
 const record = ({ text, caller, where, id = digest(text) }: TicketMentionInput): void => {
-  const slugs = new Set(Handles.refs(text).flatMap((one) => (one.kind === "ticket" ? one.id : [])));
-  if (!slugs.size) return;
   const source = sourceOf(where, id);
   try {
-    for (const file of TaskFiles.all()) {
-      if (!slugs.has(file.slug) || !Workstreams.isTicket(file.task)) continue;
+    for (const file of ticketsIn(text)) {
       if (where.kind === "ticket" && where.slug === file.slug) continue;
       if (TaskHistory.read(file.slug).some((one) => one.kind === "mention" && one.source === source)) continue;
       TaskRecord.append(file, { ...TaskRecord.saidBy(caller), kind: "mention", where, source });
@@ -36,4 +39,4 @@ const record = ({ text, caller, where, id = digest(text) }: TicketMentionInput):
   }
 };
 
-export const TicketMentions = { record };
+export const TicketMentions = { record, ticketsIn };
