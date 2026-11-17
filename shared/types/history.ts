@@ -1,3 +1,4 @@
+import type { Verdict } from "../utils/emoji.ts";
 import type { AskKind, Priority, TaskState, Tester, TicketLabel, Who, WorkstreamKind } from "./task.ts";
 
 export const SaidBy = ["assistant", "sidecar"] as const;
@@ -56,7 +57,7 @@ export type HistoryEntry =
   | (Said & { kind: "remove"; stopped: string[] })
   | (Said & { kind: "offline"; name: string })
   | (Said & { kind: "mention"; where: MentionWhere; source: string })
-  | (Said & { kind: "answer"; where: ChannelWhere; asked: string; text: string; source: string })
+  | (Said & { kind: "answer"; where: ChannelWhere; asked: string; text: string; source: string; verdict?: Verdict })
   | (Said & { kind: "read" });
 
 export type HistoryKind = HistoryEntry["kind"];

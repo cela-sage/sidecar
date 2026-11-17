@@ -89,6 +89,7 @@ const Entry = z.discriminatedUnion("kind", [
     asked: z.string(),
     text: z.string(),
     source: z.string(),
+    verdict: z.enum(["yes", "no"]).optional(),
   }),
   z.object({ ...Said, kind: z.literal("read") }),
 ]) satisfies z.ZodType<HistoryEntry>;

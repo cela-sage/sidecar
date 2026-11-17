@@ -185,7 +185,7 @@ const post = async ({
   });
   if (author.who === "YOU" && root)
     for (const raise of inThread(folded, root.id))
-      TicketAnswers.record({ channel: file.slug, raise, answer: said, id: saved.id });
+      TicketAnswers.reply({ channel: file.slug, raise, answer: said, id: saved.id });
   const answered = author.who === "YOU" && root ? raisedIn(folded, root.id) : [];
   const notes = new Map<string, NoteKind>([
     ...mentions.keys.map((key): [string, NoteKind] => [key, "member"]),
@@ -266,11 +266,8 @@ const notify = async ({ slug, id, isFromPage }: { slug: string; id: string; isFr
   const post = folded.posts.get(id);
   if (!post) return;
   const yours = (post.reactions ?? []).flatMap(({ emoji, by }) => (by.includes("YOU") ? [emoji] : []));
-  for (const emoji of yours) {
-    const verdict = Emoji.verdictOf(emoji);
-    if (verdict)
-      TicketAnswers.record({ channel: slug, raise: post, answer: `${emoji} ${verdict}`, id: `${id}:${emoji}` });
-  }
+  const given = yours.findLast((one) => Emoji.verdictOf(one));
+  if (given) TicketAnswers.verdict({ channel: slug, raise: post, emoji: given });
   const raise = { channel: slug, post: id };
   const held = TeamChanges.isHeld(raise);
   if (!held && (folded.told.has(id) || !folded.answeredBy.has(id))) return;

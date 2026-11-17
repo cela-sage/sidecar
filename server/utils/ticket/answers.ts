@@ -1,32 +1,51 @@
 import type { ChannelPost } from "../../../shared/types/channel.ts";
+import { Emoji, type Verdict } from "../../../shared/utils/emoji.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { TaskHistory } from "../tasks/history.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import { TicketMentions } from "./mentions.ts";
 
-export interface TicketAnswerInput {
+export interface TicketReplyInput {
   channel: string;
   raise: ChannelPost;
   answer: string;
   id: string;
 }
 
+export interface TicketVerdictInput {
+  channel: string;
+  raise: ChannelPost;
+  emoji: string;
+}
+
+interface Landing {
+  channel: string;
+  raise: ChannelPost;
+  text: string;
+  source: string;
+  verdict?: Verdict;
+}
+
 // The answer has landed in the channel, so a ticket that cannot take its decision never fails the reaction or the reply.
-const record = ({ channel, raise, answer, id }: TicketAnswerInput): void => {
+const land = ({ channel, raise, text, source, verdict }: Landing): void => {
   if (!raise.reach.boss) return;
-  const source = `channel:${channel}:${id}`;
   try {
     const asked = Plain.of(Handles.titled(raise.text));
     for (const file of TicketMentions.ticketsNamed(raise.text)) {
-      if (TaskHistory.read(file.slug).some((one) => one.kind === "answer" && one.source === source)) continue;
+      const answers = TaskHistory.read(file.slug).filter((one) => one.kind === "answer");
+      const last = answers.findLast(
+        (one) => !!one.verdict && one.where.slug === channel && one.where.post === raise.id,
+      );
+      if (verdict ? last?.verdict === verdict : answers.some((one) => one.source === source)) continue;
       TaskRecord.append(file, {
         ...TaskRecord.saidBy({ who: "YOU" }),
         kind: "answer",
         where: { kind: "channel", slug: channel, post: raise.id },
         asked,
-        text: answer,
+        text,
         source,
+        ...(verdict ? { verdict } : {}),
       });
     }
   } catch (error) {
@@ -34,4 +53,20 @@ const record = ({ channel, raise, answer, id }: TicketAnswerInput): void => {
   }
 };
 
-export const TicketAnswers = { record };
+const reply = ({ channel, raise, answer, id }: TicketReplyInput): void =>
+  land({ channel, raise, text: answer, source: `channel:${channel}:${id}` });
+
+// The decision on a raise is the verdict that stands, so it lands each time it changes and a ✅ given twice adds nothing.
+const verdict = ({ channel, raise, emoji }: TicketVerdictInput): void => {
+  const said = Emoji.verdictOf(emoji);
+  if (said)
+    land({
+      channel,
+      raise,
+      text: `${emoji} ${said}`,
+      source: `channel:${channel}:${raise.id}:${emoji}`,
+      verdict: said,
+    });
+};
+
+export const TicketAnswers = { reply, verdict };

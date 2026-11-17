@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.187.2
+
+### Fixed
+
+- **Your verdict on a raise lands each time it changes,** where each emoji landed once per raise for good, so a ❌ changed to ✅ and back to ❌ ended the history and the brief on the yes you took back. A verdict is now filed whenever it differs from the last one filed on that raise, so the newest decision is always the verdict that stands, and a ✅ taken back and given again with nothing between still adds nothing.
+
 ## 0.187.1
 
 ### Fixed

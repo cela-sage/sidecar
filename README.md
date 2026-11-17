@@ -1479,9 +1479,9 @@ the history read. The door reaches the one Assistant and wakes it when it is off
 Your answer to an `@boss` raise that names a ticket by its slug, bare, as `#slug` or in a ticket link, which is how a Domain
 Lead's page proposal is checked for a ticket too, a ✅, 👍, ❌ or 👎 still standing when the
 3-second reaction note goes or a reply in the raise's thread, joins that ticket's history as your decision,
-`You answered in #<channel>: ✅ yes · on "<the raise>"`, with an open link to the post. It is filed once per emoji and once
-per reply, so a reaction taken back and given again adds nothing, a later change of verdict lands as a second decision, and
-a raise that names no ticket lands nowhere.
+`You answered in #<channel>: ✅ yes · on "<the raise>"`, with an open link to the post. A reply is filed once, and a verdict
+is filed each time it differs from the last verdict filed on that raise, so a reaction taken back and given again adds
+nothing, every change of verdict lands as a new decision, and a raise that names no ticket lands nowhere.
 
 History, beside Document in the workstream sheet's bar, opens on where it stands: the fast model's two or three
 sentences over the history, cached in `<slug>.stands.json` until the file changes. Below it each entry has its
