@@ -29,6 +29,14 @@ const subtasksSay = computed(() => {
   const done = subtasks.value.filter((one) => one.status === "completed").length;
   return `${done} of ${plural(subtasks.value.length, "subtask")} done`;
 });
+const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
+const signed = computed(() => children.value.filter((one) => one.task.state === "archived").length);
+const childrenSay = computed(() => `${signed.value} of ${plural(children.value.length, "subtask")} signed off`);
+
+const statusOf = ({ task }: TaskMeta): string => {
+  if (task.state === "archived") return "completed";
+  return task.state === "backlog" || task.state === "todo" ? "pending" : "in_progress";
+};
 
 const speakerOf = (session: LiveSession): Speaker => ({
   key: session.key,
@@ -65,7 +73,13 @@ const owners = computed(() =>
     <button class="open plain-button focusable" type="button" :data-tip="Tasks.tipOf(meta)" @click="emit('open')">
       <span class="title typo-body-medium">{{ meta.title }}</span>
     </button>
-    <div v-if="subtasks.length" class="track">
+    <div v-if="children.length" class="track">
+      <span class="segments" role="img" :aria-label="childrenSay" :data-tip="childrenSay">
+        <i v-for="one in children" :key="one.slug" :data-status="statusOf(one)" />
+      </span>
+      <span class="count typo-caption">{{ signed }}/{{ children.length }}</span>
+    </div>
+    <div v-else-if="subtasks.length" class="track">
       <span class="segments" role="img" :aria-label="subtasksSay" :data-tip="subtasksSay">
         <i v-for="one in subtasks" :key="one.id" :data-status="one.status" />
       </span>
@@ -168,6 +182,10 @@ const owners = computed(() =>
 
 .faces {
   @apply inline-flex flex-none;
+}
+
+.count {
+  @apply flex-none tabular-nums;
 }
 
 .faces > :deep(* + *) {

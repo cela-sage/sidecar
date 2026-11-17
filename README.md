@@ -1182,7 +1182,7 @@ the parent again. The header also shows the ticket's domain, which follows its t
 The parent follows its subtasks. It moves from Backlog or Todo to In progress once any subtask runs, and to Done once
 every subtask is archived, with no review step of its own, because each subtask had one. Both moves land in its
 history, and the move to Done names the subtasks that closed it. The dispatcher never hands a parent to a lead, even
-one with a team.
+one with a team. The parent's card draws one segment per subtask, green once you sign it off, with how many are.
 A todo ticket whose team has no lead, online or offline, makes the sidecar start one, titled `[<project>] AL <team> <subject>`
 in the project's folder on the lead seat's model, effort and line, once per team, so no second ticket starts another.
 The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no

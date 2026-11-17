@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **A parent ticket follows its subtasks.** It moves to In progress once any subtask runs and to Done once every subtask is archived, naming them in its history, with no review step of its own. The dispatcher never hands a parent to a lead.
+- **A parent's board card shows how many of its subtasks are signed off,** one segment per subtask, green once archived.
 
 ## 0.185.0
 
