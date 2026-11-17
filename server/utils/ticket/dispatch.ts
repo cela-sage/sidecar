@@ -16,6 +16,7 @@ import { TeamBoards } from "../sessions/team-boards.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskHistory } from "../tasks/history.ts";
 import { TaskLane } from "../tasks/lane.ts";
+import { ParentSweep } from "./parents.ts";
 import { Reviews } from "./review.ts";
 import { TicketWorktrees } from "./worktree.ts";
 
@@ -96,7 +97,10 @@ const startLead = async (team: TaskFile): Promise<void> => {
 
 // The lead hears the brief before the ticket moves, so a brief that never lands leaves the ticket in todo for the next sweep.
 const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
-  const tickets = files.filter(({ task }) => Workstreams.isTicket(task) && task.team === team.slug);
+  const parents = ParentSweep.parentsOf(files);
+  const tickets = files.filter(
+    ({ slug, task }) => Workstreams.isTicket(task) && task.team === team.slug && !parents.has(slug),
+  );
   if (tickets.some(({ task }) => task.state === "running")) return;
   const [next] = queueOf(tickets);
   if (!next) return;

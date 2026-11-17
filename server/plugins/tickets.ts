@@ -1,4 +1,5 @@
 import { TicketDispatch } from "~~/server/utils/ticket/dispatch";
+import { ParentSweep } from "~~/server/utils/ticket/parents";
 import { QaSweep } from "~~/server/utils/ticket/qa";
 import { TicketWorktrees } from "~~/server/utils/ticket/worktree";
 
@@ -10,6 +11,7 @@ export default defineNitroPlugin((nitro) => {
       console.error("[dispatch] could not sweep the todo tickets", error),
     );
     QaSweep.sweep().catch((error: unknown) => console.error("[qa] could not sweep the QA step", error));
+    ParentSweep.sweep();
     TicketWorktrees.sweep().catch((error: unknown) =>
       console.error("[worktree] could not sweep the worktrees of tickets in review", error),
     );

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.186.0
+
+### Added
+
+- **A parent ticket follows its subtasks.** It moves to In progress once any subtask runs and to Done once every subtask is archived, naming them in its history, with no review step of its own. The dispatcher never hands a parent to a lead.
+
 ## 0.185.0
 
 ### Added
