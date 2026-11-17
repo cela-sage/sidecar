@@ -1768,13 +1768,16 @@ same port, and the CLI gets the option as `SIDECAR_URL`.
 
 A throwaway server tries a ticket without touching your board. It runs `pnpm build`'s `.output-check` with its own
 `CLAUDE_CONFIG_DIR`, whose `sidecar/` holds copies of `config.json`, `projects/` and the artifacts it needs,
-and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. The board
+and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. A server whose
+config root is not the default `~/.claude` starts no conversation, so a lead for a todo ticket, a QA agent, a Domain
+Lead or the assistant each logs `[launch] <title> not started: a test server starts no conversation`, and the ticket
+stays where it is. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model and effort
+it would start as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
 assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
 points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Listing conversations, MCP servers
 and plugins stays on the throwaway's own config, and every other call, such as starting, waking or stopping a
-conversation, fails, so the throwaway starts no conversation at all and a lead it would start for a todo
-ticket logs `[dispatch] <team> got no Accountable Lead`. The server passes its own `CLAUDE_CONFIG_DIR` to
-every call, so even without the wrapper nothing reaches your conversations.
+conversation, fails. The server passes its own `CLAUDE_CONFIG_DIR` to every call, so even without the wrapper
+nothing reaches your conversations.
 
 ```sh
 T=/tmp/try; mkdir -p $T/claude/sidecar/artifacts

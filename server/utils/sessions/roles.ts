@@ -1,6 +1,8 @@
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
@@ -86,6 +88,8 @@ const leadOf = (project: Project, domain?: string): { key: string; name: string 
   return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
 };
 
+const isLive = (): boolean => resolve(configRoot()) === join(homedir(), ".claude");
+
 // The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
 const launch = async ({
   seat,
@@ -98,6 +102,16 @@ const launch = async ({
   effort = seat && Seats.termsOf(seat).effort,
 }: Launch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
+  if (process.env.SIDECAR_LAUNCH === "echo") {
+    const key = randomUUID().slice(0, 8);
+    console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key })}`);
+    return { key };
+  }
+  if (!isLive()) {
+    const failed = "a test server starts no conversation";
+    console.error(`[launch] ${name ?? agent ?? "a conversation"} not started: ${failed}`);
+    return { failed };
+  }
   const args = [
     "--bg",
     ...(agent ? ["--agent", agent] : []),

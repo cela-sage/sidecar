@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.186.1
+
+### Fixed
+
+- **A test server starts no conversation, with or without the README's wrapper.** A sidecar server whose config root is not the default `~/.claude` used to start a real lead or QA agent on the Mac for a ticket in todo or at its QA step. It now logs `[launch] <title> not started: a test server starts no conversation` and the ticket stays where it is. `SIDECAR_LAUNCH=echo` logs what would start, with a made-up key, for a test that needs to see a launch.
+
 ## 0.186.0
 
 ### Added
