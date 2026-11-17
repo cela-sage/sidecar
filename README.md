@@ -1189,10 +1189,14 @@ The ticket's brief follows on the next sweep. A start that fails leaves the tick
 Accountable Lead: <reason>`, and tries again after 60 seconds.
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
-first tester. Run from a worktree, `done` also refuses while the worktree has uncommitted changes or commits on no
-remote, naming the git command that clears it, and the sidecar removes that worktree once the conversation that ran
-`done` goes offline, never forced, so only its branch stays. A ticket sent back with one carries the
-`git worktree add` that brings it back in its lead's brief. At the QA step the sidecar starts one QA agent for the ticket, titled `[<project>] IC <qa-team> <slug> QA`,
+first tester. `done` also checks every worktree the ticket was built in: those of the conversation that runs it and of
+each owner of its subtasks, read from where their transcripts worked since the ticket moved to running, so a lead in
+its project folder still answers for its builders' worktrees. It refuses while one has uncommitted changes or commits
+on no remote, naming the git command that clears it, and the sidecar removes each one once its conversation goes
+offline, never forced, so only its branch stays. A ticket sent back carries the `git worktree add` that brings it back
+in its lead's brief.
+
+At the QA step the sidecar starts one QA agent for the ticket, titled `[<project>] IC <qa-team> <slug> QA`,
 on Opus at xhigh with a 500k line, in the QA team of the ticket's domain. A domain with no QA team gets one the first
 time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>

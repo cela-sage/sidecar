@@ -1,6 +1,7 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import { Priority, type TaskState, type Tester, type TicketLabel } from "~~/shared/types/task";
 import type { TeamBoard, TeamTask } from "~~/shared/types/turn";
+import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import type { TaskMeta } from "../tasks";
 
@@ -159,16 +160,8 @@ const reviewOf = ({ task }: TaskMeta): TicketStep[] => {
   );
 };
 
-// A lead names the ticket at the start of each task it writes for it, which is the only link between the two.
-const subtasksOf = (boards: Record<string, TeamBoard>, { slug, task }: TaskMeta): TeamTask[] => {
-  const stamp = /^(?:#\d+\s+)?(?:\[[A-Z]+\]\s+)?/;
-  const mark = `${slug}:`;
-  const tasks = task.team ? (boards[task.team]?.tasks ?? []) : [];
-  return tasks.flatMap((one) => {
-    const subject = one.subject.replace(stamp, "");
-    return subject.toLowerCase().startsWith(mark) ? [{ ...one, subject: subject.slice(mark.length).trim() }] : [];
-  });
-};
+const subtasksOf = (boards: Record<string, TeamBoard>, { slug, task }: TaskMeta): TeamTask[] =>
+  Subtasks.of(task.team ? (boards[task.team]?.tasks ?? []) : [], slug);
 
 export const TicketBoard = {
   childrenOf,

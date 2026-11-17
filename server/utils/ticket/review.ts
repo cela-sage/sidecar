@@ -37,7 +37,7 @@ const landing = ({ file, state, caller }: LandingAsked): Pick<ArtifactTask, "rev
       `${file.slug} goes to review with its handoff. Write what you built, how to check it and what is left to ${handoff}, then say done again`,
       2,
     );
-  TicketWorktrees.demandLanded({ slug: file.slug, caller });
+  TicketWorktrees.demandLanded({ slug: file.slug, ...(file.task.team ? { team: file.task.team } : {}), caller });
   return { state: "review", review: first };
 };
 

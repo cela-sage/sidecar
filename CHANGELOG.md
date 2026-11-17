@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.186.2
+
+### Fixed
+
+- **`done` checks the worktrees of everyone who built the ticket,** where it read only the folder of the conversation that ran it, which for a lead is its project folder, so a builder's dirty worktree went to review unchecked. It now reads the caller and each owner of the ticket's subtasks, and the folders their transcripts worked in since the ticket moved to running, because a session's registry keeps only the folder it started in.
+
 ## 0.186.1
 
 ### Fixed

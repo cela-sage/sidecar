@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
@@ -7,21 +7,30 @@ import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { GitLanding } from "../../../shared/types/git.ts";
+import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { gitCrewOf } from "../git/route.ts";
 import { Worktrees } from "../git/worktrees.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { Moves } from "../sessions/moves.ts";
+import { TeamBoards } from "../sessions/team-boards.ts";
+import { transcriptIndex } from "../sessions/transcripts.ts";
 import type { Caller } from "../tasks/caller.ts";
+import { TaskHistory } from "../tasks/history.ts";
 
 export interface WorktreeLanding {
   slug: string;
+  team?: string;
   caller: Caller;
 }
 
-export interface WorktreeFolder {
-  slug: string;
+export interface WorktreeBuilder {
   key: string;
   cwd: string;
+}
+
+export interface WorktreeFolders {
+  slug: string;
+  builders: WorktreeBuilder[];
 }
 
 const KIND = "ticket-worktree";
@@ -37,6 +46,7 @@ const Held = z.object({
 });
 type Held = z.infer<typeof Held>;
 type Tree = Pick<Held, "path" | "base" | "branch">;
+const Kept = z.object({ trees: z.array(Held) });
 
 const tried = new Map<string, number>();
 let offset: number | undefined;
@@ -66,12 +76,10 @@ const pushOf = ({ path, branch }: Tree): string => {
 const unpushedIn = (path: string): number =>
   git(path, "remote") ? Number(git(path, "rev-list", "--count", "HEAD", "--not", "--remotes") ?? 0) : 0;
 
-const demandIn = ({ slug, key, cwd }: WorktreeFolder): void => {
-  const tree = treeOf(cwd);
-  if (!tree) return void Documents.drop(KIND, slug);
+const demandClean = (slug: string, tree: Tree): void => {
   if (git(tree.path, "status", "--porcelain"))
     throw new Refusal(
-      `${slug} goes to review from a clean worktree, and ${tree.path} has uncommitted changes. Commit them, check that git -C ${tree.path} status --porcelain prints nothing, then say done again`,
+      `${slug} goes to review from clean worktrees, and ${tree.path} has uncommitted changes. Commit them, check that git -C ${tree.path} status --porcelain prints nothing, then say done again`,
       2,
     );
   const unpushed = unpushedIn(tree.path);
@@ -80,20 +88,62 @@ const demandIn = ({ slug, key, cwd }: WorktreeFolder): void => {
       `${slug} goes to review with its work pushed, and ${unpushed} commit${unpushed === 1 ? "" : "s"} of ${tree.path} ${unpushed === 1 ? "is" : "are"} on no remote. Run ${pushOf(tree)}, then say done again`,
       2,
     );
-  Documents.put({ kind: KIND, key: slug, value: { ...tree, key } });
 };
 
-// The worktree comes from the folder of the conversation that runs done, so a ticket needs no field for it.
-const demandLanded = ({ slug, caller: { key } }: WorktreeLanding): void => {
-  const cwd = key ? liveSessions({ scope: "live", key }).find((one) => one.key === key)?.cwd : undefined;
-  if (key && cwd) demandIn({ slug, key, cwd });
+const demandIn = ({ slug, builders }: WorktreeFolders): void => {
+  const found = builders.flatMap(({ key, cwd }) => {
+    const tree = treeOf(cwd);
+    return tree ? [{ ...tree, key }] : [];
+  });
+  const trees = found.filter((one, at) => found.findIndex((other) => other.path === one.path) === at);
+  if (!trees.length) return void Documents.drop(KIND, slug);
+  for (const tree of trees) demandClean(slug, tree);
+  Documents.put({ kind: KIND, key: slug, value: { trees } });
+};
+
+const CWD = /"cwd":"([^"]+)"/;
+const AT = /"timestamp":"([^"]+)"/;
+
+// A session's registry keeps the folder it started in, and only its transcript follows it into a worktree, line by line.
+const foldersOf = (key: string, since: string): string[] => {
+  const ref = transcriptIndex().get(key);
+  const text = ref && existsSync(ref.path) ? readFileSync(ref.path, "utf8") : "";
+  const folders = text.split("\n").flatMap((line) => {
+    const cwd = CWD.exec(line)?.[1];
+    const at = AT.exec(line)?.[1] ?? "";
+    return cwd && at >= since ? [cwd] : [];
+  });
+  return [...new Set(folders)];
+};
+
+const sinceOf = (slug: string): string =>
+  TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "running")?.at ?? "";
+
+// A lead runs done from its project's folder, so the worktrees are found from everyone who built the ticket: the caller and each owner of its subtasks.
+const demandLanded = ({ slug, team, caller }: WorktreeLanding): void => {
+  const owners = team ? Subtasks.of(TeamBoards.of(team).tasks, slug).flatMap((one) => one.owner ?? []) : [];
+  const keys = [...new Set([...(caller.key ? [caller.key] : []), ...owners])];
+  if (!keys.length) return;
+  const sessions = liveSessions();
+  const since = sinceOf(slug);
+  const builders = keys.flatMap((key) => {
+    const started = sessions.find((one) => one.key === key)?.cwd;
+    const folders = new Set([...(started ? [started] : []), ...foldersOf(key, since)]);
+    return [...folders].map((cwd) => ({ key, cwd }));
+  });
+  demandIn({ slug, builders });
 };
 
 const reopenOf = (slug: string): string | undefined => {
-  const held = Documents.get({ kind: KIND, key: slug, schema: Held });
-  if (!held?.branch) return undefined;
-  if (!held.removed) return `It was built in the worktree ${held.path} on ${held.branch}.`;
-  return `Its worktree was removed when it went to review, and its branch ${held.branch} stays, so build again in a new one: git -C ${held.base} worktree add ${held.path} ${held.branch}.`;
+  const trees = Documents.get({ kind: KIND, key: slug, schema: Kept })?.trees.filter((one) => !!one.branch) ?? [];
+  if (!trees.length) return undefined;
+  return trees
+    .map((held) =>
+      held.removed
+        ? `Its worktree on ${held.branch} was removed when it went to review, and the branch stays, so build again in a new one: git -C ${held.base} worktree add ${held.path} ${held.branch}.`
+        : `It was built in the worktree ${held.path} on ${held.branch}.`,
+    )
+    .join(" ");
 };
 
 // A removal runs on after Worktrees.remove returns, so each change it reports wakes the wait for its last phase.
@@ -109,24 +159,33 @@ const removed = async (held: Held): Promise<GitLanding> => {
   return landing;
 };
 
-const markRemoved = (slug: string, held: Held): void =>
-  Documents.put({ kind: KIND, key: slug, value: { ...held, removed: true } });
-
-const tidy = async (slug: string, held: Held): Promise<void> => {
-  if (!existsSync(held.path)) return markRemoved(slug, held);
+const tidy = async (slug: string, held: Held): Promise<boolean> => {
+  if (!existsSync(held.path)) return true;
   const landing = await removed(held);
-  if (landing.phase === "done") return markRemoved(slug, held);
+  if (landing.phase === "done") return true;
   console.error(`[worktree] ${slug} keeps ${held.path}: ${landing.intro ?? landing.title}`);
+  return false;
 };
 
 const tidyAll = async (): Promise<void> => {
   const sessions = liveSessions();
-  for (const { key: slug, value: held } of Documents.all(KIND, Held)) {
-    const key = Moves.latest(held.key);
-    if (held.removed || sessions.some((one) => one.key === key && one.presence === "online")) continue;
-    if (Date.now() - (tried.get(slug) ?? 0) < RETRY_MS) continue;
+  const isOnline = (key: string): boolean =>
+    sessions.some((one) => one.key === Moves.latest(key) && one.presence === "online");
+  for (const { key: slug, value } of Documents.all(KIND, Kept)) {
+    const due = value.trees.filter((held) => !held.removed && !isOnline(held.key));
+    if (!due.length || Date.now() - (tried.get(slug) ?? 0) < RETRY_MS) continue;
     tried.set(slug, Date.now());
-    await tidy(slug, held).catch((error: unknown) => console.error(`[worktree] ${slug} keeps ${held.path}`, error));
+    const gone = new Set<string>();
+    for (const held of due) {
+      const isGone = await tidy(slug, held).catch((error: unknown) => {
+        console.error(`[worktree] ${slug} keeps ${held.path}`, error);
+        return false;
+      });
+      if (isGone) gone.add(held.path);
+    }
+    if (!gone.size) continue;
+    const trees = value.trees.map((held) => (gone.has(held.path) ? { ...held, removed: true as const } : held));
+    Documents.put({ kind: KIND, key: slug, value: { trees } });
   }
 };
 
