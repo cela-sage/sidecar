@@ -69,9 +69,9 @@ void task.loadProjects();
             <ArtifactReader v-if="conversation" :conversation="conversation" :slug="meta.slug" />
             <ArtifactFrame v-else :slug="meta.slug" />
           </template>
-          <TicketSubtasks v-else-if="ticket.tab === 'subtasks'" :meta="meta" />
-          <TicketHandoff v-else-if="ticket.tab === 'handoff'" :slug="meta.slug" />
-          <TicketActivity v-else />
+          <TicketTabSubtasks v-else-if="ticket.tab === 'subtasks'" :meta="meta" />
+          <TicketTabHandoff v-else-if="ticket.tab === 'handoff'" :slug="meta.slug" />
+          <TicketTabActivity v-else />
         </div>
       </div>
       <TicketBeside v-if="ticket.beside" :conversation="conversation" :slug="ticket.beside" />
