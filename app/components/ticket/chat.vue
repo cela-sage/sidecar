@@ -1,13 +1,9 @@
 <script lang="ts" setup>
-import { ArrowUp } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
-import { TicketBoard } from "~/utils/ticket/board";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const ticket = $ticket();
-const sc = useSidecar();
-const tree = useOrgTree();
 const draft = ref("");
 const scroller = useTemplateRef<HTMLElement>("scroller");
 
@@ -22,11 +18,6 @@ const meterTip = computed(() => {
 });
 const hasHistory = computed(() => turns.value.some((turn) => turn.who === "assistant" && !turn.failed));
 const canTake = computed(() => meta.task.state === "backlog");
-const candidates = computed(() => Org.everyone(tree.value));
-const tickets = computed(() => {
-  const project = meta.task.project;
-  return project ? TicketBoard.ticketsOf(sc.catalogue.value, project).filter((one) => one.slug !== meta.slug) : [];
-});
 
 const send = async (): Promise<void> => {
   const text = draft.value.trim();
@@ -63,51 +54,30 @@ watch(
         <span class="bone" />
       </div>
     </div>
-    <form class="composer" @submit.prevent="send">
-      <div class="box">
-        <ComposerInput
-          v-model="draft"
-          :candidates="candidates"
-          label="Ask about this ticket"
-          opens="up"
-          placeholder="Ask about this ticket"
-          :tickets="tickets"
-          @send="send"
-        />
-        <div class="bar">
-          <ModelPicker
-            v-if="ticket.chat"
-            :current="ticket.chat.model"
-            :effort="ticket.chat.effort"
-            :has-history="hasHistory"
-            scope="this ticket"
-            tip="Model and effort for this ticket's assistant"
-            @level="(effort) => ticket.pick({ effort })"
-            @pick="(model) => ticket.pick({ model })"
-          />
-          <span class="spacer" />
-          <span
-            v-if="ticket.chat?.used"
-            class="meter focusable"
-            :aria-label="`Context, ${percent}% used`"
-            :data-tip="meterTip"
-            role="img"
-            tabindex="0"
-          >
-            <UsageContextDial :label="`${percent}%`" :percent="percent" />
-          </span>
-          <button
-            class="send plain-button focusable"
-            aria-label="Send"
-            data-tip="Send · {enter}"
-            :disabled="!draft.trim() || ticket.isLive"
-            type="submit"
-          >
-            <UiIcon :icon="ArrowUp" size="sm" />
-          </button>
-        </div>
-      </div>
-    </form>
+    <TicketComposer v-model="draft" :is-busy="ticket.isLive" label="Ask about this ticket" :meta="meta" @send="send">
+      <ModelPicker
+        v-if="ticket.chat"
+        :current="ticket.chat.model"
+        :effort="ticket.chat.effort"
+        :has-history="hasHistory"
+        scope="this ticket"
+        tip="Model and effort for this ticket's assistant"
+        @level="(effort) => ticket.pick({ effort })"
+        @pick="(model) => ticket.pick({ model })"
+      />
+      <template #end>
+        <span
+          v-if="ticket.chat?.used"
+          class="meter focusable"
+          :aria-label="`Context, ${percent}% used`"
+          :data-tip="meterTip"
+          role="img"
+          tabindex="0"
+        >
+          <UsageContextDial :label="`${percent}%`" :percent="percent" />
+        </span>
+      </template>
+    </TicketComposer>
   </aside>
 </template>
 
@@ -173,39 +143,7 @@ watch(
   }
 }
 
-.composer {
-  @apply flex-none p-3 pt-1 pb-(--float-clear);
-}
-
-.box {
-  @apply relative flex flex-col gap-1.5 rounded-2xl border border-border-strong bg-raised pt-2.5 pr-2.5 pb-2 pl-3.5 shadow-sm transition-colors duration-(--duration-fast) ease-out;
-}
-
-.box:focus-within {
-  @apply border-fg;
-}
-
-.bar {
-  @apply flex items-center gap-2;
-}
-
-.bar > :first-child {
-  @apply -ml-1.5;
-}
-
-.spacer {
-  @apply flex-1;
-}
-
 .meter {
   @apply inline-flex h-7 items-center rounded-full pr-2.25 pl-1.75 typo-mono-meta font-medium whitespace-nowrap text-muted;
-}
-
-.send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-colors duration-(--duration-fast) ease-out;
-}
-
-.send:disabled {
-  @apply bg-sunken text-subtle;
 }
 </style>
