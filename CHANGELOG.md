@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.189.0
+
+### Changed
+
+- **The model picker lists what Claude Code's `/model` offers your login, Mythos 5.1 and 5.2 included,** where it scanned the binary for four families and left Mythos out for everyone. The server now asks the installed `claude` for its list through a headless `initialize` request, and the names, descriptions and cut-off for old models come from Claude Code, so a `claude update` shows a new model within 5 minutes with no release, and a login that is not offered Mythos does not see it. The picker keeps its layout, the newest of each family on top and the rest under Older models, and the Default row is left out because it is the model it resolves to.
+- **A model's name is the one Claude Code gives it,** on the pill, in the switch prompt and in the context panel, so a session on Mythos 5.2 reads Mythos 5.2 and not its id. A model missing from the list is still named from its id, with no family list in the sidecar.
+
 ## 0.188.0
 
 ### Added

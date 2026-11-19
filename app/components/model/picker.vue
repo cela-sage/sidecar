@@ -30,11 +30,11 @@ const asking = ref<string>();
 
 const running = computed(() => (effort ? SessionModels.levelOn(effort, current) : undefined));
 const name = computed(() => {
-  const model = current ? SessionModels.nameOf(current) : "Model";
+  const model = current ? models.nameOf(current) : "Model";
   const suffix = note ?? running.value?.name;
   return suffix ? `${model} · ${suffix}` : model;
 });
-const olderName = computed(() => (current && models.isOlder(current) ? SessionModels.nameOf(current) : ""));
+const olderName = computed(() => (current && models.isOlder(current) ? models.nameOf(current) : ""));
 // Measured on 2.1.317: Claude Code warns of the re-read on every older model that takes effort, and on no 5.5 or 5.1.
 const rereads = computed(() => hasHistory && models.isOlder(current) && SessionModels.takesEffort(current));
 
@@ -91,13 +91,8 @@ defineExpose({ open: () => popover.value?.open(), running });
       </button>
     </template>
     <ConversationOffline v-if="offline" :reason="offline" />
-    <div
-      v-else-if="asking"
-      class="confirm"
-      role="alertdialog"
-      :aria-label="`Switch to ${SessionModels.nameOf(asking)}?`"
-    >
-      <span class="title">Switch to {{ SessionModels.nameOf(asking) }}?</span>
+    <div v-else-if="asking" class="confirm" role="alertdialog" :aria-label="`Switch to ${models.nameOf(asking)}?`">
+      <span class="title">Switch to {{ models.nameOf(asking) }}?</span>
       <span class="about">The next reply re-reads the whole history, so it is slower and uses more tokens.</span>
       <span class="actions">
         <UiButton size="xs" variant="ghost" @click="asking = undefined">Back</UiButton>

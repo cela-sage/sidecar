@@ -3,6 +3,7 @@ const { isBusy } = defineProps<{ isBusy: boolean }>();
 const emit = defineEmits<{ done: [] }>();
 
 const sc = useSidecar();
+const models = $models();
 const usage = $usage();
 const focus = ref("");
 
@@ -15,7 +16,7 @@ const parts = computed(() =>
 );
 const total = computed(() =>
   breakdown.value && used.value
-    ? `${Usage.kilo(used.value)} of ${Usage.kilo(size.value)} · ${SessionModels.nameOf(breakdown.value.model)}`
+    ? `${Usage.kilo(used.value)} of ${Usage.kilo(size.value)} · ${models.nameOf(breakdown.value.model)}`
     : "",
 );
 const free = computed(() => Math.max(0, size.value - used.value));

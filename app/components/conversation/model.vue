@@ -18,6 +18,7 @@ const {
 }>();
 
 const sc = useSidecar();
+const models = $models();
 const prompt = $prompt();
 const presence = $presence();
 const forms = $commandForms();
@@ -28,9 +29,9 @@ const note = computed(() => {
   return isWaiting ? "waiting" : undefined;
 });
 const tip = computed(() => {
-  if (isHeld && current) return `Switches to ${SessionModels.nameOf(current)} when this turn ends`;
+  if (isHeld && current) return `Switches to ${models.nameOf(current)} when this turn ends`;
   if (isWaiting && current) {
-    const name = SessionModels.nameOf(current);
+    const name = models.nameOf(current);
     return isResent
       ? `The first pick of ${name} did not land, so it was sent again and has not landed yet`
       : `The switch to ${name} has not landed yet`;

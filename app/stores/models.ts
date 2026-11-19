@@ -11,7 +11,16 @@ export const $models = defineStore(() => {
 
   const isOlder = (id?: string): boolean => !!id && olderIds.value.has(id);
 
+  const names = computed(
+    () =>
+      new Map(
+        [...list.value.current, ...list.value.older.flatMap((group) => group.models)].map((one) => [one.id, one.name]),
+      ),
+  );
+
+  const nameOf = (id: string): string => names.value.get(id) ?? SessionModels.nameOf(id);
+
   void load();
 
-  return { isOlder, list, load };
+  return { isOlder, list, load, nameOf };
 });

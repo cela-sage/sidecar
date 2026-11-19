@@ -1,26 +1,21 @@
-const FAMILIES = ["fable", "opus", "sonnet", "haiku"] as const;
-
-export type ModelKind = (typeof FAMILIES)[number];
-
 interface ParsedModel {
-  family: ModelKind;
+  family: string;
   major: number;
   minor: number;
 }
 
-const ID = new RegExp(`^claude-(${FAMILIES.join("|")})-(\\d+)(?:-(\\d{1,2}))?(?:-\\d{8})?$`);
+const ID = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/;
 
 const parse = (id?: string): ParsedModel | undefined => {
-  const match = id ? ID.exec(id) : undefined;
-  const family = FAMILIES.find((one) => one === match?.[1]);
-  return match && family ? { family, major: Number(match[2]), minor: Number(match[3] ?? 0) } : undefined;
+  const [, family, major, minor] = (id ? ID.exec(id) : undefined) ?? [];
+  return family && major ? { family, major: Number(major), minor: Number(minor ?? 0) } : undefined;
 };
 
-const labelOf = (family: ModelKind): string => family.charAt(0).toUpperCase() + family.slice(1);
+const labelOf = (family: string): string => family.charAt(0).toUpperCase() + family.slice(1);
 
 const nameOf = (id: string): string => {
   const one = parse(id);
   return one ? `${labelOf(one.family)} ${one.major}${one.minor ? `.${one.minor}` : ""}` : id;
 };
 
-export const ModelIds = { families: FAMILIES, labelOf, nameOf, parse };
+export const ModelIds = { labelOf, nameOf, parse };
