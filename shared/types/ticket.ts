@@ -21,3 +21,8 @@ export interface TicketChat extends TicketChatPick {
   used: number;
   limit: number;
 }
+
+export interface TicketComment {
+  at: string;
+  text: string;
+}

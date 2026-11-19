@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.188.0
+
+### Added
+
+- **A ticket takes comments,** in a Comments tab beside Description that is open in every state, lists them oldest first with their time, and writes one in the assistant chat's composer, which the two now share. The description stays the context of the work and the comments are your directions on how to build it.
+- **The lead's brief quotes the comments as directions,** oldest first with the later one winning, on a first take and after a send-back, and a comment on a running ticket reaches its team's lead at once, naming the ticket. A ticket with no comments gets the same brief as before.
+
 ## 0.187.2
 
 ### Fixed

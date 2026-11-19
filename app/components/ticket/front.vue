@@ -8,6 +8,7 @@ interface EditorHandle {
 
 const TABS: { label: string; value: TicketTab }[] = [
   { label: "Description", value: "description" },
+  { label: "Comments", value: "comments" },
   { label: "Subtasks", value: "subtasks" },
   { label: "Handoff", value: "handoff" },
   { label: "Activity", value: "activity" },
@@ -64,6 +65,7 @@ void task.loadProjects();
           </UiButton>
         </div>
         <TicketDescriptionEditor v-if="isWriting" :key="meta.slug" ref="editor" :slug="meta.slug" />
+        <TicketTabComments v-else-if="ticket.tab === 'comments'" :meta="meta" />
         <div v-else class="panel">
           <template v-if="ticket.tab === 'description'">
             <ArtifactReader v-if="conversation" :conversation="conversation" :slug="meta.slug" />

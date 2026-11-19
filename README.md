@@ -1188,6 +1188,14 @@ in the project's folder on the lead seat's model, effort and line, once per team
 The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
 Accountable Lead: <reason>`, and tries again after 60 seconds.
 
+The Comments tab, beside Description, holds your directions on how to build the ticket, while the description stays
+its context. It is open in every state, lists the comments oldest first with when each was written, and takes a new
+one in the same composer as the assistant's chat. They are kept with the ticket in the sidecar's database, as
+`ticket-comments:<slug>`, and only you write them. A lead's brief, on the first take and after a send-back alike,
+calls the description the context of the work and quotes every comment after it, oldest first, as directions where
+the later one wins, and a ticket with no comments gets the brief it always had. A comment on a running ticket goes to
+its team's lead at once, naming the ticket, and the log says `[comments] <slug> comment reached <key>`, or why it did not.
+
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
 first tester. `done` also checks every worktree the ticket was built in: those of the conversation that runs it and of
 each owner of its subtasks, read from where their transcripts worked since the ticket moved to running, so a lead in

@@ -3,12 +3,12 @@ import type { TaskAssigned } from "~~/shared/types/desk";
 import type { HistoryEntry, ReviewVerdict } from "~~/shared/types/history";
 import type { FileContent, FileSave } from "~~/shared/types/files";
 import type { Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/task";
-import type { TicketChat, TicketChatPick } from "~~/shared/types/ticket";
+import type { TicketChat, TicketChatPick, TicketComment } from "~~/shared/types/ticket";
 import { TicketSource } from "~~/shared/utils/ticket";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
 
-export type TicketTab = "description" | "subtasks" | "handoff" | "activity";
+export type TicketTab = "description" | "comments" | "subtasks" | "handoff" | "activity";
 
 export interface TicketSet {
   label?: TicketLabel;
@@ -41,6 +41,7 @@ export const $ticket = defineStore(() => {
   const filter = ref<BoardFilter>({});
   const entries = ref<HistoryEntry[]>([]);
   const chat = ref<TicketChat>();
+  const comments = ref<TicketComment[]>([]);
   const beside = ref<string>();
   const events = useEvents();
   const isLive = computed((): boolean => !!chat.value?.isLive);
@@ -167,6 +168,24 @@ export const $ticket = defineStore(() => {
     if (chosen && slug.value === at) chat.value = chosen;
   };
 
+  const readComments = async (): Promise<void> => {
+    const at = slug.value;
+    if (!at) return;
+    const read = await $fetch<TicketComment[]>(`/api/tasks/${encodeURIComponent(at)}/comments`).catch(() => undefined);
+    if (read && slug.value === at) comments.value = read;
+  };
+
+  const comment = async (text: string): Promise<boolean> => {
+    const at = slug.value;
+    if (!at) return false;
+    const read = await $fetch<TicketComment[]>(`/api/tasks/${encodeURIComponent(at)}/comments`, {
+      method: "POST",
+      body: { text },
+    }).catch(failed("The comment was not kept"));
+    if (read && slug.value === at) comments.value = read;
+    return !!read;
+  };
+
   const take = async (proposal: string): Promise<void> => {
     const at = slug.value;
     if (!at) return;
@@ -183,9 +202,11 @@ export const $ticket = defineStore(() => {
   watch(slug, () => {
     entries.value = [];
     chat.value = undefined;
+    comments.value = [];
     beside.value = undefined;
     void readHistory();
     void readChat();
+    void readComments();
   });
 
   events.on("task.changed", ({ data }: { data: { slug: string } }) => {
@@ -212,6 +233,8 @@ export const $ticket = defineStore(() => {
     close,
     showBeside,
     columns,
+    comment,
+    comments,
     entries,
     isLive,
     isTicket,

@@ -16,6 +16,7 @@ import { TeamBoards } from "../sessions/team-boards.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskHistory } from "../tasks/history.ts";
 import { TaskLane } from "../tasks/lane.ts";
+import { TicketComments } from "./comments.ts";
 import { ParentSweep } from "./parents.ts";
 import { Reviews } from "./review.ts";
 import { TicketWorktrees } from "./worktree.ts";
@@ -52,12 +53,14 @@ const sentBackOf = (slug: string): string | undefined => {
 
 const briefOf = ({ slug, title, path }: TaskFile): string => {
   const back = sentBackOf(slug);
-  return [
-    `Take the ticket ${slug} from todo: "${title}". Its description is ${path}.`,
+  const directions = TicketComments.directionsOf(slug);
+  const brief = [
+    `Take the ticket ${slug} from todo: "${title}". Its description is ${path}${directions ? ", the context of the work" : ""}.`,
     ...(back ? [back] : []),
     `Split it into tasks on your board and start each subject with "${slug}: ", so the ticket shows them as its subtasks.`,
     `When the work is done, write what you built, how to check it and what is left to ${join(dirname(path), `${Workstreams.handoffOf(slug)}.md`)}, then run: sidecar task ${slug} done`,
   ].join(" ");
+  return directions ? `${brief}\n\n${directions}` : brief;
 };
 
 const isFree = (lead: LiveSession): boolean => lead.presence !== "online" || isIdle(lead);
