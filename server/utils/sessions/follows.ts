@@ -105,19 +105,31 @@ const staysApart = (moved: Moved, watch: Watch): boolean => {
   return faces.has(moved.to) || (!faces.has(moved.from) && kindOf(moved, watch) === "move");
 };
 
-const carry = (watch: Watch, moved: Moved): void => {
-  const kind = kindOf(moved, watch);
+interface Carrying {
+  hops: Moved[];
+  moved: Moved;
+  kind: MoveInput["kind"];
+}
+
+const carry = ({ hops, moved, kind }: Carrying): void => {
   Faces.carry(moved);
-  const [first = "", ...later] = watch.seen.map(keyOf);
-  let was = first;
-  for (const to of later) {
-    const hop = { from: was, to };
+  for (const hop of hops) {
     ArtifactLists.carry(hop);
     remark(hop);
     Moves.record(hop);
-    was = to;
   }
   Channels.moved({ ...moved, kind });
+};
+
+const hopsOf = (seen: string[]): Moved[] => {
+  const keys = seen.map(keyOf);
+  return keys.slice(1).map((to, at) => ({ from: keys[at] ?? "", to }));
+};
+
+const respawned = (moved: Moved): void => {
+  carry({ hops: [moved], moved, kind: "clear" });
+  TurnBus.moved(moved);
+  Events.publish({ topic: "session.moved", key: moved.to, data: moved });
 };
 
 const titleOf = (key: string): string | undefined => {
@@ -148,7 +160,7 @@ const run = async (watch: Watch): Promise<Moved> => {
     const moved = { from, to: later.at(-1) ?? from };
     const isApart = cause !== "undo" && staysApart(moved, watch);
     if (isApart) SessionCommands.carryHeard(moved);
-    else carry(watch, moved);
+    else carry({ hops: hopsOf(seen), moved, kind: kindOf(moved, watch) });
     TurnBus.moved(moved);
     Moves.hold({ pid, id: seen.at(-1) ?? "", startedAt });
     moving.delete(pid);
@@ -246,4 +258,4 @@ const report = (key: string): Promise<Moved> => {
   return follow({ key, cause: "clear" });
 };
 
-export const Follows = { abandon, follow, going, notice, report };
+export const Follows = { abandon, follow, going, noteOf, notice, report, respawned };

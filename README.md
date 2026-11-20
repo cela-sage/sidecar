@@ -480,6 +480,16 @@ follows the pid until its session id has held still for a second, records each h
 row, channels and lists to the last key, with one clear line in the channel. A key a move left is no conversation unless a
 process holds it.
 
+`Lifecycle.respawn(key)` starts an agent fresh in a new process and keeps who it is. It stops the job with `claude stop`,
+a busy turn and its shells included, waits up to a minute for the process to go, then runs `claude --bg --session-id <new
+id>` with the agent, title, model and effort from the job's `respawnFlags` in its `state.json`, or the seat's terms where
+a flag is missing, and with the clear note as its first message, so the new process reads the role file and seat file as
+they are now. Claude Code ties a job to its first session id, so the fresh process is a new job, and the move to its key
+is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`. The old
+job stays stopped with its folder, scratch and transcript, and since a key a move left shows only while a process holds
+it, the tree keeps one row and a wake or an @name reaches the new job. A start that fails leaves the agent stopped on its
+old job, and a job in worktree isolation or a conversation in a terminal is refused.
+
 The server follows the process, whichever command moved it, including one Claude Code adds later. Every 250 ms it compares
 the registry with `moving.json`, and a process on a new id with no move in flight is followed as a clear is, with no command
 name in that path, which also catches a move made while the server restarted, and the transcript says what kind of move it

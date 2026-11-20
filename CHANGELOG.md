@@ -7,7 +7,11 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## 0.189.0
+## 0.190.0
+
+### Added
+
+- **`Lifecycle.respawn(key)` starts an agent fresh in a new process and keeps who it is.** It stops the agent, a busy turn included, waits for the process to go, and starts a new background job with the old job's agent, title, model and effort and the clear note as its first message, so the role file and seat file are read as they are now. The key moves to the new job the way a clear moves it, so the name, channels and tree row follow, the old job stays stopped and never shows as a second row, and a wake or an @name reaches the new job. Claude Code ties a job to its first session id, so the job id changes.
 
 ### Changed
 

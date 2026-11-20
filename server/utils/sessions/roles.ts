@@ -27,6 +27,7 @@ export interface Launch {
   name?: string;
   model?: string;
   effort?: string;
+  sessionId?: string;
 }
 
 export type Launched = { key?: string } | { failed: string };
@@ -100,10 +101,11 @@ const launch = async ({
   name,
   model = seat && Seats.termsOf(seat).model,
   effort = seat && Seats.termsOf(seat).effort,
+  sessionId,
 }: Launch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   if (process.env.SIDECAR_LAUNCH === "echo") {
-    const key = randomUUID().slice(0, 8);
+    const key = keyOf(sessionId ?? randomUUID());
     console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key })}`);
     return { key };
   }
@@ -118,6 +120,7 @@ const launch = async ({
     ...(name ? ["--name", name] : []),
     ...(model ? ["--model", model] : []),
     ...(effort ? ["--effort", effort] : []),
+    ...(sessionId ? ["--session-id", sessionId] : []),
     "--",
     prompt,
   ];

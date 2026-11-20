@@ -1,15 +1,21 @@
+import { randomUUID } from "node:crypto";
+import z from "zod";
 import { until } from "../../../lib/polling.ts";
+import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Presence, PresenceChange, Moved } from "../../../shared/types/session.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { TurnBus } from "./busy.ts";
 import { Follows, type FollowInput } from "./follows.ts";
 import { deliver } from "./inbox.ts";
-import { refreshJobs } from "./jobs.ts";
+import { jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
 import { Presences } from "./presence.ts";
 import { Moves } from "./moves.ts";
 import { isKey, keyOf } from "./paths.ts";
 import { entryOf } from "./registry.ts";
 import { stopSession } from "./removal.ts";
+import { Roles, type Launch } from "./roles.ts";
+import { Seats } from "./seats.ts";
 import { transcriptIndex } from "./transcripts.ts";
 import { canWake, wake } from "./wake.ts";
 
@@ -23,22 +29,32 @@ interface Switching extends FollowInput {
   args?: string;
 }
 
+interface Fresh extends Pick<Launch, "agent" | "model" | "effort" | "cwd"> {
+  job: JobEntry;
+  name: string;
+}
+
 const GONE_DEADLINE_MS = 5000;
+const STOPPED_DEADLINE_MS = 60_000;
 const POLL_MS = 100;
 const UNDO_WITHIN_MS = 10_000;
+
+const Flags = z.array(z.string()).catch([]);
+
+const respawning = new Map<string, Promise<Moved>>();
 
 const checked = (key: string, from: Presence): void => {
   if (!isKey(key)) throw new Refusal("not a session key");
   if (Presences.ofKey(key) !== from) throw new Refusal(from === "online" ? "already offline" : "already online");
 };
 
-const gone = (key: string): Promise<boolean> =>
+const gone = (key: string, within = GONE_DEADLINE_MS): Promise<boolean> =>
   until(
     async () => {
       if (!entryOf(key)) await refreshJobs();
       return Presences.ofKey(key) === "offline";
     },
-    { every: POLL_MS, within: GONE_DEADLINE_MS },
+    { every: POLL_MS, within },
   );
 
 // A stop Claude Code accepted ends in its own time, so a process past the limit is still stopping and the stop was not refused.
@@ -90,4 +106,65 @@ const unclear = async ({ key, back }: Unclear): Promise<Moved> => {
   return switching({ key, cause: "undo", within: UNDO_WITHIN_MS, command: "resume", args: id });
 };
 
-export const Lifecycle = { clear, kill, resume, unclear };
+const flagOf = (flags: string[], name: string): string | undefined => {
+  const at = flags.indexOf(name);
+  return at < 0 ? undefined : flags[at + 1];
+};
+
+// The job's respawn flags hold what it was started with, which can differ from its seat's terms, such as a QA agent's.
+const freshOf = async (key: string): Promise<Fresh> => {
+  const job = (await refreshJobs()).find((one) => one.key === key);
+  if (!job?.background) throw new Refusal("only a background session can be respawned");
+  const state = jobStateOf(job.job);
+  const isolation = state?.bgIsolation;
+  if (isolation && isolation !== "none")
+    throw new Refusal(`it runs in ${String(isolation)} isolation, which a new job would not own`);
+  const flags = Flags.parse(state?.respawnFlags);
+  const name = flagOf(flags, "--name") ?? job.name;
+  if (!name || !job.cwd) throw new Refusal("its job holds no title or folder to start again in");
+  const seat = Titles.parse(name)?.role;
+  const terms = seat ? Seats.termsOf(seat) : undefined;
+  const agent = flagOf(flags, "--agent") ?? Roles.agentFor(name)?.agent;
+  const model = flagOf(flags, "--model") ?? terms?.model;
+  const effort = flagOf(flags, "--effort") ?? terms?.effort;
+  return {
+    job,
+    name,
+    cwd: job.cwd,
+    ...(agent ? { agent } : {}),
+    ...(model ? { model } : {}),
+    ...(effort ? { effort } : {}),
+  };
+};
+
+// A busy agent is respawned too, so a stop past kill's own limit is waited out rather than refused.
+const stopped = async (key: string): Promise<void> => {
+  if (Presences.ofKey(key) !== "online") return;
+  const { stopping } = await kill(key);
+  if (stopping && !(await gone(key, STOPPED_DEADLINE_MS))) throw new Refusal("it did not stop within a minute");
+};
+
+const fresh = async (key: string): Promise<Moved> => {
+  const { job, ...launch } = await freshOf(key);
+  const prompt =
+    Follows.noteOf(key) ??
+    `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar, so what you knew before is gone.`;
+  await stopped(key);
+  const id = randomUUID();
+  const ran = await Roles.launch({ ...launch, prompt, by: "YOU", sessionId: id });
+  if ("failed" in ran) throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
+  const moved = { from: key, to: ran.key ?? keyOf(id) };
+  Follows.respawned(moved);
+  console.info(`[respawn] ${launch.name} moved from ${moved.from} to ${moved.to}, leaving job ${job.job} stopped`);
+  return moved;
+};
+
+const respawn = (given: string): Promise<Moved> => {
+  const key = Moves.latest(given);
+  if (!isKey(key)) return Promise.reject(new Refusal("not a session key"));
+  const running = respawning.get(key) ?? fresh(key).finally(() => respawning.delete(key));
+  respawning.set(key, running);
+  return running;
+};
+
+export const Lifecycle = { clear, kill, respawn, resume, unclear };
