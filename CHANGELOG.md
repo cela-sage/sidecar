@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **`Lifecycle.respawn(key)` starts an agent fresh in a new process and keeps who it is.** It stops the agent, a busy turn included, waits for the process to go, and starts a new background job with the old job's agent, title, model and effort and the clear note as its first message, so the role file and seat file are read as they are now. The key moves to the new job the way a clear moves it, so the name, channels and tree row follow, the old job stays stopped and never shows as a second row, and a wake or an @name reaches the new job. Claude Code ties a job to its first session id, so the job id changes.
+- **A respawned agent keeps its board.** The tasks Claude Code keeps under the session id are copied to the new one before the fresh process starts, so an Accountable Lead keeps its team's board and new tasks number on from the old ones.
 
 ### Changed
 

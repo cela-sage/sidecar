@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
@@ -17,6 +17,11 @@ export interface Claiming {
   id?: string;
 }
 
+export interface BoardCarry {
+  from: string;
+  to: string;
+}
+
 export interface BoardMarkOptions {
   sessionId: string;
   id: string;
@@ -26,6 +31,7 @@ export interface BoardMarkOptions {
 const LOCK_TRIES = 40;
 const LOCK_WAIT_MS = 25;
 const KEPT = "board-kept";
+const CARRIED = /^(\d+\.json|\.highwatermark)$/;
 
 const Item = z.object({
   id: z.string(),
@@ -118,6 +124,19 @@ const forget = (sessionId: string): void => {
   Documents.drop(KEPT, sessionId);
 };
 
+const carry = ({ from, to }: BoardCarry): void => {
+  const dir = folderOf(from);
+  for (const name of listDir(dir).filter((one) => CARRIED.test(one)))
+    writeAtomic({ path: join(folderOf(to), name), text: readTextSafe(join(dir, name)) ?? "" });
+  const kept = keptOf(from);
+  if (kept.length) Documents.put({ kind: KEPT, key: to, value: kept });
+};
+
+const drop = (sessionId: string): void => {
+  rmSync(folderOf(sessionId), { recursive: true, force: true });
+  forget(sessionId);
+};
+
 const mark = async ({ sessionId, id, status }: BoardMarkOptions): Promise<Marked> => {
   const name = `${id}.json`;
   restored(sessionId, name);
@@ -152,4 +171,4 @@ const claim = async ({ sessionId, owner, id }: Claiming): Promise<Claimed> => {
   return { deny: "none" };
 };
 
-export const Board = { claim, forget, keep: keptIfFinished, keptOf, mark, of };
+export const Board = { carry, claim, drop, forget, keep: keptIfFinished, keptOf, mark, of };

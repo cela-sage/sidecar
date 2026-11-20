@@ -5,6 +5,7 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Presence, PresenceChange, Moved } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
+import { Board } from "./board.ts";
 import { TurnBus } from "./busy.ts";
 import { Follows, type FollowInput } from "./follows.ts";
 import { deliver } from "./inbox.ts";
@@ -151,9 +152,15 @@ const fresh = async (key: string): Promise<Moved> => {
     `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar, so what you knew before is gone.`;
   await stopped(key);
   const id = randomUUID();
+  Board.carry({ from: job.id, to: id });
   const ran = await Roles.launch({ ...launch, prompt, by: "YOU", sessionId: id });
-  if ("failed" in ran) throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
+  if ("failed" in ran) {
+    Board.drop(id);
+    throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
+  }
   const moved = { from: key, to: ran.key ?? keyOf(id) };
+  if (moved.to !== keyOf(id))
+    console.error(`[respawn] ${launch.name} started as ${moved.to}, so its board stayed on ${id}`);
   Follows.respawned(moved);
   console.info(`[respawn] ${launch.name} moved from ${moved.from} to ${moved.to}, leaving job ${job.job} stopped`);
   return moved;
