@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.191.1
+
+### Fixed
+
+- **A renamed agent respawns under its new title,** where a respawn started it under the title it was first given. A rename changes the job's name and leaves its start flags alone, so `Lifecycle.respawn` now takes the job's name first, the way `claude respawn` already does when a wake brings a job back.
+
 ## 0.191.0
 
 ### Added

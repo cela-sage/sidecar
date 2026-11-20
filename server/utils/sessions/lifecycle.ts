@@ -112,7 +112,7 @@ const flagOf = (flags: string[], name: string): string | undefined => {
   return at < 0 ? undefined : flags[at + 1];
 };
 
-// The job's respawn flags hold what it was started with, which can differ from its seat's terms, such as a QA agent's.
+// Respawn flags hold what the job started with, such as a QA agent's terms, while a rename changes only its name, which `claude respawn` also prefers.
 const freshOf = async (key: string): Promise<Fresh> => {
   const job = (await refreshJobs()).find((one) => one.key === key);
   if (!job?.background) throw new Refusal("only a background session can be respawned");
@@ -121,7 +121,7 @@ const freshOf = async (key: string): Promise<Fresh> => {
   if (isolation && isolation !== "none")
     throw new Refusal(`it runs in ${String(isolation)} isolation, which a new job would not own`);
   const flags = Flags.parse(state?.respawnFlags);
-  const name = flagOf(flags, "--name") ?? job.name;
+  const name = job.name ?? flagOf(flags, "--name");
   if (!name || !job.cwd) throw new Refusal("its job holds no title or folder to start again in");
   const seat = Titles.parse(name)?.role;
   const terms = seat ? Seats.termsOf(seat) : undefined;

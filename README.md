@@ -482,8 +482,8 @@ process holds it.
 
 `Lifecycle.respawn(key)` starts an agent fresh in a new process and keeps who it is. It stops the job with `claude stop`,
 a busy turn and its shells included, waits up to a minute for the process to go, then runs `claude --bg --session-id <new
-id>` with the agent, title, model and effort from the job's `respawnFlags` in its `state.json`, or the seat's terms where
-a flag is missing, and with the clear note as its first message, so the new process reads the role file and seat file as
+id>` with the job's name as its title, which a rename changes, the agent, model and effort from the job's `respawnFlags`
+in its `state.json`, or the seat's terms where a flag is missing, and with the clear note as its first message, so the new process reads the role file and seat file as
 they are now. Claude Code ties a job to its first session id, so the fresh process is a new job, and the move to its key
 is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`. The
 board Claude Code keeps in `tasks/<session id>` is copied to the new id before the process starts, `.highwatermark`
