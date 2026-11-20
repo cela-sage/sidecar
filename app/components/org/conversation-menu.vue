@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUpRight, AtSign, Copy, Eraser, ListTree, Pencil, Play, Power, Trash2 } from "@lucide/vue";
+import { ArrowUpRight, AtSign, Copy, Eraser, ListTree, Pencil, Play, Power, RotateCcw, Trash2 } from "@lucide/vue";
 import type { ConversationTarget } from "~/stores/conversation-menu";
 
 const sc = useSidecar();
@@ -83,6 +83,13 @@ watch(
           :icon="Eraser"
           @click="act(close, (one) => desk.clearConversation({ key: one.key, name: calledOf(one) }))"
           >{{ isClearing ? "Clearing context" : "Clear context" }}</UiMenuItem
+        >
+        <UiMenuItem
+          v-if="!isOfflineTarget"
+          :disabled="isClearing"
+          :icon="RotateCcw"
+          @click="act(close, (one) => desk.respawnConversation({ key: one.key, name: calledOf(one) }))"
+          >Respawn</UiMenuItem
         >
         <UiMenuItem v-if="isOfflineTarget" :icon="Play" @click="act(close, (one) => presence.resume(one.key))"
           >Resume</UiMenuItem

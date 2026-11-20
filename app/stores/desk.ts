@@ -163,9 +163,24 @@ export const $desk = defineStore(() => {
       chrome.toast(failReason(error) ?? what, "destructive");
     };
 
+  const at = (one: string, verb: "clear" | "respawn" | "unclear"): string =>
+    `/api/sessions/${encodeURIComponent(one)}/${verb}`;
+
+  const respawnConversation = async ({ key, name }: { key: string; name: string }): Promise<boolean> => {
+    if (clearing.value.includes(key)) return false;
+    clearing.value = [...clearing.value, key];
+    const pending = chrome.notify({ text: `Respawning ${name}.`, stays: true });
+    const moved = await $fetch<Moved>(at(key, "respawn"), { method: "POST" }).catch(
+      failing(`Could not respawn ${name}`),
+    );
+    chrome.retract(pending);
+    clearing.value = clearing.value.filter((one) => one !== key);
+    if (moved) chrome.toast(`Respawned ${name}. It keeps its name, its row and its channels.`, "success");
+    return !!moved;
+  };
+
   const clearConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
     if (clearing.value.includes(key)) return;
-    const at = (one: string, verb: "clear" | "unclear"): string => `/api/sessions/${encodeURIComponent(one)}/${verb}`;
     clearing.value = [...clearing.value, key];
     const pending = chrome.notify({ text: `Clearing ${name}'s context once it is free.`, stays: true });
     const moved = await $fetch<Moved>(at(key, "clear"), { method: "POST" }).catch(
@@ -310,6 +325,7 @@ export const $desk = defineStore(() => {
     letGo,
     load,
     move,
+    respawnConversation,
     place,
     remove,
     removeConversation,

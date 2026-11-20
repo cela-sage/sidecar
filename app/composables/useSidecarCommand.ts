@@ -26,6 +26,7 @@ export const useSidecarCommand = (): SidecarCommand => {
   const sc = useSidecar();
   const chrome = useChrome();
   const channel = $channel();
+  const desk = $desk();
 
   const fail =
     (fallback: string) =>
@@ -92,12 +93,28 @@ export const useSidecarCommand = (): SidecarCommand => {
       return !!done;
     };
 
+  const respawn: Runner = async ({ name, args }, { slug }) => {
+    const aim = ChannelCast.aimOf(args, castOf(slug));
+    const key = aim?.key ?? (slug ? undefined : sc.sessionKey.value);
+    if (!key) {
+      chrome.toast(`Name the agent: /${name} @name`, "warning");
+      return false;
+    }
+    if (aim?.presence === "removed") {
+      chrome.toast(`${aim.name} was removed, so it can't respawn`, "warning");
+      return false;
+    }
+    const called = aim?.name ?? sc.sessions.value.find((one) => one.key === key)?.agent?.name ?? key;
+    return desk.respawnConversation({ key, name: called });
+  };
+
   const RUN: Record<SidecarName, Runner> = {
     spawn,
     offline: move("kill", "offline"),
     online: move("resume", "online"),
     invite: guest("invite"),
     uninvite: guest("uninvite"),
+    respawn,
   };
 
   return { run: async (call, where) => ((await RUN[call.name](call, where)) ? "sent" : "failed") };

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.191.0
+
+### Added
+
+- **`/respawn` restarts an agent fresh in a new process, keeping who it is,** like `/clear` with a new process. It is in the prompt's slash menu, where a channel's composer takes an `@name`, and as Respawn in a conversation's context menu, and it runs at once on an idle or a busy agent with no dialog. `POST /api/sessions/<key>/respawn` is a thin route over `Lifecycle.respawn` and answers `{ from, to }`, so the chat follows the agent to its new session as it does after a clear.
+
 ## 0.190.0
 
 ### Added

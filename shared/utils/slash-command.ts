@@ -101,6 +101,7 @@ const SIDECAR = {
   online: "Bring an agent back online: /online @name",
   invite: "Make an agent a guest of this channel, keeping its own workstream: /invite @name",
   uninvite: "Take a guest out of this channel: /uninvite @name",
+  respawn: "Clear an agent's context in a new process, keeping who it is: /respawn [@name]",
 } as const;
 
 export type SidecarName = keyof typeof SIDECAR;
