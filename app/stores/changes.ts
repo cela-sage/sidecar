@@ -43,7 +43,9 @@ export const $changes = defineStore(() => {
     const row = listed.value.find((one) => one.slug === at);
     if (row?.task) keep({ ...row, task: next(row.task) });
     const answer = await send();
-    if (answer) land(answer.meta);
+    if (answer) return land(answer.meta);
+    const one = held.get(at);
+    if (row && one && one.flying > 1) held.set(at, TicketHeld.revert(one, row));
     else drop(at);
   };
 

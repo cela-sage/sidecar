@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.207.2
+
+### Fixed
+
+- **A card moved twice inside a slow answer stays where the second move put it.** Dragging a running card to Blocked and back to In progress within a few seconds showed In progress at once, jumped to Blocked when the first answer landed and came back only with the second. The row an earlier answer lands now stays covered while a later change on the same ticket is still flying, and a refusal of the second move puts the card back to the first move's column.
+
 ## 0.207.1
 
 ### Fixed

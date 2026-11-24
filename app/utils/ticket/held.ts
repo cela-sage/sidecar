@@ -30,8 +30,14 @@ const hold = ({ held, row, shown }: Holding): Held => ({
 
 const settle = ({ held, row, shown }: Holding): Held => {
   const flying = Math.max(0, (held?.flying ?? 0) - 1);
-  return { flying, shown: held && flying ? held.shown : shown, stale: [...(held?.stale ?? []), stateOf(row)] };
+  return {
+    flying,
+    shown: held && flying ? held.shown : shown,
+    stale: [...(held?.stale ?? []), stateOf(row), stateOf(shown)],
+  };
 };
+
+const revert = (held: Held, prior: ArtifactMeta): Held => ({ ...held, flying: held.flying - 1, shown: prior });
 
 const draft = ({ title, project, bug }: Drafted): ArtifactMeta => ({
   slug: `draft-${crypto.randomUUID()}`,
@@ -53,4 +59,4 @@ const overlay = (catalogue: ArtifactMeta[], held: Map<string, Held>): ArtifactMe
   return [...added.map((one) => one.shown), ...rows];
 };
 
-export const TicketHeld = { draft, hold, overlay, settle };
+export const TicketHeld = { draft, hold, overlay, revert, settle };
