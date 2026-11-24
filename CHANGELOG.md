@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.192.2
+
+### Changed
+
+- **A face opens beside the chat.** The conversation page is the chat, a handle and the sidebar, where a face took the chat's place. The handle is a `PaneResizer` that gives the sidebar the room less the chat's 360, a face keeps its page and its data while the sidebar is closed, and switching conversations keeps the face and the width.
+
 ## 0.192.1
 
 ### Changed

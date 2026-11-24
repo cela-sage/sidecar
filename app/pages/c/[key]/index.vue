@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useResizeObserver } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
@@ -8,12 +9,13 @@ const route = useRoute();
 const sc = useSidecar();
 const chrome = useChrome();
 const follow = $follow();
+const sidebar = $face();
 const task = $task();
 const ticket = $ticket();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(
-  "../../../components/{artifacts/view,conversation/view,files/view,history/view,review/view}.vue",
+  "../../../components/{artifacts/view,files/view,history/view,review/view}.vue",
   { import: "default" },
 );
 
@@ -23,7 +25,6 @@ const part = (path: string): Component | undefined => {
 };
 
 const built: Record<Face, Component | undefined> = {
-  conversation: part("conversation/view"),
   artifacts: part("artifacts/view"),
   files: part("files/view"),
   history: part("history/view"),
@@ -43,7 +44,6 @@ if (typeof route.query.task === "string") task.show({ slug: route.query.task });
 
 const key = computed(() => String(route.params.key ?? ""));
 const session = computed(() => sc.sessions.value.find((s) => s.key === key.value));
-const face = computed(() => built[chrome.view.current.value]);
 const gone = computed(() => sc.ready.value && !session.value);
 
 // A face stays mounted behind the others once opened, so coming back neither reloads a live page nor reads its data again.
@@ -51,7 +51,7 @@ const opened = ref<Face[]>([]);
 watch(
   () => chrome.view.current.value,
   (now) => {
-    if (built[now] && !opened.value.includes(now)) opened.value = [...opened.value, now];
+    if (now && built[now] && !opened.value.includes(now)) opened.value = [...opened.value, now];
   },
   { immediate: true },
 );
@@ -64,6 +64,11 @@ watch(
   },
   { immediate: true },
 );
+
+const stage = useTemplateRef<HTMLElement>("stage");
+useResizeObserver(stage, ([entry]) => {
+  if (entry) sidebar.room = Math.round(entry.contentRect.width);
+});
 
 loadSidecar();
 follow.listen();
@@ -86,11 +91,32 @@ follow.listen();
 
     <main v-else class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
       <ConversationFaces v-if="session" :session="session" />
-      <div class="stage" data-region="conversation-stage" :data-face="chrome.view.current.value">
-        <template v-for="one in opened" :key="one">
-          <FaceHost v-if="built[one]" :face="one" :view="built[one]" />
-        </template>
-        <p v-if="!face" class="empty">No view has been built for this conversation yet.</p>
+      <div ref="stage" class="stage" data-region="conversation-stage" :data-face="chrome.view.current.value">
+        <FaceHost class="chat">
+          <ConversationView />
+        </FaceHost>
+        <PaneResizer
+          v-if="chrome.view.current.value"
+          v-model="sidebar.size"
+          class="handle"
+          edge="end"
+          :initial="Pane.sidebar.initial"
+          label="Resize the sidebar"
+          :max="sidebar.limit"
+          :min="Pane.sidebar.min"
+        />
+        <aside
+          v-show="chrome.view.current.value"
+          class="sidebar"
+          aria-label="Sidebar"
+          :style="{ width: `${sidebar.width}px` }"
+        >
+          <template v-for="one in opened" :key="one">
+            <FaceHost v-if="built[one]" :face="one">
+              <component :is="built[one]" />
+            </FaceHost>
+          </template>
+        </aside>
       </div>
     </main>
   </NuxtLayout>
@@ -103,17 +129,25 @@ follow.listen();
 
 /* Every face owns its own scrolling panes, so the stage clips instead of scrolling them. */
 .stage {
-  @apply relative min-h-0 flex-1 overflow-hidden;
+  @apply relative flex min-h-0 flex-1 overflow-hidden;
+}
+
+.chat {
+  @apply min-w-0 flex-1;
+}
+
+.handle {
+  @apply flex-none;
+}
+
+.sidebar {
+  @apply min-h-0 flex-none overflow-hidden border-l border-l-border;
 }
 
 /* Inside the main panel a face's panes are its columns, split by the resizer, rather than cards of their own. */
 .stage :deep(.face > .split > .content > [data-surface="raised"]),
 .stage :deep(.face > .split > .content > .slot > [data-surface="raised"]:not([data-expanded="true"])) {
   @apply rounded-none border-0 bg-transparent shadow-none;
-}
-
-.empty {
-  @apply m-0 grid h-full place-items-center typo-body text-subtle;
 }
 
 .gone {
