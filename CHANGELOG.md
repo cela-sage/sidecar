@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.10
+
+### Fixed
+
+- **A gate build and a restart's build never run at once.** A `pnpm build` in `.nuxt-check` still read `.nuxt` through the root tsconfig, so a restart's build that cleared `.nuxt` under it failed the gate with `Failed to load tsconfig '.nuxt/tsconfig.json'`. Both builds now go through `NuxtBuild` and take one lock per checkout, so the second waits for the first and says whose build and which pid it waits for, and both still wait on a bare `nuxt build` by Nuxt's own lock. `pnpm build` runs as `tools/build.ts`.
+
 ## 0.195.9
 
 ### Fixed

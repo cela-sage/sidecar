@@ -165,7 +165,7 @@ const status = async (): Promise<number> => {
 };
 
 // Beside the build the server reads as it runs.
-const build = (): Promise<string | undefined> => NuxtBuild.run({ root: ROOT, output: NEXT, log: BUILD_LOG });
+const build = (): Promise<string | undefined> => NuxtBuild.run({ root: ROOT, output: NEXT, log: BUILD_LOG, who: "a sidecar restart" });
 
 const swap = (): void => {
   rmSync(OLD, { recursive: true, force: true });
