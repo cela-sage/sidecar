@@ -106,12 +106,16 @@ const onKeyUp = (event: KeyboardEvent): void => {
   chrome.comment.release();
 };
 
-// A held key loses its keyup on blur, so blur disarms, but clicking into an iframe or webview blurs the window without leaving the app.
+const BLUR_SETTLE_MS = 100;
+
+// A held key loses its keyup on blur, so blur disarms, but a click into the page or back into the prompt blurs the window without leaving the app. The focus settles a tick later, so only a window that still has no focus then is a real leave.
 const onBlur = (): void => {
   armKey = undefined;
   chrome.comment.widen(false);
-  if (document.activeElement?.matches("iframe, webview")) return;
-  chrome.comment.disarm();
+  setTimeout(() => {
+    if (document.hasFocus() || document.activeElement?.matches("iframe, webview")) return;
+    chrome.comment.disarm();
+  }, BLUR_SETTLE_MS);
 };
 
 useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {

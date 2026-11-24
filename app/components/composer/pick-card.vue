@@ -9,11 +9,7 @@ const pairs = (record: Record<string, string>): string =>
     .join(" · ");
 
 const rows = computed(() => [
-  {
-    name: "Element",
-    value: `<${pick.tag}${pick.attributes.class ? ` class="${pick.attributes.class}"` : ""}>`,
-    isMono: true,
-  },
+  { name: "HTML", value: PickBlock.htmlOf(pick), isMono: true },
   { name: "Text", value: pick.text, isMono: false },
   { name: "Selector", value: pick.selector, isBoxed: true, isMono: true },
   { name: "Attributes", value: pairs(pick.attributes), isMono: true },

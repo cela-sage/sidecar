@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.206.4
+
+### Fixed
+
+- **Comment mode now stays on while you pick on the Web face.** Arming with the Comment button and clicking into the page blurred the window while `document.activeElement` was still the button, and again after every pick when the focus moved to the prompt, so `onBlur` disarmed and the pick or the next one was lost. The blur now settles for 100 ms and disarms only when the window still has no focus and the focus is not in the page's webview or iframe, so Esc, the button or Send are the ways out. Run in the built shell against a throwaway server, two picks in a row both landed with Comment still armed.
+- **A piece's card lists the HTML that is sent.** The Element row rebuilt a tag and class, while the block carries the element's html. The row is now `HTML` and shows `PickBlock.htmlOf`, the same text cut at the same length the block cuts it.
+
 ## 0.206.3
 
 ### Fixed

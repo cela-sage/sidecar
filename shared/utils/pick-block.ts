@@ -10,6 +10,9 @@ export interface PickThreadRef {
 
 const cut = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
+/** The markup the block carries, so the card can list exactly what is sent. */
+const htmlOf = (pick: ElementPick): string => cut(pick.html, HTML_MAX);
+
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
 
 const attr = (value: string): string =>
@@ -25,7 +28,7 @@ const elementOf = (pick: ElementPick, thread?: PickThreadRef): string =>
     `  <attributes>${json(pick.attributes)}</attributes>`,
     `  <styles>${json(pick.styles)}</styles>`,
     `  <box>${json(pick.box)}</box>`,
-    `  <html>${json(cut(pick.html, HTML_MAX))}</html>`,
+    `  <html>${json(htmlOf(pick))}</html>`,
     ...(pick.picture ? [`  <picture>${pick.picture}</picture>`] : []),
     ...(thread ? [`  <thread slug="${attr(thread.slug)}" note="${thread.n}"/>`] : []),
     "</element>",
@@ -36,4 +39,4 @@ const of = (picks: ElementPick[], threads: Map<string, PickThreadRef> = new Map(
     ? `<launch-selected-element>\n${picks.map((one) => elementOf(one, threads.get(one.id))).join("\n")}\n</launch-selected-element>`
     : "";
 
-export const PickBlock = { of };
+export const PickBlock = { htmlOf, of };
