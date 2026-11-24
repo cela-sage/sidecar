@@ -1,18 +1,37 @@
 import type { SessionCommand } from "~~/shared/types/command";
 import type { Topics } from "~~/shared/types/events";
+import type { ElementPick, PickAnchor } from "~~/shared/types/pick";
 import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { Delivery, DeliveryRefusal } from "~~/shared/types/session";
 import type { Attachment } from "~/utils/attachments";
+import type { PickThreadRef } from "~~/shared/utils/pick-block";
 import type { CommandCall } from "~~/shared/utils/slash-command";
+
+/** Where a note sits on its surface, which the gutters and the lines of a diff or file draw while it waits. */
+export interface PromptNote {
+  anchor?: PickAnchor;
+  block?: string;
+  file?: string;
+  mark?: string;
+  path?: string;
+  quote?: string;
+  source?: string;
+  top?: number;
+}
 
 export interface PromptBlock {
   id: string;
   label: string;
+  note?: PromptNote;
+  pick?: ElementPick;
   text: string;
 }
 
 export interface PromptAttach {
+  id?: string;
   label: string;
+  note?: PromptNote;
+  pick?: ElementPick;
   text: string;
 }
 
@@ -106,10 +125,32 @@ const post = ({ key, path, body }: PromptPostOptions): Promise<PromptReply> =>
     }),
   );
 
-const compose = ({ text, files, blocks }: Draft): string =>
-  AttachedFiles.append(
-    [text.trim(), ...blocks.map((one) => `${one.label}:\n\n\`\`\`\n${one.text}\n\`\`\``)].filter(Boolean).join("\n\n"),
-    files.map((one) => one.path),
+const quoteOf = (one: PromptBlock, thread?: PickThreadRef): string =>
+  [
+    `${one.label}:\n\n\`\`\`\n${one.text}\n\`\`\``,
+    ...(thread ? [`Saved as note ${thread.n} on ${thread.slug}`] : []),
+  ].join("\n");
+
+const compose = ({ text, files, blocks }: Draft, threads: Map<string, PickThreadRef> = new Map()): string => {
+  const picks = blocks.flatMap((one) => (one.pick ? [one.pick] : []));
+  return AttachedFiles.append(
+    [
+      PickBlock.of(picks, threads),
+      text.trim(),
+      ...blocks.filter((one) => !one.pick).map((one) => quoteOf(one, threads.get(one.id))),
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+    [...files.map((one) => one.path), ...picks.flatMap((one) => one.picture ?? [])],
+  );
+};
+
+const anchorsOf = (blocks: PromptBlock[]): Map<string, PickAnchor> =>
+  new Map(
+    blocks.flatMap((one) => {
+      const anchor = one.pick?.anchor ?? one.note?.anchor;
+      return anchor ? [[one.id, anchor] as const] : [];
+    }),
   );
 
 const bangOf = ({ text, files, blocks }: Draft): string | undefined =>
@@ -140,6 +181,7 @@ export const $prompt = defineStore(() => {
   const shell = $shell();
   const sidecar = useSidecarCommand();
   const dock = $dock();
+  const pickThreads = usePickThreads();
   const busy = $busy();
   const commandScreen = $commandScreen();
   const commandForms = $commandForms();
@@ -158,6 +200,7 @@ export const $prompt = defineStore(() => {
   const asking = new Map<string, Promise<SessionCommand[]>>();
   const outbox = new Map<string, Outgoing[]>();
   const isDraining = new Set<string>();
+  const landing = new Map<string, Promise<void>>();
 
   const draftOf = (key: string): Draft => (drafts.value[key] ??= { text: "", files: [], blocks: [] });
   const front = (): Draft | undefined => (sc.sessionKey.value ? draftOf(sc.sessionKey.value) : undefined);
@@ -174,6 +217,7 @@ export const $prompt = defineStore(() => {
   });
   const files = computed(() => held.value?.files ?? []);
   const blocks = computed(() => held.value?.blocks ?? []);
+  const picks = computed(() => blocks.value.flatMap((one) => (one.pick ? [one.pick] : [])));
   const isEmpty = computed(() => !text.value.trim() && !files.value.length && !blocks.value.length);
   const isBang = computed(() => !!held.value && !!bangOf(held.value));
   const isReading = computed(
@@ -196,9 +240,23 @@ export const $prompt = defineStore(() => {
     focus();
   };
 
-  const attach = ({ label, text: body }: PromptAttach): void => {
-    front()?.blocks.push({ id: crypto.randomUUID(), label, text: body });
-    focus();
+  const attach = ({ id = crypto.randomUUID(), label, note, pick: element, text: body }: PromptAttach): void => {
+    const draft = front();
+    if (!draft) return;
+    draft.blocks = [...draft.blocks.filter((one) => one.id !== id), { id, label, note, pick: element, text: body }];
+    focusAsked.value += 1;
+  };
+
+  const picture = (id: string, coming: Promise<string | undefined>): void => {
+    const land = async (): Promise<void> => {
+      const path = await coming.catch(() => undefined);
+      landing.delete(id);
+      const block = Object.values(drafts.value)
+        .flatMap((one) => one?.blocks ?? [])
+        .find((one) => one.id === id);
+      if (block?.pick && path) block.pick = { ...block.pick, picture: path };
+    };
+    landing.set(id, land());
   };
 
   const edit = ({ key, text: said, files: pictures, blocks: picked }: PromptEdit): void => {
@@ -337,8 +395,16 @@ export const $prompt = defineStore(() => {
     const key = sc.sessionKey.value;
     const draft = front();
     if (!key || !draft || isEmpty.value || isSending.value) return;
-    const said = compose(draft);
     const bang = bangOf(draft);
+    const words = draft.text.trim();
+    let saved = new Map<string, PickThreadRef>();
+    if (!bang && !SlashCommand.parse(words)) {
+      isSending.value = true;
+      await Promise.all(landing.values());
+      saved = await pickThreads.save({ anchors: anchorsOf(draft.blocks), words });
+      isSending.value = false;
+    }
+    const said = compose(draft, saved);
     const went: Draft = { text: draft.text, files: [...draft.files], blocks: [...draft.blocks] };
     const clear = (): void => {
       drafts.value = { ...drafts.value, [key]: leftAfter(draft, went) };
@@ -353,6 +419,7 @@ export const $prompt = defineStore(() => {
     const command = SlashCommand.parse(said);
     if (!command) {
       enqueue(key, { one: { key, text: said, at: Date.now(), isQueued: isInFlight(key) }, went });
+      chrome.comment.disarm();
       clear();
       return;
     }
@@ -428,6 +495,7 @@ export const $prompt = defineStore(() => {
     blocks,
     chosen,
     edit,
+    picks,
     commands,
     holding,
     commandsOf,
@@ -447,6 +515,7 @@ export const $prompt = defineStore(() => {
     mention,
     moved,
     pick,
+    picture,
     resend,
     run,
     say,

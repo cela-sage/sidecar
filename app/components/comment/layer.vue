@@ -5,7 +5,6 @@ import type { ReviewThread } from "~~/shared/types/artifact";
 
 const {
   anchors = [],
-  file,
   live = true,
   marks = [],
   notices = {},
@@ -16,7 +15,6 @@ const {
   threads = [],
 } = defineProps<{
   anchors?: FrameAnchor[];
-  file?: string;
   live?: boolean;
   marks?: FrameMark[];
   notices?: Record<string, string>;
@@ -82,7 +80,6 @@ const inset = computed(() =>
       <ArtifactGutter
         side="right"
         :anchors="anchors"
-        :file="file"
         :live="live"
         :marks="marks"
         :notices="notices"

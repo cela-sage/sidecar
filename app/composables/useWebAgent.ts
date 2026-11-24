@@ -128,7 +128,6 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
     events.anchors(message.anchors);
     const picked = chrome.comment.pick.value && message.picked && hitOf(message.picked);
     if (picked) chrome.comment.select(picked);
-    if (chrome.comment.spot.value) return;
     const hot = message.hot && hitOf(message.hot);
     if (hot) chrome.comment.light(ringOf(hot));
     else if (!picked) chrome.comment.light(undefined);
@@ -152,9 +151,8 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
       events.page(how);
     },
     pick: ({ hit }) => {
-      if (chrome.comment.spot.value) return;
       const found = hitOf(hit);
-      if (found) chrome.comment.compose(found, owner());
+      if (found) chrome.comment.take(spotOf({ hit: found, owner: owner() }));
     },
     ready: greet,
     select: ({ selection }) => onSelect(selection),

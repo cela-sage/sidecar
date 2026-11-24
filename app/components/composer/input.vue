@@ -3,6 +3,7 @@ import { Paperclip } from "@lucide/vue";
 import type { Component } from "vue";
 import type { SessionCommand } from "~~/shared/types/command";
 import type { AttachedFile } from "~~/shared/types/files";
+import type { ElementPick } from "~~/shared/types/pick";
 import { Handles, type RefKind } from "~~/shared/utils/handles";
 import type { Tone, ToneRange } from "~/utils/channel-cast";
 import type { ChannelPick } from "~/utils/channel-picker";
@@ -13,7 +14,9 @@ import type { TaskMeta } from "~/utils/tasks";
 export interface ComposerPieceItem {
   id: string;
   icon: Component;
+  isMono?: boolean;
   label: string;
+  pick?: ElementPick;
   preview?: string;
   tip?: string;
 }
@@ -242,17 +245,19 @@ defineExpose({ edit, focus, focusEnd });
       @pick="choose"
       @point="cursor = $event"
     />
-    <div v-if="pieces.length" class="pieces">
+    <TransitionGroup v-if="pieces.length" class="pieces" name="piece" tag="div">
       <ComposerPiece
         v-for="one in pieces"
         :key="one.id"
         :icon="one.icon"
+        :is-mono="one.isMono"
         :label="one.label"
+        :pick="one.pick"
         :preview="one.preview"
         :tip="one.tip"
         @remove="emit('remove', one.id)"
       />
-    </div>
+    </TransitionGroup>
     <div class="area" :data-tall="isTall">
       <div ref="mirror" class="mirror" aria-hidden="true">
         <template v-for="(one, at) in segments" :key="at"
@@ -294,6 +299,20 @@ defineExpose({ edit, focus, focusEnd });
 
 .pieces {
   @apply flex flex-wrap gap-1.5;
+}
+
+.piece-enter-active {
+  @apply transition-[opacity,transform] duration-150 ease-out;
+}
+
+.piece-enter-from {
+  @apply scale-96 opacity-0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-enter-from {
+    @apply scale-100;
+  }
 }
 
 .area {

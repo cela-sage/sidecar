@@ -147,7 +147,7 @@ One folder per surface, plus `prose.vue` and 15 `prose-*.vue` at the root, where
 | `task/`                                                                                          | a workstream's document, rail, history and message box                                | `task/front.vue`                      |
 | `artifact/`, `artifacts/`                                                                        | one open page with its threads and versions, and the catalogue                        | `artifact/sheet.vue`                  |
 | `web/`                                                                                           | a Web artifact: the `<webview>` and its popups                                        | `web/frame.vue`                       |
-| `composer/`                                                                                      | the prompt, mentions, attachments and the notes tray                                  | `composer/input.vue`                  |
+| `composer/`                                                                                      | the prompt, its pieces, mentions and attachments                                      | `composer/input.vue`                  |
 | `chrome/`                                                                                        | the window frame: title bar, nav, comment mode, toasts                                | `chrome/bar.vue`                      |
 | `door/`                                                                                          | the Assistant's door at the bottom right                                              | `door/thread.vue`                     |
 | `review/`                                                                                        | the review ledger and the Git tab under `git/`                                        | `review/view.vue`                     |
@@ -248,7 +248,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `claude`        | the installed Claude Code: its binary, version, update and restart                                              |
 | `command`       | a slash command and its sheet, in the app, the server and the mod                                               |
 | `comment`       | the threads on a page                                                                                           |
-| `composer`      | the prompt box, its mentions and the notes tray                                                                 |
+| `composer`      | the prompt box, its pieces and its mentions                                                                     |
 | `config`        | `config.json`, the settings edited by hand                                                                      |
 | `conversation`  | one Claude Code conversation as the app shows it, in the groups `list`, `reach`, `turn`, `process` and `config` |
 | `desk`          | the asks waiting on you, and handing a workstream to a lead                                                     |
@@ -315,9 +315,9 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **3. A comment on an artifact going back to its author.** Two real flows exist, and neither looks the author up from the page's own stamp.
 
-1. In the app, comment mode's `save` in `app/composables/chrome/comment.ts` puts the note in the tray with `useTray().add` and persists it with `POST /api/artifacts/<slug>/review`.
+1. In the app, comment mode's `take` in `app/composables/chrome/comment.ts` puts the pick in the prompt as a piece with `$prompt().attach`, and `$prompt().send` saves its thread through `usePickThreads` with `POST /api/artifacts/<slug>/review`, with the words he sent, before the message goes.
 2. `server/api/artifacts/[slug]/review.post.ts` reads the page and writes the thread through `applyReviewChange`, `applyStoredReview` or `applyWebReview` in `server/utils/threads.ts`, which keeps it in the page's `rv:seed` block, the database or the web record.
-3. Send notes in `app/components/composer/notes.vue` calls `$notes().send` in `app/stores/notes.ts`, which posts the tray's handover to `/api/sessions/<key>/message` for the conversation in front, and from there it is walk 1. On a workstream's document, `app/components/task/front.vue` picks the conversation instead: the stamp's `lead`, else the oldest Individual Contributor.
+3. The prompt's Send posts the message, which names each saved thread, to `/api/sessions/<key>/message` for the conversation in front, and from there it is walk 1. On a workstream's document, `app/components/task/front.vue` picks the conversation instead: the stamp's `lead`, else the oldest Individual Contributor.
 4. Outside the app, the review layer the Mode plugin puts in a page posts to `POST /api/sessions/message` with the slug. `server/api/sessions/message.post.ts` finds every conversation whose list holds that slug (`keysWithArtifacts`, `artifactsOf`), picks the live one updated last, and calls `sendToInbox` directly.
 
 **4. A conversation appearing in the tree with its role and its team.**

@@ -112,7 +112,7 @@ const relight = ({ clientX, clientY, target: node }: Pointer): void => {
 
 const onMove = (event: MouseEvent): void => {
   pointer = { clientX: event.clientX, clientY: event.clientY, target: event.target };
-  if (!chrome.comment.armed.value || chrome.comment.spot.value) return;
+  if (!chrome.comment.armed.value) return;
   if (fromFrame(event)) return;
   chrome.comment.widen(event.altKey);
   relight(pointer);
@@ -133,14 +133,13 @@ const isShown = (box: Element, end: PageBox): boolean => {
 };
 
 const offerSelection = (): void => {
-  if (chrome.comment.spot.value) return;
   withdraw();
   const selection = selectionIn(document);
   const box = selection?.block?.closest<HTMLElement>("[data-cmt-blocks]");
   const found = box && describe(box);
   if (!selection || !box || !found || !isShown(box, selection.end)) return;
   const { quote } = selection;
-  offered = { end: selection.end, spot: { ...found, excerpt: quote, kind: "selection", quote, x: 0, y: 0 } };
+  offered = { end: selection.end, spot: { ...found, excerpt: quote, kind: "selection", quote } };
   chrome.comment.offer(offered);
 };
 
@@ -162,12 +161,12 @@ const onPointerDown = (event: PointerEvent): void => {
   if (!(event.target instanceof Element && event.target.closest("[data-region='select-ask']")))
     chrome.comment.offer(undefined);
   if (fromFrame(event)) return;
-  if (!chrome.comment.armed.value || chrome.comment.spot.value || !target(event.target)) return;
+  if (!chrome.comment.armed.value || !target(event.target)) return;
   event.stopPropagation();
 };
 
 const onDown = (event: MouseEvent): void => {
-  if (!chrome.comment.armed.value || chrome.comment.spot.value) return;
+  if (!chrome.comment.armed.value) return;
   if (fromFrame(event)) return;
   const el = target(event.target);
   const found = el && describe(el);
@@ -176,11 +175,7 @@ const onDown = (event: MouseEvent): void => {
   event.stopPropagation();
   chrome.comment.light(undefined);
   lit = undefined;
-  chrome.comment.open({
-    ...found,
-    x: Math.min(Math.max(12, event.clientX - 210), window.innerWidth - 432),
-    y: Math.min(event.clientY + 14, window.innerHeight - 300),
-  });
+  chrome.comment.take(found);
 };
 
 // The element's own click would still fire after the popover opened over it.
@@ -202,7 +197,7 @@ watch(chrome.comment.armed, (on) => {
 
 // ⌥ changes what the resting pointer means, and nothing else would light the new block until it moved.
 watch(chrome.comment.wide, () => {
-  if (pointer && chrome.comment.armed.value && !chrome.comment.spot.value) relight(pointer);
+  if (pointer && chrome.comment.armed.value) relight(pointer);
 });
 
 onMounted(() => {
@@ -263,11 +258,7 @@ onMounted(() => {
     </template>
   </div>
 
-  <ChromeCommentChip
-    v-if="chrome.comment.offered.value && !chrome.comment.spot.value"
-    :offer="chrome.comment.offered.value"
-  />
-  <ChromeCommentPopover v-if="chrome.comment.spot.value" :spot="chrome.comment.spot.value" />
+  <ChromeCommentChip v-if="chrome.comment.offered.value" :offer="chrome.comment.offered.value" />
 </template>
 
 <style scoped>

@@ -37,9 +37,11 @@ const FRAME = /^[\s\S]*?\[Subagent hand-back\][^\n]*\n/;
 const PEER =
   /^Another Claude session sent a message:\n([\s\S]*?)(?:\n\nThis came from another Claude session[\s\S]*)?$/;
 const PICKED = /^<launch-selected-element>([\s\S]*?)<\/launch-selected-element>\s*/;
-const ELEMENT = /<element tag="([^"]+)"[^>]*>([\s\S]*?)<\/element>/g;
+const ELEMENT = /<element tag="([^"]+)"([^>]*)>([\s\S]*?)<\/element>/g;
+const ELEMENT_LABEL = /\blabel="([^"]*)"/;
 const ELEMENT_TEXT = /<text>([\s\S]*?)<\/text>/;
-const ELEMENT_PATH = /<path>([\s\S]*?)<\/path>/;
+const ELEMENT_PATH = /<(?:path|selector)>([\s\S]*?)<\/(?:path|selector)>/;
+const ELEMENT_PICTURE = /<picture>([\s\S]*?)<\/picture>/;
 
 export const noteOf = (text: string): SystemNote | undefined => {
   const body = text.trim();
@@ -114,11 +116,19 @@ const reportOf = (body: string): Piece | undefined => {
 };
 
 const elementsOf = (picked: string): PickedElement[] =>
-  [...picked.matchAll(ELEMENT)].map(([, tag = "", inner = ""]) => {
+  [...picked.matchAll(ELEMENT)].map(([, tag = "", attrs = "", inner = ""]) => {
     const raw = ELEMENT_TEXT.exec(inner)?.[1];
     const text = (Json.text(Json.of(raw)) ?? Json.text(raw))?.replace(/\s+/g, " ").slice(0, 120);
     const path = Json.text(ELEMENT_PATH.exec(inner)?.[1]);
-    return { tag, ...(text ? { text } : {}), ...(path ? { path } : {}) };
+    const label = Json.text(ELEMENT_LABEL.exec(attrs)?.[1])?.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    const picture = Json.text(ELEMENT_PICTURE.exec(inner)?.[1]);
+    return {
+      tag,
+      ...(label ? { label: label.replace(/&quot;/g, '"').replace(/&amp;/g, "&") } : {}),
+      ...(text ? { text } : {}),
+      ...(path ? { path } : {}),
+      ...(picture ? { picture } : {}),
+    };
   });
 
 // A withdrawn ask keeps its place ahead of the interruption, and a shell row is read first because its output can quote any other tag.

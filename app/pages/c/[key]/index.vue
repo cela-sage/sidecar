@@ -79,11 +79,6 @@ follow.listen();
 
 <template>
   <NuxtLayout>
-    <!-- Claude Code is the chat, so the dock carries only the notes waiting to go to it. -->
-    <template #dock>
-      <ComposerNotes v-if="!gone" />
-    </template>
-
     <UiSurface v-if="gone" class="gone" pad="md" shape="island" variant="raised">
       <p class="gone-line">
         No conversation is running under <code>{{ key }}</code

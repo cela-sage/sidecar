@@ -115,7 +115,7 @@ const placeHunks = (): void => {
 };
 
 // History reads the same diff, and only Review's new side has a place to put the answer.
-const noteSpot = (side: Side, { lines, quote, x, y }: NoteAt): CommentSpot => {
+const noteSpot = (side: Side, { lines, quote }: NoteAt): CommentSpot => {
   const span = EditorNotes.spanOf(lines);
   const where = side === "old" ? `original ${span}` : span;
   const label = `${basename(file.path)}:${lines[0] === lines[1] ? lines[0] : lines.join("-")}`;
@@ -139,21 +139,18 @@ const noteSpot = (side: Side, { lines, quote, x, y }: NoteAt): CommentSpot => {
     path: where,
     quote,
     tell: side === "old" ? `About the original ${span} of ${shown.value}:` : `About ${span} of ${shown.value}:`,
-    x,
-    y,
   };
 };
 
 const openNote = (side: Side, at: NoteAt): void => {
-  chrome.comment.open(noteSpot(side, at));
+  chrome.comment.take(noteSpot(side, at));
 };
 
 let offered: CommentOffer | undefined;
 
-// The popover's place comes from the chip when it opens, so the spot's own is a placeholder.
 const offerNote = (side: Side, at?: NoteOffer): void => {
   chrome.comment.withdraw(offered);
-  offered = at && { end: at.end, spot: noteSpot(side, { ...at, x: 0, y: 0 }) };
+  offered = at && { end: at.end, spot: noteSpot(side, at) };
   if (offered) chrome.comment.offer(offered);
 };
 

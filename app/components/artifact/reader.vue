@@ -41,6 +41,7 @@ const closedIds = new Set<string>();
 const frameReady = ref(false);
 const zoom = ref(1);
 const comment = $comment();
+const prompt = $prompt();
 
 // The last page stays in sc.artifact until the next one lands, and none of it belongs to this slug.
 const held = computed(() => (sc.artifact.value?.slug === slug ? sc.artifact.value : undefined));
@@ -136,11 +137,12 @@ const onReady = (): void => {
   if (isNotebook.value && live.value) notebook.attach(docs());
 };
 
-// The comment popover and the edit panel both anchor to the pick, so only one may be open.
+// The change lands on the page and not in a message, so the pick's piece leaves the prompt.
 const openInline = (): void => {
   const hit = chrome.comment.pick.value;
   if (!hit || !isPage.value) return;
-  chrome.comment.close();
+  const waiting = prompt.blocks.find((one) => one.note?.mark === hit.key);
+  if (waiting) prompt.unattach(waiting.id);
   panel.value = toSelection(hit);
 };
 
@@ -270,7 +272,6 @@ onScopeDispose(() => {
 
       <CommentLayer
         v-slot="{ canAsk, inset }"
-        :file="path"
         :live="live"
         :marks="marks"
         :ready="measured && !showDiff"

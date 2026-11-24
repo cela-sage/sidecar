@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { SurfaceVariant } from "@cela/design";
-import { Maximize2, Minimize2, PanelLeft, Send } from "@lucide/vue";
+import { Maximize2, Minimize2, PanelLeft } from "@lucide/vue";
 import type { ComponentPublicInstance } from "vue";
 import type { ArtifactKind } from "~~/shared/types/artifact";
 
@@ -17,8 +17,6 @@ const LIST: Partial<Record<Face, string>> = { artifacts: "Artifacts", files: "Fi
 const sc = useSidecar();
 const chrome = useChrome();
 const artifact = $artifact();
-const notes = $notes();
-const tray = useTray();
 const slot = useTemplateRef<HTMLElement>("slot");
 const preview = useTemplateRef<ComponentPublicInstance>("preview");
 const { isExpanded, isGrown } = useSheetFullscreen({
@@ -91,16 +89,6 @@ const format = computed(() => meta.value?.format);
             </span>
           </span>
           <UiSurface class="island grown" pad="none" shape="pill" variant="glass-liquid">
-            <ChromeAction
-              v-if="tray.count.value"
-              data-region="artifact-send"
-              :icon="Send"
-              :is-disabled="notes.isSending"
-              :label="notes.isSending ? notes.sendingLabel : `Send ${tray.count.value}`"
-              shape="inset"
-              tip="Send to Claude · {cmd enter}"
-              @click="notes.send"
-            />
             <ChromeCommentToggle v-if="hasBar" shape="inset" />
             <ChromeThemeToggle shape="inset" />
             <ChromeAction

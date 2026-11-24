@@ -33,8 +33,6 @@ const offer = (): void => {
       label: basename(path),
       quote: selection.quote,
       tell: `About this version's diff of ${path}:`,
-      x: 0,
-      y: 0,
     },
   };
   chrome.comment.offer(offered);

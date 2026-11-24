@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp, Paperclip, TextQuote } from "@lucide/vue";
-import type { ComposerPieceItem } from "~/components/composer/input.vue";
+import { ArrowUp } from "@lucide/vue";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {
@@ -59,16 +58,7 @@ const domainBoards = computed(() =>
   ),
 );
 
-const pieces = computed<ComposerPieceItem[]>(() => [
-  ...prompt.blocks.map((one) => ({ id: one.id, icon: TextQuote, label: one.label, tip: one.text.slice(0, 400) })),
-  ...prompt.files.map((one) => ({
-    id: one.path,
-    icon: Paperclip,
-    label: one.name,
-    preview: one.preview,
-    tip: one.path,
-  })),
-]);
+const pieces = usePromptPieces();
 
 const uploadAll = (files: File[]): void => {
   for (const file of files) void prompt.upload(file);

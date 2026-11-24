@@ -4,8 +4,9 @@ import type { RemovableRef } from "@vueuse/core";
 import type { Component, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { FrameHit } from "~/types/frame";
+import type { ElementPick } from "~~/shared/types/pick";
 import { useComment } from "./chrome/comment";
-import type { CommentHover, CommentOffer, CommentOwner, CommentSpot } from "./chrome/comment-spot";
+import type { CommentHover, CommentOffer, CommentSpot } from "./chrome/comment-spot";
 
 export { ringOf, spotOf } from "./chrome/comment-spot";
 export type {
@@ -60,25 +61,22 @@ export interface Chrome {
   comment: {
     arm: (holding?: boolean) => void;
     armed: Ref<boolean>;
-    ask: (text: string) => void;
-    close: () => void;
-    compose: (hit: FrameHit, owner?: CommentOwner) => void;
+    compose: (element: ElementPick) => void;
     disarm: () => void;
     held: Ref<boolean>;
     hover: Maybe<CommentHover>;
     light: (next?: CommentHover) => void;
     offer: (next?: CommentOffer) => void;
     offered: Maybe<CommentOffer>;
-    open: (at: CommentSpot) => void;
-    /** Opens the offered selection, false when there is none, so ⌘K falls through to arming. */
+    /** Takes the offered selection, false when there is none, so ⌘K falls through to arming. */
     openOffer: () => boolean;
     /** Takes back an offer only while it is still the one shown, since a later surface may have replaced it. */
     withdraw: (mine?: CommentOffer) => void;
     pick: Maybe<FrameHit>;
     release: () => void;
-    save: (text: string) => void;
     select: (hit?: FrameHit) => void;
-    spot: Maybe<CommentSpot>;
+    /** A sidecar view's note becomes a piece in the prompt at once. */
+    take: (at: CommentSpot) => void;
     /** ⌥ is down, wherever focus is, so every surface widens its ring without waiting for the pointer to move. */
     wide: Ref<boolean>;
     widen: (on: boolean) => void;
@@ -175,7 +173,7 @@ export const useChrome = (): Chrome => {
     };
   };
 
-  const { comment, dismiss } = useComment(toast);
+  const { comment, dismiss } = useComment();
 
   return {
     canvas: {

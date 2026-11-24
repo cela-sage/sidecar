@@ -115,7 +115,12 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf
       if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.role === "user") {
       const pasted = PastedImages.sourcesOf(turn.text);
-      const attached = AttachedFiles.mediaOf(turn.text);
+      const attached = AttachedFiles.mediaOf(
+        AttachedFiles.without(
+          turn.text,
+          (turn.picked ?? []).flatMap((one) => one.picture ?? []),
+        ),
+      );
       if (pasted.length && last?.kind === "you") last.images.push(...pasted);
       if (!pasted.length && attached.text) out.push({ kind: "you", key: id, turn, text: attached.text, images: [] });
       const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];

@@ -2,10 +2,9 @@ import type { AskClaudeReply, AskClaudeRequest } from "~~/shared/types/ask-claud
 import type { Delivery } from "~~/shared/types/session";
 import type { AskClaudeTurn, SideAnchor, SideSurface, SideThread } from "~/utils/ask-claude";
 
-export interface SideAsk {
+export interface SideOpen {
   anchor: SideAnchor;
   key: string;
-  question: string;
 }
 
 export interface SideQuestionPlaceOptions {
@@ -65,11 +64,9 @@ export const $sideQuestion = defineStore(() => {
     if (live) void run(thread, live);
   };
 
-  const ask = ({ anchor, key, question }: SideAsk): string => {
+  const open = ({ anchor, key }: SideOpen): string => {
     const id = crypto.randomUUID();
     threads.value.push({ anchor, draft: "", id, key, status: "open", turns: [] });
-    const thread = find(id);
-    if (thread) push(thread, question);
     focusNext = id;
     return id;
   };
@@ -146,5 +143,5 @@ export const $sideQuestion = defineStore(() => {
     return true;
   };
 
-  return { ask, at, claimFocus, follow, leave, resolve, retry, send, setDraft, stop, threads, undo };
+  return { at, claimFocus, follow, leave, open, resolve, retry, send, setDraft, stop, threads, undo };
 });

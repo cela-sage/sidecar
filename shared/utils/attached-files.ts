@@ -27,4 +27,13 @@ const mediaOf = (
   return { text: kept.join("\n").trimEnd(), paths, pages };
 };
 
-export const AttachedFiles = { append, line, mediaOf };
+const without = (text: string, paths: string[]): string => {
+  if (!paths.length) return text;
+  const gone = new Set(paths.map(line));
+  return text
+    .split("\n")
+    .filter((one) => !gone.has(one))
+    .join("\n");
+};
+
+export const AttachedFiles = { append, line, mediaOf, without };

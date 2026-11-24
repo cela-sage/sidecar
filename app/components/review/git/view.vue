@@ -133,14 +133,13 @@ const onBox = (side: "old" | "new", line: number): void => {
   if (index >= 0) void git.toggleRow(change, index);
 };
 
-const comment = (event: MouseEvent): void => {
+const comment = (): void => {
   const here = file.value;
   if (!here) return;
-  chrome.comment.open({
+  chrome.comment.take({
     kind: "file",
     label: basename(here.path),
     tell: `About ${homePath(here.path)}:`,
-    ...Review.spotNear(event),
   });
 };
 
@@ -316,7 +315,7 @@ useShortcuts(
               />
             </span>
             <span class="group">
-              <button v-press class="action focusable" type="button" @click="comment($event)">Comment</button>
+              <button v-press class="action focusable" type="button" @click="comment()">Comment</button>
               <button
                 v-if="canRoll"
                 v-press

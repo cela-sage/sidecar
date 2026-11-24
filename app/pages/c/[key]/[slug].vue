@@ -25,10 +25,6 @@ const close = (): void => {
 
 <template>
   <NuxtLayout>
-    <template #dock>
-      <ComposerNotes />
-    </template>
-
     <main class="stage" :data-web="isWeb">
       <WebReader v-if="isWeb" :conversation="key" :slug="slug" />
       <ArtifactReader v-else :conversation="key" :slug="slug">

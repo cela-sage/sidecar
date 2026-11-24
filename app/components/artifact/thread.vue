@@ -7,8 +7,7 @@ const { adrift = false, pin, slug } = defineProps<{ adrift?: boolean; pin: Pin; 
 
 const emit = defineEmits<{ close: [] }>();
 
-const chrome = useChrome();
-const tray = useTray();
+const prompt = $prompt();
 const at = ref(0);
 const draft = ref("");
 
@@ -24,8 +23,8 @@ const messages = computed<ThreadReply[]>(() => {
 const replyId = computed(() => `reply:${thread.value?.id ?? ""}`);
 const resolveId = computed(() => `resolve:${thread.value?.id ?? ""}`);
 
-const replyQueued = computed(() => tray.items.value.some((item) => item.id === replyId.value));
-const resolveQueued = computed(() => tray.items.value.some((item) => item.id === resolveId.value));
+const replyQueued = computed(() => prompt.blocks.some((one) => one.id === replyId.value));
+const resolveQueued = computed(() => prompt.blocks.some((one) => one.id === resolveId.value));
 
 const where = computed(() => {
   if (adrift) return `${plural(pin.threads.length, "note")} · the text they quote is gone from this version`;
@@ -45,23 +44,15 @@ const reply = (): void => {
   const text = draft.value.trim();
   const one = thread.value;
   if (!text || !one) return;
-  tray.add({ id: replyId.value, kind: "reply", quote: one.anchor?.quote, source: slug, text });
+  prompt.attach({ id: replyId.value, label: `Reply to note ${one.n} of ${slug}`, text });
   draft.value = "";
-  chrome.toast("In the tray · Send notes hands it to Claude");
 };
 
 // Nothing here writes the artifact, so resolving asks Claude in a sentence rather than flipping state.
 const resolve = (): void => {
   const one = thread.value;
   if (!one) return;
-  tray.add({
-    id: resolveId.value,
-    kind: "reply",
-    quote: one.anchor?.quote,
-    source: slug,
-    text: `Resolve note ${one.n}.`,
-  });
-  chrome.toast("Resolve requested · Send notes hands it to Claude");
+  prompt.attach({ id: resolveId.value, label: `Resolve note ${one.n} of ${slug}`, text: `Resolve note ${one.n}.` });
 };
 
 const onKey = (event: KeyboardEvent): void => {
@@ -105,14 +96,14 @@ const onKey = (event: KeyboardEvent): void => {
       </div>
     </div>
 
-    <p v-if="replyQueued || resolveQueued" class="queued mono-meta">in the tray · waits for Send notes</p>
+    <p v-if="replyQueued || resolveQueued" class="queued mono-meta">in the prompt · waits for Send</p>
 
     <UiTextarea v-model="draft" auto-fit placeholder="Reply to Claude…" :rows="2" @keydown="onKey" />
 
     <footer>
       <UiButton data-tip="Close · {esc}" size="xs" variant="ghost" @click="emit('close')">Close</UiButton>
       <UiButton
-        data-tip="Add to the tray · {enter}"
+        data-tip="Add to the prompt · {enter}"
         :disabled="!draft.trim()"
         size="xs"
         variant="secondary"

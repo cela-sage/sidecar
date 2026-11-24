@@ -49,16 +49,8 @@ const empty = computed(() => {
 });
 const isReading = computed(() => !!sc.sessionKey.value && !review.snapshot.value);
 
-// The tray chip carries the quote and the lines.
-const comment = ({
-  event,
-  lines,
-  isRejected = false,
-}: {
-  event: MouseEvent;
-  lines?: ReviewPicks;
-  isRejected?: boolean;
-}): void => {
+// The piece carries the quote and the lines.
+const comment = ({ lines, isRejected = false }: { lines?: ReviewPicks; isRejected?: boolean }): void => {
   const here = file.value;
   if (!here) return;
   const isNew = !!lines?.new.length;
@@ -67,7 +59,7 @@ const comment = ({
   const where = span ? `${Review.spanOf(span)} of ${homePath(here.path)}` : homePath(here.path);
   const quote = span?.map((line) => source[line - 1] ?? "").join("\n");
   const about = span && !isNew ? `the removed original ${where}` : where;
-  chrome.comment.open({
+  chrome.comment.take({
     excerpt: quote,
     file: span ? homePath(here.path) : undefined,
     kind: span ? "line" : "file",
@@ -75,18 +67,16 @@ const comment = ({
     label: span ? `${basename(here.path)}:${span.join(",")}` : basename(here.path),
     quote,
     tell: isRejected ? `I rejected ${about}, because:` : `About ${about}:`,
-    ...Review.spotNear(event),
   });
 };
 
-const rejectedRow = ({ event, path, count }: ReviewRowRejected): void => {
+const rejectedRow = ({ path, count }: ReviewRowRejected): void => {
   const isFile = files.value.some((one) => one.path === path);
   const about = isFile ? homePath(path) : `${homePath(path)}/ (${plural(count, "file")})`;
-  chrome.comment.open({
+  chrome.comment.take({
     kind: "file",
     label: isFile ? basename(path) : `${basename(path)}/`,
     tell: `I rejected ${about}, because:`,
-    ...Review.spotNear(event),
   });
 };
 
@@ -112,18 +102,18 @@ useEventListener(
   { capture: true },
 );
 
-const decideHunk = ({ change, isAccept, event }: { change: number; isAccept: boolean; event: MouseEvent }): void => {
+const decideHunk = ({ change, isAccept }: { change: number; isAccept: boolean }): void => {
   const here = file.value;
   if (!here) return;
   void review.decideHunk(change, isAccept);
-  if (!isAccept) comment({ event, lines: Review.hunkOf(here, change), isRejected: true });
+  if (!isAccept) comment({ lines: Review.hunkOf(here, change), isRejected: true });
 };
 
 // The first press only arms the confirm, so the composer waits for the one that rejects.
-const rejectFile = (event: MouseEvent): void => {
+const rejectFile = (): void => {
   const isConfirmed = review.confirming.value === file.value?.path;
   void review.decideFile(false);
-  if (isConfirmed) comment({ event, isRejected: true });
+  if (isConfirmed) comment({ isRejected: true });
 };
 </script>
 
@@ -253,7 +243,7 @@ const rejectFile = (event: MouseEvent): void => {
               </template>
             </span>
             <span class="group">
-              <button v-press class="action focusable" type="button" @click="comment({ event: $event })">Comment</button>
+              <button v-press class="action focusable" type="button" @click="comment({})">Comment</button>
               <button
                 v-press
                 class="action focusable"
@@ -305,7 +295,7 @@ const rejectFile = (event: MouseEvent): void => {
             :is-compact="review.isCompact.value"
             :is-wrapped="review.isWrapped.value"
             :is-busy="!isLive || review.busy.value"
-            @hunk="(change, isAccept, event) => decideHunk({ change, isAccept, event })"
+            @hunk="(change, isAccept) => decideHunk({ change, isAccept })"
           />
         </div>
       </template>

@@ -31,8 +31,6 @@ export interface CommentSpot extends CommentTarget {
   ask?: SideAnchor;
   canEdit?: boolean;
   slug?: string;
-  x: number;
-  y: number;
 }
 
 // Given by the surface, since the held slug is whichever face asserted it last.
@@ -54,20 +52,6 @@ export interface SpotOptions {
   owner?: CommentOwner;
   quote?: string;
 }
-
-export const POPOVER_W = 420;
-export const POPOVER_H = 300;
-const EDGE = 12;
-
-export interface ClampOptions {
-  at: number;
-  axis?: number;
-  box: number;
-}
-
-export const clamp = ({ at, axis = window.innerWidth, box }: ClampOptions): number => {
-  return Math.max(EDGE, Math.min(at, axis - box - EDGE));
-};
 
 // Cut to what is on screen, so a tall block scrolled half out never rings the header or the islands above it.
 export const ringOf = (hit: FrameHit): CommentHover => {
@@ -123,7 +107,5 @@ export const spotOf = ({ hit, owner = {}, quote }: SpotOptions): CommentSpot => 
     slug,
     tell: [hit.path, file].filter(Boolean).join(" · ") || "On this block",
     top: hit.top,
-    x: clamp({ at: hit.viewLeft, box: POPOVER_W }),
-    y: clamp({ at: hit.viewTop + hit.height + 8, axis: window.innerHeight, box: POPOVER_H }),
   };
 };

@@ -2,16 +2,13 @@
 import { Check, Zap } from "@lucide/vue";
 import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
 import type { ArtifactReviewReply, ReviewThread } from "~~/shared/types/artifact";
-import type { TrayItem, TrayReply } from "~/composables/useTray";
 
 const {
-  item,
   live = true,
   notice,
   slug,
   thread,
 } = defineProps<{
-  item?: TrayItem;
   live?: boolean;
   notice?: string;
   slug: string;
@@ -21,35 +18,32 @@ const {
 defineEmits<{ reload: [] }>();
 
 const chrome = useChrome();
-const tray = useTray();
+const prompt = $prompt();
 const sc = useSidecar();
 const draft = ref("");
 const busy = ref<"ask" | "reply" | "resolve">();
 
-const quote = computed(() => item?.quote || thread?.anchor?.quote || item?.block || thread?.anchor?.text);
-const label = computed(() => thread?.anchor?.label || item?.source);
-const body = computed(() => item?.text || thread?.body || "");
-const replies = computed<Array<{ at: string; by: string; id: string; text: string }>>(() => {
-  const fromItem = (item?.replies ?? []).map((row) => ({ at: row.at, by: row.by, id: row.id, text: row.text }));
-  const fromThread = (thread?.replies ?? []).map((row) => ({ at: row.at, by: row.by, id: row.id, text: row.body }));
-  if (fromItem.length) return fromItem;
-  return fromThread;
-});
+const quote = computed(() => thread?.anchor?.quote || thread?.anchor?.text);
+const label = computed(() => thread?.anchor?.label);
+const body = computed(() => thread?.body ?? "");
+const replies = computed<Array<{ at: string; by: string; id: string; text: string }>>(() =>
+  (thread?.replies ?? []).map((row) => ({ at: row.at, by: row.by, id: row.id, text: row.body })),
+);
 
 const toastFail = (error: unknown): void => {
   chrome.toast(failReason(error) ?? "That note could not be sent", "destructive");
 };
 
 const filePath = (): string | undefined => {
-  return item?.file || sc.artifact.value?.path;
+  return sc.artifact.value?.path;
 };
 
 const elementPath = (): string | undefined => {
-  return item?.path || thread?.anchor?.sel;
+  return thread?.anchor?.sel;
 };
 
 const elementText = (): string => {
-  return item?.block || thread?.anchor?.text || quote.value || "";
+  return thread?.anchor?.text || quote.value || "";
 };
 
 const modelContext = (): string => {
@@ -61,22 +55,13 @@ const refresh = async (threads: ReviewThread[]): Promise<void> => {
   sc.artifact.value = { ...sc.artifact.value, threads };
 };
 
-// The comment may have gone to Claude already, so the answer waits in the tray on its own.
+// The comment may have gone to Claude already, so the answer waits in the prompt on its own.
 const onReply = async (text: string): Promise<void> => {
   if (busy.value) return;
   busy.value = "reply";
   try {
-    if (item) {
-      const next: TrayReply = {
-        at: new Date().toISOString(),
-        by: "user",
-        id: crypto.randomUUID(),
-        text,
-      };
-      tray.patch(item.id, { replies: [...(item.replies ?? []), next] });
-    }
-    tray.add({ kind: "reply", quote: quote.value, source: slug, text });
-    const id = item?.thread || thread?.id;
+    prompt.attach({ label: `Reply to note ${thread?.n ?? ""} of ${slug}`, text });
+    const id = thread?.id;
     if (id) {
       const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
         body: { action: "reply", body: text, by: "user", id },
@@ -110,12 +95,7 @@ const ask = async (): Promise<void> => {
     const reply = await $fetch<FastModelReply>("/api/models/fast", { body: request, method: "POST" });
     const said = reply.kind === "answer" ? reply.text : reply.replacement;
     const by = reply.by;
-    if (item) {
-      tray.patch(item.id, {
-        replies: [...(item.replies ?? []), { at: new Date().toISOString(), by, id: crypto.randomUUID(), text: said }],
-      });
-    }
-    const id = item?.thread || thread?.id;
+    const id = thread?.id;
     if (id) {
       const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
         body: { action: "reply", body: said, by, id },
@@ -135,7 +115,7 @@ const resolve = async (): Promise<void> => {
   if (busy.value) return;
   busy.value = "resolve";
   try {
-    const id = item?.thread || thread?.id;
+    const id = thread?.id;
     if (id) {
       const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
         body: { action: "resolve", id },
@@ -143,7 +123,6 @@ const resolve = async (): Promise<void> => {
       });
       await refresh(got.threads);
     }
-    if (item) tray.remove(item.id);
   } catch (error) {
     toastFail(error);
   } finally {

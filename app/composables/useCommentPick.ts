@@ -49,6 +49,7 @@ const isInside = (box: DOMRect, { clientX, clientY }: Pick<Pointer, "clientX" | 
 export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }: CommentPickOptions): CommentPick => {
   const chrome = useChrome();
   const artifact = $artifact();
+  const prompt = $prompt();
 
   let watchers: (() => void)[] = [];
   let indexed: Indexed[] = [];
@@ -144,7 +145,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
       const hit = hitOf(hot);
       if (hit) chrome.comment.light(ringOf(hit));
     } else if (!picked && !hot) chrome.comment.light(undefined);
-    if (selectedIn && !chrome.comment.spot.value) offerFrom(selectedIn);
+    if (selectedIn) offerFrom(selectedIn);
   };
 
   // rAF: a sync size write inside ResizeObserver re-notifies the same observer.
@@ -195,7 +196,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
 
   // ⌥ changes what the resting pointer means, and nothing else would light the new block until it moved.
   const repick = (): void => {
-    if (!pointer || !chrome.comment.armed.value || chrome.comment.spot.value) return;
+    if (!pointer || !chrome.comment.armed.value) return;
     hot = undefined;
     hot = blockUnder(pointer, chrome.comment.wide.value);
     publish();
@@ -209,7 +210,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     const onMove = (event: MouseEvent): void => {
       pointer = { clientX: event.clientX, clientY: event.clientY, doc, target: event.target };
       chrome.comment.widen(event.altKey);
-      if (!chrome.comment.armed.value || chrome.comment.spot.value) return;
+      if (!chrome.comment.armed.value) return;
       hot = blockUnder(pointer, event.altKey);
       publish();
     };
@@ -221,7 +222,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     // Unarmed the page is being read, so a block click stays the page's own: no ring, no composer.
     // A drag that ended here selected words, and the chip asks about those rather than the block.
     const onClick = (event: MouseEvent): void => {
-      if (event.defaultPrevented || chrome.comment.spot.value || !chrome.comment.armed.value) return;
+      if (event.defaultPrevented || !chrome.comment.armed.value) return;
       if (doc.getSelection()?.isCollapsed === false) return;
       const node = blockUnder(
         { clientX: event.clientX, clientY: event.clientY, doc, target: event.target },
@@ -233,7 +234,9 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
       picked = node;
       hot = node;
       const hit = hitOf(node);
-      if (hit) chrome.comment.compose(hit, owner());
+      if (!hit) return;
+      chrome.comment.select(hit);
+      chrome.comment.take(spotOf({ hit, owner: owner() }));
     };
     const onPointerDown = (): void => {
       selectedIn = undefined;
@@ -356,6 +359,12 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     else clearPick();
   });
   watch(chrome.comment.wide, repick);
+  watch(
+    () => prompt.blocks.some((one) => one.note?.mark),
+    (isWaiting) => {
+      if (!isWaiting) clearPick();
+    },
+  );
   onScopeDispose(detach);
 
   return { attach, clearPick, detach };

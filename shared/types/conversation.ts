@@ -5,8 +5,10 @@ export type ToolCall =
 
 export interface PickedElement {
   tag: string;
+  label?: string;
   text?: string;
   path?: string;
+  picture?: string;
 }
 
 export interface DiffHunk {

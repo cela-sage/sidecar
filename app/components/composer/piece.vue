@@ -1,16 +1,55 @@
 <script lang="ts" setup>
 import { X } from "@lucide/vue";
+import { onClickOutside } from "@vueuse/core";
 import type { Component } from "vue";
+import type { ElementPick } from "~~/shared/types/pick";
 
-const { icon, label, preview, tip } = defineProps<{ icon: Component; label: string; preview?: string; tip?: string }>();
+const {
+  icon,
+  isMono = false,
+  label,
+  pick,
+  preview,
+  tip,
+} = defineProps<{
+  icon: Component;
+  isMono?: boolean;
+  label: string;
+  pick?: ElementPick;
+  preview?: string;
+  tip?: string;
+}>();
 const emit = defineEmits<{ remove: [] }>();
+
+const root = useTemplateRef<HTMLElement>("root");
+const isOpen = ref(false);
+
+onClickOutside(root, () => {
+  isOpen.value = false;
+});
 </script>
 
 <template>
-  <span class="piece" :data-image="!!preview" :data-tip="preview ? undefined : tip">
-    <img v-if="preview" alt="" class="thumb" :src="preview" />
-    <UiIcon v-else class="piece-icon" :icon="icon" size="xs" />
-    <span class="piece-label">{{ label }}</span>
+  <span
+    ref="root"
+    class="piece"
+    :data-image="!!preview"
+    :data-open="isOpen"
+    :data-tip="preview || pick ? undefined : tip"
+    @keydown.esc.stop="isOpen = false"
+  >
+    <component
+      :is="pick ? 'button' : 'span'"
+      class="face"
+      :aria-expanded="pick ? isOpen : undefined"
+      :data-tip="pick && !isOpen ? 'What goes with your message' : undefined"
+      :type="pick ? 'button' : undefined"
+      @click="pick && (isOpen = !isOpen)"
+    >
+      <img v-if="preview" alt="" class="thumb" :src="preview" />
+      <UiIcon v-else class="piece-icon" :icon="icon" size="xs" />
+      <span class="piece-label" :data-mono="isMono">{{ label }}</span>
+    </component>
     <button
       class="remove plain-button focusable"
       aria-label="Remove"
@@ -20,7 +59,8 @@ const emit = defineEmits<{ remove: [] }>();
     >
       <UiIcon :icon="X" size="xs" />
     </button>
-    <img v-if="preview" alt="" class="peek" :src="preview" />
+    <img v-if="preview && !pick" alt="" class="peek" :src="preview" />
+    <ComposerPickCard v-if="pick && isOpen" :pick="pick" />
   </span>
 </template>
 
@@ -33,6 +73,18 @@ const emit = defineEmits<{ remove: [] }>();
   @apply pl-1;
 }
 
+.piece[data-open="true"] {
+  @apply border-fg;
+}
+
+.face {
+  @apply inline-flex min-w-0 cursor-default items-center gap-1.75 border-0 bg-transparent p-0 text-fg;
+}
+
+button.face {
+  @apply cursor-pointer;
+}
+
 .piece-icon {
   @apply flex-none text-muted;
 }
@@ -43,6 +95,10 @@ const emit = defineEmits<{ remove: [] }>();
 
 .piece-label {
   @apply min-w-0 truncate typo-caption font-semibold;
+}
+
+.piece-label[data-mono="true"] {
+  @apply font-mono;
 }
 
 .remove {

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.201.0
+
+### Changed
+
+- **A pick is a piece in the conversation's prompt.** Comment mode no longer opens a popover and no longer keeps a tray with its own Send notes pill. One click on an element, a line of a diff or a file, a block of an artifact, a turn or an answer puts a piece in the prompt, the focus moves there, and the prompt's Send is the only Send. A web pick shows its picture and its `tag.class`, and pressing it lists what goes with the message: its picture, HTML, text, attributes, selector and styles. The message carries Desktop's `<launch-selected-element>` block with those fields, the picture rides as an attached file, and a sent pick shows as a card with its picture above his words. A pick on an artifact saves its thread when he sends, with the words he sent, before the message goes, and a pick sent with no words saves none. Edit moves beside a picked artifact block's tag, and a grown page floats the prompt as a glass island at its foot. A reply or a resolve request on a thread becomes a piece the same way.
+
 ## 0.200.1
 
 ### Changed

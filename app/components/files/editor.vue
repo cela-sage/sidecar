@@ -158,7 +158,7 @@ const discard = async (): Promise<void> => {
   await pull();
 };
 
-const noteSpot = ({ lines, quote, x, y }: NoteAt): CommentSpot => {
+const noteSpot = ({ lines, quote }: NoteAt): CommentSpot => {
   const span = EditorNotes.spanOf(lines);
   const label = `${basename(path)}:${lines[0] === lines[1] ? lines[0] : lines.join("-")}`;
   return {
@@ -170,35 +170,24 @@ const noteSpot = ({ lines, quote, x, y }: NoteAt): CommentSpot => {
     path: span,
     quote,
     tell: `About ${span} of ${file.value}:`,
-    x,
-    y,
   };
 };
 
 const openNote = (at: NoteAt): void => {
-  chrome.comment.open(noteSpot(at));
+  chrome.comment.take(noteSpot(at));
 };
 
 let offered: CommentOffer | undefined;
 
-// The popover's place comes from the chip when it opens, so the spot's own is a placeholder.
 const offerNote = (at?: NoteOffer): void => {
   chrome.comment.withdraw(offered);
-  offered = at && { end: at.end, spot: noteSpot({ ...at, x: 0, y: 0 }) };
+  offered = at && { end: at.end, spot: noteSpot(at) };
   if (offered) chrome.comment.offer(offered);
 };
 
 // No file field, as Review's file note: the tell already names it, and a line note's file is what paints the gutter.
-const noteFile = ({ currentTarget }: MouseEvent): void => {
-  if (!(currentTarget instanceof HTMLElement)) return;
-  const box = currentTarget.getBoundingClientRect();
-  chrome.comment.open({
-    kind: "file",
-    label: basename(path),
-    tell: `About ${file.value}:`,
-    x: Math.max(12, Math.min(box.right - 432, window.innerWidth - 432)),
-    y: Math.min(box.bottom + 8, window.innerHeight - 312),
-  });
+const noteFile = (): void => {
+  chrome.comment.take({ kind: "file", label: basename(path), tell: `About ${file.value}:` });
 };
 
 const paintNotes = (): void => {
@@ -312,7 +301,6 @@ onBeforeUnmount(() => {
         v-if="isPreviewing && (kind === 'markdown' || kind === 'page')"
         v-slot="{ inset }"
         :anchors="anchors"
-        :file="file"
         :marks="marks"
         scrolls
       >

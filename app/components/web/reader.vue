@@ -14,7 +14,6 @@ const chrome = useChrome();
 const route = useRoute();
 const web = $web();
 const sides = $sideQuestion();
-const tray = useTray();
 
 const marks = ref<FrameMark[]>([]);
 const anchors = ref<FrameAnchor[]>([]);
@@ -57,9 +56,8 @@ const changed = computed(() => {
   const { pins } = anchorThreads({ anchors: anchors.value, marks: marks.value, threads: threads.value });
   const found = new Map<string, FrameMark>();
   for (const thread of open) {
-    const key = tray.items.value.find((item) => item.thread === thread.id)?.mark;
     const pin = pins.find((one) => one.threads.some((held) => held.id === thread.id));
-    const mark = marks.value.find((one) => (key ? one.key === key : one.top === pin?.top));
+    const mark = marks.value.find((one) => one.top === pin?.top);
     if (mark) found.set(mark.key, mark);
   }
   return [...found.values()];
@@ -193,7 +191,6 @@ onScopeDispose(() => {
         v-show="!isDown"
         v-slot="{ canAsk, inset }"
         :anchors="anchors"
-        :file="address && Web.addressOf(address)"
         :marks="marks"
         :notices="notices"
         :page="where"

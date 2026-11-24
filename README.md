@@ -554,8 +554,8 @@ comment mode finds the block under the pointer with the page's `blockAt`: a para
 rings alone, a cell rings its table row, and a code block, a shell block or a drawn visual rings whole, since its frame
 lets the pointer through while comment mode is armed. ⌥ rings what holds it, the list, the table or the whole answer, and
 a click on a link, Copy, Run or Show the source while armed picks the block instead. With comment mode off, a selection
-in an answer offers Note for Claude. The note joins the tray as `“quote” · your answer at 10:02 — note` and goes with
-Send notes, and since an answer has no slug it is never kept as a thread.
+in an answer offers Note for Claude. The note joins the prompt as a piece, `“quote” · your answer at 10:02`, and goes with the prompt's Send, and since an
+answer has no slug it is never kept as a thread.
 
 Conversation is the session as a chat, read from `/api/sessions/:key/conversation` and its live stream, with
 two inputs: the prompt at its foot and your terminal. A message typed in the prompt goes through
@@ -1727,7 +1727,7 @@ per file still named in it, never the file's content, so the assistant reads it 
 above the field as a thumbnail chip with its name and a ×, which takes its `@name` out of the text, and hovering it
 previews the picture.
 
-A comment asks a blank Claude on the side: Ask (⌘↵) in the comment popover opens a side question card where
+A selection's Ask Claude chip asks a blank Claude on the side: it opens a side question card where
 you picked, under the lines in Review and Files or in an artifact's margin, and posts to
 `POST /api/sessions/<key>/ask`. That is a fresh `claude -p` on Sonnet with no conversation and none of your configuration (no setting
 sources, hooks, MCP servers or slash commands), whose only tools are Read, Glob and Grep in the session's

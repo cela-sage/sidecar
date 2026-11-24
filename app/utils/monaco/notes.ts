@@ -6,8 +6,6 @@ export type LineSpan = [first: number, last: number];
 export interface NoteAt {
   lines: LineSpan;
   quote: string;
-  x: number;
-  y: number;
 }
 
 /** `end` is in the window's coordinates, not the editor's. */
@@ -35,7 +33,6 @@ export interface Notes {
 }
 
 // The popover is 420 wide and about 300 tall, and stays inside the window.
-const POPOVER = { height: 312, width: 432 };
 const HINT: MonacoApi.IMarkdownString = {
   supportHtml: true,
   value: `Note for Claude ${keycaps("cmd K")
@@ -67,16 +64,9 @@ const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
 
   const note = (line?: number): void => {
     const model = editor.getModel();
-    const box = editor.getDomNode()?.getBoundingClientRect();
-    if (!model || !box) return;
+    if (!model) return;
     const lines = linesOf(editor, line);
-    const at = editor.getScrolledVisiblePosition({ column: 1, lineNumber: lines[1] + 1 });
-    onNote({
-      lines,
-      quote: quoteOf(model, lines),
-      x: Math.max(12, Math.min(box.left + (at?.left ?? 0), window.innerWidth - POPOVER.width)),
-      y: Math.max(12, Math.min(box.top + (at?.top ?? 0) + 6, window.innerHeight - POPOVER.height)),
-    });
+    onNote({ lines, quote: quoteOf(model, lines) });
   };
 
   const offer = (): void => {
