@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.206.2
+
+### Fixed
+
+- **The rule scopes only its format rules to his prompts, and a relation question gets a diagram and one sentence.** `rules/sidecar.md` ended the author test with "what follows is for these", which put the whole rest of the rule, the workstream, channel, relay and pass or back sentences included, on the user's prompts alone. It now says only the format rules down to the plan or brief are for these and the rest holds for every prompt. A question on how things relate gets the `mermaid` fence and one sentence, and the 120 words count the words beside a drawing. The room came from tightening other wording, with every sentence kept.
+
+## 0.206.1
+
+### Fixed
+
+- **His own words no longer reach an agent signed `Sidecar:`.** `deliver()` signs anything with no sender, so a ticket comment sent to the lead, the Desk handoff to a Domain Lead (message and launch prompt) and the answer to an escalation or a hire, which `decide` files from a terminal or through `--told`, all arrived under the sidecar's own author line and the rule read them as carrying none of the user's authority. Each now passes `isHis`, so it lands with no author line like the rest of what the user sends. `TaskLane.tell` takes `isHis` beside `from` and `fromPlugin`, and a `judge` by an agent keeps its `from`.
 ## 0.206.0
 
 ### Added
