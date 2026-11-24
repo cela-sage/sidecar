@@ -5,7 +5,7 @@ import { isFile, listDir } from "../../../lib/files.ts";
 import { Json } from "../../../lib/json.ts";
 import type { TaskEnding, TaskOutput } from "../../../shared/types/background.ts";
 import { cwdOf } from "../tree/index.ts";
-import { jobStateOf } from "./jobs.ts";
+import { jobStateOfKey } from "./jobs.ts";
 import { folderSlug, tasksHome } from "./paths.ts";
 
 const TAIL_BYTES = 256 * 1024;
@@ -21,7 +21,7 @@ export interface TaskOutputReadOptions {
 
 // A clear moves the job to a new session id, and the shell's file stays under the session that started it.
 const fileOf = (key: string, id: string): string | undefined => {
-  const state = jobStateOf(key);
+  const state = jobStateOfKey(key);
   const folder = join(tasksHome(), folderSlug(cwdOf(key) ?? homedir()));
   const sessions = [Json.text(state?.resumeSessionId), Json.text(state?.sessionId), ...listDir(folder)];
   return sessions.flatMap((one) => (one ? [join(folder, one, "tasks", `${id}.output`)] : [])).find(isFile);

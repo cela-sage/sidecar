@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.206.5
+
+### Fixed
+
+- **A background shell now shows in the turn bar and in /tasks after a conversation was cleared.** The server read the job file by the conversation's key, but a clear moves the key to the new session while the job folder keeps the first id, so a cleared conversation's job was never found and its running shells and agents never listed. It now reads the job through the folder that holds the key, the way the rest of the server does.
+
 ## 0.206.4
 
 ### Fixed

@@ -203,3 +203,6 @@ export const jobs = (): JobEntry[] => {
 };
 
 export const jobOf = (key: string): string => jobs().find((one) => one.key === key)?.job ?? key;
+
+// A clear moves a conversation's key to its new session while the job's folder keeps the first id.
+export const jobStateOfKey = (key: string): Record<string, unknown> | undefined => jobStateOf(jobOf(key));

@@ -12,7 +12,7 @@ import type {
 import type { RunningKind, RunningRow } from "../../../shared/types/turn.ts";
 import { Asked } from "./asked.ts";
 import { EndedShells } from "./ended-shells.ts";
-import { jobStateOf } from "./jobs.ts";
+import { jobStateOfKey } from "./jobs.ts";
 import type { TranscriptRef } from "./transcripts.ts";
 import { WorkflowRuns } from "./workflow-runs.ts";
 
@@ -55,7 +55,7 @@ const heard = (key: string, tasks: unknown): void => {
   if (parsed.success) told.set(key, parsed.data);
 };
 
-const jobOf = (key: string): z.infer<typeof Job> => Job.safeParse(jobStateOf(key)).data ?? {};
+const jobOf = (key: string): z.infer<typeof Job> => Job.safeParse(jobStateOfKey(key)).data ?? {};
 
 const spanOf = (rows: Fan[], now: number): number => {
   const starts = rows.flatMap((one) => one.startedAt ?? []);
