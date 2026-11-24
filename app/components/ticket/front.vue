@@ -33,7 +33,7 @@ const conversation = useHolder(
 );
 const canEdit = computed(() => ticket.tab === "description" && meta.value?.task.state === "backlog");
 const isWriting = computed(() => isEditing.value && canEdit.value);
-const isReview = computed(() => meta.value?.task.state === "review");
+const isReview = computed(() => meta.value?.task.state === "review" || meta.value?.task.state === "finished");
 
 const done = async (): Promise<void> => {
   if (!editor.value || (await editor.value.finish())) isEditing.value = false;

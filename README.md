@@ -1252,7 +1252,10 @@ on its step if it is still testing, and is removed with its line when you sign t
 in the review rail shows the agent live, and the review rail shows you the buttons on every step: Approve and Send back on the QA step, which moves the ticket to its next step, and Accept and Send back on yours, where Send back needs a note and returns the ticket to Todo with its testers. The sidecar hands it to its
 team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
 that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
-ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done.
+ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done. Until you
+sign it off, a ticket in Done opens on the same rail with one more step of yours, Sign off and Send back, and Send back
+there, or `sidecar task <slug> back "<note>"` from you, returns it to Todo with its testers and the note, as from any
+step. An agent's `back` on it is refused, and a signed-off ticket is closed, so a change to it is a new ticket.
 
 Edit on a backlog ticket's description opens blocks: typed Markdown shortcuts, pasted or dropped images, two columns,
 coloured text, and a mermaid or svg fence drawn under its source. The file stays Markdown, with columns as `::columns`

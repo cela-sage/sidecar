@@ -47,11 +47,21 @@ const afterOf = ({ review, testing = [] }: ArtifactTask): Tester | undefined =>
 // The user's own accept or merge is the sign-off, so only a review that ends on QA leaves the ticket in Done.
 const closedBy = (step: Tester): TaskState => (step === "qa" ? "finished" : "archived");
 
+// Until the user signs a finished ticket off, the sign-off is a review step of their own, which only sends back.
+const stepOf = ({ task, slug }: TaskFile, { verdict, caller }: Pick<ReviewInput, "verdict" | "caller">): Tester => {
+  const was = task.state;
+  const isSignOff = was === "finished" && verdict === "back" && Workstreams.isTicket(task);
+  if (isSignOff && caller.who !== "YOU")
+    throw new Refusal(`${slug} is finished, and only ${SidecarConfig.user()} sends it back before the sign-off`, 2);
+  if (isSignOff) return "you";
+  if (was !== "review" || !task.review) throw new Refusal(`${slug} is ${was}, so it has no review step to judge`, 2);
+  return task.review;
+};
+
 const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => {
   const file = TaskFiles.open(given);
-  const step = file.task.review;
   const was = file.task.state;
-  if (was !== "review" || !step) throw new Refusal(`${file.slug} is ${was}, so it has no review step to judge`, 2);
+  const step = stepOf(file, { verdict, caller });
   if (step !== "qa" && caller.who !== "YOU")
     throw new Refusal(`the ${STEP_NAME[step]} step of ${file.slug} is ${SidecarConfig.user()}'s`, 2);
   const said = note.trim();

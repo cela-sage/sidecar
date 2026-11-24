@@ -34,7 +34,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              user passes any step; the next step takes it, and the user's accept or merge signs it off
   back "<note>"              the review step sends the ticket back to todo, with what is wrong, so the sidecar hands
                              it to its team's lead again with the note, and the review starts again at its first step
-                             once the work is handed off
+                             once the work is handed off; the user also sends back a finished ticket until signing it off
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and

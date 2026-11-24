@@ -12,9 +12,16 @@ const task = $task();
 const note = ref("");
 const isSending = ref(false);
 
-const steps = computed(() => TicketBoard.reviewOf(meta));
+const isDone = computed(() => meta.task.state === "finished");
+const steps = computed(() => [
+  ...TicketBoard.reviewOf(meta),
+  ...(isDone.value
+    ? [{ key: "sign-off", label: "you", state: "now" as const, says: "in progress", tip: "You sign it off" }]
+    : []),
+]);
 const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
 const accept = computed(() => {
+  if (isDone.value) return "Sign off";
   if (meta.task.review === "qa") return "Approve";
   if (meta.task.review === "pr") return "Mark it merged";
   return needsPr.value && meta.task.testing?.includes("pr") ? "Accept" : "Accept and close";
@@ -31,7 +38,8 @@ const saidAt = (step: string): string | undefined => passed.value.findLast((entr
 const judge = async (verdict: "pass" | "back"): Promise<void> => {
   isSending.value = true;
   const said = note.value.trim();
-  await ticket.judge({ slug: meta.slug, verdict, ...(said ? { note: said } : {}) });
+  if (isDone.value && verdict === "pass") await ticket.move({ slug: meta.slug, state: "archived" });
+  else await ticket.judge({ slug: meta.slug, verdict, ...(said ? { note: said } : {}) });
   isSending.value = false;
   note.value = "";
   if (!ticket.meta || ticket.meta.task.state !== "review") ticket.toBoard();

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.196.0
+
+### Added
+
+- **A finished ticket can be sent back until it is signed off.** A ticket QA passed sat in Done with Sign off as its only control, because `Reviews.judge` refused any ticket outside review. A finished ticket now opens on its review rail with one more step of yours, Sign off and Send back with a note, and Send back, or `sidecar task <slug> back "<note>"` from you, records your review verdict on that step and returns it to Todo with its testers, so the sidecar hands the note to its lead and QA runs again after the hand-off. An agent's `back` on a finished ticket is refused, and a signed-off ticket shows neither control.
+
 ## 0.195.12
 
 ### Fixed
