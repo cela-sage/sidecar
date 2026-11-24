@@ -1,3 +1,4 @@
+import type { ReviewVerdict } from "../types/history.ts";
 import type { ArtifactTask, TaskState, Tester, TicketLabel } from "../types/task.ts";
 
 const DESCRIPTION_MAX = 140;
@@ -26,6 +27,16 @@ const isReady = (task: Pick<ArtifactTask, "bug" | "label">): boolean => !!task.b
 
 const handoffOf = (slug: string): string => `${slug}-handoff`;
 
+const judged = (
+  { review, testing = [] }: Pick<ArtifactTask, "review" | "testing">,
+  verdict: ReviewVerdict,
+): Pick<ArtifactTask, "review" | "state"> => {
+  if (verdict === "back") return { state: "todo" };
+  const following = review ? testing[testing.indexOf(review) + 1] : undefined;
+  if (following) return { state: "review", review: following };
+  return { state: review === "qa" ? "finished" : "archived" };
+};
+
 export const Workstreams = {
   DESCRIPTION_MAX,
   TESTER_NAME,
@@ -38,6 +49,7 @@ export const Workstreams = {
   isReady,
   isTeam,
   isTicket,
+  judged,
   labelOf,
   neverCloses,
 };

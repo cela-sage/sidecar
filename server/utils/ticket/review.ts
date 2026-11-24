@@ -41,12 +41,6 @@ const landing = ({ file, state, caller }: LandingAsked): Pick<ArtifactTask, "rev
   return { state: "review", review: first };
 };
 
-const afterOf = ({ review, testing = [] }: ArtifactTask): Tester | undefined =>
-  review ? testing[testing.indexOf(review) + 1] : undefined;
-
-// The user's own accept or merge is the sign-off, so only a review that ends on QA leaves the ticket in Done.
-const closedBy = (step: Tester): TaskState => (step === "qa" ? "finished" : "archived");
-
 // Until the user signs a finished ticket off, the sign-off is a review step of their own, which only sends back.
 const stepOf = ({ task, slug }: TaskFile, { verdict, caller }: Pick<ReviewInput, "verdict" | "caller">): Tester => {
   const was = task.state;
@@ -66,10 +60,8 @@ const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => 
     throw new Refusal(`the ${STEP_NAME[step]} step of ${file.slug} is ${SidecarConfig.user()}'s`, 2);
   const said = note.trim();
   if (verdict === "back" && !said) throw new Refusal("a ticket goes back with a note that says what is wrong", 2);
-  const following = verdict === "pass" ? afterOf(file.task) : undefined;
-  const passed = following ? "review" : closedBy(step);
-  const now = verdict === "back" ? "todo" : passed;
-  const next = TaskFiles.restamp(file, { ...file.task, state: now, review: following });
+  const { state: now, review } = Workstreams.judged(file.task, verdict);
+  const next = TaskFiles.restamp(file, { ...file.task, state: now, review });
   TaskRecord.append(next, {
     ...TaskRecord.saidBy(caller),
     kind: "review",
