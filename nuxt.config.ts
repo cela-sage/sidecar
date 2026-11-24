@@ -34,6 +34,8 @@ export default defineNuxtConfig({
   vue: { compilerOptions: { isCustomElement: (tag: string) => tag === "webview" } },
   // A release deletes the old build's chunks, so a window on it reloads onto the new one at once, not at its next navigation.
   experimental: { emitRouteChunkError: "automatic-immediate" },
+  // Nuxt allows one build per folder, so the gate's pnpm build has its own and never makes a restart's build fail.
+  buildDir: process.env.SIDECAR_NUXT_DIR || ".nuxt",
   modules: ["@comark/nuxt", "@nuxt/eslint", "@pinia/nuxt", "./app/utils/define-store/module", "./tools/icons/module"],
   nitro: {
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },

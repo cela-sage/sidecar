@@ -71,7 +71,7 @@ sidecar claude plugin review  # the mod's forward of an edit, a turn or a Review
 Working on the sidecar from a checkout, the server and the app have their own scripts:
 
 ```sh
-pnpm server:status   # whether it is up, where, whether launchd runs it in your login session, and whether the fingerprint prompt can ask
+pnpm server:status   # whether it is up or only slow to answer, where, whether launchd runs it in your login session, and whether the fingerprint prompt can ask
 pnpm server:start    # build it, then hand it to launchd in your login session, waiting until it answers
 pnpm server:stop     # wherever it was started from, a terminal's pnpm dev included, and keep it down
 pnpm server:restart  # build beside the running one, then swap them, which is how a change to the sidecar goes live
@@ -85,7 +85,8 @@ reload, run `pnpm server:stop` and then `pnpm dev`, and `pnpm server:restart` br
 for a second or two and a failed build changes nothing, with its log at `~/.claude/sidecar/build.log`. A build that
 crashes at boot and does not answer within 30 seconds is swapped back, the old server starts, and the restart exits 1.
 Two restarts never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
-Whatever listens on the port counts as the sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
+Nuxt allows one build per `.nuxt`, so a restart that finds another build there waits for it the same way, printing `waiting for another Nuxt build in this checkout, pid 85041` and then how long it waited, and gives up after 5 minutes naming that pid. A dev server holds that lock for as long as it runs, so a restart never waits on one. `pnpm build` builds in `.nuxt-check` and `.output-check`, so a gate build and a restart's build run side by side, while `pnpm check` and ESLint keep reading `.nuxt`.
+Whatever listens on the port counts as the sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped, and `pnpm server:status` calls it up and slow to answer, with its pid. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves

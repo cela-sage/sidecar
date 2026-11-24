@@ -6,7 +6,7 @@
   "packageManager": "pnpm@11.24.0",
   "scripts": {
     "dev": "nuxt dev",
-    "build": "node tools/rule-size.ts && SIDECAR_BUILD_DIR=.output-check nuxt build",
+    "build": "node tools/rule-size.ts && SIDECAR_NUXT_DIR=.nuxt-check SIDECAR_BUILD_DIR=.output-check nuxt build",
     "preview": "nuxt preview",
     "typecheck": "nuxi typecheck && tsc --noEmit -p .nuxt/tsconfig.server.json",
     "typecheck:plugin": "tsc -p tsconfig.plugin.json && tsc -p lib/web/page/tsconfig.json",

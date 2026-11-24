@@ -1,15 +1,15 @@
 import z from "zod";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { until } from "../lib/polling.ts";
 import { Desktop } from "../lib/sidecar/desktop.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
 import { Lock } from "../lib/sidecar/lock.ts";
+import { NuxtBuild } from "../lib/sidecar/nuxt-build.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { Projects } from "../lib/sidecar/projects.ts";
-import { Runtime } from "../lib/sidecar/runtime.ts";
 import { SidecarServer } from "../lib/sidecar/server.ts";
 
 interface Proc {
@@ -121,9 +121,10 @@ const holderOf = (pid: number): string => {
   return spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
 };
 
+const runsOurServer = (pid: number): boolean => holderOf(pid).split(/\s+/).includes(SERVER);
+
 // A sidecar too busy to answer in time is still ours, and a restart is how a hung one is recovered.
-const isSidecar = async (pid: number): Promise<boolean> =>
-  (await isUp()) || holderOf(pid).split(/\s+/).includes(SERVER);
+const isSidecar = async (pid: number): Promise<boolean> => (await isUp()) || runsOurServer(pid);
 
 // launchd names its job in the environment it starts the job with, which no other parent sets.
 const isLaunchdJob = (pid: number): boolean =>
@@ -139,17 +140,23 @@ const fingerprintSaying = async (): Promise<string | undefined> => {
   return read.data.state === "ready" ? "the fingerprint prompt can ask" : undefined;
 };
 
+const whereOf = (pid: number): string =>
+  isLaunchdJob(pid)
+    ? "run by launchd in your login session"
+    : "started outside launchd, so its shells may not reach your login session; pnpm server:restart hands it to launchd";
+
 const status = async (): Promise<number> => {
   const broken = Projects.problem();
   if (broken) console.error(`${broken}, so there are no projects until it is fixed`);
   const [pid] = listeners();
   if (pid && (await isUp())) {
-    const where = isLaunchdJob(pid)
-      ? "run by launchd in your login session"
-      : "started outside launchd, so its shells may not reach your login session; pnpm server:restart hands it to launchd";
-    console.log(`up at ${ADDRESS}, pid ${pid}, ${where}`);
+    console.log(`up at ${ADDRESS}, pid ${pid}, ${whereOf(pid)}`);
     const saying = await fingerprintSaying();
     if (saying) console.log(saying);
+    return 0;
+  }
+  if (pid && runsOurServer(pid)) {
+    console.log(`up at ${ADDRESS} and slow to answer, pid ${pid}, ${whereOf(pid)}`);
     return 0;
   }
   if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
@@ -157,20 +164,8 @@ const status = async (): Promise<number> => {
   return 1;
 };
 
-// Beside the build the server reads as it runs. Never blocking, because the lock's holder has to keep showing it is alive.
-const compile = (): Promise<boolean> =>
-  new Promise((done) => {
-    mkdirSync(Sidecar.home(), { recursive: true });
-    const log = openSync(BUILD_LOG, "w");
-    console.log("building the sidecar");
-    spawn(process.execPath, [NUXT, "build"], {
-      cwd: ROOT,
-      env: Runtime.asNode({ ...process.env, SIDECAR_BUILD_DIR: NEXT }),
-      stdio: ["ignore", log, log],
-    })
-      .on("error", () => done(false))
-      .on("close", (code) => done(code === 0));
-  });
+// Beside the build the server reads as it runs.
+const build = (): Promise<string | undefined> => NuxtBuild.run({ root: ROOT, output: NEXT, log: BUILD_LOG });
 
 const swap = (): void => {
   rmSync(OLD, { recursive: true, force: true });
@@ -226,8 +221,9 @@ const start = async (): Promise<number> => {
     return 1;
   }
   if (!canBuild()) return 1;
-  if (!(await compile())) {
-    console.error(`the build failed; the log is ${BUILD_LOG}`);
+  const failed = await build();
+  if (failed) {
+    console.error(failed);
     return 1;
   }
   swap();
@@ -258,8 +254,9 @@ const stop = async (): Promise<number> => {
 // The server keeps running through the build, so the page is covered for a few seconds and a failed build changes nothing.
 const restart = async (): Promise<number> => {
   if (!canBuild()) return 1;
-  if (!(await compile())) {
-    console.error(`the build failed, so the running sidecar stays as it was; the log is ${BUILD_LOG}`);
+  const failed = await build();
+  if (failed) {
+    console.error(`${failed}, and the running sidecar stays as it was`);
     return 1;
   }
   if ((await stop()) !== 0) return 1;

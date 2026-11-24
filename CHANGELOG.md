@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.8
+
+### Fixed
+
+- **A restart waits for a running build instead of failing.** `pnpm server:restart` failed at once when another Nuxt build held `.nuxt`, and the old server stayed. It now waits for that build as it waits for another restart, says which pid it waits for and how long it waited, then builds and swaps, and gives up after 5 minutes naming the pid. A build that takes the lock between the wait and its own start sends it back to waiting.
+- **A gate build and a restart's build run side by side.** `pnpm build` builds in `.nuxt-check`, through the new `SIDECAR_NUXT_DIR`, so it never holds the lock a restart needs, and `pnpm check` and ESLint keep reading `.nuxt`.
+- **`pnpm server:status` tells a slow sidecar from a stranger.** When the port's holder runs this checkout's `.output/server/index.mjs` and the health probe times out, it says the server is up and slow to answer, with its pid, and keeps "not the sidecar" for any other process.
+
 ## 0.195.7
 
 ### Fixed

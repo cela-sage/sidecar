@@ -189,6 +189,7 @@ export default withNuxt(
   {
     ignores: [
       ".claude/",
+      ".nuxt-check/",
       ".output*/",
       ".data/",
       ".claude-plugin/types/",
