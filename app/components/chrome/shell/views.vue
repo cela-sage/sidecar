@@ -15,6 +15,10 @@ const bar = $frontProject();
 const isFiles = computed(() => !ticket.project && !task.slug && chrome.view.current.value === "files");
 
 const toFiles = (): void => {
+  if (isFiles.value) {
+    chrome.view.close();
+    return;
+  }
   const key = sc.sessionKey.value;
   ticket.close();
   task.close();
@@ -36,7 +40,7 @@ const tools = computed((): StripeTool[] => [
     name: "Org",
     tip: "Org, the teams and who answers for them",
     icon: Network,
-    isOn: !ticket.project && !isFiles.value,
+    isOn: !ticket.project,
     go: ticket.close,
   },
   {
@@ -51,7 +55,7 @@ const tools = computed((): StripeTool[] => [
   {
     key: "files",
     name: "Files",
-    tip: "Files of the folder this conversation works in",
+    tip: isFiles.value ? "Close Files" : "Files of the folder this conversation works in",
     icon: Folder,
     isOn: isFiles.value,
     isOff: !sc.sessionKey.value,

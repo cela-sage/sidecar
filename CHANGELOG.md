@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.192.4
+
+### Changed
+
+- **Every face opens in the sidebar, and Files toggles from the left stripe.** `?face=`, `?artifact=`, a follow link, Review from the conversation's tools, History from the git log and Files on the left stripe all open the face beside the chat. Pressing Files again closes it with the tip "Close Files", and Org stays lit while the sidebar is open, since the tree and the chat are still there.
+
 ## 0.192.3
 
 ### Added
