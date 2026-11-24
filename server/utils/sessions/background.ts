@@ -99,13 +99,17 @@ const isStopped = (key: string, id: string): boolean => !!stopped.get(key)?.has(
 const tasksOf = (key: string, now = Date.now()): TaskRow[] => {
   const known = told.get(key) ?? [];
   const rows = new Map<string, Omit<TaskRow, "isStopped">>();
-  for (const one of EndedShells.of(key)) {
+  const launched = EndedShells.of(key);
+  for (const one of launched) {
     const { id, command, description, startedAt, doneAt } = one;
     rows.set(id, { id, command, description, isRunning: false, ms: doneAt ? doneAt - startedAt : 0 });
   }
   for (const one of (jobOf(key).fan ?? []).filter((fan) => fan.kind === "shell")) {
-    const { id, label: command, startedAt, doneAt } = one;
-    rows.set(id, { id, command, isRunning: !doneAt, ms: (doneAt ?? now) - (startedAt ?? now) });
+    const launch = launched.find((shell) => shell.id === one.id);
+    if (!launch) continue;
+    const { id, startedAt, doneAt } = one;
+    const { command, description } = launch;
+    rows.set(id, { id, command, description, isRunning: !doneAt, ms: (doneAt ?? now) - (startedAt ?? now) });
   }
   return [...rows.values()]
     .map((row): TaskRow => {
@@ -113,6 +117,11 @@ const tasksOf = (key: string, now = Date.now()): TaskRow[] => {
       return { ...row, isStopped: isStopped(key, row.id), ...(description ? { description } : {}) };
     })
     .toSorted((a, b) => Number(b.isRunning) - Number(a.isRunning));
+};
+
+const settledTasksOf = async (key: string): Promise<TaskRow[]> => {
+  await EndedShells.settled(key);
+  return tasksOf(key);
 };
 
 const stateOf = (row: Fan, isStopped: boolean): RunAgent["state"] => {
@@ -290,4 +299,4 @@ const stop = async (key: string, id: string): Promise<StopDone> => {
   return answer;
 };
 
-export const Background = { heard, isStopped, runningOf, stop, tasksOf, workflowsOf };
+export const Background = { heard, isStopped, runningOf, settledTasksOf, stop, tasksOf, workflowsOf };

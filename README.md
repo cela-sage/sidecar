@@ -1035,6 +1035,12 @@ transcript started with a background Bash call and the `fan` no longer holds, wi
 the end time from the task notice when it was written. A running row from the `fan` wins, a shell is listed once, and a clear keeps
 the shells of the earlier transcripts.
 
+Those transcripts are read in the background, 256 KiB at a time, one read in flight per file. A poll of `/api/background/shells`
+answers with what is scanned so far, so the first one after a restart is fast and the next one has the ended rows, while a
+conversation's own `/tasks` waits for that conversation's catch-up before it answers.
+A running row needs the transcript to know its id as a background shell, because Claude Code lists a foreground call over about 2
+seconds in the `fan` too, and it shows the transcript's whole command where the `fan` cuts its label.
+
 Every row of `/tasks`, running or ended, is one press target, by click, Enter or Space, that runs `dock.openAgentShell(key, id)` and
 opens Run on that shell's tab, while its Stop is its own button and never opens Run.
 

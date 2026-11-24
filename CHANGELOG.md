@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.1
+
+### Fixed
+
+- **A foreground call over 2 seconds no longer lists as a background shell.** Claude Code puts any Bash call that runs past about 2 seconds in the job's `fan` as a shell, with nothing marking it foreground, so every `pnpm check` showed in Run and in `/tasks`. `Background.tasksOf` now keeps a `fan` row only when the transcript knows its id as a `backgroundTaskId`, and a running row carries the transcript's whole command, where the `fan` cuts its label at about 200 characters. A row the scan has not reached yet shows on the next poll.
+- **The first read of ended shells no longer stalls the server.** After a restart the first poll of `/api/background/shells` read every seated conversation's transcript, about 313 MB across the last 60, with `readSync` on the event loop, which held the whole server for 2 to 7 seconds. `EndedShells.of` now answers at once with what is scanned so far and starts one background read per transcript from its offset, in 256 KiB chunks through `fs/promises`, with a single read in flight per path, so the next poll has the ended rows. A file that shrinks is scanned again from the start. `GET /api/sessions/<key>/background/tasks` waits for that one conversation's catch-up, so a row pressed right after a restart never meets a shell that is only still being scanned.
+
 ## 0.205.0
 
 ### Added
