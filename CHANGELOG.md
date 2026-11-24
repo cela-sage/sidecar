@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.3
+
+### Fixed
+
+- **A conversation's page reads the catalogue and the sessions together.** The first read asked `/api/artifacts` and only then `/api/sessions`, so a slow catalogue held up the session list for its whole time, and Rewind and Edit, which need that list to know the conversation can rewind, showed 13 seconds after the page opened on a busy server. Both are now asked at once and land together, so the page waits for the slower of them and never the sum.
+
 ## 0.205.2
 
 ### Fixed

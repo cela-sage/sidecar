@@ -69,12 +69,6 @@ export const loadSidecar = (): void => {
   let isFirst = true;
   const moved = new Set<string>();
 
-  const pullSessions = async (): Promise<void> => {
-    const list = await $fetch<LiveSession[]>("/api/sessions");
-    sc.sessions.value = settleSessions({ current: sc.sessions.value, next: list, moved });
-    pick();
-  };
-
   // The full list grows with every conversation ever had, so the poll asks only for what can still change.
   // A chat's links are recorded with no event, so the catalogue would never hold them otherwise.
   const pullLive = async (): Promise<void> => {
@@ -90,8 +84,13 @@ export const loadSidecar = (): void => {
 
   const pullOnce = async (): Promise<void> => {
     try {
-      sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
-      await pullSessions();
+      const [catalogue, list] = await Promise.all([
+        $fetch<ArtifactMeta[]>("/api/artifacts"),
+        $fetch<LiveSession[]>("/api/sessions"),
+      ]);
+      sc.catalogue.value = catalogue;
+      sc.sessions.value = settleSessions({ current: sc.sessions.value, next: list, moved });
+      pick();
       sc.failure.value = undefined;
     } catch (error) {
       sc.failure.value = errorText(error);
