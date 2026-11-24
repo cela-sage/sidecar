@@ -404,7 +404,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .you:hover .copy,
 .answer:hover .copy,
-.copy:focus-visible {
+.foot:has(:focus-visible) .copy {
   @apply opacity-100;
 }
 

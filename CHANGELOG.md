@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.2
+
+### Fixed
+
+- **A message you type in the sidecar's own prompt shows Copy, Rewind and Edit again.** It was drawn as a channel note because every peer row read as one. A peer row from the sidecar's page now draws as your bubble, and a relay from another agent, a channel post and a hand-back draw as before.
+- **Tabbing into your bubble's foot shows Copy, Rewind and Edit together.** Focus on any of them reveals all three, and they hide again when the pointer and focus leave.
+
 ## 0.195.1
 
 ### Fixed

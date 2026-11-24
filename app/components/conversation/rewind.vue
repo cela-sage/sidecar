@@ -88,7 +88,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 }
 
 :global(.you:hover) .rewinds,
-.rewinds:focus-within,
+:global(.foot:has(:focus-visible)) .rewinds,
 .rewinds:has([aria-expanded="true"]) {
   @apply opacity-100;
 }

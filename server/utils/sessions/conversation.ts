@@ -8,6 +8,7 @@ import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { ShellRow, type ShellPiece, type ShellSaved } from "../../../shared/utils/shell-row.ts";
 import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { Faults } from "../../../shared/utils/faults.ts";
+import { OwnPage } from "../own-page.ts";
 import { ToolCalls } from "./calls.ts";
 import { plain } from "./relay.ts";
 import { readOut } from "./speaker.ts";
@@ -209,6 +210,7 @@ const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
 const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
   if (!isObject(origin)) return undefined;
   if ("kind" in origin && origin.kind === "human") return "terminal";
+  if ("plugin" in origin && origin.plugin === OwnPage.ORIGIN) return undefined;
   if ("kind" in origin && origin.kind === "peer") return "channel";
   return "plugin" in origin && ChannelNote.isNote(origin.plugin) ? "channel" : undefined;
 };
