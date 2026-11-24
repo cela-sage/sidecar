@@ -895,7 +895,7 @@ for an online conversation with no tab here, and Wake for an offline one, which 
 `claude attach` starts a stopped session, and the server refuses that attach whatever the page believes. One that runs in
 your own terminal has no background job to attach, and Claude says so. A tab belongs to the project of the conversation in front, so moving to
 another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
-`Cela · 2 shells still running`. The server holds the shells, so a reload or a second window finds them with
+`Cela · 2 shells still running`, a count that includes the agents' shells still running there, followed by up to three of their faces, with a tip that names them, such as `Your 2 terminals, Pip's build and Juno's tests`. The server holds the shells, so a reload or a second window finds them with
 their last screens, and they end when you `exit` or close them or the server stops. When the server restarts, the
 page shows Reconnecting over the conversation and comes back on it, with your draft and the keyboard where they were,
 and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Listening. Attach while the

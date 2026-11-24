@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.200.0
+
+### Added
+
+- **The pill of a project you left counts its agents' running shells.** `Cela · 4 shells still running` counts your terminals with the agents' shells that still run there, shows up to three of the agents' faces after the count, and its tip names them, `Your 2 terminals, Pip's build and Juno's tests`. An ended shell leaves the count.
+
 ## 0.199.0
 
 ### Added

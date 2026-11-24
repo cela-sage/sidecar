@@ -3,11 +3,14 @@ import { useShortcuts } from "@cela/design";
 import { ChevronDown, Plus, Terminal, X } from "@lucide/vue";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
+import type { PillFace } from "~/utils/background-shell";
 import type { DockOffer } from "~/utils/dock-follow";
 
 interface Kept {
   where: DockProject;
   count: number;
+  tip: string;
+  faces: PillFace[];
 }
 
 const NAMES: Record<DockTool, string> = { terminal: "Terminal", run: "Run", claude: "Claude" };
@@ -30,11 +33,22 @@ const isTerminal = computed(() => dock.tool === "terminal");
 const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.failing ?? []) : []));
 
 const kept = computed((): Kept[] => {
-  const counts = new Map<string, number>();
+  const terminals = new Map<string, number>();
   for (const tab of dock.tabs)
     if (tab.kind === "shell" && tab.project !== front.value.key)
-      counts.set(tab.project, (counts.get(tab.project) ?? 0) + 1);
-  return [...counts].map(([project, count]) => ({ where: dock.groupOf(project), count }));
+      terminals.set(tab.project, (terminals.get(tab.project) ?? 0) + 1);
+  const running = agents.shells.filter((one) => one.isRunning && one.project !== front.value.key);
+  return [...new Set([...terminals.keys(), ...running.map((one) => one.project)])].map((project) => {
+    const where = dock.groupOf(project);
+    const theirs = running.filter((one) => one.project === project);
+    const yours = terminals.get(project) ?? 0;
+    return {
+      where,
+      count: yours + theirs.length,
+      tip: AgentShell.pillTipOf({ terminals: yours, shells: theirs, project: where.name }),
+      faces: AgentShell.facesOf(theirs),
+    };
+  });
 });
 
 const dragging = ref<DockTab>();
@@ -201,10 +215,20 @@ useShortcuts({
           v-for="one in kept"
           :key="one.where.key"
           class="kept"
-          :data-tip="`Switching back to ${one.where.name} shows them again`"
+          :data-tip="one.tip"
         >
           <OrgAvatar v-if="one.where.project && one.where.tint" :project="one.where.project" :tint="one.where.tint" />
           {{ one.where.name }} · {{ one.count }} {{ one.count === 1 ? "shell" : "shells" }} still running
+          <span v-if="one.faces.length" class="faces">
+            <OrgAgentIcon
+              v-for="face in one.faces"
+              :key="face.key"
+              is-stacked
+              :icon="face.face.icon"
+              :name="face.face.name"
+              :size="14"
+            />
+          </span>
         </span>
         <UiIconButton :icon="ChevronDown" label="Hide" size="xs" tip="Hide · ⌥F12" @click="dock.isOpen = false" />
       </header>
@@ -305,6 +329,14 @@ useShortcuts({
 
 .kept {
   @apply inline-flex h-6 flex-none items-center gap-1.5 rounded-full bg-sunken px-2.25 typo-mono-pico tracking-wider text-muted;
+}
+
+.faces {
+  @apply inline-flex items-center pl-1;
+}
+
+.faces > * + * {
+  @apply -ml-1;
 }
 
 .body {

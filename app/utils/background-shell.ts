@@ -1,4 +1,9 @@
 import type { TaskEnding, TaskRow } from "~~/shared/types/background";
+import type { AgentFace } from "~~/shared/types/session";
+import type { AgentShellOf } from "~/stores/agent-shells";
+
+const FACES = 3;
+const TIP_TITLE = 32;
 
 const LEADING_CD = /^\s*cd\s+(?:"[^"]*"|'[^']*'|[^\s&;]+)\s*&&\s*/;
 
@@ -21,4 +26,30 @@ const closingOf = (ending: TaskEnding, agent: string): string => {
   return `Process stopped by ${ending.isStopped ? "you" : agent}`;
 };
 
-export const AgentShell = { closingOf, idOf, latestOf, titleOf };
+export interface PillTipOptions {
+  terminals: number;
+  shells: AgentShellOf[];
+  project: string;
+}
+
+const shortOf = (title: string): string => (title.length > TIP_TITLE ? `${title.slice(0, TIP_TITLE - 1)}…` : title);
+
+const pillTipOf = ({ terminals, shells, project }: PillTipOptions): string => {
+  const yours = terminals ? [terminals === 1 ? "Your terminal" : `Your ${terminals} terminals`] : [];
+  const theirs = shells.map((one) => `${one.agent}'s ${shortOf(titleOf(one.task.command))}`);
+  const list = new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format([...yours, ...theirs]);
+  return `${list}. Switching back to ${project} shows them again`;
+};
+
+export interface PillFace {
+  key: string;
+  face: AgentFace;
+}
+
+const facesOf = (shells: AgentShellOf[]): PillFace[] => {
+  const seen = new Map<string, PillFace>();
+  for (const { key, face } of shells) if (face && !seen.has(key)) seen.set(key, { key, face });
+  return [...seen.values()].slice(0, FACES);
+};
+
+export const AgentShell = { closingOf, facesOf, idOf, latestOf, pillTipOf, titleOf };
