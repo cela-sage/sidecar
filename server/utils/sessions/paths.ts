@@ -12,6 +12,14 @@ export const projectsHome = (): string => {
   return join(configRoot(), "projects");
 };
 
+export const folderSlug = (cwd: string): string => {
+  return cwd.replace(/[^a-zA-Z0-9]/g, "-");
+};
+
+export const tasksHome = (): string => {
+  return join(process.env.CLAUDE_CODE_TMPDIR || "/tmp", `claude-${process.getuid?.()}`);
+};
+
 export const jobsHome = (): string => {
   return join(configRoot(), "jobs");
 };

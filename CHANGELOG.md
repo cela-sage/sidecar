@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.197.0
+
+### Added
+
+- **An agent's background shell has a tab in Run, with its output.** Run shows one tab per shell the conversations of the project in the bar started, after your own runs. It fades in at the end of the row and never takes the selection or opens the dock. The tab tails the shell's `tasks/<id>.output` read only, through the new `GET /api/sessions/<key>/background/<id>/output`, and the file's last line becomes the closing line, `Process finished with exit code N`, or `Process stopped by you` when you stopped it, else by the agent. The same command from the same conversation takes its old tab and its output starts over, and a removed conversation's tabs go with it. `dock.openAgentShell(key, id)` opens Run on a shell's tab and brings back one that was closed.
+
 ## 0.196.0
 
 ### Added

@@ -1,0 +1,94 @@
+import { useIntervalFn } from "@vueuse/core";
+import type { TaskRow } from "~~/shared/types/background";
+import type { DockTab } from "~~/shared/types/dock";
+
+const POLL_MS = 3000;
+
+export interface AgentShellOf {
+  id: string;
+  key: string;
+  project: string;
+  task: TaskRow;
+  agent: string;
+  icon?: number;
+  isRunning: boolean;
+}
+
+// A shell the page saw run keeps its tab once it ends, so history from before the page loaded never piles up as tabs.
+export const $agentShells = defineStore(() => {
+  const tree = useOrgTree();
+  const rows = shallowRef<Record<string, TaskRow[]>>({});
+  const kept = ref<string[]>([]);
+
+  const seats = computed(() =>
+    tree.value.projects.flatMap((group) => Org.rowsOf(group).map((row) => ({ row, project: group.project.key }))),
+  );
+  const isGone = (mark: string): boolean => mark === "offline" || mark === "archived";
+  const polled = computed(() => seats.value.filter(({ row }) => !isGone(row.mark)).map(({ row }) => row.key));
+
+  const every = computed((): AgentShellOf[] =>
+    seats.value.flatMap(({ row, project }) =>
+      AgentShell.latestOf(rows.value[row.key] ?? []).map((task) => ({
+        id: AgentShell.idOf(row.key, task.command),
+        key: row.key,
+        project,
+        task,
+        agent: row.agent?.name ?? row.name,
+        ...(row.agent ? { icon: row.agent.icon } : {}),
+        isRunning: task.isRunning && !isGone(row.mark),
+      })),
+    ),
+  );
+
+  const shells = computed(() => every.value.filter((one) => one.isRunning || kept.value.includes(one.id)));
+
+  const tabs = computed((): DockTab[] =>
+    shells.value.map((one) => ({
+      id: one.id,
+      project: one.project,
+      kind: "run",
+      title: AgentShell.titleOf(one.task.command),
+      task: one.task.id,
+      ...(one.isRunning ? { status: "running" } : {}),
+    })),
+  );
+
+  const keep = (ids: string[]): void => {
+    const fresh = ids.filter((id) => !kept.value.includes(id));
+    if (fresh.length) kept.value = [...kept.value, ...fresh];
+  };
+
+  watch(every, (now) => keep(now.filter((one) => one.isRunning).map((one) => one.id)));
+
+  const pull = async (): Promise<void> => {
+    const asked = polled.value;
+    if (!asked.length) return;
+    const got = await $fetch<Record<string, TaskRow[]>>("/api/background/shells", {
+      query: { keys: asked.join(",") },
+    }).catch(() => undefined);
+    if (got) rows.value = { ...rows.value, ...Object.fromEntries(asked.map((key) => [key, got[key] ?? []])) };
+  };
+
+  useIntervalFn(() => void pull(), POLL_MS, { immediateCallback: true });
+
+  const shellOf = (tab: DockTab): AgentShellOf | undefined => shells.value.find((one) => one.id === tab.id);
+
+  // /tasks lists every shell a conversation started, so an ended one is read afresh and its closed tab comes back.
+  const reveal = async (key: string, id: string): Promise<DockTab | undefined> => {
+    const got = await $fetch<TaskRow[]>(`/api/sessions/${encodeURIComponent(key)}/background/tasks`).catch(
+      () => undefined,
+    );
+    const task = got?.find((one) => one.id === id);
+    if (!got || !task) return undefined;
+    rows.value = { ...rows.value, [key]: got };
+    const tabId = AgentShell.idOf(key, task.command);
+    keep([tabId]);
+    return tabs.value.find((one) => one.id === tabId);
+  };
+
+  const close = (tab: DockTab): void => {
+    kept.value = kept.value.filter((id) => id !== tab.id);
+  };
+
+  return { close, reveal, shellOf, shells, tabs };
+});

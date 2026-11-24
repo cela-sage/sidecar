@@ -19,11 +19,13 @@ const OFFERS: Record<DockOffer, { label: string; tip: string }> = {
 const HEIGHT = 224;
 
 const dock = $dock();
+const agents = $agentShells();
 
 const front = computed(() => dock.front);
 const isShown = computed(() => dock.isOpen && dock.isReady && (dock.tool !== "claude" || dock.isFacing));
 const theirs = computed(() => dock.tabsOf(front.value.key, dock.tool));
 const shown = computed(() => dock.shownOf(front.value.key, dock.tool));
+const agent = computed(() => (shown.value?.task ? agents.shellOf(shown.value) : undefined));
 const isTerminal = computed(() => dock.tool === "terminal");
 const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.failing ?? []) : []));
 
@@ -142,6 +144,9 @@ useShortcuts({
                 <UiIcon :icon="Terminal" size="xs" />
                 {{ tab.title }}
               </template>
+              <template v-else-if="tab.task">
+                {{ tab.title }}
+              </template>
               <template v-else-if="tab.kind === 'run'">
                 <RunStatusMark :status="tab.status" />
                 {{ tab.title }}
@@ -198,6 +203,7 @@ useShortcuts({
         <RunFailure v-if="shown && failing.length" :lines="failing" :tab="shown" />
         <div class="screens">
           <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
+          <DockAgentScreen v-if="agent" :key="`${agent.id}:${agent.task.id}`" :shell="agent" />
           <UiStateMessage v-if="!shown" class="empty" align="center">{{ EMPTY[dock.tool]() }}</UiStateMessage>
         </div>
       </div>

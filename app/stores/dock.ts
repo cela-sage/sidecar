@@ -24,6 +24,7 @@ export const $dock = defineStore(() => {
   const tree = useOrgTree();
   const router = useRouter();
   const chrome = useChrome();
+  const agents = $agentShells();
   const isReady = computed(() => sc.ready.value && task.projects.length > 0);
   void task.loadProjects();
   const isOpen = useLocalStorage("sc:dock-open", false);
@@ -37,6 +38,7 @@ export const $dock = defineStore(() => {
       (one) => !one.window || one.window === thisWindow || one.key === router.currentRoute.value.params.key,
     ),
   );
+  const every = computed(() => [...tabs.value, ...agents.tabs]);
   const picked = ref<Record<string, string>>({});
   const size = ref<DockSize>({ cols: 100, rows: 16 });
   const isQuiet = ref(false);
@@ -72,7 +74,7 @@ export const $dock = defineStore(() => {
 
   const tabsOf = (project: string, of: DockTool): DockTab[] =>
     Order.arranged({
-      items: tabs.value.filter((one) => one.project === project && toolOf(one) === of),
+      items: every.value.filter((one) => one.project === project && toolOf(one) === of),
       saved: order.value[project],
       idOf: (one) => one.id,
     });
@@ -115,7 +117,7 @@ export const $dock = defineStore(() => {
 
   const hold = (next: DockTab[]): void => {
     all.value = next;
-    const alive = new Set(next.map((one) => one.id));
+    const alive = new Set([...next, ...agents.tabs].map((one) => one.id));
     order.value = Object.fromEntries(
       Object.entries(order.value)
         .map(([project, ids]): [string, string[]] => [project, ids.filter((id) => alive.has(id))])
@@ -145,17 +147,23 @@ export const $dock = defineStore(() => {
     order.value = { ...order.value, [tab.project]: ids };
   };
 
+  const closeServed = async (tab: DockTab): Promise<boolean> => {
+    try {
+      await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" });
+      return true;
+    } catch (error) {
+      chrome.toast(failReason(error) ?? `${tab.title} didn't close`, "destructive");
+      return false;
+    }
+  };
+
   const close = async (tab: DockTab): Promise<void> => {
     const mine = tabsOf(tab.project, toolOf(tab));
     const at = mine.findIndex((one) => one.id === tab.id);
     const next = mine[at + 1] ?? mine[at - 1];
     const wasShown = shownOf(tab.project, toolOf(tab))?.id === tab.id;
-    try {
-      await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" });
-    } catch (error) {
-      chrome.toast(failReason(error) ?? `${tab.title} didn't close`, "destructive");
-      return;
-    }
+    if (tab.task) agents.close(tab);
+    else if (!(await closeServed(tab))) return;
     if (wasShown && next) pick(next);
   };
 
@@ -201,6 +209,12 @@ export const $dock = defineStore(() => {
     if (where.key !== projectOf(front).key) await navigateTo(`/c/${key}`);
   };
 
+  const openAgentShell = async (key: string, id: string): Promise<void> => {
+    const tab = await agents.reveal(key, id);
+    if (tab) open("run", tab);
+    else chrome.toast("That shell has no output left", "destructive");
+  };
+
   const holds = (key: string): boolean => tabs.value.some((one) => one.key === key);
 
   const toggle = (): void => {
@@ -227,6 +241,7 @@ export const $dock = defineStore(() => {
     load,
     move,
     open,
+    openAgentShell,
     openShell,
     pick,
     place,

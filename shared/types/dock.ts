@@ -11,6 +11,7 @@ export interface DockTab {
   key?: string;
   window?: string;
   config?: string;
+  task?: string;
   status?: RunStatus;
   failing?: string[];
 }

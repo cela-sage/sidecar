@@ -17,7 +17,7 @@ import type { RunningKind, RunningRow } from "../../../shared/types/turn.ts";
 import { cwdOf } from "../tree/index.ts";
 import { Asked } from "./asked.ts";
 import { jobStateOf } from "./jobs.ts";
-import { projectsHome } from "./paths.ts";
+import { folderSlug, projectsHome } from "./paths.ts";
 
 const EARLIER_MAX = 50;
 const SUMMARY_CHARS = 200;
@@ -227,7 +227,7 @@ const runOf = (file: string, session: string): WorkflowRun | undefined => {
 };
 
 const earlierOf = (key: string): WorkflowRun[] => {
-  const home = join(projectsHome(), (cwdOf(key) ?? homedir()).replace(/[^a-zA-Z0-9]/g, "-"));
+  const home = join(projectsHome(), folderSlug(cwdOf(key) ?? homedir()));
   return listDir(home)
     .flatMap((session) => {
       const dir = join(home, session, "workflows");

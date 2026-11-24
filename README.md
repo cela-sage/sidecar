@@ -902,13 +902,21 @@ and the tool you left comes back, with Claude attached again or a new shell in T
 dock is open runs `claude attach <key>` in a tab of Claude's, Ctrl+Z there detaches it, and a conversation in another project
 takes the sidecar there, the way any pick does. The terminal draws on the dark tokens in both themes, through
 `data-theme="dark"` on its body, which `@cela/design` honours on any element. Run holds the project's runs,
-described under Run configurations.
+described under Run configurations, and after them one tab for each background shell an agent started in that project's
+conversations, which fades in at the end of the row and never takes the selection or opens the dock. The same command
+from the same conversation keeps its tab, and a rerun starts its output over. The tab tails the shell's output file read
+only, pinned to the bottom unless you scrolled up, and a shell that ended or was stopped closes with `Process finished
+with exit code N` or `Process stopped by you`, or by the agent's name when you did not stop it. A shell the page saw run
+keeps its tab until you close it, and the tabs of a conversation that is removed go with it. `dock.openAgentShell(key,
+id)` opens Run on a shell's tab and brings back one you closed.
 
 ```
 GET  /api/dock                                                               ->  DockTab[]
 POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>}  ->  DockTab
 POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login","window"?:"<id>"}  ->  DockTab, 409 for a window's automatic attach to an offline conversation
 POST /api/dock/<id>/close                                                    ->  {"closed":true}
+GET  /api/background/shells?keys=<8-hex>,<8-hex>                              ->  {<key>: TaskRow[]}, the shells of each conversation that started one
+GET  /api/sessions/<key>/background/<id>/output?from=<bytes>                 ->  {"text":"…","size":<bytes>,"ending"?:{"kind":"exited","code":<n>} | {"kind":"killed","isStopped":<bool>}}
 WS   /api/dock/<id>     up: {"kind":"input","data":"…"} | {"kind":"resize","cols":<n>,"rows":<n>}, down: the pty's output
 ```
 

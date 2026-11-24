@@ -62,3 +62,11 @@ export interface TaskRow {
 export interface StopDone {
   deny?: string;
 }
+
+export type TaskEnding = { kind: "exited"; code: number } | { kind: "killed"; isStopped: boolean };
+
+export interface TaskOutput {
+  text: string;
+  size: number;
+  ending?: TaskEnding;
+}
