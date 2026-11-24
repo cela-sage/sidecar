@@ -5,9 +5,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { until } from "../lib/polling.ts";
 import { Desktop } from "../lib/sidecar/desktop.ts";
+import { HeadBuild } from "../lib/sidecar/head-build.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
 import { Lock } from "../lib/sidecar/lock.ts";
-import { NuxtBuild } from "../lib/sidecar/nuxt-build.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { Projects } from "../lib/sidecar/projects.ts";
 import { SidecarServer } from "../lib/sidecar/server.ts";
@@ -165,7 +165,7 @@ const status = async (): Promise<number> => {
 };
 
 // Beside the build the server reads as it runs.
-const build = (): Promise<string | undefined> => NuxtBuild.run({ root: ROOT, output: NEXT, log: BUILD_LOG, who: "a sidecar restart" });
+const build = (): Promise<string | undefined> => HeadBuild.run({ root: ROOT, output: NEXT, log: BUILD_LOG });
 
 const swap = (): void => {
   rmSync(OLD, { recursive: true, force: true });

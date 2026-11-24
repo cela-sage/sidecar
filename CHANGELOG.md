@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.201.1
+
+### Fixed
+
+- **A restart builds what is committed, never the checkout's unsaved edits.** `pnpm server:restart` built the working tree, so a file another team had modified and not committed went live with it. It now copies the commit at HEAD with `git archive` into `~/.claude/sidecar/head-build`, links the checkout's `node_modules` beside it, builds there into `.output-next`, removes the copy and prints `building <commit> <subject>, the commit at HEAD`. The copy has a `.nuxt` of its own, so a restart no longer takes the checkout's build lock and never waits on `pnpm build` or `pnpm check`, which still wait on each other.
+
 ## 0.201.0
 
 ### Changed

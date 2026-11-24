@@ -47,11 +47,10 @@ const otherBuild = ({ root, nuxtDir = ".nuxt" }: Pick<NuxtBuildOptions, "root" |
     .find((lock) => lock?.command === "build" && isAlive(lock.pid))?.pid;
 
 // Never blocking, because the lock's holder has to keep showing it is alive.
-const compile = ({ root, output, nuxtDir, log }: NuxtBuildOptions): Promise<boolean> =>
+const compile = ({ root, output, nuxtDir, log }: Omit<NuxtBuildOptions, "who">): Promise<boolean> =>
   new Promise((done) => {
     if (log) mkdirSync(dirname(log), { recursive: true });
     const out = log ? openSync(log, "w") : "inherit";
-    console.info("building the sidecar");
     spawn(process.execPath, [join(root, "node_modules", "nuxt", "bin", "nuxt.mjs"), "build"], {
       cwd: root,
       env: Runtime.asNode({
@@ -115,6 +114,7 @@ const build = async (options: NuxtBuildOptions): Promise<string | undefined> => 
   return hold({
     ...options,
     run: async () => {
+      console.info("building the sidecar");
       for (;;) {
         if (await compile(options)) return undefined;
         if (!isLostRace(options.log) || Date.now() > deadline)
@@ -126,4 +126,4 @@ const build = async (options: NuxtBuildOptions): Promise<string | undefined> => 
   });
 };
 
-export const NuxtBuild = { hold, run: build };
+export const NuxtBuild = { compile, hold, run: build };
