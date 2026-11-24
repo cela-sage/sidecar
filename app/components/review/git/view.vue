@@ -172,7 +172,10 @@ watch(
   (at) => viewer.value?.reveal(at),
 );
 
+const faceRoot = useFaceRoot();
+
 useShortcuts(
+  faceRoot,
   {
     A: () => git.toggleAll(),
     "Alt+B": () => (log.isBlame = !log.isBlame),
@@ -200,7 +203,7 @@ useShortcuts(
     },
     Space: () => git.toggleCurrent(),
   },
-  { when: isBranchKey },
+  { activeOn: "Focus", when: isBranchKey },
 );
 </script>
 

@@ -116,14 +116,17 @@ watch(
   { immediate: true },
 );
 
+const faceRoot = useFaceRoot();
+
 useShortcuts(
+  faceRoot,
   {
     ArrowDown: { repeat: true, run: () => step(1) },
     ArrowUp: { repeat: true, run: () => step(-1) },
     J: { repeat: true, run: () => step(1) },
     K: { repeat: true, run: () => step(-1) },
   },
-  { when: () => shown.value && !sc.failure.value },
+  { activeOn: "Focus", when: () => shown.value && !sc.failure.value },
 );
 </script>
 

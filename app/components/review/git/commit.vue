@@ -52,7 +52,10 @@ const onSubjectKey = (event: KeyboardEvent): void => {
   git.isRecentOpen = true;
 };
 
+const faceRoot = useFaceRoot();
+
 useShortcuts(
+  faceRoot,
   {
     "Alt+Mod+A": () => void git.toggleAmend(),
     Escape: { inInput: true, run: () => git.stopDraft(), when: () => git.isDrafting },
@@ -61,7 +64,7 @@ useShortcuts(
     "Mod+Shift+Enter": { inInput: true, run: () => void git.commit(true) },
     M: () => subjectField.value?.focus(),
   },
-  { when: isLive },
+  { activeOn: "Focus", when: isLive },
 );
 </script>
 

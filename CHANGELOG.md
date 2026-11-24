@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.3
+
+### Fixed
+
+- **Review's and History's keys stay in the sidebar.** They were bound to the whole window while the face was shown, and since the face sits beside the composer now, ⌥⌘Z in the composer rolled a file back and ⌘Enter, ⌘I, ⌥⌘A, Escape and the arrows acted on Review. Their maps fire only while focus is inside the face, so the composer keeps every key it had. An opened face takes focus unless the user is typing, so its keys work at once, and a click inside it keeps focus there.
+
 ## 0.195.2
 
 ### Fixed
