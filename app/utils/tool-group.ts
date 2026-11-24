@@ -3,12 +3,10 @@ import type { ConversationTurn } from "~/utils/conversation-turn";
 type Kind = "read" | "run" | "edit" | "task" | "other";
 
 export type GroupItem =
-  | { kind: "say" | "note"; key: string; turn: ConversationTurn }
-  | { kind: "tools"; key: string; turns: ConversationTurn[] };
+  { kind: "note"; key: string; turn: ConversationTurn } | { kind: "tools"; key: string; turns: ConversationTurn[] };
 
 export interface GroupNow {
   text: string;
-  isSay: boolean;
 }
 
 const WORDS: Record<Kind, { one: string; many: string; did: string }> = {
@@ -40,13 +38,12 @@ const summaryOf = (turns: ConversationTurn[]): string => {
 const nowOf = (turns: ConversationTurn[]): GroupNow | undefined => {
   const last = turns.at(-1);
   if (!last || last.kind === "note") return undefined;
-  if (last.kind === "narration") return { text: last.text, isSay: true };
   const { call } = last;
-  if (call?.kind === "read") return { text: `Reading ${ToolRows.nameOf(call.path)}`, isSay: false };
-  if (call?.kind === "edit") return { text: `Editing ${ToolRows.nameOf(call.path)}`, isSay: false };
-  if (call?.kind === "run") return { text: last.arg ?? call.command.split("\n")[0] ?? call.command, isSay: false };
-  if (kindOf(last) === "task") return { text: "Updating the board", isSay: false };
-  return { text: ToolRows.wordsOf(last.tool), isSay: false };
+  if (call?.kind === "read") return { text: `Reading ${ToolRows.nameOf(call.path)}` };
+  if (call?.kind === "edit") return { text: `Editing ${ToolRows.nameOf(call.path)}` };
+  if (call?.kind === "run") return { text: last.arg ?? call.command.split("\n")[0] ?? call.command };
+  if (kindOf(last) === "task") return { text: "Updating the board" };
+  return { text: ToolRows.wordsOf(last.tool) };
 };
 
 const itemsOf = (turns: ConversationTurn[]): GroupItem[] => {
@@ -54,7 +51,7 @@ const itemsOf = (turns: ConversationTurn[]): GroupItem[] => {
   for (const [at, turn] of turns.entries()) {
     const key = `${turn.at}-${at}`;
     const last = items.at(-1);
-    if (turn.kind !== "acting") items.push({ kind: turn.kind === "note" ? "note" : "say", key, turn });
+    if (turn.kind !== "acting") items.push({ kind: "note", key, turn });
     else if (last?.kind === "tools") last.turns.push(turn);
     else items.push({ kind: "tools", key, turns: [turn] });
   }

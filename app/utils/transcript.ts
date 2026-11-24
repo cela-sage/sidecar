@@ -12,6 +12,8 @@ const isNote = ({ kind }: Sequenced): boolean => kind === "note" || kind === "su
 
 export const isRun = ({ kind }: Sequenced): boolean => kind === "narration" || kind === "acting" || kind === "note";
 
+export const isStep = ({ kind }: Sequenced): boolean => kind === "acting" || kind === "note";
+
 // A compaction emits the same note from two entries seconds apart, so `at` cannot join them.
 export const echoesNote = (turn: Sequenced, previous?: Sequenced): boolean =>
   !!previous && isNote(turn) && isNote(previous) && previous.text === turn.text;

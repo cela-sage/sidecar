@@ -90,7 +90,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf
       if (one) out.push(workedBlock(one));
     }
     const ask = turn.kind === "acting" && turn.tool === "AskUserQuestion" && turn.ref ? open[turn.ref] : undefined;
-    if (detail === "default" && isRun(turn) && !ask) {
+    if (detail === "default" && isStep(turn) && !ask) {
       between.push([turn, id]);
       continue;
     }

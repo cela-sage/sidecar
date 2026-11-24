@@ -2,8 +2,7 @@
 import { ChevronRight } from "@lucide/vue";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
-const { conversation, isLive, results, turns } = defineProps<{
-  conversation: string;
+const { isLive, results, turns } = defineProps<{
   isLive: boolean;
   results: Map<string, ConversationTurn>;
   turns: ConversationTurn[];
@@ -39,7 +38,7 @@ const toggle = async (): Promise<void> => {
     >
       <span class="dot" aria-hidden="true" />
       <span :key="summary" class="summary">{{ summary }}</span>
-      <span v-if="now" :key="now.text" class="now" :data-say="now.isSay">{{ now.text }}</span>
+      <span v-if="now" :key="now.text" class="now">{{ now.text }}</span>
       <UiIcon class="chevron" :icon="ChevronRight" size="xs" />
     </button>
     <div ref="body" class="body">
@@ -47,8 +46,7 @@ const toggle = async (): Promise<void> => {
         <div v-if="hasOpened" class="items">
           <div v-for="(item, at) in items" :key="item.key" class="item" :data-kind="item.kind" :style="{ '--at': at }">
             <ConversationTools v-if="item.kind === 'tools'" :is-busy="isLive" :results="results" :turns="item.turns" />
-            <p v-else-if="item.kind === 'note'" class="note mono-meta">{{ item.turn.text }}</p>
-            <Prose v-else can-run :conversation="conversation" :value="item.turn.text" />
+            <p v-else class="note mono-meta">{{ item.turn.text }}</p>
           </div>
         </div>
       </div>
@@ -88,15 +86,7 @@ const toggle = async (): Promise<void> => {
 }
 
 .now {
-  @apply min-w-0 flex-1 truncate typo-mono-meta;
-}
-
-.now[data-say="false"] {
-  @apply shimmer;
-}
-
-.now[data-say="true"] {
-  @apply font-sans typo-body text-fg;
+  @apply min-w-0 flex-1 truncate shimmer typo-mono-meta;
 }
 
 .group[data-running="true"] :is(.summary, .now) {
@@ -137,10 +127,6 @@ const toggle = async (): Promise<void> => {
 .group[data-open="true"] .item {
   @apply translate-y-0 opacity-100 duration-(--duration-snappy);
   transition-delay: calc(min(var(--at), 6) * var(--duration-instant));
-}
-
-.item[data-kind="say"] {
-  @apply my-1;
 }
 
 .note {

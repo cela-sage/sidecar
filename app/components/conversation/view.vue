@@ -210,7 +210,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           />
           <ConversationGroup
             v-else-if="block.kind === 'group'"
-            :conversation="key"
             :is-live="isBusy && block === blocks.at(-1)"
             :results="live.results.value"
             :turns="block.turns"
