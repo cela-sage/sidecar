@@ -48,6 +48,7 @@ export const useComment = (): Pick<Chrome, "comment" | "dismiss"> => {
               }
             : undefined,
         block: at.block,
+        canEdit: at.canEdit,
         file: at.file,
         mark: at.mark,
         path: at.path,
@@ -67,6 +68,15 @@ export const useComment = (): Pick<Chrome, "comment" | "dismiss"> => {
     if (at.spot.ask && key) sides.open({ anchor: at.spot.ask, key });
     else take(at.spot);
     return true;
+  };
+
+  const canEdit = computed(() => {
+    const key = pick.value?.key;
+    return !!key && $prompt().blocks.some((one) => one.note?.mark === key && one.note.canEdit);
+  });
+
+  const edit = (): void => {
+    $comment().isInlineAsk = true;
   };
 
   const dismiss = (): boolean => {
@@ -89,8 +99,10 @@ export const useComment = (): Pick<Chrome, "comment" | "dismiss"> => {
         armed.value = true;
       },
       armed,
+      canEdit,
       compose,
       disarm,
+      edit,
       held,
       hover,
       light: (next) => {

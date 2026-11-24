@@ -11,6 +11,7 @@ import type { CommandCall } from "~~/shared/utils/slash-command";
 export interface PromptNote {
   anchor?: PickAnchor;
   block?: string;
+  canEdit?: boolean;
   file?: string;
   mark?: string;
   path?: string;

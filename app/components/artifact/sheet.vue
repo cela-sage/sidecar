@@ -111,6 +111,7 @@ const format = computed(() => meta.value?.format);
         <slot />
       </div>
       <ArtifactLinkStatus />
+      <ComposerIsland v-if="isGrown" />
     </UiSurface>
   </div>
 </template>

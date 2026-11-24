@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.201.2
+
+### Changed
+
+- **A grown page floats the prompt.** With a page grown to fullscreen, a piece waiting in the prompt brings the prompt with it as a glass island at the page's foot, where the Send notes pill used to be, with the same pieces and the same Send.
+
 ## 0.201.1
 
 ### Fixed

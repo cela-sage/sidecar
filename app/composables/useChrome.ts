@@ -1,7 +1,7 @@
 import type { CanvasFitOptions } from "@cela/design";
 import { createSharedComposable, useLocalStorage } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
-import type { Component, Ref } from "vue";
+import type { Component, ComputedRef, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { FrameHit } from "~/types/frame";
 import type { ElementPick } from "~~/shared/types/pick";
@@ -61,8 +61,12 @@ export interface Chrome {
   comment: {
     arm: (holding?: boolean) => void;
     armed: Ref<boolean>;
+    /** The pick on the page is a waiting artifact block that can be edited in place. */
+    canEdit: ComputedRef<boolean>;
     compose: (element: ElementPick) => void;
     disarm: () => void;
+    /** Opens the inline edit panel at the pick, which takes its piece out of the prompt. */
+    edit: () => void;
     held: Ref<boolean>;
     hover: Maybe<CommentHover>;
     light: (next?: CommentHover) => void;
