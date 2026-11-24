@@ -48,7 +48,7 @@ const send = async ({
   text: string;
   slug: string;
 }): Promise<void> => {
-  const sent = await deliver({ key, text, slug });
+  const sent = await deliver({ key, text, slug, isHis: true });
   if (!sent.delivered) console.error(`sidecar: ${name} did not take ${slug}: ${sent.reason}`);
 };
 
@@ -68,7 +68,7 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
   }
   const name = `[${project.token}] DL ${domain} ${project.name}`;
   later(file.slug, async () => {
-    const ran = await Roles.launch({ seat: "DL", cwd: project.folder, prompt: text, by: "YOU", name });
+    const ran = await Roles.launch({ seat: "DL", cwd: project.folder, prompt: text, by: "YOU", name, isHis: true });
     if ("failed" in ran) {
       console.error(`sidecar: no Domain Lead started for ${file.slug}: ${ran.failed}`);
       return TaskLane.noLead({ slug: file.slug, why: ran.failed });

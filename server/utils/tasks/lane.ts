@@ -582,7 +582,7 @@ const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): 
 
 const tell = async (
   { file, question, ask, text }: Decided,
-  sender: Pick<DeliverOptions, "from" | "fromPlugin"> = {},
+  sender: Pick<DeliverOptions, "from" | "fromPlugin" | "isHis"> = {},
 ): Promise<boolean> => {
   const key = ask.from ? TaskCaller.anyKeyByTitle(ask.from) : undefined;
   if (!key) return false;

@@ -173,10 +173,13 @@ const escalate = async ({ kind: asked, text, options, quote, ...rest }: Escalate
   return { file, n: String(thread.n), decisions, raised: TaskNotice.raise(notice) };
 };
 
-const settledOf = async (decided: Decided, from?: string): Promise<LaneDecided> => ({
+// Only the user decides, from a terminal or through an agent they told, so the answer reaches the asker as theirs with no author line.
+const HIS = { isHis: true } as const;
+
+const settledOf = async (decided: Decided, sender: Parameters<typeof TaskLane.tell>[1]): Promise<LaneDecided> => ({
   file: decided.file,
   text: decided.text,
-  told: await TaskLane.tell(decided, from ? { from } : {}),
+  told: await TaskLane.tell(decided, sender),
   ...(decided.ask.from ? { asker: decided.ask.from } : {}),
 });
 
@@ -189,7 +192,7 @@ const judge = async ({ verdict, pick, thread, settle, ...asked }: JudgeAsked): P
     ...(thread ? { thread } : {}),
     ...(settle ? { settle } : {}),
   });
-  return { file, ...(decided ? { settled: await settledOf(decided, target.caller.key) } : {}) };
+  return { file, ...(decided ? { settled: await settledOf(decided, { from: target.caller.key }) } : {}) };
 };
 
 // An agent that was told the user's answer files their words under its own name, so the record never reads as them typing.
@@ -205,9 +208,9 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
   const more = thread ? { thread } : {};
   if (told) {
     const recordedBy = toldBy(caller, answer);
-    return settledOf(TaskLane.decide({ given, caller, answer: told, recordedBy, ...more }));
+    return settledOf(TaskLane.decide({ given, caller, answer: told, recordedBy, ...more }), HIS);
   }
-  return settledOf(TaskLane.decide({ given, caller, answer, ...more }));
+  return settledOf(TaskLane.decide({ given, caller, answer, ...more }), HIS);
 };
 
 const heard = async ({ kind: asked, text, session }: HeardAsked): Promise<LaneHeard> => ({

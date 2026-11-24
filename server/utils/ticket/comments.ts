@@ -40,7 +40,7 @@ const noticeOf = (slug: string, text: string): string =>
 const tell = async ({ slug, task }: TaskFile, text: string): Promise<void> => {
   const lead = task.team ? TeamBoards.leadOf(task.team, liveSessions()) : undefined;
   if (!lead) return void console.error(`[comments] ${slug} is running with no lead to hear its comment`);
-  const sent = await deliver({ key: lead.key, text: noticeOf(slug, text) });
+  const sent = await deliver({ key: lead.key, text: noticeOf(slug, text), isHis: true });
   if (!sent.delivered)
     return void console.error(`[comments] ${slug} comment did not reach ${lead.key}: ${sent.reason}`);
   console.info(`[comments] ${slug} comment reached ${lead.key}`);
