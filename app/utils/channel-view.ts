@@ -1,5 +1,6 @@
 import type { Channel, ChannelLine, ChannelPost, SystemLine } from "~~/shared/types/channel";
 import type { ArtifactTask } from "../../shared/types/task.ts";
+import { AgentActs } from "../../shared/utils/agent-acts.ts";
 import { AttachedFiles } from "../../shared/utils/attached-files.ts";
 import { Plain } from "../../shared/utils/plain.ts";
 import { UploadedFiles } from "../../shared/utils/uploaded-files.ts";
@@ -243,6 +244,11 @@ const SAY: { [K in Kind]: (options: ChannelViewSayOptions<K>) => Said } = {
     keys,
     text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} back online`,
     meta: by ? `· resumed by ${who(cast, by)}` : "",
+  }),
+  control: ({ line: { key, by, act }, cast }) => ({
+    keys: [key],
+    text: `${capital(who(cast, by))} ${AgentActs[act].done(speaker(cast, key).name)}`,
+    meta: "· you approved it with Touch ID",
   }),
   removed: ({ line: { keys }, cast }) => ({
     keys,

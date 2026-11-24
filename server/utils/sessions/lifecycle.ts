@@ -3,7 +3,7 @@ import z from "zod";
 import { until } from "../../../lib/polling.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { Presence, PresenceChange, Moved } from "../../../shared/types/session.ts";
+import type { Delivery, Presence, PresenceChange, Moved } from "../../../shared/types/session.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Board } from "./board.ts";
 import { TurnBus } from "./busy.ts";
@@ -79,6 +79,9 @@ const resume = async (key: string): Promise<PresenceChange> => {
   return { key, presence: "online" };
 };
 
+// The mod reads the bare action under the [[sidecar]] marker as its own, so Claude never sees it.
+const stop = (key: string): Promise<Delivery> => deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
+
 // A command waits for the turn in flight, so the turn stops first, the way an @name interrupts it.
 const switching = async ({ command, args = "", ...follow }: Switching): Promise<Moved> => {
   const { key } = follow;
@@ -86,7 +89,7 @@ const switching = async ({ command, args = "", ...follow }: Switching): Promise<
   if (inFlight) return inFlight;
   const moving = Follows.follow(follow);
   void moving.catch(() => undefined);
-  await deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
+  await stop(key);
   const sent = await deliver({ key, text: JSON.stringify({ do: "command", name: command, args }), canWake: false });
   if (sent.delivered) return moving;
   Follows.abandon(key);
@@ -174,4 +177,4 @@ const respawn = (given: string): Promise<Moved> => {
   return running;
 };
 
-export const Lifecycle = { clear, kill, respawn, resume, unclear };
+export const Lifecycle = { clear, kill, respawn, resume, stop, stopped, unclear };

@@ -8,7 +8,7 @@ import type {
   ReactionNote,
   RemovedMember,
 } from "../../../shared/types/channel.ts";
-import type { AgentPresence, Moved, Presence } from "../../../shared/types/session.ts";
+import type { AgentAct, AgentPresence, Moved, Presence } from "../../../shared/types/session.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import type { ChannelEntry } from "./store.ts";
 
@@ -51,6 +51,11 @@ export interface FoldTurnedOptions {
   from: Presence;
   to: Presence;
 }
+
+const TURNS: Partial<Record<AgentAct, Pick<FoldTurnedOptions, "from" | "to">>> = {
+  offline: { from: "online", to: "offline" },
+  resume: { from: "offline", to: "online" },
+};
 
 const turned = ({ folded, keys, from, to }: FoldTurnedOptions): string[] => {
   const moved = keys.filter((key) => folded.joined.has(key) && folded.presence.get(key) === from);
@@ -196,6 +201,12 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   online: (folded, entry) => {
     const keys = turned({ folded, keys: entry.keys, from: "offline", to: "online" });
     if (keys.length) folded.lines.push({ kind: "online", id: entry.id, at: entry.at, keys, ...by(entry.by) });
+  },
+  control: (folded, { id, at, by: asker, key, act }) => {
+    if (!folded.joined.has(key)) return;
+    const turn = TURNS[act];
+    if (turn) turned({ folded, keys: [key], ...turn });
+    folded.lines.push({ kind: "control", id, at, by: asker, key, act });
   },
   removed: (folded, { id, at, keys: asked }) => {
     const keys = asked.filter((key) => folded.joined.has(key) && folded.presence.get(key) !== "removed");

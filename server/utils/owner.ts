@@ -6,22 +6,33 @@ import { Sidecar } from "../../lib/sidecar/paths.ts";
 
 export type OwnerReadiness = { state: "checking" | "ready" } | { state: "refused"; why: string };
 
+export interface OwnerRefusal {
+  kind: "no" | "held" | "unanswered" | "busy" | "unable";
+  why: string;
+}
+
+export interface OwnerAsk {
+  reason: string;
+  by?: string;
+}
+
 const REASON_MAX = 200;
-const CANNOT_ASK = "because the sidecar could not ask for your fingerprint";
-const NO_ANSWER = "because nobody answered Touch ID";
-const ALREADY_ASKING = "because Touch ID is already asking about another change";
-const REFUSALS: Partial<Record<number, string>> = {
-  1: "because your fingerprint or password did not pass",
-  2: "because you cancelled Touch ID",
-  3: "because the sidecar can't reach your login session to ask for your fingerprint",
-  5: "because macOS closed Touch ID",
+const CANNOT_ASK: OwnerRefusal = { kind: "unable", why: "because the sidecar could not ask for your fingerprint" };
+const NO_ANSWER: OwnerRefusal = { kind: "unanswered", why: "because nobody answered Touch ID" };
+const ALREADY_ASKING: OwnerRefusal = { kind: "busy", why: "because Touch ID is already asking about another change" };
+const REFUSALS: Partial<Record<number, OwnerRefusal>> = {
+  1: { kind: "no", why: "because your fingerprint or password did not pass" },
+  2: { kind: "no", why: "because you cancelled Touch ID" },
+  3: { kind: "unable", why: "because the sidecar can't reach your login session to ask for your fingerprint" },
+  5: { kind: "unable", why: "because macOS closed Touch ID" },
 };
 
 let isAsking = false;
 let readiness: OwnerReadiness = { state: "checking" };
+const saidNo = new Map<string, number>();
 
 // Only a clean exit grants, so a missing helper, a crash or a timeout all read as no.
-const refusalOf = (args: string[]): Promise<string | undefined> =>
+const asked = (args: string[]): Promise<OwnerRefusal | undefined> =>
   new Promise((done) => {
     const program = process.env.SIDECAR_OWNER_CHECK || join(Sidecar.root(), ".output", "native", "Sidecar");
     const timeout = z.coerce.number().positive().catch(60_000).parse(process.env.SIDECAR_OWNER_MS);
@@ -37,20 +48,39 @@ const refusalOf = (args: string[]): Promise<string | undefined> =>
     });
   });
 
-const confirm = async (reason: string): Promise<void> => {
-  if (isAsking) throw createError({ statusCode: 403, statusMessage: ALREADY_ASKING });
+const heldMs = (): number => z.coerce.number().positive().catch(300_000).parse(process.env.SIDECAR_OWNER_HELD_MS);
+
+const held = (ms: number): OwnerRefusal => ({
+  kind: "held",
+  why: `because you said no to the same ask less than ${Math.ceil(ms / 60_000)} minutes ago`,
+});
+
+// An agent told no could ask again at once, so a no holds its same ask for a while and raises no prompt.
+const refusalOf = async ({ reason, by }: OwnerAsk): Promise<OwnerRefusal | undefined> => {
+  const ask = `${by}\n${reason}`;
+  const ms = heldMs();
+  const at = by ? saidNo.get(ask) : undefined;
+  if (at && Date.now() - at < ms) return held(ms);
+  saidNo.delete(ask);
+  if (isAsking) return ALREADY_ASKING;
   isAsking = true;
-  const refusal = await refusalOf(["--ask", reason.slice(0, REASON_MAX)]).finally(() => {
+  const refusal = await asked(["--ask", reason.slice(0, REASON_MAX)]).finally(() => {
     isAsking = false;
   });
-  if (refusal) throw createError({ statusCode: 403, statusMessage: refusal });
+  if (by && refusal?.kind === "no") saidNo.set(ask, Date.now());
+  return refusal;
+};
+
+const confirm = async (reason: string): Promise<void> => {
+  const refusal = await refusalOf({ reason });
+  if (refusal) throw createError({ statusCode: 403, statusMessage: refusal.why });
 };
 
 const checkAtBoot = async (): Promise<void> => {
-  const why = await refusalOf(["--check"]);
-  readiness = why ? { state: "refused", why } : { state: "ready" };
-  if (why) console.error(`[owner] a change that needs your fingerprint will be refused, ${why}`);
+  const refusal = await asked(["--check"]);
+  readiness = refusal ? { state: "refused", why: refusal.why } : { state: "ready" };
+  if (refusal) console.error(`[owner] a change that needs your fingerprint will be refused, ${refusal.why}`);
   else console.info("[owner] the fingerprint prompt can ask");
 };
 
-export const Owner = { checkAtBoot, confirm, readiness: (): OwnerReadiness => readiness };
+export const Owner = { checkAtBoot, confirm, readiness: (): OwnerReadiness => readiness, refusalOf };

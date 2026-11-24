@@ -9,6 +9,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.206.0
 
+### Added
+
+- **An agent can take another agent offline, stop, resume, restart or respawn it on your Touch ID.** These controls answered an agent with 403, so a lead that needed one waited for you to find the button. `sidecar agent offline|stop|resume|restart|respawn <@name|key>` now raises one Touch ID prompt that names the agent, its seat, the act and the conversation, and on your touch the server runs what that button of the page runs, and each channel the conversation sits in says who asked and that you approved. A no or a timeout changes nothing and the agent hears it, and after a no the same ask from that agent is refused for 5 minutes with no prompt. Only a seated agent asks, so a call with no session or from a conversation with no role still gets 403, and the routes that speak or decide as you stay the page's with no prompt.
+
 ### Fixed
 
 - **Respawn takes only the sidecar's own page, as Offline does.** `POST /api/sessions/<key>/respawn` had no guard, so a bare request from any process on the Mac could start an agent fresh, where Offline, Resume, Restart and Stop answered 403. It now calls `OwnPage.demand` like them, and the rule and the Accountable Lead, Domain Lead and Assistant role files name `sidecar agent offline|stop|resume|restart|respawn <@name|key>`, which is how an agent asks for these on the user's Touch ID. The rule drops words the role files and the `sidecar task` usage already carry, so it stays under its 9,500 characters.

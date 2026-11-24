@@ -1,6 +1,7 @@
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
+import { AgentAct } from "../../../shared/types/session.ts";
 import { Role } from "../../../shared/types/task.ts";
 
 const Said = { id: z.string(), at: z.string() };
@@ -55,6 +56,7 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, ...By, kind: z.literal("uninvite"), key: z.string() }),
   z.object({ ...Said, ...By, kind: z.literal("offline"), keys: Keys, confirmed: z.literal(true).optional() }),
   z.object({ ...Said, ...By, kind: z.literal("online"), keys: Keys }),
+  z.object({ ...Said, kind: z.literal("control"), by: z.string(), key: z.string(), act: z.enum(AgentAct) }),
   z.object({ ...Said, kind: z.literal("removed"), keys: Keys }),
   z.object({ ...Said, kind: z.literal("leave"), keys: Keys }),
   z.object({ ...Said, ...By, kind: z.literal("clear"), from: z.string(), to: z.string() }),

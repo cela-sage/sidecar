@@ -120,4 +120,15 @@ const actorOf = ({ who, key }: DismissAsker): string => {
   return Faces.nameOf(key);
 };
 
-export const DismissTargets = { actorOf, askerOf, callerOf, namesOf, placeOf, resolve: RESOLVE, rowOf, seatOf };
+export const DismissTargets = {
+  actorOf,
+  agentOf,
+  askerOf,
+  callerOf,
+  nameOf,
+  namesOf,
+  placeOf,
+  resolve: RESOLVE,
+  rowOf,
+  seatOf,
+};

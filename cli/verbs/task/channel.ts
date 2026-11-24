@@ -1,6 +1,7 @@
 import z from "zod";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { ChannelLine, ChannelPost, ChannelReaction, Confirmed, Taken } from "../../../shared/types/channel.ts";
+import { AgentActs } from "../../../shared/utils/agent-acts.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { clock } from "../../clock.ts";
@@ -115,6 +116,8 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
   offline: ({ keys, by, confirmed }, who) =>
     `·  ${keys.map(who).join(", ")} ${by ? `taken offline by ${who(by)}` : "went offline"}${confirmed ? ", confirmed" : ""}`,
   online: ({ keys, by }, who) => `·  ${keys.map(who).join(", ")} back online${by ? `, resumed by ${who(by)}` : ""}`,
+  control: ({ key, by, act }, who) =>
+    `·  ${who(by)} ${AgentActs[act].done(who(key))}, approved by ${SidecarConfig.user()} with Touch ID`,
   removed: ({ keys }, who) => `·  ${keys.map(who).join(", ")} left the channel, so an @ no longer reaches it`,
   leave: ({ keys }, who) => `·  ${keys.map(who).join(", ")} left, since its title does not place it in this domain`,
   clear: ({ key, by }, who) =>

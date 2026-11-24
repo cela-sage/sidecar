@@ -2,6 +2,8 @@ import { ALWAYS_ALLOW } from "../../hooks/always-allow.ts";
 import type { DismissKind } from "../types/asks.ts";
 import type { PluginAct, PluginScope } from "../types/plugins.ts";
 import type { Question } from "../types/question.ts";
+import type { AgentAct } from "../types/session.ts";
+import { AgentActs } from "./agent-acts.ts";
 
 export interface CardAnswer {
   questions: Question[];
@@ -23,6 +25,13 @@ export interface PluginChoice {
   act: PluginAct;
   id: string;
   scope?: PluginScope;
+}
+
+export interface ActChoice {
+  actor: string;
+  seat?: string;
+  act: AgentAct;
+  name: string;
 }
 
 export interface DismissChoice {
@@ -108,7 +117,11 @@ const dismissed = ({ actor, kind, names, count, place }: DismissChoice): string 
   return `let ${actor} dismiss ${what}${goes({ kind, names, count })}`;
 };
 
+const acted = ({ actor, seat, act, name }: ActChoice): string =>
+  `let ${seat ? `${actor}, ${seat},` : actor} ${AgentActs[act].ask(name)}`;
+
 export const OwnerAsks = {
+  acted,
   card,
   config,
   dismissed,

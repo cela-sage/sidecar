@@ -1,4 +1,4 @@
-import type { AgentFace, Presence, SessionStatus } from "./session.ts";
+import type { AgentAct, AgentFace, Presence, SessionStatus } from "./session.ts";
 import type { Role } from "./task.ts";
 
 export interface ChannelMember {
@@ -68,6 +68,7 @@ export type SystemLine =
   | (Said & { kind: "uninvite"; key: string })
   | (Said & { kind: "offline"; keys: string[]; confirmed?: true })
   | (Said & { kind: "online"; keys: string[] })
+  | (Said & { kind: "control"; key: string; act: AgentAct; by: string })
   | (Said & { kind: "removed"; keys: string[] })
   | (Said & { kind: "leave"; keys: string[] })
   | (Said & { kind: "clear"; key: string })
