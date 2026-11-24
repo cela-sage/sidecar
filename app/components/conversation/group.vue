@@ -131,13 +131,7 @@ const toggle = async (): Promise<void> => {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
-    filter: blur(2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
+    transform: translateY(--spacing(1.5));
   }
 }
 

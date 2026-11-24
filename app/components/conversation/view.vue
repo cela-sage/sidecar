@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import { Terminal } from "@lucide/vue";
-import { useNow, useResizeObserver } from "@vueuse/core";
+import { useNow, useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationBlock } from "~/utils/conversation-blocks";
+import type { ConversationTurn } from "~/utils/conversation-turn";
 
 const SHELL_PANE_INSET = 30;
 const NOT_SWITCHED_MS = 6000;
+const ARRIVING_MS = 1000;
 
 const sc = useSidecar();
 const shell = $shell();
@@ -119,6 +121,30 @@ useResizeObserver(column, ([entry]) => {
   if (entry) shell.width = entry.contentRect.width - SHELL_PANE_INSET;
 });
 
+const seen = new Set<string>();
+let isPrimed = false;
+const arriving = shallowRef(new Set<string>());
+const textKey = ({ at, text }: ConversationTurn): string => `${at}:${text}`;
+const arrived = useTimeoutFn(() => (arriving.value = new Set()), ARRIVING_MS, { immediate: false });
+
+watch(key, () => {
+  seen.clear();
+  isPrimed = false;
+  arriving.value = new Set();
+});
+
+// History lands in one snapshot and stays still, and a settled answer replaces its narration's row, so text is known by its words.
+watch(blocks, (now) => {
+  const fresh = now.flatMap((block) => (block.kind === "said" && !seen.has(textKey(block.turn)) ? [block.turn] : []));
+  for (const turn of fresh) seen.add(textKey(turn));
+  const isAtEnd = Math.abs(scroller.value?.scrollTop ?? 0) < 1;
+  if (isPrimed && fresh.length && isAtEnd) {
+    arriving.value = new Set(fresh.map(textKey));
+    arrived.start();
+  }
+  isPrimed ||= live.stream.value.length > 0;
+});
+
 const isAsking = computed(() => blocks.value.some((block) => block.kind === "asking"));
 
 const partsOf = ({ images, text }: Extract<ConversationBlock, { kind: "you" }>) =>
@@ -216,7 +242,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
               can-run
               class="said"
               :conversation="key"
-              :data-arrives="block === blocks.at(-1) && blocks.at(-2)?.kind === 'group'"
+              :data-arrives="arriving.has(textKey(block.turn))"
               :value="block.turn.text"
             />
             <div v-if="blocks[place + 1]?.kind !== 'group'" class="foot">
@@ -399,25 +425,27 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply typo-body;
 }
 
-.said[data-arrives="true"] {
-  animation: arrive var(--duration-base) var(--ease-out);
+.said[data-arrives="true"] :deep(:is(.raw, .comark-content > *)) {
+  animation: arrive var(--duration-fast) var(--ease-out) both;
+}
+
+.said[data-arrives="true"] :deep(.comark-content > :nth-child(2)) {
+  animation-delay: var(--duration-instant);
+}
+
+.said[data-arrives="true"] :deep(.comark-content > :nth-child(n + 3)) {
+  animation-delay: calc(var(--duration-instant) * 2);
 }
 
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(6px);
-    filter: blur(2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
+    transform: translateY(--spacing(1.5));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .said[data-arrives="true"] {
+  .said[data-arrives="true"] :deep(:is(.raw, .comark-content > *)) {
     animation: none;
   }
 }

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.191.3
+
+### Changed
+
+- **An answer arrives.** Every text block that lands while the conversation is open and you are at its end rises in over `--duration-fast`, and a block of several paragraphs reveals from the top in `--duration-instant` steps, so the whole of it is in place by 280 ms. History on load, a block that lands while you are scrolled up and a reduced motion setting draw it still, and the arrive and the group head's rise no longer blur, which the motion contract leaves out.
+
 ## 0.191.2
 
 ### Fixed
