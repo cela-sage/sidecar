@@ -41,12 +41,10 @@ export interface HeldByOptions {
 }
 
 const heldBy = ({ team, sessions, seat }: HeldByOptions): number =>
-  Members.derive({ sessions, slug: team.slug, isTeam: true }).filter((one) => one.role === seat).length;
+  Members.seats({ sessions, slug: team.slug }).filter((one) => one.role === seat).length;
 
 const seatedIn = (team: TaskFile, sessions: LiveSession[]): LiveSession[] =>
-  Members.derive({ sessions, slug: team.slug, isTeam: true }).flatMap((one) =>
-    isCapped(one.role) ? [one.session] : [],
-  );
+  Members.seats({ sessions, slug: team.slug }).flatMap((one) => (isCapped(one.role) ? [one.session] : []));
 
 const countsOf = (team: TaskFile, sessions: LiveSession[]): TeamCount[] =>
   SEATS.map((seat) => ({ seat, held: heldBy({ team, sessions, seat }), cap: capOf(seat) }));

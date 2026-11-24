@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.194.1
+
+### Fixed
+
+- **A domain's Domain Lead and Solution Lead sit in every channel of their home domain,** each team's channel and a workstream's channel in the domain as well as the domain's own, read from the org on every sync with no invite, where a team's channel took only the seats whose title carries its slug, so a lead named there got a note for a channel it was not in and one read. A lead of another domain stays out, and one whose title moves to another domain is walked out. The leads hold no seat of the team, so the seat counts and `sidecar team dismiss` leave them out, and they go offline and come back with one line in the domain's channel and none in its team channels.
+- **An agent @s only a channel's members.** The exception that let an agent @ its Domain Lead from outside a team's channel, with one read of it, is gone, because a domain's Domain Lead and Solution Lead now sit in each of its channels. An @ to a lead of another domain is refused with the `sidecar relay --domain <project>-<domain>` that reaches it, and you and the Assistant still reach anyone, with the one read. The role files and the rule say so in fewer words.
+
 ## 0.194.0
 
 ### Added
@@ -66,12 +73,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **An answer takes comments.** In comment mode a paragraph, list item, table row, code block or drawn visual of an answer rings alone and takes a note, ⌥ rings the list, the table or the whole answer around it, and with comment mode off a selection in an answer offers Note for Claude. The note joins the tray as `“quote” · your answer at 10:02 — note` and reaches Claude with Send notes. Your messages, channel notes and every other place that draws Claude's words stay out of comment mode.
-
-## 0.191.4
-
-### Fixed
-
-- **An agent @s only a channel's members.** The exception that let an agent @ its Domain Lead from outside a team's channel, with one read of it, is gone, because a domain's Domain Lead and Solution Lead now sit in each of its channels. An @ to a lead of another domain is refused with the `sidecar relay --domain <project>-<domain>` that reaches it, and you and the Assistant still reach anyone, with the one read. The role files and the rule say so in fewer words.
 
 ## 0.191.3
 

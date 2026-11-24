@@ -107,12 +107,17 @@ const missing = (synced: Synced): NewEntry[] => {
   const keys = [...folded.joined.keys()].filter((key) => !settling.has(key));
   const moved = (from: Presence): string[] =>
     keys.filter((key) => folded.presence.get(key) === from && now.has(key) && now.get(key) !== from);
-  const [offline, online] = [moved("online"), moved("offline")];
   const removed = keys.filter((key) => !now.has(key) && folded.presence.get(key) !== "removed");
   const archived = Workstreams.isArchived(file.task.state);
   const mover = archived === folded.archived ? undefined : moverOf(file.slug);
   const room = Domains.roomOf(file);
   const seating: Seating = { token: Projects.find(file.task.project)?.token, ...(room ? { room } : {}) };
+  const leads =
+    room && !Workstreams.isDomain(file.task)
+      ? Members.leadsOf({ sessions, room, ...(seating.token ? { token: seating.token } : {}) })
+      : new Set<string>();
+  const told = (from: Presence): string[] => moved(from).filter((key) => !leads.has(key));
+  const [offline, online] = [told("online"), told("offline")];
   const left = archived ? [] : Members.strays({ folded, sessions, ...seating }).filter((key) => !settling.has(key));
   return [
     ...(left.length ? [{ kind: "leave" as const, keys: left }] : []),

@@ -1306,14 +1306,17 @@ it is `osascript display notification`, whose click can only open Script Editor,
 
 Each team and domain has a channel its conversations share, kept in `~/.claude/sidecar/channels/<slug>.jsonl`
 beside the history, one line per post or system line. Nobody types its members in: they are the conversations whose
-title puts them under the slug, the Solution Lead and the Individual Contributors, plus the project's Domain Lead, and
+title puts them under the slug, the Accountable Lead, Solution Lead and Individual Contributors, plus every Domain Lead
+and Solution Lead of the channel's domain, and
 whoever joined stays a member once offline or retitled, sorted after the ones online, until its conversation is
 removed. Every seat sits in exactly one domain, the one its title names or the one that holds the workstream it
 names, and never in none: a workstream takes its domain as `assign` puts it on a project, no agent is spawned or
 dropped onto one without a domain, and the Desk never starts a Domain Lead without one.
-So a domain's channel holds only the Domain Lead, Solution Lead and Accountable Leads seated there, a workstream in a
-domain takes only that domain's Domain Lead, and a member whose title stops placing it in the channel's domain gets
-one leave line and is out, while a guest stays. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and
+So a domain's channel holds only the Domain Lead, Solution Lead and Accountable Leads seated there, a team or workstream
+in a domain takes only that domain's Domain Leads and Solution Leads beside its own seats, and a member whose title
+stops placing it in the channel's domain gets one leave line and is out, while a guest stays. The domain's leads hold
+no seat of a team, so its seat counts and `sidecar team dismiss` leave them out, and their offline and online lines
+go only to the domain's channel. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and
 the name and icon `agents.jsonl` kept, so its posts still say who wrote them. The channel catches up each time
 it is read or posted to, so a member it has not seen before gets a join line, a member whose process ended gets an
 offline line, one that comes back gets an online line, one whose conversation is gone gets a single removed line in

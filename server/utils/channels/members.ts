@@ -21,6 +21,17 @@ interface DeriveInput {
   room?: DomainRoom;
 }
 
+interface SeatsInput {
+  sessions: LiveSession[];
+  slug: string;
+}
+
+interface LeadsInput {
+  sessions: LiveSession[];
+  token?: string;
+  room: DomainRoom;
+}
+
 interface StrayInput {
   folded: Folded;
   sessions: LiveSession[];
@@ -30,6 +41,7 @@ interface StrayInput {
 
 const ORDER: Role[] = ["DL", "AL", "SL", "IC", "EA"];
 const DOMAIN_SEATS: Role[] = ["DL", "SL", "AL"];
+const DOMAIN_LEADS: Role[] = ["DL", "SL"];
 
 const sameWord = (a = "", b = ""): boolean => a.toLowerCase() === b.toLowerCase();
 
@@ -50,10 +62,14 @@ const isHome = ({ title, token, room: { word, places } }: MembersRoomOptions): b
 const joinsDomain = ({ title, token, room }: MembersRoomOptions): boolean =>
   !!title.role && DOMAIN_SEATS.includes(title.role) && isHome({ title, token, room });
 
+// A domain's leads answer for all of it, so the org alone seats them in each of its channels, with no invite.
+const leadsRoom = ({ title, token, room }: MembersRoomOptions): boolean =>
+  !!title.role && DOMAIN_LEADS.includes(title.role) && isHome({ title, token, room });
+
 const joinsWorkstream = (title: RoleTitle, { slug, token, isTeam, room }: DeriveInput): boolean => {
   if (Titles.isSlugged(title.role) && Titles.belongsTo(title, slug)) return true;
-  if (isTeam || !isProjectLead(title, token)) return false;
-  return !room || isHome({ title, token, room });
+  if (room) return leadsRoom({ title, token, room });
+  return !isTeam && isProjectLead(title, token);
 };
 
 const derive = (input: DeriveInput): Candidate[] =>
@@ -67,6 +83,18 @@ const derive = (input: DeriveInput): Candidate[] =>
         : joinsWorkstream(title, input);
     return isIn ? [{ session, role: title.role }] : [];
   });
+
+// A team's seats are the titles that carry its slug, so the domain's leads sit in its channel and hold none of them.
+const seats = ({ sessions, slug }: SeatsInput): Candidate[] => derive({ sessions, slug, isTeam: true });
+
+// The domain's leads sit in every channel of it, so their going offline and back is told once, in the domain's own.
+const leadsOf = ({ sessions, token, room }: LeadsInput): Set<string> =>
+  new Set(
+    sessions.flatMap((session) => {
+      const title = session.name ? Titles.parse(session.name) : undefined;
+      return title && leadsRoom({ title, token, room }) ? [session.key] : [];
+    }),
+  );
 
 // Joining is sticky, so a member whose title now places it in another domain is walked out rather than kept.
 const strays = ({ folded, sessions, token, room }: StrayInput): string[] => {
@@ -119,4 +147,4 @@ const removedOf = (folded: Folded, sessions: LiveSession[]): RemovedMember[] => 
     });
 };
 
-export const Members = { derive, of, rank, removedOf, strays };
+export const Members = { derive, leadsOf, of, rank, removedOf, seats, strays };
