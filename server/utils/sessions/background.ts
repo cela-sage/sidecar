@@ -112,6 +112,8 @@ const tasksOf = (key: string, now = Date.now()): TaskRow[] => {
     .toSorted((a, b) => Number(b.isRunning) - Number(a.isRunning));
 };
 
+const isStopped = (key: string, id: string): boolean => !!stopped.get(key)?.has(id);
+
 const stateOf = (row: Fan, isStopped: boolean): RunAgent["state"] => {
   if (row.doneAt) return "done";
   return isStopped ? "stopped" : "running";
@@ -287,4 +289,4 @@ const stop = async (key: string, id: string): Promise<StopDone> => {
   return answer;
 };
 
-export const Background = { heard, runningOf, stop, tasksOf, workflowsOf };
+export const Background = { heard, isStopped, runningOf, stop, tasksOf, workflowsOf };

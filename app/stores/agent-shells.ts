@@ -18,6 +18,7 @@ export interface AgentShellOf {
 }
 
 // A shell the page saw run keeps its tab once it ends, so history from before the page loaded never piles up as tabs.
+// Claude Code drops an ended shell from the job once the agent is told, so a kept tab keeps its last row until it is closed.
 export const $agentShells = defineStore(() => {
   const tree = useOrgTree();
   const chrome = useChrome();
@@ -25,6 +26,7 @@ export const $agentShells = defineStore(() => {
   const kept = ref<string[]>([]);
   const stopping = ref<string[]>([]);
   const pinned = ref<Record<string, ShellPin>>({});
+  const lasts = ref<Record<string, { key: string; task: TaskRow }>>({});
 
   const seats = computed(() =>
     tree.value.projects.flatMap((group) => Org.rowsOf(group).map((row) => ({ row, project: group.project.key }))),
@@ -32,8 +34,27 @@ export const $agentShells = defineStore(() => {
   const isGone = (mark: string): boolean => mark === "offline" || mark === "archived";
   const polled = computed(() => seats.value.filter(({ row }) => !isGone(row.mark)).map(({ row }) => row.key));
 
+  const rowsOf = (key: string): TaskRow[] => {
+    const listed = rows.value[key] ?? [];
+    const dropped = kept.value.flatMap((id) => {
+      const last = lasts.value[id];
+      return last?.key === key && !listed.some((one) => one.command === last.task.command)
+        ? [{ ...last.task, isRunning: false }]
+        : [];
+    });
+    return [...listed, ...dropped];
+  };
+
   const latestOf = (key: string): TaskRow[] =>
-    AgentShell.latestOf(rows.value[key] ?? [], (command) => pinned.value[AgentShell.idOf(key, command)]);
+    AgentShell.latestOf(rowsOf(key), (command) => pinned.value[AgentShell.idOf(key, command)]);
+
+  const remember = (key: string, listed: TaskRow[]): void => {
+    const next = AgentShell.latestOf(listed).flatMap((task) => {
+      const id = AgentShell.idOf(key, task.command);
+      return task.isRunning || kept.value.includes(id) ? [[id, { key, task }] as const] : [];
+    });
+    if (next.length) lasts.value = { ...lasts.value, ...Object.fromEntries(next) };
+  };
 
   const every = computed((): AgentShellOf[] =>
     seats.value.flatMap(({ row, project }) =>
@@ -75,7 +96,9 @@ export const $agentShells = defineStore(() => {
     const got = await $fetch<Record<string, TaskRow[]>>("/api/background/shells", {
       query: { keys: asked.join(",") },
     }).catch(() => undefined);
-    if (got) rows.value = { ...rows.value, ...Object.fromEntries(asked.map((key) => [key, got[key] ?? []])) };
+    if (!got) return;
+    for (const key of asked) remember(key, got[key] ?? []);
+    rows.value = { ...rows.value, ...Object.fromEntries(asked.map((key) => [key, got[key] ?? []])) };
   };
 
   useIntervalFn(() => void pull(), POLL_MS, { immediateCallback: true });
@@ -95,6 +118,7 @@ export const $agentShells = defineStore(() => {
     if (!output) return undefined;
     const tabId = AgentShell.idOf(key, task.command);
     const newest = AgentShell.latestOf(got).find((one) => one.command === task.command);
+    remember(key, got);
     rows.value = { ...rows.value, [key]: got };
     if (newest) pinned.value = { ...pinned.value, [tabId]: { task: id, newest: newest.id } };
     keep([tabId]);

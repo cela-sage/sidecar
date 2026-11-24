@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.203.3
+
+### Fixed
+
+- **An ended agent shell keeps its tab and its closing line.** Claude Code drops a shell from the job's `fan` once the agent is told it ended, so the tab left with its row and the output route answered 404 although `tasks/<id>.output` still held the text and `[exited with code N]`. The output route now reads the file whenever it exists, and a tab the page saw run keeps its last row, ended, until it is closed or its conversation leaves the tree.
+
 ## 0.203.2
 
 ### Fixed
