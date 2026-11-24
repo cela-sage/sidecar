@@ -549,6 +549,14 @@ it follows the sidecar's theme, and it takes the pointer only after a press, so 
 stays a link, so the agent chooses by where it writes the path. Today a text block reaches the chat whole, so an open
 fence is an answer that was cut off.
 
+An answer takes comments the way a page does, and no other words in the chat do. Its row carries `data-cmt-blocks`, so
+comment mode finds the block under the pointer with the page's `blockAt`: a paragraph, a list item, a heading or a quote
+rings alone, a cell rings its table row, and a code block, a shell block or a drawn visual rings whole, since its frame
+lets the pointer through while comment mode is armed. ⌥ rings what holds it, the list, the table or the whole answer, and
+a click on a link, Copy, Run or Show the source while armed picks the block instead. With comment mode off, a selection
+in an answer offers Note for Claude. The note joins the tray as `“quote” · your answer at 10:02 — note` and goes with
+Send notes, and since an answer has no slug it is never kept as a thread.
+
 Conversation is the session as a chat, read from `/api/sessions/:key/conversation` and its live stream, with
 two inputs: the prompt at its foot and your terminal. A message typed in the prompt goes through
 `/api/sessions/:key/message`, the inbox the door uses, shows at once and gives way to its own copy when the

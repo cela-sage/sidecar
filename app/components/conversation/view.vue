@@ -21,7 +21,9 @@ const tree = useOrgTree();
 const live = useConversation(() => sc.sessionKey.value);
 const turnNow = $turn();
 const now = useNow({ interval: 1000 });
+const chrome = useChrome();
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const answerAt = (at: number): string => `your answer at ${clock.format(at)}`;
 
 const key = computed(() => sc.sessionKey.value ?? "");
 // The turn bus knows a turn is open before its first block lands, which is when Stop matters most.
@@ -237,7 +239,15 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :is-last="block === blocks.at(-1)"
             :turn="block.turn"
           />
-          <div v-else-if="block.kind === 'said'" class="answer">
+          <div
+            v-else-if="block.kind === 'said'"
+            class="answer"
+            data-cmt="answer"
+            data-cmt-blocks
+            :data-armed="chrome.comment.armed.value"
+            :data-cmt-label="answerAt(block.turn.at)"
+            :data-cmt-tell="`About ${answerAt(block.turn.at)}:`"
+          >
             <Prose
               can-run
               class="said"
@@ -377,6 +387,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .answer .foot {
   @apply absolute right-full bottom-0;
+}
+
+/* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
+.answer[data-armed="true"] :deep(iframe) {
+  @apply pointer-events-none;
 }
 
 .copy {
