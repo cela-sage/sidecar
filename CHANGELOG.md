@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.207.3
+
+### Fixed
+
+- **A card with several changes in flight shows the last answered row with every unanswered change applied in order.** A refusal used to put the card back to the row from before one change, which threw away a later change that was still flying, and the answer of an earlier change could land a row over it. Each ticket now keeps its changes in flight as an ordered list, an answer confirms its own change and a refusal drops only its own change and shows its toast.
+
 ## 0.207.2
 
 ### Fixed

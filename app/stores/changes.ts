@@ -11,42 +11,69 @@ export interface TicketChange {
   send: () => Promise<TaskChanged | undefined>;
 }
 
+interface Flying {
+  base: ArtifactMeta;
+  row?: ArtifactMeta;
+  next: TicketChange["next"];
+}
+
 export const $changes = defineStore(() => {
   const sc = useSidecar();
   const held = reactive(new Map<string, Held>());
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  let flown = 0;
 
   const listed = computed((): ArtifactMeta[] => TicketHeld.overlay(sc.catalogue.value, held));
 
+  const rowOf = (at: string): ArtifactMeta | undefined => sc.catalogue.value.find((one) => one.slug === at);
+
+  const fly = ({ base, row, next }: Flying): number => {
+    const id = ++flown;
+    clearTimeout(timers.get(base.slug));
+    held.set(base.slug, TicketHeld.hold({ held: held.get(base.slug), base, row, flight: { id, next } }));
+    return id;
+  };
+
   const keep = (shown: ArtifactMeta): void => {
-    const row = sc.catalogue.value.find((one) => one.slug === shown.slug);
-    held.set(shown.slug, TicketHeld.hold({ held: held.get(shown.slug), row, shown }));
+    fly({ base: shown, next: (task) => task });
   };
 
   const drop = (at: string): void => {
+    clearTimeout(timers.get(at));
     held.delete(at);
   };
 
-  const land = (meta: ArtifactMeta): void => {
+  const release = (at: string): void => {
+    const one = held.get(at);
+    if (!one || one.flights.length) return;
+    clearTimeout(timers.get(at));
+    timers.set(
+      at,
+      setTimeout(() => drop(at), HELD_MS),
+    );
+  };
+
+  const land = (meta: ArtifactMeta, id?: number): void => {
     const at = meta.slug;
     const rows = sc.catalogue.value;
-    const row = rows.find((one) => one.slug === at);
-    const settled = TicketHeld.settle({ held: held.get(at), row, shown: meta });
-    held.set(at, settled);
+    const row = rowOf(at);
+    held.set(at, TicketHeld.settle({ held: held.get(at), row, meta, id }));
     sc.catalogue.value = row ? rows.map((one) => (one.slug === at ? meta : one)) : [meta, ...rows];
-    if (settled.flying) return;
-    setTimeout(() => {
-      if (!held.get(at)?.flying) drop(at);
-    }, HELD_MS);
+    release(at);
+  };
+
+  const refuse = (at: string, id: number): void => {
+    const one = held.get(at);
+    if (one) held.set(at, TicketHeld.refuse(one, id));
+    release(at);
   };
 
   const change = async ({ slug: at, next, send }: TicketChange): Promise<void> => {
-    const row = listed.value.find((one) => one.slug === at);
-    if (row?.task) keep({ ...row, task: next(row.task) });
+    const row = rowOf(at);
+    const id = row?.task ? fly({ base: row, row, next }) : 0;
     const answer = await send();
-    if (answer) return land(answer.meta);
-    const one = held.get(at);
-    if (row && one && one.flying > 1) held.set(at, TicketHeld.revert(one, row));
-    else drop(at);
+    if (answer) return land(answer.meta, id);
+    refuse(at, id);
   };
 
   return { change, drop, keep, land, listed };

@@ -1,15 +1,29 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
+import type { ArtifactTask } from "~~/shared/types/task";
+
+export interface Flight {
+  id: number;
+  next: (task: ArtifactTask) => ArtifactTask;
+}
 
 export interface Held {
-  flying: number;
-  shown: ArtifactMeta;
+  base: ArtifactMeta;
+  flights: Flight[];
   stale: string[];
 }
 
 interface Holding {
   held?: Held;
+  base: ArtifactMeta;
   row?: ArtifactMeta;
-  shown: ArtifactMeta;
+  flight: Flight;
+}
+
+interface Settling {
+  held?: Held;
+  row?: ArtifactMeta;
+  meta: ArtifactMeta;
+  id?: number;
 }
 
 interface Drafted {
@@ -22,22 +36,28 @@ const stateOf = (row?: ArtifactMeta): string => (row ? JSON.stringify(row) : "")
 
 const isHolding = (held: Held | undefined, row?: ArtifactMeta): held is Held => !!held?.stale.includes(stateOf(row));
 
-const hold = ({ held, row, shown }: Holding): Held => ({
-  flying: (held?.flying ?? 0) + 1,
-  shown,
+const shown = ({ base, flights }: Held): ArtifactMeta => {
+  if (!base.task) return base;
+  let task = base.task;
+  for (const one of flights) task = one.next(task);
+  return { ...base, task };
+};
+
+const hold = ({ held, base, row, flight }: Holding): Held => ({
+  base: held?.base ?? base,
+  flights: [...(held?.flights ?? []), flight],
   stale: [...(held?.stale ?? []), stateOf(row)],
 });
 
-const settle = ({ held, row, shown }: Holding): Held => {
-  const flying = Math.max(0, (held?.flying ?? 0) - 1);
-  return {
-    flying,
-    shown: held && flying ? held.shown : shown,
-    stale: [...(held?.stale ?? []), stateOf(row), stateOf(shown)],
-  };
-};
+const without = (held: Held | undefined, id?: number): Flight[] => (held?.flights ?? []).filter((one) => one.id !== id);
 
-const revert = (held: Held, prior: ArtifactMeta): Held => ({ ...held, flying: held.flying - 1, shown: prior });
+const settle = ({ held, row, meta, id }: Settling): Held => ({
+  base: meta,
+  flights: without(held, id),
+  stale: [...(held?.stale ?? []), stateOf(row), stateOf(meta)],
+});
+
+const refuse = (held: Held, id: number): Held => ({ ...held, flights: without(held, id) });
 
 const draft = ({ title, project, bug }: Drafted): ArtifactMeta => ({
   slug: `draft-${crypto.randomUUID()}`,
@@ -52,11 +72,11 @@ const overlay = (catalogue: ArtifactMeta[], held: Map<string, Held>): ArtifactMe
   if (!held.size) return catalogue;
   const rows = catalogue.map((row) => {
     const one = held.get(row.slug);
-    return isHolding(one, row) ? one.shown : row;
+    return isHolding(one, row) ? shown(one) : row;
   });
   const slugs = new Set(catalogue.map((row) => row.slug));
-  const added = [...held.values()].filter((one) => !slugs.has(one.shown.slug) && isHolding(one));
-  return [...added.map((one) => one.shown), ...rows];
+  const added = [...held.values()].filter((one) => !slugs.has(one.base.slug) && isHolding(one));
+  return [...added.map(shown), ...rows];
 };
 
-export const TicketHeld = { draft, hold, overlay, revert, settle };
+export const TicketHeld = { draft, hold, overlay, refuse, settle };
