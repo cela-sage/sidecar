@@ -183,27 +183,22 @@ export const $ticket = defineStore(() => {
     if (read && slug.value === at) chat.value = read;
   };
 
-  const say = async (text: string): Promise<boolean> => {
+  const talk = async (failure: string, init: { method?: "POST" | "PUT"; body?: object } = {}): Promise<boolean> => {
     const at = slug.value;
     if (!at) return false;
-    const said = await $fetch<TicketChat>(`/api/tasks/${encodeURIComponent(at)}/chat`, {
-      method: "POST",
-      body: { text },
-    }).catch(failed("The assistant did not get that"));
-    if (said && slug.value === at) chat.value = said;
-    return !!said;
+    const sent = await $fetch<TicketChat>(`/api/tasks/${encodeURIComponent(at)}/chat`, init).catch(failed(failure));
+    if (sent && slug.value === at) chat.value = sent;
+    return !!sent;
   };
 
+  const say = (text: string): Promise<boolean> =>
+    talk("The assistant did not get that", { method: "POST", body: { text } });
+
   const pick = async (change: Partial<TicketChatPick>): Promise<void> => {
-    const at = slug.value;
     const held = chat.value;
-    if (!at || !held) return;
+    if (!held) return;
     const { model = held.model, effort = held.effort } = change;
-    const chosen = await $fetch<TicketChat>(`/api/tasks/${encodeURIComponent(at)}/chat`, {
-      method: "PUT",
-      body: { model, ...(effort ? { effort } : {}) },
-    }).catch(failed("The model did not change"));
-    if (chosen && slug.value === at) chat.value = chosen;
+    await talk("The model did not change", { method: "PUT", body: { model, ...(effort ? { effort } : {}) } });
   };
 
   const readComments = async (): Promise<void> => {
