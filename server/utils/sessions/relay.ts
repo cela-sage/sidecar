@@ -29,6 +29,8 @@ export const signed = ({ text, from }: Pick<Envelope, "text" | "from">): string 
   return SignedRelay.format({ by: name ? `${name} ${from}` : from, words: text });
 };
 
+export const BRIEF_CLOSING = "End your turn in at most two plain sentences.";
+
 // His words are the only ones that reach a session with no author on their first line.
 export const bySidecar = (text: string): string => SignedRelay.format({ by: SignedRelay.SIDECAR, words: text });
 

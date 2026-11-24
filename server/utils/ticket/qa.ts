@@ -12,6 +12,7 @@ import { isIdle } from "../sessions/idle.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { Lifecycle } from "../sessions/lifecycle.ts";
+import { BRIEF_CLOSING } from "../sessions/relay.ts";
 import { removeSession } from "../sessions/removal.ts";
 import { Roles } from "../sessions/roles.ts";
 import { Seats } from "../sessions/seats.ts";
@@ -88,6 +89,7 @@ const briefOf = (ticket: TaskFile): string =>
   [
     `Test the ticket ${ticket.slug} at its QA step: "${ticket.title}". Its description is ${ticket.path}, with its Done when, and its handoff is ${handoffOf(ticket)}.`,
     `Run its checks and your team's gates, then run sidecar task ${ticket.slug} pass "<what you ran>" or sidecar task ${ticket.slug} back "<what is wrong>".`,
+    BRIEF_CLOSING,
   ].join(" ");
 
 const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
@@ -115,7 +117,7 @@ const send = async (agent: LiveSession, text: string): Promise<void> => {
 };
 
 const returned = (ticket: TaskFile): string =>
-  `${ticket.slug} is back at its QA step with its handoff written again: ${handoffOf(ticket)}. Test it again, what you sent back first, then pass it or send it back.`;
+  `${ticket.slug} is back at its QA step with its handoff written again: ${handoffOf(ticket)}. Test it again, what you sent back first, then pass it or send it back. ${BRIEF_CLOSING}`;
 
 const once = async (key: string, act: () => Promise<unknown>): Promise<void> => {
   if (busy.has(key)) return;

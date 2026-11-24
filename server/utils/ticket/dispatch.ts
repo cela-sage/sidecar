@@ -10,6 +10,7 @@ import { Projects } from "../projects.ts";
 import { isIdle } from "../sessions/idle.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { liveSessions } from "../sessions/index.ts";
+import { BRIEF_CLOSING } from "../sessions/relay.ts";
 import { Roles } from "../sessions/roles.ts";
 import { Seats } from "../sessions/seats.ts";
 import { TeamBoards } from "../sessions/team-boards.ts";
@@ -59,6 +60,7 @@ const briefOf = ({ slug, title, path }: TaskFile): string => {
     ...(back ? [back] : []),
     `Split it into tasks on your board and start each subject with "${slug}: ", so the ticket shows them as its subtasks.`,
     `When the work is done, write what you built, how to check it and what is left to ${join(dirname(path), `${Workstreams.handoffOf(slug)}.md`)}, then run: sidecar task ${slug} done`,
+    BRIEF_CLOSING,
   ].join(" ");
   return directions ? `${brief}\n\n${directions}` : brief;
 };

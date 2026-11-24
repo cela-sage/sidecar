@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.5
+
+### Fixed
+
+- **A brief from the sidecar asks for a short closing message.** The todo brief, the QA brief and the QA return note end on "End your turn in at most two plain sentences.", and the rule says the closing message to an agent's, the sidecar's or a task notification's prompt is at most two plain sentences. Twelve brief runs without the line closed on a median of about 10 sentences, and with it on a median of about 4, with no list, fence or table in any.
+
 ## 0.205.4
 
 ### Fixed
