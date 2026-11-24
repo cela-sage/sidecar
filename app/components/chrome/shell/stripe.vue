@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Component } from "vue";
+import type { AgentFace } from "~~/shared/types/session";
 
 export interface StripeTool {
   key: string;
@@ -8,7 +9,8 @@ export interface StripeTool {
   icon: Component;
   isOn: boolean;
   isOff?: boolean;
-  isLive?: boolean;
+  live?: "run" | "agent";
+  face?: AgentFace;
   badge?: number;
   go: () => void;
 }
@@ -39,7 +41,8 @@ const groups = computed(() => [
       >
         <UiIcon :icon="tool.icon" size="sm" />
         <span v-if="tool.badge" class="count typo-mono-micro">{{ tool.badge }}</span>
-        <span v-if="tool.isLive" class="live" aria-hidden="true" />
+        <span v-if="tool.live" class="live" aria-hidden="true" :data-live="tool.live" />
+        <OrgAgentIcon v-if="tool.face" class="face" :icon="tool.face.icon" :name="tool.face.name" :size="12" />
       </button>
     </div>
   </nav>
@@ -72,6 +75,14 @@ const groups = computed(() => [
 
 .live {
   @apply absolute top-1 right-1 size-1.5 rounded-full bg-success;
+}
+
+.live[data-live="agent"] {
+  @apply bg-tint-violet;
+}
+
+.face {
+  @apply absolute -right-0.5 -bottom-0.5;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,6 +11,7 @@ const task = $task();
 const nav = $nav();
 const follow = $follow();
 const bar = $frontProject();
+const agents = $agentShells();
 
 const isFiles = computed(() => !ticket.project && !task.slug && chrome.view.current.value === "files");
 
@@ -63,10 +64,27 @@ const tools = computed((): StripeTool[] => [
   },
 ]);
 
-const run = computed(() => {
-  const runs = dock.tabsOf(dock.home.key, "run");
-  return runs.find((one) => one.status === "failed") ?? runs.find((one) => one.status === "running");
+const runs = computed(() => dock.tabsOf(dock.home.key, "run"));
+
+const own = computed(() => {
+  const mine = runs.value.filter((one) => !one.task);
+  return mine.find((one) => one.status === "failed") ?? mine.find((one) => one.status === "running");
 });
+
+const agent = computed(() => agents.shells.find((one) => one.project === dock.home.key && one.isRunning));
+
+const runTip = computed(() => {
+  if (own.value) return `Run, ${own.value.title} · ${own.value.status}`;
+  if (!agent.value) return "Run, what the run box started";
+  return `Run, ${agent.value.agent}'s shell · ${AgentShell.titleOf(agent.value.task.command)}`;
+});
+
+const runLive = computed(() => {
+  if (own.value?.status === "running") return "run";
+  return agent.value ? "agent" : undefined;
+});
+
+const runOpens = computed(() => own.value ?? runs.value.find((one) => one.id === agent.value?.id));
 
 const isShown = (tool: DockTool): boolean => dock.isOpen && dock.tool === tool && (tool !== "claude" || dock.isFacing);
 
@@ -83,12 +101,13 @@ const low = computed((): StripeTool[] => [
   {
     key: "run",
     name: "Run",
-    tip: run.value ? `Run, ${run.value.title} · ${run.value.status}` : "Run, what the run box started",
+    tip: runTip.value,
     icon: Play,
     isOn: isShown("run"),
     isOff: !dock.isReady,
-    isLive: run.value?.status === "running",
-    go: () => (isShown("run") ? dock.toggle() : dock.open("run", run.value)),
+    live: runLive.value,
+    ...(!own.value && !isShown("run") && agent.value?.face ? { face: agent.value.face } : {}),
+    go: () => (isShown("run") ? dock.toggle() : dock.open("run", runOpens.value)),
   },
   {
     key: "claude",

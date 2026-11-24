@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.199.0
+
+### Added
+
+- **Run's dot in the left stripe lights for an agent's shell too.** The dot is violet when only agents' shells run in the project in the bar and keeps its green while one of your own runs does. With the dock hidden, Run's tip names the agent's shell and its title, its corner shows the agent's face, and pressing it opens Run on that tab.
+
 ## 0.198.0
 
 ### Added
