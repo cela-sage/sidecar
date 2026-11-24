@@ -20,7 +20,9 @@ const dot = computed(() => {
     class="stripe plain-button focusable"
     type="button"
     aria-label="Show the conversation"
-    :data-tip="stage.isCramped ? `Conversation · closes the sidebar, since both don't fit` : 'Conversation · show the chat'"
+    :data-tip="
+      stage.isCramped ? `Conversation · closes the sidebar, since both don't fit` : 'Conversation · show the chat'
+    "
     @click="stage.reveal()"
   >
     <UiIcon :icon="MessageSquare" size="sm" />

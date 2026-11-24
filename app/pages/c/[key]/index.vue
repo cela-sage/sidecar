@@ -113,13 +113,7 @@ follow.listen();
           :max="sidebar.limit"
           :min="Pane.sidebar.min"
         />
-        <aside
-          ref="drawer"
-          class="sidebar"
-          aria-label="Sidebar"
-          :data-open="sidebar.isOpen"
-          :inert="!sidebar.isOpen"
-        >
+        <aside ref="drawer" class="sidebar" aria-label="Sidebar" :data-open="sidebar.isOpen" :inert="!sidebar.isOpen">
           <div class="faces" :style="{ width: `${sidebar.width}px` }">
             <template v-for="one in opened" :key="one">
               <FaceHost v-if="built[one]" :face="one">
