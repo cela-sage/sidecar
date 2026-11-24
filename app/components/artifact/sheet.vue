@@ -30,7 +30,7 @@ const { isExpanded, isGrown } = useSheetFullscreen({
 const hasBar = computed(() => !!(path && slug && conversation));
 // Glass only when grown, since a raised pill in the sheet's header reads as one more of the app's islands.
 const pill = computed<SurfaceVariant>(() => (isGrown.value ? "glass-liquid" : "sunken"));
-const list = computed(() => listName ?? LIST[chrome.view.current.value] ?? "Artifacts");
+const list = computed(() => listName ?? LIST[chrome.view.current.value ?? "artifacts"] ?? "Artifacts");
 const meta = computed(() => (slug ? sc.catalogue.value.find((one) => one.slug === slug) : undefined));
 const title = computed(() => {
   if (meta.value?.title) return meta.value.title;

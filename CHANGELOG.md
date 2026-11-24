@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.192.1
+
+### Changed
+
+- **The right stripe toggles a face and Conversation leaves it.** `view` in `useChrome` holds the sidebar's face, or none, and its width, 560 by default and 320 at least, in local storage as `sc:sidebar-face` and `sc:sidebar`, so a relaunch finds them as they were left. Pressing a face's icon opens it, another icon swaps it, and pressing the lit icon closes it with the tip "Close Review".
+
 ## 0.192.0
 
 ### Added

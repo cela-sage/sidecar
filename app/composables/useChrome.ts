@@ -1,5 +1,7 @@
 import type { CanvasFitOptions } from "@cela/design";
-import type { Component, ComputedRef, Ref } from "vue";
+import { createSharedComposable, useLocalStorage } from "@vueuse/core";
+import type { RemovableRef } from "@vueuse/core";
+import type { Component, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { FrameHit } from "~/types/frame";
 import { useComment } from "./chrome/comment";
@@ -15,7 +17,7 @@ export type {
   SpotOptions,
 } from "./chrome/comment-spot";
 
-export const FACES = ["conversation", "artifacts", "review", "files", "history"] as const;
+export const FACES = ["artifacts", "review", "files", "history"] as const;
 export type Face = (typeof FACES)[number];
 
 export type ToastTone = "destructive" | "neutral" | "success" | "warning";
@@ -91,7 +93,14 @@ export interface Chrome {
   retract: (id: number) => void;
   toast: (text: string, tone?: ToastTone) => void;
   toasts: Ref<Toast[]>;
-  view: { current: ComputedRef<Face>; faces: Ref<Face[]>; set: (face: Face) => void };
+  view: {
+    close: () => void;
+    current: MaybeComputed<Face>;
+    faces: Ref<Face[]>;
+    set: (face: Face) => void;
+    toggle: (face: Face) => void;
+    width: RemovableRef<number>;
+  };
 }
 
 const readChromeTokens = (): { gutter: number; stageTop: number } => {
@@ -106,10 +115,15 @@ const readChromeTokens = (): { gutter: number; stageTop: number } => {
 const hooks = shallowRef<CanvasHooks>({});
 let toastSeq = 0;
 
+const useSidebar = createSharedComposable(() => ({
+  face: useLocalStorage("sc:sidebar-face", ""),
+  width: useLocalStorage("sc:sidebar", Pane.sidebar.initial),
+}));
+
 // Every face is a pane layout now, so it shelves; this re-asserts it after an artifact page unshelved them.
 export const useChrome = (): Chrome => {
   const faces = useState<Face[]>("sc:faces", () => []);
-  const picked = useState<Face>("sc:view", () => "conversation");
+  const sidebar = useSidebar();
   const toasts = useState<Toast[]>("sc:toasts", () => []);
   const insets = useState<FrameInsets>("sc:frame-insets", () => ({
     top: 0,
@@ -119,9 +133,7 @@ export const useChrome = (): Chrome => {
   }));
   const shelved = useState<boolean>("sc:islands-shelved", () => false);
 
-  const current = computed<Face>(() =>
-    faces.value.includes(picked.value) ? picked.value : (faces.value[0] ?? "conversation"),
-  );
+  const current = computed(() => faces.value.find((face) => face === sidebar.face.value));
 
   watch(
     current,
@@ -182,11 +194,18 @@ export const useChrome = (): Chrome => {
     toast,
     toasts,
     view: {
+      close: () => {
+        sidebar.face.value = "";
+      },
       current,
       faces,
       set: (face) => {
-        picked.value = face;
+        sidebar.face.value = face;
       },
+      toggle: (face) => {
+        sidebar.face.value = current.value === face ? "" : face;
+      },
+      width: sidebar.width,
     },
   };
 };

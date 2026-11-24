@@ -4,7 +4,6 @@ import type { Component } from "vue";
 import type { StripeTool } from "~/components/chrome/shell/stripe.vue";
 
 const FACE: Record<Face, { name: string; icon: Component }> = {
-  conversation: { name: "Conversation", icon: MessageSquare },
   artifacts: { name: "Artifacts", icon: LayoutPanelLeft },
   review: { name: "Review", icon: FileDiff },
   files: { name: "Files", icon: Folder },
@@ -61,15 +60,18 @@ const desk = computed((): StripeTool[] => [
 ]);
 
 const faces = computed((): StripeTool[] =>
-  chrome.view.faces.value.map((face) => ({
-    key: face,
-    name: FACE[face].name,
-    tip: `${FACE[face].name} of this conversation`,
-    icon: FACE[face].icon,
-    isOn: face === chrome.view.current.value,
-    go: () => chrome.view.set(face),
-    ...(counts.value[face] ? { badge: counts.value[face] } : {}),
-  })),
+  chrome.view.faces.value.map((face) => {
+    const isOn = face === chrome.view.current.value;
+    return {
+      key: face,
+      name: FACE[face].name,
+      tip: isOn ? `Close ${FACE[face].name}` : `${FACE[face].name} of this conversation`,
+      icon: FACE[face].icon,
+      isOn,
+      go: () => chrome.view.toggle(face),
+      ...(counts.value[face] ? { badge: counts.value[face] } : {}),
+    };
+  }),
 );
 
 const tools = computed((): StripeTool[] => {
