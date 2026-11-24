@@ -181,12 +181,14 @@ export const loadSidecar = (): void => {
     immediate: true,
   });
 
-  // Two picks in one tick fetch twice, and only the one still held may land.
+  // Two picks in one tick fetch twice, and only the one still held may land. A page that failed before is tried
+  // again, so its old error does not stand over the new read.
   const loadArtifact = async (slug: string | undefined): Promise<void> => {
     if (!slug) {
       sc.artifact.value = undefined;
       return;
     }
+    if (sc.missing.value === slug) sc.missing.value = undefined;
     const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
     if (sc.slug.value !== slug) return;
     sc.artifact.value = got;

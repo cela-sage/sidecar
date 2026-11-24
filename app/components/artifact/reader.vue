@@ -259,6 +259,13 @@ onScopeDispose(() => {
   <div class="page" data-region="artifact-view" :data-media="!!media">
     <PreviewStage v-if="shell && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
 
+    <div v-else-if="sc.missing.value === slug && !held" class="blank">
+      <UiStateMessage align="center" kind="error">
+        <b>{{ slug }}</b> could not be read from the artifacts directory.
+      </UiStateMessage>
+      <slot name="blank" />
+    </div>
+
     <template v-else-if="shell">
       <ArtifactVersions
         v-model="versions.at.value"
@@ -350,12 +357,6 @@ onScopeDispose(() => {
       </CommentLayer>
     </template>
 
-    <div v-else-if="sc.missing.value === slug" class="blank">
-      <UiStateMessage align="center" kind="error">
-        <b>{{ slug }}</b> could not be read from the artifacts directory.
-      </UiStateMessage>
-      <slot name="blank" />
-    </div>
     <UiStateMessage v-else align="center" class="opening" kind="loading">Reading the page…</UiStateMessage>
   </div>
 </template>

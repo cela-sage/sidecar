@@ -41,6 +41,8 @@ const look = useTheme();
 const frame = ref<HTMLIFrameElement>();
 const height = ref(0);
 const loaded = ref(false);
+/** The status line of a page the server refused, which the frame says in place of the error page the browser loaded. */
+const failure = ref<string>();
 let loadGen = 0;
 
 const pick = useCommentPick({
@@ -67,6 +69,7 @@ const browser = useBrowserFrame({ base: () => file && file.slice(0, file.lastInd
 const reset = (): void => {
   loadGen += 1;
   loaded.value = false;
+  failure.value = undefined;
   height.value = 0;
   pick.detach();
   browser.detach();
@@ -74,9 +77,20 @@ const reset = (): void => {
   emit("pending", []);
 };
 
+// A refused page still fires `load` with the server's error page in it, so its status is read from the navigation.
+const statusOf = (): number => {
+  const [nav] = frame.value?.contentWindow?.performance.getEntriesByType("navigation") ?? [];
+  return nav && "responseStatus" in nav && typeof nav.responseStatus === "number" ? nav.responseStatus : 0;
+};
+
 const onLoad = (): void => {
   const doc = frame.value?.contentDocument;
   if (!doc) return;
+  const status = statusOf();
+  if (status >= 400) {
+    failure.value = `This page could not be read (${status}).`;
+    return;
+  }
   const gen = loadGen;
   syncTheme(doc);
   suppressPageChrome(doc);
@@ -134,7 +148,8 @@ defineExpose({ clearPick: pick.clearPick, docs, element: (): HTMLIFrameElement |
       loading="eager"
       @load="onLoad"
     />
-    <UiStateMessage v-if="!loaded" class="pending" kind="loading">Rendering the page…</UiStateMessage>
+    <UiStateMessage v-if="failure" class="pending" kind="error">{{ failure }}</UiStateMessage>
+    <UiStateMessage v-else-if="!loaded" class="pending" kind="loading">Rendering the page…</UiStateMessage>
   </div>
 </template>
 

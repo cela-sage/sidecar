@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.203.2
+
+### Fixed
+
+- **A page that fails to load says so in its frame.** A refused read of the page (`/api/artifacts/<slug>`) now shows its error in the reader's body, under the frame's title and header, and a page route that answers 4xx or 5xx shows "This page could not be read (status)" where the server's own error page used to show through. The page fills in on its own when the read answers, and reopening a page that failed asks again.
+
 ## 0.203.1
 
 ### Fixed
