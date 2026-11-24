@@ -194,6 +194,9 @@ export const $ticket = defineStore(() => {
   const say = (text: string): Promise<boolean> =>
     talk("The assistant did not get that", { method: "POST", body: { text } });
 
+  const again = (): Promise<boolean> =>
+    talk("The assistant did not start again", { method: "POST", body: { again: true } });
+
   const pick = async (change: Partial<TicketChatPick>): Promise<void> => {
     const held = chat.value;
     if (!held) return;
@@ -261,6 +264,7 @@ export const $ticket = defineStore(() => {
   watch(routed, close);
 
   return {
+    again,
     beside,
     chat,
     close,

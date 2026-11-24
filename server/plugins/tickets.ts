@@ -1,11 +1,19 @@
 import { TicketDispatch } from "~~/server/utils/ticket/dispatch";
 import { ParentSweep } from "~~/server/utils/ticket/parents";
 import { QaSweep } from "~~/server/utils/ticket/qa";
+import { TicketChat } from "~~/server/utils/ticket/chat";
 import { TicketWorktrees } from "~~/server/utils/ticket/worktree";
 
 const SWEEP_MS = 2000;
 
+// Nitro waits out open streams before its close hook, while the restart has already ended every pass, so the signal itself marks the stop.
 export default defineNitroPlugin((nitro) => {
+  for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, TicketChat.stop);
+  try {
+    TicketChat.resume();
+  } catch (error) {
+    console.error("[ticket-chat] could not start the passes a restart cut short", error);
+  }
   const timer = setInterval(() => {
     TicketDispatch.sweep().catch((error: unknown) =>
       console.error("[dispatch] could not sweep the todo tickets", error),

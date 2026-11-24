@@ -52,6 +52,7 @@ const CARRY =
   "This conversation has grown past its line, so it continues in a new one that starts with only what you write now. Write what the next you needs: what the ticket is for, what was decided and by whom, the questions still open, and each file you read with what it settled. Write only that.";
 
 const live = new Set<string>();
+let isStopping = false;
 
 const streamOf = (slug: string): string => `ticket-chat:${slug}`;
 const pickStreamOf = (slug: string): string => `ticket-chat-pick:${slug}`;
@@ -185,15 +186,17 @@ const land = async (slug: string, turn: Stored): Promise<Stored> => {
   return wrote ? { ...turn, wrote: true } : turn;
 };
 
+// A pass the server's own stop cuts short keeps no turn, so the next boot asks it again.
 const run = async (file: TaskFile, text: string): Promise<void> => {
   live.add(file.slug);
   Events.publish({ topic: "ticket.chat", data: { slug: file.slug, live: true } });
   const answered = await answer(file, text).catch((error: unknown): Stored => ({
     at: now(),
     who: "assistant",
-    text: errorText(error),
+    text: `The assistant stopped: ${errorText(error)}`,
     failed: true,
   }));
+  if (answered.failed && isStopping) return;
   const turn = await land(file.slug, answered).catch(() => answered);
   keep(file.slug, turn);
   live.delete(file.slug);
@@ -221,10 +224,41 @@ const refine = (file: TaskFile): void => {
   if (!live.has(file.slug)) void run(file, FIRST_PASS);
 };
 
+// What a failed or cut pass was asked: your last question when nothing answered it, or else the first pass.
+const askOf = (turns: Stored[]): string => {
+  const last = turns.findLast(({ who, failed }) => who === "you" || !failed);
+  return last?.who === "you" ? last.text : FIRST_PASS;
+};
+
+const again = (given: string): Chat => {
+  const file = ticketOf(given);
+  if (live.has(file.slug)) throw new Refusal("the assistant is still answering", 2);
+  const turns = stored(file.slug);
+  if (!turns.at(-1)?.failed)
+    throw new Refusal("the assistant's last pass did not fail, so it has nothing to run again", 2);
+  void run(file, askOf(turns));
+  return read(file.slug);
+};
+
+const isCut = (file: TaskFile, turns: Stored[]): boolean =>
+  turns.at(-1)?.who === "you" || (isRefining(file) && !turns.some(({ who }) => who === "assistant"));
+
+// A restart ends every pass in flight with no turn kept, so the boot starts again each one still owed.
+const resume = (): void => {
+  for (const file of TaskFiles.all().filter(({ task }) => Workstreams.isTicket(task))) {
+    const turns = stored(file.slug);
+    if (!live.has(file.slug) && isCut(file, turns)) void run(file, askOf(turns));
+  }
+};
+
+const stop = (): void => {
+  isStopping = true;
+};
+
 const choose = (given: string, picked: TicketChatPick): Chat => {
   const { slug } = ticketOf(given);
   Streams.append({ stream: pickStreamOf(slug), body: picked });
   return read(slug);
 };
 
-export const TicketChat = { choose, read, refine, say };
+export const TicketChat = { again, choose, read, refine, resume, say, stop };

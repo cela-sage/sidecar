@@ -1251,6 +1251,12 @@ ticket past to refine, the reply carries Use this description, which writes it a
 and effort, saved with the ticket, and the ring beside it shows how much of that context is in use. A ticket with no
 pick runs on your default model and effort, and on Sonnet at medium when none is set.
 
+A restart ends every pass in flight, and a pass the server's own stop cut short keeps no turn, so when the server
+boots it starts again each one still owed: the question you asked last with no answer after it, and the first pass of
+every backlog ticket to refine that has no assistant turn yet. A ticket whose first pass finished gets no second one.
+A pass that fails says in the chat that the assistant stopped and why, and Run it again under it asks the same thing
+again.
+
 Todo is the stepper's last step, open on a refined ticket or a bug that has a team, and it asks who tests the ticket:
 QA, you, and the pull request's approval where the project's row in `config.json` has `"needsPr": true`. A free
 Accountable Lead takes the next todo ticket of its team, by priority and then by how long it waited, and the ticket
@@ -1905,7 +1911,7 @@ case "$1" in
 esac
 EOF
 chmod +x $T/claude-bin
-env -i HOME="$HOME" PATH="$PATH" CLAUDE_CONFIG_DIR=$T/claude CLAUDE_BIN=$T/claude-bin NITRO_PORT=4848 SIDECAR_ROOT="$PWD" node .output-check/server/index.mjs
+env -i HOME="$HOME" USER="$USER" PATH="$PATH" CLAUDE_CONFIG_DIR=$T/claude CLAUDE_BIN=$T/claude-bin NITRO_PORT=4848 SIDECAR_ROOT="$PWD" node .output-check/server/index.mjs
 env CLAUDE_CODE_SESSION_ID= SIDECAR_URL=http://localhost:4848 CLAUDE_CONFIG_DIR=$T/claude sidecar task new "<title>"
 ```
 

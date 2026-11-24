@@ -18,6 +18,10 @@ const meterTip = computed(() => {
 });
 const hasHistory = computed(() => turns.value.some((turn) => turn.who === "assistant" && !turn.failed));
 const canTake = computed(() => meta.task.state === "backlog");
+const stopped = computed(() => {
+  const last = turns.value.at(-1);
+  return last?.failed && !ticket.isLive ? last : undefined;
+});
 
 const send = async (): Promise<void> => {
   const text = draft.value.trim();
@@ -47,6 +51,9 @@ watch(
             Use this description
           </UiButton>
         </div>
+        <UiButton v-if="turn === stopped" class="self-start" size="xs" variant="secondary" @click="ticket.again()">
+          Run it again
+        </UiButton>
       </div>
       <div v-if="ticket.isLive" v-reveal class="pending" role="status" aria-label="The assistant is answering">
         <span class="bone" />

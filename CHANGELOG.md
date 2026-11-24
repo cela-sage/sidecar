@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.207.1
+
+### Fixed
+
+- **A board assistant pass that a restart cut short starts again when the server boots.** The pass lived only in the server's memory, so a restart left a ticket in To refine with no turn and nothing running. On boot the sidecar now asks again the question that has no answer and the first pass of every backlog ticket to refine with none yet, a pass cut by the server's own stop keeps no failed turn, and a failed pass says the assistant stopped and offers Run it again.
+
 ## 0.207.0
 
 ### Added
