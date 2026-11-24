@@ -1,9 +1,11 @@
 import { useIntervalFn } from "@vueuse/core";
-import type { StopDone, TaskRow } from "~~/shared/types/background";
+import type { StopDone, TaskOutput, TaskRow } from "~~/shared/types/background";
 import type { DockTab } from "~~/shared/types/dock";
 import type { AgentFace } from "~~/shared/types/session";
+import type { ShellPin } from "~/utils/background-shell";
 
 const POLL_MS = 3000;
+const PAST_THE_END = Number.MAX_SAFE_INTEGER;
 
 export interface AgentShellOf {
   id: string;
@@ -22,6 +24,7 @@ export const $agentShells = defineStore(() => {
   const rows = shallowRef<Record<string, TaskRow[]>>({});
   const kept = ref<string[]>([]);
   const stopping = ref<string[]>([]);
+  const pinned = ref<Record<string, ShellPin>>({});
 
   const seats = computed(() =>
     tree.value.projects.flatMap((group) => Org.rowsOf(group).map((row) => ({ row, project: group.project.key }))),
@@ -29,9 +32,12 @@ export const $agentShells = defineStore(() => {
   const isGone = (mark: string): boolean => mark === "offline" || mark === "archived";
   const polled = computed(() => seats.value.filter(({ row }) => !isGone(row.mark)).map(({ row }) => row.key));
 
+  const latestOf = (key: string): TaskRow[] =>
+    AgentShell.latestOf(rows.value[key] ?? [], (command) => pinned.value[AgentShell.idOf(key, command)]);
+
   const every = computed((): AgentShellOf[] =>
     seats.value.flatMap(({ row, project }) =>
-      AgentShell.latestOf(rows.value[row.key] ?? []).map((task) => ({
+      latestOf(row.key).map((task) => ({
         id: AgentShell.idOf(row.key, task.command),
         key: row.key,
         project,
@@ -76,15 +82,21 @@ export const $agentShells = defineStore(() => {
 
   const shellOf = (tab: DockTab): AgentShellOf | undefined => shells.value.find((one) => one.id === tab.id);
 
-  // /tasks lists every shell a conversation started, so an ended one is read afresh and its closed tab comes back.
+  // /tasks lists every shell a conversation started, so an ended one is read afresh, its closed tab comes back, and the
+  // tab shows the run that was asked for until a newer run of the command starts.
   const reveal = async (key: string, id: string): Promise<DockTab | undefined> => {
-    const got = await $fetch<TaskRow[]>(`/api/sessions/${encodeURIComponent(key)}/background/tasks`).catch(
-      () => undefined,
-    );
+    const base = `/api/sessions/${encodeURIComponent(key)}/background`;
+    const got = await $fetch<TaskRow[]>(`${base}/tasks`).catch(() => undefined);
     const task = got?.find((one) => one.id === id);
     if (!got || !task) return undefined;
-    rows.value = { ...rows.value, [key]: got };
+    const output = await $fetch<TaskOutput>(`${base}/${encodeURIComponent(id)}/output`, {
+      query: { from: PAST_THE_END },
+    }).catch(() => undefined);
+    if (!output) return undefined;
     const tabId = AgentShell.idOf(key, task.command);
+    const newest = AgentShell.latestOf(got).find((one) => one.command === task.command);
+    rows.value = { ...rows.value, [key]: got };
+    if (newest) pinned.value = { ...pinned.value, [tabId]: { task: id, newest: newest.id } };
     keep([tabId]);
     return tabs.value.find((one) => one.id === tabId);
   };
@@ -102,6 +114,7 @@ export const $agentShells = defineStore(() => {
 
   const close = (tab: DockTab): void => {
     kept.value = kept.value.filter((id) => id !== tab.id);
+    pinned.value = Object.fromEntries(Object.entries(pinned.value).filter(([one]) => one !== tab.id));
   };
 
   return { close, reveal, shellOf, shells, stop, stopping, tabs };

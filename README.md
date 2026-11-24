@@ -911,7 +911,7 @@ from the same conversation keeps its tab, and a rerun starts its output over. Th
 only, pinned to the bottom unless you scrolled up, and a shell that ended or was stopped closes with `Process finished
 with exit code N` or `Process stopped by you`, or by the agent's name when you did not stop it. A shell the page saw run
 keeps its tab until you close it, and the tabs of a conversation that is removed go with it. `dock.openAgentShell(key,
-id)` opens Run on a shell's tab and brings back one you closed. The tab carries the agent's face as its 14px tile, a
+id)` opens Run on a shell's tab and brings back one you closed, shows the run it was asked for until a newer run of that command starts, and toasts when that run's output is gone. The tab carries the agent's face as its 14px tile, a
 violet breathing dot while the shell runs, because it runs on its own and your own run keeps its green, and the command
 as its title with a leading `cd … &&` dropped, with the tooltip `Pip's shell · <the whole command>`. A running agent tab
 keeps its × slot empty, since a close that killed another agent's build would be too easy, and Stop, an outline button

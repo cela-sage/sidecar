@@ -11,14 +11,23 @@ const titleOf = (command: string): string => command.replace(LEADING_CD, "").tri
 
 const idOf = (key: string, command: string): string => `shell:${key}:${command}`;
 
-// The same command from the same conversation is one tab, and its running shell, else its latest, is the one it shows.
-const latestOf = (rows: TaskRow[]): TaskRow[] => {
+export interface ShellPin {
+  task: string;
+  newest: string;
+}
+
+// The same command from the same conversation is one tab, which shows its running shell, else its latest.
+// A pin holds an older run until a newer run of the command starts.
+const latestOf = (rows: TaskRow[], pinOf: (command: string) => ShellPin | undefined = () => undefined): TaskRow[] => {
   const byCommand = new Map<string, TaskRow>();
   for (const row of rows) {
     const held = byCommand.get(row.command);
     if (!held?.isRunning || row.isRunning) byCommand.set(row.command, row);
   }
-  return [...byCommand.values()];
+  return [...byCommand].map(([command, latest]) => {
+    const pin = pinOf(command);
+    return (pin?.newest === latest.id ? rows.find((one) => one.id === pin.task) : undefined) ?? latest;
+  });
 };
 
 const closingOf = (ending: TaskEnding, agent: string): string => {

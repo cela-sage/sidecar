@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.202.3
+
+### Fixed
+
+- **`dock.openAgentShell` opens the run it was asked for, and says when its output is gone.** It read only the task list, so a shell whose output file answered 404 opened an empty tab with no toast, and two runs of the same command both opened the newer one's output. It now reads the output route first and toasts on a 404, and pins the command's one tab to the run it was asked for until a newer run of that command starts, which then takes the tab as a rerun does.
+
 ## 0.202.2
 
 ### Fixed
