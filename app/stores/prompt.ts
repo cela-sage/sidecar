@@ -1,7 +1,7 @@
 import type { SessionCommand } from "~~/shared/types/command";
 import type { Topics } from "~~/shared/types/events";
 import type { SpawnWhere } from "~~/shared/types/spawn";
-import type { Delivery } from "~~/shared/types/session";
+import type { Delivery, DeliveryRefusal } from "~~/shared/types/session";
 import type { Attachment } from "~/utils/attachments";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 
@@ -71,7 +71,10 @@ const leftAfter = (now: Draft, went: Draft): Draft => ({
   blocks: now.blocks.filter((one) => !went.blocks.includes(one)),
 });
 
-const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> = {
+type Unanswered = "no-answer";
+
+const FAILED: Record<DeliveryRefusal | Unanswered, string> = {
+  "no-answer": "The sidecar did not answer, so your message did not go. Try again in a moment",
   "no-live-session": "This conversation isn't running and didn't wake, so it never got the message",
   "refused-by-inbox": "The conversation refused the message, try again in a moment",
   "dropped-as-repeat": "Claude Code dropped it as a repeat of your last message, so change the words and send it again",
@@ -84,9 +87,16 @@ export interface PromptPostOptions {
   body?: Record<string, string>;
 }
 
-const post = ({ key, path, body }: PromptPostOptions): Promise<Delivery> =>
+type PromptReply = { delivered: true } | { delivered: false; reason: DeliveryRefusal | Unanswered };
+
+const isAnswered = (error: unknown): boolean => error instanceof Error && "response" in error && !!error.response;
+
+const post = ({ key, path, body }: PromptPostOptions): Promise<PromptReply> =>
   $fetch<Delivery>(`/api/sessions/${encodeURIComponent(key)}/${path}`, { body, method: "POST" }).catch(
-    (): Delivery => ({ delivered: false, reason: "refused-by-inbox" }),
+    (error: unknown): PromptReply => ({
+      delivered: false,
+      reason: isAnswered(error) ? "refused-by-inbox" : "no-answer",
+    }),
   );
 
 const compose = ({ text, files, blocks }: Draft): string =>
