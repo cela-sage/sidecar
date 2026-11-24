@@ -346,11 +346,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .answer {
-  @apply flex flex-col;
+  @apply relative flex flex-col;
 }
 
 .answer .foot {
-  @apply -mb-2 h-6;
+  @apply absolute right-full bottom-0;
 }
 
 .copy {
