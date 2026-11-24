@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.207.4
+
+### Changed
+
+- **An Accountable Lead investigates, and an Individual Contributor executes.** The Accountable Lead's role file gives it the team's research and investigation, so a task reaches the board naming what is wrong or missing, the files, the change and the check, and a task that comes back is the lead's next look. The Individual Contributor's file says it executes such a task, sends research or an open choice back to its lead, and stops when the build shows the premise wrong. The Domain Lead refuses a hire whose task is research. The files match the copies the user's own machine runs.
+
 ## 0.207.3
 
 ### Fixed
