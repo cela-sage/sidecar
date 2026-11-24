@@ -7,8 +7,11 @@ const GROUPS: { kind: RunningKind; title: string }[] = [
 ];
 
 const chrome = useChrome();
+const dock = $dock();
 const layout = $layout();
+const sc = useSidecar();
 const turn = $turn();
+const popover = useTemplateRef<{ close: () => void }>("popover");
 
 const stopping = ref<string>();
 
@@ -22,6 +25,13 @@ const groups = computed(() =>
     (group) => group.rows.length,
   ),
 );
+
+const openRun = async ({ id }: RunningRow): Promise<void> => {
+  const key = sc.sessionKey.value;
+  if (!key) return;
+  popover.value?.close();
+  await dock.openAgentShell(key, id).catch(() => chrome.toast("Its output did not open in Run", "destructive"));
+};
 
 const stop = async ({ id }: RunningRow): Promise<void> => {
   stopping.value = id;
@@ -49,7 +59,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
     >
       {{ board.count }}
     </button>
-    <UiPopover v-if="turn.running.length" :estimated-height="320" placement="bottom" width="w-110">
+    <UiPopover v-if="turn.running.length" ref="popover" :estimated-height="320" placement="bottom" width="w-110">
       <template #trigger="{ open }">
         <button
           class="mark plain-button focusable"
@@ -75,7 +85,17 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
               <span class="group-count">{{ group.rows.length }}</span>
             </div>
             <div v-for="row in group.rows" :key="row.id" class="row">
-              <div class="words">
+              <button
+                v-if="row.kind === 'shell'"
+                class="words plain-button focusable"
+                data-tip="Opens its output in Run"
+                type="button"
+                @click="openRun(row)"
+              >
+                <span class="name" :data-kind="row.kind">{{ row.name }}</span>
+                <span class="row-meta">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
+              </button>
+              <div v-else class="words">
                 <span class="name" :data-kind="row.kind">{{ row.name }}</span>
                 <span class="row-meta">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
               </div>
@@ -159,6 +179,10 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 
 .words {
   @apply flex min-w-0 flex-1 flex-col gap-px;
+}
+
+button.words {
+  @apply text-left;
 }
 
 .name {

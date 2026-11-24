@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.207.0
+
+### Added
+
+- **A shell in the In the background popover opens its output in Run.** Pressing a shell's row closes the popover and opens the dock on Run with that shell's tab picked, and a shell that has no output left says so in a toast. Stop stays on the row, and an agent's row opens nothing.
+
 ## 0.206.5
 
 ### Fixed
