@@ -1,7 +1,9 @@
 import { stripVTControlCharacters } from "node:util";
+import type { PickedElement } from "../../../shared/types/conversation.ts";
 import { BlockedWords } from "../../../shared/utils/blocked-words.ts";
 import { ShellRow, type ShellPiece } from "../../../shared/utils/shell-row.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
+import { Json } from "../../../lib/json.ts";
 
 export interface SystemNote {
   label: string;
@@ -28,6 +30,17 @@ const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 
 const CAVEAT = /<local-command-caveat>[\s\S]*?<\/local-command-caveat>/g;
 
+// A report or a picked element can quote any tag, so only a row that opens with one is read as one.
+const HAND_BACK =
+  /^(?:Another Claude session sent a message:\n)?<agent-message from="[^"]*">\n([\s\S]*?)\n<\/agent-message>/;
+const FRAME = /^[\s\S]*?\[Subagent hand-back\][^\n]*\n/;
+const PEER =
+  /^Another Claude session sent a message:\n([\s\S]*?)(?:\n\nThis came from another Claude session[\s\S]*)?$/;
+const PICKED = /^<launch-selected-element>([\s\S]*?)<\/launch-selected-element>\s*/;
+const ELEMENT = /<element tag="([^"]+)"[^>]*>([\s\S]*?)<\/element>/g;
+const ELEMENT_TEXT = /<text>([\s\S]*?)<\/text>/;
+const ELEMENT_PATH = /<path>([\s\S]*?)<\/path>/;
+
 export const noteOf = (text: string): SystemNote | undefined => {
   const body = text.trim();
   for (const [pattern, label] of TAGS) {
@@ -43,8 +56,8 @@ export const withoutReminders = (text: string): string => {
 };
 
 export type Piece =
-  | { kind: "note"; label: string }
-  | { kind: "said"; text: string }
+  | { kind: "note"; label: string; out?: string }
+  | { kind: "said"; text: string; picked?: PickedElement[] }
   | { kind: "command"; line: string }
   | { kind: "printed"; text: string }
   | { kind: "shell"; row: ShellPiece };
@@ -90,6 +103,24 @@ const ranOf = (body: string): Piece[] | undefined => {
   ];
 };
 
+// The harness indents every line of a report under its frame, which a subagent's hand-back opens with.
+const reportOf = (body: string): Piece | undefined => {
+  const hit = HAND_BACK.exec(body);
+  if (!hit) return undefined;
+  const inner = hit[1] ?? "";
+  const frame = FRAME.exec(inner);
+  const out = (frame ? inner.slice(frame[0].length) : inner).replace(/^ {2}/gm, "").trim();
+  return { kind: "note", label: frame ? "Agent report" : "Agent message", ...(out ? { out } : {}) };
+};
+
+const elementsOf = (picked: string): PickedElement[] =>
+  [...picked.matchAll(ELEMENT)].map(([, tag = "", inner = ""]) => {
+    const raw = ELEMENT_TEXT.exec(inner)?.[1];
+    const text = (Json.text(Json.of(raw)) ?? Json.text(raw))?.replace(/\s+/g, " ").slice(0, 120);
+    const path = Json.text(ELEMENT_PATH.exec(inner)?.[1]);
+    return { tag, ...(text ? { text } : {}), ...(path ? { path } : {}) };
+  });
+
 // A withdrawn ask keeps its place ahead of the interruption, and a shell row is read first because its output can quote any other tag.
 export const readOut = (text: string): Piece[] => {
   const unreminded = withoutReminders(text);
@@ -98,27 +129,38 @@ export const readOut = (text: string): Piece[] => {
   const body = unreminded.replace(CAVEAT, "").trim();
   if (!body) return [];
 
-  const row = ShellRow.parse(body);
+  const shell = ShellRow.parse(body);
   const granted = BlockedWords.commandOf(body);
   if (granted) return [{ kind: "note", label: BlockedWords.told(granted) }];
-  if (row) return [{ kind: "shell", row }];
+  if (shell.length) return shell.map((row) => ({ kind: "shell", row }));
 
-  const ran = ranOf(body);
+  const report = reportOf(body);
+  if (report) return [report];
+
+  const said = PEER.exec(body)?.[1]?.trim() ?? body;
+  const [block = "", inside = ""] = PICKED.exec(said) ?? [];
+  const picked = elementsOf(inside);
+  const words = said.slice(block.length).trim();
+  if (!words) return [{ kind: "note", label: "Picked an element on a page" }];
+
+  const ran = ranOf(words);
   if (ran) return ran;
 
-  const note = noteOf(body);
+  const note = noteOf(words);
   if (note) return [{ kind: "note", label: note.label }];
 
   const out: Piece[] = [];
   let last = 0;
   INTERRUPT.lastIndex = 0;
-  for (let hit = INTERRUPT.exec(body); hit; hit = INTERRUPT.exec(body)) {
-    const said = body.slice(last, hit.index).trim();
+  for (let hit = INTERRUPT.exec(words); hit; hit = INTERRUPT.exec(words)) {
+    const said = words.slice(last, hit.index).trim();
     if (said) out.push({ kind: "said", text: said });
     out.push({ kind: "note", label: "Interrupted" });
     last = hit.index + hit[0].length;
   }
-  const rest = body.slice(last).trim();
+  const rest = words.slice(last).trim();
   if (rest) out.push({ kind: "said", text: rest });
+  const first = out.find((piece) => piece.kind === "said");
+  if (first?.kind === "said" && picked.length) first.picked = picked;
   return out;
 };

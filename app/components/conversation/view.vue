@@ -148,6 +148,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         >
         <template v-for="block in blocks" :key="block.key">
           <div v-if="block.kind === 'you'" class="you">
+            <ConversationPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
             <p class="bubble">
               <template v-for="(part, at) in partsOf(block)" :key="at"
                 ><ConversationImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" /><template
@@ -189,6 +190,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             </p>
             <ConversationPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
           </div>
+          <ConversationReport
+            v-else-if="block.kind === 'note' && block.turn.out"
+            :label="block.turn.text"
+            :report="block.turn.out"
+          />
           <p v-else-if="block.kind === 'note'" class="note mono-meta">{{ block.turn.text }}</p>
           <ConversationSummary
             v-else-if="block.kind === 'summary'"

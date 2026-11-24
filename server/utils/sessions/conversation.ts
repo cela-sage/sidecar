@@ -1,6 +1,6 @@
 import { isObject, splitLines } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
-import type { ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
+import type { PickedElement, ToolCall, ToolDiff } from "../../../shared/types/conversation.ts";
 import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 import type { Fault } from "../../../shared/types/stopped.ts";
 import { BoardNote } from "../../../shared/utils/board-note.ts";
@@ -66,6 +66,7 @@ export interface ConversationTurn {
   failed?: true;
   /** `terminal` typed at the session's own prompt, `channel` a channel's note; a message typed in the sidecar carries none. */
   via?: TurnVia;
+  picked?: PickedElement[];
   model?: string;
   effort?: string;
   mode?: string;
@@ -157,7 +158,8 @@ const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
 const spoke = ({ text, at, queued = false, joined = false, via }: Spoken): ConversationTurn[] => {
   return readOut(text).map((piece): ConversationTurn => {
-    if (piece.kind === "note") return { role: "system", text: piece.label, at, kind: "note" };
+    if (piece.kind === "note")
+      return { role: "system", text: piece.label, at, kind: "note", ...(piece.out ? { out: piece.out } : {}) };
     if (piece.kind === "command") return { role: "system", text: piece.line, at, kind: "command" };
     if (piece.kind === "printed") return { role: "system", text: piece.text, at, kind: "printed" };
     if (piece.kind === "shell") return shellTurn(piece.row, at);
@@ -170,6 +172,7 @@ const spoke = ({ text, at, queued = false, joined = false, via }: Spoken): Conve
       ...(queued ? { queued: true as const } : {}),
       ...(joined ? { joined: true as const } : {}),
       ...(heard ? { via: heard } : {}),
+      ...(piece.picked ? { picked: piece.picked } : {}),
     };
   });
 };
@@ -202,6 +205,7 @@ const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
 const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
   if (!isObject(origin)) return undefined;
   if ("kind" in origin && origin.kind === "human") return "terminal";
+  if ("kind" in origin && origin.kind === "peer") return "channel";
   return "plugin" in origin && ChannelNote.isNote(origin.plugin) ? "channel" : undefined;
 };
 

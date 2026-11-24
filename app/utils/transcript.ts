@@ -1,6 +1,7 @@
 export interface Sequenced {
   text: string;
   kind?: string;
+  out?: string;
 }
 
 export interface CommandReceipts<T extends Sequenced> {
@@ -16,7 +17,7 @@ export const isStep = ({ kind }: Sequenced): boolean => kind === "acting" || kin
 
 // A compaction emits the same note from two entries seconds apart, so `at` cannot join them.
 export const echoesNote = (turn: Sequenced, previous?: Sequenced): boolean =>
-  !!previous && isNote(turn) && isNote(previous) && previous.text === turn.text;
+  !!previous && isNote(turn) && isNote(previous) && previous.text === turn.text && previous.out === turn.out;
 
 // The terminal writes a typed command as raw input and again as a receipt, possibly in another slice, so a receipt is the command still unpaired.
 export const commandReceipts = <T extends Sequenced>(): CommandReceipts<T> => {

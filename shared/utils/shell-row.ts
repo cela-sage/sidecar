@@ -27,6 +27,7 @@ interface Printed {
 
 // What Claude Code's own ! writes, so the model reads a Run as it reads a terminal's. Only the output is escaped.
 const INPUT = /^<bash-input>([\s\S]*)<\/bash-input>$/;
+const BOTH = /^<bash-input>([\s\S]*?)<\/bash-input>\s*(<bash-stdout>[\s\S]*)$/;
 const OUTPUT =
   /^<bash-stdout>([\s\S]*?)<\/bash-stdout><bash-stderr>([\s\S]*?)<\/bash-stderr>(?:<bash-exit-code>(\d+)<\/bash-exit-code>)?$/;
 const PERSISTED =
@@ -71,11 +72,14 @@ const outputOf = ([, stdout = "", stderr = "", exit]: RegExpExecArray): ShellPie
   return { ...shared, stdout: stdout === NO_OUTPUT ? "" : unescaped(stdout) };
 };
 
-const parse = (row: string): ShellPiece | undefined => {
+const parse = (row: string): ShellPiece[] => {
+  const [, typed, rest = ""] = BOTH.exec(row) ?? [];
+  const after = OUTPUT.exec(rest);
+  if (typed && after) return [{ kind: "input", command: typed }, outputOf(after)];
   const [, command] = INPUT.exec(row) ?? [];
-  if (command) return { kind: "input", command };
+  if (command) return [{ kind: "input", command }];
   const printed = OUTPUT.exec(row);
-  return printed ? outputOf(printed) : undefined;
+  return printed ? [outputOf(printed)] : [];
 };
 
 const ranOf = (row: string): ShellRan | undefined => {

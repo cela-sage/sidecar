@@ -51,6 +51,10 @@ const Turn = z.object({
   diff: Diff.optional().catch(undefined),
   failed: z.literal(true).optional().catch(undefined),
   via: z.enum(["terminal", "channel"]).optional().catch(undefined),
+  picked: z
+    .array(z.object({ tag: z.string(), text: z.string().optional(), path: z.string().optional() }))
+    .optional()
+    .catch(undefined),
   model: z.string().min(1).optional().catch(undefined),
   effort: z.string().min(1).optional().catch(undefined),
   mode: z.string().min(1).optional().catch(undefined),

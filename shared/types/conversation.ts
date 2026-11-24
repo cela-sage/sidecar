@@ -3,6 +3,12 @@ export type ToolCall =
   | { kind: "edit"; path: string }
   | { kind: "run"; command: string };
 
+export interface PickedElement {
+  tag: string;
+  text?: string;
+  path?: string;
+}
+
 export interface DiffHunk {
   oldStart: number;
   newStart: number;

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.191.2
+
+### Fixed
+
+- **Harness text never draws as your words.** A subagent's hand-back is an Agent report row inside the run, which opens to the report the way a step opens to its output, where it drew as one long bubble on your side. An element picked on a page with Claude Desktop is a chip above the words you sent with it, a `!` command typed in the terminal is the shell block, since `ShellRow.parse` now reads a row that holds both the command and its output, and a message from another Claude session draws as heard, the way a channel's note does.
+
 ## 0.191.1
 
 ### Fixed

@@ -44,6 +44,7 @@ const toggle = async (): Promise<void> => {
         <div v-if="hasOpened" class="items">
           <div v-for="(item, at) in items" :key="item.key" class="item" :data-kind="item.kind" :style="{ '--at': at }">
             <ConversationTools v-if="item.kind === 'tools'" :is-busy="isLive" :results="results" :turns="item.turns" />
+            <ConversationReport v-else-if="item.turn.out" :label="item.turn.text" :report="item.turn.out" />
             <p v-else class="note mono-meta">{{ item.turn.text }}</p>
           </div>
         </div>
