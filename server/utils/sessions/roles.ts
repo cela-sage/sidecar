@@ -1,11 +1,10 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
+import { configRoot, isLiveRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
 import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { QaTitles } from "../../../shared/utils/qa.ts";
@@ -89,8 +88,6 @@ const leadOf = (project: Project, domain?: string): { key: string; name: string 
   return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
 };
 
-const isLive = (): boolean => resolve(configRoot()) === join(homedir(), ".claude");
-
 // The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
 const launch = async ({
   seat,
@@ -109,7 +106,7 @@ const launch = async ({
     console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key })}`);
     return { key };
   }
-  if (!isLive()) {
+  if (!isLiveRoot()) {
     const failed = "a test server starts no conversation";
     console.error(`[launch] ${name ?? agent ?? "a conversation"} not started: ${failed}`);
     return { failed };

@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const configRoot = (): string => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+
+export const isLiveRoot = (): boolean => resolve(configRoot()) === join(homedir(), ".claude");
 
 export const plansHome = (): string => join(configRoot(), "plans");
 
