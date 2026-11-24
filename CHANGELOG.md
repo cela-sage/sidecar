@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.202.1
+
+### Changed
+
+- **Edit sits beside the picked block's tag.** On an artifact page, the tag on the picked block carries an Edit button when its piece can be edited. It opens the inline panel and takes the piece out of the prompt, so changing the block in place is one press from the pick.
+
 ## 0.202.0
 
 ### Changed

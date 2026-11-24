@@ -41,8 +41,19 @@ const comment = $comment();
       <span
         class="chip"
         :style="{ left: `${chrome.comment.hover.value.x}px`, top: `${chrome.comment.hover.value.y}px` }"
-        >{{ chrome.comment.hover.value.label }}</span
       >
+        <span class="tag">{{ chrome.comment.hover.value.label }}</span>
+        <button
+          v-if="chrome.comment.canEdit.value"
+          class="edit plain-button focusable"
+          data-region="pick-edit"
+          data-tip="Change this block in place, not in a message · {cmd k}"
+          type="button"
+          @click="chrome.comment.edit()"
+        >
+          Edit
+        </button>
+      </span>
     </template>
   </div>
 </template>
@@ -58,7 +69,15 @@ const comment = $comment();
 }
 
 .chip {
-  @apply absolute inline-flex h-6.5 max-w-85 items-center truncate rounded-lg bg-fg px-2.5 py-0 font-mono typo-meta-strong text-canvas;
+  @apply absolute inline-flex h-6.5 max-w-85 items-center gap-2 rounded-lg bg-fg px-2.5 py-0 font-mono typo-meta-strong text-canvas;
+}
+
+.tag {
+  @apply min-w-0 truncate;
+}
+
+.edit {
+  @apply pointer-events-auto flex-none cursor-pointer rounded-sm border-0 bg-canvas/20 px-1.5 py-0 font-sans typo-meta-strong text-canvas;
 }
 
 .ring[data-selected="true"] {
