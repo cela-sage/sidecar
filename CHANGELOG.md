@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.204.1
+
+### Changed
+
+- **A Web artifact opened from the list draws its frame at once.** Its reader waited for the read of the entry (`/api/artifacts/<slug>`) before it mounted the webview, though the list already holds the address. The webview now starts on the list's url and the trail, the threads and the way back fill in when the read answers. The record of a page the webview reaches waits for that read, so a fast page cannot overwrite the stored trail.
+
 ## 0.204.0
 
 ### Changed

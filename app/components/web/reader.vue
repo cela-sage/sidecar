@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { RotateCw, Trash2 } from "@lucide/vue";
-import { useDebounceFn } from "@vueuse/core";
+import { until, useDebounceFn } from "@vueuse/core";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { WebArrival } from "~~/shared/types/web";
 import type { ArtifactDetail, ArtifactMeta, ReviewThread } from "~~/shared/types/artifact";
@@ -33,9 +33,13 @@ watch(
   { immediate: true },
 );
 const entry = computed(() => (held.value?.slug === slug ? held.value : undefined));
+// The list already holds the address, so the webview can start before the read of the entry answers.
+const shell = computed<ArtifactMeta | undefined>(
+  () => entry.value ?? sc.catalogue.value.find((one) => one.slug === slug),
+);
 // Seeded as soon as the entry reads, so the arrows know the way back before the page has loaded.
 watch(entry, (got) => web.seed(got?.trail));
-const address = computed(() => web.page?.url ?? entry.value?.url);
+const address = computed(() => web.page?.url ?? shell.value?.url);
 // Threads are keyed by the whole address, since one artifact can go from site to site.
 const page = computed(() => (address.value ? Web.addressOf(address.value) : ""));
 const where = computed(() => (address.value ? Web.shortOf(address.value, {}) : "/"));
@@ -106,10 +110,15 @@ const onMarks = (next: FrameMark[]): void => {
   shown = text;
 };
 
+// The page can load before the read answers, and the trail it extends comes from that read, so the record waits for it.
+const READ_WAIT_MS = 15_000;
+
 // The record keeps the last page, its title and the way back to it, so the list and a reopen land where the person left off.
 const onPage = async (how: WebArrival): Promise<void> => {
   const at = web.page;
   if (!at) return;
+  await until(entry).toBeTruthy({ timeout: READ_WAIT_MS });
+  if (!entry.value) return;
   web.seed(entry.value?.trail);
   web.arrive({ how, url: at.url });
   void refresh(true);
@@ -159,7 +168,7 @@ onScopeDispose(() => {
 
 <template>
   <div class="web-page" data-region="artifact-view">
-    <div v-if="!entry" class="blank">
+    <div v-if="!shell" class="blank">
       <UiStateMessage v-if="!sc.ready.value" align="center" kind="loading">Reading the page…</UiStateMessage>
       <UiStateMessage v-else align="center" kind="error">
         <b>{{ slug }}</b> could not be read from the sidecar's web entries.
@@ -205,7 +214,7 @@ onScopeDispose(() => {
             :can-ask="canAsk"
             :inset="inset"
             :slug="slug"
-            :url="entry.url ?? ''"
+            :url="shell.url ?? ''"
             @anchors="anchors = $event"
             @load="refresh(true)"
             @marks="onMarks"
