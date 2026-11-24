@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.208.2
+
+### Fixed
+
+- **The board assistant writes the description you ask for in any state.** A description it gave in the ticket's chat was written only while the ticket was in the backlog to refine, so one you asked for on a ticket in Todo, In progress, Blocked or Review was dropped, and the assistant told you to set the label back to refine, which wrote nothing either. A description it gives in answer to your own message is now written in any state, with the same check that the description did not change while it was answering, a content entry in the history, and the threads and escalations under it kept. The first pass and the placement stay with a ticket to refine, and a reply whose description could not be written, because it changed while the assistant answered, carries Use this description in any state.
+
 ## 0.208.1
 
 ### Fixed

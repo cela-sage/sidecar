@@ -178,11 +178,12 @@ const placed = (slug: string, assign: string): void => {
   }
 };
 
-const land = async (slug: string, turn: Stored): Promise<Stored> => {
+const land = async ({ slug, turn, isAsked }: { slug: string; turn: Stored; isAsked: boolean }): Promise<Stored> => {
   const file = TaskFiles.open(slug);
-  if (!isRefining(file)) return turn;
+  const isRefine = isRefining(file);
+  if (!isRefine && !isAsked) return turn;
   const wrote = await written(file, turn);
-  if (turn.assign) placed(slug, turn.assign);
+  if (isRefine && turn.assign) placed(slug, turn.assign);
   return wrote ? { ...turn, wrote: true } : turn;
 };
 
@@ -197,7 +198,7 @@ const run = async (file: TaskFile, text: string): Promise<void> => {
     failed: true,
   }));
   if (answered.failed && isStopping) return;
-  const turn = await land(file.slug, answered).catch(() => answered);
+  const turn = await land({ slug: file.slug, turn: answered, isAsked: text !== FIRST_PASS }).catch(() => answered);
   keep(file.slug, turn);
   live.delete(file.slug);
   Events.publish({ topic: "ticket.chat", data: { slug: file.slug, live: false } });

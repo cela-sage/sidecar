@@ -17,7 +17,6 @@ const meterTip = computed(() => {
   return `Context · ${Usage.kilo(used)} of ${Usage.kilo(limit)} tokens`;
 });
 const hasHistory = computed(() => turns.value.some((turn) => turn.who === "assistant" && !turn.failed));
-const canTake = computed(() => meta.task.state === "backlog");
 const stopped = computed(() => {
   const last = turns.value.at(-1);
   return last?.failed && !ticket.isLive ? last : undefined;
@@ -47,7 +46,7 @@ watch(
         <div v-if="turn.proposal" class="proposal">
           <Prose :value="turn.proposal" />
           <span v-if="turn.wrote" class="wrote">Written to the description</span>
-          <UiButton v-else-if="canTake" size="xs" variant="secondary" @click="ticket.take(turn.proposal)">
+          <UiButton v-else size="xs" variant="secondary" @click="ticket.take(turn.proposal)">
             Use this description
           </UiButton>
         </div>
