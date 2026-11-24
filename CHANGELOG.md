@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.202.0
+
+### Changed
+
+- **A web pick takes any element and keeps its outline.** On the Web face the ring takes the element under the pointer, an icon or a wrapper with no words of its own included, names it `tag.class` or `tag#id`, and ⌥ climbs to the first box around it that is bigger. The page itself reads the element's HTML, text, attributes, the computed styles that set its box and look, and a selector that `document.querySelector` finds again, and the picture is cropped from the webview's own pixels, so the ring never lands in it. Each pick waiting in the prompt keeps its outline and tag on the page through scrolling, and the outline goes on Send or on the piece's ×. The banner is gone, so Esc and ⌥ are in the Comment button's tip. The page agent ships inside the shell, so this lands with `pnpm app:install`. An artifact's own frame keeps its block picks, with the ring now named by tag and class.
+
 ## 0.201.2
 
 ### Changed

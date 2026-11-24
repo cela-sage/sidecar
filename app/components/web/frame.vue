@@ -2,6 +2,7 @@
 import type { WebviewTag } from "~/composables/useWebviewShell";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import { type AgentMessage, isEnvelope } from "~~/lib/web/page/protocol";
+import type { PickBox } from "~~/shared/types/pick";
 import type { WebArrival } from "~~/shared/types/web";
 
 const {
@@ -51,7 +52,24 @@ const start = (): void => {
   src.value = web.page?.url ?? url;
 };
 
+// The page measures in its own zoomed pixels and the capture takes the view's, so the box is scaled and cut to what shows.
+const capture = async ({ height, width, x, y }: PickBox): Promise<Blob | undefined> => {
+  const tag = view.value;
+  if (!tag) return undefined;
+  const by = scale.value;
+  const left = Math.max(0, Math.round(x * by));
+  const top = Math.max(0, Math.round(y * by));
+  const right = Math.min(tag.clientWidth, Math.round((x + width) * by));
+  const bottom = Math.min(tag.clientHeight, Math.round((y + height) * by));
+  if (right <= left || bottom <= top) return undefined;
+  const image = await tag.capturePage({ height: bottom - top, width: right - left, x: left, y: top });
+  if (image.isEmpty()) return undefined;
+  const [, data = ""] = image.toDataURL().split(",");
+  return new Blob([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], { type: "image/png" });
+};
+
 const { receive } = useWebAgent({
+  capture,
   deliver: (envelope) => view.value?.send(IPC, envelope),
   events: {
     anchors: (anchors) => emit("anchors", anchors),

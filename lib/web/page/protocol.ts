@@ -1,3 +1,4 @@
+import type { PageElement } from "../../../shared/types/pick.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
 import type { FrameAnchor, FrameMark, PageBox } from "./blocks.ts";
@@ -20,10 +21,25 @@ export interface WebHit {
   key: string;
   label: string;
   left: number;
+  name: string;
   path: string;
   text: string;
   top: number;
   width: number;
+}
+
+export interface WebOutline {
+  height: number;
+  id: string;
+  left: number;
+  name: string;
+  top: number;
+  width: number;
+}
+
+export interface OutlineAsk {
+  id: string;
+  selector: string;
 }
 
 /** `end` is the last line selected, in the page's own viewport like the hit. */
@@ -62,17 +78,17 @@ export type AgentMessage =
   | { type: "busy"; busy: boolean }
   | { type: "down"; url: string }
   | { type: "key"; key: WebKey }
-  | { type: "layout"; anchors: FrameAnchor[]; hot?: WebHit; marks: FrameMark[]; picked?: WebHit }
+  | { type: "layout"; anchors: FrameAnchor[]; hot?: WebHit; marks: FrameMark[]; outlines: WebOutline[] }
   | { type: "link"; url?: string }
   | { type: "page"; how: WebArrival; page: WebPage }
-  | { type: "pick"; hit: WebHit }
+  | { type: "pick"; element: PageElement; hit: WebHit }
   | { type: "ready" }
   | { type: "select"; selection?: WebSelection };
 
 export type SidecarMessage =
   | { type: "arm"; armed: boolean }
-  | { type: "clear" }
   | { type: "hello" }
+  | { type: "outline"; picks: OutlineAsk[] }
   | { type: "step"; by: -1 | 1; to: string }
   | { type: "theme"; theme: string }
   | { type: "wide"; wide: boolean };

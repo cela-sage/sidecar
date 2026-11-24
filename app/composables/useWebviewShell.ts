@@ -3,7 +3,13 @@ import type { FindTarget } from "~/stores/find";
 import type { ViewRect } from "~/types/frame";
 import type { PopupOpen } from "~/utils/shell";
 
+export interface WebviewImage {
+  isEmpty(): boolean;
+  toDataURL(): string;
+}
+
 export interface WebviewTag extends HTMLElement {
+  capturePage(rect: ViewRect): Promise<WebviewImage>;
   executeJavaScript(code: string): Promise<unknown>;
   findInPage(text: string, options: { findNext: boolean; forward: boolean }): number;
   send(channel: string, ...args: unknown[]): void;

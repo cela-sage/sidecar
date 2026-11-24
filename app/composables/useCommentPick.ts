@@ -14,6 +14,7 @@ import {
   rectIn,
   selectionIn,
 } from "~~/lib/web/page/blocks";
+import { nameOf } from "~~/lib/web/page/element";
 
 export interface CommentPickOptions {
   edit?: () => void;
@@ -143,7 +144,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     }
     if (hot && hot !== picked) {
       const hit = hitOf(hot);
-      if (hit) chrome.comment.light(ringOf(hit));
+      if (hit) chrome.comment.light({ ...ringOf(hit), label: nameOf(hot) });
     } else if (!picked && !hot) chrome.comment.light(undefined);
     if (selectedIn) offerFrom(selectedIn);
   };

@@ -1,5 +1,6 @@
-import type { CommentOffer } from "~/composables/useChrome";
+import type { CommentHover, CommentOffer } from "~/composables/useChrome";
 import type { FrameAnchor, FrameHit, FrameMark, ViewBox } from "~/types/frame";
+import type { PageElement, PickBox } from "~~/shared/types/pick";
 import {
   type AgentMessage,
   CHANNEL,
@@ -8,6 +9,7 @@ import {
   type SidecarMessage,
   type WebHit,
   type WebKey,
+  type WebOutline,
   type WebSelection,
 } from "~~/lib/web/page/protocol";
 import type { WebArrival } from "~~/shared/types/web";
@@ -19,6 +21,7 @@ export interface WebAgentEvents {
 }
 
 export interface WebAgentOptions {
+  capture: (box: PickBox) => Promise<Blob | undefined>;
   deliver: (envelope: Envelope<SidecarMessage>) => void;
   events: WebAgentEvents;
   owner: () => { canAsk: boolean; slug: string };
@@ -30,12 +33,16 @@ export interface WebAgent {
   receive: (message: Envelope<AgentMessage>) => void;
 }
 
-export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOptions): WebAgent => {
+export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: WebAgentOptions): WebAgent => {
   const chrome = useChrome();
   const web = $web();
   const find = $find();
   const artifact = $artifact();
+  const prompt = $prompt();
+  const comment = $comment();
   const look = useTheme();
+  const shown = useFaceShown();
+  const source = `web:${crypto.randomUUID()}`;
 
   const SEEK: Record<FindKey, () => boolean> = {
     find: () => find.open(),
@@ -57,6 +64,8 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
     };
   };
 
+  const address = (): string | undefined => web.page && Web.addressOf(web.page.url);
+
   const hitOf = (hit: WebHit): FrameHit | undefined => {
     const box = rect();
     if (!box) return undefined;
@@ -65,7 +74,7 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
       ...hit,
       clip: clipOf(box),
       height: hit.height * by,
-      page: web.page && Web.addressOf(web.page.url),
+      page: address(),
       viewLeft: box.left + hit.left * by,
       viewTop: box.top + hit.top * by,
       width: hit.width * by,
@@ -93,6 +102,10 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
     chrome.comment.offer(offered);
   };
 
+  const outlined = computed(() =>
+    prompt.picks.filter((pick) => pick.page === address()).map(({ id, selector }) => ({ id, selector })),
+  );
+
   // The down page says so while it parses, which lands before the agent is ready and before the load.
   const greet = (): void => {
     if (web.state === "starting") web.state = "live";
@@ -100,6 +113,38 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
     post({ type: "arm", armed: chrome.comment.armed.value });
     post({ type: "theme", theme: look.theme.value });
     post({ type: "wide", wide: chrome.comment.wide.value });
+    post({ type: "outline", picks: outlined.value });
+  };
+
+  const ringOfOutline = ({ height, id, left, name, top, width }: WebOutline): CommentHover | undefined => {
+    const hit = hitOf({ height, key: id, label: name, left, name, path: "", text: "", top, width });
+    return hit && { ...ringOf(hit), label: name };
+  };
+
+  // The webview's own pixels, so the sidecar's ring over it never lands in the picture.
+  const pictureOf = async (element: PageElement): Promise<string | undefined> => {
+    const blob = await capture(element.box);
+    if (!blob) return undefined;
+    const saved = await Attachments.upload(new File([blob], `pick-${element.tag}.png`, { type: "image/png" }));
+    Attachments.release([saved]);
+    return saved.path;
+  };
+
+  const onPick = (element: PageElement, hit: WebHit): void => {
+    const page = address();
+    const { slug } = owner();
+    const id = crypto.randomUUID();
+    const anchor = slug
+      ? { block: element.text, label: hit.label, page, quote: element.text, selector: element.selector, slug }
+      : undefined;
+    chrome.comment.compose({ ...element, anchor, id, page });
+    prompt.picture(
+      id,
+      pictureOf(element).catch((error: unknown) => {
+        console.error("[web] the pick's picture did not upload", error);
+        return undefined;
+      }),
+    );
   };
 
   const onKey = (key: WebKey): void => {
@@ -122,15 +167,16 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
     else if (key === "address") web.askAddress();
   };
 
-  // A layout sent before the site heard the clear still carries the old pick, so it only moves a pick still held.
+  let isLit = false;
+
   const onLayout = (message: Extract<AgentMessage, { type: "layout" }>): void => {
     events.marks(message.marks);
     events.anchors(message.anchors);
-    const picked = chrome.comment.pick.value && message.picked && hitOf(message.picked);
-    if (picked) chrome.comment.select(picked);
-    const hot = message.hot && hitOf(message.hot);
-    if (hot) chrome.comment.light(ringOf(hot));
-    else if (!picked) chrome.comment.light(undefined);
+    comment.outline(source, shown.value ? message.outlines.flatMap((one) => ringOfOutline(one) ?? []) : []);
+    const hot = shown.value && message.hot && hitOf(message.hot);
+    if (hot) chrome.comment.light({ ...ringOf(hot), label: message.hot?.name ?? hot.label });
+    else if (isLit) chrome.comment.light(undefined);
+    isLit = !!hot;
   };
 
   const HANDLERS: { [K in AgentMessage["type"]]: (message: Extract<AgentMessage, { type: K }>) => void } = {
@@ -150,10 +196,7 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
       web.page = { icon: page.icon, title: page.title, url: page.url };
       events.page(how);
     },
-    pick: ({ hit }) => {
-      const found = hitOf(hit);
-      if (found) chrome.comment.take(spotOf({ hit: found, owner: owner() }));
-    },
+    pick: ({ element, hit }) => onPick(element, hit),
     ready: greet,
     select: ({ selection }) => onSelect(selection),
   };
@@ -167,9 +210,12 @@ export const useWebAgent = ({ deliver, events, owner, rect, scale }: WebAgentOpt
   watch(chrome.comment.armed, (armed) => post({ type: "arm", armed }));
   watch(look.theme, (theme) => post({ type: "theme", theme }));
   watch(chrome.comment.wide, (wide) => post({ type: "wide", wide }));
-  watch(chrome.comment.pick, (hit) => {
-    if (!hit) post({ type: "clear" });
+  watch(outlined, (picks) => post({ type: "outline", picks }));
+  watch(shown, (on) => {
+    if (on) post({ type: "outline", picks: outlined.value });
+    else comment.outline(source, []);
   });
+  onScopeDispose(() => comment.outline(source, []));
   watch(
     () => web.stepping,
     (asked) => {

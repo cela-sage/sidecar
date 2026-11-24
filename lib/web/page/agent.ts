@@ -1,12 +1,10 @@
 import {
-  blockAt,
   framesIn,
   hasClosest,
   type Indexed,
   indexBlocks,
   indexedOf,
   isTyping,
-  locate,
   measure,
   originIn,
   pathOf,
@@ -14,6 +12,7 @@ import {
   rectIn,
   selectionIn,
 } from "./blocks.ts";
+import { elementAt, findIn, nameOf, readElement } from "./element.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
 import { findOf, isAddressKey, isSearchKey, stepOf } from "./keys.ts";
@@ -22,9 +21,11 @@ import {
   CHANNEL,
   type Envelope,
   isEnvelope,
+  type OutlineAsk,
   type SidecarMessage,
   type WebHit,
   type WebKey,
+  type WebOutline,
   type WebSelection,
 } from "./protocol.ts";
 
@@ -39,7 +40,7 @@ let holdCode: string | undefined;
 let indexed: Indexed[] = [];
 let hot: Element | undefined;
 let linked = "";
-let picked: { el: Element; path: string; text: string } | undefined;
+let outlined: (OutlineAsk & { el?: Element })[] = [];
 let selectedIn: Document | undefined;
 let stale = true;
 let frame = 0;
@@ -53,19 +54,34 @@ const post = (message: AgentMessage): void => {
 };
 
 const hitOf = (el: Element | undefined): WebHit | undefined => {
-  const held = el && indexedOf(indexed, el);
-  if (!el || !held) return undefined;
+  if (!el) return undefined;
+  const held = indexedOf(indexed, el);
   const box = rectIn(el, document);
+  const name = nameOf(el);
   return {
     height: box.height,
-    key: held.key,
-    label: held.label,
+    key: held?.key ?? "",
+    label: held?.label ?? name,
     left: box.left,
+    name,
     path: pathOf(el),
-    text: held.text,
+    text: held?.text ?? "",
     top: box.top,
     width: box.width,
   };
+};
+
+// A re-render swaps a picked node for a new one, which its selector finds again.
+const outlinesOf = (): WebOutline[] => {
+  const out: WebOutline[] = [];
+  const docs = framesIn(document);
+  for (const one of outlined) {
+    if (!one.el?.isConnected) one.el = findIn(docs, one.selector);
+    if (!one.el) continue;
+    const box = rectIn(one.el, document);
+    out.push({ height: box.height, id: one.id, left: box.left, name: nameOf(one.el), top: box.top, width: box.width });
+  }
+  return out;
 };
 
 const selectionOf = (doc: Document): WebSelection | undefined => {
@@ -90,13 +106,6 @@ const clearSelection = (): void => {
   post({ type: "select" });
 };
 
-// A re-render swaps the picked node for a new one with the same words.
-const refindPicked = (): void => {
-  if (!picked || picked.el.isConnected) return;
-  const again = locate({ indexed, doc: document, hit: picked });
-  picked = again ? { ...picked, el: again } : undefined;
-};
-
 const layout = (): void => {
   frame = 0;
   if (stale) {
@@ -106,7 +115,6 @@ const layout = (): void => {
     indexed = fresh;
     for (const doc of docs) bind(doc);
     stale = false;
-    refindPicked();
   }
   const icon = document.querySelector<HTMLLinkElement>("link[rel~='icon']")?.href || `${location.origin}/favicon.ico`;
   const page = `${location.href}\n${document.title}\n${icon}`;
@@ -117,9 +125,9 @@ const layout = (): void => {
   post({
     type: "layout",
     anchors: readAnchors(document, 0),
-    hot: hot && hot === picked?.el ? undefined : hitOf(hot),
+    hot: hitOf(hot),
     marks: measure(indexed, { root: document }),
-    picked: hitOf(picked?.el),
+    outlines: outlinesOf(),
   });
   if (selectedIn) postSelection(selectedIn);
 };
@@ -157,7 +165,7 @@ const widen = (on: boolean): void => {
   if (wide === on) return;
   wide = on;
   if (!armed || !resting) return;
-  hot = blockAt(resting, { wide });
+  hot = elementAt(resting, wide);
   schedule();
 };
 
@@ -227,23 +235,22 @@ const bind = (doc: Document): void => {
   // Armed, the site must not see a press on a block, but its default still runs so a drag selects words.
   const press = (event: Event): void => {
     if (event.type === "pointerdown") clearSelection();
-    if (armed && blockAt(event.target, { hot })) event.stopImmediatePropagation();
+    if (armed && elementAt(event.target)) event.stopImmediatePropagation();
   };
   const click = (event: MouseEvent): void => {
     if (!armed) {
       if (doc === document) leave(event);
       return;
     }
-    const node = blockAt(event.target, { hot, wide: event.altKey });
+    const node = elementAt(event.target, event.altKey);
     if (!node) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (doc.getSelection()?.isCollapsed === false) return;
     const hit = hitOf(node);
     if (!hit) return;
-    picked = { el: node, path: hit.path, text: hit.text };
     hot = node;
-    post({ type: "pick", hit });
+    post({ type: "pick", element: readElement(node, document), hit });
   };
 
   for (const type of ["pointerdown", "mousedown"]) win.addEventListener(type, press, true);
@@ -255,7 +262,7 @@ const bind = (doc: Document): void => {
       if (event.altKey !== wide) post({ type: "key", key: event.altKey ? "wide" : "narrow" });
       widen(event.altKey);
       if (!armed) return;
-      const next = blockAt(event.target, { hot, wide: event.altKey });
+      const next = elementAt(event.target, event.altKey);
       if (next === hot) return;
       hot = next;
       schedule();
@@ -331,14 +338,13 @@ const greeted = (): void => {
 const applySidecar = (message: Envelope<SidecarMessage>): void => {
   if (message.type === "arm") {
     armed = message.armed;
-    hot = armed && resting ? blockAt(resting, { wide }) : undefined;
-    if (!armed) picked = undefined;
+    hot = armed && resting ? elementAt(resting, wide) : undefined;
     schedule();
   } else if (message.type === "wide") {
     widen(message.wide);
-  } else if (message.type === "clear") {
-    hot = undefined;
-    picked = undefined;
+  } else if (message.type === "outline") {
+    const held = new Map(outlined.map((one) => [one.id, one.el]));
+    outlined = message.picks.map((one) => ({ ...one, el: held.get(one.id) }));
     schedule();
   } else if (message.type === "step") {
     step(message.by, message.to);
