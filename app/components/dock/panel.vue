@@ -122,6 +122,7 @@ useShortcuts({
             :key="tab.id"
             class="tab"
             role="presentation"
+            :data-agent="!!tab.task"
             :data-dragging="dragging?.id === tab.id"
             :data-drop="hover?.id === tab.id ? hover.side : undefined"
             :data-selected="tab.id === shown?.id"
@@ -144,9 +145,7 @@ useShortcuts({
                 <UiIcon :icon="Terminal" size="xs" />
                 {{ tab.title }}
               </template>
-              <template v-else-if="tab.task">
-                {{ tab.title }}
-              </template>
+              <DockAgentTab v-else-if="tab.task" :tab="tab" />
               <template v-else-if="tab.kind === 'run'">
                 <RunStatusMark :status="tab.status" />
                 {{ tab.title }}
@@ -158,6 +157,7 @@ useShortcuts({
             </button>
             <UiIconButton
               class="close"
+              :data-empty="!!tab.task && tab.status === 'running'"
               icon-size="xs"
               :icon="X"
               :label="`Close ${dock.labelOf(tab)}`"
@@ -166,6 +166,16 @@ useShortcuts({
               @click="dock.close(tab)"
             />
           </div>
+          <UiButton
+            v-if="agent?.isRunning"
+            size="xs"
+            variant="outline"
+            :data-tip="`Stops ${agent.agent}'s shell`"
+            :disabled="agents.stopping.includes(agent.id)"
+            @click="agents.stop(agent)"
+          >
+            Stop
+          </UiButton>
           <UiIconButton
             v-if="isTerminal"
             :disabled="isOpening"
@@ -241,6 +251,10 @@ useShortcuts({
   @apply bg-fg/10 text-fg;
 }
 
+.tab[data-agent="true"] {
+  @apply transition-[opacity,translate,color,background-color] duration-(--duration-settle) ease-out starting:-translate-x-1 starting:opacity-0;
+}
+
 .tab[data-dragging="true"] {
   @apply opacity-40;
 }
@@ -269,6 +283,10 @@ useShortcuts({
 
 .close {
   @apply opacity-0;
+}
+
+.close[data-empty="true"] {
+  @apply invisible;
 }
 
 .tab:hover .close,
@@ -304,6 +322,10 @@ useShortcuts({
 @media (prefers-reduced-motion: reduce) {
   .tab {
     @apply transition-none;
+  }
+
+  .tab[data-agent="true"] {
+    @apply transition-opacity starting:translate-x-0;
   }
 }
 </style>

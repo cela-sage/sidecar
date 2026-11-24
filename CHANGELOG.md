@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.198.0
+
+### Added
+
+- **An agent's shell tab has its face, a violet dot, Stop and no × while it runs.** The tab shows the agent's 14px tile, a violet breathing dot and the command with a leading `cd … &&` dropped, and its tooltip reads `Pip's shell · <the whole command>`. A running one keeps its × slot empty and an outline Stop after the tabs calls `POST /api/sessions/<key>/background/<id>/stop`, and × comes once it ended. A new tab fades in at the end of the row in 160 ms, opacity only with reduced motion, and a failed shell gets no red.
+
 ## 0.197.0
 
 ### Added

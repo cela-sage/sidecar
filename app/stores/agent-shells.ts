@@ -1,6 +1,7 @@
 import { useIntervalFn } from "@vueuse/core";
-import type { TaskRow } from "~~/shared/types/background";
+import type { StopDone, TaskRow } from "~~/shared/types/background";
 import type { DockTab } from "~~/shared/types/dock";
+import type { AgentFace } from "~~/shared/types/session";
 
 const POLL_MS = 3000;
 
@@ -10,15 +11,17 @@ export interface AgentShellOf {
   project: string;
   task: TaskRow;
   agent: string;
-  icon?: number;
+  face?: AgentFace;
   isRunning: boolean;
 }
 
 // A shell the page saw run keeps its tab once it ends, so history from before the page loaded never piles up as tabs.
 export const $agentShells = defineStore(() => {
   const tree = useOrgTree();
+  const chrome = useChrome();
   const rows = shallowRef<Record<string, TaskRow[]>>({});
   const kept = ref<string[]>([]);
+  const stopping = ref<string[]>([]);
 
   const seats = computed(() =>
     tree.value.projects.flatMap((group) => Org.rowsOf(group).map((row) => ({ row, project: group.project.key }))),
@@ -34,7 +37,7 @@ export const $agentShells = defineStore(() => {
         project,
         task,
         agent: row.agent?.name ?? row.name,
-        ...(row.agent ? { icon: row.agent.icon } : {}),
+        ...(row.agent ? { face: row.agent } : {}),
         isRunning: task.isRunning && !isGone(row.mark),
       })),
     ),
@@ -86,9 +89,20 @@ export const $agentShells = defineStore(() => {
     return tabs.value.find((one) => one.id === tabId);
   };
 
+  const stop = async ({ id, key, task }: AgentShellOf): Promise<void> => {
+    stopping.value = [...stopping.value, id];
+    const url = `/api/sessions/${encodeURIComponent(key)}/background/${encodeURIComponent(task.id)}/stop`;
+    const { deny } = await $fetch<StopDone>(url, { method: "POST" }).catch((error: unknown) => ({
+      deny: failReason(error) ?? "It did not stop",
+    }));
+    stopping.value = stopping.value.filter((one) => one !== id);
+    if (deny) chrome.toast(deny, "destructive");
+    await pull();
+  };
+
   const close = (tab: DockTab): void => {
     kept.value = kept.value.filter((id) => id !== tab.id);
   };
 
-  return { close, reveal, shellOf, shells, tabs };
+  return { close, reveal, shellOf, shells, stop, stopping, tabs };
 });
