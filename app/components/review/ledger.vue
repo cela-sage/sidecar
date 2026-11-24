@@ -13,6 +13,7 @@ const files =computed(() => review.snapshot.value?.files ?? []);
 const file = computed(() => review.file.value);
 const isLive = computed(() => !!review.snapshot.value?.live);
 const churn = computed(() => (file.value ? Review.counts(file.value) : undefined));
+const folderOf = (path: string): string => homePath(path).slice(0, -basename(path).length);
 const preview = $preview();
 const zoom = ref(1);
 const kind = computed(() => (file.value ? Preview.kindOf(file.value.path) : undefined));
@@ -205,7 +206,10 @@ const rejectFile = (event: MouseEvent): void => {
           :data-cmt-excerpt="homePath(file.path)"
         >
           <div class="line">
-            <span class="title path" :title="homePath(file.path)">{{ homePath(file.path) }}</span>
+            <span class="title path" :title="homePath(file.path)">
+              <span class="folder">{{ folderOf(file.path) }}</span>
+              <span class="name">{{ basename(file.path) }}</span>
+            </span>
             <span v-if="churn" class="churn mono-meta">
               <span data-mark="add">+{{ churn.added }}</span>
               <span data-mark="remove">−{{ churn.removed }}</span>
@@ -336,9 +340,17 @@ const rejectFile = (event: MouseEvent): void => {
   @apply justify-between;
 }
 
-/* One line however long the path, so the row of buttons under it never moves. */
+/* One line however long the path, so the row of buttons under it never moves, and the folder gives way before the name. */
 .path {
-  @apply min-w-0 truncate font-mono;
+  @apply flex min-w-0 font-mono;
+}
+
+.folder {
+  @apply min-w-0 truncate text-muted;
+}
+
+.name {
+  @apply max-w-full flex-none truncate;
 }
 
 .spacer {
