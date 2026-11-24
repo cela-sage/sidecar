@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.194.0
+
+### Added
+
+- **Agents draw the records a tool returned.** When an answer reports tickets, pages, merge requests, rows or events from an MCP or a shell command, the rule in `rules/sidecar.md` has the agent draw them in an `html` or `svg` fence, each with its name, state, owner where it has one and link plus a `data-prompt`, and keep prose for what they mean. One record or a yes or no stays text. It reads no server's format, so an MCP installed later is drawn the same way. Other sentences of the rule were shortened to keep it under its 9,500 character cap.
+
 ## 0.193.1
 
 ### Fixed
