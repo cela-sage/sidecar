@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.7
+
+### Fixed
+
+- **A link inside an svg drawing opens like one in html.** The frame's click bridge read `anchor.href`, which on an svg `<a>` is an animated string, so the click was swallowed and the link never opened. It now reads the `href` or `xlink:href` attribute and resolves it against the page, and a link click inside a prompted group sends only the link.
+
 ## 0.195.6
 
 ### Fixed

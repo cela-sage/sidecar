@@ -46,7 +46,7 @@ const bridgeOf = (theme: string): string => `(() => {
     if (navigator.userActivation.isActive && String(text).trim()) say({ prompt: String(text).trim() });
   };
   const PROMPTED = "[data-prompt],[onclick*=sendPrompt]";
-  const NATIVE = "a[href],button,input,select,summary,textarea";
+  const NATIVE = "a[*|href],button,input,select,summary,textarea";
   const QUOTED = new RegExp(${JSON.stringify(QUOTED.source)});
   const ESCAPED = new RegExp(${JSON.stringify(ESCAPED.source)}, "g");
   const partOf = (target) => (target instanceof Element ? target.closest(PROMPTED) : null);
@@ -107,10 +107,12 @@ const bridgeOf = (theme: string): string => `(() => {
     if (source === parent && data?.channel === CHANNEL && data.theme) stamp(data.theme);
   });
   addEventListener("click", (event) => {
-    const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
-    if (!anchor || anchor.getAttribute("href").startsWith("#")) return;
+    const anchor = event.target instanceof Element ? event.target.closest("a[*|href]") : null;
+    const raw = anchor && (anchor.getAttribute("href") ?? anchor.getAttribute("xlink:href"));
+    if (!raw || raw.startsWith("#")) return;
     event.preventDefault();
-    if (/^https?:/.test(anchor.href)) say({ link: anchor.href });
+    const { href } = new URL(raw, document.baseURI);
+    if (/^https?:/.test(href)) say({ link: href });
   }, true);
   addEventListener("DOMContentLoaded", () => {
     for (const svg of document.querySelectorAll("body > svg:not([width])")) {
