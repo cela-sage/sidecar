@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.208.1
+
+### Fixed
+
+- **A parent ticket leaves In progress when its subtasks are done.** It moved to Done only once every subtask was archived, so a parent whose subtasks were all finished sat In progress until each was signed off, and a parent in Done stayed there when a subtask was sent back. The sweep now moves a parent in Backlog, Todo or In progress to Done once every subtask is finished or archived, and a parent in Done back to In progress when a subtask is no longer finished or a new one is added, each with one history entry naming the subtasks. It moves the parent as you, so a parent with a QA step lands in Done with no review step and no handoff, and it never moves an archived parent.
+
 ## 0.208.0
 
 ### Added
