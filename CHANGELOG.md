@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.200.1
+
+### Changed
+
+- **Every `/tasks` row opens that shell's output in Run.** A row of the `/tasks` sheet, running or ended, is now one press target with a label and a focus ring, and click, Enter or Space runs `dock.openAgentShell(key, id)`, which opens Run on the shell's tab and brings it back when it was closed. Stop stays its own button, so pressing it never opens Run, and the head line reads "What this conversation started in the background, each with its output in Run."
+
 ## 0.200.0
 
 ### Added
