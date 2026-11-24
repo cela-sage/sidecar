@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import * as Events from "../../db/events.ts";
 import { Streams } from "../../db/streams.ts";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -21,9 +20,9 @@ import { DefaultModel } from "../sessions/default-model.ts";
 import { hashOf } from "../sessions/files.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
-import { Uploads } from "../uploads.ts";
 import { TicketMentions } from "./mentions.ts";
 import { TicketPlacement } from "./placement.ts";
+import { TicketPrompt } from "./prompt.ts";
 
 const Pick = z.object({ model: z.string().min(1), effort: z.string().optional() });
 
@@ -62,52 +61,10 @@ const seenOf = (body: string): string => createHash("sha256").update(body).diges
 const stored = (slug: string): Stored[] => Streams.read({ stream: streamOf(slug), schema: Stored });
 const keep = (slug: string, turn: Stored): void => Streams.append({ stream: streamOf(slug), body: turn, at: turn.at });
 
-const systemOf = (): string => {
-  const user = SidecarConfig.user();
-  return [
-    `You are the board assistant on ${user}'s project board in the sidecar. You help ${user} turn one ticket from a draft into a description a team lead can build from without asking again.`,
-    `Each message opens with the ticket as it stands: its fields, and its description whenever it changed. "Now" in that header is ${user}'s local time, so resolve every relative date against it.`,
-    "A description is refined when it says what the problem is and who has it, what done looks like as checks someone can run, what is out of scope, and which files or documents of the project it touches. Read the project's folders with your tools before you say what the code does, and name the files you read. Never guess what a lookup settles.",
-    "When the header names the ticket's pasted images, open every one the description links with Read before you write about it, because a screenshot often holds what the text leaves out.",
-    `On a first pass, read the draft and what it points at, then write the best description you can from what you read, and ask for what is still missing as short questions above it, five at most, the most blocking first. Keep everything the draft says, and keep its headings: ${TaskFiles.PARTS.join(", ")}. When ${user} answers, write the description again with the answers in.`,
-    `You never change a file yourself. To give a description, end your reply with the whole new description in Markdown between a line that holds only <description> and a line that holds only </description>, and keep its first heading as it is. While the ticket's label is to refine, the sidecar writes it into the ticket as soon as you answer, and after that ${user} takes it or not, so say in one sentence before it what you changed. Leave the block out when you have nothing to give.`,
-    `When the header lists where the ticket can go, place it from that list and nowhere else, reading each one's Owns line against the files the work touches. Work inside one team's Owns goes to that team, and work that touches the Owns of several teams of one domain goes to that domain, even while you still ask about its details, because the domain's lead splits it. Give the pick as a line that holds only <assign>slug</assign>, above the description block, and say in one sentence why. Leave the line out and ask ${user} only when you cannot tell which teams' Owns the work touches, or it needs more than one domain, so nothing is placed until ${user} answers.`,
-    `Write to ${user} in short plain sentences, with no preamble and no recap.`,
-  ].join("\n\n");
-};
-
-const uploadsOf = (slug: string): string | undefined => {
-  const folder = Uploads.folderOf(slug);
-  return folder && existsSync(folder) ? folder : undefined;
-};
-
 const ticketOf = (given: string): TaskFile => {
   const file = TaskFiles.open(given);
   if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket, so it has no assistant`, 2);
   return file;
-};
-
-const headerOf = (file: TaskFile, description?: string): string => {
-  const { slug, title, task } = file;
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const at = new Date().toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" });
-  const fields = [
-    task.bug ? "bug" : "ticket",
-    `state ${task.state}`,
-    `label ${Workstreams.labelOf(task)}`,
-    `priority ${task.priority ?? "none"}`,
-    `domain ${task.domain ?? "none"}`,
-    `team ${task.team ? `#${task.team}` : "none"}`,
-  ];
-  const uploads = uploadsOf(slug);
-  const options = TicketPlacement.optionsOf(file);
-  return [
-    `Now: ${at} (${zone})`,
-    `Ticket: ${title} (${slug}) · ${fields.join(" · ")}`,
-    ...(options ? [options] : []),
-    ...(uploads ? [`Its pasted images: ${uploads}, where the description's ../uploads/${slug}/ links point`] : []),
-    ...(description ? [`Its description now:\n"""\n${description}\n"""`] : []),
-  ].join("\n");
 };
 
 const pickOf = (slug: string): TicketChatPick => {
@@ -148,7 +105,7 @@ const carriedFrom = async (slug: string, session: string): Promise<string | unde
   const asked = {
     ...runnerOf(slug),
     prompt: CARRY,
-    system: systemOf(),
+    system: TicketPrompt.system(),
     cwd: home(),
     resume: session,
     timeoutMs: TIMEOUT_MS,
@@ -169,15 +126,15 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   const seen = seenOf(body);
   const isNews = !session || seen !== last?.read;
   const project = file.task.project ? Projects.named(file.task.project) : undefined;
-  const uploads = uploadsOf(file.slug);
+  const uploads = TicketPrompt.uploadsOf(file.slug);
   const reply = await Agent.talk({
     ...runnerOf(file.slug),
     prompt: [
-      headerOf(file, isNews ? body.trim() : undefined),
+      TicketPrompt.header(file, isNews ? body.trim() : undefined),
       ...(carried ? [`What you kept from this ticket's conversation so far:\n${carried}`] : []),
       text,
     ].join("\n\n"),
-    system: systemOf(),
+    system: TicketPrompt.system(),
     cwd: home(),
     addDirs: [...(project?.folders ?? []), ...(uploads ? [uploads] : [])],
     timeoutMs: TIMEOUT_MS,
