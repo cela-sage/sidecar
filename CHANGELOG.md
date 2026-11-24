@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.206.0
+
+### Fixed
+
+- **Respawn takes only the sidecar's own page, as Offline does.** `POST /api/sessions/<key>/respawn` had no guard, so a bare request from any process on the Mac could start an agent fresh, where Offline, Resume, Restart and Stop answered 403. It now calls `OwnPage.demand` like them, and the rule and the Accountable Lead, Domain Lead and Assistant role files name `sidecar agent offline|stop|resume|restart|respawn <@name|key>`, which is how an agent asks for these on the user's Touch ID. The rule drops words the role files and the `sidecar task` usage already carry, so it stays under its 9,500 characters.
+
 ## 0.205.7
 
 ### Fixed
@@ -30,6 +36,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **A Web artifact whose read fails says so again.** Since the frame draws from the list, the reader's error state never showed for a listed entry, so a failed read left the page with nothing but its title. The reader now says "could not be read from the sidecar's web entries" over the webview when the read of that slug failed and no entry arrived, and the webview stays drawn from the list.
+
 ## 0.205.3
 
 ### Fixed

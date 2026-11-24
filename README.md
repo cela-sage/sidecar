@@ -802,7 +802,7 @@ says to name one, and a command that is not in the menu posts as the message it 
 Respawn, in the same menu for an online conversation and as `/respawn` in the prompt, is `/clear` with a new process: the
 agent starts fresh in a new process and keeps who it is, and it runs at once on an idle or a busy agent, with no dialog,
 because a busy agent's turn and shells stop. `POST /api/sessions/<key>/respawn` is a thin route over `Lifecycle.respawn`
-and answers the same `{ from, to }` as a clear, so `session.moved` turns an open view to the new key and the sidebar, the
+that takes only the sidecar's own page, as the kill does, and answers the same `{ from, to }` as a clear, so `session.moved` turns an open view to the new key and the sidebar, the
 tree and the channels stay as they were. In a conversation's prompt `/respawn` acts on that conversation, and in a
 channel's composer it takes an `@name`, as `/offline` does. It has no undo, because the old process is gone.
 
