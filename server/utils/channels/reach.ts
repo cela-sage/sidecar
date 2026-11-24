@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
-import type { Who } from "../../../shared/types/task.ts";
+import type { Role, Who } from "../../../shared/types/task.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Moves } from "../sessions/moves.ts";
@@ -19,6 +19,7 @@ export interface Named {
   key: string;
   name?: string;
   project?: string;
+  role?: Role;
 }
 
 export interface Roster {
@@ -39,7 +40,7 @@ export interface AimInput {
   thread: ChannelPost[];
   archived: boolean;
   isConversation: (key: string) => boolean;
-  seatOf: (key: string) => string | undefined;
+  token?: string;
 }
 
 export interface Speaker {
@@ -107,23 +108,9 @@ const either = ({ word, named }: Ambiguous): string => {
 
 const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA";
 
-interface AsideInput {
-  slug: string;
-  outside: string[];
-  seatOf: (key: string) => string | undefined;
-}
-
-const aside = ({ slug, outside, seatOf }: AsideInput): string => {
-  const relays = [...new Set(outside.flatMap((key) => seatOf(key) ?? []))].map(
-    (domain) => `sidecar relay --domain ${domain} "<text>"`,
-  );
-  const relay = relays.length ? `, so ask a lead of another domain with ${relays.join(" or ")}` : "";
-  return `${listed(outside)} not in #${slug}, and an agent can @ only the channel's members${relay}`;
-};
-
 // An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel.
 const aim = (input: AimInput): PostMentions => {
-  const { slug, author, text, members, left, everyone, removed, thread, archived, isConversation, seatOf } = input;
+  const { slug, author, text, members, left, everyone, removed, thread, archived, isConversation, token } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
   if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
   const inside = new Set(members.map((one) => one.key));
@@ -148,7 +135,14 @@ const aim = (input: AimInput): PostMentions => {
     throw new Refusal(`${ambiguous.map(either).join("; ")}, outside #${slug}, so @ the key of the one you mean`, 2);
   const others = keys.filter((key) => key !== author.by);
   const outside = others.filter((key) => !inside.has(key));
-  if (outside.length && !isPrivileged(author)) throw new Refusal(aside({ slug, outside, seatOf }), 2);
+  const isUp = (key: string): boolean =>
+    everyone.some((one) => one.key === key && one.role === "DL" && !!token && one.project === token);
+  const sideways = outside.filter((key) => !isUp(key));
+  if (sideways.length && !isPrivileged(author))
+    throw new Refusal(
+      `${listed(sideways)} not in #${slug}, and an agent can @ only the channel's members and its Domain Lead`,
+      2,
+    );
   const strangers = outside.filter((key) => !isConversation(key));
   if (strangers.length) throw new Refusal(`no conversation ${listed(strangers)}`, 2);
   const online = all

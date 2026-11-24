@@ -18,8 +18,8 @@ import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
+import { Projects } from "../projects.ts";
 import { TaskCaller } from "../tasks/caller.ts";
-import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TeamChanges } from "../tasks/team-changes.ts";
 import { TicketAnswers } from "../ticket/answers.ts";
@@ -140,6 +140,7 @@ const post = async ({
   const root = thread ? rootOf(folded, thread) : undefined;
   const members = Members.of(folded, sessions);
   const known = new Set(sessions.map((one) => one.key));
+  const token = Projects.find(file.task.project)?.token;
   const mentions = Reach.aim({
     slug: file.slug,
     author,
@@ -147,14 +148,23 @@ const post = async ({
     members,
     left: Members.removedOf(folded, sessions).map(({ key, agent }) => ({ key, name: agent?.name })),
     everyone: sessions.flatMap(({ key, name, agent }) => {
-      const token = name ? Titles.parse(name)?.token : undefined;
-      return agent ? [{ key, name: agent.name, ...(token ? { project: token } : {}) }] : [];
+      const title = name ? Titles.parse(name) : undefined;
+      return agent
+        ? [
+            {
+              key,
+              name: agent.name,
+              ...(title?.token ? { project: title.token } : {}),
+              ...(title?.role ? { role: title.role } : {}),
+            },
+          ]
+        : [];
     }),
     removed: removedOf(sessions),
     thread: root ? inThread(folded, root.id) : [],
     archived: folded.archived,
     isConversation: (key) => known.has(key),
-    seatOf: (key) => Domains.seatOf(sessions.find((one) => one.key === key)?.name),
+    ...(token ? { token } : {}),
   });
   const said = text.trim();
   const saved = ChannelStore.append(file.slug, {

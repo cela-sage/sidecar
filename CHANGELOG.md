@@ -55,12 +55,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **An answer takes comments.** In comment mode a paragraph, list item, table row, code block or drawn visual of an answer rings alone and takes a note, ⌥ rings the list, the table or the whole answer around it, and with comment mode off a selection in an answer offers Note for Claude. The note joins the tray as `“quote” · your answer at 10:02 — note` and reaches Claude with Send notes. Your messages, channel notes and every other place that draws Claude's words stay out of comment mode.
 
-## 0.191.4
-
-### Fixed
-
-- **An agent @s only a channel's members.** The exception that let an agent @ its Domain Lead from outside a team's channel, with one read of it, is gone, because a domain's Domain Lead and Solution Lead now sit in each of its channels. An @ to a lead of another domain is refused with the `sidecar relay --domain <project>-<domain>` that reaches it, and you and the Assistant still reach anyone, with the one read. The role files and the rule say so in fewer words.
-
 ## 0.191.3
 
 ### Changed

@@ -23,11 +23,9 @@ export interface SeatedOnOptions {
   places: DomainPlaces;
 }
 
-const seatOf = (title: RoleTitle, places: DomainPlaces): string | undefined =>
-  isLead(title) ? homeOf(title, places) : undefined;
-
-const isSeatedOn = ({ title, word, places }: SeatedOnOptions): boolean => seatOf(title, places) === word;
+const isSeatedOn = ({ title, word, places }: SeatedOnOptions): boolean =>
+  isLead(title) && homeOf(title, places) === word;
 
 const isAdrift = (title: RoleTitle, places: DomainPlaces): boolean => isLead(title) && !homeOf(title, places);
 
-export const DomainSeats = { homeOf, isAdrift, isSeatedOn, seatOf };
+export const DomainSeats = { homeOf, isAdrift, isSeatedOn };

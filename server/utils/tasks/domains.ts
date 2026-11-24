@@ -140,24 +140,14 @@ export interface LeadHome {
   choices: string[];
 }
 
-const slugOf = (project: string, word: string): string => named(project, word)?.slug ?? `${project}-${word}`;
-
 const leadHomeOf = (from = ""): LeadHome | undefined => {
   const title = Titles.parse(from);
   const project = Projects.byToken(title?.token);
   if (title?.role !== "DL" || !project) return undefined;
   const word = DomainSeats.homeOf(title, placesOf(project.key));
   const choices = all(project.key).map((one) => one.slug);
-  const domain = word ? slugOf(project.key, word) : undefined;
+  const domain = word ? (named(project.key, word)?.slug ?? `${project.key}-${word}`) : undefined;
   return { ...(domain ? { domain } : {}), choices: choices.length ? choices : [project.key] };
-};
-
-const seatOf = (from = ""): string | undefined => {
-  const title = Titles.parse(from);
-  const project = Projects.byToken(title?.token);
-  if (!title || !project) return undefined;
-  const word = DomainSeats.seatOf(title, placesOf(project.key));
-  return word ? slugOf(project.key, word) : undefined;
 };
 
 export const Domains = {
@@ -172,7 +162,6 @@ export const Domains = {
   projectOf,
   resolve,
   roomOf,
-  seatOf,
   setEmoji,
   teamsOf,
 };
