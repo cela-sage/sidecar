@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.9
+
+### Fixed
+
+- **A turn ends when the agent stops, so idle hours never count as work.** A turn closed only on the engine's duration entry or an Interrupted note, so one with neither stayed open and swallowed whatever came hours later, which read as one Worked line of 8 h 4 min for 11 minutes of work. An answer that ends on `end_turn` or `stop_sequence` and is followed by its stop hook summary now closes the turn there. A task notification, a compaction or a queued message that arrives later opens its own turn with its own Worked line, and the tokens and cost split by each turn's window. A turn the duration entry closes keeps the engine's length, a running turn stays open, and Interrupted still closes as stopped.
+
 ## 0.195.8
 
 ### Fixed
