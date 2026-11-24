@@ -146,29 +146,35 @@ const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
   return Workstreams.isArchived(was) ? was : "finished";
 };
 
-const state = ({ given, caller, state: asked, reason, on, testing }: StateInput): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (asked === "todo") Tickets.demandTodo({ file, caller, ...(testing ? { testing } : {}) });
-  if (Workstreams.isDomain(file.task) && Workstreams.closes(asked))
-    throw new Refusal(`${file.slug} is a domain, so it never closes`, 2);
-  if (Workstreams.isPermanent(file.task) && Workstreams.closes(asked))
+// Landing waits on git, so the stamp is read again before the write and a change made meanwhile survives.
+const state = async ({ given, caller, state: asked, reason, on, testing }: StateInput): Promise<TaskFile> => {
+  const opened = TaskFiles.open(given);
+  if (asked === "todo") Tickets.demandTodo({ file: opened, caller, ...(testing ? { testing } : {}) });
+  if (Workstreams.isDomain(opened.task) && Workstreams.closes(asked))
+    throw new Refusal(`${opened.slug} is a domain, so it never closes`, 2);
+  if (Workstreams.isPermanent(opened.task) && Workstreams.closes(asked))
     throw new Refusal(
-      `${file.slug} is permanent, so it never closes. Say what you finished in its channel, or make it temporary first: sidecar task ${file.slug} kind temporary`,
+      `${opened.slug} is permanent, so it never closes. Say what you finished in its channel, or make it temporary first: sidecar task ${opened.slug} kind temporary`,
       2,
     );
   if (asked === "waiting" && !reason) throw new Refusal("waiting needs --reason, what the task waits for", 2);
-  if (!file.task.project && asked !== "unassigned")
+  if (!opened.task.project && asked !== "unassigned")
     throw new Refusal(
-      `${file.slug} is on no project, so it cannot be ${asked}. Give it one: sidecar task ${file.slug} assign <project>`,
+      `${opened.slug} is on no project, so it cannot be ${asked}. Give it one: sidecar task ${opened.slug} assign <project>`,
       2,
     );
+  if (Workstreams.isArchived(opened.task.state) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
+    throw new Refusal(
+      `${opened.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,
+      2,
+    );
+  const landed = await Reviews.landing({
+    file: opened,
+    state: reached({ was: opened.task.state, asked, caller }),
+    caller,
+  });
+  const file = TaskFiles.open(given);
   const was = file.task.state;
-  if (Workstreams.isArchived(was) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
-    throw new Refusal(
-      `${file.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,
-      2,
-    );
-  const landed = Reviews.landing({ file, state: reached({ was, asked, caller }), caller });
   const now = landed.state;
   if (was === now && !reason) return file;
   const tested = now === "todo" && testing ? { testing } : {};
@@ -273,7 +279,7 @@ const setKind = ({ given, caller, kind }: KindInput): TaskFile => {
   return next;
 };
 
-const dismissDomain = ({ given, caller }: { given: string; caller: Caller }): TaskFile => {
+const dismissDomain = async ({ given, caller }: { given: string; caller: Caller }): Promise<TaskFile> => {
   const file = Domains.bySlug(given);
   Domains.demandEmpty(file);
   record(TaskFiles.rekind(file, "temporary"), { ...saidBy(caller), kind: "kind", now: "temporary" });

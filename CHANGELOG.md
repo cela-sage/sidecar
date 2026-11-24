@@ -11,6 +11,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
+- **A git, `ps` or `osascript` call no longer holds up every other request.** The server runs on one thread, and six process calls on request paths blocked it until they returned: the git checks a ticket runs when it goes to review, `ps` and `mode forget` when a conversation is removed, `git check-ignore` on each folder listing, and `osascript` for each notification, which had no timeout. They now run async, so other requests are answered while they wait. A ticket's move to review reads its stamp again after the git checks, so a change made in the meantime is kept.
 - **Reading the artifacts, the conversations and the raised counts no longer holds up the server.** `/api/artifacts` reads the folder from one watch on it and reads again only the files the watch or the server's own writes name, where it listed the folder and read the size and time of each of its 600 files on every call. `/api/artifacts` and `/api/sessions` answer a read with nothing changed since the last one with a 304 and no body, where they sent 520 KB and the whole list each time. `/api/channels` keeps its counts and folds again only the channels that changed, where it folded every channel on each call and took 0.4 to 1.5 seconds, while every other request waited.
 
 ## 0.204.3

@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { errorText } from "../../../lib/text.ts";
 import { EventListeners } from "../listeners.ts";
 
 export interface Notice {
@@ -14,7 +15,9 @@ const NOTIFY = `on run argv
 end run`;
 
 const mac = ({ title, subtitle, text }: Notice): void => {
-  spawnSync("osascript", ["-e", NOTIFY, text, title, subtitle]);
+  execFile("osascript", ["-e", NOTIFY, text, title, subtitle], { timeout: 10_000 }, (error) => {
+    if (error) console.warn(`sidecar: the notification "${title}" did not show: ${errorText(error)}`);
+  });
 };
 
 // An open sidecar raises its own notification, whose click opens the task, where osascript's opens Script Editor.

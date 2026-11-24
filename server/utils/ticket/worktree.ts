@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import z from "zod";
@@ -8,6 +7,7 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { GitLanding } from "../../../shared/types/git.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
+import { Exec } from "../git/exec.ts";
 import { gitCrewOf } from "../git/route.ts";
 import { Worktrees } from "../git/worktrees.ts";
 import { liveSessions } from "../sessions/index.ts";
@@ -52,52 +52,57 @@ const tried = new Map<string, number>();
 let offset: number | undefined;
 let isSweeping = false;
 
-const git = (dir: string, ...args: string[]): string | undefined => {
-  const ran = spawnSync("git", ["-C", dir, ...args], { encoding: "utf8" });
-  return ran.status === 0 ? ran.stdout.trim() : undefined;
+const git = async (dir: string, ...args: string[]): Promise<string | undefined> => {
+  const { isOk, stdout } = await Exec.ask({ args: ["-C", dir, ...args] });
+  return isOk ? stdout.trim() : undefined;
 };
 
 // A linked worktree keeps its own git dir apart from the repo's common one, which is how the base checkout tells itself apart.
-const treeOf = (cwd: string): Tree | undefined => {
-  const read = git(cwd, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir");
+const treeOf = async (cwd: string): Promise<Tree | undefined> => {
+  const read = await git(
+    cwd,
+    "rev-parse",
+    "--path-format=absolute",
+    "--show-toplevel",
+    "--git-dir",
+    "--git-common-dir",
+  );
   const [path, own, common] = read?.split("\n") ?? [];
   if (!path || !own || !common || own === common) return undefined;
-  const branch = git(path, "symbolic-ref", "--quiet", "--short", "HEAD");
+  const branch = await git(path, "symbolic-ref", "--quiet", "--short", "HEAD");
   return { path, base: dirname(common), ...(branch ? { branch } : {}) };
 };
 
-const pushOf = ({ path, branch }: Tree): string => {
+const pushOf = async ({ path, branch }: Tree): Promise<string> => {
   if (!branch) return `git -C ${path} switch -c <branch>, then git -C ${path} push -u origin <branch>`;
-  return git(path, "rev-parse", "--abbrev-ref", "@{upstream}")
+  return (await git(path, "rev-parse", "--abbrev-ref", "@{upstream}"))
     ? `git -C ${path} push`
     : `git -C ${path} push -u origin ${branch}`;
 };
 
-const unpushedIn = (path: string): number =>
-  git(path, "remote") ? Number(git(path, "rev-list", "--count", "HEAD", "--not", "--remotes") ?? 0) : 0;
+const unpushedIn = async (path: string): Promise<number> =>
+  (await git(path, "remote")) ? Number((await git(path, "rev-list", "--count", "HEAD", "--not", "--remotes")) ?? 0) : 0;
 
-const demandClean = (slug: string, tree: Tree): void => {
-  if (git(tree.path, "status", "--porcelain"))
+const demandClean = async (slug: string, tree: Tree): Promise<void> => {
+  if (await git(tree.path, "status", "--porcelain"))
     throw new Refusal(
       `${slug} goes to review from clean worktrees, and ${tree.path} has uncommitted changes. Commit them, check that git -C ${tree.path} status --porcelain prints nothing, then say done again`,
       2,
     );
-  const unpushed = unpushedIn(tree.path);
+  const unpushed = await unpushedIn(tree.path);
   if (unpushed)
     throw new Refusal(
-      `${slug} goes to review with its work pushed, and ${unpushed} commit${unpushed === 1 ? "" : "s"} of ${tree.path} ${unpushed === 1 ? "is" : "are"} on no remote. Run ${pushOf(tree)}, then say done again`,
+      `${slug} goes to review with its work pushed, and ${unpushed} commit${unpushed === 1 ? "" : "s"} of ${tree.path} ${unpushed === 1 ? "is" : "are"} on no remote. Run ${await pushOf(tree)}, then say done again`,
       2,
     );
 };
 
-const demandIn = ({ slug, builders }: WorktreeFolders): void => {
-  const found = builders.flatMap(({ key, cwd }) => {
-    const tree = treeOf(cwd);
-    return tree ? [{ ...tree, key }] : [];
-  });
+const demandIn = async ({ slug, builders }: WorktreeFolders): Promise<void> => {
+  const read = await Promise.all(builders.map(async ({ key, cwd }) => ({ key, tree: await treeOf(cwd) })));
+  const found = read.flatMap(({ key, tree }) => (tree ? [{ ...tree, key }] : []));
   const trees = found.filter((one, at) => found.findIndex((other) => other.path === one.path) === at);
   if (!trees.length) return void Documents.drop(KIND, slug);
-  for (const tree of trees) demandClean(slug, tree);
+  for (const tree of trees) await demandClean(slug, tree);
   Documents.put({ kind: KIND, key: slug, value: { trees } });
 };
 
@@ -120,7 +125,7 @@ const sinceOf = (slug: string): string =>
   TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "running")?.at ?? "";
 
 // A lead runs done from its project's folder, so the worktrees are found from everyone who built the ticket: the caller and each owner of its subtasks.
-const demandLanded = ({ slug, team, caller }: WorktreeLanding): void => {
+const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<void> => {
   const owners = team ? Subtasks.of(TeamBoards.of(team).tasks, slug).flatMap((one) => one.owner ?? []) : [];
   const keys = [...new Set([...(caller.key ? [caller.key] : []), ...owners])];
   if (!keys.length) return;
@@ -131,7 +136,7 @@ const demandLanded = ({ slug, team, caller }: WorktreeLanding): void => {
     const folders = new Set([...(started ? [started] : []), ...foldersOf(key, since)]);
     return [...folders].map((cwd) => ({ key, cwd }));
   });
-  demandIn({ slug, builders });
+  await demandIn({ slug, builders });
 };
 
 const reopenOf = (slug: string): string | undefined => {

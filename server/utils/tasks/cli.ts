@@ -132,7 +132,7 @@ const listDomains = async ({ project }: { project: string }): Promise<DomainsLis
 };
 
 const state = async ({ state: asked, reason, on, testing, ...rest }: StateAsked): Promise<LaneFiled> => ({
-  file: TaskLane.state({
+  file: await TaskLane.state({
     ...targetOf(rest),
     state: asked,
     ...(reason ? { reason } : {}),

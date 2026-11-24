@@ -117,7 +117,7 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
   const sent = await deliver({ key: lead.key, text: briefOf(next) });
   if (!sent.delivered) return;
   tried.delete(next.slug);
-  TaskLane.state({
+  await TaskLane.state({
     given: next.slug,
     caller: { who: "AL", key: lead.key, ...(lead.name ? { from: lead.name } : {}) },
     state: "running",

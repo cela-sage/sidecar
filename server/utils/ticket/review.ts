@@ -26,7 +26,7 @@ export interface LandingAsked {
 const STEP_NAME: Record<Tester, string> = { qa: "QA", you: "review", pr: "PR" };
 
 // A lead that finishes a ticket hands it to its first tester, so finished is reached only through the review or with no tester set.
-const landing = ({ file, state, caller }: LandingAsked): Pick<ArtifactTask, "review" | "state"> => {
+const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<ArtifactTask, "review" | "state">> => {
   const [first] = file.task.testing ?? [];
   const handsOff = state === "review" || (state === "finished" && caller.who !== "YOU");
   if (!Workstreams.isTicket(file.task) || !handsOff) return { state };
@@ -37,7 +37,7 @@ const landing = ({ file, state, caller }: LandingAsked): Pick<ArtifactTask, "rev
       `${file.slug} goes to review with its handoff. Write what you built, how to check it and what is left to ${handoff}, then say done again`,
       2,
     );
-  TicketWorktrees.demandLanded({ slug: file.slug, ...(file.task.team ? { team: file.task.team } : {}), caller });
+  await TicketWorktrees.demandLanded({ slug: file.slug, ...(file.task.team ? { team: file.task.team } : {}), caller });
   return { state: "review", review: first };
 };
 

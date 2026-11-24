@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 import type { TreeEntry, TreeListing } from "../../../shared/types/tree.ts";
+import { Exec } from "../git/exec.ts";
 import { keyOf } from "../sessions/paths.ts";
 import { liveEntries } from "../sessions/registry.ts";
 import { cwdFromSlug } from "../sessions/slug.ts";
@@ -28,30 +28,24 @@ export const isInside = (root: string, path: string): boolean => {
 };
 
 // Git decides what is ignored, so nested .gitignore files, excludes and tracked exceptions all hold.
-const ignoredOf = (root: string, candidates: string[]): Set<string> => {
+const ignoredOf = async (root: string, candidates: string[]): Promise<Set<string>> => {
   if (!candidates.length) return new Set();
-  const run = spawnSync("git", ["-C", root, "check-ignore", "--stdin", "-z"], {
-    encoding: "utf8",
+  const { isOk, stdout } = await Exec.ask({
+    args: ["-C", root, "check-ignore", "--stdin", "-z"],
     input: candidates.join("\0"),
-    timeout: 4000,
+    timeoutMs: 4000,
   });
-  if (run.status !== 0 || !run.stdout) return new Set();
-  return new Set(run.stdout.split("\0").filter(Boolean));
+  return new Set(isOk ? stdout.split("\0").filter(Boolean) : []);
 };
 
-export const listingOf = ({ root, dir, showIgnored }: ListingOptions): TreeListing | undefined => {
+export const listingOf = async ({ root, dir, showIgnored }: ListingOptions): Promise<TreeListing | undefined> => {
   const at = resolve(root, dir);
   if (!isInside(root, at)) return undefined;
-  let names: { name: string; isDir: boolean }[];
-  try {
-    names = readdirSync(at, { withFileTypes: true })
-      .filter((one) => one.name !== ".git")
-      .map((one) => ({ name: one.name, isDir: one.isDirectory() }));
-  } catch {
-    return undefined;
-  }
+  const read = await readdir(at, { withFileTypes: true }).catch(() => undefined);
+  if (!read) return undefined;
+  const names = read.filter((one) => one.name !== ".git").map((one) => ({ name: one.name, isDir: one.isDirectory() }));
   const relativeOf = (name: string, isDir: boolean): string => relative(root, join(at, name)) + (isDir ? "/" : "");
-  const ignored = ignoredOf(
+  const ignored = await ignoredOf(
     root,
     names.map((one) => relativeOf(one.name, one.isDir)),
   );

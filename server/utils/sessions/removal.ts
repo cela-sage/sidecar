@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -27,32 +27,27 @@ const UNLISTED_POLL_MS = 250;
 
 const run = promisify(execFile);
 
-const commandOf = (pid: number): string => {
-  try {
-    return execFileSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8", timeout: 2000 }).trim();
-  } catch {
-    return "";
-  }
+const commandOf = async (pid: number): Promise<string> => {
+  const ran = await run("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8", timeout: 2000 }).catch(
+    () => undefined,
+  );
+  return ran?.stdout.trim() ?? "";
 };
 
 /* A settled pid can be recycled onto an unrelated program, and the recorded start time is in a
    different timezone than `ps` reports, so ownership is proven from the command line instead. */
-const ours = (pid: number): boolean => {
-  return commandOf(pid).toLowerCase().includes("claude");
+const ours = async (pid: number): Promise<boolean> => {
+  return (await commandOf(pid)).toLowerCase().includes("claude");
 };
 
 // A job's tmp can host a long-running server; removing the directory would kill it mid-flight.
-const holder = (dir: string): number | undefined => {
+const holder = async (dir: string): Promise<number | undefined> => {
   for (const entry of liveEntries()) {
     if (entry.cwd?.startsWith(`${dir}/`) || entry.cwd === dir) return entry.pid;
   }
-  let listing: string;
-  try {
-    listing = execFileSync("ps", ["-Ao", "pid=,command="], { encoding: "utf8", timeout: 5000 });
-  } catch {
-    return undefined;
-  }
-  for (const line of listing.split("\n")) {
+  const ran = await run("ps", ["-Ao", "pid=,command="], { encoding: "utf8", timeout: 5000 }).catch(() => undefined);
+  if (!ran) return undefined;
+  for (const line of ran.stdout.split("\n")) {
     if (!line.includes(dir)) continue;
     const pid = Number.parseInt(line.trim().split(/\s+/)[0] || "", 10);
     if (pid && pid !== process.pid && isAlive(pid)) return pid;
@@ -94,14 +89,12 @@ const targets = (key: string, job: string): string[] => {
   ];
 };
 
-const forgetMode = (key: string): void => {
+const forgetMode = async (key: string): Promise<void> => {
   const root = readTextSafe(join(configRoot(), "mode", "plugin-root"))?.trim();
   if (!root) return;
-  try {
-    execFileSync(join(root, "bin", "mode"), ["--session", key, "forget"], { stdio: "ignore", timeout: 5000 });
-  } catch (error) {
-    console.warn(`sidecar: mode forget ${key} failed: ${errorText(error)}`);
-  }
+  await run(join(root, "bin", "mode"), ["--session", key, "forget"], { timeout: 5000 }).catch((error: unknown) =>
+    console.warn(`sidecar: mode forget ${key} failed: ${errorText(error)}`),
+  );
 };
 
 export interface Stopped {
@@ -125,7 +118,7 @@ export const stopSession = async (key: string): Promise<Stopped> => {
     return { job, refused: `the job runs in ${String(isolation)} isolation; remove it with \`claude agents\`` };
   }
   if (!job?.pid || !isAlive(job.pid)) return { job };
-  if (!ours(job.pid)) return { job, refused: `pid ${job.pid} is not a Claude process; refusing to signal it` };
+  if (!(await ours(job.pid))) return { job, refused: `pid ${job.pid} is not a Claude process; refusing to signal it` };
   const killed = await kill(job.pid);
   return killed ? { job, killed } : { job, killed, refused: `pid ${job.pid} did not stop` };
 };
@@ -136,7 +129,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
   const { killed } = stopped;
   const own = job?.job ?? key;
   const dir = join(jobsHome(), own);
-  const held = existsSync(dir) ? holder(dir) : undefined;
+  const held = existsSync(dir) ? await holder(dir) : undefined;
   if (held) return { key, removed: [], killed, refused: `pid ${held} is running inside the job directory` };
 
   if (job?.background) {
@@ -157,6 +150,6 @@ export const removeSession = async (key: string): Promise<Removal> => {
     }
   }
   Links.forget(key);
-  forgetMode(key);
+  await forgetMode(key);
   return { key, removed, killed };
 };

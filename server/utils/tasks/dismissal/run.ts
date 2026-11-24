@@ -59,15 +59,15 @@ const OWNER: Caller = { who: "YOU" };
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
 const NOUNS: Record<DismissKind, string> = { team: "conversation", domain: "lead", agent: "conversation" };
 
-const LAND: Record<DismissKind, (slug: string) => void> = {
-  team: (slug) => {
+const LAND: Record<DismissKind, (slug: string) => Promise<void>> = {
+  team: async (slug) => {
     TaskLane.setKind({ given: slug, caller: OWNER, kind: "temporary" });
-    TaskLane.state({ given: slug, caller: OWNER, state: "archived" });
+    await TaskLane.state({ given: slug, caller: OWNER, state: "archived" });
   },
-  domain: (slug) => {
-    TaskLane.dismissDomain({ given: slug, caller: OWNER });
+  domain: async (slug) => {
+    await TaskLane.dismissDomain({ given: slug, caller: OWNER });
   },
-  agent: () => undefined,
+  agent: async () => undefined,
 };
 
 const isAre = (many: unknown[]): string => (many.length === 1 ? "is" : "are");
@@ -106,7 +106,7 @@ const removeRows = async ({ kind, rows, removed: before, onStep }: Removal): Pro
       names.push(name);
       onStep?.(now, removed);
     }
-    LAND[kind](row.key);
+    await LAND[kind](row.key);
     now = swap({ ...row, gone: doneSub(kind, row), isDone: true });
     onStep?.(now, removed);
   }

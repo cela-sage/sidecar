@@ -23,12 +23,12 @@ const parentsOf = (files: TaskFile[]): Set<string> =>
   new Set(files.flatMap(({ task }) => (Workstreams.isTicket(task) && task.parent ? [task.parent] : [])));
 
 // Each child had its own review, so the parent is moved as the user and lands in finished with no step of its own.
-const follow = (parent: TaskFile, children: TaskFile[]): void => {
+const follow = async (parent: TaskFile, children: TaskFile[]): Promise<void> => {
   const { state } = parent.task;
   if (!children.length || Workstreams.closes(state)) return;
   const slugs = children.map(({ slug }) => slug);
   if (children.every(({ task }) => Workstreams.isArchived(task.state))) {
-    TaskLane.state({
+    await TaskLane.state({
       given: parent.slug,
       caller: SWEEP,
       state: "finished",
@@ -38,7 +38,7 @@ const follow = (parent: TaskFile, children: TaskFile[]): void => {
   }
   const started = children.filter(({ task }) => STARTED.includes(task.state));
   if (!WAITING.includes(state) || !started.length) return;
-  TaskLane.state({
+  await TaskLane.state({
     given: parent.slug,
     caller: SWEEP,
     state: "running",
@@ -46,25 +46,23 @@ const follow = (parent: TaskFile, children: TaskFile[]): void => {
   });
 };
 
-const followAll = (): void => {
+const followAll = async (): Promise<void> => {
   const files = TaskFiles.all();
   for (const slug of parentsOf(files)) {
     const parent = files.find((one) => one.slug === slug);
     if (!parent) continue;
-    try {
-      follow(parent, childrenOf(files, slug));
-    } catch (error: unknown) {
-      console.error(`[parents] ${slug} could not follow its subtasks`, error);
-    }
+    await follow(parent, childrenOf(files, slug)).catch((error: unknown) =>
+      console.error(`[parents] ${slug} could not follow its subtasks`, error),
+    );
   }
 };
 
-const sweep = (): void => {
+const sweep = async (): Promise<void> => {
   const isFirst = !offset;
   const slice = Events.read((offset ??= Events.end()), TOPICS);
   offset = slice.offset;
   if (!isFirst && !slice.events.length) return;
-  followAll();
+  await followAll();
 };
 
 export const ParentSweep = { parentsOf, sweep };

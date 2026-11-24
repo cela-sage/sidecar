@@ -34,7 +34,7 @@ export default defineEventHandler(async (event): Promise<TaskChanged> => {
   if (state) {
     if (state === "unassigned") Desk.cancelHandoff(file.slug);
     try {
-      const moved = TaskLane.state({
+      const moved = await TaskLane.state({
         given: file.slug,
         caller,
         state,
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event): Promise<TaskChanged> => {
   }
   if (!project) {
     Desk.cancelHandoff(file.slug);
-    const back = TaskLane.state({ given: file.slug, caller, state: "unassigned" });
+    const back = await TaskLane.state({ given: file.slug, caller, state: "unassigned" });
     return TaskRoute.changed(file.slug, { state: back.task.state });
   }
   let next: TaskFile;
