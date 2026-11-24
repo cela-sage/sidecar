@@ -250,7 +250,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           <ClaudeMascot :size="20" state="thinking" />
           <span class="busy-line shimmer">Waking {{ name }}</span>
         </p>
-        <p v-if="(isBusy || isReading) && !isAsking" class="busy" role="status">
+        <p v-if="(isBusy ? live.isReplayed.value : isReading) && !isAsking" class="busy" role="status">
           <ClaudeMascot :size="20" :state="isCompacting || isReading ? 'thinking' : live.mascot.value" />
           <span class="busy-line shimmer">{{ working }}</span>
           <span

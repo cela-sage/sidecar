@@ -1,5 +1,5 @@
 import { until, useTimeoutFn } from "@vueuse/core";
-import type { ComputedRef, ShallowRef } from "vue";
+import type { ComputedRef, Ref, ShallowRef } from "vue";
 import type { MascotState } from "~/components/claude/mascot.vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { ConversationTurn } from "~/utils/conversation-turn";
@@ -22,6 +22,8 @@ export interface Conversation {
   model: Maybe<string>;
   effort: Maybe<string>;
   mode: Maybe<string>;
+  /** The snapshot has been read and replayed, so `step` and `phase` describe the open call and not an empty start. */
+  isReplayed: Ref<boolean>;
 }
 
 interface ConversationSnapshot {
@@ -45,6 +47,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const model = ref<string>();
   const effort = ref<string>();
   const mode = ref<string>();
+  const isReplayed = ref(false);
   const doing = ref<ConversationTurn>();
   const awaiting = ref(false);
   const wrote = ref(false);
@@ -272,18 +275,24 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     open.clear();
     ageing.stop();
     offset = 0;
+    isReplayed.value = false;
     if (!key) return;
     const snap = await $fetch<ConversationSnapshot>(`/api/sessions/${encodeURIComponent(key)}/conversation`).catch(
       () => undefined,
     );
     await until(() => busy.isLoaded).toBe(true, { timeout: BUSY_LOAD_MS });
-    if (!snap || mine !== ticket) return;
+    if (mine !== ticket) return;
+    if (!snap) {
+      isReplayed.value = true;
+      return;
+    }
     offset = snap.offset;
     for (const row of snap.turns) {
       const turn = asTurn(row);
       if (turn) append(turn);
     }
     if (!busy.keys[key]?.doing && session.value?.status !== "busy") settle();
+    isReplayed.value = true;
     listen(key);
   };
 
@@ -305,5 +314,5 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     });
   });
 
-  return { effort, mascot, mode, model, phase, results, step, stream };
+  return { effort, isReplayed, mascot, mode, model, phase, results, step, stream };
 };
