@@ -42,6 +42,8 @@ const VERBS: Partial<Record<string, [string, string]>> = {
   Write: ["Writing", "Wrote"],
 };
 
+const IDENTIFIER = /^(?=.{16,}$)[0-9a-f]+(-[0-9a-f]+)+$/i;
+
 const nameOf = (path: string): string => path.split("/").filter(Boolean).at(-1) ?? path;
 const inWords = (name: string): string =>
   name
@@ -52,7 +54,8 @@ const inWords = (name: string): string =>
 const wordsOf = (tool = "Tool"): string => {
   if (tool === "ToolSearch") return "Searched the tools";
   const [, server, name] = /^mcp__(.+?)__(.+)$/.exec(tool) ?? [];
-  if (server && name) return `Used ${inWords(server)}: ${inWords(name)}`;
+  if (server && name)
+    return IDENTIFIER.test(server) ? `Used ${inWords(name)}` : `Used ${inWords(server)}: ${inWords(name)}`;
   return tool.startsWith("mcp__") ? `Used ${inWords(tool.slice(5))}` : tool;
 };
 const firstLine = (text: string): string => text.split("\n")[0]?.trim() ?? text;
