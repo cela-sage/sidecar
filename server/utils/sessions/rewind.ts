@@ -49,12 +49,20 @@ const lineOf = (lines: Lines, uuid: string): number => {
 };
 
 // What stays is the chain up to the parent of the message's own record, which is where the engine would branch a rewind from.
+// The cut is -1 when the message is not in the file and 0 when nothing comes before it.
 const cutOf = (file: Buffer, id: string): number => {
   const lines = linesOf(file);
   const own = lineOf(lines, id);
-  const parent = own < 0 ? undefined : Json.text(recordAt(lines, own)?.parentUuid);
+  if (own < 0) return -1;
+  const parent = Json.text(recordAt(lines, own)?.parentUuid);
   const at = parent ? lineOf(lines, parent) : -1;
   return at < 0 ? 0 : (lines.ends[at] ?? 0);
+};
+
+const checked = (at: number): number => {
+  if (at < 0) throw new Refusal("that message is not in the conversation");
+  if (!at) throw new Refusal("there is nothing before that message to go back to");
+  return at;
 };
 
 const titlesIn = (tail: Buffer): string[] => {
@@ -91,12 +99,12 @@ const cut = async ({ key, id }: RewindInput): Promise<void> => {
   const job = (await refreshJobs()).find((one) => one.key === key);
   if (!Rewindable.is(job)) throw new Refusal("only a background session outside worktree isolation can be rewound");
   const path = transcriptIndex().get(key)?.path;
-  if (!path || !cutOf(readFileSync(path), id)) throw new Refusal("there is nothing before that message to go back to");
+  if (!path) throw new Refusal("that conversation has no transcript");
+  checked(cutOf(readFileSync(path), id));
   const wasOnline = Presences.ofKey(key) === "online";
   await stopped(key);
   const file = readFileSync(path);
-  const at = cutOf(file, id);
-  if (!at) throw new Refusal("there is nothing before that message to go back to");
+  const at = checked(cutOf(file, id));
   const tail = file.subarray(at);
   const saved = join(Sidecar.home(), "rewinds", key);
   mkdirSync(saved, { recursive: true });

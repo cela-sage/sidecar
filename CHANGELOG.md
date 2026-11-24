@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.193.1
+
+### Fixed
+
+- Rewind on a message that is no longer in the conversation, such as one a second tab already cut, says "that message is not in the conversation" again, where it said there was nothing before it.
+
 ## 0.193.0
 
 ### Added
