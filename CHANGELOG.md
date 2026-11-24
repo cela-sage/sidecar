@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.0
+
+### Added
+
+- **The Worked line says when the agent answered.** It ends on the clock time the turn finished, such as `Worked 8 min 55 s · ↓ 30k · 01:07`, after the tokens and after "with N agents", and a Stopped line ends the same way. A turn from another day shows its date first, as his bubble does. His bubble's time and the tooltip stay as they were.
+
 ## 0.194.1
 
 ### Fixed

@@ -36,10 +36,12 @@ const sentAt = (at: number, now = Date.now()): string => {
   return isToday ? clock.format(at) : `${SheetTime.dayOf(at)} · ${clock.format(at)}`;
 };
 
-const workedLine = ({ ms, isStopped, own, agents, agentTokens }: WorkedTurn): string => {
+const workedLine = ({ ms, isStopped, own, agents, agentTokens, until }: WorkedTurn): string => {
   const total = own + agentTokens;
-  if (isStopped) return `Stopped after ${span(ms)}${total ? ` · about ↓ ${rounded(total)}` : ""}${withAgents(agents)}`;
-  return `Worked ${span(ms)}${total ? ` · ↓ ${tokens(total)}` : ""}${withAgents(agents)}`;
+  const when = ` · ${sentAt(until)}`;
+  if (isStopped)
+    return `Stopped after ${span(ms)}${total ? ` · about ↓ ${rounded(total)}` : ""}${withAgents(agents)}${when}`;
+  return `Worked ${span(ms)}${total ? ` · ↓ ${tokens(total)}` : ""}${withAgents(agents)}${when}`;
 };
 
 const money = (usd: number): string => `$${Math.max(usd, 0.01).toFixed(2)}`;
