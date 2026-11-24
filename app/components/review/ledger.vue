@@ -328,8 +328,9 @@ const rejectFile = (event: MouseEvent): void => {
   @apply typo-body-strong font-bold;
 }
 
+/* A wrapping column sizes each line to its content, so only nowrap bounds the lines to the column. */
 .bar[data-layout="stacked"] {
-  @apply flex-col items-stretch gap-1.5;
+  @apply flex-col flex-nowrap items-stretch gap-1.5;
 }
 
 .line {
