@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.1
+
+### Fixed
+
+- **The conversation page has its height back.** The page's wrapper for the faces was `.faces` with `h-full`, and a child's root carries its parent's scope attribute, so the rule also matched the `<nav class="faces">` of the conversation's header, which took 100% of the stage and left the turns, the composer and the sidebar 0 px tall. The wrapper is `.panes` now.
+
 ## 0.195.0
 
 ### Added

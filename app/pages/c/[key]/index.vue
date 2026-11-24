@@ -114,7 +114,7 @@ follow.listen();
           :min="Pane.sidebar.min"
         />
         <aside ref="drawer" class="sidebar" aria-label="Sidebar" :data-open="sidebar.isOpen" :inert="!sidebar.isOpen">
-          <div class="faces" :style="{ width: `${sidebar.width}px` }">
+          <div class="panes" :style="{ width: `${sidebar.width}px` }">
             <template v-for="one in opened" :key="one">
               <FaceHost v-if="built[one]" :face="one">
                 <component :is="built[one]" />
@@ -157,7 +157,7 @@ follow.listen();
   @apply border-l border-l-border;
 }
 
-.faces {
+.panes {
   @apply h-full;
 }
 
