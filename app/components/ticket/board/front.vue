@@ -243,7 +243,7 @@ void task.loadProjects();
 }
 
 .column {
-  @apply flex min-h-0 w-70 flex-none flex-col gap-2 rounded-xl outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-(--duration-press) ease-out;
+  @apply flex min-h-0 min-w-55 flex-1 flex-col gap-2 rounded-xl outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-(--duration-press) ease-out;
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
