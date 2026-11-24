@@ -115,11 +115,12 @@ const reportOf = (body: string): Piece | undefined => {
   return { kind: "note", label: frame ? "Agent report" : "Agent message", ...(out ? { out } : {}) };
 };
 
+const quoted = (raw?: string): string | undefined => Json.text(Json.of(raw)) ?? Json.text(raw);
+
 const elementsOf = (picked: string): PickedElement[] =>
   [...picked.matchAll(ELEMENT)].map(([, tag = "", attrs = "", inner = ""]) => {
-    const raw = ELEMENT_TEXT.exec(inner)?.[1];
-    const text = (Json.text(Json.of(raw)) ?? Json.text(raw))?.replace(/\s+/g, " ").slice(0, 120);
-    const path = Json.text(ELEMENT_PATH.exec(inner)?.[1]);
+    const text = quoted(ELEMENT_TEXT.exec(inner)?.[1])?.replace(/\s+/g, " ").slice(0, 120);
+    const path = quoted(ELEMENT_PATH.exec(inner)?.[1]);
     const label = Json.text(ELEMENT_LABEL.exec(attrs)?.[1])?.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
     const picture = Json.text(ELEMENT_PICTURE.exec(inner)?.[1]);
     return {

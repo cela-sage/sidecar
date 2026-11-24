@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.7
+
+### Fixed
+
+- **A picked element's markup can no longer read as one of its own fields.** `PickBlock.of` wrote the element's html raw inside `<html>`, ahead of `<picture>`, so a block holding a bare `<picture>` tag (responsive-image markup) made `speaker.ts` read its own markup as the picture, which drew the pill with no card and left the real picture loose as an attachment, and a `</element>` or `<thread>` in the markup could end the element early. Every page-derived field (html, text, selector, attributes, styles, box) is now a JSON string with `<` written as `<`, so the only angle brackets left in a block are its own tags, and `speaker.ts` reads the selector as a JSON string the way it already reads the text.
+
 ## 0.205.6
 
 ### Fixed
