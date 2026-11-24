@@ -1025,6 +1025,11 @@ id. The mod reports those from the Stop hook. So during a turn a task shows its 
 id, while a workflow reads A workflow with a dim Stop until the Stop hook names it. Stop calls `TaskStop` as a control at
 `session.receive`. Past workflows come from the run files of every conversation in the project.
 
+Claude Code drops a shell from the `fan` once the agent is told it ended, so `/tasks` also lists every shell the conversation's
+transcript started with a background Bash call and the `fan` no longer holds, with the command and description from the call and
+the end time from the task notice when it was written. A running row from the `fan` wins, a shell is listed once, and a clear keeps
+the shells of the earlier transcripts.
+
 Every row of `/tasks`, running or ended, is one press target, by click, Enter or Space, that runs `dock.openAgentShell(key, id)` and
 opens Run on that shell's tab, while its Stop is its own button and never opens Run.
 

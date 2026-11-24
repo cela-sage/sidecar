@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.204.2
+
+### Fixed
+
+- **`/tasks` keeps every ended shell.** Claude Code drops a shell from the job's `fan` once the agent is told it ended, so the sheet lost it seconds later although `tasks/<id>.output` stayed on disk. `Background.tasksOf` now also lists each shell the transcript started with a background Bash call whose result names its id and the `fan` no longer holds, with its command and description from the call and its end time from the task notice. A running row from the `fan` wins, a shell is listed once, an ended row keeps `isStopped` when the stopped map knows it, and a clear keeps the shells of the earlier transcripts.
+
 ## 0.204.1
 
 ### Changed

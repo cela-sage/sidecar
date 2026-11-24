@@ -16,6 +16,7 @@ import type {
 import type { RunningKind, RunningRow } from "../../../shared/types/turn.ts";
 import { cwdOf } from "../tree/index.ts";
 import { Asked } from "./asked.ts";
+import { EndedShells } from "./ended-shells.ts";
 import { jobStateOf } from "./jobs.ts";
 import { folderSlug, projectsHome } from "./paths.ts";
 
@@ -93,26 +94,26 @@ const spanOf = (rows: Fan[], now: number): number => {
   return (isOpen ? now : Math.max(...rows.map((one) => one.doneAt ?? 0))) - Math.min(...starts);
 };
 
+const isStopped = (key: string, id: string): boolean => !!stopped.get(key)?.has(id);
+
 const tasksOf = (key: string, now = Date.now()): TaskRow[] => {
   const known = told.get(key) ?? [];
-  const halted = stopped.get(key);
-  return (jobOf(key).fan ?? [])
-    .filter((one) => one.kind === "shell")
-    .map((one): TaskRow => {
-      const description = known.find((task) => task.id === one.id)?.description;
-      return {
-        id: one.id,
-        command: one.label,
-        isRunning: !one.doneAt,
-        isStopped: !!halted?.has(one.id),
-        ms: (one.doneAt ?? now) - (one.startedAt ?? now),
-        ...(description ? { description } : {}),
-      };
+  const rows = new Map<string, Omit<TaskRow, "isStopped">>();
+  for (const one of EndedShells.of(key)) {
+    const { id, command, description, startedAt, doneAt } = one;
+    rows.set(id, { id, command, description, isRunning: false, ms: doneAt ? doneAt - startedAt : 0 });
+  }
+  for (const one of (jobOf(key).fan ?? []).filter((fan) => fan.kind === "shell")) {
+    const { id, label: command, startedAt, doneAt } = one;
+    rows.set(id, { id, command, isRunning: !doneAt, ms: (doneAt ?? now) - (startedAt ?? now) });
+  }
+  return [...rows.values()]
+    .map((row): TaskRow => {
+      const description = known.find((task) => task.id === row.id)?.description ?? row.description;
+      return { ...row, isStopped: isStopped(key, row.id), ...(description ? { description } : {}) };
     })
     .toSorted((a, b) => Number(b.isRunning) - Number(a.isRunning));
 };
-
-const isStopped = (key: string, id: string): boolean => !!stopped.get(key)?.has(id);
 
 const stateOf = (row: Fan, isStopped: boolean): RunAgent["state"] => {
   if (row.doneAt) return "done";
