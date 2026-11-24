@@ -46,7 +46,7 @@ const nowOf = (turns: ConversationTurn[]): GroupNow | undefined => {
   if (call?.kind === "edit") return { text: `Editing ${ToolRows.nameOf(call.path)}`, isSay: false };
   if (call?.kind === "run") return { text: last.arg ?? call.command.split("\n")[0] ?? call.command, isSay: false };
   if (kindOf(last) === "task") return { text: "Updating the board", isSay: false };
-  return { text: (last.tool ?? "Tool").replace(/^mcp__[^_]+__/, ""), isSay: false };
+  return { text: ToolRows.wordsOf(last.tool), isSay: false };
 };
 
 const itemsOf = (turns: ConversationTurn[]): GroupItem[] => {

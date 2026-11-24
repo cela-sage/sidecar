@@ -43,6 +43,13 @@ const VERBS: Partial<Record<string, [string, string]>> = {
 };
 
 const nameOf = (path: string): string => path.split("/").filter(Boolean).at(-1) ?? path;
+const inWords = (name: string): string => name.replaceAll("_", " ");
+
+const wordsOf = (tool = "Tool"): string => {
+  const [, server, name] = /^mcp__(.+?)__(.+)$/.exec(tool) ?? [];
+  if (server && name) return `Used ${inWords(server)}: ${inWords(name)}`;
+  return tool.startsWith("mcp__") ? `Used ${inWords(tool.slice(5))}` : tool;
+};
 const firstLine = (text: string): string => text.split("\n")[0]?.trim() ?? text;
 
 const stateOf = (result: ConversationTurn | undefined, isBusy: boolean): ToolState => {
@@ -68,19 +75,10 @@ const rowOf = ({ turn, state, key, result }: Called): ToolRow => {
   const out = result?.out ? { out: result.out } : {};
   if (call?.kind === "run") {
     const command = firstLine(call.command);
-    const meta = turn.arg && turn.arg !== command ? { meta: turn.arg } : {};
-    return {
-      key,
-      kind: "run",
-      state,
-      label: `${isLive ? "Running" : "Ran"} ${command}`,
-      command: call.command,
-      ...meta,
-      ...out,
-    };
+    const label = turn.arg && turn.arg !== command ? turn.arg : `${isLive ? "Running" : "Ran"} ${command}`;
+    return { key, kind: "run", state, label, command: call.command, ...out };
   }
-  const label = (turn.tool ?? "Tool").replace(/^mcp__[^_]+__/, "");
-  return { key, kind: "other", state, label, ...(turn.arg ? { meta: turn.arg } : {}), ...out };
+  return { key, kind: "other", state, label: wordsOf(turn.tool), ...(turn.arg ? { meta: turn.arg } : {}), ...out };
 };
 
 const readsOf = (reads: Called[]): ToolRow => {
@@ -120,4 +118,4 @@ const of = ({ turns, results, isBusy }: ToolRowsInput): ToolRow[] => {
   return rows;
 };
 
-export const ToolRows = { nameOf, of };
+export const ToolRows = { nameOf, of, wordsOf };

@@ -48,7 +48,8 @@ const VERB: Record<string, string> = {
 };
 
 const actingOf = (tool: string, arg?: string): string => {
-  const verb = VERB[tool] ?? (tool.startsWith("mcp__") ? `Using ${tool.split("__").at(-1)}` : undefined);
+  if (tool.startsWith("mcp__")) return ToolRows.wordsOf(tool);
+  const verb = VERB[tool];
   if (!verb) return arg ?? tool;
   return arg ? `${verb} ${arg}` : verb;
 };
