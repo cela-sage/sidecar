@@ -29,7 +29,6 @@ interface Pointer {
 
 const route = useRoute();
 const chrome = useChrome();
-const comment = $comment();
 
 let lit: Element | undefined;
 let seen: CommentTarget | undefined;
@@ -222,71 +221,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    v-if="chrome.comment.armed.value || chrome.comment.hover.value || comment.rings.length"
-    class="armed"
-    data-region="comment-mode"
-  >
-    <template v-for="(ring, at) in comment.rings" :key="at">
-      <template v-if="ring.width && ring.height">
-        <span
-          class="ring"
-          data-region="pick-outline"
-          :style="{
-            height: `${ring.height}px`,
-            left: `${ring.left}px`,
-            top: `${ring.top}px`,
-            width: `${ring.width}px`,
-          }"
-        />
-        <span class="chip" data-at="corner" :style="{ left: `${ring.left}px`, top: `${ring.top}px` }">{{
-          ring.label
-        }}</span>
-      </template>
-    </template>
-
-    <template v-if="chrome.comment.hover.value">
-      <span
-        class="ring"
-        :data-selected="Boolean(chrome.comment.pick.value)"
-        :style="{
-          height: `${chrome.comment.hover.value.height}px`,
-          left: `${chrome.comment.hover.value.left}px`,
-          top: `${chrome.comment.hover.value.top}px`,
-          width: `${chrome.comment.hover.value.width}px`,
-        }"
-      />
-      <span
-        class="chip"
-        :style="{ left: `${chrome.comment.hover.value.x}px`, top: `${chrome.comment.hover.value.y}px` }"
-        >{{ chrome.comment.hover.value.label }}</span
-      >
-    </template>
-  </div>
-
+  <ChromeRings />
   <ChromeCommentChip v-if="chrome.comment.offered.value" :offer="chrome.comment.offered.value" />
 </template>
-
-<style scoped>
-.armed {
-  @apply pointer-events-none fixed inset-0 z-34;
-}
-
-/* Drawn beside the element, never in a view's DOM; content-box puts the border outside the block on every side. */
-.ring {
-  @apply absolute -m-0.5 box-content block rounded-md border-2 border-primary;
-}
-
-.chip {
-  @apply absolute inline-flex h-6.5 max-w-85 items-center truncate rounded-lg bg-fg px-2.5 py-0 font-mono typo-meta-strong text-canvas;
-}
-
-.ring[data-selected="true"] {
-  @apply outline-2 outline-offset-2 outline-primary;
-}
-
-/* Sat on the outline's corner, above it, so the tag never covers what was picked. */
-.chip[data-at="corner"] {
-  @apply -translate-y-full rounded-b-none;
-}
-</style>
