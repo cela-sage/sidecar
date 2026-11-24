@@ -146,7 +146,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <UiStateMessage v-if="!blocks.length && !pending.length" class="empty"
           >Nothing has been said in this conversation yet.</UiStateMessage
         >
-        <template v-for="block in blocks" :key="block.key">
+        <template v-for="(block, place) in blocks" :key="block.key">
           <div v-if="block.kind === 'you'" class="you">
             <ConversationPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
             <p class="bubble">
@@ -157,10 +157,13 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 ></template
               >
             </p>
-            <span v-if="block.turn.via === 'terminal'" class="typed mono-meta">
-              <UiIcon :icon="Terminal" size="xs" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}
-            </span>
-            <span v-else class="typed mono-meta">{{ TurnFigures.sentAt(block.turn.at) }}</span>
+            <div class="foot">
+              <ConversationCopy class="copy" :text="block.text" />
+              <span v-if="block.turn.via === 'terminal'" class="typed mono-meta">
+                <UiIcon :icon="Terminal" size="xs" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}
+              </span>
+              <span v-else class="typed mono-meta">{{ TurnFigures.sentAt(block.turn.at) }}</span>
+            </div>
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
             <div class="heard">
@@ -208,14 +211,18 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :is-last="block === blocks.at(-1)"
             :turn="block.turn"
           />
-          <Prose
-            v-else-if="block.kind === 'said'"
-            can-run
-            class="said"
-            :conversation="key"
-            :data-arrives="block === blocks.at(-1) && blocks.at(-2)?.kind === 'group'"
-            :value="block.turn.text"
-          />
+          <div v-else-if="block.kind === 'said'" class="answer">
+            <Prose
+              can-run
+              class="said"
+              :conversation="key"
+              :data-arrives="block === blocks.at(-1) && blocks.at(-2)?.kind === 'group'"
+              :value="block.turn.text"
+            />
+            <div v-if="blocks[place + 1]?.kind !== 'group'" class="foot">
+              <ConversationCopy class="copy" :text="block.turn.text" />
+            </div>
+          </div>
           <ConversationGroup
             v-else-if="block.kind === 'group'"
             :is-live="isBusy && block === blocks.at(-1)"
@@ -332,6 +339,28 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .you[data-queued="true"] .bubble {
   @apply opacity-60;
+}
+
+.foot {
+  @apply flex items-center gap-1;
+}
+
+.answer {
+  @apply flex flex-col;
+}
+
+.answer .foot {
+  @apply -mb-2 h-6;
+}
+
+.copy {
+  @apply opacity-0 transition-opacity duration-(--duration-fast) ease-out;
+}
+
+.you:hover .copy,
+.answer:hover .copy,
+.copy:focus-visible {
+  @apply opacity-100;
 }
 
 .typed {
