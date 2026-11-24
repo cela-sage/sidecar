@@ -2,7 +2,7 @@
 // Armed from the button, comment mode is sticky and global, so a new document disarms it.
 import { Check, RotateCcw } from "@lucide/vue";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
-import type { ArtifactDetail } from "~~/shared/types/artifact";
+import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { DiffGap } from "~~/shared/types/versions";
 import { FileKind } from "~~/shared/utils/file-kind";
 
@@ -45,10 +45,14 @@ const prompt = $prompt();
 
 // The last page stays in sc.artifact until the next one lands, and none of it belongs to this slug.
 const held = computed(() => (sc.artifact.value?.slug === slug ? sc.artifact.value : undefined));
-const path = computed(() => held.value?.path);
+// The list already holds the path, format and kind, so the frame stands before the read of the page answers.
+const shell = computed<ArtifactMeta | undefined>(
+  () => held.value ?? sc.catalogue.value.find((one) => one.slug === slug),
+);
+const path = computed(() => shell.value?.path);
 // An escalation or a hire draws as its own card on the task, so it never pins a note in the margin too.
 const threads = computed(() => (held.value?.threads ?? []).filter((thread) => !thread.ask));
-const format = computed(() => held.value?.format);
+const format = computed(() => shell.value?.format);
 const isPage = computed(() => format.value === "html");
 const markdown = computed(() => format.value === "md");
 const isNotebook = computed(() => format.value === "ipynb");
@@ -253,9 +257,9 @@ onScopeDispose(() => {
 
 <template>
   <div class="page" data-region="artifact-view" :data-media="!!media">
-    <PreviewStage v-if="held && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
+    <PreviewStage v-if="shell && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
 
-    <template v-else-if="held">
+    <template v-else-if="shell">
       <ArtifactVersions
         v-model="versions.at.value"
         :baseline="versions.baseline.value"

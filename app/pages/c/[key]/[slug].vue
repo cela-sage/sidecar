@@ -7,8 +7,14 @@ const chrome = useChrome();
 
 const key = computed(() => String(route.params.key ?? ""));
 const slug = computed(() => String(route.params.slug ?? ""));
-const title = computed(() => sc.artifact.value?.title || deslug(slug.value));
-const isWeb = computed(() => sc.artifact.value?.slug === slug.value && sc.artifact.value.kind === "web");
+// The list answers before the read of the page does, so the title and the kind are known as the page opens.
+const entry = computed(() =>
+  sc.artifact.value?.slug === slug.value
+    ? sc.artifact.value
+    : sc.catalogue.value.find((one) => one.slug === slug.value),
+);
+const title = computed(() => entry.value?.title || deslug(slug.value));
+const isWeb = computed(() => entry.value?.kind === "web");
 
 loadSidecar();
 

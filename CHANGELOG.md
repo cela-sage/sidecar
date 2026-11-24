@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.203.0
+
+### Changed
+
+- **An artifact opened from the list draws its title and frame at once.** The reader waited for the read of the page (`/api/artifacts/<slug>`) before it drew anything, though the list already holds the path, format and kind. It now builds the frame from the list entry and swaps to the read's answer when it lands, and the full-page route takes its title and its web kind from the list the same way.
+
 ## 0.202.3
 
 ### Fixed
