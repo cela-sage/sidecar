@@ -47,6 +47,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   allocate <key> <tokens|400k>
                              the Accountable Lead sets an Individual Contributor's line for its task, from its seat's line
                              up to 600k, and the line goes with the task when the task is ticked
+  raise <@name|key>          the Accountable Lead, the Domain Lead or the user moves a running Individual Contributor to
+                             the raised seat for research or an investigation: its model switches, its line goes to the
+                             allocation ceiling, it hears one line saying so, and the team's history records it
   hire "<who, why, tier>"    propose a specialist, which the user approves or refuses like an escalation
   judge "<verdict>" [--pick <n>] [--thread <n>] [--settle]
                              the Domain Lead's read of the open escalation and its pick, which waits on the user;

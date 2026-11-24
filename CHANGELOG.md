@@ -12,6 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **A contributor that investigates starts on the raised seat.** Research and investigation go to an Individual Contributor on Opus at xhigh effort with a line at the allocation ceiling, 600k today, and never to the Accountable Lead. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there in one move: the raised model and effort, the allocation at the ceiling, a line in the handover saying its seat is raised, and a raise in the team's history. It takes the callers `allocate` takes. The raised terms live beside the seat terms, `seats.raised` in the config overrides their model and effort, and `/spawn opus` reads them. The Accountable Lead, Individual Contributor and Domain Lead role files say so, which replaces the 0.207.4 sentences that gave the investigation to the lead.
+- **`sidecar task <team-slug> raise <@name|key>` moves a running contributor to the raised seat.** It sends the model switch the page's picker sends, through the lane's caller check so the page's model route keeps its guard, sets the contributor's allocation to the ceiling, tells it in one line and writes one raise in the team's history. It takes the callers `allocate` takes, refuses a seat that is no Individual Contributor, and a second raise changes nothing and says so. The effort stays, since no control message sets one.
 
 ### Fixed
 

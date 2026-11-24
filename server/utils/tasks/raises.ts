@@ -1,7 +1,13 @@
+import type { LaneRaised } from "../../../lib/sidecar/lane.ts";
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import * as Events from "../../db/events.ts";
+import { deliver } from "../sessions/inbox.ts";
 import { Seats } from "../sessions/seats.ts";
+import { Allocations } from "./allocations.ts";
 import type { Caller } from "./caller.ts";
+import { DismissTargets } from "./dismissal/targets.ts";
+import { TaskFiles } from "./file.ts";
 import { TaskHistory } from "./history.ts";
 
 export interface RaiseRecord {
@@ -26,4 +32,28 @@ const record = ({ file, caller, key }: RaiseRecord): void => {
   Events.publish({ topic: "task.changed", data: { slug: file.slug, state: file.task.state } });
 };
 
-export const Raises = { record };
+export interface RaiseInput {
+  given: string;
+  caller: Caller;
+  target: string;
+}
+
+// The switch is the control message the page's model picker sends, reached here behind the lane's caller check.
+const raise = async ({ given, caller, target }: RaiseInput): Promise<LaneRaised> => {
+  Allocations.demand(caller);
+  const file = TaskFiles.open(given);
+  const { key } = DismissTargets.agentOf(target, file.task.project);
+  if (Seats.of(key) !== "IC")
+    throw new Refusal(`${key} is not an Individual Contributor, so it has no seat to raise`, 2);
+  const terms = Seats.raised();
+  const raised = { file, key, ...terms };
+  if (Seats.isRaised(key)) return { ...raised, outcome: "already" };
+  const switched = await deliver({ key, text: JSON.stringify({ do: "model", model: terms.model }) });
+  if (!switched.delivered)
+    throw new Refusal(`${key} took no model switch, because ${switched.reason}, so nothing changed`, 2);
+  record({ file, caller, key });
+  const told = await deliver({ key, text: Seats.toldRaised() });
+  return { ...raised, outcome: told.delivered ? "raised" : "untold" };
+};
+
+export const Raises = { raise, record };

@@ -1,5 +1,14 @@
 import z from "zod";
-import type { LaneAsked, LaneDecided, LaneFiled, LaneJudged, LanePlace, LaneShown } from "../../../lib/sidecar/lane.ts";
+import type {
+  LaneAsked,
+  LaneDecided,
+  LaneFiled,
+  LaneJudged,
+  LanePlace,
+  LaneRaised,
+  LaneShown,
+  RaiseOutcome,
+} from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { HistoryEntry } from "../../../shared/types/history.ts";
 import {
@@ -37,6 +46,7 @@ const Shown = z.object({
 const Asked = z.object({ file: File, n: z.string(), decisions: Entries, raised: z.enum(["page", "mac"]) });
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
 const Judged = z.object({ file: File, settled: Decided.optional() });
+const Raised = z.custom<LaneRaised>();
 const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
 
 const ask = <T>({ run: { slug, address }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
@@ -73,6 +83,14 @@ const askLines = (thread: AskThread): string[] => {
     ...(asked.verdict ? [`     the Domain Lead: ${asked.verdict.text}`] : []),
     ...asked.options.map((one, i) => `     ${i + 1}. ${one}${pick === i + 1 ? "  (the Domain Lead's pick)" : ""}`),
   ];
+};
+
+const RAISED: Record<RaiseOutcome, (raised: LaneRaised) => string> = {
+  raised: ({ key, model, effort, line, file }) =>
+    `raised ${key} to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line on ${file.slug}, and told it`,
+  untold: ({ key, model, effort, line, file }) =>
+    `raised ${key} to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line on ${file.slug}, but it took no line telling it, so tell it yourself`,
+  already: ({ key, file }) => `${key} is already raised on ${file.slug}, so nothing changed`,
 };
 
 const toldOf = ({ told, asker }: LaneDecided): string =>
@@ -214,6 +232,13 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const tokens = Number(count) * (thousands ? 1000 : 1);
     const { file } = await filed({ run, verb: "allocate", fields: { key, tokens } });
     console.log(`${key} has a line of ${Math.round(tokens / 1000)}k for this task on ${file.slug}`);
+    return 0;
+  },
+  raise: async (run) => {
+    const [target = ""] = run.words;
+    if (!target) throw new Refusal("raise needs the Individual Contributor: raise <@name|key>", 2);
+    const raised = await ask({ run, verb: "raise", fields: { target }, reply: Raised });
+    console.log(RAISED[raised.outcome](raised));
     return 0;
   },
   escalate: (run) => escalated(run, "escalation"),

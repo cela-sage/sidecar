@@ -1129,7 +1129,7 @@ The title decides the seat, and the seat decides a line, a model and an effort:
 
 `seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. An explicit `--model` or `--effort` on `relay --new` still wins, and a sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
 
-An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus xhigh with a line at the allocation ceiling. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
+An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus xhigh with a line at the allocation ceiling. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `sidecar task <team-slug> raise <@name|key>` moves a running one there: the server sends it the model switch the page's picker sends, through the lane's caller check rather than the page's model route, sets its allocation to the ceiling, tells it in one line and writes the raise in the team's history. It refuses a seat that is no Individual Contributor, and a second raise changes nothing and says so. A raise changes no effort, since no control message sets one. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
 
 When a turn ends with the reading past the line, the server sends `/compact` through the mod. It never does while the turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. `SIDECAR_CONTEXT_SWEEP_MS`, `SIDECAR_CONTEXT_SETTLE_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it. Claude Code's own auto-compact setting is left alone.
 
@@ -1199,6 +1199,7 @@ sidecar task <slug> kind permanent                    # or temporary, the defaul
 sidecar task <slug> escalate "Which model runs an Individual Contributor?" --options "Sonnet xhigh" --options "Opus" --quote "the text it is about"  # --options a,b splits one-word options only
 sidecar task <slug> hire "a tester, to drive the CLI, Sonnet xhigh"
 sidecar task <slug> allocate <key> 400k  # an Individual Contributor's line for its task, up to 600k
+sidecar task <team-slug> raise <@name|key>  # a running Individual Contributor moves to the raised seat
 sidecar task <slug> judge "Yours, it sets the budget of every task" --pick 1
 sidecar task <slug> judge "The transcripts settle it" --pick 1 --settle  # within the Domain Lead's reach
 sidecar task <slug> decide 1                          # or decide "your own words"; --thread <n> names one

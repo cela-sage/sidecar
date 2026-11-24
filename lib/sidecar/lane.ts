@@ -54,6 +54,16 @@ export interface LaneDecided extends LaneFiled {
   asker?: string;
 }
 
+export type RaiseOutcome = "raised" | "untold" | "already";
+
+export interface LaneRaised extends LaneFiled {
+  key: string;
+  model: string;
+  effort: string;
+  line: number;
+  outcome: RaiseOutcome;
+}
+
 export interface LaneJudged extends LaneFiled {
   settled?: LaneDecided;
 }

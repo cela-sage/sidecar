@@ -7,6 +7,7 @@ import type {
   LaneHeard,
   LaneJudged,
   LanePlace,
+  LaneRaised,
   LaneShown,
 } from "../../../lib/sidecar/lane.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
@@ -22,6 +23,7 @@ import { TaskFiles } from "./file.ts";
 import { Allocations } from "./allocations.ts";
 import { TaskLane, type Decided } from "./lane.ts";
 import { TaskNotice } from "./notice.ts";
+import { Raises } from "./raises.ts";
 import { Teams } from "./teams.ts";
 
 const Asked = z.object({ session: z.string() });
@@ -161,6 +163,9 @@ const allocate = async ({ key, tokens, ...rest }: OnTask & { key: string; tokens
   file: Allocations.set({ ...targetOf(rest), key, tokens }),
 });
 
+const raise = ({ target, ...rest }: OnTask & { target: string }): Promise<LaneRaised> =>
+  Raises.raise({ ...targetOf(rest), target });
+
 const escalate = async ({ kind: asked, text, options, quote, ...rest }: EscalateAsked): Promise<LaneAsked> => {
   const { file, thread, decisions } = TaskLane.escalate({
     ...targetOf(rest),
@@ -230,6 +235,7 @@ export const LaneCli = {
   kind,
   listDomains,
   openDomain,
+  raise,
   rename,
   renameDomain,
   setDomainEmoji,
