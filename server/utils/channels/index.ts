@@ -15,12 +15,10 @@ import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { TaskCaller } from "../tasks/caller.ts";
 import { Domains } from "../tasks/domains.ts";
-import { TaskFiles } from "../tasks/file.ts";
 import { TeamChanges } from "../tasks/team-changes.ts";
 import { TicketAnswers } from "../ticket/answers.ts";
 import { TicketMentions } from "../ticket/mentions.ts";
@@ -29,6 +27,7 @@ import { ChannelFold, type Folded } from "./fold.ts";
 import { Guests } from "./guests.ts";
 import { Members } from "./members.ts";
 import { ChannelOffline } from "./offline.ts";
+import { ChannelRaised } from "./raised.ts";
 import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
@@ -383,20 +382,6 @@ const moved = ({ from, to, kind }: MoveInput): void => {
   }
 };
 
-const summary = (): Record<string, { raised: number }> => {
-  const archived = new Set(
-    TaskFiles.all()
-      .filter((one) => Workstreams.isArchived(one.task.state))
-      .map((one) => one.slug),
-  );
-  return Object.fromEntries(
-    ChannelSync.rooms().map((slug) => [
-      slug,
-      { raised: archived.has(slug) ? 0 : ChannelFold.raisedOf(ChannelSync.refold(slug)).length },
-    ]),
-  );
-};
-
 export const Channels = {
   confirm: ChannelOffline.confirm,
   invite: Guests.invite,
@@ -408,7 +393,7 @@ export const Channels = {
   react,
   read,
   resume: Crew.resume,
-  summary,
+  summary: ChannelRaised.summary,
   take,
   uninvite: Guests.uninvite,
 };

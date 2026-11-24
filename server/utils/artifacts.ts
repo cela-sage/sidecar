@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { open, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { open, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import type { ArtifactDetail, ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../shared/types/artifact";
 import { FileKind } from "../../shared/utils/file-kind.ts";
@@ -14,7 +14,7 @@ import { Markdown } from "./markdown/index.ts";
 import { NotebookFormat } from "./notebooks/format.ts";
 import { Documents } from "./sessions/artifact-lists.ts";
 import { MD_SEED_START, parseThreads, RV_SEED, threadsOf } from "./threads.ts";
-import { Watched } from "./watched.ts";
+import { Watched, type FolderEntry } from "./watched.ts";
 
 const TITLE_TAG = /<title>([\s\S]*?)<\/title>/i;
 const COMMENT = /<!--[\s\S]*?-->/g;
@@ -186,19 +186,30 @@ const fileOf = (name: string): ArtifactFile | undefined => {
   return format ? { format, name, slug: name.slice(0, -format.length - 1) } : undefined;
 };
 
-const artifactFiles = async (dir: string): Promise<ArtifactFile[]> => {
-  let names: string[];
-  try {
-    names = await readdir(dir);
-  } catch {
-    return [];
-  }
-  const best = new Map<string, ArtifactFile>();
-  for (const file of names.map(fileOf)) {
+interface Source {
+  file: ArtifactFile;
+  path: string;
+  stats: FolderEntry;
+}
+
+const folderSources = async (dir: string): Promise<Source[]> => {
+  const best = new Map<string, Source>();
+  for (const [name, stats] of await Watched.entries(dir)) {
+    const file = fileOf(name);
     const held = file && best.get(file.slug);
-    if (file && (!held || FORMATS.indexOf(file.format) < FORMATS.indexOf(held.format))) best.set(file.slug, file);
+    if (file && (!held || FORMATS.indexOf(file.format) < FORMATS.indexOf(held.file.format)))
+      best.set(file.slug, { file, path: join(dir, name), stats });
   }
-  return [...best.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...best.values()].sort((a, b) => a.file.name.localeCompare(b.file.name));
+};
+
+const outsideSources = async (): Promise<Source[]> => {
+  const outside = [...outsidePaths()].map(([slug, path]) => ({ file: documentFile({ path, slug }), path }));
+  const found = await Promise.all(outside.map(({ path }) => stat(path).catch(() => undefined)));
+  return outside.flatMap((one, i) => {
+    const stats = found[i];
+    return stats ? [{ ...one, stats }] : [];
+  });
 };
 
 // Each row costs 160 KB of reads, so a list that has not changed on disk is answered from here.
@@ -269,28 +280,24 @@ interface ListedRow {
   mtime: number;
 }
 
-interface RowOfInput {
+interface RowOfInput extends Source {
   dir: string;
-  file: ArtifactFile;
-  path: string;
   tracked: Map<string, string>;
 }
 
-const rowOf = async ({ dir, file, path, tracked }: RowOfInput): Promise<ListedRow> => {
-  const stats = await stat(path);
+const rowOf = async ({ dir, file, path, stats, tracked }: RowOfInput): Promise<ListedRow> => {
   const meta = await metaOf({ file, path, stats, stored: isStoredDocument(path, dir) });
   return { meta: tracked.has(meta.slug) ? { ...meta, kind: "file" } : meta, mtime: stats.mtimeMs };
 };
 
-// A file that vanished or went unreadable between the readdir and the read drops out rather than failing the whole list.
+// A file that vanished or went unreadable between the folder's listing and the read drops out rather than failing the whole list.
 export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
   const dir = Sidecar.artifacts();
   const tracked = Tracked.paths();
-  const outside = [...outsidePaths()].map(([slug, path]) => ({ file: documentFile({ path, slug }), path }));
-  const sources = [...(await artifactFiles(dir)).map((file) => ({ file, path: join(dir, file.name) })), ...outside];
+  const sources = [...(await folderSources(dir)), ...(await outsideSources())];
   const rows = listRecords().map((record) => ({ meta: webMeta(record), mtime: Date.parse(record.updated) || 0 }));
-  for (const { file, path } of sources) {
-    const row = await rowOf({ dir, file, path, tracked }).catch(() => undefined);
+  for (const source of sources) {
+    const row = await rowOf({ dir, tracked, ...source }).catch(() => undefined);
     if (row) rows.push(row);
   }
   return rows.sort((a, b) => b.mtime - a.mtime).map((r) => r.meta);
@@ -313,7 +320,8 @@ const artifactFile = async (slug: string): Promise<(ArtifactFile & { path: strin
 export const artifactMeta = async (slug: string): Promise<ArtifactMeta | undefined> => {
   const file = await artifactFile(slug);
   if (!file) return undefined;
-  const row = await rowOf({ dir: Sidecar.artifacts(), file, path: file.path, tracked: Tracked.paths() });
+  const stats = await stat(file.path);
+  const row = await rowOf({ dir: Sidecar.artifacts(), file, path: file.path, stats, tracked: Tracked.paths() });
   return row.meta;
 };
 
@@ -370,6 +378,7 @@ export const getArtifact = async (slug: string): Promise<ArtifactDetail | undefi
 export const writeArtifact = async ({ path, text }: { path: string; text: string }): Promise<void> => {
   await writeFile(path, text, "utf8");
   listed.delete(path);
+  Watched.wrote(path);
   Watched.own(path, await Watched.signatureOf(path));
 };
 

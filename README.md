@@ -146,6 +146,11 @@ what it renders changes, putting the block that was at the top of the pane back 
 rewriting a plan you are reading leaves you on the same paragraph. A comment written into a page's own seed,
 or a write the sidecar made itself, never reloads it.
 
+The list keeps one watch on the whole folder too, so `GET /api/artifacts` reads again only the files that
+watch reported, or that a `task.changed` or `artifact.created` names, and never lists the folder on each call.
+It and `GET /api/sessions` send an `ETag`, and a read whose `If-None-Match` still matches gets a 304 with no
+body, which the app's browser cache answers from what it already holds.
+
 Every artifact sits in the same browser frame. The address island in the middle shows a site's title and
 host, or a file's name and folder, and ⌘L edits it: an address or a search opens a site, and `~/…`, `/…` or
 `file:///…` opens the file, which Open a URL above the list takes as well. Back, forward and reload show only
@@ -1459,7 +1464,8 @@ with its `thread`, so it notifies exactly whom the same reply would and only onc
 `POST /api/tasks/:slug/kill` takes the workstream's online Individual Contributors offline, never its Domain Lead,
 its Solution Lead or the Assistant, and answers `{ killed, refused }`; `POST /api/tasks/:slug/resume` with
 `{ keys }` resumes exactly those, which is the kill's Undo. `GET /api/channels` counts the raised posts per channel,
-and `channel.changed` carries the new count with every change.
+and `channel.changed` carries the new count with every change. The server counts every channel once and keeps
+the counts, folding again only the channels a `channel.changed` or `task.changed` named since the last read.
 
 ### The channel panel
 

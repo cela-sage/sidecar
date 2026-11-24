@@ -1,4 +1,6 @@
 import { listArtifacts } from "../../utils/artifacts";
-import type { ArtifactMeta } from "../../../shared/types/artifact";
+import { Etag } from "../../utils/etag";
 
-export default defineEventHandler((): Promise<ArtifactMeta[]> => listArtifacts());
+export default defineEventHandler(async (event): Promise<string | undefined> =>
+  Etag.json(event, await listArtifacts()),
+);

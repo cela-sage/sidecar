@@ -154,8 +154,8 @@ const open = (given: string, session?: string): TaskFile => {
   throw new Refusal(`${file.slug} is a ticket, so it has no channel: talk about it in ${roomOf(file)}`, 2);
 };
 
-const rooms = (): string[] => {
-  const tickets = new Set(TaskFiles.all().flatMap((one) => (Workstreams.isTicket(one.task) ? [one.slug] : [])));
+const rooms = (files: TaskFile[] = TaskFiles.all()): string[] => {
+  const tickets = new Set(files.flatMap((one) => (Workstreams.isTicket(one.task) ? [one.slug] : [])));
   return ChannelStore.slugs().filter((slug) => !tickets.has(slug));
 };
 
