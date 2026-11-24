@@ -5,10 +5,6 @@ type Kind = "read" | "run" | "edit" | "task" | "other";
 export type GroupItem =
   { kind: "note"; key: string; turn: ConversationTurn } | { kind: "tools"; key: string; turns: ConversationTurn[] };
 
-export interface GroupNow {
-  text: string;
-}
-
 const WORDS: Record<Kind, { one: string; many: string; did: string }> = {
   read: { one: "file", many: "files", did: "read" },
   run: { one: "shell command", many: "shell commands", did: "ran" },
@@ -35,17 +31,6 @@ const summaryOf = (turns: ConversationTurn[]): string => {
   return capitalised(parts.join(", "));
 };
 
-const nowOf = (turns: ConversationTurn[]): GroupNow | undefined => {
-  const last = turns.at(-1);
-  if (!last || last.kind === "note") return undefined;
-  const { call } = last;
-  if (call?.kind === "read") return { text: `Reading ${ToolRows.nameOf(call.path)}` };
-  if (call?.kind === "edit") return { text: `Editing ${ToolRows.nameOf(call.path)}` };
-  if (call?.kind === "run") return { text: last.arg ?? call.command.split("\n")[0] ?? call.command };
-  if (kindOf(last) === "task") return { text: "Updating the board" };
-  return { text: ToolRows.wordsOf(last.tool) };
-};
-
 const itemsOf = (turns: ConversationTurn[]): GroupItem[] => {
   const items: GroupItem[] = [];
   for (const [at, turn] of turns.entries()) {
@@ -58,4 +43,4 @@ const itemsOf = (turns: ConversationTurn[]): GroupItem[] => {
   return items;
 };
 
-export const ToolGroup = { itemsOf, nowOf, summaryOf };
+export const ToolGroup = { itemsOf, summaryOf };

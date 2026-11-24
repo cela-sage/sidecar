@@ -1,4 +1,4 @@
-import { useTimeoutFn } from "@vueuse/core";
+import { until, useTimeoutFn } from "@vueuse/core";
 import type { ComputedRef, ShallowRef } from "vue";
 import type { MascotState } from "~/components/claude/mascot.vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
@@ -6,6 +6,7 @@ import type { ConversationTurn } from "~/utils/conversation-turn";
 
 const ECHO_MS = 60_000;
 const LONG_MS = 10_000;
+const BUSY_LOAD_MS = 2_000;
 const RECEIPT_MS = 5_000;
 
 const isReceiptOf = (receipt: ConversationTurn, row: ConversationTurn): boolean =>
@@ -31,6 +32,7 @@ interface ConversationSnapshot {
 // Never shown, but a replayed or re-queued turn is only recognised against what already arrived.
 export const useConversation = (keyOf: () => string | undefined): Conversation => {
   const sc = useSidecar();
+  const busy = $busy();
   const session = computed(() => sc.sessions.value.find((one) => one.key === keyOf()));
 
   let turns: ConversationTurn[] = [];
@@ -274,13 +276,14 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     const snap = await $fetch<ConversationSnapshot>(`/api/sessions/${encodeURIComponent(key)}/conversation`).catch(
       () => undefined,
     );
+    await until(() => busy.isLoaded).toBe(true, { timeout: BUSY_LOAD_MS });
     if (!snap || mine !== ticket) return;
     offset = snap.offset;
     for (const row of snap.turns) {
       const turn = asTurn(row);
       if (turn) append(turn);
     }
-    if (session.value?.status !== "busy") settle();
+    if (!busy.keys[key]?.doing && session.value?.status !== "busy") settle();
     listen(key);
   };
 

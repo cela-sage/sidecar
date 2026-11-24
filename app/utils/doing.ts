@@ -65,5 +65,5 @@ export const stepOf = ({ turn, awaiting }: Doing): string | undefined => {
   if (!turn) return undefined;
   if (turn.kind === "thinking") return "Thinking";
   if (turn.kind === "acting" && turn.tool) return actingOf(turn.tool, turn.arg);
-  return turn.text.trim().split("\n")[0] || undefined;
+  return undefined;
 };

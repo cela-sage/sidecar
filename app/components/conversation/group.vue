@@ -13,7 +13,6 @@ const hasOpened = ref(false);
 const body = useTemplateRef<HTMLElement>("body");
 
 const summary = computed(() => ToolGroup.summaryOf(turns));
-const now = computed(() => (isLive ? ToolGroup.nowOf(turns) : undefined));
 const items = computed(() => ToolGroup.itemsOf(turns));
 
 // The first open draws the body folded and flushes its style, so the grid has a height to grow from.
@@ -38,7 +37,6 @@ const toggle = async (): Promise<void> => {
     >
       <span class="dot" aria-hidden="true" />
       <span :key="summary" class="summary">{{ summary }}</span>
-      <span v-if="now" :key="now.text" class="now">{{ now.text }}</span>
       <UiIcon class="chevron" :icon="ChevronRight" size="xs" />
     </button>
     <div ref="body" class="body">
@@ -85,11 +83,7 @@ const toggle = async (): Promise<void> => {
   @apply text-fg;
 }
 
-.now {
-  @apply min-w-0 flex-1 truncate shimmer typo-mono-meta;
-}
-
-.group[data-running="true"] :is(.summary, .now) {
+.group[data-running="true"] .summary {
   animation: rise var(--duration-snappy) var(--ease-out);
 }
 
@@ -155,7 +149,7 @@ const toggle = async (): Promise<void> => {
     @apply transition-none;
   }
 
-  .group[data-running="true"] :is(.summary, .now) {
+  .group[data-running="true"] .summary {
     animation: none;
   }
 
