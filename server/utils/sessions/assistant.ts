@@ -56,7 +56,15 @@ const launch = async ({ text, slug }: StartInput): Promise<Started> => {
   const where = home();
   const name = AssistantTitle.of(where?.token ?? "sidecar");
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
-  const ran = await Roles.launch({ seat: "EA", agent, cwd: where?.folder ?? homedir(), prompt, by: "YOU", name });
+  const ran = await Roles.launch({
+    seat: "EA",
+    agent,
+    cwd: where?.folder ?? homedir(),
+    prompt,
+    by: "YOU",
+    isHis: true,
+    name,
+  });
   if ("failed" in ran) return { started: false, reason: ran.failed };
   if (slug) TaskLane.heard({ caller: { who: "YOU", from: name }, kind: "message", text, slug });
   return { started: true, ...(ran.key ? { key: ran.key } : {}) };

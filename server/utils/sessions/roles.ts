@@ -12,6 +12,7 @@ import { Titles } from "../../../shared/utils/titles.ts";
 import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
+import { bySidecar } from "./relay.ts";
 import { Seats } from "./seats.ts";
 import { Spawns } from "./spawns.ts";
 import { Host } from "../../../lib/host/index.ts";
@@ -23,6 +24,7 @@ export interface Launch {
   cwd: string;
   prompt: string;
   by: string;
+  isHis?: boolean;
   name?: string;
   model?: string;
   effort?: string;
@@ -95,6 +97,7 @@ const launch = async ({
   cwd,
   prompt,
   by,
+  isHis = false,
   name,
   model = seat && Seats.termsOf(seat).model,
   effort = seat && Seats.termsOf(seat).effort,
@@ -119,7 +122,7 @@ const launch = async ({
     ...(effort ? ["--effort", effort] : []),
     ...(sessionId ? ["--session-id", sessionId] : []),
     "--",
-    prompt,
+    isHis ? prompt : bySidecar(prompt),
   ];
   const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS }).catch((error: unknown) => ({
     failed: failureText(error),

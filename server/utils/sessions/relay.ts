@@ -29,6 +29,9 @@ export const signed = ({ text, from }: Pick<Envelope, "text" | "from">): string 
   return SignedRelay.format({ by: name ? `${name} ${from}` : from, words: text });
 };
 
+// His words are the only ones that reach a session with no author on their first line.
+export const bySidecar = (text: string): string => SignedRelay.format({ by: SignedRelay.SIDECAR, words: text });
+
 // The harness records a queued copy and a wrapped one; only normalised do the two compare equal.
 export const plain = (text: string): string => {
   const body = text.replace(WRAP, "");

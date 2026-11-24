@@ -11,7 +11,7 @@ import { SessionCommands } from "./commands.ts";
 import { Holds } from "./holds.ts";
 import { keyOf, projectsHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
-import { claimsMarker, marked, recorded, signed } from "./relay.ts";
+import { bySidecar, claimsMarker, marked, recorded, signed } from "./relay.ts";
 import { wake } from "./wake.ts";
 import { isObject } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
@@ -47,7 +47,11 @@ export interface SendOptions {
 
 export type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" | "dropped-as-repeat" };
 
-export type DeliverOptions = Omit<SendOptions, "socketPath" | "token"> & { key: string; canWake?: boolean };
+export type DeliverOptions = Omit<SendOptions, "socketPath" | "token"> & {
+  key: string;
+  canWake?: boolean;
+  isHis?: boolean;
+};
 
 const woken = async (key: string): Promise<RegistryEntry | undefined> => {
   return (await wake(key)) ? entryOf(key) : undefined;
@@ -62,7 +66,9 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
 };
 
 // A passive ask, such as the command list or a stop, passes canWake: false so it never starts a process.
-export const deliver = async ({ key, canWake = true, ...sent }: DeliverOptions): Promise<Delivery> => {
+export const deliver = async ({ key, canWake = true, isHis = false, ...given }: DeliverOptions): Promise<Delivery> => {
+  const isOwn = isHis || !!given.from || !!given.fromPlugin || given.isMarked === false || isControl(given.text);
+  const sent = isOwn ? given : { ...given, text: bySidecar(given.text) };
   const asked = Date.now();
   const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
   if (!found) return { delivered: false, reason: "no-live-session" };

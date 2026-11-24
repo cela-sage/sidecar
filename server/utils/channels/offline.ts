@@ -177,7 +177,6 @@ const send = async (input: ConfirmInput): Promise<Mark | undefined | false> => {
     text: lastWords(author.by),
     slug: given,
     ...(author.by === "YOU" ? {} : { from: author.by }),
-    isRelay: false,
     fromPlugin: ChannelNote.ORIGIN,
     canWake: false,
   });

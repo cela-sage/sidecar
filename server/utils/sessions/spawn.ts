@@ -99,6 +99,7 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
     cwd: home.folder,
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
+    isHis: true,
     name: `[${home.token}] DL ${file.task.domain} ${Titles.subjectOf(prompt)}`,
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
@@ -138,6 +139,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
     cwd: home.folder,
     prompt: file ? handover({ role, file, project: home, prompt }) : prompt,
     by: "YOU",
+    isHis: true,
     name,
     model,
     effort,

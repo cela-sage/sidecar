@@ -3,7 +3,9 @@ export interface SignedRelayParts {
   words: string;
 }
 
-const HEAD = /^((?:[^\n:]+ )?[0-9a-f]{8}):\n/;
+const SIDECAR = "Sidecar";
+
+const HEAD = /^((?:[^\n:]+ )?[0-9a-f]{8}|Sidecar):\n/;
 
 const format = ({ by, words }: SignedRelayParts): string => `${by}:\n${words}`;
 
@@ -12,4 +14,4 @@ const parse = (text: string): SignedRelayParts | undefined => {
   return head && by ? { by, words: text.slice(head.length) } : undefined;
 };
 
-export const SignedRelay = { format, parse };
+export const SignedRelay = { format, parse, SIDECAR };

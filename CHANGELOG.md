@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.0
+
+### Added
+
+- **A session knows who wrote each prompt, and answers for who asked.** Every prompt the sidecar delivers that the user did not type now opens on its author: `Name key:` for a relay, `` `key` in #slug: `` for a channel note as before, and `Sidecar:` for a brief the sidecar wrote itself, such as a ticket taken from todo, a QA brief, a comment notice, a respawn note or the confirm note. A message with no author line is the user's own, typed in the sidecar, in the terminal or sent as a note. `rules/sidecar.md` names the three forms and turns the answer on them: the user's own prompt gets the answer built to read, with the diagram, the table and the drawn records, and an agent's or the sidecar's gets at most two plain sentences with no list, fence, table, page or recap. `Roles.launch` signs the first prompt of a seat the sidecar starts, unless `isHis` says the user's own command started it, and `deliver` signs the same way unless the call carries `from`, `fromPlugin` or `isHis`. The conversation shows a `Sidecar:` brief as a channel note by Sidecar. The rule stays under its 9,500 characters, with the same sentences, and loses only two examples that other examples in it repeat.
+
 ## 0.204.4
 
 ### Fixed

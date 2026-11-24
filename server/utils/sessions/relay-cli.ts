@@ -101,7 +101,7 @@ export interface RelayWakingOptions {
 }
 
 const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
-  const sent = await deliverTo({ key, text, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
+  const sent = await deliverTo({ key, text, isHis: !me, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
   const entry = entryOf(key);
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
   return {
