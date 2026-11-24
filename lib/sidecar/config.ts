@@ -17,7 +17,7 @@ export interface SeatSettings {
 
 export interface Settings {
   agents?: Partial<Record<Role, string>>;
-  seats?: Partial<Record<Role, SeatSettings>>;
+  seats?: Partial<Record<Role | "raised", SeatSettings>>;
   allocationCeiling?: number;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];

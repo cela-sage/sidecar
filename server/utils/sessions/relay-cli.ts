@@ -6,18 +6,22 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Json } from "../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
 import type { Delivery } from "../../../shared/types/session.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
-import { TaskCaller } from "../tasks/caller.ts";
+import { Allocations } from "../tasks/allocations.ts";
+import { TaskCaller, type Caller } from "../tasks/caller.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
+import { Raises } from "../tasks/raises.ts";
 import { Teams } from "../tasks/teams.ts";
 import { liveSessions } from "./index.ts";
 import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { Roles } from "./roles.ts";
+import { Seats, type SeatTerms } from "./seats.ts";
 
 export interface RelaySend {
   me: string;
@@ -36,11 +40,13 @@ export interface RelayStart {
   effort?: string;
   agent?: string;
   team?: string;
+  isRaised?: boolean;
 }
 
 export interface RelayStarted {
   key: string;
   note?: string;
+  raised?: Required<SeatTerms>;
 }
 
 export interface RelayDomain extends Omit<RelaySend, "who"> {
@@ -48,10 +54,16 @@ export interface RelayDomain extends Omit<RelaySend, "who"> {
 }
 
 interface Seated {
+  team: TaskFile;
   name: string;
   cwd: string;
   agent: string;
   note?: string;
+}
+
+interface Raised {
+  team: TaskFile;
+  caller: Caller;
 }
 
 const REFUSED: SendResult = { ok: false, reason: "refused-by-inbox" };
@@ -147,6 +159,7 @@ const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated
     ? Teams.noteOf({ team, seat: role, held: Teams.heldBy({ team, sessions: liveSessions(), seat: role }) + 1 })
     : undefined;
   return {
+    team,
     name: name ?? Titles.asLead({ was: Titles.subjectOf(text), token: home.token, slug: team.slug, role }),
     cwd: cwd ?? home.folder,
     agent: seat,
@@ -163,13 +176,28 @@ const demandBuilder = (me: string, agent?: string): void => {
   );
 };
 
+const raisedFor = ({ me, model, effort }: RelayStart, seat?: Seated): Raised => {
+  if (!seat || Roles.seatOf(seat.agent) !== "IC")
+    throw new Refusal(
+      "--raised starts an Individual Contributor in a team, so it takes --team and no other --agent",
+      2,
+    );
+  if (model || effort)
+    throw new Refusal("--raised sets the model and the effort, so it takes no --model or --effort", 2);
+  const caller = TaskCaller.of(me);
+  Allocations.demand(caller);
+  return { team: seat.team, caller };
+};
+
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
-  const { me, text, model, effort, team } = asked;
+  const { me, text, team, isRaised } = asked;
   demandBuilder(me, team ? (asked.agent ?? Roles.agentOf("IC")) : asked.agent);
   const seat = team ? seated(asked) : undefined;
+  const raised = isRaised ? raisedFor(asked, seat) : undefined;
   const { cwd, name, agent } = seat ?? asked;
   if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
   const held = agent ? Roles.seatOf(agent) : undefined;
+  const { model, effort } = raised ? Seats.raised() : asked;
   const ran = await Roles.launch({
     ...(held ? { seat: held } : {}),
     ...(agent ? { agent } : {}),
@@ -178,12 +206,17 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
     ...(effort ? { effort } : {}),
     ...(me ? { from: me } : { isHis: true }),
     cwd,
-    prompt: text,
+    prompt: raised ? `${text}\n\n${Seats.toldRaised()}` : text,
     by: me || "YOU",
   });
   if ("failed" in ran) throw new Refusal(ran.failed, 2);
   if (!ran.key) throw new Refusal("claude started no conversation the sidecar could name", 2);
-  return { key: ran.key, ...(seat?.note ? { note: seat.note } : {}) };
+  if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key });
+  return {
+    key: ran.key,
+    ...(seat?.note ? { note: seat.note } : {}),
+    ...(raised ? { raised: Seats.raised() } : {}),
+  };
 };
 
 const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome> => {

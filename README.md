@@ -55,7 +55,7 @@ sidecar team new "<name>" --domain <d> --scope <file|-> [--project <key>]  # ren
 sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to remove teams' Accountable Leads and Individual Contributors and archive them; the Assistant's on --project and a Domain Lead's on its own domain, and yours at once with no reason
 sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]  # ask you to remove conversations; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, and yours at once with no reason
 sidecar agent offline|stop|resume|restart|respawn <@name|key> [--project <key>]  # a seated agent's ask to press that button of the page, which runs on your Touch ID naming the agent, the act and the conversation and waits for it; a no refuses the same ask from that agent for 5 minutes with no prompt, and a call with no seated agent gets 403
-sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] starts one, under a team's slug with --team, and refuses a Domain Lead's Individual Contributor
+sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] [--raised] starts one, under a team's slug with --team, on the raised seat with --raised, and refuses a Domain Lead's Individual Contributor
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
 sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
@@ -787,8 +787,8 @@ Code's: its row wins and the sidecar's is dropped. `SlashCommand.menu` builds th
 and `SlashCommand.sidecarOf` tells a typed command apart, both in `shared/utils/slash-command.ts`.
 
 `/spawn [opus|sl] <prompt>` starts an agent through `POST /api/spawn`, `{ text, slug?, project? }`, in the workstream you
-are in, the channel's or the one the conversation in front belongs to. It is an Individual Contributor on Sonnet at
-xhigh, `opus` makes it Opus and `sl` makes it the Solution Lead on Opus. Its title carries the slug, so it lands under
+are in, the channel's or the one the conversation in front belongs to. It is an Individual Contributor on its seat's
+model and effort, `opus` gives it the raised seat's and `sl` makes it the Solution Lead on Opus. Its title carries the slug, so it lands under
 the workstream and joins the channel with a line saying you spawned it. Your prompt is posted in the channel as your
 post, which is its handover, and the agent starts with that prompt wrapped in the workstream's slug, its document and
 its channel. Outside a workstream, from the door or a loose conversation, it starts a plain conversation in that
@@ -1128,6 +1128,8 @@ The title decides the seat, and the seat decides a line, a model and an effort:
 | Assistant               | none  | Sonnet xhigh  |
 
 `seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. An explicit `--model` or `--effort` on `relay --new` still wins, and a sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
+
+An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus xhigh with a line at the allocation ceiling. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
 
 When a turn ends with the reading past the line, the server sends `/compact` through the mod. It never does while the turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. `SIDECAR_CONTEXT_SWEEP_MS`, `SIDECAR_CONTEXT_SETTLE_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it. Claude Code's own auto-compact setting is left alone.
 

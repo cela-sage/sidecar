@@ -9,6 +9,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.208.0
 
+### Added
+
+- **A contributor that investigates starts on the raised seat.** Research and investigation go to an Individual Contributor on Opus at xhigh effort with a line at the allocation ceiling, 600k today, and never to the Accountable Lead. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there in one move: the raised model and effort, the allocation at the ceiling, a line in the handover saying its seat is raised, and a raise in the team's history. It takes the callers `allocate` takes. The raised terms live beside the seat terms, `seats.raised` in the config overrides their model and effort, and `/spawn opus` reads them. The Accountable Lead, Individual Contributor and Domain Lead role files say so, which replaces the 0.207.4 sentences that gave the investigation to the lead.
+
 ### Fixed
 
 - **`sidecar relay --new` starts through the same launch as every other seat.** It ran `claude --bg` itself, so a throwaway server started a real conversation from it and `SIDECAR_LAUNCH=echo` never showed what it would start. It now goes through `Roles.launch`, which refuses off the live config root, echoes the title, agent, model and effort under `SIDECAR_LAUNCH=echo`, and signs the first prompt with the sender's name and key as before.

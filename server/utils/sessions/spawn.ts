@@ -19,9 +19,9 @@ import { Seats } from "./seats.ts";
 
 type Tier = "sonnet" | "opus" | "sl" | "al";
 
-const TIERS: Record<Tier, { role: LeadRole; model?: string; effort?: string }> = {
+const TIERS: Record<Tier, { role: LeadRole; isRaised?: boolean }> = {
   sonnet: { role: "IC" },
-  opus: { role: "IC", model: "opus", effort: "xhigh" },
+  opus: { role: "IC", isRaised: true },
   sl: { role: "SL" },
   al: { role: "AL" },
 };
@@ -109,8 +109,8 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
 
 const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> => {
   const { tier, prompt } = parse(text);
-  const { role, ...own } = TIERS[tier];
-  const { model, effort } = { ...Seats.termsOf(role), ...own };
+  const { role, isRaised } = TIERS[tier];
+  const { model, effort } = isRaised ? Seats.raised() : Seats.termsOf(role);
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);

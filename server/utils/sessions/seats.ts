@@ -17,6 +17,7 @@ export interface Allocation {
   key: string;
   tokens: number;
   slug: string;
+  isRaised?: boolean;
 }
 
 const TERMS: Record<Role, SeatTerms> = {
@@ -27,6 +28,7 @@ const TERMS: Record<Role, SeatTerms> = {
   EA: { model: "sonnet", effort: "xhigh" },
 };
 
+const RAISED = { model: "opus", effort: "xhigh" };
 const CEILING = 600_000;
 const KIND = "allocation";
 
@@ -35,14 +37,24 @@ const Override = z.object({
   model: z.string().min(1).optional(),
   effort: z.string().min(1).optional(),
 });
-const Held = z.object({ tokens: z.number().positive(), slug: z.string() });
+const Held = z.object({ tokens: z.number().positive(), slug: z.string(), isRaised: z.boolean().optional() });
 
-const termsOf = (seat: Role): SeatTerms => {
-  const own = Override.safeParse(SidecarConfig.read().seats?.[seat] ?? {});
-  return { ...TERMS[seat], ...(own.success ? own.data : {}) };
+const own = (seat: Role | "raised"): Partial<SeatTerms> => {
+  const read = Override.safeParse(SidecarConfig.read().seats?.[seat] ?? {});
+  return read.success ? read.data : {};
 };
 
+const termsOf = (seat: Role): SeatTerms => ({ ...TERMS[seat], ...own(seat) });
+
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
+
+// A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
+const raised = (): Required<SeatTerms> => ({ ...RAISED, ...own("raised"), line: ceiling() });
+
+const toldRaised = (): string => {
+  const { model, effort, line } = raised();
+  return `Your seat is raised to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line, so the research and investigation your task needs are yours.`;
+};
 
 const nameOf = (given: string): string | undefined => {
   const key = Moves.latest(given);
@@ -54,10 +66,12 @@ const of = (given: string): Role | undefined => {
   return name ? Titles.parse(name)?.role : undefined;
 };
 
-const heldFor = (key: string): { key: string; tokens: number } | undefined => {
+const heldFor = (key: string): { key: string; tokens: number; isRaised?: boolean } | undefined => {
   const hit = Documents.all(KIND, Held).find((one) => Moves.latest(one.key) === key);
-  return hit && { key: hit.key, tokens: hit.value.tokens };
+  return hit && { key: hit.key, ...hit.value };
 };
+
+const isRaised = (given: string): boolean => !!heldFor(Moves.latest(given))?.isRaised;
 
 const lineOf = (given: string): number | undefined => {
   const key = Moves.latest(given);
@@ -68,8 +82,8 @@ const lineOf = (given: string): number | undefined => {
 
 const changed = (key: string): void => Events.publish({ topic: "usage.changed", key, data: { key } });
 
-const allocate = ({ key, tokens, slug }: Allocation): void => {
-  Documents.put({ kind: KIND, key, value: { tokens, slug } });
+const allocate = ({ key, tokens, slug, isRaised }: Allocation): void => {
+  Documents.put({ kind: KIND, key, value: { tokens, slug, ...(isRaised ? { isRaised } : {}) } });
   changed(key);
 };
 
@@ -79,4 +93,4 @@ const release = (given: string): void => {
   if (held && Documents.drop(KIND, held.key)) changed(key);
 };
 
-export const Seats = { allocate, ceiling, lineOf, nameOf, of, release, termsOf };
+export const Seats = { allocate, ceiling, isRaised, lineOf, nameOf, of, raised, release, termsOf, toldRaised };

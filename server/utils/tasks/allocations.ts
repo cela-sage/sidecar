@@ -17,9 +17,13 @@ export interface AllocateInput {
 
 const kilo = (tokens: number): string => `${Math.round(tokens / 1000)}k`;
 
+const demand = ({ who }: Caller): void => {
+  if (who === "AL" || who === "DL" || who === "YOU") return;
+  throw new Refusal(`only the Accountable Lead, the Domain Lead or ${SidecarConfig.user()} sets an allocation`, 2);
+};
+
 const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => {
-  if (caller.who !== "AL" && caller.who !== "DL" && caller.who !== "YOU")
-    throw new Refusal(`only the Accountable Lead, the Domain Lead or ${SidecarConfig.user()} sets an allocation`, 2);
+  demand(caller);
   const file = TaskFiles.open(given);
   const key = Moves.latest(asked);
   if (Seats.of(key) !== "IC")
@@ -44,4 +48,4 @@ const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => 
   return file;
 };
 
-export const Allocations = { set };
+export const Allocations = { demand, set };
