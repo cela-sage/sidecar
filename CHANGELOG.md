@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.192.3
+
+### Added
+
+- **The chat folds to a Conversation stripe.** Dragging the handle past the chat's 360 floor, or a room under 680 for both, folds the chat to a 36 px stripe at the column's left and the face takes the rest. The stripe carries a violet dot while Claude works and a red one while it waits on you, and pressing it brings the chat back, closing the sidebar when there is no room for both. Focusing the prompt or running a command that draws in the chat does the same, and only when the chat is folded.
+
 ## 0.192.2
 
 ### Changed

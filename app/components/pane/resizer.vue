@@ -2,9 +2,11 @@
 type Axis = "x" | "y";
 
 const size = defineModel<number>({ required: true });
+const isPast = defineModel<boolean>("past", { default: false });
 const {
   axis = "x",
   edge = "start",
+  folds = false,
   initial,
   label,
   max = 640,
@@ -12,6 +14,7 @@ const {
 } = defineProps<{
   axis?: Axis;
   edge?: "start" | "end";
+  folds?: boolean;
   initial: number;
   label: string;
   max?: number;
@@ -19,8 +22,6 @@ const {
 }>();
 
 const STEP = 16;
-// What the pane beside it keeps however far the handle is dragged.
-const MAIN_MIN: Record<Axis, number> = { x: 360, y: 200 };
 const KEYS: Record<Axis, [string, string]> = { x: ["ArrowLeft", "ArrowRight"], y: ["ArrowUp", "ArrowDown"] };
 const sign = edge === "end" ? -1 : 1;
 
@@ -32,11 +33,13 @@ let startSize = 0;
 const at = (event: PointerEvent): number => (axis === "x" ? event.clientX : event.clientY);
 
 // The positioned box both panes share, since a handle can sit in a wrapper as small as its own pane, as the tool window's does.
-const bound = (next: number): number => {
+const ceiling = (): number => {
   const shared = handle.value?.offsetParent;
   const room = (axis === "x" ? shared?.clientWidth : shared?.clientHeight) ?? Number.POSITIVE_INFINITY;
-  return Math.round(Math.max(min, Math.min(next, max, room - MAIN_MIN[axis])));
+  return Math.min(max, room - Pane.mainMin[axis]);
 };
+
+const bound = (next: number): number => Math.round(Math.max(min, Math.min(next, ceiling())));
 
 // A frame or an editor under the pointer would swallow the drag, so they go inert until it ends.
 const onDown = (event: PointerEvent): void => {
@@ -50,7 +53,15 @@ const onDown = (event: PointerEvent): void => {
 };
 
 const onMove = (event: PointerEvent): void => {
-  if (isDragging.value) size.value = bound(startSize + sign * (at(event) - start));
+  if (!isDragging.value) return;
+  const next = startSize + sign * (at(event) - start);
+  if (folds) isPast.value = next > ceiling();
+  size.value = bound(next);
+};
+
+const onReset = (): void => {
+  isPast.value = false;
+  size.value = bound(initial);
 };
 
 const onUp = (): void => {
@@ -88,7 +99,7 @@ onScopeDispose(onUp);
     :data-axis="axis"
     :data-dragging="isDragging"
     data-tip="Drag to resize, double-click to reset"
-    @dblclick="size = bound(initial)"
+    @dblclick="onReset"
     @keydown="onKey"
     @lostpointercapture="onUp"
     @pointercancel="onUp"

@@ -3,7 +3,8 @@ const { face } = defineProps<{ face?: Face }>();
 
 const chrome = useChrome();
 const task = $task();
-const shown = computed(() => !task.slug && (!face || chrome.view.current.value === face));
+const stage = $face();
+const shown = computed(() => !task.slug && (face ? chrome.view.current.value === face : !stage.isFolded));
 provide(FACE_SHOWN, shown);
 </script>
 

@@ -129,6 +129,7 @@ export interface PromptRunOptions {
 export const $prompt = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
+  const stage = $face();
   const shell = $shell();
   const sidecar = useSidecarCommand();
   const dock = $dock();
@@ -175,7 +176,7 @@ export const $prompt = defineStore(() => {
   const isInFlight = (key: string): boolean => !!busy.keys[key]?.doing;
 
   const focus = (): void => {
-    chrome.view.set("conversation");
+    stage.reveal();
     focusAsked.value += 1;
   };
 

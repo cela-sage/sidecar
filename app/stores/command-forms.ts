@@ -22,6 +22,7 @@ const exportName = (now: Date): string => `conversation-${now.toISOString().slic
 export const $commandForms = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
+  const stage = $face();
   const copyText = useCopy();
   const account = $account();
   const look = useTheme();
@@ -31,16 +32,17 @@ export const $commandForms = defineStore(() => {
   const rulesAsked = ref<string>();
   const sheetAsked = ref<SheetAsk>();
 
-  const show = async (key: string, face: Face): Promise<void> => {
+  const show = async (key: string, face?: Face): Promise<void> => {
     if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
-    chrome.view.set(face);
+    if (face) chrome.view.set(face);
+    else stage.reveal();
   };
 
   const opening =
     (asked: Ref<string | undefined>): Form =>
     async (key) => {
       if (!key) return "failed";
-      await show(key, "conversation");
+      await show(key);
       asked.value = key;
       return "shown";
     };
@@ -49,7 +51,7 @@ export const $commandForms = defineStore(() => {
     (screen: SheetScreen, text = ""): Form =>
     async (key) => {
       if (!key) return "failed";
-      await show(key, "conversation");
+      await show(key);
       sheetAsked.value = { key, screen, text };
       return "shown";
     };
@@ -57,7 +59,7 @@ export const $commandForms = defineStore(() => {
   // The one you are in keeps running, because a pick opens the other beside it rather than switching this process.
   const openPast = async (row: ResumableRow, how: "open" | "read" | "resume"): Promise<void> => {
     await navigateTo(`/c/${row.key}`);
-    chrome.view.set("conversation");
+    stage.reveal();
     if (how === "resume") void $presence().resume(row.key);
   };
 
@@ -98,7 +100,7 @@ export const $commandForms = defineStore(() => {
   // A send clears its draft once the command has run, so the slash that opens the menu goes in after that.
   const showHelp: Form = async (key) => {
     if (!key) return "failed";
-    await show(key, "conversation");
+    await show(key);
     setTimeout(() => {
       const prompt = $prompt();
       prompt.text = "/";

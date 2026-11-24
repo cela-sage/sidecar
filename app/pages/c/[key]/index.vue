@@ -92,14 +92,17 @@ follow.listen();
     <main v-else class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
       <ConversationFaces v-if="session" :session="session" />
       <div ref="stage" class="stage" data-region="conversation-stage" :data-face="chrome.view.current.value">
+        <FaceChat v-if="sidebar.isFolded" />
         <FaceHost class="chat">
           <ConversationView />
         </FaceHost>
         <PaneResizer
-          v-if="chrome.view.current.value"
+          v-if="chrome.view.current.value && !sidebar.isCramped"
           v-model="sidebar.size"
+          v-model:past="sidebar.isPulled"
           class="handle"
           edge="end"
+          folds
           :initial="Pane.sidebar.initial"
           label="Resize the sidebar"
           :max="sidebar.limit"
