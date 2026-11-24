@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.2
+
+### Fixed
+
+- **The all-seats poll of ended shells builds the transcript index once.** `/api/background/shells` made `EndedShells.of` list every transcript of the Mac again for each of its 60 conversations, which held the server for 1.1 seconds on the first poll. `AgentShells.shellsOf` now builds the index once and passes it down through `Background.tasksOf`, so the poll pays for it once, 22 ms.
+
 ## 0.205.1
 
 ### Fixed

@@ -110,20 +110,18 @@ const sync = (ref: TranscriptRef): Scan => {
   return seen;
 };
 
-const refsOf = (key: string): TranscriptRef[] => {
-  const index = transcriptIndex();
-  return Moves.before(key).flatMap((one) => index.get(one) ?? []);
-};
+const refsOf = (key: string, index: Map<string, TranscriptRef>): TranscriptRef[] =>
+  Moves.before(key).flatMap((one) => index.get(one) ?? []);
 
 // A first read of every transcript takes seconds, so a poll answers with what is scanned so far and the next one has the rest.
-const of = (key: string): EndedShell[] =>
-  refsOf(key).flatMap((ref) => {
+const of = (key: string, index = transcriptIndex()): EndedShell[] =>
+  refsOf(key, index).flatMap((ref) => {
     const { shells, doneAt } = sync(ref);
     return [...shells].map(([id, launch]) => ({ ...launch, id, doneAt: doneAt.get(id) }));
   });
 
 const settled = async (key: string): Promise<void> => {
-  const refs = refsOf(key);
+  const refs = refsOf(key, transcriptIndex());
   for (const ref of refs) sync(ref);
   await Promise.all(refs.map((ref) => reading.get(ref.path)));
 };

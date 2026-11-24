@@ -13,6 +13,7 @@ import type { RunningKind, RunningRow } from "../../../shared/types/turn.ts";
 import { Asked } from "./asked.ts";
 import { EndedShells } from "./ended-shells.ts";
 import { jobStateOf } from "./jobs.ts";
+import type { TranscriptRef } from "./transcripts.ts";
 import { WorkflowRuns } from "./workflow-runs.ts";
 
 const STOPS_MS = 15_000;
@@ -65,10 +66,15 @@ const spanOf = (rows: Fan[], now: number): number => {
 
 const isStopped = (key: string, id: string): boolean => !!stopped.get(key)?.has(id);
 
-const tasksOf = (key: string, now = Date.now()): TaskRow[] => {
+export interface BackgroundTasksOptions {
+  index?: Map<string, TranscriptRef>;
+  now?: number;
+}
+
+const tasksOf = (key: string, { index, now = Date.now() }: BackgroundTasksOptions = {}): TaskRow[] => {
   const known = told.get(key) ?? [];
   const rows = new Map<string, Omit<TaskRow, "isStopped">>();
-  const launched = EndedShells.of(key);
+  const launched = EndedShells.of(key, index);
   for (const one of launched) {
     const { id, command, description, startedAt, doneAt } = one;
     rows.set(id, { id, command, description, isRunning: false, ms: doneAt ? doneAt - startedAt : 0 });
