@@ -1218,6 +1218,12 @@ column to any other, and every column but its own outlines itself while you carr
 first state: Todo asks who tests it, or says why when the ticket is not refined or has no team, Blocked sets it
 blocked, and Review hands it to its first tester and says so when it has no handoff yet.
 
+A change to a ticket shows the moment you press: a dragged card sits in its new column, a field, a verdict and a new
+card show at once, and the server's answer, which carries the ticket as the catalogue lists it, replaces what the
+board guessed. A refusal puts the card back with its toast, and a catalogue read that began before the change, or
+answers while the server still holds it, never moves the card back. A move is followed by the one read the sidebar
+makes on `task.changed`.
+
 A ticket in the backlog carries a label, draft, to refine or refined, drawn as a stepper in its header, and the icon
 in the header marks it a bug, which needs no refinement. Priority and Team are set there too. Setting to refine starts
 the board assistant's first pass, reading the project's folders and the images pasted into that ticket, in
@@ -1869,6 +1875,9 @@ points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Listing c
 and plugins stays on the throwaway's own config, and every other call, such as starting, waking or stopping a
 conversation, fails. The server passes its own `CLAUDE_CONFIG_DIR` to every call, so even without the wrapper
 nothing reaches your conversations.
+
+`SIDECAR_HOLD_WRITES_MS=3000` makes a throwaway server wait that long before it answers any request that is not a
+read, which is how a click's speed is tried against a slow server. The live server ignores it.
 
 ```sh
 T=/tmp/try; mkdir -p $T/claude/sidecar/artifacts

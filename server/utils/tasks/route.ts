@@ -1,7 +1,8 @@
 import { createError } from "h3";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { readArtifact } from "../artifacts.ts";
+import type { TaskAssigned, TaskChanged } from "../../../shared/types/desk.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
+import { artifactMeta, readArtifact } from "../artifacts.ts";
 
 const task = async (slug: string): Promise<TaskFile> => {
   const source = await readArtifact(slug);
@@ -9,9 +10,15 @@ const task = async (slug: string): Promise<TaskFile> => {
   return { path: source.path, slug: source.slug, title: source.title || source.slug, task: source.task };
 };
 
+const changed = async <T extends TaskAssigned>(slug: string, answer: T): Promise<T & TaskChanged> => {
+  const meta = await artifactMeta(slug);
+  if (!meta) throw createError({ statusCode: 404, statusMessage: `no task matching '${slug}'` });
+  return { ...answer, meta };
+};
+
 const refused = (error: unknown): never => {
   if (!(error instanceof Refusal)) throw error;
   throw createError({ statusCode: 409, statusMessage: "refused", message: error.message, data: { code: error.code } });
 };
 
-export const TaskRoute = { refused, task };
+export const TaskRoute = { changed, refused, task };

@@ -310,6 +310,13 @@ const artifactFile = async (slug: string): Promise<(ArtifactFile & { path: strin
     : undefined;
 };
 
+export const artifactMeta = async (slug: string): Promise<ArtifactMeta | undefined> => {
+  const file = await artifactFile(slug);
+  if (!file) return undefined;
+  const row = await rowOf({ dir: Sidecar.artifacts(), file, path: file.path, tracked: Tracked.paths() });
+  return row.meta;
+};
+
 const documentFile = ({ path, slug }: { path: string; slug: string }): ArtifactFile => {
   return { format: formatOf(path), name: basename(path), slug };
 };

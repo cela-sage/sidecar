@@ -3,7 +3,7 @@ import { Desk } from "~~/server/utils/desk";
 import { Projects } from "~~/server/utils/projects";
 import { TaskLane } from "~~/server/utils/tasks/lane";
 import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { TaskAssigned } from "~~/shared/types/desk";
+import type { TaskChanged } from "~~/shared/types/desk";
 import { TaskState, Tester, type TaskFile } from "~~/shared/types/task";
 import { OwnPage } from "~~/server/utils/own-page";
 
@@ -15,7 +15,7 @@ const Body = z.object({
   title: z.string().trim().min(1).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<TaskAssigned> => {
+export default defineEventHandler(async (event): Promise<TaskChanged> => {
   OwnPage.demand(event);
   const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
   const { project, state, testing, reason, title } = await readValidatedBody(event, (raw) => Body.parse(raw ?? {}));
@@ -23,7 +23,10 @@ export default defineEventHandler(async (event): Promise<TaskAssigned> => {
   if (title) {
     try {
       const renamed = TaskLane.rename({ given: file.slug, caller, title });
-      return { state: renamed.task.state, ...(renamed.task.project ? { project: renamed.task.project } : {}) };
+      return TaskRoute.changed(file.slug, {
+        state: renamed.task.state,
+        ...(renamed.task.project ? { project: renamed.task.project } : {}),
+      });
     } catch (error) {
       return TaskRoute.refused(error);
     }
@@ -38,7 +41,10 @@ export default defineEventHandler(async (event): Promise<TaskAssigned> => {
         ...(reason ? { reason } : {}),
         ...(testing ? { testing } : {}),
       });
-      return { state: moved.task.state, ...(moved.task.project ? { project: moved.task.project } : {}) };
+      return TaskRoute.changed(file.slug, {
+        state: moved.task.state,
+        ...(moved.task.project ? { project: moved.task.project } : {}),
+      });
     } catch (error) {
       return TaskRoute.refused(error);
     }
@@ -46,7 +52,7 @@ export default defineEventHandler(async (event): Promise<TaskAssigned> => {
   if (!project) {
     Desk.cancelHandoff(file.slug);
     const back = TaskLane.state({ given: file.slug, caller, state: "unassigned" });
-    return { state: back.task.state };
+    return TaskRoute.changed(file.slug, { state: back.task.state });
   }
   let next: TaskFile;
   try {
@@ -55,9 +61,9 @@ export default defineEventHandler(async (event): Promise<TaskAssigned> => {
     return TaskRoute.refused(error);
   }
   const on = Projects.find(next.task.project);
-  return {
+  return TaskRoute.changed(file.slug, {
     state: next.task.state,
     project: next.task.project,
     ...(on ? Desk.handOff({ file: next, project: on }) : {}),
-  };
+  });
 });

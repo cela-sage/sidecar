@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.204.3
+
+### Fixed
+
+- **A change to a ticket shows on the board the moment you press.** A dragged card, a field change, a verdict and a new ticket waited for the server and then for a read of every task, which took up to 7 seconds under load. The store now shows the new state at once and applies the ticket the server answers with, so the read after each change is gone and a move is followed by one read of `/api/artifacts` instead of two. A refusal puts the card back with its toast. `PATCH /api/tasks/<slug>`, `PUT /api/tasks/<slug>/ticket`, `POST /api/tasks/<slug>/review` and `POST /api/tasks` answer with the ticket as `meta`.
+
+### Added
+
+- **`SIDECAR_HOLD_WRITES_MS` slows a throwaway server's writes.** It delays every request that is not a read by that many milliseconds, so a test sees how a click feels on a busy server. The live server ignores it.
+
 ## 0.204.2
 
 ### Fixed

@@ -36,15 +36,12 @@ const filter = (next: BoardFilter, close: () => void): void => {
 const file = async (close: () => void): Promise<void> => {
   const named = title.value.trim();
   if (!named || !ticket.project) return;
-  const filed = await $fetch<{ slug: string }>("/api/tasks", {
-    method: "POST",
-    body: { title: named, project: ticket.project, ...(isBug.value ? { bug: true } : {}) },
-  }).catch((error: unknown) => chrome.toast(failReason(error) ?? "The ticket was not filed", "destructive"));
+  const bug = isBug.value;
   title.value = "";
   isBug.value = false;
   close();
-  await task.readTasks();
-  if (filed) nav.go({ kind: "ticket", slug: filed.slug });
+  const slug = await ticket.file({ title: named, bug });
+  if (slug && !ticket.slug) nav.go({ kind: "ticket", slug });
 };
 
 const lift = (event: DragEvent, meta: TaskMeta): void => {

@@ -1,10 +1,12 @@
 import { TicketBoard } from "~/utils/ticket/board";
-import type { TaskAssigned } from "~~/shared/types/desk";
+import { TicketHeld } from "~/utils/ticket/held";
+import type { TaskChanged } from "~~/shared/types/desk";
 import type { HistoryEntry, ReviewVerdict } from "~~/shared/types/history";
 import type { FileContent, FileSave } from "~~/shared/types/files";
-import type { Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/task";
+import type { ArtifactTask, Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/task";
 import type { TicketChat, TicketChatPick, TicketComment } from "~~/shared/types/ticket";
 import { TicketSource } from "~~/shared/utils/ticket";
+import { Workstreams } from "~~/shared/utils/workstream";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -23,6 +25,16 @@ export interface TicketMove {
   testing?: Tester[];
   reason?: string;
 }
+
+export interface TicketFiling {
+  title: string;
+  bug: boolean;
+}
+
+const withFields = ({ bug, ...task }: ArtifactTask, fields: TicketSet): ArtifactTask => {
+  const { bug: isBug = !!bug, ...rest } = fields;
+  return { ...task, ...rest, ...(isBug ? { bug: true } : {}) };
+};
 
 export interface TicketJudged {
   slug: string;
@@ -46,8 +58,9 @@ export const $ticket = defineStore(() => {
   const events = useEvents();
   const isLive = computed((): boolean => !!chat.value?.isLive);
 
+  const changes = $changes();
   const tickets = computed((): TaskMeta[] =>
-    project.value ? TicketBoard.ticketsOf(sc.catalogue.value, project.value) : [],
+    project.value ? TicketBoard.ticketsOf(changes.listed, project.value) : [],
   );
   const columns = computed((): BoardColumn[] => TicketBoard.columnsOf(tickets.value, filter.value));
   const meta = computed((): TaskMeta | undefined => tickets.value.find((one) => one.slug === slug.value));
@@ -61,7 +74,7 @@ export const $ticket = defineStore(() => {
   };
 
   const ticketOf = (at: string): TaskMeta | undefined =>
-    sc.catalogue.value.filter(TicketBoard.isTicket).find((one) => one.slug === at);
+    changes.listed.filter(TicketBoard.isTicket).find((one) => one.slug === at);
 
   const isTicket = (at: string): boolean => !!ticketOf(at);
 
@@ -103,30 +116,55 @@ export const $ticket = defineStore(() => {
 
   const failed =
     (fallback: string) =>
-    (error: unknown): void =>
+    (error: unknown): undefined => {
       chrome.toast(failReason(error) ?? fallback, "destructive");
+    };
 
-  const set = async (at: string, fields: TicketSet): Promise<void> => {
-    await $fetch<TaskAssigned>(`/api/tasks/${encodeURIComponent(at)}/ticket`, { method: "PUT", body: fields }).catch(
-      failed("The ticket did not change"),
-    );
-    await task.readTasks();
-  };
+  const set = (at: string, fields: TicketSet): Promise<void> =>
+    changes.change({
+      slug: at,
+      next: (task) => withFields(task, fields),
+      send: () =>
+        $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/ticket`, { method: "PUT", body: fields }).catch(
+          failed("The ticket did not change"),
+        ),
+    });
 
-  const move = async ({ slug: at, state, testing, reason }: TicketMove): Promise<void> => {
-    await $fetch<TaskAssigned>(`/api/tasks/${encodeURIComponent(at)}`, {
-      method: "PATCH",
-      body: { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) },
-    }).catch(failed("The ticket did not move"));
-    await task.readTasks();
-  };
+  const move = ({ slug: at, state, testing, reason }: TicketMove): Promise<void> =>
+    changes.change({
+      slug: at,
+      next: (task) => ({ ...task, state, ...(testing ? { testing } : {}) }),
+      send: () =>
+        $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}`, {
+          method: "PATCH",
+          body: { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) },
+        }).catch(failed("The ticket did not move")),
+    });
 
-  const judge = async ({ slug: at, verdict, note }: TicketJudged): Promise<void> => {
-    await $fetch<TaskAssigned>(`/api/tasks/${encodeURIComponent(at)}/review`, {
+  const judge = ({ slug: at, verdict, note }: TicketJudged): Promise<void> =>
+    changes.change({
+      slug: at,
+      next: (task) => ({ ...task, ...Workstreams.judged(task, verdict) }),
+      send: () =>
+        $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/review`, {
+          method: "POST",
+          body: { verdict, ...(note ? { note } : {}) },
+        }).catch(failed(verdict === "pass" ? "The ticket was not accepted" : "The ticket did not go back")),
+    });
+
+  const file = async ({ title, bug }: TicketFiling): Promise<string | undefined> => {
+    const at = project.value;
+    if (!at) return undefined;
+    const draft = TicketHeld.draft({ title, project: at, bug });
+    changes.keep(draft);
+    const filed = await $fetch<TaskChanged & { slug: string }>("/api/tasks", {
       method: "POST",
-      body: { verdict, ...(note ? { note } : {}) },
-    }).catch(failed(verdict === "pass" ? "The ticket was not accepted" : "The ticket did not go back"));
-    await task.readTasks();
+      body: { title, project: at, ...(bug ? { bug: true } : {}) },
+    }).catch(failed("The ticket was not filed"));
+    changes.drop(draft.slug);
+    if (!filed) return undefined;
+    changes.land(filed.meta);
+    return filed.slug;
   };
 
   const readHistory = async (): Promise<void> => {
@@ -236,6 +274,7 @@ export const $ticket = defineStore(() => {
     comment,
     comments,
     entries,
+    file,
     isLive,
     isTicket,
     say,

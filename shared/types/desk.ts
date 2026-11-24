@@ -1,3 +1,4 @@
+import type { ArtifactMeta } from "./artifact.ts";
 import type { AskKind, TaskState } from "./task.ts";
 
 export interface DeskAsk {
@@ -26,6 +27,10 @@ export interface TaskAssigned {
   project?: string;
   lead?: string;
   starts?: true;
+}
+
+export interface TaskChanged extends TaskAssigned {
+  meta: ArtifactMeta;
 }
 
 export interface TaskRemoved {

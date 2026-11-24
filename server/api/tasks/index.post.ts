@@ -2,6 +2,7 @@ import z from "zod";
 import { OwnPage } from "~~/server/utils/own-page";
 import { TaskLane } from "~~/server/utils/tasks/lane";
 import { TaskRoute } from "~~/server/utils/tasks/route";
+import type { TaskChanged } from "~~/shared/types/desk";
 
 const Body = z.object({
   title: z.string().trim().min(1).max(160),
@@ -9,16 +10,19 @@ const Body = z.object({
   bug: z.boolean().optional(),
 });
 
-export default defineEventHandler(async (event): Promise<{ slug: string }> => {
+export default defineEventHandler(async (event): Promise<TaskChanged & { slug: string }> => {
   OwnPage.demand(event);
   const { title, project, bug } = await readValidatedBody(event, (raw) => Body.parse(raw));
   const caller = { who: "YOU" } as const;
-  const { slug } = TaskLane.create({ title, caller, ...(bug ? { bug } : {}) });
-  if (!project) return { slug };
+  const created = TaskLane.create({ title, caller, ...(bug ? { bug } : {}) });
   try {
-    TaskLane.assign({ given: slug, caller, project });
+    const filed = project ? TaskLane.assign({ given: created.slug, caller, project }) : created;
+    return TaskRoute.changed(created.slug, {
+      slug: created.slug,
+      state: filed.task.state,
+      ...(filed.task.project ? { project: filed.task.project } : {}),
+    });
   } catch (error) {
     return TaskRoute.refused(error);
   }
-  return { slug };
 });
