@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.5
+
+### Fixed
+
+- **Rewind and Edit show on hover and on focus in the foot.** The two rules that reveal them were wrapped in `:global`, so the built CSS put `opacity: 1` on the bubble and the foot and never on the buttons. They now name `.rewinds` in the component's scoped style, so hovering your bubble or tabbing into its foot reveals Copy, Rewind and Edit together.
+
 ## 0.195.4
 
 ### Fixed

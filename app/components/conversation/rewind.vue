@@ -87,8 +87,8 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
   @apply inline-flex items-center gap-1 opacity-0 transition-opacity duration-(--duration-fast) ease-out;
 }
 
-:global(.you:hover) .rewinds,
-:global(.foot:has(:focus-visible)) .rewinds,
+.you:hover .rewinds,
+.foot:has(:focus-visible) .rewinds,
 .rewinds:has([aria-expanded="true"]) {
   @apply opacity-100;
 }
