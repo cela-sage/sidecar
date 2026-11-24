@@ -2,7 +2,6 @@ import { stripVTControlCharacters } from "node:util";
 import { BlockedWords } from "../../../shared/utils/blocked-words.ts";
 import { ShellRow, type ShellPiece } from "../../../shared/utils/shell-row.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
-import { Json } from "../../../lib/json.ts";
 
 export interface SystemNote {
   label: string;
@@ -122,47 +121,4 @@ export const readOut = (text: string): Piece[] => {
   const rest = body.slice(last).trim();
   if (rest) out.push({ kind: "said", text: rest });
   return out;
-};
-
-const ARG_KEYS = [
-  "file_path",
-  "path",
-  "pattern",
-  "url",
-  "skill",
-  "command",
-  "subject",
-  "taskId",
-  "query",
-  "description",
-];
-
-// One argument per call, chosen rather than dumped, and AskUserQuestion's sits a level deeper than any other tool's.
-export const argOf = (tool: string, input: unknown): string | undefined => {
-  const rec = Json.record(input);
-  if (!rec) return undefined;
-  if (tool === "AskUserQuestion") return firstQuestion(rec);
-  const preferred = tool === "Bash" ? ["description", "command"] : ARG_KEYS;
-  for (const key of preferred) {
-    const value = rec[key];
-    if (typeof value !== "string" || !value.trim()) continue;
-    const one = value.trim().split("\n")[0] ?? "";
-    return key === "file_path" || key === "path" ? shorten(one) : one;
-  }
-  return undefined;
-};
-
-const firstQuestion = (rec: Record<string, unknown>): string | undefined => {
-  const { questions } = rec;
-  if (!Array.isArray(questions)) return undefined;
-  for (const one of questions) {
-    const asked = Json.record(one)?.question;
-    if (typeof asked === "string" && asked.trim()) return asked.trim();
-  }
-  return undefined;
-};
-
-const shorten = (path: string): string => {
-  const parts = path.split("/").filter(Boolean);
-  return parts.length > 2 ? parts.slice(-2).join("/") : parts.join("/") || path;
 };

@@ -10,7 +10,7 @@ import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { Faults } from "../../../shared/utils/faults.ts";
 import { ToolCalls } from "./calls.ts";
 import { plain } from "./relay.ts";
-import { argOf, readOut } from "./speaker.ts";
+import { readOut } from "./speaker.ts";
 import { sizesOf, type CompactSizes } from "./summary.ts";
 import { readRange, transcriptIndex, type TranscriptGrowth } from "./transcripts.ts";
 
@@ -332,7 +332,7 @@ const saidOf = (content: unknown): Said | undefined => {
     else if (rec.type === "thinking" && typeof rec.thinking === "string") thought.push(rec.thinking);
     else if (rec.type === "tool_use" && typeof rec.name === "string" && !tool) {
       tool = rec.name;
-      arg = argOf(rec.name, rec.input);
+      arg = ToolCalls.argOf(rec.name, rec.input);
       call = ToolCalls.callOf(rec.name, rec.input);
       ask = rec.name === "AskUserQuestion" ? asksOf(rec.input) : undefined;
       ref = typeof rec.id === "string" ? rec.id : undefined;
