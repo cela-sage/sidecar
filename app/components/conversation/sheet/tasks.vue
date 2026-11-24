@@ -30,7 +30,8 @@ const statusOf = (task: TaskRow): string => {
   return isLive(task) ? "Running" : "Ended";
 };
 
-const open = ({ id }: TaskRow): void => dock.openAgentShell(conversation, id);
+const open = ({ id }: TaskRow): Promise<void> =>
+  dock.openAgentShell(conversation, id).catch(() => chrome.toast("Its output did not open in Run", "destructive"));
 
 const stop = async ({ id }: TaskRow): Promise<void> => {
   stopping.value = id;
