@@ -57,7 +57,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
         v-for="task in tasks"
         :key="task.id"
         :aria-label="`Open the output of ${task.description ?? task.command} in Run`"
-        class="task"
+        class="task focusable"
         :is-mono="!task.description"
         is-sub-mono
         :look="isLive(task) ? 'running' : 'asleep'"
