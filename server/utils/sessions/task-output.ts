@@ -48,7 +48,7 @@ const read = ({ key, id, from, isRunning, isStopped }: TaskOutputReadOptions): T
   const text = bytes.subarray(begin, end).toString("utf8");
   const match = ENDING.exec(text);
   return {
-    text: match ? text.slice(0, match.index) : text,
+    text: match ? text.slice(0, match.index).replace(/\n+$/, "\n") : text,
     size: start + end,
     ...(match ? { ending: endingOf(match, isStopped) } : {}),
   };

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.203.1
+
+### Fixed
+
+- **An agent shell's closing line sits under one blank line.** Claude Code writes a blank line before `[exited with code N]` or `[killed]`, and the tab added its own above the closing line, so two showed. The output route now drops the blank lines the text holds before the marker.
+
 ## 0.203.0
 
 ### Changed
