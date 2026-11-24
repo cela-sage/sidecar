@@ -3,6 +3,7 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { ArtifactTask, TaskFile, Tester, TicketFields } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import type { Caller } from "../tasks/caller.ts";
+import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import { TicketChat } from "./chat.ts";
@@ -19,8 +20,16 @@ export interface TodoAsked {
   testing?: Tester[];
 }
 
+// The lead's domain comes from its title as the server knows it, so a Domain Lead of another domain stays refused.
+const isOwnLead = ({ task }: TaskFile, caller: Caller): boolean => {
+  if (caller.who !== "DL" || !task.project || !task.domain) return false;
+  const home = Domains.leadHomeOf(caller.from)?.domain;
+  return !!home && home === Domains.named(task.project, task.domain)?.slug;
+};
+
 const demandTodo = ({ file, caller, testing }: TodoAsked): void => {
-  if (caller.who !== "YOU") throw new Refusal(`only ${SidecarConfig.user()} moves a ticket to todo`, 2);
+  if (caller.who !== "YOU" && !isOwnLead(file, caller))
+    throw new Refusal(`only ${SidecarConfig.user()} or the ticket's own Domain Lead moves a ticket to todo`, 2);
   if (!Workstreams.isTicket(file.task))
     throw new Refusal(
       `${file.slug} is no ticket, so it has no todo. A ticket is a temporary workstream on a project`,
