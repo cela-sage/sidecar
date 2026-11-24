@@ -82,6 +82,7 @@ export interface LiveSession {
   inView?: boolean;
   agent?: AgentFace;
   restartsOn?: string;
+  canRewind?: true;
 }
 
 export interface Retitled {

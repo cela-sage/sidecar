@@ -16,6 +16,13 @@ export interface PromptAttach {
   text: string;
 }
 
+export interface PromptEdit {
+  key: string;
+  text: string;
+  files: Attachment[];
+  blocks: PromptBlock[];
+}
+
 export interface PromptMention {
   key: string;
   title: string;
@@ -144,6 +151,7 @@ export const $prompt = defineStore(() => {
   const moved = ref<Partial<Record<string, PromptMove>>>({});
   const listed = ref<Partial<Record<string, Listed>>>({});
   const focusAsked = ref(0);
+  const endAsked = ref(0);
   const isSending = ref(false);
   const wakingKey = ref<string>();
   const isWaking = computed(() => !!wakingKey.value && wakingKey.value === sc.sessionKey.value);
@@ -190,6 +198,15 @@ export const $prompt = defineStore(() => {
 
   const attach = ({ label, text: body }: PromptAttach): void => {
     front()?.blocks.push({ id: crypto.randomUUID(), label, text: body });
+    focus();
+  };
+
+  const edit = ({ key, text: said, files: pictures, blocks: picked }: PromptEdit): void => {
+    const draft = draftOf(key);
+    draft.text = [said, draft.text].filter((one) => one.trim()).join("\n\n");
+    draft.files = [...pictures, ...draft.files];
+    draft.blocks = [...picked, ...draft.blocks];
+    endAsked.value += 1;
     focus();
   };
 
@@ -410,12 +427,14 @@ export const $prompt = defineStore(() => {
     attach,
     blocks,
     chosen,
+    edit,
     commands,
     holding,
     commandsOf,
     files,
     focus,
     focusAsked,
+    endAsked,
     heard,
     isBang,
     isEmpty,

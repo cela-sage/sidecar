@@ -795,6 +795,17 @@ and answers the same `{ from, to }` as a clear, so `session.moved` turns an open
 tree and the channels stay as they were. In a conversation's prompt `/respawn` acts on that conversation, and in a
 channel's composer it takes an `@name`, as `/offline` does. It has no undo, because the old process is gone.
 
+Rewind and Edit sit in the foot of each of your messages beside Copy, on hover and on focus, and ask once before they
+act. The engine has no rewind a session can call, so `POST /api/sessions/<key>/rewind` with `{ id }`, the message's
+transcript record, goes through `server/utils/sessions/rewind.ts`: it stops the agent when it is online, copies the
+transcript from the message's parent record onward to `~/.claude/sidecar/rewinds/<key>/<time>.jsonl`, cuts the file there,
+appends the last title records again and wakes the agent if it was online, on the same key. The turns after the message
+are gone from the agent and from the view, which reloads from zero on `conversation.rewound`. Files the agent changed stay
+as they are, because the engine keeps no file checkpoint for a message the sidecar sent. Only a background session outside
+worktree isolation can be rewound, and the same check, `canRewind` on the session row, hides both buttons on any other. A conversation's first message has no record before it, so it gets neither button.
+Edit rewinds and puts the message's words, pictures and picked elements in the prompt ahead of any draft. There is no undo
+in the app, and the copied tail is what a rewind leaves behind.
+
 `/invite @name` in a channel's composer or a workstream's message box makes an agent of another workstream a guest of
 this channel, through `POST /api/tasks/<slug>/invite` with `{ key }`, and `/uninvite @name` takes it out through
 `/uninvite`. Dragging a conversation onto a workstream moves it there, while an invite leaves it where it is.
@@ -1608,6 +1619,7 @@ stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it i
 | `login.changed`        | `keys`, `since`                               | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The notice stack's login card                                                         |
 | `message.landed`       | `key`, `text`                                 | the server, when the mod tells it that a session took a sidecar message                                                                                             | The chat shows the message as landed                                                  |
 | `usage.changed`        | `key`                                         | the server, when the usage the mod posts differs from the last it held                                                                                              | The plan block and the context meter read again                                       |
+| `conversation.rewound` | `key`                                         | `Rewind.rewind`, after it cut the transcript                                                                                                                        | An open conversation reloads from zero                                                |
 | `claude.changed`       | `installed`, `latest`, `checkedAt`, `isUpdating`, `output`, `isNew` | the server, when the installed or newest version changes, and for each line `claude update` prints                                                    | The More menu, the config screen and the bell                                         |
 | `claude.updated`       | `isOk`, `words`                               | the server, when `claude update` ends                                                                                                                               | A toast with Claude Code's own words                                                  |
 | `relay.sent`           | `from`, `to`, `text`, `slug`                  | `sendToInbox`, for every message whose caller names the conversation sending it                                                                                     | A channel lists the ones between two of its members as DMs                            |

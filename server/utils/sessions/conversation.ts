@@ -47,6 +47,8 @@ export interface ConversationTurn {
   role: "user" | "assistant" | "system";
   text: string;
   at: number;
+  /** The transcript record a message of his was written as, which is what a rewind names. */
+  id?: string;
   kind?: TurnKind;
   tool?: string;
   arg?: string;
@@ -144,6 +146,7 @@ const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
 interface Spoken {
   text: string;
   at: number;
+  id?: string;
   queued?: boolean;
   joined?: boolean;
   via?: TurnVia;
@@ -156,7 +159,7 @@ const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
 };
 
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
-const spoke = ({ text, at, queued = false, joined = false, via }: Spoken): ConversationTurn[] => {
+const spoke = ({ text, at, id, queued = false, joined = false, via }: Spoken): ConversationTurn[] => {
   return readOut(text).map((piece): ConversationTurn => {
     if (piece.kind === "note")
       return { role: "system", text: piece.label, at, kind: "note", ...(piece.out ? { out: piece.out } : {}) };
@@ -169,6 +172,7 @@ const spoke = ({ text, at, queued = false, joined = false, via }: Spoken): Conve
       role: "user",
       text: said,
       at,
+      ...(id ? { id } : {}),
       ...(queued ? { queued: true as const } : {}),
       ...(joined ? { joined: true as const } : {}),
       ...(heard ? { via: heard } : {}),
@@ -178,12 +182,12 @@ const spoke = ({ text, at, queued = false, joined = false, via }: Spoken): Conve
 };
 
 // A message that reaches a running turn is recorded as this attachment alone, stamped with when it arrived and with no user row.
-const joinedOf = ({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] => {
+const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): ConversationTurn[] => {
   const at = atOf(timestamp);
   if (!at || !isObject(attachment)) return [];
   const isPrompt = attachment.type === "queued_command" && attachment.commandMode === "prompt";
   const said = isPrompt ? saidOf(attachment.prompt) : undefined;
-  return said ? spoke({ text: said.text, at, joined: true, via: viaOf(attachment) }) : [];
+  return said ? spoke({ text: said.text, at, id: Json.text(uuid), joined: true, via: viaOf(attachment) }) : [];
 };
 
 const ranIn = (content: unknown, at: number): ConversationTurn[] => {
@@ -254,7 +258,12 @@ export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] =
   if (!said) return [];
   if (entry.type === "user") {
     if (isContext(entry) || isBoardMark(entry, said.text)) return [];
-    return spoke({ text: said.text, at, via: viaOf(entry) }).map(inMode(modeOf(entry)));
+    return spoke({
+      text: said.text,
+      at,
+      id: Json.text(entry.parentUuid) ? Json.text(entry.uuid) : undefined,
+      via: viaOf(entry),
+    }).map(inMode(modeOf(entry)));
   }
   if (entry.isApiErrorMessage === true) {
     return [{ role: "assistant", text: said.text, at, kind: "fault", fault: Faults.faultOf(entry, said.text) }];

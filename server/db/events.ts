@@ -207,6 +207,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const [key, by] = [text(data.key), text(data.by)];
     return /^[0-9a-f]{8}$/.test(key) && by ? { key, by } : undefined;
   },
+  "conversation.rewound": (data) => {
+    const key = text(data.key);
+    return /^[0-9a-f]{8}$/.test(key) ? { key } : undefined;
+  },
   "session.moved": (data) => {
     const [from, to] = [text(data.from), text(data.to)];
     return /^[0-9a-f]{8}$/.test(from) && /^[0-9a-f]{8}$/.test(to) ? { from, to } : undefined;

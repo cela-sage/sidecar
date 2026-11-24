@@ -72,6 +72,13 @@ const focus = (): void => {
   track();
 };
 
+const focusEnd = (): void => {
+  const end = text.value.length;
+  box.value?.focus();
+  box.value?.setSelectionRange(end, end);
+  caret.value = end;
+};
+
 const edit = (change: (from: Typed) => Typed): void => {
   const next = change({ text: text.value, caret: caret.value });
   text.value = next.text;
@@ -201,7 +208,7 @@ watch(text, () => {
   void nextTick(track);
 });
 
-defineExpose({ edit, focus });
+defineExpose({ edit, focus, focusEnd });
 </script>
 
 <template>

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.193.0
+
+### Added
+
+- **Rewind and Edit sit beside Copy under each of your messages.** On hover and on focus, Rewind takes the conversation back to before that message and Edit does the same and puts its words, pictures and picked elements in the prompt ahead of any draft. Both ask once with how many of your messages go, say the running turn stops first when one runs, and say "Files the agent changed stay as they are", because the engine keeps no file checkpoint for a message the sidecar sent. The conversation is stopped, its transcript cut at the message's parent record with the cut tail copied to `~/.claude/sidecar/rewinds/<key>/`, and the agent woken on the same key if it was online, so it no longer knows the dropped turns. It works on an offline conversation, which stays offline, and on a message sent while a turn ran. Only a background session outside worktree isolation shows the buttons, and a conversation's first message, which has nothing before it, shows neither. Edit leaves the caret at the end of the prompt. `POST /api/sessions/<key>/rewind` takes `{ id }`, and open views reload from zero on `conversation.rewound`.
+
 ## 0.192.6
 
 ### Changed

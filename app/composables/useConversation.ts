@@ -296,6 +296,10 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     listen(key);
   };
 
+  useEvents().on("conversation.rewound", ({ data }) => {
+    if (data.key === keyOf()) void follow(data.key);
+  });
+
   useEvents().on("message.landed", ({ data, at }) => {
     if (data.key === keyOf()) receive({ ...data, at: Date.parse(at) });
   });

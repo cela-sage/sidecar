@@ -38,7 +38,7 @@ const dock = $dock();
 const stage = $face();
 const sc = useSidecar();
 const tree = useOrgTree();
-const input = useTemplateRef<{ focus: () => void }>("input");
+const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
 
 const busy = $busy();
 const isCompacting = computed(() => !!busy.keys[sc.sessionKey.value ?? ""]?.compacting);
@@ -86,6 +86,11 @@ const onEscape = (): void => {
 watch(
   () => prompt.focusAsked,
   () => void nextTick(() => input.value?.focus()),
+);
+
+watch(
+  () => prompt.endAsked,
+  () => void nextTick(() => input.value?.focusEnd()),
 );
 </script>
 

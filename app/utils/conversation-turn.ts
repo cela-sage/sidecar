@@ -39,6 +39,7 @@ const Turn = z.object({
   at: z.number(),
   role: z.enum(["assistant", "user", "system"]),
   text: z.string(),
+  id: z.string().min(1).optional().catch(undefined),
   kind: Kind.optional().catch(undefined),
   tool: z.string().min(1).optional().catch(undefined),
   arg: z.string().min(1).optional().catch(undefined),

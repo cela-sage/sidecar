@@ -148,6 +148,9 @@ watch(blocks, (now) => {
 });
 
 const isAsking = computed(() => blocks.value.some((block) => block.kind === "asking"));
+const youIds = computed(() =>
+  blocks.value.flatMap((block) => (block.kind === "you" && block.turn.id ? [block.turn.id] : [])),
+);
 
 const partsOf = ({ images, text }: Extract<ConversationBlock, { kind: "you" }>) =>
   PastedImages.partsOf(text).map((part) =>
@@ -186,6 +189,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
               >
             </p>
             <div class="foot">
+              <ConversationRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
               <ConversationCopy class="copy" :text="block.text" />
               <span v-if="block.turn.via === 'terminal'" class="typed mono-meta">
                 <UiIcon :icon="Terminal" size="xs" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}

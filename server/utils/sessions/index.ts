@@ -12,6 +12,7 @@ import { Moves } from "./moves.ts";
 import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
 import { liveEntries, type RegistryEntry } from "./registry.ts";
+import { Rewindable } from "./rewindable.ts";
 import { cwdFromSlug } from "./slug.ts";
 import { listDir } from "../../../lib/files.ts";
 import {
@@ -83,6 +84,7 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     ...(view ? { inView: view.has(key) } : {}),
     ...(agent ? { agent } : {}),
     ...(isBehind ? { restartsOn: installed } : {}),
+    ...(Rewindable.is(job) ? { canRewind: true as const } : {}),
   };
 };
 

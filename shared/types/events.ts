@@ -37,6 +37,7 @@ export interface Topics {
   "notices.changed": Record<string, never>;
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;
+  "conversation.rewound": { key: string };
   "account.changed": AccountChange;
   "claude.changed": ClaudeState;
   "claude.updated": ClaudeUpdated;

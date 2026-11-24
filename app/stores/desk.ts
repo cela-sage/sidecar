@@ -163,7 +163,7 @@ export const $desk = defineStore(() => {
       chrome.toast(failReason(error) ?? what, "destructive");
     };
 
-  const at = (one: string, verb: "clear" | "respawn" | "unclear"): string =>
+  const at = (one: string, verb: "clear" | "respawn" | "rewind" | "unclear"): string =>
     `/api/sessions/${encodeURIComponent(one)}/${verb}`;
 
   const respawnConversation = async ({ key, name }: { key: string; name: string }): Promise<boolean> => {
@@ -177,6 +177,18 @@ export const $desk = defineStore(() => {
     clearing.value = clearing.value.filter((one) => one !== key);
     if (moved) chrome.toast(`Respawned ${name}. It keeps its name, its row and its channels.`, "success");
     return !!moved;
+  };
+
+  const rewindConversation = async ({ key, id }: { key: string; id: string }): Promise<boolean> => {
+    if (clearing.value.includes(key)) return false;
+    clearing.value = [...clearing.value, key];
+    const pending = chrome.notify({ text: "Rewinding the conversation.", stays: true });
+    const done = await $fetch(at(key, "rewind"), { method: "POST", body: { id } }).catch(
+      failing("Could not rewind the conversation"),
+    );
+    chrome.retract(pending);
+    clearing.value = clearing.value.filter((one) => one !== key);
+    return !!done;
   };
 
   const clearConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
@@ -326,6 +338,7 @@ export const $desk = defineStore(() => {
     load,
     move,
     respawnConversation,
+    rewindConversation,
     place,
     remove,
     removeConversation,
