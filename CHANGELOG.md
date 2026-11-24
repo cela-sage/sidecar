@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.204.0
+
+### Changed
+
+- **At most two Nuxt builds of the sidecar run at once on the Mac.** `pnpm build` and a restart's build, from any checkout, worktree or throwaway copy, take a slot in one queue at `~/.claude/sidecar/build-queue`. The others wait with no give-up and print their place, a restart goes ahead of every queued build because it carries a live fix, a build asked for alone starts at once, and a holder that died frees its slot. `pnpm check` takes no slot.
+
 ## 0.203.3
 
 ### Fixed

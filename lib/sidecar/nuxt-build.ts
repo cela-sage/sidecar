@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { readTextSafe } from "../files.ts";
 import { Json } from "../json.ts";
 import { until } from "../polling.ts";
-import { isObject } from "../text.ts";
+import { BuildQueue } from "./build-queue.ts";
 import { Lock } from "./lock.ts";
 import { Runtime } from "./runtime.ts";
 
@@ -24,18 +24,9 @@ const Holder = z.object({ pid: z.number(), who: z.string() });
 const lockOf = (root: string): string => join(root, "node_modules", ".cache", "sidecar-build");
 const holderFileOf = (root: string): string => `${lockOf(root)}.holder`;
 
-const isAlive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return isObject(error) && error.code === "EPERM";
-  }
-};
-
 const holderOf = (root: string): string => {
   const holder = Json.parse(Holder, readTextSafe(holderFileOf(root)));
-  return holder && isAlive(holder.pid)
+  return holder && Lock.isAlive(holder.pid)
     ? `${holder.who} in this checkout, pid ${holder.pid}`
     : "another build of this checkout";
 };
@@ -44,7 +35,7 @@ const holderOf = (root: string): string => {
 const otherBuild = ({ root, nuxtDir = ".nuxt" }: Pick<NuxtBuildOptions, "root" | "nuxtDir">): number | undefined =>
   [...new Set([".nuxt", nuxtDir])]
     .map((dir) => Json.parse(NuxtLock, readTextSafe(join(root, dir, "nuxt.lock"))))
-    .find((lock) => lock?.command === "build" && isAlive(lock.pid))?.pid;
+    .find((lock) => lock?.command === "build" && Lock.isAlive(lock.pid))?.pid;
 
 // Never blocking, because the lock's holder has to keep showing it is alive.
 const compile = ({ root, output, nuxtDir, log }: Omit<NuxtBuildOptions, "who">): Promise<boolean> =>
@@ -109,21 +100,24 @@ const hold = async ({ run, ...options }: HoldOptions): Promise<string | undefine
 };
 
 // A build that lost Nuxt's lock to a bare build between the wait and its start waits for it again.
-const build = async (options: NuxtBuildOptions): Promise<string | undefined> => {
+const compileRetrying = async (options: NuxtBuildOptions): Promise<string | undefined> => {
   const deadline = Date.now() + PATIENCE_MS;
-  return hold({
-    ...options,
-    run: async () => {
-      console.info("building the sidecar");
-      for (;;) {
-        if (await compile(options)) return undefined;
-        if (!isLostRace(options.log) || Date.now() > deadline)
-          return `the build failed${options.log ? `; the log is ${options.log}` : ""}`;
-        const gaveUp = await afterBareBuilds(options, deadline);
-        if (gaveUp) return gaveUp;
-      }
-    },
-  });
+  console.info("building the sidecar");
+  for (;;) {
+    if (await compile(options)) return undefined;
+    if (!isLostRace(options.log) || Date.now() > deadline)
+      return `the build failed${options.log ? `; the log is ${options.log}` : ""}`;
+    const gaveUp = await afterBareBuilds(options, deadline);
+    if (gaveUp) return gaveUp;
+  }
 };
+
+// The slot comes before the checkout's lock, so a queued build never keeps pnpm check's steps waiting.
+const build = (options: NuxtBuildOptions): Promise<string | undefined> =>
+  BuildQueue.slot({
+    who: options.who,
+    root: options.root,
+    run: () => hold({ ...options, run: () => compileRetrying(options) }),
+  });
 
 export const NuxtBuild = { compile, hold, run: build };

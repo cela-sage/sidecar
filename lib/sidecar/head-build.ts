@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { BuildQueue } from "./build-queue.ts";
 import { NuxtBuild } from "./nuxt-build.ts";
 import { Sidecar } from "./paths.ts";
 
@@ -38,7 +39,13 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
   console.info(`building ${short} ${subject.join(" ")}, the commit at HEAD`);
   try {
     await copyHead({ root, copy, commit });
-    return (await NuxtBuild.compile({ root: copy, output, log })) ? undefined : `the build failed; the log is ${log}`;
+    const built = await BuildQueue.slot({
+      who: "pnpm server:restart",
+      root,
+      first: true,
+      run: () => NuxtBuild.compile({ root: copy, output, log }),
+    });
+    return built ? undefined : `the build failed; the log is ${log}`;
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
