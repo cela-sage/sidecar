@@ -43,9 +43,14 @@ const VERBS: Partial<Record<string, [string, string]>> = {
 };
 
 const nameOf = (path: string): string => path.split("/").filter(Boolean).at(-1) ?? path;
-const inWords = (name: string): string => name.replaceAll("_", " ");
+const inWords = (name: string): string =>
+  name
+    .replaceAll("_", " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase();
 
 const wordsOf = (tool = "Tool"): string => {
+  if (tool === "ToolSearch") return "Searched the tools";
   const [, server, name] = /^mcp__(.+?)__(.+)$/.exec(tool) ?? [];
   if (server && name) return `Used ${inWords(server)}: ${inWords(name)}`;
   return tool.startsWith("mcp__") ? `Used ${inWords(tool.slice(5))}` : tool;
@@ -78,7 +83,8 @@ const rowOf = ({ turn, state, key, result }: Called): ToolRow => {
     const label = turn.arg && turn.arg !== command ? turn.arg : `${isLive ? "Running" : "Ran"} ${command}`;
     return { key, kind: "run", state, label, command: call.command, ...out };
   }
-  return { key, kind: "other", state, label: wordsOf(turn.tool), ...(turn.arg ? { meta: turn.arg } : {}), ...out };
+  const meta = turn.arg && turn.tool !== "ToolSearch" ? { meta: turn.arg } : {};
+  return { key, kind: "other", state, label: wordsOf(turn.tool), ...meta, ...out };
 };
 
 const readsOf = (reads: Called[]): ToolRow => {

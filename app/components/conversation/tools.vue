@@ -56,7 +56,7 @@ const review = (path: string): void => {
           <UiIcon class="chevron" :icon="ChevronRight" size="xs" />
           <OrgMark v-if="row.state === 'live'" class="mark" mark="working" />
           <UiIcon v-else class="icon" :icon="ICONS[row.kind]" size="xs" />
-          <span class="label" :data-live="row.state === 'live'">{{ row.label }}</span>
+          <span class="label" :data-live="row.state === 'live'" :data-meta="!!row.meta">{{ row.label }}</span>
           <span v-if="row.meta" class="meta">{{ row.meta }}</span>
         </button>
         <template v-if="row.kind === 'edit' && row.diff">
@@ -142,6 +142,10 @@ const review = (path: string): void => {
 
 .label {
   @apply max-w-3/5 flex-none truncate typo-caption font-semibold;
+}
+
+.label[data-meta="false"] {
+  @apply max-w-none min-w-0 flex-1;
 }
 
 .label[data-live="true"] {

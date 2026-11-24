@@ -48,6 +48,7 @@ const VERB: Record<string, string> = {
 };
 
 const actingOf = (tool: string, arg?: string): string => {
+  if (tool === "ToolSearch") return "Searching the tools";
   if (tool.startsWith("mcp__")) return ToolRows.wordsOf(tool);
   const verb = VERB[tool];
   if (!verb) return arg ?? tool;
