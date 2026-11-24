@@ -8,6 +8,7 @@ const emit = defineEmits<{ close: [] }>();
 const POLL_MS = 2000;
 
 const chrome = useChrome();
+const dock = $dock();
 const presence = $presence();
 
 const tasks = ref<TaskRow[]>();
@@ -29,6 +30,8 @@ const statusOf = (task: TaskRow): string => {
   return isLive(task) ? "Running" : "Ended";
 };
 
+const open = ({ id }: TaskRow): void => dock.openAgentShell(conversation, id);
+
 const stop = async ({ id }: TaskRow): Promise<void> => {
   stopping.value = id;
   const { deny } = await $fetch<StopDone>(`${base.value}/${encodeURIComponent(id)}/stop`, { method: "POST" }).catch(
@@ -43,7 +46,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
 <template>
   <ConversationSheetFrame meta="this session" title="Tasks" @close="emit('close')">
     <template #head>
-      <span class="line">What this conversation started in the background. What you start yourself is in Run.</span>
+      <span class="line">What this conversation started in the background, each with its output in Run.</span>
     </template>
 
     <ConversationSheetNote v-if="!tasks">Reading this conversation's tasks</ConversationSheetNote>
@@ -52,13 +55,20 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
       <ConversationSheetRow
         v-for="task in tasks"
         :key="task.id"
+        :aria-label="`Open the output of ${task.description ?? task.command} in Run`"
+        class="task"
         :is-mono="!task.description"
         is-sub-mono
         :look="isLive(task) ? 'running' : 'asleep'"
         :name="task.description ?? task.command"
+        role="button"
         :status="statusOf(task)"
         :sub="task.description ? task.command : undefined"
         :tag="task.description ? SheetTime.span(task.ms) : undefined"
+        tabindex="0"
+        @click="open(task)"
+        @keydown.enter.self.prevent="open(task)"
+        @keydown.space.self.prevent="open(task)"
       >
         <template #end>
           <UiButton
@@ -66,7 +76,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
             :disabled="stopping === task.id"
             size="xs"
             variant="outline"
-            @click="stop(task)"
+            @click.stop="stop(task)"
           >
             Stop
           </UiButton>
@@ -80,6 +90,10 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
 </template>
 
 <style scoped>
+.task {
+  @apply cursor-pointer;
+}
+
 .line {
   @apply typo-caption text-pretty text-muted;
 }
