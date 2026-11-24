@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useLocalStorage, useResizeObserver } from "@vueuse/core";
+import type { ComponentPublicInstance } from "vue";
 
 const sc = useSidecar();
 const chrome = useChrome();
@@ -9,6 +10,7 @@ const task = $task();
 const ticket = $ticket();
 const dock = $dock();
 const layout = $layout();
+const stage = $face();
 
 const TREE_W = 320;
 const TREE_MIN = 256;
@@ -16,9 +18,11 @@ const tree = useLocalStorage("sc:tree", TREE_W);
 const side = computed(() => Math.max(TREE_MIN, Math.min(tree.value, layout.sideCap ?? tree.value)));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
+const doorEl = useTemplateRef<ComponentPublicInstance>("doorEl");
 const boardEl = useTemplateRef<HTMLElement>("boardEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
+const doorWidth = ref(0);
 const isDown = computed(() => !!sc.failure.value);
 const isFullScreen = ref(false);
 const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: isFullScreen.value }));
@@ -67,6 +71,10 @@ useResizeObserver(dockEl, ([entry]) => {
   publish(Math.round(entry?.contentRect.height ?? 0), Math.round(boardEl.value?.getBoundingClientRect().width ?? 0));
 });
 
+useResizeObserver(doorEl, ([entry]) => {
+  doorWidth.value = Math.round(entry?.contentRect.width ?? 0);
+});
+
 useResizeObserver(boardEl, ([entry]) => {
   publish(Math.round(dockEl.value?.getBoundingClientRect().height ?? 0), Math.round(entry?.contentRect.width ?? 0));
 });
@@ -108,7 +116,11 @@ useResizeObserver(boardEl, ([entry]) => {
         :min="TREE_MIN"
       />
 
-      <div v-show="!ticket.project" class="column">
+      <div
+        v-show="!ticket.project"
+        class="column"
+        :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px`, '--door-w': `${doorWidth}px` }"
+      >
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
           <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
@@ -127,7 +139,7 @@ useResizeObserver(boardEl, ([entry]) => {
               <slot name="dock" />
             </div>
 
-            <ChromeAskDoor v-if="!isDown && !ticket.project" />
+            <ChromeAskDoor v-if="!isDown && !ticket.project" ref="doorEl" />
           </div>
         </div>
 
@@ -217,6 +229,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 .foot-dock {
   @apply flex min-w-0 flex-1 flex-col gap-2;
+  margin-right: max(0px, calc(var(--sidebar-w, 0px) - var(--gutter) - var(--door-w, 0px) - --spacing(2)));
 }
 
 .foot-board {

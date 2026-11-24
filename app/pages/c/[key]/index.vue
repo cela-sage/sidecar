@@ -66,9 +66,12 @@ watch(
 );
 
 const stage = useTemplateRef<HTMLElement>("stage");
+const drawer = useTemplateRef<HTMLElement>("drawer");
 useResizeObserver(stage, ([entry]) => {
   if (entry) sidebar.room = Math.round(entry.contentRect.width);
 });
+onScopeDispose(() => (sidebar.room = 0));
+useSidebarMotion(drawer);
 
 loadSidecar();
 follow.listen();
@@ -92,10 +95,12 @@ follow.listen();
     <main v-else class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
       <ConversationFaces v-if="session" :session="session" />
       <div ref="stage" class="stage" data-region="conversation-stage" :data-face="chrome.view.current.value">
-        <FaceChat v-if="sidebar.isFolded" />
-        <FaceHost class="chat">
-          <ConversationView />
-        </FaceHost>
+        <div class="chat">
+          <FaceChat v-if="sidebar.isFolded" />
+          <FaceHost class="turns">
+            <ConversationView />
+          </FaceHost>
+        </div>
         <PaneResizer
           v-if="chrome.view.current.value && !sidebar.isCramped"
           v-model="sidebar.size"
@@ -109,16 +114,19 @@ follow.listen();
           :min="Pane.sidebar.min"
         />
         <aside
-          v-show="chrome.view.current.value"
+          ref="drawer"
           class="sidebar"
           aria-label="Sidebar"
-          :style="{ width: `${sidebar.width}px` }"
+          :data-open="sidebar.isOpen"
+          :inert="!sidebar.isOpen"
         >
-          <template v-for="one in opened" :key="one">
-            <FaceHost v-if="built[one]" :face="one">
-              <component :is="built[one]" />
-            </FaceHost>
-          </template>
+          <div class="faces" :style="{ width: `${sidebar.width}px` }">
+            <template v-for="one in opened" :key="one">
+              <FaceHost v-if="built[one]" :face="one">
+                <component :is="built[one]" />
+              </FaceHost>
+            </template>
+          </div>
         </aside>
       </div>
     </main>
@@ -136,6 +144,10 @@ follow.listen();
 }
 
 .chat {
+  @apply flex min-w-0 flex-1;
+}
+
+.turns {
   @apply min-w-0 flex-1;
 }
 
@@ -144,7 +156,15 @@ follow.listen();
 }
 
 .sidebar {
-  @apply min-h-0 flex-none overflow-hidden border-l border-l-border;
+  @apply min-h-0 flex-none overflow-hidden;
+}
+
+.sidebar[data-open="true"] {
+  @apply border-l border-l-border;
+}
+
+.faces {
+  @apply h-full;
 }
 
 /* Inside the main panel a face's panes are its columns, split by the resizer, rather than cards of their own. */

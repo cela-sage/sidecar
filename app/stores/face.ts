@@ -9,10 +9,9 @@ export const $face = defineStore(() => {
   const limit = computed(() => Math.max(Pane.sidebar.min, room.value - Pane.mainMin.x));
 
   const width = computed(() => {
-    if (!isOpen.value) return 0;
+    if (!isOpen.value || !room.value) return 0;
     if (isFolded.value) return room.value - Pane.stripe;
-    const stored = chrome.view.width.value;
-    return room.value ? Math.max(Pane.sidebar.min, Math.min(stored, limit.value)) : stored;
+    return Math.max(Pane.sidebar.min, Math.min(chrome.view.width.value, limit.value));
   });
 
   const size = computed({
@@ -32,5 +31,5 @@ export const $face = defineStore(() => {
     isPulled.value = false;
   };
 
-  return { isCramped, isFolded, isPulled, limit, reveal, room, size, width };
+  return { isCramped, isFolded, isOpen, isPulled, limit, reveal, room, size, width };
 });

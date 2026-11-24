@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.192.6
+
+### Changed
+
+- **The sidebar opens, closes and folds with motion, and the notes and the door make room for it.** Opening, closing and the fold take 180 ms with `--ease-drawer` through `resizeX`, a swap between faces takes none, the handle follows the pointer, and reduced motion makes all of it instant. The notes end at the handle, the door stays at the column's corner over the sidebar, and the prompt gives up the room it kept for the door while the sidebar is open.
+
 ## 0.192.5
 
 ### Changed

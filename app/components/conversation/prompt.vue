@@ -35,6 +35,7 @@ const prompt = $prompt();
 const turn = $turn();
 const boards = $boards();
 const dock = $dock();
+const stage = $face();
 const sc = useSidecar();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void }>("input");
@@ -89,7 +90,12 @@ watch(
 </script>
 
 <template>
-  <div class="dock" data-region="conversation-prompt" :data-docked="dock.isOpen && dock.isReady">
+  <div
+    class="dock"
+    data-region="conversation-prompt"
+    :data-beside="stage.isOpen"
+    :data-docked="dock.isOpen && dock.isReady"
+  >
     <Transition name="arrive">
       <ConversationTurnTeam v-if="turn.team" class="board" :board="turn.team" :is-running="isBusy" />
       <ConversationTurnBoard
@@ -171,6 +177,10 @@ watch(
 
 .dock[data-docked="true"] {
   @apply pr-6 pb-3.5;
+}
+
+.dock[data-beside="true"] {
+  @apply pr-6;
 }
 
 .board {
