@@ -42,8 +42,11 @@ const decidedOf = (file: TaskFile): AskSettled[] =>
 export const EscalationSource: AskSource = {
   kinds: ["escalation", "hire"],
   bySlug: true,
-  read: (files) => ({
-    open: Desk.asks(files.filter(({ task }) => !Workstreams.isArchived(task.state))).map(seedOf),
-    settled: files.flatMap(decidedOf),
-  }),
+  read: (tasks) => {
+    const files = tasks();
+    return {
+      open: Desk.asks(files.filter(({ task }) => !Workstreams.isArchived(task.state))).map(seedOf),
+      settled: files.flatMap(decidedOf),
+    };
+  },
 };

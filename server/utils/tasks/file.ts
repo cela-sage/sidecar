@@ -47,11 +47,17 @@ const head = (path: string): string => {
   }
 };
 
-const describe = (path: string, text: string): TaskFile | undefined => {
+interface Described {
+  path: string;
+  text: string;
+  pages?: readonly string[];
+}
+
+const describe = ({ path, text, pages }: Described): TaskFile | undefined => {
   const fields = Stamp.fields(text);
   const task = Stamp.task(fields);
   if (!task) return undefined;
-  const slug = Resolve.slug(path);
+  const slug = Resolve.slug(path, pages);
   const title = fields.title || H1.exec(text.replace(COMMENTS, ""))?.[1] || slug;
   return { path, slug, title, description: fields.description, task };
 };
@@ -65,15 +71,18 @@ const open = (given: string, session?: string): TaskFile => {
   const path = Resolve.path(given, session);
   if (!path.endsWith(".md")) throw new Refusal(`${given} is not a .md, and only a .md is a task`, 2);
   const text = readFileSync(path, "utf8");
-  const found = describe(path, text);
+  const found = describe({ path, text });
   if (!found) throw new Refusal(notTask(given, Stamp.fields(text)), 2);
   return found;
 };
 
 const all = (): TaskFile[] => {
   const dir = Sidecar.artifacts();
-  const names = listDir(dir).filter((name) => name.endsWith(".md"));
-  return names.flatMap((name) => describe(join(dir, name), head(join(dir, name))) ?? []);
+  const names = listDir(dir);
+  const pages = Resolve.ranked(dir, names);
+  return names
+    .filter((name) => name.endsWith(".md"))
+    .flatMap((name) => describe({ path: join(dir, name), text: head(join(dir, name)), pages }) ?? []);
 };
 
 const localDate = (at: Date): string =>

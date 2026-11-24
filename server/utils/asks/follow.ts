@@ -1,5 +1,6 @@
 import * as Events from "../../db/events.ts";
 import type { Ask } from "../../../shared/types/asks.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { EscalationSource } from "./sources/escalation.ts";
@@ -43,10 +44,15 @@ const FOLLOWED: Partial<Record<Topic, SourceName[]>> = {
   "agent.changed": ["prompt", "stopped"],
 };
 
-const run = (name: SourceName, slugs?: ReadonlySet<string>): boolean => {
+interface Run {
+  name: SourceName;
+  files: () => TaskFile[];
+  slugs?: ReadonlySet<string>;
+}
+
+const run = ({ name, files, slugs }: Run): boolean => {
   const source: AskSource = SOURCES[name];
-  const files = TaskFiles.all().filter((file) => !slugs || slugs.has(file.slug));
-  const { open, settled = [] } = source.read(files);
+  const { open, settled = [] } = source.read(() => files().filter((file) => !slugs || slugs.has(file.slug)));
   const since = new Date(Date.now() - EARLIER_MS).toISOString();
   const recent = settled.filter(({ outcome }) => outcome.at >= since);
   if (!source.bySlug || !slugs) return Asks.sync({ kinds: source.kinds, open, settled: recent });
@@ -62,11 +68,14 @@ const run = (name: SourceName, slugs?: ReadonlySet<string>): boolean => {
     .some(Boolean);
 };
 
+// The live sources the sweep runs every few seconds never read the tickets, so the folder is read only for one that does.
 const runAll = (names: Iterable<SourceName>, slugs?: ReadonlyMap<SourceName, Set<string>>): void => {
+  let read: TaskFile[] | undefined;
+  const files = (): TaskFile[] => (read ??= TaskFiles.all());
   let isChanged = false;
   for (const name of names) {
     try {
-      isChanged = run(name, slugs?.get(name)) || isChanged;
+      isChanged = run({ name, files, slugs: slugs?.get(name) }) || isChanged;
     } catch (error) {
       console.error(`[asks] could not sync the ${name} asks`, error);
     }

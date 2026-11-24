@@ -14,17 +14,20 @@ const stem = (file: string): string => basename(file, extname(file));
 // The server's own precedence on a slug clash: a page, then a notebook, then a .md.
 const ORDER = [".html", ".ipynb", ".md"];
 
-const pages = (): string[] => {
-  const dir = Sidecar.artifacts();
-  if (!isDir(dir)) return [];
+const ranked = (dir: string, names: readonly string[]): string[] => {
   const best = new Map<string, string>();
-  for (const name of readdirSync(dir)) {
+  for (const name of names) {
     const rank = ORDER.indexOf(extname(name));
     if (rank < 0 || name.endsWith(".src.html")) continue;
     const held = best.get(stem(name));
     if (!held || rank < ORDER.indexOf(extname(held))) best.set(stem(name), name);
   }
   return [...best.values()].sort().map((name) => join(dir, name));
+};
+
+const pages = (): string[] => {
+  const dir = Sidecar.artifacts();
+  return isDir(dir) ? ranked(dir, readdirSync(dir)) : [];
 };
 
 const recordedDocuments = (): Map<string, string> => {
@@ -60,7 +63,8 @@ const path = (given: string, sid?: string): string => {
   throw new Refusal(`no artifact matching '${token}'`);
 };
 
-const slug = (file: string): string => (isWebRecord(file) || pages().includes(file) ? stem(file) : documentSlug(file));
+const slug = (file: string, listed: readonly string[] = pages()): string =>
+  isWebRecord(file) || listed.includes(file) ? stem(file) : documentSlug(file);
 
 const page = (given: string, sid?: string): string => {
   if (!given.includes("/")) return slug(path(given, sid));
@@ -69,4 +73,4 @@ const page = (given: string, sid?: string): string => {
   return slug(path(basename(at), sid));
 };
 
-export const Resolve = { page, path, slug };
+export const Resolve = { page, path, ranked, slug };

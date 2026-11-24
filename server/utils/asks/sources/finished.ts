@@ -35,10 +35,13 @@ const archivedOf = (file: TaskFile): AskSettled[] => {
 
 export const FinishedSource: AskSource = {
   kinds: ["finished"],
-  read: (files) => ({
-    open: files
-      .filter(({ task }) => task.state === "finished" && !Workstreams.isPermanent(task))
-      .map((file) => seedOf(file, movedTo(file.slug, "finished"))),
-    settled: files.flatMap(archivedOf),
-  }),
+  read: (tasks) => {
+    const files = tasks();
+    return {
+      open: files
+        .filter(({ task }) => task.state === "finished" && !Workstreams.isPermanent(task))
+        .map((file) => seedOf(file, movedTo(file.slug, "finished"))),
+      settled: files.flatMap(archivedOf),
+    };
+  },
 };

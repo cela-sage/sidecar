@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.206.3
+
+### Fixed
+
+- **The asks sweep no longer holds the server for half a second every 3 seconds.** Each sweep read every ticket three times, once per swept source, and each ticket's slug listed the whole artifact folder again, so on a folder of about 600 files a sweep made over 500 listings and blocked every other request for 0.5 to 0.64 seconds. The prompt, stopped and block sources it runs never read the tickets, so a sync now reads them only for a source that does, and once for all of them. `TaskFiles.all` lists the folder once and hands that listing to each ticket's slug, which also speeds up every route that reads all the tickets.
+
 ## 0.206.2
 
 ### Fixed
@@ -18,6 +24,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **His own words no longer reach an agent signed `Sidecar:`.** `deliver()` signs anything with no sender, so a ticket comment sent to the lead, the Desk handoff to a Domain Lead (message and launch prompt) and the answer to an escalation or a hire, which `decide` files from a terminal or through `--told`, all arrived under the sidecar's own author line and the rule read them as carrying none of the user's authority. Each now passes `isHis`, so it lands with no author line like the rest of what the user sends. `TaskLane.tell` takes `isHis` beside `from` and `fromPlugin`, and a `judge` by an agent keeps its `from`.
+
 ## 0.206.0
 
 ### Added

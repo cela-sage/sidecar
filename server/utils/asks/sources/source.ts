@@ -9,5 +9,5 @@ export interface AskRead {
 export interface AskSource {
   kinds: readonly AskType[];
   bySlug?: boolean;
-  read: (files: TaskFile[]) => AskRead;
+  read: (files: () => TaskFile[]) => AskRead;
 }

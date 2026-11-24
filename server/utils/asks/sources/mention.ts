@@ -49,7 +49,9 @@ export const MentionSource: AskSource = {
   kinds: ["mention"],
   bySlug: true,
   read: (files) => {
-    const rooms = files.filter((one) => !Workstreams.isTicket(one.task)).map(readRoom);
+    const rooms = files()
+      .filter((one) => !Workstreams.isTicket(one.task))
+      .map(readRoom);
     return { open: rooms.flatMap((one) => one.open), settled: rooms.flatMap((one) => one.settled ?? []) };
   },
 };
