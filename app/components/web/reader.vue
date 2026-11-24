@@ -47,6 +47,8 @@ const host = computed(() => (address.value ? new URL(address.value).host : slug)
 const threads = computed(() => Web.threadsOn(entry.value?.threads ?? [], page.value));
 const notices = computed(() => Object.fromEntries(fresh.value.map((id) => [id, RELOADED])));
 const isDown = computed(() => web.state === "down");
+// The webview draws from the list, so a read that fails is said over it instead of in place of it.
+const unread = computed(() => sc.missing.value === slug && !entry.value);
 
 const downLine = computed(() =>
   address.value && Web.isLocal(address.value)
@@ -210,6 +212,9 @@ onScopeDispose(() => {
         @reload="web.reload()"
       >
         <div class="live">
+          <p v-if="unread" class="unread" role="alert">
+            <b>{{ slug }}</b> could not be read from the sidecar's web entries.
+          </p>
           <WebFrame
             :can-ask="canAsk"
             :inset="inset"
@@ -246,6 +251,10 @@ onScopeDispose(() => {
 
 .live {
   @apply relative flex min-w-0 flex-1 overflow-hidden;
+}
+
+.unread {
+  @apply absolute inset-x-0 top-0 z-10 m-0 bg-error-soft px-4 py-2 typo-body text-error;
 }
 
 .changed {

@@ -7,6 +7,11 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.4
+
+### Fixed
+
+- **A Web artifact whose read fails says so again.** Since the frame draws from the list, the reader's error state never showed for a listed entry, so a failed read left the page with nothing but its title. The reader now says "could not be read from the sidecar's web entries" over the webview when the read of that slug failed and no entry arrived, and the webview stays drawn from the list.
 ## 0.205.3
 
 ### Fixed
