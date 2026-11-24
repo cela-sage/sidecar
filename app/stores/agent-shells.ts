@@ -106,15 +106,19 @@ export const $agentShells = defineStore(() => {
   const shellOf = (tab: DockTab): AgentShellOf | undefined => shells.value.find((one) => one.id === tab.id);
 
   // /tasks lists every shell a conversation started, so an ended one is read afresh, its closed tab comes back, and the
-  // tab shows the run that was asked for until a newer run of the command starts.
+  // tab shows the run that was asked for until a newer run of the command starts. It answers undefined only for a row the
+  // list lacks or an output the route answers 404 for, and any other failed read throws so the caller can say it failed.
   const reveal = async (key: string, id: string): Promise<DockTab | undefined> => {
     const base = `/api/sessions/${encodeURIComponent(key)}/background`;
-    const got = await $fetch<TaskRow[]>(`${base}/tasks`).catch(() => undefined);
-    const task = got?.find((one) => one.id === id);
-    if (!got || !task) return undefined;
+    const got = await $fetch<TaskRow[]>(`${base}/tasks`);
+    const task = got.find((one) => one.id === id);
+    if (!task) return undefined;
     const output = await $fetch<TaskOutput>(`${base}/${encodeURIComponent(id)}/output`, {
       query: { from: PAST_THE_END },
-    }).catch(() => undefined);
+    }).catch((error: unknown) => {
+      if (isNotFound(error)) return undefined;
+      throw error;
+    });
     if (!output) return undefined;
     const tabId = AgentShell.idOf(key, task.command);
     const newest = AgentShell.latestOf(got).find((one) => one.command === task.command);

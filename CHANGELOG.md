@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.205.6
+
+### Fixed
+
+- **A shell whose output cannot be read says so, not that it has none.** Opening a row on `/tasks` toasted "That shell has no output left" even when the output route answered 500, because both reads in `reveal` ended in `.catch(() => undefined)`, so `openAgentShell` never rejected and the "Its output did not open in Run" toast never showed. `reveal` now answers undefined only for a row missing from `/background/tasks` or a 404 from the output route, and any other failed read of either throws, so a 404 keeps "That shell has no output left" and a 500 toasts "Its output did not open in Run".
+
 ## 0.205.5
 
 ### Fixed

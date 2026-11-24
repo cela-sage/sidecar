@@ -8,3 +8,5 @@ export const failReason = (error: unknown): string | undefined => {
     (said): said is string => typeof said === "string" && Boolean(said),
   );
 };
+
+export const isNotFound = (error: unknown): boolean => isRecord(error) && (error.statusCode ?? error.status) === 404;
