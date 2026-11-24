@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.11
+
+### Fixed
+
+- **A Stop guard's nudge stays in the turn it nudged.** When a Stop hook such as board-check or prose-check sent the agent back, the stop hook summary settled the turn and the answer that followed opened a second one, so the engine's duration landed on that second turn and a single turn read as two Worked lines, 77 s and 3 s instead of 81 s. An answer that follows a stop with no new wake-up in between, only hook context, now reopens the settled turn, and the duration entry closes it at the engine's length. A user message, a task notification, a shell input, a compaction or a queued message after the stop still opens its own turn.
+
 ## 0.195.10
 
 ### Fixed

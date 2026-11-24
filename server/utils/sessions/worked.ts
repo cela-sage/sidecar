@@ -46,7 +46,7 @@ interface Fold {
   offset: number;
   closed: Closed[];
   open?: Opened;
-  settled?: Closed;
+  settled?: { row: Closed; open: Opened };
   said?: { text: string; at: number };
   branch?: string;
   request?: TurnRequest & { branch?: string };
@@ -176,6 +176,14 @@ const settle = (fold: Fold): void => {
   fold.open = undefined;
 };
 
+// An answer with no wake-up since the stop, only hook context, is a Stop guard's nudge and belongs to the settled turn.
+const reopen = (fold: Fold): void => {
+  if (!fold.settled) return;
+  fold.closed.pop();
+  fold.open = fold.settled.open;
+  fold.settled = undefined;
+};
+
 const requestOf = (entry: Record<string, unknown>, branch: string | undefined): Fold["request"] => {
   const { prNumber, prUrl } = entry;
   if (typeof prUrl !== "string" || typeof prNumber !== "number") return undefined;
@@ -195,27 +203,29 @@ const foldEntry = (fold: Fold, entry: Record<string, unknown>): void => {
     return;
   }
   for (const turn of entryTurns(entry)) {
+    if (turn.role !== "assistant" && turn.kind !== "stop" && turn.kind !== "end") fold.settled = undefined;
     if (turn.role === "user" && !turn.queued && !turn.joined) {
       const isEcho = fold.said?.text === turn.text && turn.at - fold.said.at < QUEUE_ECHO_MS;
       fold.said = { text: turn.text, at: turn.at };
       if (isEcho) continue;
       settle(fold);
-      fold.settled = undefined;
       fold.open = { at: turn.at, until: turn.at, messages: new Map() };
       continue;
     }
     const isNextMessage = turn.kind === "drop" || (turn.role === "user" && (turn.queued || turn.joined));
     if (fold.open && !isNextMessage) fold.open.until = Math.max(fold.open.until, turn.at);
     if (turn.kind === "end" && fold.settled) {
-      fold.settled.ms = count(entry.durationMs) || fold.settled.ms;
-      fold.settled.until = Math.max(fold.settled.until, turn.at);
+      const { row } = fold.settled;
+      row.ms = count(entry.durationMs) || row.ms;
+      row.until = Math.max(row.until, turn.at);
       fold.settled = undefined;
     } else if (turn.kind === "end" && fold.open) {
       fold.closed.push(closedOf({ open: fold.open, isStopped: false, ms: count(entry.durationMs) || undefined }));
       fold.open = undefined;
     } else if (turn.kind === "stop" && fold.open && isFinished(fold.open)) {
-      fold.settled = closedOf({ open: fold.open, isStopped: false });
-      fold.closed.push(fold.settled);
+      const row = closedOf({ open: fold.open, isStopped: false });
+      fold.settled = { row, open: fold.open };
+      fold.closed.push(row);
       fold.open = undefined;
     } else if (turn.kind === "note" && turn.text === "Interrupted" && fold.open) {
       fold.closed.push(closedOf({ open: fold.open, isStopped: true }));
@@ -225,7 +235,7 @@ const foldEntry = (fold: Fold, entry: Record<string, unknown>): void => {
   const said = useOf(entry);
   if (!said) return;
   const at = Date.parse(String(entry.timestamp));
-  fold.settled = undefined;
+  reopen(fold);
   fold.open ??= { at, until: at, messages: new Map() };
   fold.open.messages.set(said.id, merged(fold.open.messages.get(said.id), said.use));
   fold.open.last = said.id;
