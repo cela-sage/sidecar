@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.192.5
+
+### Changed
+
+- **A face's list folds by the sidebar's width.** The list docks at 280 once the sidebar is 840 wide, so the face keeps the 560 it opens at, and folds to its stripe under that, where it went by the window's width. Beside the chat on a laptop screen it stays folded, and with the chat folded the list docks. The 232 cap on the list under 1200 goes.
+
 ## 0.192.4
 
 ### Changed

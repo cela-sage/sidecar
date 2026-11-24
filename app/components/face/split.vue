@@ -20,30 +20,28 @@ const {
   region: string;
 }>();
 
-const layout = $layout();
+const stage = $face();
 const { initial, width } = usePaneWidth();
 const isOpen = ref(false);
 const tool = useTemplateRef<HTMLElement>("tool");
 const stripe = useTemplateRef<HTMLElement>("stripe");
 
+const isFolded = computed(() => stage.width < Pane.sidebar.dock);
+
 const place = computed<Place>(() => {
   if (listed) return "listed";
-  if (!layout.isFolded) return "docked";
+  if (!isFolded.value) return "docked";
   return isOpen.value ? "open" : "folded";
 });
-const shown = computed(() => Math.min(width.value, layout.listCap ?? width.value));
 
-watch(
-  () => layout.isFolded,
-  () => (isOpen.value = false),
-);
+watch(isFolded, () => (isOpen.value = false));
 
 onClickOutside(tool, () => (isOpen.value = false), { ignore: [stripe] });
 useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.value });
 </script>
 
 <template>
-  <section class="split" :style="{ '--tool-w': `${shown}px` }">
+  <section class="split" :style="{ '--tool-w': `${width}px` }">
     <div class="content">
       <slot />
     </div>
@@ -57,7 +55,7 @@ useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.valu
     />
 
     <button
-      v-if="layout.isFolded"
+      v-if="isFolded"
       ref="stripe"
       class="stripe plain-button focusable"
       type="button"

@@ -223,16 +223,15 @@ three dots of the More menu, whose first rows pick the chat detail, Answers, Def
 44px bar runs over the window, and what it holds, the project, the search and the run widget, belongs to the project
 in the bar and never to the conversation in front. Terminal, Run and Claude sit at the foot of the left stripe: each opens the dock on
 its tool and closes it again, Run shows a dot while a run is live, and ⌥F12 opens the dock where you left it. Terminal and Run
-work on every screen, and Claude needs a conversation in front, since it attaches that one. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right, and the faces sit as tabs under it, Conversation first, then Artifacts, Review, Files and
-History, switched in place so Back never leaves the conversation, with a count beside Artifacts and, once Review
-has read it, Review. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
-right as a tool window, resized from its edge as `sc:pane`. `?face=review` picks a face and `?task=<slug>` opens a
+work on every screen, and Claude needs a conversation in front, since it attaches that one. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. One top bar runs over the main panel, with the agent's icon, name, role and subject at its left and the run widget at its right. The right stripe holds Artifacts, Review, Files and History, with a count beside Artifacts and, once Review
+has read it, Review: pressing a face's icon opens it beside the chat, another icon swaps the face, and the lit icon closes it, with the tip "Close Review". The sidebar is one width for every face, 560 by default and 320 at least, remembered as `sc:sidebar` beside the open face as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 360. Dragging past that floor, or a room under 680 for both, folds the chat to a 36px Conversation stripe with a violet dot while Claude works and a red one while it waits on you, and the stripe brings the chat back, closing the sidebar when both do not fit. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
+right as a tool window once the sidebar is 840px wide, resized from its edge as `sc:pane`. `?face=review` picks a face and `?task=<slug>` opens a
 workstream, and there is no jump palette and no `/desk` or `/tasks/<slug>` route any more, so an old link lands on Listening.
 
 The window reads its own width, so it fits a narrow browser tab as well as a desktop window, down to 760 by 560:
-the tree is at most 296px under 1280 and 264px under 1100, the faces drop their counts under 1320, a face's list
-is at most 232px under 1200, and under 1100 it folds to a 36px stripe with its icon, its name and its count, which
-opens it over the content until a click outside or esc.
+the tree is at most 296px under 1280 and 264px under 1100, the faces drop their counts under 1320, and a face's list
+folds to a 36px stripe with its icon, its name and its count while the sidebar is under 840px, which opens it over the
+face until a click outside or esc.
 
 Under the tree sits your plan's usage, two rows, 5h and 7d, each with when its window resets and the share used over
 a thin bar, read from `GET /api/usage`. The limits are the account's, so it answers with the newest reading any
