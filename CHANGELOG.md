@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.191.4
+
+### Fixed
+
+- **An agent @s only a channel's members.** The exception that let an agent @ its Domain Lead from outside a team's channel, with one read of it, is gone, because a domain's Domain Lead and Solution Lead now sit in each of its channels. An @ to a lead of another domain is refused with the `sidecar relay --domain <project>-<domain>` that reaches it, and you and the Assistant still reach anyone, with the one read. The role files and the rule say so in fewer words.
+
 ## 0.191.3
 
 ### Changed
