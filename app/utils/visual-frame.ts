@@ -62,7 +62,10 @@ const bridgeOf = (theme: string): string => `(() => {
   new MutationObserver(arm).observe(document.documentElement, { attributeFilter: ["data-prompt"], childList: true, subtree: true });
   addEventListener("click", (event) => {
     const part = partOf(event.target);
-    if (part?.hasAttribute("data-prompt")) window.sendPrompt(promptOf(part));
+    if (!part?.hasAttribute("data-prompt")) return;
+    const control = event.target.closest(NATIVE);
+    if (control && control !== part && part.contains(control)) return;
+    window.sendPrompt(promptOf(part));
   });
   addEventListener("keydown", (event) => {
     const part = partOf(event.target);

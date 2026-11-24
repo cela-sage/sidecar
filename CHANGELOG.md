@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.4
+
+### Fixed
+
+- **A click on a link inside a prompted part opens the link and nothing else.** A drawing's link inside a `data-prompt` row used to open and also send the row's prompt as the next message. The frame's click bridge now sends no prompt when the click lands on a link, button or other native control inside the part, and a click elsewhere on the part still asks. The rule's record line says "owner or Unassigned", and two meanings the last trim dropped are back, "Offline is not finished" and "one ask is one workstream".
+
 ## 0.195.3
 
 ### Fixed
