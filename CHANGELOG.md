@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.202.2
+
+### Fixed
+
+- **A failed delivery no longer saves a pick's thread twice.** Once Send has saved a thread for a picked block, the piece keeps it, so when the message bounces back into the prompt and is sent again, the thread is reused and nothing is saved a second time.
+
 ## 0.202.1
 
 ### Changed

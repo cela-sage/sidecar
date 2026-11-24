@@ -26,6 +26,7 @@ export interface PromptBlock {
   note?: PromptNote;
   pick?: ElementPick;
   text: string;
+  thread?: PickThreadRef;
 }
 
 export interface PromptAttach {
@@ -150,7 +151,7 @@ const anchorsOf = (blocks: PromptBlock[]): Map<string, PickAnchor> =>
   new Map(
     blocks.flatMap((one) => {
       const anchor = one.pick?.anchor ?? one.note?.anchor;
-      return anchor ? [[one.id, anchor] as const] : [];
+      return anchor && !one.thread ? [[one.id, anchor] as const] : [];
     }),
   );
 
@@ -398,12 +399,20 @@ export const $prompt = defineStore(() => {
     if (!key || !draft || isEmpty.value || isSending.value) return;
     const bang = bangOf(draft);
     const words = draft.text.trim();
-    let saved = new Map<string, PickThreadRef>();
+    const saved = new Map<string, PickThreadRef>(
+      draft.blocks.flatMap((one) => (one.thread ? [[one.id, one.thread]] : [])),
+    );
     if (!bang && !SlashCommand.parse(words)) {
       isSending.value = true;
       await Promise.all(landing.values());
-      saved = await pickThreads.save({ anchors: anchorsOf(draft.blocks), words });
+      const fresh = await pickThreads.save({ anchors: anchorsOf(draft.blocks), words });
       isSending.value = false;
+      for (const one of draft.blocks) {
+        const thread = fresh.get(one.id);
+        if (!thread) continue;
+        one.thread = thread;
+        saved.set(one.id, thread);
+      }
     }
     const said = compose(draft, saved);
     const went: Draft = { text: draft.text, files: [...draft.files], blocks: [...draft.blocks] };
