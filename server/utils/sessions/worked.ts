@@ -202,7 +202,8 @@ const foldEntry = (fold: Fold, entry: Record<string, unknown>): void => {
       fold.open = { at: turn.at, until: turn.at, messages: new Map() };
       continue;
     }
-    if (fold.open) fold.open.until = Math.max(fold.open.until, turn.at);
+    const isNextMessage = turn.kind === "drop" || (turn.role === "user" && (turn.queued || turn.joined));
+    if (fold.open && !isNextMessage) fold.open.until = Math.max(fold.open.until, turn.at);
     if (turn.kind === "end" && fold.open) {
       fold.closed.push(closedOf({ open: fold.open, isStopped: false, ms: count(entry.durationMs) || undefined }));
       fold.open = undefined;

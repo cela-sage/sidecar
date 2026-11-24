@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.6
+
+### Fixed
+
+- **The Worked line's time is when the answer landed, never when the next message arrived.** A turn's end, and so its length, ran on through the next message's queued copy, its dequeue and a message joined into a running turn, so a closed turn ended on the next bubble's time. They no longer move it, so a turn ends on its last answer entry or its stop hook. The end-of-turn and Interrupted paths are unchanged.
+
 ## 0.195.5
 
 ### Fixed
