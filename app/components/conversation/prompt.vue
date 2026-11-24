@@ -41,7 +41,7 @@ const input = useTemplateRef<{ focus: () => void }>("input");
 
 const busy = $busy();
 const isCompacting = computed(() => !!busy.keys[sc.sessionKey.value ?? ""]?.compacting);
-const canStop = computed(() => isBusy && !isCompacting.value && prompt.isEmpty);
+const canStop = computed(() => isBusy && !isCompacting.value);
 const folder = computed(() => {
   const cwd = sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.cwd;
   return cwd ? SessionRules.folderOf(cwd) : "this conversation's folder";
@@ -147,7 +147,7 @@ watch(
           <span class="stop-square" aria-hidden="true" />
         </button>
         <button
-          v-else
+          v-if="!canStop || !prompt.isEmpty"
           class="send plain-button focusable"
           aria-label="Send"
           :data-tip="isBusy ? 'Send, after the turn in flight · {enter}' : 'Send · {enter}'"
