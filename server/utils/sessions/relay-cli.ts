@@ -1,10 +1,7 @@
-import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import z from "zod";
 import { readTextSafe } from "../../../lib/files.ts";
-import { Host } from "../../../lib/host/index.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Json } from "../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
@@ -20,10 +17,7 @@ import { liveSessions } from "./index.ts";
 import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
-import { signed } from "./relay.ts";
 import { Roles } from "./roles.ts";
-import { Seats } from "./seats.ts";
-import { Spawns } from "./spawns.ts";
 
 export interface RelaySend {
   me: string;
@@ -60,10 +54,8 @@ interface Seated {
   note?: string;
 }
 
-const run = promisify(execFile);
 const REFUSED: SendResult = { ok: false, reason: "refused-by-inbox" };
 const Registry = z.object({ waitingFor: z.string().optional(), status: z.string().optional() });
-const Failed = z.object({ stderr: z.string().optional(), message: z.string().optional() }).catch({});
 
 // The parser drops waiting, the one status that changes how a message should read, so it comes from the file.
 const statusOf = (entry: RegistryEntry): string => {
@@ -83,11 +75,6 @@ const rowOf = (entry: RegistryEntry, me: string): RelayRow => ({
 const sessions = (): RegistryEntry[] => liveEntries().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
 const list = (me: string): RelayRow[] => sessions().map((one) => rowOf(one, me));
-
-const errorOf = (error: unknown): string => {
-  const { stderr, message } = Failed.parse(error);
-  return String(stderr || message || error).trim();
-};
 
 const saidOf = (sent: Delivery): RelaySaid => {
   if (sent.delivered) return "delivered";
@@ -183,26 +170,20 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { cwd, name, agent } = seat ?? asked;
   if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
   const held = agent ? Roles.seatOf(agent) : undefined;
-  const terms = held ? Seats.termsOf(held) : undefined;
-  const runsOn = model ?? terms?.model;
-  const runsAt = effort ?? terms?.effort;
-  const args = [
-    "--bg",
-    ...(name ? ["-n", name] : []),
-    ...(runsOn ? ["--model", runsOn] : []),
-    ...(runsAt ? ["--effort", runsAt] : []),
-    ...(agent ? ["--agent", agent] : []),
-    signed({ text, from: me }),
-  ];
-  const { stdout } = await run(Host.binary(), args, { cwd, env: Host.env(), encoding: "utf8" }).catch(
-    (error: unknown) => {
-      throw new Refusal(errorOf(error), 2);
-    },
-  );
-  const plain = stdout.replace(/\x1b\[[0-9;]*m/g, "");
-  const [id = plain.trim()] = plain.match(/\b[0-9a-f]{8}\b/) ?? [];
-  if (me && isKey(id)) Spawns.record({ key: id, by: me });
-  return { key: id, ...(seat?.note ? { note: seat.note } : {}) };
+  const ran = await Roles.launch({
+    ...(held ? { seat: held } : {}),
+    ...(agent ? { agent } : {}),
+    ...(name ? { name } : {}),
+    ...(model ? { model } : {}),
+    ...(effort ? { effort } : {}),
+    ...(me ? { from: me } : { isHis: true }),
+    cwd,
+    prompt: text,
+    by: me || "YOU",
+  });
+  if ("failed" in ran) throw new Refusal(ran.failed, 2);
+  if (!ran.key) throw new Refusal("claude started no conversation the sidecar could name", 2);
+  return { key: ran.key, ...(seat?.note ? { note: seat.note } : {}) };
 };
 
 const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome> => {

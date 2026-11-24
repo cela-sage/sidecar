@@ -12,7 +12,7 @@ import { Titles } from "../../../shared/utils/titles.ts";
 import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
-import { bySidecar } from "./relay.ts";
+import { bySidecar, signed } from "./relay.ts";
 import { Seats } from "./seats.ts";
 import { Spawns } from "./spawns.ts";
 import { Host } from "../../../lib/host/index.ts";
@@ -25,6 +25,7 @@ export interface Launch {
   prompt: string;
   by: string;
   isHis?: boolean;
+  from?: string;
   name?: string;
   model?: string;
   effort?: string;
@@ -90,6 +91,11 @@ const leadOf = (project: Project, domain?: string): { key: string; name: string 
   return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
 };
 
+const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "from">): string => {
+  if (from) return signed({ text: prompt, from });
+  return isHis ? prompt : bySidecar(prompt);
+};
+
 // The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
 const launch = async ({
   seat,
@@ -98,6 +104,7 @@ const launch = async ({
   prompt,
   by,
   isHis = false,
+  from,
   name,
   model = seat && Seats.termsOf(seat).model,
   effort = seat && Seats.termsOf(seat).effort,
@@ -122,7 +129,7 @@ const launch = async ({
     ...(effort ? ["--effort", effort] : []),
     ...(sessionId ? ["--session-id", sessionId] : []),
     "--",
-    isHis ? prompt : bySidecar(prompt),
+    wordsOf({ prompt, isHis, from }),
   ];
   const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS }).catch((error: unknown) => ({
     failed: failureText(error),

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.208.0
+
+### Fixed
+
+- **`sidecar relay --new` starts through the same launch as every other seat.** It ran `claude --bg` itself, so a throwaway server started a real conversation from it and `SIDECAR_LAUNCH=echo` never showed what it would start. It now goes through `Roles.launch`, which refuses off the live config root, echoes the title, agent, model and effort under `SIDECAR_LAUNCH=echo`, and signs the first prompt with the sender's name and key as before.
+
 ## 0.207.4
 
 ### Changed

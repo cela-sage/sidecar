@@ -1886,7 +1886,7 @@ A throwaway server tries a ticket without touching your board. It runs `pnpm bui
 `CLAUDE_CONFIG_DIR`, whose `sidecar/` holds copies of `config.json`, `projects/` and the artifacts it needs,
 and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. A server whose
 config root is not the default `~/.claude` starts no conversation, so a lead for a todo ticket, a QA agent, a Domain
-Lead or the assistant each logs `[launch] <title> not started: a test server starts no conversation`, and the ticket
+Lead, the assistant or a `sidecar relay --new` each logs `[launch] <title> not started: a test server starts no conversation`, and the ticket
 stays where it is. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model and effort
 it would start as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
 assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
