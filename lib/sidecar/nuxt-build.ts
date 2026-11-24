@@ -41,7 +41,7 @@ const holderOf = (root: string): string => {
 };
 
 // Nuxt holds one lock per folder and treats a dead holder's as free. A dev server holds it for good, so only a build is waited for.
-const otherBuild = ({ root, nuxtDir = ".nuxt" }: NuxtBuildOptions): number | undefined =>
+const otherBuild = ({ root, nuxtDir = ".nuxt" }: Pick<NuxtBuildOptions, "root" | "nuxtDir">): number | undefined =>
   [...new Set([".nuxt", nuxtDir])]
     .map((dir) => Json.parse(NuxtLock, readTextSafe(join(root, dir, "nuxt.lock"))))
     .find((lock) => lock?.command === "build" && isAlive(lock.pid))?.pid;
@@ -68,39 +68,62 @@ const compile = ({ root, output, nuxtDir, log }: NuxtBuildOptions): Promise<bool
 const isLostRace = (log?: string): boolean =>
   !!log && !!readTextSafe(log)?.includes("Another Nuxt build is already running");
 
-// A build that takes no part in the checkout's lock, a bare nuxt build, is waited for by its Nuxt lock, and one that took that lock between the wait and this build's start is waited for again.
-const afterBareBuilds = async (options: NuxtBuildOptions, deadline: number): Promise<string | undefined> => {
-  for (;;) {
-    const pid = otherBuild(options);
-    if (pid) {
-      console.info(`waiting for another Nuxt build in this checkout, pid ${pid}`);
-      const started = Date.now();
-      if (!(await until(() => !otherBuild(options), { every: 1000, within: deadline - started })))
-        return `another Nuxt build, pid ${otherBuild(options) ?? pid}, still runs after 5 minutes, so this one gave up`;
-      console.info(`waited ${Math.round((Date.now() - started) / 1000)} s for the Nuxt build pid ${pid}`);
-    }
-    if (await compile(options)) return undefined;
-    if (!isLostRace(options.log) || Date.now() > deadline)
-      return `the build failed${options.log ? `; the log is ${options.log}` : ""}`;
-  }
+export interface HoldOptions {
+  root: string;
+  who: string;
+  nuxtDir?: string;
+  run: () => Promise<string | undefined>;
+}
+
+// A bare nuxt build takes no part in the checkout's lock, so it is waited for by its Nuxt lock.
+const afterBareBuilds = async (options: Omit<HoldOptions, "run">, deadline: number): Promise<string | undefined> => {
+  const pid = otherBuild(options);
+  if (!pid) return undefined;
+  console.info(`waiting for another Nuxt build in this checkout, pid ${pid}`);
+  const started = Date.now();
+  if (!(await until(() => !otherBuild(options), { every: 1000, within: deadline - started })))
+    return `another Nuxt build, pid ${otherBuild(options) ?? pid}, still runs after 5 minutes, so this one gave up`;
+  console.info(`waited ${Math.round((Date.now() - started) / 1000)} s for the Nuxt build pid ${pid}`);
+  return undefined;
 };
 
-// Every build reads .nuxt through the root tsconfig, and a build in .nuxt clears it first, so one build of a checkout runs at a time.
-const run = async (options: NuxtBuildOptions): Promise<string | undefined> => {
+// Every build reads .nuxt through the root tsconfig and a build in .nuxt clears it first, so whatever reads or writes .nuxt holds the checkout's lock and runs alone.
+const hold = async ({ run, ...options }: HoldOptions): Promise<string | undefined> => {
   const deadline = Date.now() + PATIENCE_MS;
+  let other = "";
   return Lock.around({
     file: lockOf(options.root),
     patienceSeconds: PATIENCE_MS / 1000,
-    waiting: () => console.info(`waiting for ${holderOf(options.root)}`),
-    waited: (seconds) => console.info(`waited ${seconds} s for the other build`),
-    run: () => {
+    waiting: () => {
+      other = holderOf(options.root);
+      console.info(`waiting for ${other}`);
+    },
+    waited: (seconds) => console.info(`waited ${seconds} s for ${other || "another build of this checkout"}`),
+    run: async () => {
       writeFileSync(holderFileOf(options.root), JSON.stringify({ pid: process.pid, who: options.who }));
-      return afterBareBuilds(options, deadline);
+      return (await afterBareBuilds(options, deadline)) ?? run();
     },
   }).catch((error: unknown) => {
     if (!Lock.isHeld(error)) throw error;
-    return `${holderOf(options.root)} still builds after 5 minutes, so this one gave up`;
+    return `${holderOf(options.root)} still holds .nuxt after 5 minutes, so this one gave up`;
   });
 };
 
-export const NuxtBuild = { run };
+// A build that lost Nuxt's lock to a bare build between the wait and its start waits for it again.
+const build = async (options: NuxtBuildOptions): Promise<string | undefined> => {
+  const deadline = Date.now() + PATIENCE_MS;
+  return hold({
+    ...options,
+    run: async () => {
+      for (;;) {
+        if (await compile(options)) return undefined;
+        if (!isLostRace(options.log) || Date.now() > deadline)
+          return `the build failed${options.log ? `; the log is ${options.log}` : ""}`;
+        const gaveUp = await afterBareBuilds(options, deadline);
+        if (gaveUp) return gaveUp;
+      }
+    },
+  });
+};
+
+export const NuxtBuild = { hold, run: build };

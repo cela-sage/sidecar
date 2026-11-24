@@ -18,7 +18,7 @@
     "lint": "eslint --pass-on-unpruned-suppressions .",
     "lint:prune": "eslint --prune-suppressions .",
     "lint:move": "node tools/move.ts",
-    "check": "pnpm lint && pnpm check:structure && pnpm format:check && pnpm typecheck && pnpm typecheck:plugin && pnpm typecheck:mod && pnpm check:mod && pnpm typecheck:desktop && pnpm check:dead",
+    "check": "node tools/check-step.ts lint && pnpm check:structure && pnpm format:check && node tools/check-step.ts typecheck && pnpm typecheck:plugin && pnpm typecheck:mod && pnpm check:mod && pnpm typecheck:desktop && pnpm check:dead",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "check:structure": "node tools/structure.ts",
     "app:install": "node tools/desktop.ts",

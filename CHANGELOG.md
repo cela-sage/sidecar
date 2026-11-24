@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.195.12
+
+### Fixed
+
+- **A restart's build never clears `.nuxt` under `pnpm check`.** ESLint reads `.nuxt/eslint.config.mjs` and `nuxi typecheck` writes and reads `.nuxt`, so a restart that built during a check could fail it. `pnpm check` now runs those two steps through `tools/check-step.ts`, which holds the checkout's build lock only while each one runs, and a restart that meets it prints `waiting for pnpm check in this checkout, pid N`.
+
 ## 0.195.11
 
 ### Fixed
