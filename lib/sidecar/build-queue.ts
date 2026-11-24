@@ -32,7 +32,7 @@ interface Turn {
 const SLOTS = Number(process.env.SIDECAR_BUILD_SLOTS) || 2;
 
 // Read from the passwd entry, since a throwaway runs with its own CLAUDE_CONFIG_DIR and still shares this Mac's memory.
-const DIR = process.env.SIDECAR_BUILD_QUEUE || join(userInfo().homedir, ".claude", "sidecar", "build-queue");
+const DIR = join(userInfo().homedir, ".claude", "sidecar", "build-queue");
 const MUTEX = join(DIR, "turns");
 
 const fileOf = (pid: number): string => join(DIR, `${pid}.json`);
