@@ -25,9 +25,11 @@ const key = computed(() => sc.sessionKey.value ?? "");
 // The turn bus knows a turn is open before its first block lands, which is when Stop matters most.
 const isBusy = computed(() => !presence.isOffline && !!busy.keys[key.value]?.doing);
 const isCompacting = computed(() => isBusy.value && !!busy.keys[key.value]?.compacting);
-const working = computed(() =>
-  isCompacting.value ? "Compacting" : (isDetailed.value && live.step.value) || live.phase.value,
-);
+const isReading = computed(() => !isBusy.value && prompt.isReading);
+const working = computed(() => {
+  if (isReading.value) return "Reading your message";
+  return isCompacting.value ? "Compacting" : (isDetailed.value && live.step.value) || live.phase.value;
+});
 const startedAt = computed(
   () =>
     turnNow.live?.startedAt ??
@@ -231,17 +233,19 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             </p>
             <span class="queued mono-meta">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
-          <div v-else class="you" data-pending="true">
+          <div v-else class="you" :data-queued="one.isQueued">
             <p class="bubble">{{ one.text }}</p>
-            <span class="typed mono-meta">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
+            <span class="typed mono-meta">{{
+              one.isQueued ? "queued behind the turn in flight" : TurnFigures.sentAt(one.at)
+            }}</span>
           </div>
         </template>
         <p v-if="prompt.isWaking || presence.isResuming" class="busy" role="status">
           <ClaudeMascot :size="20" state="thinking" />
           <span class="busy-line shimmer">Waking {{ name }}</span>
         </p>
-        <p v-if="isBusy && !isAsking" class="busy" role="status">
-          <ClaudeMascot :size="20" :state="isCompacting ? 'thinking' : live.mascot.value" />
+        <p v-if="(isBusy || isReading) && !isAsking" class="busy" role="status">
+          <ClaudeMascot :size="20" :state="isCompacting || isReading ? 'thinking' : live.mascot.value" />
           <span class="busy-line shimmer">{{ working }}</span>
           <span
             v-if="workingMeta"
@@ -320,7 +324,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply w-full;
 }
 
-.you[data-pending="true"] .bubble {
+.you[data-queued="true"] .bubble {
   @apply opacity-60;
 }
 

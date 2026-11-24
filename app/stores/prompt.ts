@@ -25,6 +25,7 @@ export interface PromptSent {
   key: string;
   text: string;
   at: number;
+  isQueued: boolean;
 }
 
 export interface PromptPick {
@@ -56,6 +57,11 @@ interface Draft {
   text: string;
   files: Attachment[];
   blocks: PromptBlock[];
+}
+
+interface Outgoing {
+  one: PromptSent;
+  went: Draft;
 }
 
 // A send can take seconds, so what he typed or attached while it was on its way stays and only what went is gone.
@@ -131,6 +137,8 @@ export const $prompt = defineStore(() => {
   const wakingKey = ref<string>();
   const isWaking = computed(() => !!wakingKey.value && wakingKey.value === sc.sessionKey.value);
   const asking = new Map<string, Promise<SessionCommand[]>>();
+  const outbox = new Map<string, Outgoing[]>();
+  const isDraining = new Set<string>();
 
   const draftOf = (key: string): Draft => (drafts.value[key] ??= { text: "", files: [], blocks: [] });
   const front = (): Draft | undefined => (sc.sessionKey.value ? draftOf(sc.sessionKey.value) : undefined);
@@ -149,6 +157,12 @@ export const $prompt = defineStore(() => {
   const blocks = computed(() => held.value?.blocks ?? []);
   const isEmpty = computed(() => !text.value.trim() && !files.value.length && !blocks.value.length);
   const isBang = computed(() => !!held.value && !!bangOf(held.value));
+  const isReading = computed(
+    () =>
+      !isWaking.value &&
+      sent.value.some((one) => one.key === sc.sessionKey.value && !one.isQueued && !SlashCommand.parse(one.text)),
+  );
+  const isInFlight = (key: string): boolean => !!busy.keys[key]?.doing;
 
   const focus = (): void => {
     chrome.view.set("conversation");
@@ -244,7 +258,7 @@ export const $prompt = defineStore(() => {
 
   const say = async (key: string, text: string): Promise<void> => {
     if (await deliver({ key, path: "message", body: { text } }))
-      sent.value = [...sent.value, { key, text, at: Date.now() }];
+      sent.value = [...sent.value, { key, text, at: Date.now(), isQueued: isInFlight(key) }];
   };
 
   const switchMode = async ({ id, command }: { id: string; command: string }): Promise<void> => {
@@ -252,12 +266,44 @@ export const $prompt = defineStore(() => {
     const call = { name: command, args: "" };
     if (!key || (await run({ key, command: call })) !== "sent") return;
     const at = Date.now();
-    sent.value = [...sent.value, { key, text: SlashCommand.line(call), at }];
+    sent.value = [...sent.value, { key, text: SlashCommand.line(call), at, isQueued: isInFlight(key) }];
     moved.value = { ...moved.value, [key]: { mode: id, at } };
   };
 
-  const sendText = async (key: string, text: string): Promise<PromptRun> =>
-    (await deliver({ key, path: "message", body: { text } })) ? "sent" : "failed";
+  const bounce = (key: string): void => {
+    const failed = outbox.get(key) ?? [];
+    outbox.delete(key);
+    sent.value = sent.value.filter((one) => one.key !== key || !failed.some((other) => other.one.at === one.at));
+    const now = draftOf(key);
+    drafts.value = {
+      ...drafts.value,
+      [key]: {
+        text: [...failed.map(({ went }) => went.text), now.text].filter(Boolean).join("\n"),
+        files: [...failed.flatMap(({ went }) => went.files), ...now.files],
+        blocks: [...failed.flatMap(({ went }) => went.blocks), ...now.blocks],
+      },
+    };
+  };
+
+  const drain = async (key: string): Promise<void> => {
+    if (isDraining.has(key)) return;
+    isDraining.add(key);
+    for (let next = outbox.get(key)?.[0]; next; next = outbox.get(key)?.[0]) {
+      if (!(await deliver({ key, path: "message", body: { text: next.one.text } }))) {
+        bounce(key);
+        break;
+      }
+      Attachments.release(next.went.files);
+      outbox.set(key, (outbox.get(key) ?? []).slice(1));
+    }
+    isDraining.delete(key);
+  };
+
+  const enqueue = (key: string, { one, went }: Outgoing): void => {
+    sent.value = [...sent.value, one];
+    outbox.set(key, [...(outbox.get(key) ?? []), { one, went }]);
+    void drain(key);
+  };
 
   const send = async (where: SpawnWhere = {}): Promise<void> => {
     const key = sc.sessionKey.value;
@@ -277,12 +323,20 @@ export const $prompt = defineStore(() => {
       return;
     }
     const command = SlashCommand.parse(said);
+    if (!command) {
+      enqueue(key, { one: { key, text: said, at: Date.now(), isQueued: isInFlight(key) }, went });
+      clear();
+      return;
+    }
     isSending.value = true;
-    const ran = command ? await run({ key, command, where }) : await sendText(key, said);
+    const ran = await run({ key, command, where });
     isSending.value = false;
     if (ran === "failed") return;
     if (ran === "sent")
-      sent.value = [...sent.value, { key, text: command ? SlashCommand.line(command) : said, at: Date.now() }];
+      sent.value = [
+        ...sent.value,
+        { key, text: SlashCommand.line(command), at: Date.now(), isQueued: isInFlight(key) },
+      ];
     Attachments.release(went.files);
     clear();
   };
@@ -354,6 +408,7 @@ export const $prompt = defineStore(() => {
     heard,
     isBang,
     isEmpty,
+    isReading,
     isSending,
     isWaking,
     landed,
