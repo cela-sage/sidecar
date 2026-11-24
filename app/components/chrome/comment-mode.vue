@@ -1,10 +1,7 @@
 <script lang="ts" setup>
-import { keycaps } from "@cela/design";
 import type { CommentOffer, CommentTarget } from "~/composables/useChrome";
 import { blockAt, type PageBox, selectionIn } from "~~/lib/web/page/blocks";
 
-// Named in the banner itself, because a hint that only shows on hover is never found mid-pick.
-const ALT = keycaps("alt").join("");
 const BLOCKS = "blockquote, figure, h1, h2, h3, h4, h5, h6, img, li, ol, p, pre, table, tr, ul";
 const KINDS: Record<string, string> = {
   BLOCKQUOTE: "quote",
@@ -32,6 +29,7 @@ interface Pointer {
 
 const route = useRoute();
 const chrome = useChrome();
+const comment = $comment();
 
 let lit: Element | undefined;
 let seen: CommentTarget | undefined;
@@ -224,20 +222,28 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- Reading is not reviewing: the ring and the banner both belong to the explicit arm. -->
-  <div v-if="chrome.comment.armed.value || chrome.comment.hover.value" class="armed" data-region="comment-mode">
-    <p
-      v-if="chrome.comment.armed.value"
-      class="banner"
-      data-region="comment-banner"
-      data-tip="Cancel · {esc}"
-      data-tip-align="center"
-    >
-      {{ chrome.comment.wide.value ? "Picking the box around it" : "Pick anything to comment on" }}
-      <span class="hint">
-        {{ chrome.comment.wide.value ? `Let go of ${ALT} for less` : `Hold ${ALT} for the box around it` }}
-      </span>
-    </p>
+  <div
+    v-if="chrome.comment.armed.value || chrome.comment.hover.value || comment.rings.length"
+    class="armed"
+    data-region="comment-mode"
+  >
+    <template v-for="(ring, at) in comment.rings" :key="at">
+      <template v-if="ring.width && ring.height">
+        <span
+          class="ring"
+          data-region="pick-outline"
+          :style="{
+            height: `${ring.height}px`,
+            left: `${ring.left}px`,
+            top: `${ring.top}px`,
+            width: `${ring.width}px`,
+          }"
+        />
+        <span class="chip" data-at="corner" :style="{ left: `${ring.left}px`, top: `${ring.top}px` }">{{
+          ring.label
+        }}</span>
+      </template>
+    </template>
 
     <template v-if="chrome.comment.hover.value">
       <span
@@ -266,15 +272,6 @@ onMounted(() => {
   @apply pointer-events-none fixed inset-0 z-34;
 }
 
-/* The overlay lets the pointer through to pick, so the banner opts back in for its tip. */
-.banner {
-  @apply pointer-events-auto absolute top-16 left-1/2 m-0 inline-flex h-8.5 -translate-x-1/2 items-center gap-2.5 rounded-full bg-primary px-3.5 py-0 typo-caption-strong text-primary-content shadow-md;
-}
-
-.hint {
-  @apply border-l border-l-primary-content/30 pl-2.5 font-normal opacity-80;
-}
-
 /* Drawn beside the element, never in a view's DOM; content-box puts the border outside the block on every side. */
 .ring {
   @apply absolute -m-0.5 box-content block rounded-md border-2 border-primary;
@@ -286,5 +283,10 @@ onMounted(() => {
 
 .ring[data-selected="true"] {
   @apply outline-2 outline-offset-2 outline-primary;
+}
+
+/* Sat on the outline's corner, above it, so the tag never covers what was picked. */
+.chip[data-at="corner"] {
+  @apply -translate-y-full rounded-b-none;
 }
 </style>
