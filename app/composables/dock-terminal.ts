@@ -6,11 +6,12 @@ import { useDebounceFn, useResizeObserver } from "@vueuse/core";
 import type { ShallowRef } from "vue";
 
 export interface DockTerminalOptions {
-  host: Readonly<ShallowRef<HTMLElement | null>>;
+  host: Readonly<ShallowRef<HTMLElement | null>>; // external contract
   isShown: () => boolean;
   isReadOnly?: boolean;
 }
 
+// Each fit reflows the whole buffer, and one per drag frame overruns xterm's idle deadline.
 export const useDockTerminal = ({
   host,
   isShown,
@@ -60,7 +61,6 @@ export const useDockTerminal = ({
     focus();
   });
 
-  // Each fit reflows the whole buffer, and one per drag frame overruns xterm's idle deadline.
   useResizeObserver(host, useDebounceFn(settle, 80));
 
   onBeforeUnmount(() => term.value?.dispose());
