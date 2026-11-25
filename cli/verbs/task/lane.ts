@@ -230,8 +230,8 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const [, count, thousands] = /^(\d+)(k?)$/i.exec(size) ?? [];
     if (!key || !count) throw new Refusal("allocate needs the key and the tokens: allocate <key> <tokens|400k>", 2);
     const tokens = Number(count) * (thousands ? 1000 : 1);
-    const { file } = await filed({ run, verb: "allocate", fields: { key, tokens } });
-    console.log(`${key} has a line of ${Math.round(tokens / 1000)}k for this task on ${file.slug}`);
+    await filed({ run, verb: "allocate", fields: { key, tokens } });
+    console.log(`${key} has a line of ${Math.round(tokens / 1000)}k until it is changed`);
     return 0;
   },
   raise: async (run) => {

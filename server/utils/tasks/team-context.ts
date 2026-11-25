@@ -63,7 +63,6 @@ const moved = (slug: string): void => {
     if (!owner || Seats.of(owner) !== "IC") continue;
     const before = was.get(id);
     if (status === "completed" && before?.status !== "completed") {
-      Seats.release(owner);
       finished.add(owner);
       Compaction.retire(owner, offlineFrom(slug, lead));
     } else if (status !== "completed" && before?.owner !== owner && finished.delete(owner)) Compaction.next(owner);

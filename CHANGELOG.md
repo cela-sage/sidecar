@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.208.3
+
+### Fixed
+
+- **An allocated line holds for its Individual Contributor until it is changed.** The Accountable Lead's tick on any board task the contributor owned dropped its allocation, so a contributor given 500k kept it only until its first task after the allocate was ticked, and from then on the meter read its seat's 250k and the sidecar compacted it there, while `allocate` had printed 500k. The tick no longer touches the allocation, so the meter and the compaction read the allocated line across every task until `allocate` or a raise changes it, and `allocate` prints that the line holds until it is changed instead of naming a task. A QA agent's line still goes when the agent is removed.
+
 ## 0.208.2
 
 ### Fixed

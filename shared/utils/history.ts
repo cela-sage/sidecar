@@ -136,7 +136,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
   }),
   allocate: ({ key, tokens }) => ({
     lead: "",
-    text: `Gave \`${key}\` a line of ${Math.round(tokens / 1000)}k for its task.`,
+    text: `Gave \`${key}\` a line of ${Math.round(tokens / 1000)}k.`,
     chips: ["allocation"],
   }),
   raise: ({ key, model, effort, tokens }) => ({

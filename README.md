@@ -1133,7 +1133,7 @@ An Individual Contributor whose task is research or an investigation runs on the
 
 When a turn ends with the reading past the line, the server sends `/compact` through the mod. It never does while the turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. `SIDECAR_CONTEXT_SWEEP_MS`, `SIDECAR_CONTEXT_SETTLE_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it. Claude Code's own auto-compact setting is left alone.
 
-On a team, the Accountable Lead's board drives the rest. A tick compacts the task's Individual Contributor, takes it offline and drops its allocation. The next task given to it compacts it again, and a send to it waits for that compaction so the task starts on the small context. Every task ticked is a milestone: when the Accountable Lead's turn ends, which is its digest, every Individual Contributor of the team is cleared, and one that was offline goes back offline.
+On a team, the Accountable Lead's board drives the rest. A tick compacts the task's Individual Contributor and takes it offline, and its allocation holds across its tasks until `allocate` or a raise changes it. The next task given to it compacts it again, and a send to it waits for that compaction so the task starts on the small context. Every task ticked is a milestone: when the Accountable Lead's turn ends, which is its digest, every Individual Contributor of the team is cleared, and one that was offline goes back offline.
 
 Every send wakes a sleeping conversation before delivering: a relay to a key, an @, a reply, a decision on its escalation. `claude respawn` measured keeping the agent file it started with, so at each process start the mod posts `POST /api/sessions/:key/seat-file`, and when the seat file's hash differs from the last one this key got, the new text is appended to the conversation with no turn. A subagent in a seated conversation runs on `model: "haiku"`, `effort: "medium"` or the mod refuses it and says why. A conversation with no seat is left alone, and so is everything when the server does not answer. An approved `hire` lands in the history of the team's domain, and subagents and jobs are counted as `free-work` in the database.
 
@@ -1198,7 +1198,7 @@ sidecar task <slug> describe "The org tree: who shows where and in what order"  
 sidecar task <slug> kind permanent                    # or temporary, the default; new takes --permanent
 sidecar task <slug> escalate "Which model runs an Individual Contributor?" --options "Sonnet xhigh" --options "Opus" --quote "the text it is about"  # --options a,b splits one-word options only
 sidecar task <slug> hire "a tester, to drive the CLI, Sonnet xhigh"
-sidecar task <slug> allocate <key> 400k  # an Individual Contributor's line for its task, up to 600k
+sidecar task <slug> allocate <key> 400k  # an Individual Contributor's line until it is changed, up to 600k
 sidecar task <team-slug> raise <@name|key>  # a running Individual Contributor moves to the raised seat
 sidecar task <slug> judge "Yours, it sets the budget of every task" --pick 1
 sidecar task <slug> judge "The transcripts settle it" --pick 1 --settle  # within the Domain Lead's reach

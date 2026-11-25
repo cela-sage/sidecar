@@ -45,8 +45,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              each of several --options is one option whatever its commas, a,b splits only one-word
                              options, and one value holding a comma and a space is refused
   allocate <key> <tokens|400k>
-                             the Accountable Lead sets an Individual Contributor's line for its task, from its seat's line
-                             up to 600k, and the line goes with the task when the task is ticked
+                             the Accountable Lead sets an Individual Contributor's line, from its seat's line up to
+                             600k, and the line holds across its tasks until it is changed
   raise <@name|key>          the Accountable Lead, the Domain Lead or the user moves a running Individual Contributor to
                              the raised seat for research or an investigation: its model switches, its line goes to the
                              allocation ceiling, it hears one line saying so, and the team's history records it
