@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.214.0
+
+### Added
+
+- **A card on the board shows its ticket's slug.** The slug sits in the card's head row between the kind and the priority, in mono and lowercase as agents write it, so a card keeps its height. A slug too long for the column is cut, and its tip holds all of it.
+- **The ticket's head shows the slug as a pill that copies it.** The pill follows the title, a long title is cut before it, and one press or Enter on it copies the slug and says `Copied <slug>`.
+
 ## 0.213.0
 
 ### Added

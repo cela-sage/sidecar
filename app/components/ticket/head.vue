@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Check } from "@lucide/vue";
+import { useTimeoutFn } from "@vueuse/core";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { Tester } from "~~/shared/types/task";
 import type { TaskMeta } from "~/utils/tasks";
@@ -13,6 +15,15 @@ interface PopoverHandle {
 const ticket = $ticket();
 const task = $task();
 const todo = useTemplateRef<PopoverHandle>("todo");
+const copy = useCopy();
+const isCopied = ref(false);
+const forgetting = useTimeoutFn(
+  () => {
+    isCopied.value = false;
+  },
+  1500,
+  { immediate: false },
+);
 
 const isBacklog = computed(() => meta.task.state === "backlog");
 const path = computed(() => TicketBoard.pathOf(meta, isRefining));
@@ -25,6 +36,12 @@ const pick = (key: string): void => {
   if (key === "todo") return todo.value?.open();
   const label = TicketBoard.LABELS.find((one) => one === key);
   if (label) void ticket.set(meta.slug, { label });
+};
+
+const copySlug = async (): Promise<void> => {
+  await copy(meta.slug, `Copied ${meta.slug}`);
+  isCopied.value = true;
+  forgetting.start();
 };
 
 const move = async (testing: Tester[]): Promise<void> => {
@@ -49,6 +66,16 @@ const move = async (testing: Tester[]): Promise<void> => {
     </button>
     <TicketKind v-else :bug="!!meta.task.bug" size="sm" />
     <h1 class="title typo-heading">{{ meta.title }}</h1>
+    <button
+      class="slug plain-button focusable"
+      type="button"
+      :aria-label="`Copy the ticket's id, ${meta.slug}`"
+      data-tip="Copy the ticket's id"
+      @click="copySlug"
+    >
+      {{ meta.slug }}
+      <UiIcon v-if="isCopied" class="done" :icon="Check" size="xs" />
+    </button>
     <span class="grow" />
     <template v-if="isBacklog">
       <TicketSteps pressable :steps="path" @pick="pick" />
@@ -73,6 +100,14 @@ const move = async (testing: Tester[]): Promise<void> => {
 
 .title {
   @apply m-0 min-w-0 truncate;
+}
+
+.slug {
+  @apply inline-flex h-5.5 flex-none items-center gap-1.5 rounded-full border border-border bg-raised px-1.75 typo-mono-micro font-mono text-muted hover:border-border-strong hover:text-fg;
+}
+
+.done {
+  @apply text-success;
 }
 
 .grow {

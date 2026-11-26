@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Clock } from "@lucide/vue";
+import { useResizeObserver } from "@vueuse/core";
 import type { Speaker } from "~/utils/channel-cast";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
@@ -17,6 +18,8 @@ const WAITS: Partial<Record<TaskState, string>> = {
 
 const sc = useSidecar();
 const boards = $boards();
+const slug = useTemplateRef<HTMLElement>("slug");
+const isSlugClipped = ref(false);
 
 const label = computed(() => TicketBoard.labelOf(meta));
 const steps = computed(() => TicketBoard.reviewOf(meta));
@@ -32,6 +35,11 @@ const subtasksSay = computed(() => {
 const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
 const signed = computed(() => children.value.filter((one) => one.task.state === "archived").length);
 const childrenSay = computed(() => `${signed.value} of ${plural(children.value.length, "subtask")} signed off`);
+
+useResizeObserver(slug, ({ 0: entry }) => {
+  const one = entry?.target;
+  isSlugClipped.value = !!one && one.scrollWidth > one.clientWidth + 1;
+});
 
 const statusOf = ({ task }: TaskMeta): string => {
   if (task.state === "archived") return "completed";
@@ -67,6 +75,7 @@ const owners = computed(() =>
   <article class="card" :data-needs="TicketBoard.waitsOnYou(meta)">
     <header class="head">
       <TicketKind :bug="!!meta.task.bug" />
+      <span ref="slug" class="slug" :data-tip="isSlugClipped ? meta.slug : undefined">{{ meta.slug }}</span>
       <span class="grow" />
       <TicketPriority v-if="meta.task.priority" :level="meta.task.priority" />
     </header>
@@ -142,6 +151,10 @@ const owners = computed(() =>
 .foot,
 .track {
   @apply min-h-5;
+}
+
+.slug {
+  @apply min-w-0 truncate typo-mono-micro font-mono leading-4;
 }
 
 .track {
