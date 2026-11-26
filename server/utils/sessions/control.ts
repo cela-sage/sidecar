@@ -18,15 +18,19 @@ import { DismissTargets } from "../tasks/dismissal/targets.ts";
 import { Domains } from "../tasks/domains.ts";
 import { Teams } from "../tasks/teams.ts";
 import { TurnBus } from "./busy.ts";
-import { Lifecycle } from "./lifecycle.ts";
+import { Lifecycle, type Tier } from "./lifecycle.ts";
 import { Moves } from "./moves.ts";
 import { Presences } from "./presence.ts";
+import { Seats } from "./seats.ts";
 
 const Body = z.object({
   session: z.string().default(""),
   act: z.enum(AgentAct),
   target: z.string().trim().min(1),
   project: z.string().optional(),
+  reason: z.string().trim().optional(),
+  model: z.string().trim().min(1).optional(),
+  effort: z.enum(Seats.EFFORTS).optional(),
 });
 
 export type ControlAsk = z.infer<typeof Body>;
@@ -38,12 +42,18 @@ export interface Controlled {
 interface Aimed {
   caller: DismissSeat;
   target: DismissableOf<"agent">;
+  reason?: string;
+}
+
+interface Performed {
+  key: string;
+  tier: Tier;
 }
 
 interface Act {
   reach: (aimed: Aimed) => string | undefined;
   blocked: (key: string, label: string) => string | undefined;
-  run: (key: string) => Promise<string>;
+  run: (performed: Performed) => Promise<string>;
 }
 
 interface ControlLine {
@@ -86,7 +96,7 @@ const ACTS: { [A in AgentAct]: Act } = {
   offline: {
     reach: seated,
     blocked: needs("online"),
-    run: async (key) => {
+    run: async ({ key }) => {
       await Lifecycle.stopped(key);
       return key;
     },
@@ -94,18 +104,22 @@ const ACTS: { [A in AgentAct]: Act } = {
   stop: {
     reach: seated,
     blocked: needs("online"),
-    run: async (key) => {
+    run: async ({ key }) => {
       const sent = await Lifecycle.stop(key);
       if (!sent.delivered) throw new Refusal("its inbox refused the stop");
       return key;
     },
   },
-  resume: { reach: seated, blocked: needs("offline"), run: async (key) => (await Lifecycle.resume(key)).key },
-  restart: { reach: seated, blocked: needs("online"), run: async (key) => (await ClaudeRestarts.now(key)).key },
+  resume: { reach: seated, blocked: needs("offline"), run: async ({ key }) => (await Lifecycle.resume(key)).key },
+  restart: { reach: seated, blocked: needs("online"), run: async ({ key }) => (await ClaudeRestarts.now(key)).key },
   respawn: {
-    reach: ({ caller, target }) => DismissReach.respawnOf(caller, target),
+    reach: ({ caller, target, reason }) =>
+      DismissReach.respawnOf(caller, target) ??
+      (caller.who === "YOU" || reason
+        ? undefined
+        : `respawning asks ${SidecarConfig.user()}, so say why with --reason "<why>"`),
     blocked: idle,
-    run: async (key) => (await Lifecycle.respawn(key)).to,
+    run: async (performed) => (await Lifecycle.respawn(performed)).to,
   },
 };
 
@@ -125,7 +139,7 @@ const recorded = (line: ControlLine): void => {
 };
 
 // A model types this command, so a conversation with no role is refused and only no session reads as the user.
-const run = async ({ session, act, target, project }: ControlAsk): Promise<Controlled> => {
+const run = async ({ session, act, target, project, reason, model, effort }: ControlAsk): Promise<Controlled> => {
   const asker = DismissTargets.askerOf(session);
   if (session && (!asker.key || asker.who === "YOU"))
     throw createError({ statusCode: 403, statusMessage: "Only the sidecar's own page or a seated agent can do this" });
@@ -133,14 +147,16 @@ const run = async ({ session, act, target, project }: ControlAsk): Promise<Contr
   const aimed = {
     caller: { ...DismissTargets.seatOf(asker), project: within },
     target: DismissTargets.resolve.agent(target, within),
+    ...(reason ? { reason } : {}),
   };
   const { reach, blocked, run: perform } = ACTS[act];
   const refused = reach(aimed);
   if (refused) throw new Refusal(refused, 2);
   const { label } = aimed.target;
   const key = Moves.latest(aimed.target.session.key);
+  const tier = { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
   if (!asker.key) {
-    await perform(key);
+    await perform({ key, tier });
     return { said: `the sidecar ${AgentActs[act].done(label)}` };
   }
   const before = blocked(key, label);
@@ -149,8 +165,15 @@ const run = async ({ session, act, target, project }: ControlAsk): Promise<Contr
   const user = SidecarConfig.user();
   const actor = DismissTargets.actorOf(asker);
   const seat = seatOf(asker.title);
-  const reason = OwnerAsks.acted({ actor, ...(seat ? { seat } : {}), act, name: label });
-  const refusal = await Owner.refusalOf({ reason, by });
+  const asked = OwnerAsks.acted({
+    actor,
+    ...(seat ? { seat } : {}),
+    act,
+    name: label,
+    ...tier,
+    ...(reason ? { why: reason } : {}),
+  });
+  const refusal = await Owner.refusalOf({ reason: asked, held: `${by}\n${act}\n${key}` });
   if (refusal) throw new Refusal(REFUSED[refusal.kind](user), 2);
   const since = blocked(key, label);
   if (since) throw new Refusal(`${user} approved it on Touch ID, but meanwhile ${since}, so nothing changed`, 2);
@@ -158,7 +181,7 @@ const run = async ({ session, act, target, project }: ControlAsk): Promise<Contr
   const { refused: failures } = await ChannelSync.settled({
     keys: [key],
     act: async (one) => {
-      after = await perform(one);
+      after = await perform({ key: one, tier });
     },
     record: () => recorded({ key: after, act, by }),
   });

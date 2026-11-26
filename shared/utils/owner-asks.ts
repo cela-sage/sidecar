@@ -32,6 +32,9 @@ export interface ActChoice {
   seat?: string;
   act: AgentAct;
   name: string;
+  why?: string;
+  model?: string;
+  effort?: string;
 }
 
 export interface DismissChoice {
@@ -117,8 +120,10 @@ const dismissed = ({ actor, kind, names, count, place }: DismissChoice): string 
   return `let ${actor} dismiss ${what}${goes({ kind, names, count })}`;
 };
 
-const acted = ({ actor, seat, act, name }: ActChoice): string =>
-  `let ${seat ? `${actor}, ${seat},` : actor} ${AgentActs[act].ask(name)}`;
+const acted = ({ actor, seat, act, name, why, model, effort }: ActChoice): string => {
+  const tier = `${model ? ` on ${model}` : ""}${effort ? ` at ${effort} effort` : ""}`;
+  return `let ${seat ? `${actor}, ${seat},` : actor} ${AgentActs[act].ask(name)}${tier}${why ? `: ${why}` : ""}`;
+};
 
 export const OwnerAsks = {
   acted,

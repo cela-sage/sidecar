@@ -30,6 +30,13 @@ interface Switching extends FollowInput {
   args?: string;
 }
 
+export type Tier = Pick<Launch, "model" | "effort">;
+
+export interface Respawning {
+  key: string;
+  tier?: Tier;
+}
+
 interface Fresh extends Pick<Launch, "agent" | "model" | "effort" | "cwd"> {
   job: JobEntry;
   name: string;
@@ -117,7 +124,7 @@ const flagOf = (flags: string[], name: string): string | undefined => {
 };
 
 // Respawn flags hold what the job started with, such as a QA agent's terms, while a rename changes only its name, which `claude respawn` also prefers.
-const freshOf = async (key: string): Promise<Fresh> => {
+const freshOf = async (key: string, tier: Tier): Promise<Fresh> => {
   const job = (await refreshJobs()).find((one) => one.key === key);
   if (!job?.background) throw new Refusal("only a background session can be respawned");
   const state = jobStateOf(job.job);
@@ -131,8 +138,8 @@ const freshOf = async (key: string): Promise<Fresh> => {
   const team = Seats.teamOf(name);
   const terms = seat ? Seats.termsOf(seat, team) : undefined;
   const agent = flagOf(flags, "--agent") ?? Roles.agentFor(name)?.agent;
-  const model = flagOf(flags, "--model") ?? terms?.model;
-  const effort = flagOf(flags, "--effort") ?? terms?.effort;
+  const model = tier.model ?? flagOf(flags, "--model") ?? terms?.model;
+  const effort = tier.effort ?? flagOf(flags, "--effort") ?? terms?.effort;
   const isOnTerms = seat === "IC" && model === terms?.model && effort === terms?.effort;
   const told = isOnTerms ? Seats.toldAtStart(team) : undefined;
   return {
@@ -153,8 +160,8 @@ const stopped = async (key: string): Promise<void> => {
   if (stopping && !(await gone(key, STOPPED_DEADLINE_MS))) throw new Refusal("it did not stop within a minute");
 };
 
-const fresh = async (key: string): Promise<Moved> => {
-  const { job, told, ...launch } = await freshOf(key);
+const fresh = async (key: string, tier: Tier): Promise<Moved> => {
+  const { job, told, ...launch } = await freshOf(key, tier);
   const note =
     Follows.noteOf(key) ??
     `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar, so what you knew before is gone.`;
@@ -175,10 +182,10 @@ const fresh = async (key: string): Promise<Moved> => {
   return moved;
 };
 
-const respawn = (given: string): Promise<Moved> => {
+const respawn = ({ key: given, tier = {} }: Respawning): Promise<Moved> => {
   const key = Moves.latest(given);
   if (!isKey(key)) return Promise.reject(new Refusal("not a session key"));
-  const running = respawning.get(key) ?? fresh(key).finally(() => respawning.delete(key));
+  const running = respawning.get(key) ?? fresh(key, tier).finally(() => respawning.delete(key));
   respawning.set(key, running);
   return running;
 };

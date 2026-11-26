@@ -13,7 +13,7 @@ export interface OwnerRefusal {
 
 export interface OwnerAsk {
   reason: string;
-  by?: string;
+  held?: string;
 }
 
 const REASON_MAX = 200;
@@ -55,19 +55,18 @@ const held = (ms: number): OwnerRefusal => ({
   why: `because you said no to the same ask less than ${Math.ceil(ms / 60_000)} minutes ago`,
 });
 
-// An agent told no could ask again at once, so a no holds its same ask for a while and raises no prompt.
-const refusalOf = async ({ reason, by }: OwnerAsk): Promise<OwnerRefusal | undefined> => {
-  const ask = `${by}\n${reason}`;
+// An agent told no could ask again at once, or reworded, so a no holds what it named as the same ask and raises no prompt.
+const refusalOf = async ({ reason, held: ask }: OwnerAsk): Promise<OwnerRefusal | undefined> => {
   const ms = heldMs();
-  const at = by ? saidNo.get(ask) : undefined;
+  const at = ask ? saidNo.get(ask) : undefined;
   if (at && Date.now() - at < ms) return held(ms);
-  saidNo.delete(ask);
+  if (ask) saidNo.delete(ask);
   if (isAsking) return ALREADY_ASKING;
   isAsking = true;
   const refusal = await asked(["--ask", reason.slice(0, REASON_MAX)]).finally(() => {
     isAsking = false;
   });
-  if (by && refusal?.kind === "no") saidNo.set(ask, Date.now());
+  if (ask && refusal?.kind === "no") saidNo.set(ask, Date.now());
   return refusal;
 };
 

@@ -6,5 +6,5 @@ import type { Moved } from "~~/shared/types/session";
 export default defineEventHandler((event): Promise<Moved> => {
   OwnPage.demand(event);
   const key = getRouterParam(event, "key") || "";
-  return Lifecycle.respawn(key).catch(TaskRoute.refused);
+  return Lifecycle.respawn({ key }).catch(TaskRoute.refused);
 });
