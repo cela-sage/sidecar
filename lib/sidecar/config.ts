@@ -15,9 +15,12 @@ export interface SeatSettings {
   effort?: string;
 }
 
+export type TeamSeat = Extract<Role, "AL" | "IC">;
+
 export interface Settings {
   agents?: Partial<Record<Role, string>>;
   seats?: Partial<Record<Role | "raised", SeatSettings>>;
+  teamSeats?: Record<string, Partial<Record<TeamSeat, SeatSettings>>>;
   allocationCeiling?: number;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];

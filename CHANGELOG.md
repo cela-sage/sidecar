@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.210.0
+
+### Added
+
+- **A team can carry its own seat terms.** `config.json` takes `teamSeats.<team-slug>.AL` and `.IC`, each with an optional model, effort and line, and `Seats.termsOf` merges them last, after the role's terms and `seats.<role>`, so a team that sets nothing starts exactly as before. A team's line may pass the allocation ceiling. A raise inside a team with its own terms takes the higher of the team's contributor terms and the global raised seat, field by field, so it never lowers a model, an effort or a line. A contributor whose team's terms reach the raised model and effort is told at its start that research and investigation are its own, the way `relay --new --raised` tells it. A seat's team is the slug after the role in its title, or the team of the ticket named there.
+
 ## 0.209.0
 
 ### Changed

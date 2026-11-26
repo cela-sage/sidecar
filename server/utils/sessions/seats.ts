@@ -1,5 +1,9 @@
+import { join } from "node:path";
 import z from "zod";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { readTextSafe } from "../../../lib/files.ts";
+import { SidecarConfig, type TeamSeat } from "../../../lib/sidecar/config.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Stamp } from "../../../lib/sidecar/stamp.ts";
 import type { Role } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Documents } from "../../db/documents.ts";
@@ -29,6 +33,8 @@ const TERMS: Record<Role, SeatTerms> = {
 };
 
 const RAISED = { model: "opus", effort: "xhigh" };
+const MODELS = ["haiku", "sonnet", "opus"];
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const CEILING = 600_000;
 const KIND = "allocation";
 
@@ -39,21 +45,66 @@ const Override = z.object({
 });
 const Held = z.object({ tokens: z.number().positive(), slug: z.string(), isRaised: z.boolean().optional() });
 
-const own = (seat: Role | "raised"): Partial<SeatTerms> => {
-  const read = Override.safeParse(SidecarConfig.read().seats?.[seat] ?? {});
+const overrideOf = (given: unknown): Partial<SeatTerms> => {
+  const read = Override.safeParse(given ?? {});
   return read.success ? read.data : {};
 };
 
-const termsOf = (seat: Role): SeatTerms => ({ ...TERMS[seat], ...own(seat) });
+const own = (seat: Role | "raised"): Partial<SeatTerms> => overrideOf(SidecarConfig.read().seats?.[seat]);
+
+const isTeamSeat = (seat: Role): seat is TeamSeat => seat === "AL" || seat === "IC";
+
+const teamOwn = (seat: Role, team?: string): Partial<SeatTerms> =>
+  team && isTeamSeat(seat) ? overrideOf(SidecarConfig.read().teamSeats?.[team]?.[seat]) : {};
+
+const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...own(seat), ...teamOwn(seat, team) });
 
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
-// A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
-const raised = (): Required<SeatTerms> => ({ ...RAISED, ...own("raised"), line: ceiling() });
+const rankOf = (order: string[], value: string): number => order.findIndex((one) => value.includes(one));
 
-const toldRaised = (): string => {
-  const { model, effort, line } = raised();
-  return `Your seat is raised to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line, so the research and investigation your task needs are yours.`;
+// A tie keeps the team's own value, so a variant it chose, such as a 1m window, survives the raise.
+const higher = (order: string[], [theirs, raised]: [string, string]): string =>
+  rankOf(order, raised) > rankOf(order, theirs) ? raised : theirs;
+
+// A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
+const raised = (team?: string): Required<SeatTerms> => {
+  const global = { ...RAISED, ...own("raised"), line: ceiling() };
+  if (!Object.keys(teamOwn("IC", team)).length) return global;
+  const { model, effort, line = 0 } = termsOf("IC", team);
+  return {
+    model: higher(MODELS, [model, global.model]),
+    effort: higher(EFFORTS, [effort, global.effort]),
+    line: Math.max(line, global.line),
+  };
+};
+
+const startsRaised = (team?: string): boolean => {
+  if (!Object.keys(teamOwn("IC", team)).length) return false;
+  const { model, effort } = termsOf("IC", team);
+  const global = raised();
+  return (
+    rankOf(MODELS, model) >= rankOf(MODELS, global.model) && rankOf(EFFORTS, effort) >= rankOf(EFFORTS, global.effort)
+  );
+};
+
+const toldRaised = ({ model, effort, line }: SeatTerms = raised()): string =>
+  `Your seat is raised to ${model} at ${effort} effort with a ${Math.round((line ?? ceiling()) / 1000)}k line, so the research and investigation your task needs are yours.`;
+
+// A contributor's role file holds research back until a line says its seat is raised, and a team's own terms can raise it from the start.
+const toldAtStart = (team?: string): string | undefined =>
+  startsRaised(team) ? toldRaised(termsOf("IC", team)) : undefined;
+
+const ticketTeamOf = (slug: string): string | undefined =>
+  Stamp.fields(readTextSafe(join(Sidecar.artifacts(), `${slug}.md`)) ?? "").team;
+
+// A seat's title names its team, or one of the team's tickets, right after the role.
+const teamOf = (name = ""): string | undefined => {
+  const title = Titles.parse(name);
+  const slug = title && Titles.isSlugged(title.role) ? Titles.wordAfterRole(title) : undefined;
+  const teams = SidecarConfig.read().teamSeats ?? {};
+  if (!slug || teams[slug] || !Object.keys(teams).length) return slug;
+  return ticketTeamOf(slug) ?? slug;
 };
 
 const nameOf = (given: string): string | undefined => {
@@ -93,4 +144,17 @@ const release = (given: string): void => {
   if (held && Documents.drop(KIND, held.key)) changed(key);
 };
 
-export const Seats = { allocate, ceiling, isRaised, lineOf, nameOf, of, raised, release, termsOf, toldRaised };
+export const Seats = {
+  allocate,
+  ceiling,
+  isRaised,
+  lineOf,
+  nameOf,
+  of,
+  raised,
+  release,
+  teamOf,
+  termsOf,
+  toldAtStart,
+  toldRaised,
+};
