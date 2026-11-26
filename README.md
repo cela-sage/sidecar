@@ -54,7 +54,8 @@ sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]  #
 sidecar team new "<name>" --domain <d> --scope <file|-> [--project <key>]  # rename and move too; a Domain Lead's in its own project and the Assistant's on --project, each a yes or no raised in the domain's channel that lands on your ✅; new is refused without a scope that holds **Owns:** and **Leaves to others:**, shown under the question and written as the team's rule under "# <name>"
 sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to remove teams' Accountable Leads and Individual Contributors and archive them; the Assistant's on --project and a Domain Lead's on its own domain, and yours at once with no reason
 sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]  # ask you to remove conversations; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, and yours at once with no reason
-sidecar agent offline|stop|resume|restart|respawn <@name|key> [--project <key>]  # a seated agent's ask to press that button of the page, which runs on your Touch ID naming the agent, the act and the conversation and waits for it; a no refuses the same ask from that agent for 5 minutes with no prompt, and a call with no seated agent gets 403
+sidecar agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]  # a seated agent's ask to press that button of the page, which runs on your Touch ID naming the agent, the act, the conversation and its reason and waits for it; a no refuses that act on that conversation from that agent for 5 minutes with no prompt, a conversation with no role gets 403, and your own terminal is pointed to the page
+sidecar agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]  # a Domain Lead's ask to start an Individual Contributor of its own domain fresh on your Touch ID, on --model and --effort over what it started on; refused for any other caller or target and while the member works on a turn, checked again after your touch; yours at once from your own terminal, with no reason
 sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] [--raised] starts one, under a team's slug with --team, on the raised seat with --raised, and refuses a Domain Lead's Individual Contributor
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
@@ -494,9 +495,11 @@ process holds it.
 `Lifecycle.respawn(key)` starts an agent fresh in a new process and keeps who it is. It stops the job with `claude stop`,
 a busy turn and its shells included, waits up to a minute for the process to go, then runs `claude --bg --session-id <new
 id>` with the job's name as its title, which a rename changes, the agent, model and effort from the job's `respawnFlags`
-in its `state.json`, or the seat's terms where a flag is missing, and with the clear note as its first message, so the new process reads the role file and seat file as
+in its `state.json`, or the seat's terms where a flag is missing, with a model and an effort the respawn names over both, and
+with a note naming who respawned it as its first message, so the new process reads the role file and seat file as
 they are now. Claude Code ties a job to its first session id, so the fresh process is a new job, and the move to its key
-is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`. The
+is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`, where
+each channel it sits in gets one respawn line naming who asked, you or the Domain Lead you approved. The
 board Claude Code keeps in `tasks/<session id>` is copied to the new id before the process starts, `.highwatermark`
 included so new tasks number on, which keeps an Accountable Lead's team board, and a start that fails takes the copy
 back. The old
@@ -2008,12 +2011,16 @@ asks once for the whole list after every target is checked again, and only your 
 at once. A card's Allow always and a dismissal's Approve are options of an ask, so `POST /api/asks/:id/answer` asks for them,
 and your own changes on the settings page ask directly. An agent's `sidecar agent offline`, `stop`, `resume`, `restart` or
 `respawn` asks directly too, through `POST /api/cli/agent/control`, which knows the caller from its session. The prompt
-names the agent, its seat, the act and the conversation, and on your touch the server runs what that button of the page
-runs and writes a line in each channel the conversation sits in, saying who asked and that you approved. Only a seated
-agent asks, so a call with no session or from a conversation with no role gets 403 and raises nothing, and the routes
+names the agent, its seat, the act, the conversation, a respawn's model and effort and the agent's reason, and on your
+touch the server runs what that button of the page runs and writes a line in each channel the conversation sits in, saying
+who asked and that you approved. A respawn is only a Domain Lead's, on an Individual Contributor seated in its own domain,
+needs a reason and is refused while that member works on a turn, which the server checks before the prompt and again after
+your touch, as it checks the presence the other acts need. Only a seated agent asks, so a call from a conversation with no
+role gets 403 and raises nothing, and your own terminal, a call with no session, respawns at once with no prompt and is
+refused the other acts. The routes
 that speak or decide as you, an answer, a permission, a decision, a verdict, a reaction, a post as you and a removal, stay
-the page's with no prompt. After a no, the same ask from the same agent is refused for 5 minutes with no prompt, a span
-`SIDECAR_OWNER_HELD_MS` sets. These go through `server/utils/owner.ts`, after the
+the page's with no prompt. After a no, the same act on the same conversation from the same agent is refused for 5 minutes
+with no prompt, whatever reason it gives, a span `SIDECAR_OWNER_HELD_MS` sets. These go through `server/utils/owner.ts`, after the
 page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
 so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing

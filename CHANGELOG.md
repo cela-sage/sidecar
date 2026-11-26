@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.215.0
+
+### Added
+
+- **A Domain Lead respawns an Individual Contributor of its own domain.** `sidecar agent respawn <@name|key> --reason "<why>"` runs on your Touch ID, and `--model` with `--effort` bring the contributor back on that tier over the one it started on. The prompt shows the reason and the tier.
+- **Your own terminal respawns at once.** `sidecar agent respawn` with no session runs with no prompt and no reason, as your `/respawn` does.
+
+### Changed
+
+- **Only a Domain Lead respawns, and only an Individual Contributor seated in its own domain.** An Accountable Lead, a Solution Lead, a contributor, the Assistant, a lead or the Assistant as the target, a contributor of another domain and the caller itself are refused with words that say which. The other acts keep their reach.
+- **A working member is refused a respawn,** because it would drop its turn, both before the prompt and after your touch, and every act's state is checked again after your touch.
+- **A no holds the act on that conversation for 5 minutes,** whatever reason the agent gives the next time.
+
+### Fixed
+
+- **A respawn writes one line in each channel, naming who asked.** It wrote a clear line by you for every respawn, plus a second line from the Touch ID record for an agent's, and the member's first message said you had cleared it. The line now says you respawned it, or that the Domain Lead did on your Touch ID, and the member's note names who did.
+
 ## 0.214.0
 
 ### Added

@@ -30,9 +30,12 @@ const USAGE = `usage: sidecar [command]
               ask you to remove teams' Accountable Leads and Individual Contributors and archive them, empty domains'
               leads and archive them, or agents: the Assistant, a Domain Lead or an Accountable Lead within its reach
               files one ask you approve with one Touch ID, and from your own terminal it lands at once
-  agent offline|stop|resume|restart|respawn <@name|key> [--project <key>]
+  agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]
+  agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]
               a seated agent asks to press that button of the page on a conversation, and it runs on your Touch ID,
-              which names the agent, the act and the conversation; a no holds the same ask for 5 minutes
+              which names the agent, the act, the conversation and its reason; a no holds that act on it for 5 minutes;
+              respawn is a Domain Lead's on an Individual Contributor of its own domain that is not working on a turn,
+              on --model and --effort when given, and from your own terminal it runs at once
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" [--team s] [--name t] [--cwd d] [--agent a]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background, under a team's slug with --team
