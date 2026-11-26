@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { ArtifactTask, TaskFile, Tester, TicketFields } from "../../../shared/types/task.ts";
+import { TicketSource } from "../../../shared/utils/ticket.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import type { Caller } from "../tasks/caller.ts";
 import { Domains } from "../tasks/domains.ts";
@@ -27,6 +29,16 @@ const isOwnLead = ({ task }: TaskFile, caller: Caller): boolean => {
   return !!home && home === Domains.named(task.project, task.domain)?.slug;
 };
 
+const hasVisual = ({ path }: TaskFile): boolean => {
+  const { body } = TicketSource.split(readFileSync(path, "utf8"));
+  const visuals = [
+    /^ {0,3}(?:```|~~~)[ \t]*(?:mermaid|svg|html)\b/m,
+    /!\[[^\]]*\]\([^)]+\)|<img\b/i,
+    /https:\/\/claude\.ai\/(?:code\/)?(?:artifact|design)\//,
+  ];
+  return visuals.some((visual) => visual.test(body));
+};
+
 const demandTodo = ({ file, caller, testing }: TodoAsked): void => {
   if (caller.who !== "YOU" && !isOwnLead(file, caller))
     throw new Refusal(`only ${SidecarConfig.user()} or the ticket's own Domain Lead moves a ticket to todo`, 2);
@@ -40,6 +52,11 @@ const demandTodo = ({ file, caller, testing }: TodoAsked): void => {
   if (!file.task.team)
     throw new Refusal(
       `${file.slug} has no team yet, and a team's lead takes it from todo: sidecar task ${file.slug} team <slug>`,
+      2,
+    );
+  if (caller.who !== "YOU" && !hasVisual(file))
+    throw new Refusal(
+      `${file.slug} opens on no visual, and an agent moves a ticket to todo only once it has one: a mermaid, svg or html fence, an image, or a link to its page of the product's design`,
       2,
     );
   if (!testing) throw new Refusal("todo needs who tests it: --testing qa,you,pr in any mix, or --testing none", 2);

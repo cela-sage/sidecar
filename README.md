@@ -1244,7 +1244,9 @@ in the header marks it a bug, which needs no refinement. Priority and Team are s
 the board assistant's first pass, reading the project's folders and the images pasted into that ticket, in
 `~/.claude/sidecar/uploads/<slug>/`, and no other ticket's, with a chat kept with the ticket in the pane beside
 it, resumed turn after turn and compacted at 128K. The assistant never writes a file itself. While the ticket is to
-refine, every description it gives is written into the ticket by the sidecar, under the template's four headings, and
+refine, every description it gives is written into the ticket by the sidecar, opening on a mermaid diagram of the
+flow or the states the ticket changes above the template's four headings, with a line saying its canvas is owed when
+it changes a screen or a user flow, and
 so is one it gives in answer to your own message in any state, the label and the threads and escalations under the
 description kept, and the history says the board assistant wrote it, unless the description changed while it was answering. While the
 ticket has no team and is no bug, the assistant also places it, reading the project's domains and teams with each
@@ -1262,7 +1264,10 @@ A pass that fails says in the chat that the assistant stopped and why, and Run i
 again.
 
 Todo is the stepper's last step, open on a refined ticket or a bug that has a team, and it asks who tests the ticket:
-QA, you, and the pull request's approval where the project's row in `config.json` has `"needsPr": true`. A free
+QA, you, and the pull request's approval where the project's row in `config.json` has `"needsPr": true`. An agent's
+move to todo, its Domain Lead's included and a bug's too, is refused with what is missing while the description holds
+no visual: a mermaid, svg or html fence, an image, or a link to a page of the design, a `claude.ai` artifact or
+design link. Your own move never is. A free
 Accountable Lead takes the next todo ticket of its team, by priority and then by how long it waited, and the ticket
 moves to In progress. The tasks on the lead's board whose subject starts with `<slug>: `, after any `#<id>` and
 `[AI]` the board stamps in front, are the ticket's subtasks, listed in its Subtasks tab and drawn as segments on its card.

@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.213.0
+
+### Added
+
+- **Every ticket opens on a visual.** The board assistant writes a mermaid diagram of the flow or the states a ticket changes under its title and above Problem, and for a ticket that changes a screen or a user flow one line saying its canvas on the product's design is owed.
+- **An agent's move to todo needs a visual.** `sidecar task <slug> state todo` from a Domain Lead, a bug's too, is refused with what is missing while the description holds no mermaid, svg or html fence, no image and no `claude.ai` artifact or design link. Your own move is never refused.
+- **The Domain Lead's and Solution Lead's role files say a ticket opens on its visual,** a diagram, or the canvas of its user flow or its before and after for a change to a UI or a user flow.
+
 ## 0.212.1
 
 ### Fixed
