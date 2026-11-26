@@ -46,6 +46,7 @@ watch(
 }
 
 .drawn {
-  @apply overflow-hidden rounded-xl border border-border bg-sunken;
+  --diagram-bg: var(--sunken);
+  @apply overflow-hidden rounded-xl border border-border bg-sunken px-3.5 py-2.5;
 }
 </style>

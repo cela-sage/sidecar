@@ -11,6 +11,7 @@ export interface PreviewSrcOptions {
   path: string;
   version?: string;
   isOriginal?: boolean;
+  isSource?: boolean;
 }
 
 const TEXT = new Set(["htm", "html", "ipynb", "markdown", "md", "svg"]);
@@ -28,11 +29,11 @@ const isZoomable = (kind: FileKind): boolean => {
 };
 
 // Each segment encoded on its own, so the route keeps the file's folder and a page's relative assets resolve beside it.
-const srcOf = ({ conversation, path, version, isOriginal = false }: PreviewSrcOptions): string => {
+const srcOf = ({ conversation, path, version, isOriginal = false, isSource = false }: PreviewSrcOptions): string => {
   const route = isOriginal ? "review/original" : "files/raw";
   const query = new URLSearchParams();
   const kind = FileKind.of(path);
-  if (kind && RENDERED.has(kind)) query.set("as", "page");
+  if (kind && RENDERED.has(kind) && !isSource) query.set("as", "page");
   if (version) query.set("v", version);
   return `/api/sessions/${encodeURIComponent(conversation)}/${route}${path.split("/").map(encodeURIComponent).join("/")}?${query}`;
 };

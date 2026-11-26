@@ -544,7 +544,7 @@ while they follow the new key.
 An answer can draw three things beside its text. A closed ` ```mermaid ` fence draws as the SVG a `.md` page draws, from
 `POST /api/diagram`, which runs the page's one renderer and answers 422 for a fence that does not draw. The SVG sits in
 a shadow root so its bare `svg` and `text` rules stay inside it, and the theme's tokens inherit through, so both themes
-come from one draw. The bar has a toggle to the source and the copy button. A fence with no closing line stays code, and
+come from one draw. The drawing sits in the chat with no card, border, background or padding, and a small overlay at its top right, shown while the pointer is over it or focus is inside it, holds Show the source and Copy. Show the source swaps in the code card with its bar, whose toggle goes back to the drawing. A fence with no closing line stays code, and
 so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-line or written with a glued `A-->B`,
 because the renderer draws those wrong instead of failing. A closed ` ```svg ` or ` ```html ` fence runs live in an
 iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach the sidecar, and
@@ -1557,8 +1557,8 @@ posted says so. A conversation's own Artifacts tab does not change.
 
 A picture, an `.svg`, a diagram or a framed page in a post, a thread, the chat or the Artifacts tab opens in the preview: a
 dark scrim over the whole window (`--scrim` in `@cela/design`, dark in both themes) with the item in front, the post's
-author and time at the top left, and the zoom, Open and a close at the top right. A page in a post is a still look with a
-title bar and an Open button, and a click anywhere on it opens the preview, where it runs in a sandboxed frame, scrolls in
+author and time at the top left, and the zoom, Open and a close at the top right. A page in a post is a still look with no
+card or title bar, whose hover overlay copies the page file's source or opens that file in Files, and a click anywhere on it opens the preview, where it runs in a sandboxed frame, scrolls in
 its card and zooms with the buttons or a pinch. A picture and an `.svg` draw at fit, never bigger than a picture is, and
 once zoomed they lose their radius and shadow, bleed past the window's edges and drag, and a pinch or the buttons zoom
 about the pointer. A diagram has no file, so it has no Open. Esc and a click on the scrim close the preview and nothing

@@ -3,7 +3,7 @@ import type { DrawnDiagram } from "~~/shared/types/diagram";
 
 const { diagram, isLarge = false } = defineProps<{ diagram: DrawnDiagram; isLarge?: boolean }>();
 
-const TOKENS = ".diagram{--page-bg:var(--sunken);--surface:var(--raised)}";
+const TOKENS = ".diagram{--page-bg:var(--diagram-bg,var(--canvas));--surface:var(--raised)}";
 const FIT = "svg{display:block;max-width:100%;height:auto}";
 
 const overlay = $previewOverlay();
@@ -34,6 +34,6 @@ watchEffect(() => {
 }
 
 .diagram-host {
-  @apply block min-w-0 px-3.5 py-2.5;
+  @apply block min-w-0;
 }
 </style>

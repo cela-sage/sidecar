@@ -70,6 +70,20 @@ watch(
 
 <template>
   <ProseShell v-if="isShell" :is-open="isOpen" :language="language" :text="text" />
+  <figure v-else-if="(diagram || visual) && !showsSource" class="drawn group/block">
+    <ProseDiagram v-if="diagram" :diagram="diagram" />
+    <ProseVisual v-else-if="visual" :kind="visual" :text="text" />
+    <BlockTools>
+      <UiIconButton
+        :icon="Code"
+        aria-label="Show the source"
+        data-tip="Show the source"
+        size="xs"
+        @click="showsSource = true"
+      />
+      <UiIconButton :icon="Copy" aria-label="Copy" data-tip="Copy" size="xs" @click="copy(text)" />
+    </BlockTools>
+  </figure>
   <figure v-else-if="isFramed || diagram || visual" class="code">
     <figcaption class="bar">
       <button v-if="caption" class="file plain-button focusable" data-tip="Open in Files" type="button" @click="open">
@@ -80,22 +94,24 @@ watch(
       <span v-else class="language">{{ language }}</span>
       <UiIconButton
         v-if="diagram || visual"
-        :aria-label="showsSource ? picture.label : 'Show the source'"
-        :data-tip="showsSource ? picture.label : 'Show the source'"
-        :icon="showsSource ? picture.icon : Code"
+        :aria-label="picture.label"
+        :data-tip="picture.label"
+        :icon="picture.icon"
         size="xs"
-        @click="showsSource = !showsSource"
+        @click="showsSource = false"
       />
       <UiIconButton :icon="Copy" aria-label="Copy" data-tip="Copy" size="xs" @click="copy(text)" />
     </figcaption>
-    <ProseDiagram v-if="diagram && !showsSource" :diagram="diagram" />
-    <ProseVisual v-else-if="visual && !showsSource" :kind="visual" :text="text" />
-    <pre v-else class="body"><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
+    <pre class="body"><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
   </figure>
   <pre v-else><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
 </template>
 
 <style scoped>
+.drawn {
+  @apply relative mx-0 mt-0 mb-2 min-w-0;
+}
+
 .code {
   @apply mx-0 mt-0 mb-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-sunken;
 }

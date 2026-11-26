@@ -1,7 +1,11 @@
 <script lang="ts" setup>
+import { Copy, ExternalLink } from "@lucide/vue";
+
 const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
 const sc = useSidecar();
+const chrome = useChrome();
+const copy = useCopy();
 const links = useLinks();
 const look = useTheme();
 const overlay = $previewOverlay();
@@ -27,8 +31,21 @@ const pageSrc = computed(() => {
 
 const src = computed(() => pageSrc.value && PageFrame.srcOf(pageSrc.value, firstTheme));
 
+const sourceSrc = computed(() => {
+  const at = file.value;
+  if (!at) return undefined;
+  return UploadedFiles.srcOf(at) ?? (files && Preview.srcOf({ conversation: files, isSource: true, path: at }));
+});
+
 const open = (): void => {
   if (file.value) void links.open(file.value);
+};
+
+const copySource = async (): Promise<void> => {
+  if (!sourceSrc.value) return;
+  const text = await $fetch<string>(sourceSrc.value, { responseType: "text" }).catch(() => undefined);
+  if (!text) return chrome.toast("The page's source did not load", "destructive");
+  await copy(text);
 };
 
 const preview = (): void => {
@@ -47,11 +64,7 @@ watch(look.theme, tell);
 </script>
 
 <template>
-  <figure v-if="kind && src" ref="root" class="page-frame" @click="preview">
-    <figcaption class="bar">
-      <span class="title">{{ title }}</span>
-      <UiButton size="xs" variant="outline" @click.stop="open">Open</UiButton>
-    </figcaption>
+  <figure v-if="kind && src" ref="root" class="page-frame group/block" @click="preview">
     <div
       class="view focusable"
       data-region="page-frame"
@@ -73,20 +86,22 @@ watch(look.theme, tell);
         @load="onLoad"
       />
     </div>
+    <BlockTools @click.stop>
+      <UiIconButton
+        :icon="Copy"
+        aria-label="Copy the source"
+        data-tip="Copy the source"
+        size="xs"
+        @click="copySource"
+      />
+      <UiIconButton :icon="ExternalLink" aria-label="Open in Files" data-tip="Open in Files" size="xs" @click="open" />
+    </BlockTools>
   </figure>
 </template>
 
 <style scoped>
 .page-frame {
-  @apply mx-0 mt-0 mb-[1lh] flex min-w-0 cursor-zoom-in flex-col overflow-hidden rounded-xl border border-border bg-sunken;
-}
-
-.bar {
-  @apply flex h-8.5 min-w-0 items-center gap-2 border-b border-b-border pr-1.5 pl-3.5;
-}
-
-.title {
-  @apply min-w-0 flex-1 truncate typo-caption font-semibold;
+  @apply relative mx-0 mt-0 mb-[1lh] min-w-0 cursor-zoom-in;
 }
 
 .view {

@@ -169,7 +169,8 @@ watch(glance, async (now, was) => {
 }
 
 .diagram {
-  @apply max-h-full max-w-full overflow-auto rounded-xl bg-sunken shadow-lg;
+  --diagram-bg: var(--sunken);
+  @apply max-h-full max-w-full overflow-auto rounded-xl bg-sunken px-3.5 py-2.5 shadow-lg;
 }
 
 .bar {

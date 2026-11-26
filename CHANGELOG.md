@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.209.0
+
+### Changed
+
+- **A diagram, a visual and a framed page draw in the chat with no frame.** They lost the card's border, background, radius, header bar and inner padding, so they line up with the text around them in both themes. Copy and Show the source moved to a small overlay at the top right that shows while the pointer is over the block or focus is inside it, fades with the fast duration and does not fade under reduced motion. Show the source swaps in the code card with its bar, whose toggle goes back to the drawing. A framed page keeps its click to the preview, and its overlay copies the page file's source or opens that file in Files. A shell block, a plain code fence and a fence that names its file keep their card.
+
 ## 0.208.3
 
 ### Fixed

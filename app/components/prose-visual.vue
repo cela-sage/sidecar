@@ -96,7 +96,7 @@ watch(ask, (element) => holdTip(element ?? undefined), { flush: "post" });
 
 <style scoped>
 .visual {
-  @apply relative min-h-12 px-3.5 py-2.5;
+  @apply relative min-h-12;
 }
 
 .visual[data-sized="true"] {
