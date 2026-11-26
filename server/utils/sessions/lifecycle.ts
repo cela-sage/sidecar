@@ -33,6 +33,7 @@ interface Switching extends FollowInput {
 interface Fresh extends Pick<Launch, "agent" | "model" | "effort" | "cwd"> {
   job: JobEntry;
   name: string;
+  told?: string;
 }
 
 const GONE_DEADLINE_MS = 5000;
@@ -127,14 +128,18 @@ const freshOf = async (key: string): Promise<Fresh> => {
   const name = job.name ?? flagOf(flags, "--name");
   if (!name || !job.cwd) throw new Refusal("its job holds no title or folder to start again in");
   const seat = Titles.parse(name)?.role;
-  const terms = seat ? Seats.termsOf(seat) : undefined;
+  const team = Seats.teamOf(name);
+  const terms = seat ? Seats.termsOf(seat, team) : undefined;
   const agent = flagOf(flags, "--agent") ?? Roles.agentFor(name)?.agent;
   const model = flagOf(flags, "--model") ?? terms?.model;
   const effort = flagOf(flags, "--effort") ?? terms?.effort;
+  const isOnTerms = seat === "IC" && model === terms?.model && effort === terms?.effort;
+  const told = isOnTerms ? Seats.toldAtStart(team) : undefined;
   return {
     job,
     name,
     cwd: job.cwd,
+    ...(told ? { told } : {}),
     ...(agent ? { agent } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
@@ -149,10 +154,11 @@ const stopped = async (key: string): Promise<void> => {
 };
 
 const fresh = async (key: string): Promise<Moved> => {
-  const { job, ...launch } = await freshOf(key);
-  const prompt =
+  const { job, told, ...launch } = await freshOf(key);
+  const note =
     Follows.noteOf(key) ??
     `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar, so what you knew before is gone.`;
+  const prompt = told ? `${note}\n\n${told}` : note;
   await stopped(key);
   const id = randomUUID();
   Board.carry({ from: job.id, to: id });

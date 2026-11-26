@@ -85,15 +85,17 @@ const startLead = async (team: TaskFile): Promise<void> => {
   try {
     const project = Projects.find(team.task.project);
     if (!project?.folder) throw new Error(`${team.slug} has no project folder to start in`);
+    const { model, effort, line } = Seats.termsOf("AL", team.slug);
     const ran = await Roles.launch({
       seat: "AL",
+      model,
+      effort,
       cwd: project.folder,
       prompt: leadAsk(team, project),
       by: "YOU",
       name: Titles.asLead({ was: Titles.subjectOf(team.title), token: project.token, slug: team.slug, role: "AL" }),
     });
     if ("failed" in ran) throw new Error(ran.failed);
-    const { line } = Seats.termsOf("AL");
     if (ran.key && line) Seats.allocate({ key: ran.key, tokens: line, slug: team.slug });
   } finally {
     making.delete(id);

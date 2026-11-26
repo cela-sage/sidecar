@@ -197,7 +197,10 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { cwd, name, agent } = seat ?? asked;
   if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
   const held = agent ? Roles.seatOf(agent) : undefined;
-  const { model, effort } = raised ? Seats.raised() : asked;
+  const teamSlug = seat?.team.slug;
+  const { model, effort } = raised ? Seats.raised(teamSlug) : asked;
+  const onTerms = held === "IC" && !model && !effort;
+  const told = onTerms ? Seats.toldAtStart(teamSlug) : raised && Seats.toldRaised(Seats.raised(teamSlug));
   const ran = await Roles.launch({
     ...(held ? { seat: held } : {}),
     ...(agent ? { agent } : {}),
@@ -206,16 +209,16 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
     ...(effort ? { effort } : {}),
     ...(me ? { from: me } : { isHis: true }),
     cwd,
-    prompt: raised ? `${text}\n\n${Seats.toldRaised()}` : text,
+    prompt: told ? `${text}\n\n${told}` : text,
     by: me || "YOU",
   });
   if ("failed" in ran) throw new Refusal(ran.failed, 2);
   if (!ran.key) throw new Refusal("claude started no conversation the sidecar could name", 2);
-  if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key });
+  if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key, team: teamSlug });
   return {
     key: ran.key,
     ...(seat?.note ? { note: seat.note } : {}),
-    ...(raised ? { raised: Seats.raised() } : {}),
+    ...(raised ? { raised: Seats.raised(teamSlug) } : {}),
   };
 };
 

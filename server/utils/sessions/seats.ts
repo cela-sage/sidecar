@@ -128,7 +128,7 @@ const lineOf = (given: string): number | undefined => {
   const key = Moves.latest(given);
   const seat = of(key);
   if (!seat) return undefined;
-  return (seat === "IC" ? heldFor(key)?.tokens : undefined) ?? termsOf(seat).line;
+  return (seat === "IC" ? heldFor(key)?.tokens : undefined) ?? termsOf(seat, teamOf(nameOf(key))).line;
 };
 
 const changed = (key: string): void => Events.publish({ topic: "usage.changed", key, data: { key } });

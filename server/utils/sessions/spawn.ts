@@ -110,7 +110,6 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
 const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> => {
   const { tier, prompt } = parse(text);
   const { role, isRaised } = TIERS[tier];
-  const { model, effort } = isRaised ? Seats.raised() : Seats.termsOf(role);
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
@@ -128,6 +127,10 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const name = file
     ? Titles.asLead({ was, token: home.token, slug: file.slug, role })
     : Titles.inProject({ was, token: home.token });
+  const team = Seats.teamOf(name);
+  const { model, effort } = isRaised ? Seats.raised(team) : Seats.termsOf(role, team);
+  const told = !isRaised && role === "IC" ? Seats.toldAtStart(team) : undefined;
+  const asked = file ? handover({ role, file, project: home, prompt }) : prompt;
   if (file) await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const seat = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
   const note =
@@ -137,7 +140,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const ran = await Roles.launch({
     ...(file ? { agent: Roles.agentOf(role) } : {}),
     cwd: home.folder,
-    prompt: file ? handover({ role, file, project: home, prompt }) : prompt,
+    prompt: told ? `${asked}\n\n${told}` : asked,
     by: "YOU",
     isHis: true,
     name,

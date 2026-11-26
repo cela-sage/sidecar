@@ -28,8 +28,8 @@ const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => 
   const key = Moves.latest(asked);
   if (Seats.of(key) !== "IC")
     throw new Refusal(`${key} is not an Individual Contributor, so it takes no allocation`, 2);
-  const floor = Seats.termsOf("IC").line ?? 0;
-  const ceiling = Seats.ceiling();
+  const floor = Seats.termsOf("IC", Seats.teamOf(Seats.nameOf(key))).line ?? 0;
+  const ceiling = Math.max(Seats.ceiling(), floor);
   if (tokens < floor || tokens > ceiling)
     throw new Refusal(
       `an allocation is between ${kilo(floor)} and ${kilo(ceiling)}, and this asks for ${kilo(tokens)}`,

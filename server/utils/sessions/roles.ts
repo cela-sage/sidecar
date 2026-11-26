@@ -106,8 +106,8 @@ const launch = async ({
   isHis = false,
   from,
   name,
-  model = seat && Seats.termsOf(seat).model,
-  effort = seat && Seats.termsOf(seat).effort,
+  model = seat && Seats.termsOf(seat, Seats.teamOf(name)).model,
+  effort = seat && Seats.termsOf(seat, Seats.teamOf(name)).effort,
   sessionId,
 }: Launch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };

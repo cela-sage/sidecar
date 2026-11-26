@@ -14,10 +14,11 @@ export interface RaiseRecord {
   file: TaskFile;
   caller: Caller;
   key: string;
+  team?: string;
 }
 
-const record = ({ file, caller, key }: RaiseRecord): void => {
-  const { model, effort, line } = Seats.raised();
+const record = ({ file, caller, key, team }: RaiseRecord): void => {
+  const { model, effort, line } = Seats.raised(team);
   Seats.allocate({ key, tokens: line, slug: file.slug, isRaised: true });
   TaskHistory.append(file.slug, {
     at: new Date().toISOString(),
@@ -45,14 +46,15 @@ const raise = async ({ given, caller, target }: RaiseInput): Promise<LaneRaised>
   const { key } = DismissTargets.agentOf(target, file.task.project);
   if (Seats.of(key) !== "IC")
     throw new Refusal(`${key} is not an Individual Contributor, so it has no seat to raise`, 2);
-  const terms = Seats.raised();
+  const team = Seats.teamOf(Seats.nameOf(key));
+  const terms = Seats.raised(team);
   const raised = { file, key, ...terms };
   if (Seats.isRaised(key)) return { ...raised, outcome: "already" };
   const switched = await deliver({ key, text: JSON.stringify({ do: "model", model: terms.model }) });
   if (!switched.delivered)
     throw new Refusal(`${key} took no model switch, because ${switched.reason}, so nothing changed`, 2);
-  record({ file, caller, key });
-  const told = await deliver({ key, text: Seats.toldRaised() });
+  record({ file, caller, key, ...(team ? { team } : {}) });
+  const told = await deliver({ key, text: Seats.toldRaised(terms) });
   return { ...raised, outcome: told.delivered ? "raised" : "untold" };
 };
 

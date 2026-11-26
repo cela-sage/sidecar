@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.211.0
+
+### Changed
+
+- **Every place a seat's terms are read resolves the seat's team.** A conversation started through `relay --new`, `/spawn` or any other launch takes its model and effort from its team's terms, and the Accountable Lead the sidecar starts on a team's first ticket in todo takes both its model and its line from them. `lineOf` gives the meter and the compaction the team's line, and an allocated line still holds over it. `allocate` refuses a line below the team's contributor line, and its ceiling rises to that line when the team's passes it. `raise` and `relay --new --raised` record, allocate and tell the team's raised terms. A respawn reads the job's own flags first, as before, so a team's terms fill only what the flags leave out, and a contributor on its team's raised terms is told at its start and on its respawn that research is its own.
+
 ## 0.210.0
 
 ### Added
