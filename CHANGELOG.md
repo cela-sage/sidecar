@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.212.1
+
+### Fixed
+
+- **An effort ranks by its exact name.** A team's `high` no longer ranks with the raised `xhigh` because one name contains the other, so `relay --new --raised` and `task raise` in a team set to opus high start on xhigh, and a team on opus high is no longer told at its start that its seat is raised. A model still ranks by its family, so a team's `opus[1m]` keeps its window through a raise.
+- **`/spawn opus` tells the contributor its seat is raised.** It starts with the raised line on its team's raised terms, so it does the research instead of stopping before it, and in a workstream it allocates that line the way `relay --new --raised` does, so the meter shows the line it was told.
+
 ## 0.212.0
 
 ### Added

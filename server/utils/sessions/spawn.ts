@@ -10,6 +10,7 @@ import { ChannelSync } from "../channels/sync.ts";
 import { Projects } from "../projects.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
+import { Raises } from "../tasks/raises.ts";
 import { Teams } from "../tasks/teams.ts";
 import { Assistant } from "./assistant.ts";
 import { liveSessions } from "./index.ts";
@@ -128,8 +129,9 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
     ? Titles.asLead({ was, token: home.token, slug: file.slug, role })
     : Titles.inProject({ was, token: home.token });
   const team = Seats.teamOf(name);
-  const { model, effort } = isRaised ? Seats.raised(team) : Seats.termsOf(role, team);
-  const told = !isRaised && role === "IC" ? Seats.toldAtStart(team) : undefined;
+  const raised = isRaised ? Seats.raised(team) : undefined;
+  const { model, effort } = raised ?? Seats.termsOf(role, team);
+  const told = raised ? Seats.toldRaised(raised) : role === "IC" && Seats.toldAtStart(team);
   const asked = file ? handover({ role, file, project: home, prompt }) : prompt;
   if (file) await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const seat = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
@@ -149,6 +151,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (!ran.key) return {};
+  if (raised && file) Raises.record({ file, caller: { who: "YOU" }, key: ran.key, ...(team ? { team } : {}) });
 
   const where = file ? `in the workstream ${file.slug}` : `in ${home.name}`;
   const what = `${file ? SEATS[role] : "a conversation"} on ${model} ${effort} ${where}`;

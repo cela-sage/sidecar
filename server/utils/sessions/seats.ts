@@ -67,11 +67,15 @@ const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...
 
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
-const rankOf = (order: readonly string[], value: string): number => order.findIndex((one) => value.includes(one));
+// A model ranks by its family, which no other family's name contains, so a variant such as opus[1m] ranks as opus.
+const modelRank = (model: string): number => MODELS.findIndex((family) => model.includes(family));
+
+// An effort ranks by its exact name, because xhigh contains high.
+const effortRank = (effort: string): number => EFFORTS.findIndex((one) => one === effort);
 
 // A tie keeps the team's own value, so a variant it chose, such as a 1m window, survives the raise.
-const higher = (order: readonly string[], [theirs, raised]: [string, string]): string =>
-  rankOf(order, raised) > rankOf(order, theirs) ? raised : theirs;
+const higher = (rank: (value: string) => number, [theirs, raised]: [string, string]): string =>
+  rank(raised) > rank(theirs) ? raised : theirs;
 
 // A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
 const raised = (team?: string): Required<SeatTerms> => {
@@ -79,8 +83,8 @@ const raised = (team?: string): Required<SeatTerms> => {
   if (!Object.keys(teamOwn("IC", team)).length) return global;
   const { model, effort, line = 0 } = termsOf("IC", team);
   return {
-    model: higher(MODELS, [model, global.model]),
-    effort: higher(EFFORTS, [effort, global.effort]),
+    model: higher(modelRank, [model, global.model]),
+    effort: higher(effortRank, [effort, global.effort]),
     line: Math.max(line, global.line),
   };
 };
@@ -89,9 +93,7 @@ const startsRaised = (team?: string): boolean => {
   if (!Object.keys(teamOwn("IC", team)).length) return false;
   const { model, effort } = termsOf("IC", team);
   const global = raised();
-  return (
-    rankOf(MODELS, model) >= rankOf(MODELS, global.model) && rankOf(EFFORTS, effort) >= rankOf(EFFORTS, global.effort)
-  );
+  return modelRank(model) >= modelRank(global.model) && effortRank(effort) >= effortRank(global.effort);
 };
 
 const toldRaised = ({ model, effort, line }: SeatTerms = raised()): string =>
