@@ -1,6 +1,7 @@
 import z from "zod";
 import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { Documents } from "../../db/documents.ts";
+import { Seats } from "../sessions/seats.ts";
 import type { Verdict } from "../../../shared/utils/emoji.ts";
 import type { Caller } from "./caller.ts";
 import { TaskLane } from "./lane.ts";
@@ -9,6 +10,12 @@ const Change = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("new"), name: z.string(), project: z.string(), domain: z.string(), scope: z.string() }),
   z.object({ kind: z.literal("rename"), slug: z.string(), name: z.string() }),
   z.object({ kind: z.literal("move"), slug: z.string(), domain: z.string() }),
+  z.object({
+    kind: z.literal("seats"),
+    slug: z.string(),
+    seat: z.enum(["AL", "IC"]),
+    terms: z.object({ model: z.string().optional(), effort: z.string().optional(), line: z.number().optional() }),
+  }),
 ]);
 
 export type TeamChange = z.infer<typeof Change>;
@@ -38,6 +45,11 @@ const LAND: { [K in Kind]: (change: Of<K>) => string } = {
   move: ({ slug, domain }) => {
     TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
     return `${slug} moved to ${domain}`;
+  },
+  seats: ({ slug, seat, terms }) => {
+    Seats.setTeam({ team: slug, seat, terms });
+    const said = Seats.describe(terms);
+    return said ? `${slug}'s ${seat} seat starts ${said} now` : `${slug}'s ${seat} seat is back on its role's terms`;
   },
 };
 

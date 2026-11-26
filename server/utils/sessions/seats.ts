@@ -17,6 +17,12 @@ export interface SeatTerms {
   effort: string;
 }
 
+export interface TeamTerms {
+  team: string;
+  seat: TeamSeat;
+  terms: Partial<SeatTerms>;
+}
+
 export interface Allocation {
   key: string;
   tokens: number;
@@ -34,7 +40,7 @@ const TERMS: Record<Role, SeatTerms> = {
 
 const RAISED = { model: "opus", effort: "xhigh" };
 const MODELS = ["haiku", "sonnet", "opus"];
-const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 const CEILING = 600_000;
 const KIND = "allocation";
 
@@ -61,10 +67,10 @@ const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...
 
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
-const rankOf = (order: string[], value: string): number => order.findIndex((one) => value.includes(one));
+const rankOf = (order: readonly string[], value: string): number => order.findIndex((one) => value.includes(one));
 
 // A tie keeps the team's own value, so a variant it chose, such as a 1m window, survives the raise.
-const higher = (order: string[], [theirs, raised]: [string, string]): string =>
+const higher = (order: readonly string[], [theirs, raised]: [string, string]): string =>
   rankOf(order, raised) > rankOf(order, theirs) ? raised : theirs;
 
 // A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
@@ -131,6 +137,21 @@ const lineOf = (given: string): number | undefined => {
   return (seat === "IC" ? heldFor(key)?.tokens : undefined) ?? termsOf(seat, teamOf(nameOf(key))).line;
 };
 
+const sizeOf = (line: number): string => (line % 1_000_000 ? `${Math.round(line / 1000)}k` : `${line / 1_000_000}m`);
+
+const describe = ({ model, effort, line }: Partial<SeatTerms>): string =>
+  [model && `on ${model}`, effort && `at ${effort} effort`, line && `with a ${sizeOf(line)} line`]
+    .filter(Boolean)
+    .join(" ");
+
+// Terms with no field clear the seat, and a team left with neither seat leaves the file.
+const setTeam = ({ team, seat, terms }: TeamTerms): void => {
+  const all = SidecarConfig.read().teamSeats ?? {};
+  const seats = { ...all[team], [seat]: Object.keys(terms).length ? terms : undefined };
+  const kept = Object.entries({ ...all, [team]: seats }).filter(([, one]) => one.AL || one.IC);
+  SidecarConfig.write({ teamSeats: Object.fromEntries(kept) });
+};
+
 const changed = (key: string): void => Events.publish({ topic: "usage.changed", key, data: { key } });
 
 const allocate = ({ key, tokens, slug, isRaised }: Allocation): void => {
@@ -145,14 +166,17 @@ const release = (given: string): void => {
 };
 
 export const Seats = {
+  EFFORTS,
   allocate,
   ceiling,
+  describe,
   isRaised,
   lineOf,
   nameOf,
   of,
   raised,
   release,
+  setTeam,
   teamOf,
   termsOf,
   toldAtStart,

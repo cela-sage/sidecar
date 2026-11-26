@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.212.0
+
+### Added
+
+- **`sidecar team seats <slug> --seat AL|IC` sets a team's seat terms.** It takes `--model`, `--effort` and `--line` (a number, `500k` or `1m`), and with none of the three it puts that seat back on its role's terms. A Domain Lead or the Assistant raises it as a yes or no in the domain's channel that names the team, the seat and the terms, and it lands in `config.json` on the user's ✅, the same path as `team new`. Run by the user, it lands at once. A running seat keeps its terms until it starts again.
+
 ## 0.211.0
 
 ### Changed

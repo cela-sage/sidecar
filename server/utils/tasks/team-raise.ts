@@ -2,8 +2,10 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
+import type { TeamSeat } from "../../../lib/sidecar/config.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Channels } from "../channels/index.ts";
+import { Seats } from "../sessions/seats.ts";
 import { TaskCaller } from "./caller.ts";
 import { Domains } from "./domains.ts";
 import { TaskNotice } from "./notice.ts";
@@ -13,7 +15,8 @@ import { Teams } from "./teams.ts";
 export type TeamAsk =
   | { verb: "new"; name: string; domain: string; scope: string }
   | { verb: "rename"; slug: string; name: string }
-  | { verb: "move"; slug: string; domain: string };
+  | { verb: "move"; slug: string; domain: string }
+  | { verb: "seats"; slug: string; seat: TeamSeat; model?: string; effort?: string; line?: number };
 
 type Verb = TeamAsk["verb"];
 type Of<V extends Verb> = Extract<TeamAsk, { verb: V }>;
@@ -60,6 +63,16 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
       change: { kind: "rename", slug: team.slug, name: title },
       domain: domainOf(team),
       question: `rename the team ${team.title} to ${title}?`,
+    };
+  },
+  seats: ({ slug, seat, model, effort, line }) => {
+    const team = Teams.bySlug(slug);
+    const terms = { ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(line ? { line } : {}) };
+    const who = seat === "AL" ? "the Accountable Lead" : "the Individual Contributors";
+    return {
+      change: { kind: "seats", slug: team.slug, seat, terms },
+      domain: domainOf(team),
+      question: `start ${who} of the team ${team.title} ${Seats.describe(terms) || "on their role's terms again"}?`,
     };
   },
   move: ({ slug, domain: given }) => {

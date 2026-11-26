@@ -1,6 +1,7 @@
 import z from "zod";
 import { LaneCli } from "~~/server/utils/tasks/cli";
 import { Dismissal, type Dismissed } from "~~/server/utils/tasks/dismissal/run";
+import { Seats } from "~~/server/utils/sessions/seats";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import { TeamRaise, type TeamAsk } from "~~/server/utils/tasks/team-raise";
 
@@ -9,6 +10,14 @@ const Raised = z.intersection(
     z.object({ verb: z.literal("new"), name: z.string(), domain: z.string().min(1), scope: z.string() }),
     z.object({ verb: z.literal("rename"), slug: z.string().min(1), name: z.string() }),
     z.object({ verb: z.literal("move"), slug: z.string().min(1), domain: z.string().min(1) }),
+    z.object({
+      verb: z.literal("seats"),
+      slug: z.string().min(1),
+      seat: z.enum(["AL", "IC"]),
+      model: z.string().min(1).optional(),
+      effort: z.enum(Seats.EFFORTS).optional(),
+      line: z.number().int().positive().optional(),
+    }),
   ]) satisfies z.ZodType<TeamAsk>,
   LaneCli.Asked.extend({ project: z.string().optional() }),
 );
