@@ -39,6 +39,7 @@ const DL_TEAMS = "a Domain Lead dismisses only the teams of its own domain";
 const DL_AGENTS =
   "a Domain Lead removes only the Accountable Leads, Individual Contributors and Solution Lead seated in its own domain";
 const AL_AGENTS = "an Accountable Lead dismisses only the Individual Contributors of its own team";
+const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributor seated in its own domain";
 
 const seatWord = (role?: Role): string => (role ? SEAT_WORDS[role] : "a conversation with no role");
 
@@ -83,6 +84,19 @@ const ownTeamContributor: Check<"agent"> = (caller, { seat, label }) => {
   return `${AL_AGENTS}, and ${label} sits outside ${team?.title ?? "it"}`;
 };
 
+const respawnOf = (caller: DismissSeat, { session, seat, label }: DismissableOf<"agent">): string | undefined => {
+  if (caller.who === "YOU") return undefined;
+  if (caller.who !== "DL") return `${RESPAWNS}, and you are ${seatWord(caller.who)}`;
+  if (session.key === caller.key) return `${RESPAWNS}, and never itself`;
+  const role = seat.title?.role;
+  if (role === "EA") return `${RESPAWNS}, and never the Assistant`;
+  if (role !== "IC") return `${RESPAWNS}, and ${label} is ${seatWord(role)}`;
+  const home = homeOf(caller);
+  if (!home) return `${RESPAWNS}, and your title names none of ${caller.project}'s domains`;
+  const place = Teams.inside(seat.from)?.task.domain;
+  return place?.toLowerCase() === home ? undefined : `${RESPAWNS}, and ${label} sits in ${place ?? "no team"}`;
+};
+
 const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed },
   EA: { team: allowed, domain: allowed, agent: allowed },
@@ -115,4 +129,4 @@ const of = (caller: DismissSeat, target: Dismissable): string | undefined => {
   return checked({ row: REACH[caller.who], caller, target });
 };
 
-export const DismissReach = { of };
+export const DismissReach = { of, respawnOf };

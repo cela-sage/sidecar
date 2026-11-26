@@ -12,7 +12,7 @@ import { liveSessions } from "../../sessions/index.ts";
 import { TaskCaller } from "../caller.ts";
 import { Domains } from "../domains.ts";
 import { Teams } from "../teams.ts";
-import type { DismissSeat, Dismissable } from "./reach.ts";
+import type { DismissSeat, Dismissable, DismissableOf } from "./reach.ts";
 
 const seatOf = ({ who, key, title: from }: DismissAsker): DismissSeat => {
   const title = from ? Titles.parse(from) : undefined;
@@ -51,7 +51,7 @@ const agentOf = (given: string, project?: string): LiveSession => {
   throw new Refusal(`no conversation is named ${given}${project ? ` on ${project}` : ""}`, 2);
 };
 
-const RESOLVE: Record<DismissKind, (given: string, project?: string) => Dismissable> = {
+const RESOLVE: { [K in DismissKind]: (given: string, project?: string) => DismissableOf<K> } = {
   team: (given) => {
     const file = Teams.bySlug(given);
     return { kind: "team", file, label: file.title, project: file.task.project };
