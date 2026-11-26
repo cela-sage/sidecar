@@ -265,6 +265,14 @@ const SAY: { [K in Kind]: (options: ChannelViewSayOptions<K>) => Said } = {
     text: `${capital(by ? who(cast, by) : "someone")} cleared ${speaker(cast, key).name}'s context`,
     meta: "· it remembers nothing from before",
   }),
+  respawn: ({ line: { key, by = you.key }, cast }) => ({
+    keys: [key],
+    text: `${capital(who(cast, by))} respawned ${speaker(cast, key).name}`,
+    meta:
+      by === you.key
+        ? "· it remembers nothing from before"
+        : "· you approved it with Touch ID, and it remembers nothing from before",
+  }),
   branch: ({ line: { key }, cast }) => ({
     keys: [key],
     text: `${speaker(cast, key).name} branched`,

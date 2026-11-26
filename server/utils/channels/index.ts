@@ -43,7 +43,8 @@ export interface PostInput {
 }
 
 export interface MoveInput extends Moved {
-  kind: "clear" | "unclear" | "branch" | "move";
+  kind: "clear" | "unclear" | "respawn" | "branch" | "move";
+  by?: string;
 }
 
 export interface TakeInput {
@@ -372,12 +373,9 @@ const take = (input: TakeInput): Taken => {
 const memberOf = (key: string): string[] =>
   ChannelSync.rooms().filter((slug) => ChannelSync.refold(slug).joined.has(key));
 
-const moved = ({ from, to, kind }: MoveInput): void => {
+const moved = ({ from, to, kind, by = "YOU" }: MoveInput): void => {
   for (const slug of memberOf(from)) {
-    ChannelStore.append(
-      slug,
-      kind === "branch" || kind === "move" ? { kind, from, to } : { kind, from, to, by: "YOU" },
-    );
+    ChannelStore.append(slug, kind === "branch" || kind === "move" ? { kind, from, to } : { kind, from, to, by });
     ChannelSync.changed(slug);
   }
 };

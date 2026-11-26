@@ -223,6 +223,11 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     rekey(folded, { from, to });
     folded.lines.push({ kind: "clear", id: entry.id, at: entry.at, key: to, ...by(entry.by) });
   },
+  respawn: (folded, { from, to, ...entry }) => {
+    if (!folded.joined.has(from)) return;
+    rekey(folded, { from, to });
+    folded.lines.push({ kind: "respawn", id: entry.id, at: entry.at, key: to, ...by(entry.by) });
+  },
   branch: (folded, { id, at, from, to }) => {
     if (!folded.joined.has(from)) return;
     rekey(folded, { from, to });

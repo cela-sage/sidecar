@@ -105,20 +105,19 @@ const staysApart = (moved: Moved, watch: Watch): boolean => {
   return faces.has(moved.to) || (!faces.has(moved.from) && kindOf(moved, watch) === "move");
 };
 
-interface Carrying {
+interface Carrying extends Pick<MoveInput, "kind" | "by"> {
   hops: Moved[];
   moved: Moved;
-  kind: MoveInput["kind"];
 }
 
-const carry = ({ hops, moved, kind }: Carrying): void => {
+const carry = ({ hops, moved, kind, by }: Carrying): void => {
   Faces.carry(moved);
   for (const hop of hops) {
     ArtifactLists.carry(hop);
     remark(hop);
     Moves.record(hop);
   }
-  Channels.moved({ ...moved, kind });
+  Channels.moved({ ...moved, kind, ...(by ? { by } : {}) });
 };
 
 const hopsOf = (seen: string[]): Moved[] => {
@@ -126,8 +125,8 @@ const hopsOf = (seen: string[]): Moved[] => {
   return keys.slice(1).map((to, at) => ({ from: keys[at] ?? "", to }));
 };
 
-const respawned = (moved: Moved): void => {
-  carry({ hops: [moved], moved, kind: "clear" });
+const respawned = (moved: Moved, by: string): void => {
+  carry({ hops: [moved], moved, kind: "respawn", by });
   TurnBus.moved(moved);
   Events.publish({ topic: "session.moved", key: moved.to, data: moved });
 };
@@ -225,7 +224,7 @@ const notice = (): void => {
   for (const { pid } of held.values()) if (!pids.has(pid)) Moves.release(pid);
 };
 
-const noteOf = (key: string): string | undefined => {
+const noteOf = (key: string, opening: string): string | undefined => {
   const face = Faces.all().get(key);
   const slugs = Channels.memberOf(key);
   if (!face) return undefined;
@@ -237,12 +236,8 @@ const noteOf = (key: string): string | undefined => {
     title ? `titled "${title}"` : "",
     slugs.length ? `a member of ${slugs.map((one) => `#${one}`).join(", ")}` : "",
   ];
-  const read = `Before you act on ${SidecarConfig.user()}'s next message, read where your workstream stands with \`${cli} task ${slug}\` and its channel with \`${cli} task ${slug} channel\`.`;
-  return [
-    `${SidecarConfig.userAtStart()} cleared this conversation's context from the sidecar, so what you knew before is gone.`,
-    `${who.filter(Boolean).join(", ")}.`,
-    ...(slugs.length ? [read] : []),
-  ].join(" ");
+  const read = `Before you act on the next message, read where your workstream stands with \`${cli} task ${slug}\` and its channel with \`${cli} task ${slug} channel\`.`;
+  return [opening, `${who.filter(Boolean).join(", ")}.`, ...(slugs.length ? [read] : [])].join(" ");
 };
 
 // Only a mod that reports its clears earns the note, and a hop can be shorter than a poll, so the report witnesses it too.
@@ -253,7 +248,10 @@ const report = (key: string): Promise<Moved> => {
     inFlight.watch.stirred = Date.now();
   }
   const entry = entryOf(key);
-  const note = noteOf(key);
+  const note = noteOf(
+    key,
+    `${SidecarConfig.userAtStart()} cleared this conversation's context from the sidecar, so what you knew before is gone.`,
+  );
   if (entry && note) notes.set(entry.pid, note);
   return follow({ key, cause: "clear" });
 };

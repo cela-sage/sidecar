@@ -13,6 +13,7 @@ import { jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
 import { Presences } from "./presence.ts";
 import { Moves } from "./moves.ts";
 import { isKey, keyOf } from "./paths.ts";
+import { Faces } from "./faces.ts";
 import { entryOf } from "./registry.ts";
 import { stopSession } from "./removal.ts";
 import { Roles, type Launch } from "./roles.ts";
@@ -34,6 +35,7 @@ export type Tier = Pick<Launch, "model" | "effort">;
 
 export interface Respawning {
   key: string;
+  by?: string;
   tier?: Tier;
 }
 
@@ -160,16 +162,23 @@ const stopped = async (key: string): Promise<void> => {
   if (stopping && !(await gone(key, STOPPED_DEADLINE_MS))) throw new Refusal("it did not stop within a minute");
 };
 
-const fresh = async (key: string, tier: Tier): Promise<Moved> => {
+const openingOf = (by: string): string => {
+  const who =
+    by === "YOU"
+      ? `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar`
+      : `${Faces.nameOf(by)} respawned this conversation on ${SidecarConfig.user()}'s Touch ID`;
+  return `${who}, so what you knew before is gone.`;
+};
+
+const fresh = async ({ key, by = "YOU", tier = {} }: Respawning): Promise<Moved> => {
   const { job, told, ...launch } = await freshOf(key, tier);
-  const note =
-    Follows.noteOf(key) ??
-    `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar, so what you knew before is gone.`;
+  const opening = openingOf(by);
+  const note = Follows.noteOf(key, opening) ?? opening;
   const prompt = told ? `${note}\n\n${told}` : note;
   await stopped(key);
   const id = randomUUID();
   Board.carry({ from: job.id, to: id });
-  const ran = await Roles.launch({ ...launch, prompt, by: "YOU", sessionId: id });
+  const ran = await Roles.launch({ ...launch, prompt, by, sessionId: id });
   if ("failed" in ran) {
     Board.drop(id);
     throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
@@ -177,15 +186,15 @@ const fresh = async (key: string, tier: Tier): Promise<Moved> => {
   const moved = { from: key, to: ran.key ?? keyOf(id) };
   if (moved.to !== keyOf(id))
     console.error(`[respawn] ${launch.name} started as ${moved.to}, so its board stayed on ${id}`);
-  Follows.respawned(moved);
+  Follows.respawned(moved, by);
   console.info(`[respawn] ${launch.name} moved from ${moved.from} to ${moved.to}, leaving job ${job.job} stopped`);
   return moved;
 };
 
-const respawn = ({ key: given, tier = {} }: Respawning): Promise<Moved> => {
+const respawn = ({ key: given, ...asked }: Respawning): Promise<Moved> => {
   const key = Moves.latest(given);
   if (!isKey(key)) return Promise.reject(new Refusal("not a session key"));
-  const running = respawning.get(key) ?? fresh(key, tier).finally(() => respawning.delete(key));
+  const running = respawning.get(key) ?? fresh({ key, ...asked }).finally(() => respawning.delete(key));
   respawning.set(key, running);
   return running;
 };

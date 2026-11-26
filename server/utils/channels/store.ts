@@ -61,6 +61,7 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("leave"), keys: Keys }),
   z.object({ ...Said, ...By, kind: z.literal("clear"), from: z.string(), to: z.string() }),
   z.object({ ...Said, ...By, kind: z.literal("unclear"), from: z.string(), to: z.string() }),
+  z.object({ ...Said, ...By, kind: z.literal("respawn"), from: z.string(), to: z.string() }),
   z.object({ ...Said, kind: z.literal("branch"), from: z.string(), to: z.string() }),
   z.object({ ...Said, kind: z.literal("move"), from: z.string(), to: z.string() }),
   z.object({ ...Said, ...By, kind: z.literal("archive") }),

@@ -122,6 +122,8 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: (key: string) =>
   leave: ({ keys }, who) => `·  ${keys.map(who).join(", ")} left, since its title does not place it in this domain`,
   clear: ({ key, by }, who) =>
     `·  ${who(key)}'s context cleared${by ? ` by ${who(by)}` : ""}, so it remembers nothing from before`,
+  respawn: ({ key, by = "YOU" }, who) =>
+    `·  ${who(by)} respawned ${who(key)}${by === "YOU" ? "" : `, approved by ${SidecarConfig.user()} with Touch ID`}, so it remembers nothing from before`,
   branch: ({ key }, who) => `·  ${who(key)} branched, and it keeps what it knew`,
   move: ({ key }, who) => `·  ${who(key)} moved to another conversation, and it keeps its name`,
   archive: ({ by }, who) => `·  archived${by ? ` by ${who(by)}` : ""}, so the channel is read only`,

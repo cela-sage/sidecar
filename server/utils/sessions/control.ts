@@ -47,6 +47,7 @@ interface Aimed {
 
 interface Performed {
   key: string;
+  by: string;
   tier: Tier;
 }
 
@@ -54,6 +55,7 @@ interface Act {
   reach: (aimed: Aimed) => string | undefined;
   blocked: (key: string, label: string) => string | undefined;
   run: (performed: Performed) => Promise<string>;
+  record: (line: ControlLine) => void;
 }
 
 interface ControlLine {
@@ -92,6 +94,16 @@ const needs =
 const idle: Act["blocked"] = (key, label) =>
   TurnBus.snapshot()[key]?.doing ? `${label} is working on a turn, which a respawn would drop` : undefined;
 
+const recorded = (line: ControlLine): void => {
+  for (const slug of Channels.memberOf(line.key)) {
+    ChannelStore.append(slug, { kind: "control", ...line });
+    ChannelSync.changed(slug);
+  }
+};
+
+// Lifecycle writes a respawn's line with who asked, since that line also moves the member to its new key.
+const unrecorded = (): void => undefined;
+
 const ACTS: { [A in AgentAct]: Act } = {
   offline: {
     reach: seated,
@@ -100,6 +112,7 @@ const ACTS: { [A in AgentAct]: Act } = {
       await Lifecycle.stopped(key);
       return key;
     },
+    record: recorded,
   },
   stop: {
     reach: seated,
@@ -109,9 +122,20 @@ const ACTS: { [A in AgentAct]: Act } = {
       if (!sent.delivered) throw new Refusal("its inbox refused the stop");
       return key;
     },
+    record: recorded,
   },
-  resume: { reach: seated, blocked: needs("offline"), run: async ({ key }) => (await Lifecycle.resume(key)).key },
-  restart: { reach: seated, blocked: needs("online"), run: async ({ key }) => (await ClaudeRestarts.now(key)).key },
+  resume: {
+    reach: seated,
+    blocked: needs("offline"),
+    run: async ({ key }) => (await Lifecycle.resume(key)).key,
+    record: recorded,
+  },
+  restart: {
+    reach: seated,
+    blocked: needs("online"),
+    run: async ({ key }) => (await ClaudeRestarts.now(key)).key,
+    record: recorded,
+  },
   respawn: {
     reach: ({ caller, target, reason }) =>
       DismissReach.respawnOf(caller, target) ??
@@ -120,6 +144,7 @@ const ACTS: { [A in AgentAct]: Act } = {
         : `respawning asks ${SidecarConfig.user()}, so say why with --reason "<why>"`),
     blocked: idle,
     run: async (performed) => (await Lifecycle.respawn(performed)).to,
+    record: unrecorded,
   },
 };
 
@@ -129,13 +154,6 @@ const seatOf = (from = ""): string | undefined => {
   const domain = Domains.seatOf(from);
   const place = Teams.inside(from)?.title ?? Domains.all().find((one) => one.slug === domain)?.title;
   return place ? `${place} ${SEAT_NAMES[role]}` : SEAT_NAMES[role];
-};
-
-const recorded = (line: ControlLine): void => {
-  for (const slug of Channels.memberOf(line.key)) {
-    ChannelStore.append(slug, { kind: "control", ...line });
-    ChannelSync.changed(slug);
-  }
 };
 
 // A model types this command, so a conversation with no role is refused and only no session reads as the user.
@@ -149,14 +167,14 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
     target: DismissTargets.resolve.agent(target, within),
     ...(reason ? { reason } : {}),
   };
-  const { reach, blocked, run: perform } = ACTS[act];
+  const { reach, blocked, run: perform, record } = ACTS[act];
   const refused = reach(aimed);
   if (refused) throw new Refusal(refused, 2);
   const { label } = aimed.target;
   const key = Moves.latest(aimed.target.session.key);
   const tier = { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
   if (!asker.key) {
-    await perform({ key, tier });
+    await perform({ key, by: "YOU", tier });
     return { said: `the sidecar ${AgentActs[act].done(label)}` };
   }
   const before = blocked(key, label);
@@ -181,9 +199,9 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   const { refused: failures } = await ChannelSync.settled({
     keys: [key],
     act: async (one) => {
-      after = await perform({ key: one, tier });
+      after = await perform({ key: one, by, tier });
     },
-    record: () => recorded({ key: after, act, by }),
+    record: () => record({ key: after, act, by }),
   });
   const [failed] = failures;
   if (failed) throw new Refusal(`${user} approved it on Touch ID, but ${failed.reason}`, 2);
