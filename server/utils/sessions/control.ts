@@ -17,6 +17,7 @@ import { DismissReach, type DismissSeat, type DismissableOf } from "../tasks/dis
 import { DismissTargets } from "../tasks/dismissal/targets.ts";
 import { Domains } from "../tasks/domains.ts";
 import { Teams } from "../tasks/teams.ts";
+import { TurnBus } from "./busy.ts";
 import { Lifecycle } from "./lifecycle.ts";
 import { Moves } from "./moves.ts";
 import { Presences } from "./presence.ts";
@@ -41,7 +42,7 @@ interface Aimed {
 
 interface Act {
   reach: (aimed: Aimed) => string | undefined;
-  needs?: Presence;
+  blocked: (key: string, label: string) => string | undefined;
   run: (key: string) => Promise<string>;
 }
 
@@ -71,10 +72,20 @@ const seated = ({ caller }: Aimed): string | undefined =>
     ? "from your own terminal only respawn runs, so press this one on the sidecar's page"
     : undefined;
 
+const needs =
+  (presence: Presence): Act["blocked"] =>
+  (key, label) => {
+    const now = Presences.ofKey(key);
+    return now === presence ? undefined : `${label} is ${now}`;
+  };
+
+const idle: Act["blocked"] = (key, label) =>
+  TurnBus.snapshot()[key]?.doing ? `${label} is working on a turn, which a respawn would drop` : undefined;
+
 const ACTS: { [A in AgentAct]: Act } = {
   offline: {
     reach: seated,
-    needs: "online",
+    blocked: needs("online"),
     run: async (key) => {
       await Lifecycle.stopped(key);
       return key;
@@ -82,17 +93,18 @@ const ACTS: { [A in AgentAct]: Act } = {
   },
   stop: {
     reach: seated,
-    needs: "online",
+    blocked: needs("online"),
     run: async (key) => {
       const sent = await Lifecycle.stop(key);
       if (!sent.delivered) throw new Refusal("its inbox refused the stop");
       return key;
     },
   },
-  resume: { reach: seated, needs: "offline", run: async (key) => (await Lifecycle.resume(key)).key },
-  restart: { reach: seated, needs: "online", run: async (key) => (await ClaudeRestarts.now(key)).key },
+  resume: { reach: seated, blocked: needs("offline"), run: async (key) => (await Lifecycle.resume(key)).key },
+  restart: { reach: seated, blocked: needs("online"), run: async (key) => (await ClaudeRestarts.now(key)).key },
   respawn: {
     reach: ({ caller, target }) => DismissReach.respawnOf(caller, target),
+    blocked: idle,
     run: async (key) => (await Lifecycle.respawn(key)).to,
   },
 };
@@ -122,7 +134,7 @@ const run = async ({ session, act, target, project }: ControlAsk): Promise<Contr
     caller: { ...DismissTargets.seatOf(asker), project: within },
     target: DismissTargets.resolve.agent(target, within),
   };
-  const { reach, needs, run: perform } = ACTS[act];
+  const { reach, blocked, run: perform } = ACTS[act];
   const refused = reach(aimed);
   if (refused) throw new Refusal(refused, 2);
   const { label } = aimed.target;
@@ -131,8 +143,8 @@ const run = async ({ session, act, target, project }: ControlAsk): Promise<Contr
     await perform(key);
     return { said: `the sidecar ${AgentActs[act].done(label)}` };
   }
-  const now = Presences.ofKey(key);
-  if (needs && now !== needs) throw new Refusal(`${label} is ${now}, so nothing was asked`, 2);
+  const before = blocked(key, label);
+  if (before) throw new Refusal(`${before}, so nothing was asked`, 2);
   const by = asker.key;
   const user = SidecarConfig.user();
   const actor = DismissTargets.actorOf(asker);
@@ -140,6 +152,8 @@ const run = async ({ session, act, target, project }: ControlAsk): Promise<Contr
   const reason = OwnerAsks.acted({ actor, ...(seat ? { seat } : {}), act, name: label });
   const refusal = await Owner.refusalOf({ reason, by });
   if (refusal) throw new Refusal(REFUSED[refusal.kind](user), 2);
+  const since = blocked(key, label);
+  if (since) throw new Refusal(`${user} approved it on Touch ID, but meanwhile ${since}, so nothing changed`, 2);
   let after = key;
   const { refused: failures } = await ChannelSync.settled({
     keys: [key],
