@@ -6,11 +6,14 @@ import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import tailwindAutoReference from "vite-plugin-vue-tailwind-auto-reference";
+import { DesignCheckout } from "./lib/sidecar/design-checkout.ts";
 
 const require = createRequire(import.meta.url);
 const sqliteVecPlatform = dirname(
   createRequire(require.resolve("sqlite-vec")).resolve(`sqlite-vec-${process.platform}-${process.arch}/vec0.dylib`),
 );
+const design = DesignCheckout.pick(fileURLToPath(new URL(".", import.meta.url)));
+if (design.note) console.info(design.note);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-09-01",
@@ -24,7 +27,7 @@ export default defineNuxtConfig({
   // silently reskins every call site using that tag.
   components: [
     {
-      path: fileURLToPath(new URL("node_modules/@cela/design/components", import.meta.url)),
+      path: join(design.folder, "components"),
       prefix: "Ui",
       priority: 0,
     },
@@ -70,6 +73,10 @@ export default defineNuxtConfig({
   // Each scoped <style> compiles alone, so it needs an @reference to main.css to @apply the theme.
   vite: {
     plugins: [tailwindAutoReference(["./assets/css/main.css"]), tailwindcss()],
+    ...(design.checkout && {
+      resolve: { alias: design.checkout.aliases, dedupe: design.checkout.dedupe },
+      server: { fs: { allow: [design.folder] } },
+    }),
   },
   app: {
     head: {

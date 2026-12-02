@@ -3,6 +3,7 @@ import { mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { BuildQueue } from "./build-queue.ts";
+import { DesignCheckout } from "./design-checkout.ts";
 import { NuxtBuild } from "./nuxt-build.ts";
 import { Sidecar } from "./paths.ts";
 
@@ -37,6 +38,8 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
   const [commit = "", short = "", ...subject] = stdout.trim().split(" ");
   const copy = join(Sidecar.home(), "head-build");
   console.info(`building ${short} ${subject.join(" ")}, the commit at HEAD`);
+  const { note } = DesignCheckout.pick(root);
+  if (note) console.info(note);
   try {
     await copyHead({ root, copy, commit });
     const built = await BuildQueue.slot({

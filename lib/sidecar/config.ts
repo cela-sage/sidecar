@@ -22,6 +22,7 @@ export interface Settings {
   seats?: Partial<Record<Role | "raised", SeatSettings>>;
   teamSeats?: Record<string, Partial<Record<TeamSeat, SeatSettings>>>;
   allocationCeiling?: number;
+  designCheckout?: string;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];
   searchModel?: SearchModelSetting;
