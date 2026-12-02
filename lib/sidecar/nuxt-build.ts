@@ -15,6 +15,7 @@ export interface NuxtBuildOptions {
   who: string;
   nuxtDir?: string;
   log?: string;
+  env?: Record<string, string>;
 }
 
 const PATIENCE_MS = 300_000;
@@ -38,7 +39,7 @@ const otherBuild = ({ root, nuxtDir = ".nuxt" }: Pick<NuxtBuildOptions, "root" |
     .find((lock) => lock?.command === "build" && Lock.isAlive(lock.pid))?.pid;
 
 // Never blocking, because the lock's holder has to keep showing it is alive.
-const compile = ({ root, output, nuxtDir, log }: Omit<NuxtBuildOptions, "who">): Promise<boolean> =>
+const compile = ({ root, output, nuxtDir, log, env }: Omit<NuxtBuildOptions, "who">): Promise<boolean> =>
   new Promise((done) => {
     if (log) mkdirSync(dirname(log), { recursive: true });
     const out = log ? openSync(log, "w") : "inherit";
@@ -48,6 +49,7 @@ const compile = ({ root, output, nuxtDir, log }: Omit<NuxtBuildOptions, "who">):
         ...process.env,
         SIDECAR_BUILD_DIR: output,
         ...(nuxtDir ? { SIDECAR_NUXT_DIR: nuxtDir } : {}),
+        ...env,
       }),
       stdio: ["ignore", out, out],
     })

@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, rmSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, renameSync, rmSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { BuildQueue } from "./build-queue.ts";
 import { DesignCheckout } from "./design-checkout.ts";
@@ -38,15 +38,25 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
   const [commit = "", short = "", ...subject] = stdout.trim().split(" ");
   const copy = join(Sidecar.home(), "head-build");
   console.info(`building ${short} ${subject.join(" ")}, the commit at HEAD`);
-  const { note } = DesignCheckout.pick(root);
-  if (note) console.info(note);
+  const design = DesignCheckout.pick(root);
+  if (design.note) console.info(design.note);
+  // The alias reads the checkout's working tree, so one bad save there would otherwise fail every restart.
+  const fromInstalled = (): Promise<boolean> => {
+    const checkoutLog = join(dirname(log), "build-design-checkout.log");
+    renameSync(log, checkoutLog);
+    console.info(
+      `the build from the design checkout ${design.folder} failed, its log is ${checkoutLog}, so it builds again from the installed package`,
+    );
+    return NuxtBuild.compile({ root: copy, output, log, env: DesignCheckout.installedEnv });
+  };
   try {
     await copyHead({ root, copy, commit });
     const built = await BuildQueue.slot({
       who: "pnpm server:restart",
       root,
       first: true,
-      run: () => NuxtBuild.compile({ root: copy, output, log }),
+      run: async () =>
+        (await NuxtBuild.compile({ root: copy, output, log })) || (!!design.checkout && (await fromInstalled())),
     });
     return built ? undefined : `the build failed; the log is ${log}`;
   } finally {

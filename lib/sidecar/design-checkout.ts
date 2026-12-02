@@ -23,6 +23,7 @@ export interface DesignSource {
 }
 
 const NAME = "@cela/design";
+const INSTALLED = "SIDECAR_DESIGN_INSTALLED";
 
 const Manifest = z.object({
   name: z.literal(NAME),
@@ -51,7 +52,7 @@ const holds = ({ folder, commit }: { folder: string; commit: string }): boolean 
 const pick = (root: string): DesignSource => {
   const installed: DesignSource = { folder: join(root, "node_modules", NAME) };
   const setting = SidecarConfig.read().designCheckout;
-  if (!setting) return installed;
+  if (!setting || process.env[INSTALLED]) return installed;
   const folder = expandHome(setting);
   const named = `designCheckout in ${SidecarConfig.file()} names ${folder}`;
   const fallback = (why: string): DesignSource => ({
@@ -74,4 +75,7 @@ const pick = (root: string): DesignSource => {
   };
 };
 
-export const DesignCheckout = { pick };
+// A build that runs with this in its environment reads the installed package whatever the setting says.
+const installedEnv = { [INSTALLED]: "1" };
+
+export const DesignCheckout = { pick, installedEnv };
