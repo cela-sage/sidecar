@@ -21,6 +21,8 @@ const boardEl = useTemplateRef<HTMLElement>("boardEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sc.failure.value);
+// An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
+const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 const isFullScreen = ref(false);
 const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: isFullScreen.value }));
 onMounted(() => {
@@ -109,7 +111,12 @@ useResizeObserver(boardEl, ([entry]) => {
         :min="TREE_MIN"
       />
 
-      <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
+      <div
+        v-show="!ticket.project"
+        class="column"
+        :data-split="isSplit"
+        :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
+      >
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
           <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
@@ -191,6 +198,10 @@ useResizeObserver(boardEl, ([entry]) => {
 .column {
   @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
+}
+
+.column[data-split="true"] {
+  @apply border-0 bg-transparent;
 }
 
 .body {
