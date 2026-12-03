@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { DockTab } from "~~/shared/types/dock";
 
 const { tab } = defineProps<{ tab: DockTab }>();
@@ -7,11 +8,13 @@ const shell = computed(() => $agentShells().shellOf(tab));
 </script>
 
 <template>
-  <span v-if="shell" class="agent-tab" :data-tip="`${shell.agent}'s shell · ${shell.task.command}`">
-    <OrgAgentIcon v-if="shell.face" :icon="shell.face.icon" :name="shell.agent" :size="14" />
-    <span v-if="shell.isRunning" class="live" role="img" aria-label="Running" />
-    {{ tab.title }}
-  </span>
+  <Tooltip v-if="shell" :label="`${shell.agent}'s shell, ${shell.task.command}`">
+    <span class="agent-tab">
+      <OrgAgentIcon v-if="shell.face" :icon="shell.face.icon" :name="shell.agent" :size="14" />
+      <span v-if="shell.isRunning" class="live" role="img" aria-label="Running" />
+      {{ tab.title }}
+    </span>
+  </Tooltip>
 </template>
 
 <style scoped>

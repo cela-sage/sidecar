@@ -19,16 +19,14 @@ const left = computed(() => rows.length - SHOWN);
       <span class="sub">{{ row.gone ?? row.sub }}</span>
     </li>
     <li v-if="left > 0 && !isOpen" class="row">
-      <button class="more plain-button focusable" data-tip="Show every one" type="button" @click="emit('more')">
-        {{ left }} more
-      </button>
+      <button class="more plain-button focusable" type="button" @click="emit('more')">{{ left }} more</button>
     </li>
   </ul>
 </template>
 
 <style scoped>
 .rows {
-  @apply m-0 flex min-h-0 flex-none list-none flex-col rounded-lg bg-sunken p-0.5;
+  @apply m-0 flex min-h-0 flex-none list-none flex-col rounded-lg bg-surface-raised p-0.5;
 }
 
 .row {
@@ -44,19 +42,19 @@ const left = computed(() => rows.length - SHOWN);
 }
 
 .glyph {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-md bg-raised typo-caption font-bold text-muted;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-md bg-surface ink-text-caption font-medium text-ink-secondary;
 }
 
 .name {
-  @apply max-w-3/5 flex-none truncate typo-caption-strong font-bold;
+  @apply max-w-3/5 flex-none truncate ink-text-caption font-medium;
 }
 
 .sub {
-  @apply min-w-0 flex-1 overflow-hidden typo-caption whitespace-nowrap text-muted;
+  @apply min-w-0 flex-1 overflow-hidden ink-text-caption whitespace-nowrap text-ink-secondary;
   mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
 }
 
 .more {
-  @apply border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep hover:text-primary;
+  @apply border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:text-ink;
 }
 </style>

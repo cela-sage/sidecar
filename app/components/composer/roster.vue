@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Users } from "@lucide/vue";
+import { Badge, Icon } from "@cela/design";
 import type { ChannelPick } from "~/utils/channel-picker";
 
 const { cursor, rows } = defineProps<{ cursor: number; rows: ChannelPick[] }>();
@@ -7,7 +7,7 @@ const emit = defineEmits<{ pick: [row: ChannelPick]; point: [at: number] }>();
 
 const HEADS: Record<ChannelPick["section"], { title: string; sub: string }> = {
   in: { title: "In this channel", sub: "@ interrupts its turn, and wakes it when offline" },
-  out: { title: "Outside the channel", sub: "only you and the Assistant · one read each" },
+  out: { title: "Outside the channel", sub: "only you and the Chief of Staff · one read each" },
 };
 
 const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section !== rows[at]?.section;
@@ -18,7 +18,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
     <p v-if="!rows.length" class="none">Nobody in the channel or the tree matches that.</p>
     <template v-for="(row, at) in rows" :key="row.key">
       <div v-if="startsSection(at)" class="head">
-        <span class="head-title mono-meta">{{ HEADS[row.section].title }}</span>
+        <span class="head-title ink-label">{{ HEADS[row.section].title }}</span>
         <span class="head-sub">{{ HEADS[row.section].sub }}</span>
       </div>
       <div
@@ -30,9 +30,9 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
         @click="emit('pick', row)"
       >
         <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
-        <span v-else class="everyone" aria-hidden="true"><UiIcon :icon="Users" size="xs" /></span>
+        <span v-else class="everyone" aria-hidden="true"><Icon name="users" :size="12" /></span>
         <span class="name">{{ row.name }}</span>
-        <span v-if="row.speaker?.role" class="role">{{ row.speaker.role }}</span>
+        <Badge v-if="row.speaker?.role" class="role">{{ row.speaker.role }}</Badge>
         <span class="work">{{ row.work }}</span>
         <span class="note" :data-urgent="row.isUrgent">{{ row.note }}</span>
       </div>
@@ -42,7 +42,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 
 <style scoped>
 .roster {
-  @apply flex max-h-80 max-w-115 flex-col gap-0.5 overflow-y-auto rounded-xl bg-raised p-1 shadow-lg ring-1 ring-border;
+  @apply flex max-h-80 max-w-115 flex-col gap-0.5 overflow-y-auto rounded-md border border-line bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
 }
 
 .head {
@@ -50,52 +50,52 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 }
 
 .head-title {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .head-sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .option {
-  @apply flex h-8.5 flex-none cursor-pointer items-center gap-2.25 rounded-lg px-2;
+  @apply flex h-8.5 flex-none cursor-pointer items-center gap-2.25 rounded-md px-2;
 }
 
 .option[aria-selected="true"] {
-  @apply bg-sunken;
+  @apply bg-line;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .option:hover {
-    @apply bg-primary-soft;
+    @apply bg-line;
   }
 }
 
 .everyone {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-md bg-sunken text-muted;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-sm bg-surface text-ink-secondary;
 }
 
 .name {
-  @apply flex-none typo-caption-strong font-bold;
+  @apply flex-none ink-text-caption font-medium;
 }
 
 .role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+  @apply flex-none;
 }
 
 .work {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .note {
-  @apply flex-none typo-mono-micro font-medium text-muted;
+  @apply flex-none ink-text-meta font-medium text-ink-secondary;
 }
 
 .note[data-urgent="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .none {
-  @apply m-0 p-2 typo-caption text-muted;
+  @apply m-0 p-2 ink-text-caption text-ink-secondary;
 }
 </style>

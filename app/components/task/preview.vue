@@ -43,7 +43,7 @@ watch(look.theme, (theme) => frame.value?.contentDocument?.documentElement.setAt
       :title="`Preview of ${slug}`"
       @load="onLoad"
     />
-    <UiStateMessage v-else align="center" class="pending" kind="loading">Rendering the draft…</UiStateMessage>
+    <p v-else class="state pending breathe">Rendering the draft…</p>
   </div>
 </template>
 
@@ -56,7 +56,11 @@ iframe {
   @apply block min-h-0 w-full flex-1 border-0;
 }
 
+.state {
+  @apply state-line;
+}
+
 .pending {
-  @apply flex-1 p-4;
+  @apply flex-1 p-4 text-center;
 }
 </style>

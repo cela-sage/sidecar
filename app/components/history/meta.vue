@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Badge } from "@cela/design";
 import type { Turn } from "~/utils/turns";
 
 const { turn, hasAgents = false } = defineProps<{ turn: Turn; hasAgents?: boolean }>();
@@ -22,26 +23,26 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
     </template>
     <span v-else-if="turn.state === 'done'">no changes</span>
     <template v-if="hasAgents">
-      <UiBadge v-for="agent in turn.agents" :key="agent" size="xs" tone="primary">{{ authorOf(agent) }}</UiBadge>
+      <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
     </template>
   </span>
 </template>
 
 <style scoped>
 .meta {
-  @apply flex flex-wrap items-center gap-1.5 text-subtle normal-case;
+  @apply flex flex-wrap items-center gap-1.5 text-ink-tertiary normal-case;
 }
 
 .pulse {
-  @apply size-1.5 breathe bg-primary;
+  @apply size-1.5 breathe bg-invert;
 }
 
 [data-tone="live"] {
-  @apply text-primary;
+  @apply text-ink;
 }
 
 [data-tone="waiting"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 [data-tone="add"] {
@@ -49,6 +50,6 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
 }
 
 [data-tone="remove"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

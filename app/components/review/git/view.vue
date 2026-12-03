@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { FoldVertical, GitBranch, RefreshCw, TextWrap, Undo2, Users } from "@lucide/vue";
+import { Chip, IconButton, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 import type { PickMarks } from "~/utils/monaco/picks";
@@ -174,7 +174,6 @@ watch(
 const faceRoot = useFaceRoot();
 
 useShortcuts(
-  faceRoot,
   {
     A: () => git.toggleAll(),
     "Alt+B": () => (log.isBlame = !log.isBlame),
@@ -202,75 +201,72 @@ useShortcuts(
     },
     Space: () => git.toggleCurrent(),
   },
-  { activeOn: "Focus", when: isBranchKey },
+  { activeOn: "Focus", target: faceRoot, when: isBranchKey },
 );
 </script>
 
 <template>
-  <FaceSplit data-region="review" :count="git.workCount" :icon="GitBranch" label="Git" region="review-git">
+  <FaceSplit data-region="review" :count="git.workCount" icon="gitBranch" label="Git" region="review-git">
     <template #list>
       <header class="bar">
         <ReviewTabs />
         <span class="spacer" />
-        <UiIconButton
-          v-if="repo?.rolled"
-          :aria-label="`Undo the roll back of ${repo.rolled.label}`"
-          :data-tip="`Undo the roll back of ${repo.rolled.label} · ⌘Z`"
-          :icon="Undo2"
-          icon-size="xs"
-          size="xs"
-          @click="git.undoRollback()"
-        />
-        <UiIconButton
-          v-if="repo?.hasRemote"
-          aria-label="Fetch from origin"
-          :data-tip="fetchedTip"
-          :disabled="git.isFetching"
-          :icon="RefreshCw"
-          icon-size="xs"
-          size="xs"
-          @click="git.fetchOrigin()"
-        />
+        <Tooltip v-if="repo?.rolled" :label="`Undo the roll back of ${repo.rolled.label} · ⌘Z`">
+          <IconButton
+            :label="`Undo the roll back of ${repo.rolled.label}`"
+            icon="undo"
+            size="sm"
+            @click="git.undoRollback()"
+          />
+        </Tooltip>
+        <Tooltip v-if="repo?.hasRemote" :label="fetchedTip">
+          <IconButton
+            label="Fetch from origin"
+            :disabled="git.isFetching"
+            icon="refresh"
+            size="sm"
+            @click="git.fetchOrigin()"
+          />
+        </Tooltip>
       </header>
 
       <template v-if="repo">
         <ReviewGitHead :repo="repo" />
         <div class="chips">
-          <UiChip
-            v-for="one in chips"
-            :key="one.value"
-            :count="one.count"
-            :data-tip="one.tip"
-            :selected="git.chip === one.value"
-            size="xs"
-            @click="git.chip = one.value"
-          >
-            {{ one.label }}
-          </UiChip>
+          <Tooltip v-for="one in chips" :key="one.value" :label="one.tip">
+            <Chip :count="one.count" :pressed="git.chip === one.value" @click="git.chip = one.value">
+              {{ one.label }}
+            </Chip>
+          </Tooltip>
         </div>
         <ReviewGitList :repo="repo" />
         <ReviewGitCommit v-if="hasBox" />
         <footer v-else-if="repo.foot || git.button" class="foot">
           <p v-if="repo.foot" class="foot-note">{{ repo.foot }}</p>
-          <button
+          <Tooltip
             v-if="git.button"
-            v-press
-            class="action focusable"
-            type="button"
-            data-tone="primary"
-            data-region="review-git-push"
-            :data-tip="git.button.tip || undefined"
-            :disabled="git.button.isOff"
-            @click="git.press()"
+            :label="(git.button.tip || undefined) ?? ''"
+            :open="git.button.tip || undefined ? undefined : false"
           >
-            {{ git.button.label }}
-          </button>
+            <button
+              class="action focusable"
+              type="button"
+              data-tone="primary"
+              data-region="review-git-push"
+              :disabled="git.button.isOff"
+              @click="git.press()"
+            >
+              {{ git.button.label }}
+            </button>
+          </Tooltip>
         </footer>
       </template>
-      <UiStateMessage v-else class="empty" :kind="git.view ? 'empty' : 'loading'">{{ emptyList }}</UiStateMessage>
+      <p v-else :class="{ breathe: !git.view }" class="empty state-line">
+        {{ emptyList }}
+      </p>
     </template>
 
-    <UiSurface class="pane" data-region="review-git-changes" pad="none" variant="raised">
+    <div class="pane" data-region="review-git-changes">
       <ReviewGitLog v-if="git.chip === 'log'" ref="logTable" :is-short="!!file" />
       <ReviewGitTrees v-if="git.chip === 'worktrees'" />
       <template v-if="file && git.current">
@@ -293,21 +289,21 @@ useShortcuts(
           <div class="line" data-split>
             <span class="group">
               <ChromeAction
-                :icon="FoldVertical"
+                icon="foldVertical"
                 :is-on="review.isCompact.value"
                 shape="pill"
                 tip="Hide unchanged lines"
                 @click="review.isCompact.value = !review.isCompact.value"
               />
               <ChromeAction
-                :icon="TextWrap"
+                icon="textWrap"
                 :is-on="review.isWrapped.value"
                 shape="pill"
                 tip="Wrap long lines"
                 @click="review.isWrapped.value = !review.isWrapped.value"
               />
               <ChromeAction
-                :icon="Users"
+                icon="users"
                 :is-on="log.isBlame"
                 shape="pill"
                 tip="Blame, who last touched each line · ⌥B"
@@ -315,18 +311,17 @@ useShortcuts(
               />
             </span>
             <span class="group">
-              <button v-press class="action focusable" type="button" @click="comment()">Comment</button>
-              <button
-                v-if="canRoll"
-                v-press
-                class="action focusable"
-                type="button"
-                :data-armed="git.rollArm?.kind === 'file'"
-                :data-tip="rollTip"
-                @click="git.pressRollFile()"
-              >
-                {{ rollLabel }}
-              </button>
+              <button class="action focusable" type="button" @click="comment()">Comment</button>
+              <Tooltip v-if="canRoll" :label="rollTip">
+                <button
+                  class="action focusable"
+                  type="button"
+                  :data-armed="git.rollArm?.kind === 'file'"
+                  @click="git.pressRollFile()"
+                >
+                  {{ rollLabel }}
+                </button>
+              </Tooltip>
             </span>
           </div>
         </header>
@@ -356,12 +351,12 @@ useShortcuts(
           </DiffSideBySide>
         </div>
       </template>
-      <UiStateMessage v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" align="center" class="pane-empty">
+      <p v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" class="pane-empty state-line">
         {{ paneEmpty }}
-      </UiStateMessage>
+      </p>
 
       <ReviewGitPanel v-if="git.panel" :panel="git.panel" />
-    </UiSurface>
+    </div>
   </FaceSplit>
 </template>
 
@@ -371,11 +366,11 @@ useShortcuts(
 }
 
 .pane-empty {
-  @apply flex-1;
+  @apply grid flex-1 place-content-center px-6 text-center text-balance;
 }
 
 .bar {
-  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-border px-3.5 py-2.5;
+  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-line px-3.5 py-2.5;
 }
 
 .bar[data-layout="stacked"] {
@@ -391,7 +386,7 @@ useShortcuts(
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 .path {
@@ -415,11 +410,11 @@ useShortcuts(
 }
 
 .churn [data-mark="remove"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .kind-word {
-  @apply flex-none rounded-full bg-sunken px-1.5 py-px text-muted normal-case;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px text-ink-secondary normal-case;
 }
 
 .chips {
@@ -439,27 +434,27 @@ useShortcuts(
 }
 
 .foot {
-  @apply flex flex-none flex-wrap items-center justify-end gap-1.5 border-t border-t-border px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
+  @apply flex flex-none flex-wrap items-center justify-end gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .foot-note {
-  @apply m-0 basis-full typo-caption text-pretty text-muted;
+  @apply m-0 basis-full ink-text-caption text-pretty text-ink-secondary;
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.75 py-1 typo-caption-strong text-fg;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium text-ink;
 }
 
 .action:hover:not(:disabled) {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .action[data-tone="primary"] {
-  @apply border-primary bg-primary text-primary-content;
+  @apply border-invert bg-invert text-on-invert;
 }
 
 .action[data-armed="true"] {
-  @apply border-fg bg-fg text-canvas;
+  @apply border-ink bg-invert text-canvas;
 }
 
 .action:disabled {

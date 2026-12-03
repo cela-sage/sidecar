@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { StopDone, TaskRow } from "~~/shared/types/background";
 
@@ -72,15 +73,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
         @keydown.space.self.prevent="open(task)"
       >
         <template #end>
-          <UiButton
-            v-if="isLive(task)"
-            :disabled="stopping === task.id"
-            size="xs"
-            variant="outline"
-            @click.stop="stop(task)"
-          >
-            Stop
-          </UiButton>
+          <Button v-if="isLive(task)" :disabled="stopping === task.id" size="sm" @click.stop="stop(task)">Stop</Button>
         </template>
         <span v-if="isLive(task) && !task.description" class="said" role="status">
           Its description comes when this turn ends.
@@ -96,10 +89,10 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
 }
 
 .line {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .said {
-  @apply px-2 pb-2 typo-caption text-pretty text-muted;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 </style>

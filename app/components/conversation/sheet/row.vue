@@ -44,7 +44,7 @@ const {
         </div>
         <span v-if="sub" class="sub" :data-mono="isSubMono">{{ sub }}</span>
       </div>
-      <span v-if="status" class="status" :class="{ shimmer: isWorking }" :data-look="look">{{ status }}</span>
+      <span v-if="status" class="status" :data-look="look">{{ status }}</span>
       <slot name="end" />
     </div>
     <slot />
@@ -53,20 +53,20 @@ const {
 
 <style scoped>
 .row {
-  @apply relative flex flex-col rounded-lg;
+  @apply relative flex flex-col rounded-md;
 }
 
 .row[data-tone="soft"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .row[data-tone="open"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -79,7 +79,7 @@ const {
 }
 
 .dot[data-look="running"] {
-  @apply bg-primary;
+  @apply bg-invert;
 }
 
 .dot[data-look="good"] {
@@ -87,15 +87,15 @@ const {
 }
 
 .dot[data-look="failed"] {
-  @apply bg-error;
+  @apply bg-danger;
 }
 
 .dot[data-look="warned"] {
-  @apply bg-warning;
+  @apply bg-ink-tertiary;
 }
 
 .dot[data-look="asleep"] {
-  @apply bg-border-strong;
+  @apply bg-line-strong;
 }
 
 .words {
@@ -114,19 +114,19 @@ const {
 }
 
 .name {
-  @apply min-w-0 flex-initial typo-body font-semibold text-fg;
+  @apply min-w-0 flex-initial ink-text-small font-medium text-ink;
 }
 
 .name[data-mono="true"] {
-  @apply font-mono typo-caption;
+  @apply ink-text-caption font-mono;
 }
 
 .tag {
-  @apply min-w-0 flex-1 font-mono typo-meta text-muted;
+  @apply min-w-0 flex-1 ink-text-caption font-mono text-ink-secondary;
 }
 
 .sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .sub[data-mono="true"] {
@@ -134,10 +134,10 @@ const {
 }
 
 .status {
-  @apply flex-none typo-caption font-medium text-muted;
+  @apply flex-none ink-text-caption font-medium text-ink-secondary;
 }
 
 .status[data-look="failed"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

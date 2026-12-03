@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { History, Pencil } from "@lucide/vue";
+import { Chip, Icon, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const git = $git();
 const shown = useFaceShown();
@@ -55,7 +55,6 @@ const onSubjectKey = (event: KeyboardEvent): void => {
 const faceRoot = useFaceRoot();
 
 useShortcuts(
-  faceRoot,
   {
     "Alt+Mod+A": () => void git.toggleAmend(),
     Escape: { inInput: true, run: () => git.stopDraft(), when: () => git.isDrafting },
@@ -64,7 +63,7 @@ useShortcuts(
     "Mod+Shift+Enter": { inInput: true, run: () => void git.commit(true) },
     M: () => subjectField.value?.focus(),
   },
-  { activeOn: "Focus", when: isLive },
+  { activeOn: "Focus", target: faceRoot, when: isLive },
 );
 </script>
 
@@ -98,41 +97,42 @@ useShortcuts(
           ref="subjectField"
           v-model="git.subject"
           class="subject"
-          :class="{ shimmer: git.isDrafting }"
+          :class="{ breathe: git.isDrafting }"
           :placeholder="git.isDrafting ? 'Reading the staged diff' : 'Subject'"
           aria-label="Commit subject"
           @keydown="onSubjectKey"
         />
-        <button
-          v-if="git.isDrafting"
-          class="tool plain-button focusable"
-          type="button"
-          aria-label="Stop the draft"
-          data-tip="Stop the draft · esc"
-          @click="git.stopDraft()"
-        >
-          <span class="stop" />
-        </button>
-        <button
-          v-else
-          class="tool plain-button focusable"
-          type="button"
-          aria-label="Draft from the staged diff"
-          data-tip="Draft from the staged diff · ⌘I"
-          @click="draft"
-        >
-          <UiIcon :icon="Pencil" size="xs" />
-        </button>
-        <button
-          class="tool plain-button focusable"
-          type="button"
-          aria-label="Recent messages"
-          data-tip="Recent messages · ↑ in an empty subject"
-          :data-on="git.isRecentOpen"
-          @click="git.isRecentOpen = !git.isRecentOpen"
-        >
-          <UiIcon :icon="History" size="xs" />
-        </button>
+        <Tooltip v-if="git.isDrafting" label="Stop the draft · esc">
+          <button
+            class="tool plain-button focusable"
+            type="button"
+            aria-label="Stop the draft"
+            @click="git.stopDraft()"
+          >
+            <span class="stop" />
+          </button>
+        </Tooltip>
+        <Tooltip v-else label="Draft from the staged diff · ⌘I">
+          <button
+            class="tool plain-button focusable"
+            type="button"
+            aria-label="Draft from the staged diff"
+            @click="draft"
+          >
+            <Icon name="pencil" :size="12" />
+          </button>
+        </Tooltip>
+        <Tooltip label="Recent messages · ↑ in an empty subject">
+          <button
+            class="tool plain-button focusable"
+            type="button"
+            aria-label="Recent messages"
+            :data-on="git.isRecentOpen"
+            @click="git.isRecentOpen = !git.isRecentOpen"
+          >
+            <Icon name="history" :size="12" />
+          </button>
+        </Tooltip>
       </div>
       <textarea
         ref="bodyField"
@@ -149,55 +149,55 @@ useShortcuts(
     </p>
 
     <div class="actions">
-      <UiChip
-        v-if="!git.isPushArmed && !git.isDrafting"
-        :data-tip="git.amendTip"
-        :selected="git.isAmend"
-        size="xs"
-        @click="git.toggleAmend()"
-      >
-        Amend
-      </UiChip>
+      <Tooltip v-if="!git.isPushArmed && !git.isDrafting" :label="git.amendTip">
+        <Chip :pressed="git.isAmend" @click="git.toggleAmend()"> Amend </Chip>
+      </Tooltip>
       <span class="spacer" />
-      <button
+      <Tooltip
         v-if="git.secondButton"
-        v-press
-        class="action focusable"
-        type="button"
-        :data-tone="git.secondButton.isPrimary ? 'primary' : undefined"
-        :data-tip="git.secondButton.tip || undefined"
-        :disabled="git.secondButton.isOff"
-        @click="git.secondButton.run()"
+        :label="(git.secondButton.tip || undefined) ?? ''"
+        :open="git.secondButton.tip || undefined ? undefined : false"
       >
-        {{ git.secondButton.label }}
-      </button>
-      <button
+        <button
+          class="action focusable"
+          type="button"
+          :data-tone="git.secondButton.isPrimary ? 'primary' : undefined"
+          :disabled="git.secondButton.isOff"
+          @click="git.secondButton.run()"
+        >
+          {{ git.secondButton.label }}
+        </button>
+      </Tooltip>
+      <Tooltip
         v-if="!git.isPushArmed"
-        v-press
-        class="action focusable"
-        type="button"
-        data-tone="primary"
-        :data-tip="git.commitButton.tip || undefined"
-        :disabled="git.commitButton.isOff"
-        @click="git.commit(false)"
+        :label="(git.commitButton.tip || undefined) ?? ''"
+        :open="git.commitButton.tip || undefined ? undefined : false"
       >
-        {{ git.commitButton.label }}
-      </button>
+        <button
+          class="action focusable"
+          type="button"
+          data-tone="primary"
+          :disabled="git.commitButton.isOff"
+          @click="git.commit(false)"
+        >
+          {{ git.commitButton.label }}
+        </button>
+      </Tooltip>
     </div>
   </footer>
 </template>
 
 <style scoped>
 .box {
-  @apply relative flex flex-none flex-col gap-1.5 border-t border-t-border px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
+  @apply relative flex flex-none flex-col gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .recent {
-  @apply absolute right-3 bottom-[calc(100%_-_26px)] z-20 flex w-105 flex-col rounded-box border border-border-strong bg-raised p-1 shadow-md;
+  @apply absolute right-3 bottom-[calc(100%_-_26px)] z-20 flex w-105 flex-col rounded-lg border border-line-strong bg-surface p-1;
 }
 
 .recent-title {
-  @apply px-2 pt-1 pb-1.5 typo-mono-micro text-subtle;
+  @apply px-2 pt-1 pb-1.5 ink-text-meta text-ink-tertiary;
 }
 
 .recent-row {
@@ -205,73 +205,73 @@ useShortcuts(
 }
 
 .recent-row[data-on="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .sha {
-  @apply flex-none text-muted normal-case;
+  @apply flex-none text-ink-secondary normal-case;
 }
 
 .text {
-  @apply min-w-0 flex-1 truncate typo-body;
+  @apply min-w-0 flex-1 truncate ink-text-body;
 }
 
 .when {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 
 .cap {
-  @apply flex min-w-0 items-baseline gap-1.5 font-mono typo-caption;
+  @apply flex min-w-0 items-baseline gap-1.5 ink-text-caption font-mono;
 }
 
 .cap-k {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .cap-v {
-  @apply min-w-0 truncate text-fg;
+  @apply min-w-0 truncate text-ink;
 }
 
 .field {
-  @apply flex flex-col rounded-lg border border-border-strong bg-raised;
+  @apply flex flex-col rounded-lg border border-line-strong bg-surface;
 }
 
 .field:focus-within {
-  @apply border-primary ring-2 ring-primary-soft;
+  @apply border-line-strong outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .subject-row {
-  @apply flex h-7 items-center gap-0.5 border-b border-b-border py-0 pr-0.75 pl-2.25;
+  @apply flex h-7 items-center gap-0.5 border-b border-b-line py-0 pr-0.75 pl-2.25;
 }
 
 .subject {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-body font-semibold text-fg outline-none;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body font-medium text-ink outline-none;
 }
 
 .subject::placeholder,
 .body::placeholder {
-  @apply font-normal text-muted;
+  @apply font-normal text-ink-secondary;
 }
 
 .tool {
-  @apply grid size-5.5 flex-none cursor-pointer place-items-center rounded-md text-muted;
+  @apply grid size-5.5 flex-none cursor-pointer place-items-center rounded-md text-ink-secondary;
 }
 
 .tool:hover,
 .tool[data-on="true"] {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .stop {
-  @apply block size-2 rounded-xs bg-fg;
+  @apply block size-2 rounded-xs bg-invert;
 }
 
 .body {
-  @apply max-h-24 min-h-14 resize-none border-0 bg-transparent px-2.25 py-1.5 typo-caption text-pretty text-fg outline-none;
+  @apply max-h-24 min-h-14 resize-none border-0 bg-transparent px-2.25 py-1.5 ink-text-caption text-pretty text-ink outline-none;
 }
 
 .note {
-  @apply m-0 typo-caption text-pretty text-muted;
+  @apply m-0 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .actions {
@@ -283,15 +283,15 @@ useShortcuts(
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.75 py-1 typo-caption-strong whitespace-nowrap text-fg;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium whitespace-nowrap text-ink;
 }
 
 .action:hover:not(:disabled) {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .action[data-tone="primary"] {
-  @apply border-primary bg-primary text-primary-content;
+  @apply border-invert bg-invert text-on-invert;
 }
 
 .action:disabled {

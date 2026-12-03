@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, X } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 import type { ReviewRowRejected } from "~/utils/review";
 import type { TreeEntry } from "~~/shared/types/tree";
 
@@ -51,30 +51,28 @@ const reject = (event: MouseEvent, path: string): void => {
           <span v-if="entry.kind === 'dir' && review.confirming.value !== entry.path" class="count mono-meta">{{
             countOf(entry.path)
           }}</span>
-          <UiIconButton
-            :aria-label="`Approve ${whatOf(entry)}`"
-            :data-tip="`Approve ${whatOf(entry)}`"
-            :disabled="!isIdle"
-            :icon="Check"
-            icon-size="xs"
-            size="xs"
-            tone="success"
-            @click="review.decideUnder(entry.path, true)"
-          />
+          <Tooltip :label="`Approve ${whatOf(entry)}`">
+            <IconButton
+              :label="`Approve ${whatOf(entry)}`"
+              :disabled="!isIdle"
+              icon="check"
+              size="sm"
+              @click="review.decideUnder(entry.path, true)"
+            />
+          </Tooltip>
           <span v-if="review.confirming.value === entry.path" class="ask">
             Reject {{ entry.kind === "dir" ? countOf(entry.path) : "it" }}?
           </span>
-          <UiIconButton
-            :aria-label="`${review.confirming.value === entry.path ? 'Press again to reject' : 'Reject'} ${whatOf(entry)}`"
-            :data-tip="review.confirming.value === entry.path ? 'Press again to reject' : 'Reject, then say why'"
-            :disabled="!isIdle"
-            :icon="X"
-            icon-size="xs"
-            size="xs"
-            tone="destructive"
-            :variant="review.confirming.value === entry.path ? 'filled' : 'ghost'"
-            @click="reject($event, entry.path)"
-          />
+          <Tooltip :label="review.confirming.value === entry.path ? 'Press again to reject' : 'Reject, then say why'">
+            <IconButton
+              :label="`${review.confirming.value === entry.path ? 'Press again to reject' : 'Reject'} ${whatOf(entry)}`"
+              :disabled="!isIdle"
+              icon="x"
+              size="sm"
+              :variant="review.confirming.value === entry.path ? 'filled' : 'ghost'"
+              @click="reject($event, entry.path)"
+            />
+          </Tooltip>
         </span>
       </template>
     </FileTree>
@@ -87,14 +85,14 @@ const reject = (event: MouseEvent, path: string): void => {
 }
 
 .pill[data-armed="true"] {
-  @apply border-error bg-error-soft;
+  @apply border-danger bg-surface-raised;
 }
 
 .count {
-  @apply py-0 pr-1 pl-1.5 text-muted normal-case tabular-nums;
+  @apply py-0 pr-1 pl-1.5 text-ink-secondary normal-case tabular-nums;
 }
 
 .ask {
-  @apply py-0 pr-0.5 pl-1 typo-meta-semibold whitespace-nowrap text-error;
+  @apply py-0 pr-0.5 pl-1 ink-text-meta font-medium whitespace-nowrap text-danger;
 }
 </style>

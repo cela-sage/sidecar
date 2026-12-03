@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp } from "@lucide/vue";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {
@@ -30,22 +30,26 @@ const {
   startedAt?: number;
 }>();
 
+const PLUS = "Attach, model and mode";
+const FULL_AT = 90;
+
 const prompt = $prompt();
 const turn = $turn();
 const boards = $boards();
 const dock = $dock();
-const stage = $face();
+const usage = $usage();
+const models = $models();
 const sc = useSidecar();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
+const plus = useTemplateRef<{ close: () => void }>("plus");
+const attach = useTemplateRef<{ pick: () => void }>("attach");
+const modelPicker = useTemplateRef<{ open: () => void }>("modelPicker");
+const modePicker = useTemplateRef<{ open: () => void }>("modePicker");
 
 const busy = $busy();
 const isCompacting = computed(() => !!busy.keys[sc.sessionKey.value ?? ""]?.compacting);
 const canStop = computed(() => isBusy && !isCompacting.value);
-const folder = computed(() => {
-  const cwd = sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.cwd;
-  return cwd ? SessionRules.folderOf(cwd) : "this conversation's folder";
-});
 
 const candidates = computed(() => (sc.sessionKey.value ? Org.mentionable(tree.value, sc.sessionKey.value) : []));
 const tickets = computed(() => {
@@ -57,6 +61,29 @@ const domainBoards = computed(() =>
     (slug) => boards.domains[slug] ?? [],
   ),
 );
+
+const modelName = computed(() => {
+  const named = model ? models.nameOf(model) : "Model";
+  const level = effort ? SessionModels.levelOn(effort, model)?.name : undefined;
+  return level ? `${named} · ${level}` : named;
+});
+const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "Mode"));
+
+const contextFull = computed(() => {
+  const context = usage.front?.context;
+  const line = context?.tokens ? usage.front?.line : undefined;
+  const percent = Math.round(line ? ((context?.tokens ?? 0) / line) * 100 : (context?.percent ?? 0));
+  if (percent >= 100) return "Context is full";
+  return percent >= FULL_AT ? `Context ${percent}% full` : undefined;
+});
+
+const hint = computed(() => {
+  if (prompt.isBang) return "Opens a terminal";
+  if (isCompacting.value) return "Compacting";
+  if (isHeld) return "Model switches after this turn";
+  if (isWaiting) return "Model switch waiting";
+  return contextFull.value;
+});
 
 const pieces = usePromptPieces();
 
@@ -73,6 +100,11 @@ const onEscape = (): void => {
   if (isBusy && !isCompacting.value) void prompt.stop();
 };
 
+const choose = (open: () => void): void => {
+  plus.value?.close();
+  open();
+};
+
 watch(
   () => prompt.focusAsked,
   () => void nextTick(() => input.value?.focus()),
@@ -85,12 +117,7 @@ watch(
 </script>
 
 <template>
-  <div
-    class="dock"
-    data-region="conversation-prompt"
-    :data-beside="stage.isOpen"
-    :data-docked="dock.isOpen && dock.isReady"
-  >
+  <div class="dock" data-region="conversation-prompt" :data-docked="dock.isOpen && dock.isReady">
     <Transition name="arrive">
       <ConversationTurnTeam v-if="turn.team" class="board" :board="turn.team" :is-running="isBusy" />
       <ConversationTurnBoard
@@ -102,10 +129,47 @@ watch(
       />
     </Transition>
     <ConversationTurnDomain v-for="one in domainBoards" :key="one.slug" class="board" :board="one" />
-    <div class="box">
+    <div class="ink-composer">
+      <span class="anchors">
+        <ComposerAttach ref="attach" hidden @files="uploadAll" />
+        <ConversationModel
+          ref="modelPicker"
+          :current="model"
+          :effort="effort"
+          :has-history="hasHistory"
+          :is-held="isHeld"
+          :is-picked="isPicked"
+          :is-resent="isResent"
+          :is-waiting="isWaiting"
+        />
+        <ConversationMode ref="modePicker" :current="mode" />
+        <Popover ref="plus" :estimated-height="140" placement="top" width="w-64">
+          <template #trigger>
+            <Tooltip :label="PLUS">
+              <IconButton icon="plus" :label="PLUS" />
+            </Tooltip>
+          </template>
+          <div class="plus" role="menu" :aria-label="PLUS">
+            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => attach?.pick())">
+              <span class="ink-menu__label">Attach a file</span>
+            </button>
+            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => modelPicker?.open())">
+              <span class="ink-menu__label">Model</span>
+              <span class="value">{{ modelName }}</span>
+              <Icon name="chevronRight" :size="14" />
+            </button>
+            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => modePicker?.open())">
+              <span class="ink-menu__label">Mode</span>
+              <span class="value">{{ modeName }}</span>
+              <Icon name="chevronRight" :size="14" />
+            </button>
+          </div>
+        </Popover>
+      </span>
       <ComposerInput
         ref="input"
         v-model="prompt.text"
+        class="input"
         :candidates="candidates"
         :commands="prompt.commands"
         is-tall
@@ -118,64 +182,37 @@ watch(
         @remove="prompt.unattach"
         @send="send"
       />
-      <span v-if="prompt.isBang" class="bang" role="status">
-        Opens a terminal in the chat, in {{ folder }}, and the model answers when it ends.
-      </span>
-      <div class="bar">
-        <ComposerAttach @files="uploadAll" />
-        <ConversationModel
-          :current="model"
-          :effort="effort"
-          :has-history="hasHistory"
-          :is-held="isHeld"
-          :is-picked="isPicked"
-          :is-resent="isResent"
-          :is-waiting="isWaiting"
-        />
-        <ConversationMode :current="mode" />
-        <ConversationConfig />
-        <ConversationSheet />
-        <span class="spacer" />
-        <ConversationContext :is-busy="isBusy" />
-        <button
-          v-if="canStop"
-          class="send plain-button focusable"
-          aria-label="Stop"
-          data-tip="Stop · {esc}"
-          type="button"
-          @click="prompt.stop()"
-        >
-          <span class="stop-square" aria-hidden="true" />
+      <span v-if="hint" class="ink-composer__hint" role="status">{{ hint }}</span>
+      <Tooltip v-if="canStop && prompt.isEmpty" kbd="esc" label="Stop">
+        <button class="ink-composer__send" aria-label="Stop" type="button" @click="prompt.stop()">
+          <Icon name="stop" />
         </button>
+      </Tooltip>
+      <Tooltip v-else kbd="↵" :label="isBusy ? 'Send, after the turn in flight' : 'Send'">
         <button
-          v-if="!canStop || !prompt.isEmpty"
-          class="send plain-button focusable"
+          class="ink-composer__send"
           aria-label="Send"
-          :data-tip="isBusy ? 'Send, after the turn in flight · {enter}' : 'Send · {enter}'"
           :disabled="prompt.isEmpty || prompt.isSending"
           type="button"
           @click="send"
         >
-          <UiIcon :icon="ArrowUp" size="sm" />
+          <Icon name="arrowUp" />
         </button>
-      </div>
+      </Tooltip>
     </div>
+    <ConversationConfig />
+    <ConversationSheet />
   </div>
 </template>
 
 <style scoped>
-/* Clear of the door's pill and the notes, which float over the panel's bottom unless the terminal dock is under it. */
 .dock {
-  @apply mx-auto box-border w-full max-w-175 flex-none pr-34 pl-6;
-  padding-bottom: max(--spacing(3.5), calc(var(--dock-h, 0px) + var(--gutter)));
+  @apply mx-auto box-border w-full max-w-180 flex-none px-6;
+  padding-bottom: max(--spacing(4.5), calc(var(--dock-h, 0px) + var(--gutter)));
 }
 
 .dock[data-docked="true"] {
-  @apply pr-6 pb-3.5;
-}
-
-.dock[data-beside="true"] {
-  @apply pr-6;
+  @apply pb-4.5;
 }
 
 .board {
@@ -185,8 +222,8 @@ watch(
 .arrive-enter-active,
 .arrive-leave-active {
   transition:
-    opacity var(--duration-moderate) var(--ease-drawer),
-    transform var(--duration-moderate) var(--ease-drawer);
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
 }
 
 .arrive-enter-from,
@@ -201,39 +238,23 @@ watch(
   }
 }
 
-.box {
-  @apply relative flex flex-col gap-1.5 rounded-2xl border border-border-strong bg-raised pt-2.5 pr-2.5 pb-2 pl-3.5 shadow-sm transition-colors duration-(--duration-fast) ease-out;
+.ink-composer {
+  @apply relative max-w-none items-center;
 }
 
-.box:focus-within {
-  @apply border-fg;
+.anchors {
+  @apply -ml-2 flex flex-none items-center self-end;
 }
 
-.bang {
-  @apply typo-meta text-pretty text-muted;
+.input {
+  @apply flex-1 self-center;
 }
 
-.bar {
-  @apply flex items-center gap-2;
+.plus {
+  @apply flex flex-col p-1;
 }
 
-.bar > :first-child {
-  @apply -ml-1.5;
-}
-
-.spacer {
-  @apply flex-1;
-}
-
-.send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-colors duration-(--duration-fast) ease-out;
-}
-
-.send:disabled {
-  @apply bg-sunken text-subtle;
-}
-
-.stop-square {
-  @apply size-2.75 rounded-xs bg-current;
+.value {
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 </style>

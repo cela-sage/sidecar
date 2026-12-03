@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { useIntervalFn, watchDebounced } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import { ResumableRow, type ResumableList, type ResumeScope } from "~~/shared/types/resumable";
@@ -182,35 +183,23 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
     </ConversationSheetBody>
 
     <div v-if="deepNote" class="deep">
-      <span class="deep-note" :class="{ shimmer: isReading }" role="status">{{ deepNote }}</span>
-      <UiButton
-        v-if="isReading"
-        data-tip="Stops reading, and the rows so far stay"
-        size="xs"
-        variant="outline"
-        @click="stop"
-      >
-        Stop
-      </UiButton>
-      <UiButton
-        v-else-if="!deep"
-        data-tip="Reads every transcript here, on this machine"
-        size="xs"
-        variant="outline"
-        @click="readEveryWord"
-      >
-        Search every word
-      </UiButton>
+      <span class="deep-note" role="status">{{ deepNote }}</span>
+      <Tooltip v-if="isReading" label="Stops reading, and the rows so far stay">
+        <Button size="sm" @click="stop">Stop</Button>
+      </Tooltip>
+      <Tooltip v-else-if="!deep" label="Reads every transcript here, on this machine">
+        <Button size="sm" @click="readEveryWord">Search every word</Button>
+      </Tooltip>
     </div>
   </ConversationSheetFrame>
 </template>
 
 <style scoped>
 .deep {
-  @apply flex min-h-11.5 flex-none items-center gap-2.5 border-t border-border px-4 py-2;
+  @apply flex min-h-11.5 flex-none items-center gap-2.5 border-t border-line px-4 py-2;
 }
 
 .deep-note {
-  @apply min-w-0 flex-1 typo-caption text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-ink-secondary;
 }
 </style>

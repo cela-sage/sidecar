@@ -1,4 +1,3 @@
-import { Paperclip, SquareDashedMousePointer, TextQuote } from "@lucide/vue";
 import type { ComputedRef } from "vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 
@@ -7,9 +6,9 @@ export const usePromptPieces = (): ComputedRef<ComposerPieceItem[]> => {
 
   return computed(() => [
     ...prompt.blocks.map(({ id, label, pick, text }): ComposerPieceItem => {
-      if (!pick) return { id, icon: TextQuote, label, tip: text.slice(0, 400) };
+      if (!pick) return { id, icon: "textQuote", label, tip: text.slice(0, 400) };
       return {
-        icon: SquareDashedMousePointer,
+        icon: "selectArea",
         id,
         isMono: true,
         label,
@@ -17,9 +16,9 @@ export const usePromptPieces = (): ComputedRef<ComposerPieceItem[]> => {
         preview: pick.picture && UploadedFiles.srcOf(pick.picture),
       };
     }),
-    ...prompt.files.map((one) => ({
+    ...prompt.files.map((one): ComposerPieceItem => ({
       id: one.path,
-      icon: Paperclip,
+      icon: "paperclip",
       label: one.name,
       preview: one.preview,
       tip: one.path,

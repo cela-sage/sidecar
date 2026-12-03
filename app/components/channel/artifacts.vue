@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CornerDownRight } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { PostedRow } from "~/utils/channel-artifacts";
 
 const channel = $channel();
@@ -39,7 +39,6 @@ const preview = (row: PostedRow): void => {
             :key="row.meta.slug"
             class="row focusable"
             data-region="channel-artifact"
-            data-tip="Open the preview"
             role="button"
             tabindex="0"
             :aria-label="titleOf(row)"
@@ -49,14 +48,8 @@ const preview = (row: PostedRow): void => {
           >
             <ChannelArtifactThumb :slug="row.meta.slug" />
             <span class="title">{{ titleOf(row) }}</span>
-            <button
-              class="go plain-button focusable"
-              data-tip="Go to the post in Messages"
-              type="button"
-              @click.stop="channel.jump(row.post)"
-              @keydown.stop
-            >
-              <UiIcon :icon="CornerDownRight" size="xs" />Go to post
+            <button class="go plain-button focusable" type="button" @click.stop="channel.jump(row.post)" @keydown.stop>
+              <Icon name="cornerDownRight" :size="12" />Go to post
             </button>
             <span class="by">
               <ChannelFace :size="18" :speaker="row.speaker" />
@@ -92,29 +85,29 @@ const preview = (row: PostedRow): void => {
 }
 
 .head-title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 .head-count {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .row {
-  @apply box-border flex h-12 cursor-zoom-in items-center gap-2.5 rounded-field py-0 pr-2.5 pl-1;
+  @apply box-border flex h-12 cursor-zoom-in items-center gap-2.5 rounded-lg py-0 pr-2.5 pl-1;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate typo-body-strong;
+  @apply min-w-0 flex-1 truncate ink-text-body-strong;
 }
 
 .go {
-  @apply inline-flex h-6.5 flex-none items-center gap-1.25 rounded-lg border border-border-strong bg-raised pr-2.25 pl-1.75 typo-caption font-semibold text-fg opacity-0;
+  @apply inline-flex h-6.5 flex-none items-center gap-1.25 rounded-lg border border-line-strong bg-surface pr-2.25 pl-1.75 ink-text-caption font-medium text-ink opacity-0;
 }
 
 .row:hover .go,
@@ -130,7 +123,7 @@ const preview = (row: PostedRow): void => {
 
 @media (hover: hover) and (pointer: fine) {
   .go:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -139,11 +132,11 @@ const preview = (row: PostedRow): void => {
 }
 
 .name {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .at {
-  @apply min-w-10 flex-none text-right typo-mono-micro whitespace-nowrap text-subtle;
+  @apply min-w-10 flex-none text-right ink-text-meta whitespace-nowrap text-ink-tertiary;
 }
 
 .empty {
@@ -151,10 +144,10 @@ const preview = (row: PostedRow): void => {
 }
 
 .empty-title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 .empty-hint {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 // Armed from the button, comment mode is sticky and global, so a new document disarms it.
-import { Check, RotateCcw } from "@lucide/vue";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { DiffGap } from "~~/shared/types/versions";
@@ -260,9 +260,9 @@ onScopeDispose(() => {
     <PreviewStage v-if="shell && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
 
     <div v-else-if="sc.missing.value === slug && !held" class="blank">
-      <UiStateMessage align="center" kind="error">
+      <p class="state">
         <b>{{ slug }}</b> could not be read from the artifacts directory.
-      </UiStateMessage>
+      </p>
       <slot name="blank" />
     </div>
 
@@ -317,15 +317,11 @@ onScopeDispose(() => {
         />
 
         <div v-if="stage === 'reading' || stage === 'unreadable'" class="gap" data-region="version-gap">
-          <UiStateMessage v-if="stage === 'reading'" align="center" kind="loading">
-            Reading turn {{ versions.at.value }}…
-          </UiStateMessage>
-          <UiStateMessage v-else align="center" kind="error">
-            This version could not be read back. {{ gap }}.
-            <template #action>
-              <UiButton size="xs" variant="outline" @click="versions.at.value = undefined">Back to latest</UiButton>
-            </template>
-          </UiStateMessage>
+          <p v-if="stage === 'reading'" class="state">Reading turn {{ versions.at.value }}…</p>
+          <template v-else>
+            <p class="state">This version could not be read back. {{ gap }}.</p>
+            <Button size="sm" @click="versions.at.value = undefined">Back to latest</Button>
+          </template>
         </div>
 
         <ArtifactInline
@@ -338,26 +334,24 @@ onScopeDispose(() => {
           @done="closeInline"
         />
 
-        <UiSurface
+        <div
           v-for="edit in pendingEdits"
           :key="edit.id"
           class="settle"
           data-region="inline-panel"
-          pad="none"
-          variant="raised"
           :style="{ left: `${edit.left}px`, top: `${edit.top}px` }"
         >
-          <UiIconButton :icon="Check" label="Keep the new text" size="xs" @click="settle('accept', edit)">
-            Accept
-          </UiIconButton>
-          <UiIconButton :icon="RotateCcw" label="Restore the old text" size="xs" @click="settle('revert', edit)">
-            Revert
-          </UiIconButton>
-        </UiSurface>
+          <Tooltip label="Keep the new text">
+            <Button size="sm" variant="primary" @click="settle('accept', edit)">Accept</Button>
+          </Tooltip>
+          <Tooltip label="Restore the old text">
+            <Button size="sm" variant="ghost" @click="settle('revert', edit)">Revert</Button>
+          </Tooltip>
+        </div>
       </CommentLayer>
     </template>
 
-    <UiStateMessage v-else align="center" class="opening" kind="loading">Reading the page…</UiStateMessage>
+    <p v-else class="state opening">Reading the page…</p>
   </div>
 </template>
 
@@ -377,7 +371,11 @@ onScopeDispose(() => {
 
 .gap,
 .blank {
-  @apply mx-auto w-full max-w-(--page-w) rounded-box border border-dashed border-border-strong bg-raised px-7 py-10 text-center typo-body-md text-muted;
+  @apply mx-auto flex w-full max-w-(--page-w) flex-col items-center gap-3 px-7 py-10;
+}
+
+.state {
+  @apply m-0 text-center ink-text-small text-ink-secondary;
 }
 
 .opening {
@@ -385,6 +383,6 @@ onScopeDispose(() => {
 }
 
 .settle {
-  @apply absolute z-28 inline-flex translate-x-2 -translate-y-1/2 items-center gap-0.5 px-1 py-0.5;
+  @apply absolute z-28 inline-flex translate-x-2 -translate-y-1/2 items-center gap-1 rounded-full bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
 }
 </style>

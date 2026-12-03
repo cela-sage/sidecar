@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { Lock, Plus } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
@@ -78,7 +78,7 @@ watch(
       tip="You and your assistants"
       @name="openConversation(room)"
     >
-      <template #lead><UiIcon :icon="Lock" size="xs" /></template>
+      <template #lead><Icon name="lock" :size="12" /></template>
     </OrgHead>
 
     <OrgBacklog :inbox="tree.inbox" :projects="tree.projects" @menu="(event, meta) => menu?.openFor(event, meta)" />
@@ -92,15 +92,11 @@ watch(
     />
 
     <ProjectTreeDraft v-if="newProject.hasDraft" />
-    <button
-      v-else-if="!tree.projects.length"
-      class="door plain-button focusable"
-      type="button"
-      data-tip="Folders in, an organisation out"
-      @click="flow.openNew()"
-    >
-      <span class="door-lead" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span>New project
-    </button>
+    <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organisation out">
+      <button class="door plain-button focusable" type="button" @click="flow.openNew()">
+        <span class="door-lead" aria-hidden="true"><Icon name="plus" :size="12" /></span>New project
+      </button>
+    </Tooltip>
 
     <template v-if="tree.unplaced.length">
       <span class="section mono-meta" data-gap="true">No project</span>
@@ -137,7 +133,7 @@ watch(
 }
 
 .door {
-  @apply mt-1 flex h-7 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left typo-body text-muted transition-colors duration-(--duration-press) ease-out hover:bg-fg/5 hover:text-fg;
+  @apply mt-1 flex h-7 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-body text-ink-secondary transition-colors duration-instant ease-out hover:bg-surface-raised hover:text-ink;
 }
 
 .door-lead {
@@ -145,7 +141,7 @@ watch(
 }
 
 .section {
-  @apply flex h-6 items-center px-1.5 text-subtle;
+  @apply flex h-6 items-center px-1.5 text-ink-tertiary;
 }
 
 .section[data-gap="true"] {
@@ -157,6 +153,6 @@ watch(
 }
 
 .carry[data-ghost="true"] {
-  @apply border-dashed border-border-strong opacity-50;
+  @apply border-dashed border-line-strong opacity-50;
 }
 </style>

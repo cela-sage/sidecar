@@ -29,13 +29,13 @@ const rows = computed(() =>
       <span class="sign" role="cell">{{ row.sign === "-" ? "−" : row.sign }}</span>
       <span class="text" role="cell">{{ row.text }}</span>
     </div>
-    <p v-if="diff.isClipped" class="more mono-meta">The rest of the change is in Review</p>
+    <p v-if="diff.isClipped" class="more">The rest of the change is in Review</p>
   </div>
 </template>
 
 <style scoped>
 .hunks {
-  @apply overflow-x-auto bg-sunken py-2 typo-mono-meta font-mono leading-relaxed;
+  @apply overflow-x-auto bg-[var(--ink-fill,var(--surface-raised))] py-2 ink-text-meta font-mono leading-relaxed;
 }
 
 .line {
@@ -43,19 +43,19 @@ const rows = computed(() =>
 }
 
 .line[data-gap="true"] {
-  @apply mt-2 border-t border-dashed border-t-border pt-2;
+  @apply mt-2 border-t border-dashed border-t-line pt-2;
 }
 
 .line[data-sign="+"] {
-  @apply bg-success-soft;
+  @apply bg-surface-raised;
 }
 
 .line[data-sign="-"] {
-  @apply bg-error-soft;
+  @apply bg-surface-raised;
 }
 
 .number {
-  @apply w-6 flex-none text-right text-subtle select-none;
+  @apply w-6 flex-none text-right text-ink-tertiary select-none;
 }
 
 .sign {
@@ -67,14 +67,14 @@ const rows = computed(() =>
 }
 
 .line[data-sign="-"] .sign {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .text {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .more {
-  @apply m-0 px-3.5 pt-2 text-subtle normal-case;
+  @apply m-0 px-3.5 pt-2 text-ink-tertiary normal-case;
 }
 </style>

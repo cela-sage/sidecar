@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp, Paperclip, Plus, X } from "@lucide/vue";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { DoorContext } from "~/stores/door";
 import type { Typed } from "~/utils/mentions";
@@ -13,11 +13,7 @@ const door = $door();
 const prompt = $prompt();
 const field = useTemplateRef<{ edit: (change: (from: Typed) => Typed) => void; focus: () => void }>("field");
 
-const placeholder = computed(() =>
-  door.thread.length
-    ? "Ask the assistant something else, or @ someone…"
-    : "Ask the assistant, or @ someone in the tree…",
-);
+const placeholder = "Hand something over, or ask";
 
 const commands = computed(() => prompt.commandsOf(door.key));
 
@@ -26,7 +22,7 @@ const aboutOf = ({ kind }: DoorContext): string => (kind === "task" ? "this chan
 const pieces = computed<ComposerPieceItem[]>(() =>
   door.attached
     .filter((one) => one.preview && Attachments.of(door.draft, [one]).length)
-    .map((one) => ({ id: one.path, icon: Paperclip, label: one.name, preview: one.preview })),
+    .map((one) => ({ id: one.path, icon: "paperclip", label: one.name, preview: one.preview })),
 );
 
 const unpiece = (path: string): void => {
@@ -46,31 +42,30 @@ defineExpose({ focus: (): void => field.value?.focus() });
 
 <template>
   <footer class="foot">
-    <span
-      v-if="sending"
-      class="context"
-      :data-tip="`${sending.title}. Goes with your message. Remove it to ask without it`"
-    >
-      <span class="about mono-meta">about</span>
-      <span class="context-name">{{ aboutOf(sending) }}</span>
-      <button class="remove plain-button focusable" aria-label="Remove" type="button" @click="keepsContext = false">
-        <UiIcon :icon="X" size="xs" />
+    <Tooltip v-if="sending" :label="`${sending.title} goes with your message`">
+      <span class="context">
+        <span class="about">about</span>
+        <span class="context-name">{{ aboutOf(sending) }}</span>
+        <Tooltip label="Ask without it"
+          ><IconButton icon="x" label="Ask without it" size="sm" @click="keepsContext = false"
+        /></Tooltip>
+      </span>
+    </Tooltip>
+    <Tooltip v-else-if="context" :label="`${context.title}, from the screen you are on`">
+      <button
+        class="context plain-button focusable"
+        data-region="door-context"
+        data-suggested="true"
+        type="button"
+        @click="keepsContext = true"
+      >
+        <Icon name="plus" :size="12" />
+        <span class="about">about</span>
+        <span class="context-name">{{ aboutOf(context) }}</span>
       </button>
-    </span>
-    <button
-      v-else-if="context"
-      class="context plain-button focusable"
-      data-region="door-context"
-      data-suggested="true"
-      :data-tip="`${context.title}. Suggested from the screen you are on. Add it to send it with your message`"
-      type="button"
-      @click="keepsContext = true"
-    >
-      <UiIcon class="add" :icon="Plus" size="xs" />
-      <span class="about mono-meta">about</span>
-      <span class="context-name">{{ aboutOf(context) }}</span>
-    </button>
-    <div class="compose">
+    </Tooltip>
+    <div class="ink-composer compose">
+      <ComposerAttach @files="attachAll" />
       <ComposerInput
         ref="field"
         v-model="door.draft"
@@ -79,7 +74,7 @@ defineExpose({ focus: (): void => field.value?.focus() });
         class="entry"
         :commands="commands"
         fill-on-tab
-        label="Ask the assistant"
+        label="Hand something over, or ask"
         :pieces="pieces"
         :placeholder="placeholder"
         @escape="$emit('escape')"
@@ -89,14 +84,13 @@ defineExpose({ focus: (): void => field.value?.focus() });
         @send="$emit('send')"
       />
       <button
-        class="send plain-button focusable"
+        class="ink-composer__send"
         aria-label="Send"
-        data-tip="Send · {enter}"
         type="button"
         :disabled="!door.draft.trim()"
         @click="$emit('send')"
       >
-        <UiIcon :icon="ArrowUp" size="sm" />
+        <Icon name="arrowUp" />
       </button>
     </div>
   </footer>
@@ -104,52 +98,30 @@ defineExpose({ focus: (): void => field.value?.focus() });
 
 <style scoped>
 .foot {
-  @apply flex flex-none flex-col gap-1.5 border-t border-t-border py-2 pr-2 pl-3;
+  @apply flex flex-none flex-col gap-1.5 px-3.5 pt-1 pb-3.5;
 }
 
 .context {
-  @apply inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-full border border-border bg-sunken pr-1.5 pl-2.25 typo-caption font-semibold;
+  @apply inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-full border-0 bg-surface-raised pr-1 pl-2.5 ink-text-caption;
 }
 
 .context[data-suggested="true"] {
-  @apply border-dashed border-border-strong bg-transparent pr-2.25 pl-1.75 text-muted transition-colors duration-(--duration-fast) ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .context[data-suggested="true"]:hover {
-    @apply bg-sunken text-fg;
-  }
-}
-
-.add {
-  @apply flex-none;
+  @apply bg-transparent pr-2.5 pl-2 text-ink-secondary transition-colors duration-quick ease-out hover:bg-surface-raised hover:text-ink;
 }
 
 .about {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 
 .context-name {
   @apply min-w-0 truncate;
 }
 
-.remove {
-  @apply inline-flex flex-none border-0 bg-transparent p-0 text-muted;
-}
-
 .compose {
-  @apply flex items-end gap-2;
+  @apply min-h-12 items-center;
 }
 
 .entry {
-  @apply relative flex-1 py-1.25;
-}
-
-.send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-opacity duration-(--duration-fast) ease-out;
-}
-
-.send:disabled {
-  @apply opacity-35;
+  @apply min-w-0 flex-1;
 }
 </style>

@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import { Chip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
-import { ChevronDown, Plus } from "@lucide/vue";
-import type { BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
+import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
 import type { Tester } from "~~/shared/types/task";
 
@@ -15,33 +16,40 @@ const task = $task();
 const nav = $nav();
 const chrome = useChrome();
 
-const title = ref("");
-const isBug = ref(false);
 const carried = ref<TaskMeta>();
 const hot = ref<BoardColumnKey>();
 const asking = ref<TaskMeta>();
 const todo = useTemplateRef<PopoverHandle[]>("todo");
+const filing = useTemplateRef<{ open: () => void }>("filing");
+const isNeedsOnly = ref(false);
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
 const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
 const domains = computed(() => TicketBoard.domainsOf(ticket.tickets));
-const count = computed(() => ticket.columns.flatMap((one) => one.tickets).length);
+const waiting = computed(() => ticket.tickets.filter(TicketBoard.waitsOnYou).length);
+const subtitle = computed(() => {
+  const { team, domain } = ticket.filter;
+  if (team) return `# ${team}`;
+  return domain ? deslug(domain) : `All of ${project.value?.name ?? ticket.project}`;
+});
+
+const columns = computed((): BoardColumn[] => {
+  const blocked = ticket.columns.find((one) => one.key === "blocked")?.tickets ?? [];
+  const shown = (one: TaskMeta): boolean => !isNeedsOnly.value || TicketBoard.waitsOnYou(one);
+  return ticket.columns
+    .filter((one) => one.key !== "blocked")
+    .map((one) => ({
+      ...one,
+      tickets: (one.key === "running" ? [...one.tickets, ...blocked] : one.tickets).filter(shown),
+    }));
+});
+
+useShortcuts({ N: { run: () => filing.value?.open(), when: () => !ticket.slug } });
 
 const filter = (next: BoardFilter, close: () => void): void => {
   const { team, domain } = { ...ticket.filter, ...next };
   ticket.filter = { ...(team ? { team } : {}), ...(domain ? { domain } : {}) };
   close();
-};
-
-const file = async (close: () => void): Promise<void> => {
-  const named = title.value.trim();
-  if (!named || !ticket.project) return;
-  const bug = isBug.value;
-  title.value = "";
-  isBug.value = false;
-  close();
-  const slug = await ticket.file({ title: named, bug });
-  if (slug && !ticket.slug) nav.go({ kind: "ticket", slug });
 };
 
 const lift = (event: DragEvent, meta: TaskMeta): void => {
@@ -100,77 +108,58 @@ void task.loadProjects();
 <template>
   <section class="board" data-region="board" :aria-label="`Board of ${project?.name ?? ticket.project}`">
     <header class="bar">
-      <h1 class="name typo-heading-md">Board</h1>
-      <UiPopover placement="bottom" width="w-56">
+      <div class="heading">
+        <h1 class="name">Board</h1>
+        <p class="sub">{{ subtitle }}</p>
+      </div>
+      <Popover placement="bottom" width="w-56">
         <template #trigger>
-          <button class="chip plain-button focusable" type="button" data-tip="Shows the tickets of one team">
-            <span class="typo-caption">Team</span>
-            <strong class="typo-caption-strong">{{ ticket.filter.team ? `#${ticket.filter.team}` : "All" }}</strong>
-            <UiIcon :icon="ChevronDown" size="xs" />
-          </button>
+          <Chip caret label="Team" :value="ticket.filter.team ? `# ${ticket.filter.team}` : 'All'" />
         </template>
         <template #default="{ close }">
-          <UiMenuItem :aria-pressed="!ticket.filter.team" @click="filter({ team: '' }, close)">All</UiMenuItem>
-          <UiMenuItem
-            v-for="one in teams"
-            :key="one"
-            :aria-pressed="ticket.filter.team === one"
-            @click="filter({ team: one }, close)"
-          >
-            #{{ one }}
-          </UiMenuItem>
+          <div class="menu">
+            <MenuRow :aria-pressed="!ticket.filter.team" @click="filter({ team: '' }, close)">All</MenuRow>
+            <MenuRow
+              v-for="one in teams"
+              :key="one"
+              :aria-pressed="ticket.filter.team === one"
+              @click="filter({ team: one }, close)"
+            >
+              # {{ one }}
+            </MenuRow>
+          </div>
         </template>
-      </UiPopover>
-      <UiPopover placement="bottom" width="w-56">
+      </Popover>
+      <Popover v-if="domains.length > 1" placement="bottom" width="w-56">
         <template #trigger>
-          <button class="chip plain-button focusable" type="button" data-tip="Shows the tickets of one domain">
-            <span class="typo-caption">Domain</span>
-            <strong class="typo-caption-strong">{{ ticket.filter.domain ?? "All" }}</strong>
-            <UiIcon :icon="ChevronDown" size="xs" />
-          </button>
+          <Chip caret label="Domain" :value="ticket.filter.domain ? deslug(ticket.filter.domain) : 'All'" />
         </template>
         <template #default="{ close }">
-          <UiMenuItem :aria-pressed="!ticket.filter.domain" @click="filter({ domain: '' }, close)">All</UiMenuItem>
-          <UiMenuItem
-            v-for="one in domains"
-            :key="one"
-            :aria-pressed="ticket.filter.domain === one"
-            @click="filter({ domain: one }, close)"
-          >
-            {{ one }}
-          </UiMenuItem>
+          <div class="menu">
+            <MenuRow :aria-pressed="!ticket.filter.domain" @click="filter({ domain: '' }, close)">All</MenuRow>
+            <MenuRow
+              v-for="one in domains"
+              :key="one"
+              :aria-pressed="ticket.filter.domain === one"
+              @click="filter({ domain: one }, close)"
+            >
+              {{ deslug(one) }}
+            </MenuRow>
+          </div>
         </template>
-      </UiPopover>
-      <span class="grow" />
-      <span class="count typo-mono-micro">{{ count }} tickets</span>
-      <UiPopover placement="bottom" width="w-80">
-        <template #trigger>
-          <UiButton
-            data-tip="A new ticket starts in the backlog, as a draft"
-            :icon="Plus"
-            size="xs"
-            variant="secondary"
-          >
-            New ticket
-          </UiButton>
-        </template>
-        <template #default="{ close }">
-          <form class="new" @submit.prevent="file(close)">
-            <UiTextInput v-model="title" placeholder="Name the ticket" />
-            <div class="new-row">
-              <UiChip data-tip="A bug needs no refinement" :selected="isBug" size="xs" @click="isBug = !isBug">
-                <TicketKind :bug="isBug" />{{ isBug ? "Bug" : "Ticket" }}
-              </UiChip>
-              <span class="grow" />
-              <UiButton :disabled="!title.trim()" size="xs" type="submit" variant="secondary">File it</UiButton>
-            </div>
-          </form>
-        </template>
-      </UiPopover>
+      </Popover>
+      <Chip
+        v-if="waiting || isNeedsOnly"
+        label="Needs you"
+        :pressed="isNeedsOnly"
+        :value="waiting"
+        @click="isNeedsOnly = !isNeedsOnly"
+      />
+      <TicketBoardFiling ref="filing" :teams="teams" />
     </header>
     <div class="columns" :data-carrying="!!carried">
       <section
-        v-for="column in ticket.columns"
+        v-for="column in columns"
         :key="column.key"
         class="column"
         :aria-label="column.title"
@@ -180,15 +169,15 @@ void task.loadProjects();
         @dragover="aim($event, column.key)"
         @drop="land($event, column.key)"
       >
-        <header class="column-head">
-          <h2 class="typo-caption-strong">{{ column.title }}</h2>
-          <span class="typo-mono-micro">{{ column.tickets.length }}</span>
-          <UiPopover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
-            <template #trigger><span class="anchor" /></template>
-            <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
-          </UiPopover>
-        </header>
-        <div class="cards scrollbar-none">
+        <h2 class="column-head">
+          {{ column.title }}<span class="column-count">{{ column.tickets.length }}</span>
+        </h2>
+        <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
+          <template #trigger><span class="anchor" /></template>
+          <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
+        </Popover>
+        <TicketBoardDone v-if="column.key === 'finished'" :tickets="column.tickets" />
+        <div v-else class="cards scrollbar-none">
           <TicketBoardCard
             v-for="meta in column.tickets"
             :key="meta.slug"
@@ -198,49 +187,45 @@ void task.loadProjects();
             @dragend="release"
             @dragstart="lift($event, meta)"
             @open="nav.go({ kind: 'ticket', slug: meta.slug })"
-            @sign="ticket.move({ slug: meta.slug, state: 'archived' })"
           />
         </div>
       </section>
     </div>
+    <TicketFront v-if="ticket.slug" class="open" />
   </section>
 </template>
 
 <style scoped>
 .board {
-  @apply absolute inset-0 flex flex-col gap-2;
+  @apply absolute inset-0 flex flex-col rounded-xl bg-surface;
 }
 
 .bar {
-  @apply flex h-9 flex-none items-center gap-2 pl-2;
+  @apply flex h-15 flex-none items-center gap-2 pr-4 pl-6;
+}
+
+.heading {
+  @apply min-w-0 flex-1;
 }
 
 .name {
-  @apply m-0 mr-2;
+  @apply m-0 ink-text-subheading tracking-tight;
 }
 
-.chip {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-muted transition-colors duration-(--duration-press) ease-out hover:bg-sunken;
+.sub {
+  @apply m-0 ink-text-caption text-ink-secondary;
 }
 
-.chip strong {
-  @apply text-fg;
-}
-
-.grow {
-  @apply flex-1;
-}
-
-.count {
-  @apply text-subtle;
+.menu {
+  @apply flex flex-col p-1;
 }
 
 .columns {
-  @apply flex min-h-0 flex-1 gap-2 overflow-x-auto overflow-y-hidden;
+  @apply flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden px-5 pt-3 pb-6;
 }
 
 .column {
-  @apply flex min-h-0 min-w-55 flex-1 flex-col gap-2 rounded-xl outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-(--duration-press) ease-out;
+  @apply flex max-h-full min-h-0 min-w-55 flex-1 basis-0 flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
@@ -248,11 +233,11 @@ void task.loadProjects();
 }
 
 .column[data-takes="true"] {
-  @apply outline-border-strong outline-dashed;
+  @apply outline-line-strong outline-dashed;
 }
 
 .column[data-hot="true"] {
-  @apply bg-fg/5 outline-fg;
+  @apply bg-surface-raised outline-ink;
 }
 
 .anchor {
@@ -260,22 +245,22 @@ void task.loadProjects();
 }
 
 .column-head {
-  @apply flex h-6 flex-none items-center gap-2 px-2 text-muted;
+  @apply m-0 mb-1 flex items-baseline gap-2 px-1 ink-text-body-strong;
 }
 
-.column-head h2 {
-  @apply text-fg;
+.column-count {
+  @apply font-normal text-ink-tertiary;
 }
 
 .cards {
-  @apply flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2;
+  @apply flex min-h-0 flex-col gap-2 overflow-y-auto;
 }
 
-.new {
-  @apply flex flex-col gap-2 p-2;
+.grow {
+  @apply flex-1;
 }
 
-.new-row {
-  @apply flex items-center gap-2;
+.open {
+  @apply absolute inset-y-0 right-0 z-2 w-150 max-w-full;
 }
 </style>

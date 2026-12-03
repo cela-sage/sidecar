@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { EllipsisVertical, MessageSquareText, SmilePlus } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 import type { ReactionItem } from "~/utils/channel-view";
 
 const QUICK = [
@@ -38,67 +38,46 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 
 <template>
   <div class="bar" role="toolbar" aria-label="Message actions" :data-open="isPicking || isMoreOpen">
-    <button
-      v-for="one in QUICK"
-      :key="one.emoji"
-      class="action focusable"
-      :aria-label="`React with :${one.code}:`"
-      :aria-pressed="isOwn(one.emoji)"
-      :data-tip="`React with :${one.code}:`"
-      data-tip-align="center"
-      data-tip-side="top"
-      type="button"
-      @click="emit('quick', one.emoji)"
-    >
-      <span class="quick">{{ one.emoji }}</span>
-    </button>
+    <Tooltip v-for="one in QUICK" :key="one.emoji" :label="`React with :${one.code}:`">
+      <button
+        class="action focusable"
+        :aria-label="`React with :${one.code}:`"
+        :aria-pressed="isOwn(one.emoji)"
+        type="button"
+        @click="emit('quick', one.emoji)"
+      >
+        <span class="quick">{{ one.emoji }}</span>
+      </button>
+    </Tooltip>
     <span class="sep" aria-hidden="true" />
-    <button
-      class="action focusable"
-      aria-label="Add reaction"
-      :aria-expanded="isPicking"
-      data-tip="Add reaction"
-      data-tip-align="center"
-      data-tip-side="top"
-      :data-on="isPicking"
-      type="button"
-      @click="emit('add', barOf($event))"
-    >
-      <UiIcon :icon="SmilePlus" size="sm" />
-    </button>
-    <button
-      v-if="canReply"
-      class="action focusable"
-      aria-label="Reply in thread"
-      data-tip="Reply in thread"
-      data-tip-align="center"
-      data-tip-side="top"
-      type="button"
-      @click="emit('reply')"
-    >
-      <UiIcon :icon="MessageSquareText" size="sm" />
-    </button>
-    <button
-      v-if="hasMore"
-      class="action focusable"
-      aria-haspopup="menu"
-      aria-label="More actions"
-      :aria-expanded="isMoreOpen"
-      data-tip="More actions"
-      data-tip-align="center"
-      data-tip-side="top"
-      :data-on="isMoreOpen"
-      type="button"
-      @click="emit('more', barOf($event))"
-    >
-      <UiIcon :icon="EllipsisVertical" size="sm" />
-    </button>
+    <Tooltip label="Add reaction"
+      ><IconButton
+        :aria-expanded="isPicking"
+        icon="plus"
+        label="Add reaction"
+        :pressed="isPicking"
+        size="sm"
+        @click="emit('add', barOf($event))"
+    /></Tooltip>
+    <Tooltip v-if="canReply" label="Reply in thread"
+      ><IconButton icon="messageText" label="Reply in thread" size="sm" @click="emit('reply')"
+    /></Tooltip>
+    <Tooltip v-if="hasMore" label="More actions"
+      ><IconButton
+        aria-haspopup="menu"
+        :aria-expanded="isMoreOpen"
+        icon="moreVertical"
+        label="More actions"
+        :pressed="isMoreOpen"
+        size="sm"
+        @click="emit('more', barOf($event))"
+    /></Tooltip>
   </div>
 </template>
 
 <style scoped>
 .bar {
-  @apply absolute -top-4 right-3 z-10 inline-flex h-9.5 items-center gap-0.5 rounded-xl border border-border bg-raised p-0.75 opacity-0 shadow-md transition-opacity duration-(--duration-fast) ease-out;
+  @apply absolute -top-4 right-3 z-10 inline-flex h-9 items-center gap-0.5 rounded-full bg-surface-raised p-0.5 opacity-0 shadow-float transition-opacity duration-quick ease-out;
   pointer-events: none;
 }
 
@@ -108,11 +87,7 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 }
 
 .action {
-  @apply inline-flex h-7.5 w-8 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted;
-}
-
-.action[data-on="true"] {
-  @apply bg-sunken text-fg;
+  @apply inline-flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink-secondary;
 }
 
 .quick {
@@ -120,16 +95,16 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 }
 
 .action[aria-pressed="true"] {
-  @apply bg-primary-soft;
+  @apply bg-line;
 }
 
 .sep {
-  @apply mx-0.75 h-5 w-px flex-none bg-border;
+  @apply mx-0.75 h-5 w-px flex-none bg-line;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .action:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-line text-ink;
   }
 }
 

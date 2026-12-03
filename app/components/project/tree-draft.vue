@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 const np = $newProject();
 const flow = $projectFlow();
 
@@ -25,8 +26,12 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
       <template #lead>
         <ProjectFace :icon="np.draft.icon" :image="np.draft.image" :letter="letter" />
       </template>
-      <span v-if="domains.length === 1" class="tile" data-tip="A Domain Lead starts here when you press Create" />
-      <UiButton data-tip="Forget this draft" size="xs" variant="outline" @click="np.discard()">Discard</UiButton>
+      <Tooltip v-if="domains.length === 1" label="A Domain Lead starts here when you press Create">
+        <span class="tile" />
+      </Tooltip>
+      <Tooltip label="Forget this draft">
+        <Button size="sm" @click="np.discard()">Discard</Button>
+      </Tooltip>
     </OrgHead>
     <template v-if="domains.length > 1">
       <OrgHead
@@ -39,7 +44,9 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
         :name="domain.name"
         @name="open"
       >
-        <span class="tile" data-tip="A Domain Lead starts here when you press Create" />
+        <Tooltip label="A Domain Lead starts here when you press Create">
+          <span class="tile" />
+        </Tooltip>
       </OrgHead>
     </template>
   </div>
@@ -51,6 +58,6 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
 }
 
 .tile {
-  @apply size-4 flex-none rounded-sm border border-dashed border-border-strong;
+  @apply size-4 flex-none rounded-sm border border-dashed border-line-strong;
 }
 </style>

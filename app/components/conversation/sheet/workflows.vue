@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { LiveWorkflow, RunLook, StopDone, WorkflowList, WorkflowRun } from "~~/shared/types/background";
 
@@ -67,17 +68,20 @@ const stop = async (taskId: string): Promise<void> => {
           :tag="liveTag(flow)"
         >
           <template #end>
-            <UiButton
+            <Tooltip
               v-if="!flow.isStopped"
-              :aria-disabled="!flow.taskId"
-              :data-tip="flow.taskId ? undefined : 'You can stop it when this turn ends'"
-              :disabled="stopping === flow.taskId"
-              size="xs"
-              variant="outline"
-              @click="flow.taskId && stop(flow.taskId)"
+              label="You can stop it when this turn ends"
+              :open="flow.taskId ? false : undefined"
             >
-              Stop
-            </UiButton>
+              <Button
+                :aria-disabled="!flow.taskId"
+                :disabled="stopping === flow.taskId"
+                size="sm"
+                @click="flow.taskId && stop(flow.taskId)"
+              >
+                Stop
+              </Button>
+            </Tooltip>
           </template>
           <span v-if="!flow.taskId" class="said" role="status">Its name and Stop come when this turn ends.</span>
           <ConversationSheetPhases v-if="flow.phases.length" is-live :phases="flow.phases" />
@@ -113,10 +117,10 @@ const stop = async (taskId: string): Promise<void> => {
 }
 
 .said {
-  @apply px-2 pb-2 typo-caption text-pretty text-muted;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .said[data-look="failed"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

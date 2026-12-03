@@ -1,15 +1,19 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
+
 const { path } = defineProps<{ path: string }>();
 
 const links = useLinks();
 </script>
 
 <template>
-  <a class="media-ref" data-tip="Open in Files" :href="path" @click.prevent="links.open(path)"><slot /></a>
+  <Tooltip label="Open in Files">
+    <a class="media-ref" :href="path" @click.prevent="links.open(path)"><slot /></a>
+  </Tooltip>
 </template>
 
 <style scoped>
 .media-ref {
-  @apply font-mono typo-caption font-medium text-primary-deep underline decoration-primary/40 underline-offset-3;
+  @apply ink-text-caption font-mono font-medium text-ink underline decoration-line-strong underline-offset-3;
 }
 </style>

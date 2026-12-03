@@ -62,7 +62,7 @@ const note = computed<Note | undefined>(() => {
 
 <style scoped>
 .note {
-  @apply flex items-start gap-2.5 rounded-xl border border-border bg-sunken px-3.5 py-3;
+  @apply flex items-start gap-2.5 rounded-xl border border-line bg-surface-raised px-3.5 py-3;
 }
 
 .note-dot {
@@ -74,10 +74,10 @@ const note = computed<Note | undefined>(() => {
 }
 
 .title {
-  @apply typo-body font-bold;
+  @apply ink-text-body font-medium;
 }
 
 .text {
-  @apply typo-caption leading-normal text-pretty text-muted;
+  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 </style>

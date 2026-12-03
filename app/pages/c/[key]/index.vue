@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import { useResizeObserver } from "@vueuse/core";
 import type { Component } from "vue";
 
@@ -67,8 +68,10 @@ watch(
 
 const stage = useTemplateRef<HTMLElement>("stage");
 const drawer = useTemplateRef<HTMLElement>("drawer");
+// The gap between the two cards is room neither of them gets.
+const CARD_GAP = 8;
 useResizeObserver(stage, ([entry]) => {
-  if (entry) sidebar.room = Math.round(entry.contentRect.width);
+  if (entry) sidebar.room = Math.round(entry.contentRect.width) - (sidebar.isOpen ? CARD_GAP : 0);
 });
 onScopeDispose(() => (sidebar.room = 0));
 useSidebarMotion(drawer);
@@ -79,22 +82,28 @@ follow.listen();
 
 <template>
   <NuxtLayout>
-    <UiSurface v-if="gone" class="gone" pad="md" shape="island" variant="raised">
-      <p class="gone-line">
-        No conversation is running under <code>{{ key }}</code
-        >.
-      </p>
-      <UiButton to="/" variant="link">Listen for the next one</UiButton>
-    </UiSurface>
+    <div v-if="gone" class="gone">
+      <p class="gone-line">This conversation is no longer running.</p>
+      <Button variant="ghost" @click="navigateTo('/')">Listen for the next one</Button>
+    </div>
 
     <main v-else class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
-      <ConversationFaces v-if="session" :session="session" />
-      <div ref="stage" class="stage" data-region="conversation-stage" :data-face="chrome.view.current.value">
+      <div
+        ref="stage"
+        class="stage"
+        data-region="conversation-stage"
+        :data-face="chrome.view.current.value"
+        :data-handle="!sidebar.isCramped"
+        :data-split="sidebar.isOpen"
+      >
         <div class="chat">
-          <FaceChat v-if="sidebar.isFolded" />
-          <FaceHost class="turns">
-            <ConversationView />
-          </FaceHost>
+          <ConversationFaces v-if="session && !sidebar.isFolded" :session="session" />
+          <div class="talk">
+            <FaceChat v-if="sidebar.isFolded" />
+            <FaceHost class="turns">
+              <ConversationView />
+            </FaceHost>
+          </div>
         </div>
         <PaneResizer
           v-if="chrome.view.current.value && !sidebar.isCramped"
@@ -133,7 +142,29 @@ follow.listen();
 }
 
 .chat {
-  @apply flex min-w-0 flex-1;
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+.talk {
+  @apply flex min-h-0 flex-1;
+}
+
+/* With a face open the chat and the face are two cards from the top of the window, as SidecarArtifact draws them. */
+.stage[data-split="true"] {
+  @apply gap-x-1;
+}
+
+.stage[data-split="true"] .chat {
+  @apply overflow-hidden rounded-lg border border-line bg-surface;
+}
+
+/* An outline, because the drawer's width is the face's own and a border would clip the face. */
+.sidebar[data-open="true"] {
+  @apply rounded-lg bg-surface outline-1 -outline-offset-1 outline-line;
+}
+
+.stage[data-handle="false"] .sidebar[data-open="true"] {
+  @apply ml-1;
 }
 
 .turns {
@@ -146,10 +177,6 @@ follow.listen();
 
 .sidebar {
   @apply min-h-0 flex-none overflow-hidden;
-}
-
-.sidebar[data-open="true"] {
-  @apply border-l border-l-border;
 }
 
 .panes {
@@ -167,10 +194,6 @@ follow.listen();
 }
 
 .gone-line {
-  @apply m-0 typo-body text-muted;
-}
-
-.gone-line code {
-  @apply font-mono text-fg;
+  @apply m-0 ink-text-body text-ink-secondary;
 }
 </style>

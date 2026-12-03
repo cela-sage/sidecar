@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import type { ResumableRow } from "~~/shared/types/resumable";
 
 const { row, showsFolder = false } = defineProps<{ row: ResumableRow; showsFolder?: boolean }>();
@@ -55,25 +56,16 @@ const onSpace = (): void => {
   >
     <template #end>
       <div v-if="row.presence !== 'here'" class="actions">
-        <UiButton
-          v-if="row.presence === 'online'"
-          data-tip="It is online, so this goes to it"
-          size="xs"
-          variant="outline"
-          @click.stop="emit('open')"
-        >
-          Open
-        </UiButton>
+        <Tooltip v-if="row.presence === 'online'" label="It is online, so this goes to it">
+          <Button size="sm" @click.stop="emit('open')">Open</Button>
+        </Tooltip>
         <template v-else>
-          <UiButton
-            data-tip="Opens it and leaves it asleep · space"
-            size="xs"
-            variant="outline"
-            @click.stop="emit('read')"
-          >
-            Read
-          </UiButton>
-          <UiButton data-tip="Opens it and wakes it · enter" size="xs" @click.stop="emit('resume')">Resume</UiButton>
+          <Tooltip kbd="space" label="Opens it and leaves it asleep">
+            <Button size="sm" @click.stop="emit('read')">Read</Button>
+          </Tooltip>
+          <Tooltip kbd="↵" label="Opens it and wakes it">
+            <Button size="sm" @click.stop="emit('resume')">Resume</Button>
+          </Tooltip>
         </template>
       </div>
     </template>
@@ -98,12 +90,12 @@ const onSpace = (): void => {
 }
 
 .hit {
-  @apply overflow-hidden px-2 pb-2 typo-caption whitespace-nowrap text-muted;
+  @apply overflow-hidden px-2 pb-2 ink-text-caption whitespace-nowrap text-ink-secondary;
   mask-image: linear-gradient(to right, black calc(100% - --spacing(5)), transparent);
 }
 
 .word {
-  @apply rounded-sm bg-primary-soft text-primary-deep;
+  @apply rounded-xs bg-surface-raised text-ink;
 }
 
 .past:focus-within .actions,

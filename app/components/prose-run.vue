@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Play } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 
 const { command } = defineProps<{ command: string }>();
 
@@ -22,14 +22,9 @@ const run = (): void => {
 
 <template>
   <span ref="root" class="run">
-    <UiIconButton
-      :aria-disabled="presence.isOffline"
-      aria-label="Run"
-      :data-tip="tip"
-      :icon="Play"
-      size="xs"
-      @click="run"
-    />
+    <Tooltip :label="tip">
+      <IconButton :aria-disabled="presence.isOffline" icon="play" label="Run" size="sm" @click="run" />
+    </Tooltip>
   </span>
 </template>
 

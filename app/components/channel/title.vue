@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Badge, Tooltip } from "@cela/design";
+
 const sc = useSidecar();
 const task = $task();
 const channel = $channel();
@@ -9,32 +11,23 @@ const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => 
 const crew = computed(() => (channel.room ? ChannelView.crewOf(channel.room, channel.cast) : undefined));
 const isArchived = computed(() => !!channel.room?.archived);
 const chip = computed(() => ChannelView.chipOf({ task: meta.value?.task, isArchived: isArchived.value }));
-
-const topicTip = computed(() =>
-  [meta.value?.description, "The workstream's channel. Agents spawned for it join on their own"]
-    .filter(Boolean)
-    .join(" · "),
-);
+const names = computed(() => crew.value?.speakers.map((one) => one.name).join(", ") ?? "");
 </script>
 
 <template>
   <div class="channel-title">
-    <ChannelHash class="hash" :slug="task.slug ?? ''" />
-    <span class="name">{{ task.slug }}</span>
-    <span v-if="chip" class="chip" :data-tip="isArchived ? 'Archived, so its channel is read only' : undefined">{{
-      chip
-    }}</span>
-    <span class="topic" :data-tip="topicTip">{{ meta?.description }}</span>
-    <button
-      v-if="crew?.speakers.length"
-      class="crew plain-button focusable"
-      data-tip="See who is in this channel"
-      type="button"
-      :aria-expanded="channel.isMembers"
-      :data-open="channel.isMembers"
-      @click="channel.toggleMembers()"
-    >
-      <span class="stack">
+    <h1 class="name"><ChannelHash class="hash" :slug="task.slug ?? ''" />{{ task.slug }}</h1>
+    <Badge v-if="chip">{{ chip }}</Badge>
+    <span class="spacer" />
+    <Tooltip v-if="crew?.speakers.length" label="See who is in this channel">
+      <button
+        class="crew plain-button focusable"
+        type="button"
+        :aria-expanded="channel.isMembers"
+        :aria-label="`Members: ${names}`"
+        :data-open="channel.isMembers"
+        @click="channel.toggleMembers()"
+      >
         <ChannelFace
           v-for="one in crew.speakers.slice(0, CREW_MAX)"
           :key="one.key"
@@ -42,52 +35,44 @@ const topicTip = computed(() =>
           :size="20"
           :speaker="one"
         />
-      </span>
-      <span class="crew-count">{{ crew.speakers.length }}</span>
-    </button>
+        <span v-if="crew.speakers.length > CREW_MAX" class="more">+{{ crew.speakers.length - CREW_MAX }}</span>
+      </button>
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .channel-title {
-  @apply flex min-w-0 flex-1 items-center gap-2.5 pr-1 pl-2;
-}
-
-.hash {
-  @apply flex-none text-muted;
+  @apply flex h-9 min-w-0 items-center gap-3;
 }
 
 .name {
-  @apply flex-none typo-heading font-extrabold tracking-tight;
+  @apply m-0 flex min-w-0 items-center gap-1.5 truncate ink-text-subheading tracking-tight;
 }
 
-.chip {
-  @apply flex-none rounded-full bg-sunken px-1.75 py-0.5 typo-mono-pico font-semibold tracking-widest text-muted uppercase;
+.hash {
+  @apply flex-none font-mono font-normal text-ink-tertiary;
 }
 
-.topic {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+.spacer {
+  @apply flex-1;
 }
 
 .crew {
-  @apply inline-flex h-7.5 flex-none items-center gap-2 rounded-full border border-border bg-raised pr-2.5 pl-2;
+  @apply inline-flex h-8 flex-none items-center gap-1 rounded-full border-0 bg-transparent px-1.5;
 }
 
 .crew[data-open="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .crew:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
-.stack {
-  @apply inline-flex items-center gap-0.75;
-}
-
-.crew-count {
-  @apply typo-mono-micro font-semibold text-fg;
+.more {
+  @apply ml-0.5 ink-text-caption text-ink-secondary;
 }
 </style>

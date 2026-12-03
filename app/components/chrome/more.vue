@@ -1,12 +1,23 @@
 <script lang="ts" setup>
-import { Download, Ellipsis, Power, RefreshCw } from "@lucide/vue";
-import type { ComponentPublicInstance } from "vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 
+const FACES: { face: Face; label: string }[] = [
+  { face: "files", label: "Files" },
+  { face: "review", label: "Review" },
+  { face: "history", label: "History" },
+];
+
+const sc = useSidecar();
+const chrome = useChrome();
 const presence = $presence();
 const claude = $claude();
+const desk = $desk();
+const ticket = $ticket();
+const task = $task();
+const follow = $follow();
+const look = useTheme();
 const shown = computed(() => claude.state.output.slice(-8));
 const popover = useTemplateRef<{ close: () => void }>("popover");
-const cancel = useTemplateRef<ComponentPublicInstance>("cancel");
 const online = ref<number>();
 const isAsking = ref(false);
 
@@ -15,10 +26,18 @@ const opened = async (): Promise<void> => {
   online.value = await presence.agentsOnline();
 };
 
-const ask = async (): Promise<void> => {
-  isAsking.value = true;
-  await nextTick();
-  cancel.value?.$el.focus();
+const pick = (run: () => void): void => {
+  popover.value?.close();
+  run();
+};
+
+const openFace = (face: Face): void => {
+  const key = sc.sessionKey.value;
+  if (!key) return;
+  if (chrome.view.current.value === face) return chrome.view.close();
+  ticket.close();
+  task.close();
+  follow.show({ face, key });
 };
 
 const stop = (): void => {
@@ -28,66 +47,109 @@ const stop = (): void => {
 </script>
 
 <template>
-  <UiPopover ref="popover" :estimated-height="440" placement="bottom" width="w-72">
-    <template #trigger="{ open }">
-      <UiIconButton
-        aria-haspopup="menu"
-        aria-label="More"
-        data-region="org-more"
-        data-tip="More"
-        :aria-expanded="open"
-        :icon="Ellipsis"
-        size="sm"
-        @click="opened"
-      />
+  <Popover ref="popover" :estimated-height="520" placement="top" width="w-72">
+    <template #trigger>
+      <Tooltip label="More" side="top">
+        <IconButton aria-haspopup="menu" data-region="org-more" icon="more" label="More" size="sm" @click="opened" />
+      </Tooltip>
     </template>
     <div v-if="isAsking" class="confirm" role="alertdialog" aria-label="Stop all agents?">
       <span class="title">Stop {{ plural(online ?? 0, "agent") }}?</span>
       <span class="about">{{ Quit.REACH }}</span>
       <span class="actions">
-        <UiButton ref="cancel" size="xs" variant="ghost" @click="popover?.close()">Cancel</UiButton>
-        <UiButton size="xs" variant="destructive" @click="stop">Stop all</UiButton>
+        <Button size="sm" variant="ghost" @click="popover?.close()">Cancel</Button>
+        <Button size="sm" variant="danger" @click="stop">Stop all</Button>
       </span>
     </div>
     <div v-else class="menu" role="menu" aria-label="More">
-      <ChromeDetailRows />
-      <UiMenuItem
-        v-if="claude.pending"
-        :data-tip="`${claude.state.installed?.version} to ${claude.pending}`"
-        :disabled="claude.state.isUpdating"
-        :icon="Download"
-        @click="claude.update()"
-        >{{ claude.state.isUpdating ? "Updating Claude Code" : "Update Claude Code" }}</UiMenuItem
+      <button
+        class="ink-menu__item"
+        data-region="org-new-task"
+        role="menuitem"
+        type="button"
+        @click="pick(() => (desk.isNaming = true))"
       >
-      <UiMenuItem v-else :icon="RefreshCw" @click="claude.check()">Check for a Claude Code update</UiMenuItem>
+        New workstream<kbd class="ink-kbd">N</kbd>
+      </button>
+      <button
+        class="ink-menu__item"
+        data-region="theme-toggle"
+        role="menuitem"
+        type="button"
+        @click="pick(look.toggle)"
+      >
+        {{ look.theme.value === "dark" ? "Light theme" : "Dark theme" }}
+      </button>
+      <hr class="ink-menu__sep" />
+      <button
+        v-for="one in FACES"
+        :key="one.face"
+        class="ink-menu__item"
+        role="menuitemcheckbox"
+        type="button"
+        :aria-checked="chrome.view.current.value === one.face"
+        :disabled="!sc.sessionKey.value"
+        @click="pick(() => openFace(one.face))"
+      >
+        {{ one.label }}
+      </button>
+      <hr class="ink-menu__sep" />
+      <ChromeDetailRows />
+      <hr class="ink-menu__sep" />
+      <Tooltip v-if="claude.pending" :label="`${claude.state.installed?.version} to ${claude.pending}`" side="top">
+        <button
+          class="ink-menu__item"
+          role="menuitem"
+          type="button"
+          :disabled="claude.state.isUpdating"
+          @click="claude.update()"
+        >
+          {{ claude.state.isUpdating ? "Updating Claude Code" : "Update Claude Code" }}
+        </button>
+      </Tooltip>
+      <button v-else class="ink-menu__item" role="menuitem" type="button" @click="claude.check()">
+        Check for a Claude Code update
+      </button>
       <p v-if="claude.state.installed" class="version">
         Claude Code {{ claude.state.installed.version }}
         <template v-if="claude.installedOn">, installed {{ claude.installedOn }}</template>
       </p>
       <pre v-if="shown.length" class="output" aria-live="polite">{{ shown.join("\n") }}</pre>
-      <UiMenuItem
-        :data-tip="online === 0 ? 'No agent is online' : undefined"
-        :disabled="!online"
-        :icon="Power"
-        tone="destructive"
-        @click="ask"
-        >Stop all agents</UiMenuItem
-      >
+      <hr class="ink-menu__sep" />
+      <Tooltip label="No agent is online" side="top" :open="online === 0 ? undefined : false">
+        <button
+          class="ink-menu__item ink-menu__item--danger"
+          role="menuitem"
+          type="button"
+          :disabled="!online"
+          @click="isAsking = true"
+        >
+          Stop all agents
+        </button>
+      </Tooltip>
     </div>
-  </UiPopover>
+  </Popover>
 </template>
 
 <style scoped>
 .menu {
-  @apply flex flex-col gap-0.5 p-1;
+  @apply flex flex-col p-1;
+}
+
+.menu :deep(.ink-tip) {
+  @apply flex;
+}
+
+.ink-menu__item .ink-kbd {
+  @apply ml-auto;
 }
 
 .version {
-  @apply px-2.5 pb-1 typo-caption text-muted;
+  @apply px-2 pb-1 ink-text-caption text-ink-tertiary;
 }
 
 .output {
-  @apply mx-1 max-h-40 overflow-auto rounded-sm bg-sunken px-2 py-1.5 typo-mono-micro whitespace-pre-wrap text-muted;
+  @apply mx-1 max-h-40 overflow-auto rounded-sm bg-surface px-2 py-1.5 ink-text-meta whitespace-pre-wrap text-ink-secondary;
 }
 
 .confirm {
@@ -95,11 +157,11 @@ const stop = (): void => {
 }
 
 .title {
-  @apply typo-caption font-bold;
+  @apply ink-text-body-strong;
 }
 
 .about {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .actions {

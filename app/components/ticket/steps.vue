@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { TicketStep } from "~/utils/ticket/board";
 
 const { steps, pressable = false } = defineProps<{ steps: TicketStep[]; pressable?: boolean }>();
@@ -14,24 +14,25 @@ const pick = (step: TicketStep): void => {
   <span class="steps" role="group">
     <template v-for="(step, at) in steps" :key="step.key">
       <i v-if="at" class="line" aria-hidden="true" />
-      <component
-        :is="pressable ? 'button' : 'span'"
-        class="step"
-        :aria-disabled="pressable ? !!step.isOff : undefined"
-        :aria-label="`${step.label}, ${step.says}`"
-        :data-live="!!step.isLive"
-        :data-pressable="pressable"
-        :data-state="step.state"
-        :data-tip="step.tip"
-        :type="pressable ? 'button' : undefined"
-        @click="pick(step)"
-      >
-        <span class="node" aria-hidden="true">
-          <UiIcon v-if="step.state === 'done'" :icon="Check" size="xs" />
-          <span v-else-if="step.isLive" class="spinner" />
-        </span>
-        <span v-if="step.state === 'now'">{{ step.label }}</span>
-      </component>
+      <Tooltip :label="step.tip">
+        <component
+          :is="pressable ? 'button' : 'span'"
+          class="step"
+          :aria-disabled="pressable ? !!step.isOff : undefined"
+          :aria-label="`${step.label}, ${step.says}`"
+          :data-live="!!step.isLive"
+          :data-pressable="pressable"
+          :data-state="step.state"
+          :type="pressable ? 'button' : undefined"
+          @click="pick(step)"
+        >
+          <span class="node" aria-hidden="true">
+            <Icon v-if="step.state === 'done'" name="check" :size="12" />
+            <span v-else-if="step.isLive" class="dot breathe" />
+          </span>
+          <span v-if="step.state === 'now'">{{ step.label }}</span>
+        </component>
+      </Tooltip>
     </template>
   </span>
 </template>
@@ -42,11 +43,11 @@ const pick = (step: TicketStep): void => {
 }
 
 .line {
-  @apply h-px w-3 flex-none bg-border-strong;
+  @apply h-px w-3 flex-none bg-line-strong;
 }
 
 .step {
-  @apply inline-flex h-6 flex-none items-center gap-1.5 border-0 bg-transparent p-0 typo-caption font-medium whitespace-nowrap text-fg;
+  @apply inline-flex h-6 flex-none items-center gap-1.5 border-0 bg-transparent p-0 ink-text-caption font-medium whitespace-nowrap text-ink;
 }
 
 .step[data-pressable="true"] {
@@ -58,7 +59,7 @@ const pick = (step: TicketStep): void => {
 }
 
 .node {
-  @apply grid size-3.5 flex-none place-items-center rounded-full border border-border-strong text-success-content transition-colors duration-(--duration-press) ease-out;
+  @apply grid size-3.5 flex-none place-items-center rounded-full border border-line-strong text-canvas transition-colors duration-instant ease-out;
 }
 
 .step[data-state="done"] .node {
@@ -70,7 +71,7 @@ const pick = (step: TicketStep): void => {
 }
 
 .step[data-state="now"] .node {
-  @apply border-secondary bg-secondary;
+  @apply border-line-strong bg-ink-secondary;
 }
 
 .step[data-live="true"] .node {
@@ -78,6 +79,10 @@ const pick = (step: TicketStep): void => {
 }
 
 .step[data-pressable="true"][aria-disabled="false"][data-state="todo"]:hover .node {
-  @apply border-secondary;
+  @apply border-line-strong;
+}
+
+.dot {
+  @apply size-1.5 rounded-full bg-ink-tertiary;
 }
 </style>

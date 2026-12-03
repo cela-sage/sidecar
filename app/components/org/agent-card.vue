@@ -1,10 +1,11 @@
 <script lang="ts">
+import { Button, Tooltip } from "@cela/design";
 import { MARK_LABEL } from "~/components/org/mark.vue";
 import type { AgentCardInfo } from "~/utils/agent-icons";
 import type { Role } from "~~/shared/types/task";
 
-export const ROLE_NAME: Record<Role, string> = {
-  EA: "Assistant",
+const ROLE_NAME: Record<Role, string> = {
+  EA: "Chief of Staff",
   DL: "Domain Lead",
   SL: "Solution Lead",
   AL: "Accountable Lead",
@@ -31,7 +32,9 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
       <div class="names">
         <span class="top">
           <span class="name">{{ card.name }}</span>
-          <OrgRoleTag :data-tip="roleTip" :role="card.role" />
+          <Tooltip :label="roleTip ?? ''" :open="roleTip ? undefined : false">
+            <OrgRoleTag :role="card.role" />
+          </Tooltip>
         </span>
         <span class="line">{{ line }}</span>
       </div>
@@ -56,33 +59,26 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
           <span class="state" :data-working="card.mark === 'working'">{{ status }}</span>
         </dd>
       </div>
-      <div
-        v-if="restartsOn"
-        class="fact"
-        data-tip="Runs the old Claude Code until it restarts, which it does when idle"
-      >
-        <dt class="mono-meta">Restarts</dt>
-        <dd class="joined">on {{ restartsOn }}</dd>
-      </div>
+      <Tooltip v-if="restartsOn" label="Runs the old Claude Code until it restarts, which it does when idle">
+        <div class="fact">
+          <dt class="mono-meta">Restarts</dt>
+          <dd class="joined">on {{ restartsOn }}</dd>
+        </div>
+      </Tooltip>
       <div v-if="card.joined" class="fact">
         <dt class="mono-meta">Joined</dt>
         <dd class="joined">{{ card.joined }}</dd>
       </div>
     </dl>
-    <UiButton
-      class="open"
-      data-tip="Its conversation, with Artifacts, Review, Files and History"
-      size="xs"
-      variant="secondary"
-      @click="emit('open')"
-      >Open conversation</UiButton
-    >
+    <Tooltip label="Its conversation, with Artifacts, Review, Files and History">
+      <Button class="open" size="sm" @click="emit('open')">Open conversation</Button>
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .card {
-  @apply flex w-72 flex-col gap-3 rounded-xl border border-border bg-raised p-3.5 text-left shadow-lg;
+  @apply flex w-72 flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 text-left shadow-float;
 }
 
 .who {
@@ -98,11 +94,11 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .name {
-  @apply truncate typo-body-strong font-extrabold text-fg;
+  @apply truncate ink-text-body-strong font-medium text-ink;
 }
 
 .line {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .facts {
@@ -114,7 +110,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .fact dt {
-  @apply w-15.5 flex-none text-subtle;
+  @apply w-15.5 flex-none text-ink-tertiary;
 }
 
 .fact dd {
@@ -122,7 +118,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .work {
-  @apply typo-caption-strong text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .status {
@@ -130,15 +126,15 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .state {
-  @apply min-w-0 truncate typo-caption-medium text-fg;
+  @apply min-w-0 truncate ink-text-caption font-medium text-ink;
 }
 
 .state[data-working="true"] {
-  @apply shimmer;
+  @apply breathe text-ink-secondary;
 }
 
 .joined {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .open {

@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useLocalStorage, useResizeObserver } from "@vueuse/core";
-import type { ComponentPublicInstance } from "vue";
 
 const sc = useSidecar();
 const chrome = useChrome();
@@ -12,18 +11,18 @@ const dock = $dock();
 const layout = $layout();
 const stage = $face();
 
-const TREE_W = 320;
+const TREE_W = 264;
 const TREE_MIN = 256;
 const tree = useLocalStorage("sc:tree", TREE_W);
 const side = computed(() => Math.max(TREE_MIN, Math.min(tree.value, layout.sideCap ?? tree.value)));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
-const doorEl = useTemplateRef<ComponentPublicInstance>("doorEl");
 const boardEl = useTemplateRef<HTMLElement>("boardEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
-const doorWidth = ref(0);
 const isDown = computed(() => !!sc.failure.value);
+// An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
+const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 const isFullScreen = ref(false);
 const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: isFullScreen.value }));
 onMounted(() => {
@@ -71,10 +70,6 @@ useResizeObserver(dockEl, ([entry]) => {
   publish(Math.round(entry?.contentRect.height ?? 0), Math.round(boardEl.value?.getBoundingClientRect().width ?? 0));
 });
 
-useResizeObserver(doorEl, ([entry]) => {
-  doorWidth.value = Math.round(entry?.contentRect.width ?? 0);
-});
-
 useResizeObserver(boardEl, ([entry]) => {
   publish(Math.round(dockEl.value?.getBoundingClientRect().height ?? 0), Math.round(entry?.contentRect.width ?? 0));
 });
@@ -119,7 +114,8 @@ useResizeObserver(boardEl, ([entry]) => {
       <div
         v-show="!ticket.project"
         class="column"
-        :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px`, '--door-w': `${doorWidth}px` }"
+        :data-split="isSplit"
+        :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
       >
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
@@ -138,8 +134,6 @@ useResizeObserver(boardEl, ([entry]) => {
             <div ref="dockEl" class="foot-dock" data-region="dock-corner">
               <slot name="dock" />
             </div>
-
-            <ChromeAskDoor v-if="!isDown && !ticket.project" ref="doorEl" />
           </div>
         </div>
 
@@ -148,13 +142,12 @@ useResizeObserver(boardEl, ([entry]) => {
 
       <!-- The tree and the column stay mounted under it, so the conversation, its draft and its place are as they were. -->
       <div v-if="ticket.project" class="desk">
-        <TicketFront v-if="ticket.slug" :inert="isDown" />
-        <TicketBoardFront v-else :inert="isDown" />
-        <div v-if="!ticket.slug && !isDown" class="desk-door"><ChromeAskDoor /></div>
+        <TicketBoardFront :inert="isDown" />
       </div>
 
       <div id="tool-window" class="low" :inert="isDown" />
       <DockPanel />
+      <ChromeAskDoor v-if="!isDown" />
     </div>
 
     <ChromeShellSides :inert="isDown" />
@@ -166,7 +159,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(11)_minmax(0,1fr)_--spacing(11)] grid-rows-[--spacing(11)_minmax(0,1fr)_--spacing(7)] overflow-hidden bg-canvas;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(12)_minmax(0,1fr)_--spacing(12)] grid-rows-[--spacing(11.5)_minmax(0,1fr)_--spacing(7.5)] overflow-hidden bg-canvas;
 }
 
 .panes {
@@ -174,7 +167,7 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .side {
-  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 .low {
@@ -183,20 +176,12 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* Over a grown sheet the tree floats at its left edge, so another task opens without leaving fullscreen. */
 .side[data-listed="true"] {
-  @apply fixed top-14 bottom-2 left-2 z-28 w-85 rounded-box border border-border shadow-lg;
+  @apply fixed top-14 bottom-2 left-2 z-28 w-85 rounded-lg shadow-float;
 }
 
 .desk {
   @apply relative col-span-full row-start-1 min-h-0 min-w-0;
   --float-clear: --spacing(4);
-}
-
-.desk-door {
-  @apply pointer-events-none absolute right-2 bottom-2 z-20 flex;
-}
-
-.desk-door > :deep(*) {
-  @apply pointer-events-auto;
 }
 
 /* Placed by track, since the floating tree leaves the grid and auto-placement would slide both into its column. */
@@ -211,8 +196,12 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
+}
+
+.column[data-split="true"] {
+  @apply border-0 bg-transparent;
 }
 
 .body {
@@ -224,12 +213,12 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .foot {
-  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-(--duration-fast) ease-out;
+  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-quick ease-out;
 }
 
 .foot-dock {
   @apply flex min-w-0 flex-1 flex-col gap-2;
-  margin-right: max(0px, calc(var(--sidebar-w, 0px) - var(--gutter) - var(--door-w, 0px) - --spacing(2)));
+  margin-right: max(0px, calc(var(--sidebar-w, 0px) - var(--gutter) - --spacing(2)));
 }
 
 .foot-board {
@@ -246,7 +235,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* A grown sheet brings its own islands, and the notes wait in the dock until it shrinks back. */
 .shell[data-full="true"] .foot {
-  @apply invisible opacity-0 duration-(--duration-press);
+  @apply invisible opacity-0 duration-instant;
 }
 
 .down {

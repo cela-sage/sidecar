@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, Zap } from "@lucide/vue";
+import { Button, Icon } from "@cela/design";
 import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
 import type { ArtifactReviewReply, ReviewThread } from "~~/shared/types/artifact";
 
@@ -132,7 +132,7 @@ const resolve = async (): Promise<void> => {
 </script>
 
 <template>
-  <UiSurface class="card" data-region="comment-card" pad="none" variant="raised" :data-busy="busy" :data-live="live">
+  <div class="card" data-region="comment-card" :data-busy="busy" :data-live="live">
     <p v-if="label" class="where mono-meta">{{ label }}</p>
     <blockquote v-if="quote" class="quote">{{ quote }}</blockquote>
     <Prose class="body" :value="body" />
@@ -142,20 +142,24 @@ const resolve = async (): Promise<void> => {
       <Prose class="body" :value="row.text" />
     </div>
 
-    <UiFieldMessage v-if="notice" tone="success">{{ notice }}</UiFieldMessage>
+    <p v-if="notice" class="notice" role="status"><Icon name="check" :size="12" />{{ notice }}</p>
 
     <ArtifactCompose v-model="draft" :disabled="!!busy" placeholder="Reply…" @save="onReply" />
 
     <footer>
-      <UiIconButton :icon="Zap" label="Ask AI" size="xs" :disabled="!!busy" @click="ask">Ask AI</UiIconButton>
-      <UiIconButton :icon="Check" label="Resolve" size="xs" :disabled="!!busy" @click="resolve">Resolve</UiIconButton>
+      <Button :disabled="!!busy" size="sm" @click="ask">Ask AI</Button>
+      <Button :disabled="!!busy" size="sm" variant="ghost" @click="resolve">Resolve</Button>
     </footer>
-  </UiSurface>
+  </div>
 </template>
 
 <style scoped>
 .card {
-  @apply flex w-70 flex-col gap-2.5 px-3.5 py-3;
+  @apply flex w-70 flex-col gap-2.5 rounded-lg border border-line bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
+}
+
+.notice {
+  @apply m-0 flex items-center gap-1.5 ink-text-caption text-success;
 }
 
 .card[data-busy] {
@@ -163,7 +167,7 @@ const resolve = async (): Promise<void> => {
 }
 
 .where {
-  @apply m-0 text-subtle;
+  @apply m-0 text-ink-tertiary;
 }
 
 .quote {
@@ -180,11 +184,11 @@ const resolve = async (): Promise<void> => {
 
 /* Not a list of models, so a reply saved by one no longer used keeps its look. */
 .reply:not([data-by="user"]) {
-  @apply border-l-2 border-l-success pl-2;
+  @apply border-l-2 border-l-line-strong pl-2;
 }
 
 .who {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 footer {

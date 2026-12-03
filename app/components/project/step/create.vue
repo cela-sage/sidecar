@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, CircleAlert } from "@lucide/vue";
+import { Button, Icon } from "@cela/design";
 import type { LeadStart } from "~/stores/new-project";
 
 const np = $newProject();
@@ -88,7 +88,7 @@ const hasCreation = computed(() => !!made.value);
       <div class="list">
         <div v-for="row in rows" :key="row.key" class="row">
           <span class="dot" aria-hidden="true">
-            <UiIcon v-if="hasCreation" :icon="Check" size="xs" />
+            <Icon v-if="hasCreation" name="check" :size="12" />
             <span v-else class="circle" />
           </span>
           <span class="what">
@@ -105,19 +105,9 @@ const hasCreation = computed(() => !!made.value);
       <div class="list">
         <div v-for="lead in leads" :key="lead.key" class="row">
           <span class="dot" aria-hidden="true">
-            <UiIcon v-if="lead.state === 'done'" :icon="Check" size="xs" />
-            <UiIcon v-else-if="lead.state === 'fail'" class="alert" :icon="CircleAlert" size="xs" />
-            <svg v-else-if="lead.state === 'run'" class="spin spinner" viewBox="0 0 12 12">
-              <circle
-                cx="6"
-                cy="6"
-                r="4.5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-dasharray="14 28"
-              />
-            </svg>
+            <Icon v-if="lead.state === 'done'" name="check" :size="12" />
+            <Icon v-else-if="lead.state === 'fail'" class="alert" name="circleAlert" :size="12" />
+            <span v-else-if="lead.state === 'run'" aria-hidden="true" class="spin breathe" />
             <span v-else class="circle" />
           </span>
           <span class="tile" aria-hidden="true" />
@@ -126,9 +116,7 @@ const hasCreation = computed(() => !!made.value);
             <span v-if="lead.meta" class="meta">{{ lead.meta }}</span>
           </span>
           <span v-if="lead.right" class="right">{{ lead.right }}</span>
-          <UiButton v-if="lead.retry" size="xs" variant="outline" @click="lead.retry && np.retryLead(lead.retry)"
-            >Retry</UiButton
-          >
+          <Button v-if="lead.retry" size="sm" @click="lead.retry && np.retryLead(lead.retry)">Retry</Button>
         </div>
       </div>
     </div>
@@ -149,10 +137,10 @@ const hasCreation = computed(() => !!made.value);
 
     <div v-if="isDraftLeft && !hasCreation" class="draft-note">
       <span class="draft-text">The project rule is still a draft, so these Domain Leads start without it.</span>
-      <UiButton size="xs" variant="outline" @click="draft.ruleChoice = 'used'">Use the rule</UiButton>
+      <Button size="sm" @click="draft.ruleChoice = 'used'">Use the rule</Button>
     </div>
 
-    <UiFieldMessage v-if="np.refusal">{{ np.refusal }}</UiFieldMessage>
+    <p v-if="np.refusal" class="field-error" role="alert">{{ np.refusal }}</p>
   </div>
 </template>
 
@@ -166,35 +154,35 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .eye {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .row {
-  @apply flex min-h-11 items-center gap-2.5 border-t border-border px-3.5 py-1.5 first:border-t-0;
+  @apply flex min-h-11 items-center gap-2.5 border-t border-line px-3.5 py-1.5 first:border-t-0;
 }
 
 .dot {
-  @apply inline-flex size-3 flex-none items-center justify-center text-subtle;
+  @apply inline-flex size-3 flex-none items-center justify-center text-ink-tertiary;
 }
 
 .circle {
-  @apply size-1.75 rounded-full border border-border-strong;
+  @apply size-1.75 rounded-full border border-line-strong;
 }
 
 .spin {
-  @apply size-2.75 text-primary;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .alert {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .tile {
-  @apply size-6 flex-none rounded-md border-2 border-dashed border-border-strong;
+  @apply size-6 flex-none rounded-md border-2 border-dashed border-line-strong;
 }
 
 .what {
@@ -202,27 +190,27 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .title {
-  @apply truncate typo-body font-semibold text-fg;
+  @apply truncate ink-text-body font-medium text-ink;
 }
 
 .title[data-fail="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .meta {
-  @apply typo-micro text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .right {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .cost {
-  @apply flex items-center gap-3 rounded-box bg-sunken px-3.5 py-3;
+  @apply flex items-center gap-3 rounded-lg bg-surface-raised px-3.5 py-3;
 }
 
 .cost-text {
-  @apply min-w-0 flex-1 typo-body text-pretty text-fg;
+  @apply min-w-0 flex-1 ink-text-body text-pretty text-ink;
 }
 
 .plan {
@@ -230,11 +218,11 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .plan-head {
-  @apply flex items-baseline gap-1.5 typo-mono-micro font-semibold text-muted;
+  @apply flex items-baseline gap-1.5 ink-text-meta font-medium text-ink-secondary;
 }
 
 .plan-value {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .grow {
@@ -242,11 +230,11 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .plan-track {
-  @apply relative block h-1.25 rounded-full bg-raised ring-1 ring-border ring-inset;
+  @apply relative block h-1.25 rounded-full bg-surface ring-1 ring-line ring-inset;
 }
 
 .plan-fill {
-  @apply absolute inset-y-0 left-0 rounded-full bg-fg;
+  @apply absolute inset-y-0 left-0 rounded-full bg-invert;
 }
 
 .draft-note {
@@ -254,6 +242,6 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .draft-text {
-  @apply min-w-0 flex-1 typo-caption text-pretty text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-pretty text-ink-secondary;
 }
 </style>

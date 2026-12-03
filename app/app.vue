@@ -96,7 +96,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
   if (event.key.toLowerCase() === "c" && !event.repeat) {
     armKey = event.code;
     chrome.comment.arm(true);
-  } else if (event.key === "!") chrome.canvas.fit.value?.();
+  }
 };
 
 const onKeyUp = (event: KeyboardEvent): void => {
@@ -214,7 +214,6 @@ onMounted(() => {
   <ChromeCommentMode />
   <ChromeVeil />
   <ChromeToaster />
-  <NoticeStack />
   <PreviewOverlay />
   <SearchPanel v-if="search.isOpen" />
 </template>

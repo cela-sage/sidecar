@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CircleAlert, EllipsisVertical, GripVertical, Plus } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { DraftDomain } from "~/utils/project-drafts";
 
 const np = $newProject();
@@ -91,20 +91,20 @@ onMounted(() => {
       <span class="stale-text">
         {{ np.added.length ? "You added a folder after the proposal, so it does not count it yet." : "You changed the folders after the proposal, so it does not count that yet." }}
       </span>
-      <UiButton size="xs" variant="outline" @click="np.readAgain()">Read again</UiButton>
+      <Button size="sm" @click="np.readAgain()">Read again</Button>
     </div>
 
     <div v-if="phase === 'failed'" class="fail" role="alert">
       <div class="fail-head">
-        <UiIcon class="alert" :icon="CircleAlert" label="Waits on you" size="sm" />
+        <Icon class="alert" name="circleAlert" label="Waits on you" :size="14" />
         <span class="fail-copy">
           <span class="fail-title">The proposal did not finish</span>
           <span class="fail-text">{{ np.proposal?.failure }}. The reading is kept, so a retry only runs the proposal.</span>
         </span>
       </div>
       <div class="fail-acts">
-        <UiButton size="xs" @click="np.retry()">Retry</UiButton>
-        <UiButton size="xs" variant="outline" @click="np.writeOwn()">Write the domains yourself</UiButton>
+        <Button size="sm" @click="np.retry()">Retry</Button>
+        <Button size="sm" @click="np.writeOwn()">Write the domains yourself</Button>
       </div>
     </div>
 
@@ -123,17 +123,21 @@ onMounted(() => {
           @dragstart="lift($event, domain.id)"
           @drop.prevent="land(domain.id)"
         >
-          <UiIcon v-if="isReady" class="grip" data-tip="Drag onto another domain to merge them" :icon="GripVertical" size="xs" />
-          <button
-            class="emoji plain-button focusable"
-            type="button"
-            :aria-label="`The emoji of ${domain.name}`"
-            data-tip="Change its emoji"
-            :disabled="!isReady"
-            @click="openPicker($event, domain)"
-          >
-            {{ domain.emoji }}
-          </button>
+          <Tooltip v-if="isReady" label="Drag onto another domain to merge them">
+            <Icon class="grip" name="grip" :size="12" />
+          </Tooltip>
+          <Tooltip label="Change its emoji">
+            <button
+              class="emoji plain-button focusable"
+              type="button"
+              :aria-label="`The emoji of ${domain.name}`"
+             
+              :disabled="!isReady"
+              @click="openPicker($event, domain)"
+            >
+              {{ domain.emoji }}
+            </button>
+          </Tooltip>
           <span class="domain-body">
             <span class="domain-head">
               <input
@@ -154,15 +158,17 @@ onMounted(() => {
               <span v-for="folder in domain.folders" :key="folder" class="chip">{{ folder }}</span>
             </span>
           </span>
-          <span class="lead-tile" aria-hidden="true" data-tip="A Domain Lead starts here when you press Create" />
-          <UiIconButton v-if="isReady" data-tip="Rename, merge or remove" :icon="EllipsisVertical" label="More" size="sm" @click="openMenu($event, domain)" />
+          <Tooltip label="A Domain Lead starts here when you press Create">
+            <span class="lead-tile" aria-hidden="true" />
+          </Tooltip>
+          <Tooltip v-if="isReady" label="Rename, merge or remove">
+            <IconButton icon="moreVertical" label="More" size="sm" @click="openMenu($event, domain)" />
+          </Tooltip>
         </div>
       </TransitionGroup>
       <div v-if="phase === 'proposing'" class="shim" role="status">
-        <svg class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-          <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-        </svg>
-        <span class="shimmer">{{ np.proposal?.isRetry ? "Trying again, the reading is kept" : "Opus is weighing what is left" }}</span>
+        <span aria-hidden="true" class="spin breathe" />
+        <span class="breathe">{{ np.proposal?.isRetry ? "Trying again, the reading is kept" : "Opus is weighing what is left" }}</span>
       </div>
       <p v-if="isReady && np.draft.domains.length === 1" class="one-note">
         One domain, so the tree shows no domain level and its Domain Lead sits on the project's row. Add a second one and the
@@ -181,7 +187,7 @@ onMounted(() => {
           @keydown.esc.stop="isAdding = false"
         />
         <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
-          <UiIcon :icon="Plus" size="xs" />Add a domain
+          <Icon name="plus" :size="12" />Add a domain
         </button>
       </template>
     </div>
@@ -193,13 +199,13 @@ onMounted(() => {
 
     <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
-    <UiContextMenu ref="menu" label="Domain" width="w-48">
+    <ContextMenu ref="menu" label="Domain" width="w-48">
       <template #default="{ close }">
-        <UiMenuItem @click="startRename(close)">Rename</UiMenuItem>
-        <UiMenuItem v-for="other in others" :key="other.id" @click="mergeInto(close, other)">Merge with {{ other.name }}</UiMenuItem>
-        <UiMenuItem tone="destructive" @click="remove(close)">Remove</UiMenuItem>
+        <MenuRow @click="startRename(close)">Rename</MenuRow>
+        <MenuRow v-for="other in others" :key="other.id" @click="mergeInto(close, other)">Merge with {{ other.name }}</MenuRow>
+        <MenuRow danger @click="remove(close)">Remove</MenuRow>
       </template>
-    </UiContextMenu>
+    </ContextMenu>
   </div>
 </template>
 
@@ -209,19 +215,19 @@ onMounted(() => {
 }
 
 .spin {
-  @apply size-2.75 flex-none text-primary;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .stale {
-  @apply flex min-h-11 items-center gap-2.5 rounded-lg border border-border bg-sunken py-1.75 pr-2 pl-3.5;
+  @apply flex min-h-11 items-center gap-2.5 rounded-lg border border-line bg-surface-raised py-1.75 pr-2 pl-3.5;
 }
 
 .stale-text {
-  @apply min-w-0 flex-1 typo-caption text-fg text-pretty;
+  @apply min-w-0 flex-1 ink-text-caption text-ink text-pretty;
 }
 
 .fail {
-  @apply flex flex-col gap-3 rounded-box border border-border p-4;
+  @apply flex flex-col gap-3 rounded-lg border border-line p-4;
 }
 
 .fail-head {
@@ -229,7 +235,7 @@ onMounted(() => {
 }
 
 .alert {
-  @apply mt-0.5 flex-none text-error;
+  @apply mt-0.5 flex-none text-danger;
 }
 
 .fail-copy {
@@ -237,11 +243,11 @@ onMounted(() => {
 }
 
 .fail-title {
-  @apply typo-body font-bold;
+  @apply ink-text-body font-medium;
 }
 
 .fail-text {
-  @apply typo-caption text-muted text-pretty;
+  @apply ink-text-caption text-ink-secondary text-pretty;
 }
 
 .fail-acts {
@@ -253,7 +259,7 @@ onMounted(() => {
 }
 
 .domain {
-  @apply relative flex min-h-19.5 items-center gap-2.5 rounded-box border border-border bg-raised py-2.5 pr-2 pl-3.5 transition-[opacity,border-color] duration-(--duration-fast) ease-out;
+  @apply relative flex min-h-19.5 items-center gap-2.5 rounded-lg border border-line bg-surface py-2.5 pr-2 pl-3.5 transition-[opacity,border-color] duration-quick ease-out;
 }
 
 .domain[data-dragging="true"] {
@@ -261,15 +267,15 @@ onMounted(() => {
 }
 
 .domain[data-target="true"] {
-  @apply border-primary ring-1 ring-primary;
+  @apply border-ink ring-1 ring-ink;
 }
 
 .grip {
-  @apply flex-none cursor-grab text-subtle;
+  @apply flex-none cursor-grab text-ink-tertiary;
 }
 
 .emoji {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-border bg-sunken typo-body-lg leading-none;
+  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-surface-raised ink-text-body-lg leading-none;
 }
 
 .domain-body {
@@ -281,24 +287,24 @@ onMounted(() => {
 }
 
 .domain-name {
-  @apply flex-none typo-body-lg font-bold;
+  @apply flex-none ink-text-body-lg font-medium;
 }
 
 .rename,
 .add-field {
-  @apply h-7 rounded-lg border border-primary bg-transparent px-2 typo-body-lg font-bold text-fg outline-none;
+  @apply h-7 rounded-lg border border-line-strong bg-transparent px-2 ink-text-body-lg font-medium text-ink outline-none;
 }
 
 .add-field {
-  @apply h-10 px-3.5 typo-body font-semibold;
+  @apply h-10 px-3.5 ink-text-body font-medium;
 }
 
 .merge-tag {
-  @apply flex-none rounded-full bg-primary-soft px-1.75 py-0.5 typo-mono-nano font-semibold tracking-wider text-primary-deep;
+  @apply flex-none rounded-full bg-surface-raised px-1.75 py-0.5 ink-text-meta font-medium tracking-wider text-ink;
 }
 
 .domain-note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .domain-from {
@@ -306,35 +312,35 @@ onMounted(() => {
 }
 
 .chip {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-nano font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .lead-tile {
-  @apply size-7 flex-none rounded-md border-2 border-dashed border-border-strong;
+  @apply size-7 flex-none rounded-md border-2 border-dashed border-line-strong;
 }
 
 .shim {
-  @apply flex min-h-19.5 items-center gap-2.5 rounded-box border border-dashed border-border-strong px-3.5 typo-caption;
+  @apply flex min-h-19.5 items-center gap-2.5 rounded-lg border border-dashed border-line-strong px-3.5 ink-text-caption;
 }
 
 .one-note {
-  @apply m-0 mt-0.5 typo-caption text-muted text-pretty;
+  @apply m-0 mt-0.5 ink-text-caption text-ink-secondary text-pretty;
 }
 
 .add {
-  @apply flex h-10 items-center gap-2 rounded-box border border-dashed border-border-strong bg-transparent px-3.5 text-left typo-caption font-semibold text-muted hover:bg-sunken hover:text-fg;
+  @apply flex h-10 items-center gap-2 rounded-lg border border-dashed border-line-strong bg-transparent px-3.5 text-left ink-text-caption font-medium text-ink-secondary hover:bg-surface-raised hover:text-ink;
 }
 
 .toast {
-  @apply fixed bottom-20 left-1/2 z-30 inline-flex h-10 -translate-x-1/2 items-center gap-2.5 rounded-full bg-fg py-0 pr-1.5 pl-4 typo-caption font-medium whitespace-nowrap text-canvas shadow-lg;
+  @apply fixed bottom-20 left-1/2 z-30 inline-flex h-10 -translate-x-1/2 items-center gap-2.5 rounded-full bg-invert py-0 pr-1.5 pl-4 ink-text-caption font-medium whitespace-nowrap text-canvas shadow-float;
 }
 
 .undo {
-  @apply h-7 rounded-full border-0 bg-canvas/16 px-3 typo-caption font-semibold text-canvas;
+  @apply h-7 rounded-full border-0 bg-canvas/16 px-3 ink-text-caption font-medium text-canvas;
 }
 
 .settle-enter-active {
-  transition: opacity var(--duration-fast) var(--ease-out), translate var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out), translate var(--duration-quick) var(--ease-out);
 }
 
 .settle-enter-from {

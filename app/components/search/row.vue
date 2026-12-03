@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ListFilter, User } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
 import type { AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Speaker } from "~/utils/channel-cast";
@@ -72,7 +72,7 @@ const pick = (): void => search.pick(row);
   </div>
 
   <div v-else-if="row.type === 'hint'" class="hint">
-    <UiIcon class="hint-icon" :icon="ListFilter" size="sm" />
+    <Icon class="hint-icon" name="listFilter" :size="14" />
     <span class="token">{{ row.token }}</span>
     <span class="note">{{ row.note }}</span>
   </div>
@@ -97,18 +97,13 @@ const pick = (): void => search.pick(row);
       >
     </span>
     <template v-if="!row.result.knows">
-      <span v-if="agentParts.status === 'busy'" class="status"><span class="spin" />working</span>
+      <span v-if="agentParts.status === 'busy'" class="status"><span class="dot breathe" />working</span>
       <span v-else-if="agentParts.status === 'waiting'" class="needs">waits on you</span>
       <span v-if="agentParts.where" class="where">{{ agentParts.where }}</span>
     </template>
-    <UiButton
-      v-else-if="wentOff"
-      data-tip="Opens the channel with its name in the prompt. An @ wakes it"
-      size="xs"
-      variant="outline"
-      @click.stop="search.askAgent(row.result)"
-      >Ask</UiButton
-    >
+    <Tooltip v-else-if="wentOff" label="Opens the channel with its name in the prompt, and an @ wakes it">
+      <Button size="sm" variant="secondary" @click.stop="search.askAgent(row.result)">Ask</Button>
+    </Tooltip>
   </div>
 
   <div
@@ -145,9 +140,10 @@ const pick = (): void => search.pick(row);
         <span class="in-slug">#{{ SearchRows.slugOf(row.result, search.here) }}</span>
         <time class="at">{{ clockOf(row.result.at) }}</time>
         <span class="spacer" />
-        <span v-if="metaOf(row.result)" class="meta" :data-tip="metaOf(row.result)?.tip">{{
-          metaOf(row.result)?.label
-        }}</span>
+        <Tooltip v-if="metaOf(row.result)?.tip" :label="metaOf(row.result)?.tip ?? ''">
+          <span class="meta">{{ metaOf(row.result)?.label }}</span>
+        </Tooltip>
+        <span v-else-if="metaOf(row.result)" class="meta">{{ metaOf(row.result)?.label }}</span>
       </span>
       <span class="said-line">
         <span v-for="(one, at) in row.result.line" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
@@ -163,7 +159,7 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <UiIcon v-if="row.isYou" class="you" :icon="User" size="sm" />
+    <Icon v-if="row.isYou" class="you" name="user" :size="14" />
     <ChannelHash v-else-if="row.chip.key === 'in'" class="hash" :slug="row.chip.value" />
     <span class="name">{{ row.label }}</span>
     <span class="line">{{ row.note }}</span>
@@ -187,11 +183,11 @@ const pick = (): void => search.pick(row);
 
 <style scoped>
 .head {
-  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 typo-mono-pico font-medium tracking-widest text-subtle uppercase;
+  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 ink-text-meta font-medium tracking-widest text-ink-tertiary uppercase;
 }
 
 .count {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .hint {
@@ -199,23 +195,23 @@ const pick = (): void => search.pick(row);
 }
 
 .hint-icon {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .token {
-  @apply flex-none typo-mono-meta whitespace-nowrap text-fg;
+  @apply flex-none ink-text-meta whitespace-nowrap text-ink;
 }
 
 .note {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .more {
-  @apply self-start bg-transparent px-2.5 pt-1.5 pb-0.5 pl-11 typo-caption-strong text-muted;
+  @apply self-start bg-transparent px-2.5 pt-1.5 pb-0.5 pl-11 ink-text-caption font-medium text-ink-secondary;
 }
 
 .more:hover {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .row {
@@ -224,7 +220,7 @@ const pick = (): void => search.pick(row);
 
 .row[data-selected="true"],
 .row:hover {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .agent,
@@ -237,16 +233,16 @@ const pick = (): void => search.pick(row);
 }
 
 .name {
-  @apply flex-none typo-body font-bold tracking-tight whitespace-nowrap;
+  @apply flex-none ink-text-body font-medium tracking-tight whitespace-nowrap;
 }
 
 .name[data-removed="true"] {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .role,
 .chip {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .chip {
@@ -254,36 +250,36 @@ const pick = (): void => search.pick(row);
 }
 
 .line {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 [data-hit="true"] {
-  @apply font-extrabold text-fg;
+  @apply font-medium text-ink;
 }
 
 .where {
-  @apply flex-none typo-mono-micro font-medium tracking-widest text-subtle;
+  @apply flex-none ink-text-meta font-medium tracking-widest text-ink-tertiary;
 }
 
 .status {
-  @apply flex flex-none items-center gap-1.25 typo-caption text-muted;
+  @apply flex flex-none items-center gap-1.25 ink-text-caption text-ink-secondary;
 }
 
-.spin {
-  @apply block size-2.5 animate-spin rounded-full border-2 border-border-strong border-t-primary;
+.dot {
+  @apply block size-1.5 flex-none rounded-full bg-ink-tertiary;
 }
 
 .needs {
-  @apply flex-none typo-caption-strong text-error;
+  @apply flex-none ink-text-caption font-medium text-danger;
 }
 
 .hash,
 .you {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .slug {
-  @apply flex-none typo-body font-semibold whitespace-nowrap text-fg;
+  @apply flex-none ink-text-body font-medium whitespace-nowrap text-ink;
 }
 
 .said {
@@ -296,16 +292,16 @@ const pick = (): void => search.pick(row);
 
 .to,
 .in-slug {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .in-slug {
-  @apply min-w-0 flex-initial truncate font-semibold;
+  @apply min-w-0 flex-initial truncate font-medium;
 }
 
 .at,
 .meta {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 .spacer {
@@ -313,6 +309,6 @@ const pick = (): void => search.pick(row);
 }
 
 .said-line {
-  @apply line-clamp-2 typo-body leading-snug text-pretty text-muted;
+  @apply line-clamp-2 ink-text-body leading-snug text-pretty text-ink-secondary;
 }
 </style>

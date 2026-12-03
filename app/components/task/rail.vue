@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { LiveSession } from "~~/shared/types/session";
 import { Titles } from "~~/shared/utils/titles";
@@ -47,6 +48,12 @@ const selected = computed(() => {
     ?.key;
 });
 
+const footTip = computed(() =>
+  terminal.state.following
+    ? "sidecar terminal is following, so Attach detaches the current conversation and opens the one you pick"
+    : "sidecar terminal isn't running, so Attach copies the claude attach line instead",
+);
+
 const pick = (row: { key: string; isLead: boolean }): void => {
   if (row.isLead) picked.value = row.key;
 };
@@ -65,15 +72,9 @@ const turnAt = (ms?: number): string => {
     <header class="head">
       <span class="title">Conversations</span>
       <span class="meta mono-meta">{{ rows.length }}</span>
-      <span
-        class="foot-dot"
-        :data-following="terminal.state.following"
-        :data-tip="
-          terminal.state.following
-            ? 'sidecar terminal is following, so Attach detaches the current conversation and opens the one you pick'
-            : 'sidecar terminal isn\'t running, so Attach copies the claude attach line instead'
-        "
-      />
+      <Tooltip class="foot" :label="footTip">
+        <span class="foot-dot" :data-following="terminal.state.following" />
+      </Tooltip>
     </header>
     <div class="rows">
       <p v-if="!rows.length" class="empty">
@@ -121,7 +122,7 @@ const turnAt = (ms?: number): string => {
 
 <style scoped>
 .rail {
-  @apply flex min-h-0 flex-col overflow-hidden border-l border-l-border;
+  @apply flex min-h-0 flex-col overflow-hidden border-l border-l-line;
 }
 
 .head {
@@ -129,11 +130,11 @@ const turnAt = (ms?: number): string => {
 }
 
 .title {
-  @apply typo-body font-bold;
+  @apply ink-text-body font-medium;
 }
 
 .meta {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .rows {
@@ -141,19 +142,23 @@ const turnAt = (ms?: number): string => {
 }
 
 .empty {
-  @apply m-0 px-1 typo-caption leading-normal text-pretty text-muted;
+  @apply m-0 px-1 ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .row {
-  @apply flex flex-none flex-col gap-1.5 rounded-xl border border-border py-2 pr-2 pl-2.5;
+  @apply flex flex-none flex-col gap-1.5 rounded-xl border border-line py-2 pr-2 pl-2.5;
+}
+
+.foot {
+  @apply ml-auto flex-none;
 }
 
 .foot-dot {
-  @apply ml-auto dot size-1.5 flex-none bg-subtle;
+  @apply dot size-1.5 flex-none bg-ink-tertiary;
 }
 
 .foot-dot[data-following="true"] {
-  @apply breathe bg-primary;
+  @apply breathe bg-invert;
 }
 
 .row[data-lead="true"] {
@@ -161,15 +166,15 @@ const turnAt = (ms?: number): string => {
 }
 
 .row[data-held="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .row[data-selected="true"] {
-  @apply border-border-strong;
+  @apply border-line-strong;
 }
 
 .row[data-look="needs"] {
-  @apply border-error;
+  @apply border-danger;
 }
 
 .line {
@@ -185,11 +190,11 @@ const turnAt = (ms?: number): string => {
 }
 
 .name {
-  @apply typo-body-strong leading-snug wrap-break-word;
+  @apply ink-text-body-strong leading-snug wrap-break-word;
 }
 
 .token {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .facts {
@@ -197,19 +202,19 @@ const turnAt = (ms?: number): string => {
 }
 
 .state {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .row[data-look="running"] .state {
-  @apply text-primary;
+  @apply text-ink;
 }
 
 .row[data-look="needs"] .state {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .note {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .agents,
@@ -222,18 +227,18 @@ const turnAt = (ms?: number): string => {
 }
 
 .label {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .chip {
-  @apply rounded-full border border-border bg-raised px-2 py-0.5 typo-meta font-semibold text-fg;
+  @apply rounded-full border border-line bg-surface px-2 py-0.5 ink-text-caption font-medium text-ink;
 }
 
 .said {
-  @apply line-clamp-3 typo-caption leading-normal text-pretty text-muted;
+  @apply line-clamp-3 ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .row[data-look="needs"] .said {
-  @apply text-fg;
+  @apply text-ink;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Copy, Play } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import { useIntervalFn, useResizeObserver } from "@vueuse/core";
 import { ShellBlock as Block } from "~/utils/shell-block";
 
@@ -91,44 +91,25 @@ useResizeObserver(body, measure);
   <figure ref="root" class="block">
     <figcaption class="bar">
       <span class="language">{{ isBang ? "" : language }}</span>
-      <span
-        class="where"
-        :data-tip="where && !isOpen ? `It runs in this conversation's folder, which /cd moves` : undefined"
+      <Tooltip
+        class="fill"
+        label="It runs in this conversation's folder, which /cd moves"
+        :open="where && !isOpen ? undefined : false"
       >
-        {{ isOpen ? "" : where }}
-      </span>
-      <span
-        v-if="status"
-        class="status"
-        :class="{ shimmer: status.tone === 'live' }"
-        :data-tone="status.tone"
-        role="status"
-      >
-        {{ status.text }}
-      </span>
-      <UiButton
-        v-if="isCancellable && live"
-        data-tip="It won't run"
-        size="xs"
-        variant="outline"
-        @click="shell.cancel(live)"
-      >
-        Cancel
-      </UiButton>
-      <UiButton
-        v-if="hasRun"
-        :aria-disabled="!!asleep"
-        class="run"
-        :data-asleep="!!asleep"
-        :data-tip="runTip"
-        :icon="Play"
-        size="xs"
-        variant="outline"
-        @click="press"
-      >
-        {{ runLabel }}
-      </UiButton>
-      <UiIconButton aria-label="Copy" data-tip="Copy" :icon="Copy" size="xs" @click="copy(text)" />
+        <span class="where">{{ isOpen ? "" : where }}</span>
+      </Tooltip>
+      <span v-if="status" class="status" :data-tone="status.tone" role="status">{{ status.text }}</span>
+      <Tooltip v-if="isCancellable && live" label="It won't run">
+        <Button size="sm" variant="ghost" @click="shell.cancel(live)">Cancel</Button>
+      </Tooltip>
+      <Tooltip v-if="hasRun" :label="runTip">
+        <Button :aria-disabled="!!asleep" class="run" :data-asleep="!!asleep" size="sm" @click="press">
+          {{ runLabel }}
+        </Button>
+      </Tooltip>
+      <Tooltip label="Copy">
+        <IconButton icon="copy" label="Copy" size="sm" @click="copy(text)" />
+      </Tooltip>
     </figcaption>
     <div v-if="warn" class="warn" role="status">{{ warn }}</div>
     <div ref="body" class="body" :data-folded="isTall && !isRead">
@@ -145,41 +126,41 @@ useResizeObserver(body, measure);
         <span v-else class="code">{{ line }}</span>
       </div>
     </div>
-    <button
-      v-if="isTall"
-      class="read plain-button focusable"
-      :data-tip="isRead ? 'Fold it' : 'Read all of it, and Run wakes'"
-      type="button"
-      @click="isRead = !isRead"
-    >
-      {{ isRead ? "Fold" : "Read all" }}
-    </button>
+    <Tooltip v-if="isTall" :label="isRead ? 'Fold it' : 'Read all of it, and Run wakes'">
+      <button class="read plain-button focusable" type="button" @click="isRead = !isRead">
+        {{ isRead ? "Fold" : "Read all" }}
+      </button>
+    </Tooltip>
   </figure>
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .block {
-  @apply mx-0 mt-0 mb-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-sunken;
+  @apply mx-0 mt-0 mb-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface-raised;
 }
 
 .bar {
-  @apply flex h-8.5 flex-none items-center gap-2 border-b border-b-border pr-1.5 pl-3.5;
+  @apply flex h-8.5 flex-none items-center gap-2 border-b border-b-line pr-1.5 pl-3.5;
 }
 
 .language {
-  @apply flex-none typo-mono-micro font-mono font-medium text-subtle;
+  @apply flex-none ink-text-meta font-mono font-medium text-ink-tertiary;
 }
 
 .where {
-  @apply min-w-0 flex-1 truncate typo-mono-micro font-mono text-subtle;
+  @apply min-w-0 flex-1 truncate ink-text-meta font-mono text-ink-tertiary;
 }
 
 .status {
-  @apply flex-none typo-meta font-medium text-muted;
+  @apply flex-none ink-text-meta font-medium text-ink-secondary;
 }
 
 .status[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .run :deep(svg) {
@@ -191,7 +172,7 @@ useResizeObserver(body, measure);
 }
 
 .warn {
-  @apply border-b border-b-border bg-warning-soft px-3.5 py-2 typo-caption text-pretty text-fg;
+  @apply border-b border-b-line bg-surface-raised px-3.5 py-2 ink-text-caption text-pretty text-ink;
 }
 
 .body {
@@ -204,11 +185,11 @@ useResizeObserver(body, measure);
 }
 
 .line {
-  @apply flex gap-2.5 typo-mono-meta font-mono leading-5;
+  @apply flex gap-2.5 ink-text-meta font-mono leading-5;
 }
 
 .number {
-  @apply w-4.5 flex-none text-right text-subtle select-none;
+  @apply w-4.5 flex-none text-right text-ink-tertiary select-none;
 }
 
 .code {
@@ -218,16 +199,16 @@ useResizeObserver(body, measure);
 }
 
 .hidden-mark {
-  @apply bg-error-soft text-error;
+  @apply bg-surface-raised text-danger;
 }
 
 .read {
-  @apply mx-3.5 mb-2.5 self-start border-0 bg-transparent p-0 typo-meta font-semibold text-primary-deep;
+  @apply mx-3.5 mb-2.5 self-start border-0 bg-transparent p-0 ink-text-meta font-medium text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .read:hover {
-    @apply text-primary;
+    @apply text-ink;
   }
 }
 </style>

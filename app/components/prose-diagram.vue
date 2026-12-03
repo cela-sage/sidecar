@@ -1,9 +1,10 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
 const { diagram, isLarge = false } = defineProps<{ diagram: DrawnDiagram; isLarge?: boolean }>();
 
-const TOKENS = ".diagram{--page-bg:var(--diagram-bg,var(--canvas));--surface:var(--raised)}";
+const TOKENS = ".diagram{--page-bg:var(--diagram-bg,var(--canvas));--surface:var(--surface)}";
 const FIT = "svg{display:block;max-width:100%;height:auto}";
 
 const overlay = $previewOverlay();
@@ -23,12 +24,18 @@ watchEffect(() => {
 
 <template>
   <span v-if="isLarge" ref="host" class="diagram-host" />
-  <button v-else class="open plain-button focusable" data-tip="Open the preview" type="button" @click="preview">
-    <span ref="host" class="diagram-host" />
-  </button>
+  <Tooltip v-else class="fill" label="Open the preview">
+    <button class="open plain-button focusable" type="button" @click="preview">
+      <span ref="host" class="diagram-host" />
+    </button>
+  </Tooltip>
 </template>
 
 <style scoped>
+.fill {
+  @apply flex w-full min-w-0;
+}
+
 .open {
   @apply block w-full min-w-0 cursor-zoom-in border-0 bg-transparent p-0 text-left;
 }

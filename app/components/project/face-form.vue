@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Tabs, TextField, Tooltip } from "@cela/design";
+
 const {
   icon,
   image,
@@ -30,8 +32,8 @@ const stale = computed(() => flow.staleTip("images"));
 
 const letter = computed(() => name.slice(0, 1).toUpperCase());
 const kind = computed({
-  get: (): "emoji" | "image" => (image ? "image" : "emoji"),
-  set: (next) => (next === "emoji" ? void openEmoji() : void chooseImage()),
+  get: (): string => (image ? "image" : "emoji"),
+  set: (next: string) => (next === "emoji" ? void openEmoji() : void chooseImage()),
 });
 const fileName = computed(() => image?.split("/").at(-1));
 
@@ -63,52 +65,48 @@ const drop = (event: DragEvent): void => {
 <template>
   <div class="form">
     <div class="side">
-      <button
-        ref="tile"
-        class="tile plain-button focusable"
-        type="button"
-        aria-label="The project's face"
-        :data-filled="!!(image || icon)"
-        :data-over="isOver"
-        :data-tip="canPick ? 'Drop an image or an SVG here, or pick an emoji' : `Pick an emoji. ${stale}`"
-        @click="openEmoji"
-        @dragleave="isOver = false"
-        @dragover.prevent="isOver = true"
-        @drop.prevent.stop="drop"
-      >
-        <ProjectFace :icon="icon" :image="image" :letter="letter" size="lg" />
-        <span v-if="isOver" class="hint">Drop to use it</span>
-      </button>
-      <UiSegmented
+      <Tooltip :label="canPick ? 'Drop an image or an SVG here, or pick an emoji' : `Pick an emoji. ${stale}`">
+        <button
+          ref="tile"
+          class="tile plain-button focusable"
+          type="button"
+          aria-label="The project's face"
+          :data-filled="!!(image || icon)"
+          :data-over="isOver"
+          @click="openEmoji"
+          @dragleave="isOver = false"
+          @dragover.prevent="isOver = true"
+          @drop.prevent.stop="drop"
+        >
+          <ProjectFace :icon="icon" :image="image" :letter="letter" size="lg" />
+          <span v-if="isOver" class="hint">Drop to use it</span>
+        </button>
+      </Tooltip>
+      <Tabs
         v-model="kind"
-        :options="[
-          { label: 'Emoji', value: 'emoji' },
-          { label: 'Image or SVG', value: 'image', hint: canPick ? 'An image or an SVG from disk' : stale },
+        label="What the face is"
+        :tabs="[
+          { id: 'emoji', label: 'Emoji' },
+          { id: 'image', label: 'Image or SVG' },
         ]"
       />
       <span v-if="fileName" class="file">{{ fileName }}</span>
     </div>
     <div class="fields">
-      <label class="field">
-        <span class="eye mono-meta">Name</span>
-        <UiTextInput :model-value="name" @update:model-value="(value) => emit('name', value ?? '')">
-          <template v-if="isNameProposed" #leading><span class="proposed">from the first folder</span></template>
-        </UiTextInput>
-      </label>
-      <label class="field">
-        <span class="eye mono-meta">Token</span>
-        <UiTextInput
-          :invalid="!!tokenClash"
-          :model-value="token"
-          @update:model-value="(value) => emit('token', value ?? '')"
-        >
-          <template #leading><span class="bracket">[</span></template>
-        </UiTextInput>
-        <UiFieldMessage v-if="tokenClash"
-          >[{{ token }}] is taken by the project {{ tokenClash }}, so pick another.</UiFieldMessage
-        >
-        <span v-else class="note">The prefix of every conversation title.</span>
-      </label>
+      <TextField
+        :hint="isNameProposed ? 'From the first folder' : undefined"
+        label="Name"
+        :model-value="name"
+        @update:model-value="(value) => emit('name', value ?? '')"
+      />
+      <TextField
+        :error="tokenClash ? `[${token}] is taken by the project ${tokenClash}, so pick another.` : undefined"
+        hint="The prefix of every conversation title."
+        label="Token"
+        mono
+        :model-value="token"
+        @update:model-value="(value) => emit('token', value ?? '')"
+      />
       <p class="live">The tree on the left shows it as you type, at the size you will see every day.</p>
     </div>
     <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="pickEmoji" />
@@ -125,23 +123,23 @@ const drop = (event: DragEvent): void => {
 }
 
 .tile {
-  @apply relative flex size-26 items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-border-strong bg-sunken transition-[scale,border-color] duration-(--duration-press) ease-out;
+  @apply relative flex size-26 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line-strong bg-surface-raised transition-[scale,border-color] duration-instant ease-out;
 }
 
 .tile[data-filled="true"] {
-  @apply border border-solid border-border;
+  @apply border border-solid border-line;
 }
 
 .tile[data-over="true"] {
-  @apply scale-104 border-2 border-solid border-primary bg-primary-soft;
+  @apply scale-104 border-2 border-solid border-line-strong bg-surface-raised;
 }
 
 .hint {
-  @apply absolute inset-x-0 bottom-2 text-center typo-micro font-bold text-primary-deep;
+  @apply absolute inset-x-0 bottom-2 text-center ink-text-caption font-medium text-ink;
 }
 
 .file {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .fields {
@@ -152,24 +150,8 @@ const drop = (event: DragEvent): void => {
   @apply flex flex-col gap-1.5;
 }
 
-.eye {
-  @apply text-subtle;
-}
-
-.proposed {
-  @apply order-last flex-none typo-micro font-medium text-subtle;
-}
-
-.bracket {
-  @apply typo-mono-meta text-subtle;
-}
-
-.note {
-  @apply typo-micro text-muted;
-}
-
 .live {
-  @apply m-0 typo-caption text-muted;
+  @apply m-0 ink-text-caption text-ink-secondary;
 }
 
 @media (max-width: 1099px) {

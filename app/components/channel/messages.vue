@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Archive } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -44,9 +44,9 @@ watch(
       <ChannelBoard />
       <div class="scroll">
         <div class="log" role="log" aria-label="Messages" data-region="channel-log">
-          <UiStateMessage v-if="channel.room && !items.length" align="center" class="empty"
-            >Nothing here yet. The kickoff and every agent spawned for this workstream land here.</UiStateMessage
-          >
+          <p v-if="channel.room && !items.length" class="empty">
+            Nothing here yet. The kickoff and every agent spawned for this workstream land here.
+          </p>
           <template v-for="item in items" :key="item.id">
             <ChannelPost
               v-if="item.kind === 'post'"
@@ -60,19 +60,14 @@ watch(
         </div>
       </div>
       <div v-if="channel.room?.archived" class="closed">
-        <UiIcon class="closed-icon" :icon="Archive" size="md" />
+        <Icon class="closed-icon" name="archive" />
         <span class="closed-text">{{ closed }}</span>
-        <UiButton
-          v-if="meta"
-          data-tip="Brings the workstream and its channel back. Its agents stay offline"
-          size="xs"
-          variant="outline"
-          @click="desk.restore(meta)"
-          >Restore</UiButton
-        >
+        <Tooltip v-if="meta" label="Brings the workstream and its channel back, and its agents stay offline">
+          <Button size="sm" variant="secondary" @click="desk.restore(meta)">Restore</Button>
+        </Tooltip>
       </div>
-      <div v-else-if="channel.room" class="foot" :data-pane="!!channel.thread || channel.isMembers">
-        <ChannelComposer placeholder="Post here, and @ whoever should hear it" />
+      <div v-else-if="channel.room" class="foot">
+        <ChannelComposer :placeholder="`Message # ${channel.room.slug}`" />
       </div>
     </div>
     <ChannelThread v-if="channel.thread" :root="channel.thread" />
@@ -82,7 +77,7 @@ watch(
 
 <style scoped>
 .messages {
-  @apply flex min-h-0 flex-1;
+  @apply flex min-h-0 min-w-0 flex-1;
 }
 
 .column {
@@ -94,35 +89,30 @@ watch(
 }
 
 .log {
-  @apply flex flex-col pt-4.5 pb-2.5;
+  @apply mx-auto box-border flex w-full max-w-180 flex-col gap-3.5 px-6 pt-4.5 pb-2;
 }
 
 .empty {
-  @apply py-10;
+  @apply state-line py-10 text-center;
 }
 
 .divider {
-  @apply flex items-center gap-3 px-5 py-2.5 typo-mono-micro font-medium tracking-widest text-error before:h-px before:flex-1 before:bg-error/40 before:content-[''] after:h-px after:flex-1 after:bg-error/40 after:content-[''];
+  @apply flex items-center gap-3 ink-text-caption text-ink-tertiary before:h-px before:flex-1 before:bg-line before:content-[''] after:h-px after:flex-1 after:bg-line after:content-[''];
 }
 
-/* Clear of the door's pill, which floats over the panel's bottom right unless the thread pane takes that corner. */
 .foot {
-  @apply flex-none pr-34 pb-(--float-clear) pl-5;
-}
-
-.foot[data-pane="true"] {
-  @apply pr-5;
+  @apply mx-auto box-border w-full max-w-180 flex-none px-6 pt-2 pb-(--float-clear);
 }
 
 .closed {
-  @apply mr-34 mb-(--float-clear) ml-5 flex flex-none items-center gap-3 rounded-2xl bg-sunken py-3 pr-3 pl-4;
+  @apply mx-auto mb-(--float-clear) box-border flex w-full max-w-180 flex-none items-center gap-3 rounded-xl bg-surface-raised py-3 pr-3 pl-4;
 }
 
 .closed-icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .closed-text {
-  @apply min-w-0 flex-1 typo-body text-pretty;
+  @apply min-w-0 flex-1 ink-text-body text-pretty;
 }
 </style>

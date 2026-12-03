@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Copy, Square } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import { useDebounceFn, useResizeObserver } from "@vueuse/core";
 import type { ShellRun } from "~~/shared/types/shell";
 import type { ShellShown } from "~/utils/shell-shown";
@@ -93,43 +93,34 @@ useResizeObserver(
   <figure class="shell" aria-label="The command's row">
     <figcaption class="bar">
       <span class="ran">! {{ command }}</span>
-      <span
-        v-if="look"
-        class="status"
-        :class="{ shimmer: look.status.tone === 'live' }"
-        :data-tone="look.status.tone"
-        role="status"
-      >
-        {{ look.status.text }}
-      </span>
-      <UiButton v-if="isWaiting && run" data-tip="It won't run" size="xs" variant="outline" @click="shell.cancel(run)">
-        Cancel
-      </UiButton>
-      <UiButton
-        v-if="isRunning && run"
-        class="stop"
-        data-tip="Kills everything on its terminal, and what printed so far stays"
-        :icon="Square"
-        size="xs"
-        variant="outline"
-        @click="shell.stop(run)"
-      >
-        Stop
-      </UiButton>
-      <UiIconButton aria-label="Copy the output" data-tip="Copy the output" :icon="Copy" size="xs" @click="copy" />
+      <span v-if="look" class="status" :data-tone="look.status.tone" role="status">{{ look.status.text }}</span>
+      <Tooltip v-if="isWaiting && run" label="It won't run">
+        <Button size="sm" @click="shell.cancel(run)">Cancel</Button>
+      </Tooltip>
+      <Tooltip v-if="isRunning && run" label="Kills everything on its terminal, and what printed so far stays">
+        <Button class="stop" size="sm" @click="shell.stop(run)">Stop</Button>
+      </Tooltip>
+      <Tooltip label="Copy the output">
+        <IconButton icon="copy" label="Copy the output" size="sm" @click="copy" />
+      </Tooltip>
     </figcaption>
-    <div
+    <Tooltip
       v-if="showsTerminal"
-      class="pane"
-      :data-focused="!!terminal?.isFocused.value"
-      :data-tip="isRunning && !terminal?.isFocused.value ? 'Click to type here' : undefined"
-      role="group"
-      aria-label="The command's terminal"
-      :style="{ '--shell-rows': terminal?.rows.value ?? 6, '--shell-cell': `${terminal?.cell.value ?? 18}px` }"
-      @click="terminal?.focus()"
+      class="pane-tip"
+      label="Click to type here"
+      :open="isRunning && !terminal?.isFocused.value ? undefined : false"
     >
-      <div ref="paneHost" class="pane-host" />
-    </div>
+      <div
+        class="pane"
+        :data-focused="!!terminal?.isFocused.value"
+        role="group"
+        aria-label="The command's terminal"
+        :style="{ '--shell-rows': terminal?.rows.value ?? 6, '--shell-cell': `${terminal?.cell.value ?? 18}px` }"
+        @click="terminal?.focus()"
+      >
+        <div ref="paneHost" class="pane-host" />
+      </div>
+    </Tooltip>
     <div v-else-if="look && (look.lines.length || look.tail)" class="output">
       <div v-for="(line, at) in look.lines" :key="at" class="line" :data-error="line.isError">{{ line.text }}</div>
       <div v-if="look.tail" class="tail">{{ look.tail }}</div>
@@ -138,14 +129,9 @@ useResizeObserver(
       <span class="more-text"
         >{{ ShellLooks.sizeOf(saved.size) }}, so this is the first part and the rest is in a file.</span
       >
-      <button
-        class="open plain-button focusable"
-        data-tip="Open it in Files"
-        type="button"
-        @click="links.open(saved.path)"
-      >
-        Open
-      </button>
+      <Tooltip label="Open it in Files">
+        <button class="open plain-button focusable" type="button" @click="links.open(saved.path)">Open</button>
+      </Tooltip>
     </div>
     <span v-if="foot" class="foot" :data-below="showsTerminal" :data-strong="isFootStrong" role="status">{{
       foot
@@ -154,12 +140,16 @@ useResizeObserver(
 </template>
 
 <style scoped>
+.pane-tip {
+  @apply w-full;
+}
+
 .shell {
-  @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-border;
+  @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .bar {
-  @apply flex h-8.5 flex-none items-center gap-2 border-b border-b-border pr-1.5 pl-3.5;
+  @apply flex h-8.5 flex-none items-center gap-2 border-b border-b-line pr-1.5 pl-3.5;
 }
 
 .shell > :last-child.bar {
@@ -167,15 +157,15 @@ useResizeObserver(
 }
 
 .ran {
-  @apply min-w-0 flex-1 truncate typo-mono-micro font-mono text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-meta font-mono text-ink-secondary;
 }
 
 .status {
-  @apply flex-none typo-meta font-medium text-muted;
+  @apply flex-none ink-text-caption font-medium text-ink-secondary;
 }
 
 .status[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .stop :deep(svg) {
@@ -183,14 +173,14 @@ useResizeObserver(
 }
 
 .pane {
-  @apply box-border cursor-text overflow-hidden bg-canvas px-3.5 py-2.5 font-mono;
+  @apply box-border w-full cursor-text overflow-hidden bg-canvas px-3.5 py-2.5 font-mono;
   height: calc(var(--shell-rows) * var(--shell-cell) + --spacing(5));
 }
 
 .pane[data-focused="true"] {
   box-shadow:
-    inset 0 0 0 1px var(--primary),
-    inset 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent);
+    inset 0 0 0 1px var(--invert),
+    inset 0 0 0 3px color-mix(in oklch, var(--invert) 18%, transparent);
 }
 
 .pane-host {
@@ -202,23 +192,23 @@ useResizeObserver(
 }
 
 .output {
-  @apply px-3.5 py-2.5 typo-mono-meta font-mono;
+  @apply px-3.5 py-2.5 ink-text-meta font-mono;
 }
 
 .line {
-  @apply min-h-4.5 wrap-anywhere whitespace-pre-wrap text-fg;
+  @apply min-h-4.5 wrap-anywhere whitespace-pre-wrap text-ink;
 }
 
 .line[data-error="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .tail {
-  @apply font-sans typo-meta text-muted;
+  @apply ink-text-caption font-sans text-ink-secondary;
 }
 
 .more {
-  @apply flex items-center gap-2 px-3.5 pb-2.5 typo-meta text-muted;
+  @apply flex items-center gap-2 px-3.5 pb-2.5 ink-text-caption text-ink-secondary;
 }
 
 .more-text {
@@ -226,17 +216,17 @@ useResizeObserver(
 }
 
 .open {
-  @apply flex-none border-0 bg-transparent p-0 font-semibold text-primary-deep;
+  @apply flex-none border-0 bg-transparent p-0 font-medium text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .open:hover {
-    @apply text-primary;
+    @apply text-ink;
   }
 }
 
 .foot {
-  @apply px-3.5 pb-2.5 typo-meta text-pretty text-muted;
+  @apply px-3.5 pb-2.5 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .foot[data-below="true"] {
@@ -244,6 +234,6 @@ useResizeObserver(
 }
 
 .foot[data-strong="true"] {
-  @apply text-fg;
+  @apply text-ink;
 }
 </style>

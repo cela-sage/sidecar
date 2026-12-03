@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { ChevronDown, Play, Plus, RotateCcw, Square } from "@lucide/vue";
+import { Icon, TextField, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { RunConfig, RunGroup } from "~~/shared/types/runs";
 import type { DockProject } from "~/stores/dock";
 
@@ -92,29 +92,55 @@ useShortcuts({
 
 <template>
   <div class="run" role="group" data-region="run" :aria-label="`Run configurations of ${project.name}`">
-    <UiPopover :estimated-height="420" placement="bottom" width="w-88">
-      <template #trigger="{ open }">
-        <button
-          class="pick plain-button focusable"
-          type="button"
-          aria-haspopup="menu"
-          :aria-expanded="open"
-          :data-open="open"
-          :data-tip="pickTip"
-          @click="opening(open)"
-        >
-          <RunStatusMark dot :status="tab?.status" />
-          <span class="name">{{ config?.name ?? "Run" }}</span>
-          <UiIcon class="chevron" :icon="ChevronDown" size="xs" />
+    <Tooltip v-if="!isRunning" :kbd="config ? '⌃R' : undefined" :label="config ? goLabel : 'Nothing to run yet'">
+      <button
+        class="go act plain-button focusable"
+        :aria-label="goLabel"
+        :disabled="!config"
+        type="button"
+        @click="run()"
+      >
+        <Icon class="fill-current" name="play" :size="14" />
+      </button>
+    </Tooltip>
+    <template v-else>
+      <Tooltip :label="`Restart ${config?.name}`" kbd="⌘R">
+        <button class="restart act plain-button focusable" aria-label="Restart" type="button" @click="run()">
+          <Icon name="rotateCcw" :size="12" />
         </button>
+      </Tooltip>
+      <Tooltip :label="`Stop ${config?.name}`" kbd="⌘F2">
+        <button class="halt act plain-button focusable" aria-label="Stop" type="button" @click="stop">
+          <Icon class="fill-current" name="stop" :size="12" />
+        </button>
+      </Tooltip>
+    </template>
+    <Popover :estimated-height="420" placement="bottom" width="w-88">
+      <template #trigger="{ open }">
+        <Tooltip :label="pickTip">
+          <button
+            class="pick plain-button focusable"
+            type="button"
+            aria-haspopup="menu"
+            :aria-expanded="open"
+            :data-open="open"
+            @click="opening(open)"
+          >
+            <RunStatusMark dot :status="tab?.status" />
+            <span class="name">{{ config?.name ?? "Run" }}</span>
+            <Icon class="chevron" name="chevronDown" :size="14" />
+          </button>
+        </Tooltip>
       </template>
 
       <template #default="{ close }">
         <div class="menu" role="menu" aria-label="Run configurations" data-region="run-menu">
           <div class="head">
-            <span class="title" :data-tip="project.name">Run configurations</span>
+            <Tooltip :label="project.name">
+              <span class="title">Run configurations</span>
+            </Tooltip>
           </div>
-          <UiTextInput
+          <TextField
             ref="field"
             v-model="filter"
             aria-label="Filter run configurations"
@@ -128,95 +154,55 @@ useShortcuts({
           <div class="groups">
             <div v-for="group in shown" :key="`${group.repo}:${group.source}`" class="group">
               <p class="eyebrow mono-meta">{{ labelOf(group) }}</p>
-              <UiMenuItem
+              <button
                 v-for="one in group.configs"
                 :key="one.id"
-                class="row"
+                class="row plain-button focusable"
+                type="button"
                 :aria-pressed="one.id === config?.id"
-                :data-tip="`Run ${one.name}`"
                 role="menuitem"
                 @click="opened(close, one)"
               >
                 <span class="row-name">{{ one.name }}</span>
                 <span class="row-command">{{ one.shown }}</span>
-              </UiMenuItem>
+              </button>
             </div>
-            <UiStateMessage v-if="!shown.length" align="center" class="none">
+            <p v-if="!shown.length" class="state none">
               {{ filter ? `Nothing in ${project.name} matches ${filter}` : `${project.name} has nothing to run yet` }}
-            </UiStateMessage>
+            </p>
           </div>
           <span class="divider" aria-hidden="true" />
-          <UiMenuItem
-            :data-tip="`The Assistant writes one for ${project.name} and adds it here`"
-            :icon="Plus"
-            role="menuitem"
-            @click="ask(close)"
-          >
-            Ask the Assistant for one
-          </UiMenuItem>
+          <Tooltip :label="`The Assistant writes one for ${project.name} and adds it here`">
+            <button class="row plain-button focusable" type="button" role="menuitem" @click="ask(close)">
+              <Icon name="plus" :size="14" />
+              Ask the Assistant for one
+            </button>
+          </Tooltip>
         </div>
       </template>
-    </UiPopover>
-
-    <span class="hairline" aria-hidden="true" />
-
-    <button
-      v-if="!isRunning"
-      class="go act plain-button focusable"
-      :aria-label="goLabel"
-      :data-tip="config ? `${goLabel} · ⌃R` : 'Nothing to run yet'"
-      :disabled="!config"
-      type="button"
-      @click="run()"
-    >
-      <UiIcon class="fill-current" :icon="Play" size="xs" />
-    </button>
-    <template v-else>
-      <button
-        class="restart act plain-button focusable"
-        aria-label="Restart"
-        :data-tip="`Restart ${config?.name} · ⌘R`"
-        type="button"
-        @click="run()"
-      >
-        <UiIcon :icon="RotateCcw" size="xs" />
-      </button>
-      <button
-        class="halt act plain-button focusable"
-        aria-label="Stop"
-        :data-tip="`Stop ${config?.name} · ⌘F2`"
-        type="button"
-        @click="stop"
-      >
-        <UiIcon class="fill-current" :icon="Square" size="xs" />
-      </button>
-    </template>
+    </Popover>
   </div>
 </template>
 
 <style scoped>
 .run {
-  @apply inline-flex h-8 flex-none items-stretch rounded-full border border-border bg-raised shadow-sm;
+  @apply inline-flex h-7 flex-none items-stretch rounded-full bg-surface;
 }
 
 .pick {
-  @apply inline-flex max-w-56 min-w-0 items-center gap-1.75 rounded-l-full pr-2 pl-3 text-fg;
+  @apply inline-flex max-w-56 min-w-0 items-center gap-1.5 rounded-r-full pr-2.5 pl-1 text-ink;
 }
 
 .pick[data-open="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption font-semibold;
+  @apply min-w-0 truncate ink-text-code;
 }
 
 .chevron {
-  @apply flex-none text-muted;
-}
-
-.hairline {
-  @apply my-1.75 w-px flex-none bg-border;
+  @apply flex-none text-ink-secondary;
 }
 
 .act {
@@ -224,25 +210,25 @@ useShortcuts({
 }
 
 .go {
-  @apply w-8.5 rounded-r-full text-success disabled:opacity-50;
+  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary disabled:opacity-50;
 }
 
 .restart {
-  @apply w-7.5 text-muted;
+  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary;
 }
 
 .halt {
-  @apply w-8 rounded-r-full pr-0.5 text-error;
+  @apply w-6.5 text-danger;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pick:hover,
   .act:enabled:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 
   .restart:hover {
-    @apply text-fg;
+    @apply text-ink;
   }
 }
 
@@ -255,7 +241,7 @@ useShortcuts({
 }
 
 .title {
-  @apply typo-caption-strong font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .filter {
@@ -271,26 +257,34 @@ useShortcuts({
 }
 
 .eyebrow {
-  @apply m-0 px-2 pt-2 pb-0.75 tracking-widest text-subtle uppercase;
+  @apply m-0 px-2 pt-2 pb-0.75 tracking-widest text-ink-tertiary uppercase;
+}
+
+.row {
+  @apply flex h-8 w-full items-center gap-2 rounded-md px-2 ink-text-body text-ink hover:bg-surface-raised;
 }
 
 .row[aria-pressed="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
+}
+
+.state {
+  @apply state-line;
 }
 
 .row-name {
-  @apply flex-none typo-caption-strong text-fg;
+  @apply flex-none ink-text-caption font-medium text-ink;
 }
 
 .row-command {
-  @apply min-w-0 flex-1 truncate typo-mono-pico text-subtle;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-tertiary;
 }
 
 .none {
-  @apply py-4;
+  @apply py-4 text-center;
 }
 
 .divider {
-  @apply mx-1.5 my-1 h-px bg-border;
+  @apply mx-1.5 my-1 h-px bg-line;
 }
 </style>

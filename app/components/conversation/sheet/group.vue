@@ -11,7 +11,7 @@ const { count, title } = defineProps<{ count?: number; title: string }>();
 
 <style scoped>
 .group {
-  @apply flex items-center gap-2 px-2 pt-3 pb-1 typo-mono-pico font-mono font-medium tracking-widest text-subtle uppercase;
+  @apply flex items-center gap-2 px-2 pt-3 pb-1 ink-text-meta font-mono font-medium tracking-widest text-ink-tertiary uppercase;
 }
 
 .count {

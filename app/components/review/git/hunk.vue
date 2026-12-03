@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ListChecks, Undo2 } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { GitBox } from "~~/shared/types/git";
 
 const { change } = defineProps<{ change: number }>();
@@ -31,34 +31,32 @@ const toggleLines = (): void => {
 <template>
   <span class="pill editor-tokens" :data-armed="isArmed" :data-focused="isFocused" @click="focus">
     <ReviewGitBox :state="state" :tip="tip" tone="editor" @toggle="git.toggleHunk(change)" />
-    <button
-      class="more plain-button focusable"
-      type="button"
-      data-tip="Pick single lines · L"
-      aria-label="Pick single lines"
-      :data-on="isLines"
-      @click.stop="toggleLines"
-    >
-      <UiIcon :icon="ListChecks" size="xs" />
-    </button>
-    <button
-      class="more plain-button focusable"
-      type="button"
-      data-tip="Roll back this hunk · ⌥⌘Z"
-      aria-label="Roll back this hunk"
-      @click.stop="git.pressRollHunk(change)"
-    >
-      <UiIcon :icon="Undo2" size="xs" />
-    </button>
-    <button
-      v-if="isArmed"
-      class="confirm plain-button focusable"
-      type="button"
-      data-tip="Press again to roll back · esc cancels"
-      @click.stop="git.pressRollHunk(change)"
-    >
-      Roll back? Press again
-    </button>
+    <Tooltip label="Pick single lines · L">
+      <button
+        class="more plain-button focusable"
+        type="button"
+        aria-label="Pick single lines"
+        :data-on="isLines"
+        @click.stop="toggleLines"
+      >
+        <Icon name="listChecks" :size="12" />
+      </button>
+    </Tooltip>
+    <Tooltip label="Roll back this hunk · ⌥⌘Z">
+      <button
+        class="more plain-button focusable"
+        type="button"
+        aria-label="Roll back this hunk"
+        @click.stop="git.pressRollHunk(change)"
+      >
+        <Icon name="undo" :size="12" />
+      </button>
+    </Tooltip>
+    <Tooltip v-if="isArmed" label="Press again to roll back · esc cancels">
+      <button class="confirm plain-button focusable" type="button" @click.stop="git.pressRollHunk(change)">
+        Roll back? Press again
+      </button>
+    </Tooltip>
   </span>
 </template>
 
@@ -82,6 +80,6 @@ const toggleLines = (): void => {
 }
 
 .confirm {
-  @apply ml-0.5 cursor-pointer rounded-full bg-ed-ink px-2 typo-caption-strong whitespace-nowrap text-ed-bar;
+  @apply ml-0.5 cursor-pointer rounded-full bg-ed-ink px-2 ink-text-caption font-medium whitespace-nowrap text-ed-bar;
 }
 </style>

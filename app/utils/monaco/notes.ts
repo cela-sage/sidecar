@@ -1,4 +1,3 @@
-import { keycaps } from "@cela/design";
 import type * as MonacoApi from "monaco-editor";
 
 export type LineSpan = [first: number, last: number];
@@ -35,9 +34,7 @@ export interface Notes {
 // The popover is 420 wide and about 300 tall, and stays inside the window.
 const HINT: MonacoApi.IMarkdownString = {
   supportHtml: true,
-  value: `Note for Claude ${keycaps("cmd K")
-    .map((key) => `<kbd>${key}</kbd>`)
-    .join(" ")}`,
+  value: "Note for Claude <kbd>⌘</kbd> <kbd>K</kbd>",
 };
 
 // A selection that ends at the start of a line does not take that line.

@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
+
 const { isBusy } = defineProps<{ isBusy: boolean }>();
 const emit = defineEmits<{ done: [] }>();
 
@@ -79,33 +81,22 @@ watch(
     </template>
     <label class="focus">
       <span class="focus-label mono-meta">Focus the summary on</span>
-      <UiTextarea
+      <textarea
         v-model="focus"
-        auto-fit
+        class="field"
         :disabled="usage.isCompacting"
-        :max-rows="3"
         placeholder="What the summary should keep"
-        :rows="1"
+        rows="1"
       />
     </label>
     <div class="foot">
-      <span class="note" :class="{ shimmer: usage.isCompacting }">{{ note }}</span>
-      <button
+      <span class="note">{{ note }}</span>
+      <Tooltip
         v-if="!usage.isCompacting"
-        class="compact plain-button focusable"
-        :aria-disabled="isBusy"
-        :data-tip="
-          isBusy
-            ? 'Compact · /compact, once Claude stops'
-            : focus.trim()
-              ? 'Compact · /compact with your focus'
-              : 'Compact · /compact'
-        "
-        type="button"
-        @click="compact"
+        :label="isBusy ? '/compact, once Claude stops' : focus.trim() ? '/compact with your focus' : '/compact'"
       >
-        Compact
-      </button>
+        <Button :disabled="isBusy" size="sm" variant="primary" @click="compact">Compact</Button>
+      </Tooltip>
     </div>
   </div>
 </template>
@@ -120,23 +111,23 @@ watch(
 }
 
 .title {
-  @apply typo-body-strong;
+  @apply ink-text-small font-medium;
 }
 
 .total {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .quiet {
-  @apply m-0 typo-caption text-subtle;
+  @apply m-0 ink-text-caption text-ink-tertiary;
 }
 
 .bar {
-  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-sunken;
+  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-raised;
 }
 
 .line-mark {
-  @apply absolute inset-y-0 w-px bg-warning;
+  @apply absolute inset-y-0 w-px bg-ink-tertiary;
 }
 
 .segment {
@@ -148,7 +139,7 @@ watch(
 }
 
 .line {
-  @apply flex items-center gap-2 typo-caption;
+  @apply flex items-center gap-2 ink-text-caption;
 }
 
 .swatch {
@@ -156,35 +147,35 @@ watch(
 }
 
 .name {
-  @apply flex-1 text-fg;
+  @apply flex-1 text-ink;
 }
 
 .size {
-  @apply typo-mono-meta text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .line[data-free="true"] .swatch {
-  @apply box-border border border-border-strong bg-sunken;
+  @apply box-border border border-line-strong bg-surface-raised;
 }
 
 .line[data-free="true"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 [data-shade="0"] {
-  @apply bg-fg/85;
+  @apply bg-ink/85;
 }
 
 [data-shade="1"] {
-  @apply bg-fg/55;
+  @apply bg-ink/55;
 }
 
 [data-shade="2"] {
-  @apply bg-fg/35;
+  @apply bg-ink/35;
 }
 
 [data-shade="3"] {
-  @apply bg-fg/20;
+  @apply bg-ink/20;
 }
 
 .focus {
@@ -192,22 +183,19 @@ watch(
 }
 
 .focus-label {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .foot {
-  @apply flex items-center gap-2.5 border-t border-border pt-2.5;
+  @apply flex items-center gap-2.5 border-t border-line pt-2.5;
 }
 
 .note {
-  @apply min-w-0 flex-1 typo-caption leading-snug text-balance text-muted;
+  @apply min-w-0 flex-1 ink-text-caption leading-snug text-balance text-ink-secondary;
 }
 
-.compact {
-  @apply h-7 flex-none cursor-pointer rounded-full border-0 bg-fg px-3.25 typo-caption-strong text-canvas transition-opacity duration-(--duration-fast) ease-out;
-}
-
-.compact[aria-disabled="true"] {
-  @apply cursor-not-allowed border border-border bg-sunken text-subtle;
+.field {
+  @apply m-0 box-border max-h-19 min-h-8 w-full resize-none rounded-lg border-0 bg-surface px-3 py-1.5 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:text-ink-disabled;
+  field-sizing: content;
 }
 </style>

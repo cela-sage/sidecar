@@ -97,7 +97,7 @@ watch(
 
 <style scoped>
 .prose {
-  @apply min-w-0 typo-body wrap-anywhere;
+  @apply min-w-0 ink-text-body wrap-anywhere;
 }
 
 .raw {
@@ -122,11 +122,6 @@ watch(
   @apply mx-0 mt-0 mb-[1lh];
 }
 
-/* @cela/design makes every p inline with a block ::after, and an inline box ignores the margin above. */
-.prose :deep(p) {
-  @apply block after:content-none;
-}
-
 .prose :deep(li > ul),
 .prose :deep(li > ol) {
   @apply mb-0;
@@ -138,15 +133,15 @@ watch(
 .prose :deep(h4),
 .prose :deep(h5),
 .prose :deep(h6) {
-  @apply mx-0 mt-3 mb-1.5 typo-body-strong leading-snug font-bold;
+  @apply mx-0 mt-3 mb-1.5 ink-text-body-strong leading-snug font-medium;
 }
 
 .prose :deep(h1) {
-  @apply typo-heading;
+  @apply ink-text-heading;
 }
 
 .prose :deep(h2) {
-  @apply typo-subheading font-bold;
+  @apply ink-text-subheading font-medium;
 }
 
 .prose :deep(ul),
@@ -175,11 +170,11 @@ watch(
 }
 
 .prose :deep(.task-list-item-checkbox) {
-  @apply pointer-events-none mr-1.5 align-baseline accent-primary;
+  @apply pointer-events-none mr-1.5 align-baseline accent-invert;
 }
 
 .prose :deep(a) {
-  @apply text-primary underline underline-offset-2;
+  @apply text-ink underline underline-offset-2;
 }
 
 .prose :deep(a:hover) {
@@ -187,12 +182,12 @@ watch(
 }
 
 .prose :deep(code) {
-  @apply font-mono typo-caption text-primary-deep;
+  @apply ink-text-caption font-mono text-ink;
 }
 
 /* The bubble is width-capped, so a long line has to scroll here or it drags the layout wider. */
 .prose :deep(pre) {
-  @apply max-w-full overflow-x-auto rounded-field border border-border bg-raised px-2.5 py-2;
+  @apply max-w-full overflow-x-auto rounded-lg border border-line bg-surface px-2.5 py-2;
 }
 
 .prose :deep(pre code) {
@@ -200,7 +195,7 @@ watch(
 }
 
 .prose :deep(blockquote) {
-  @apply rounded-r-selector border-l-3 border-l-border-strong bg-sunken px-3 py-1.5 typo-caption leading-normal text-muted;
+  @apply rounded-r-sm border-l-3 border-l-line-strong bg-surface-raised px-3 py-1.5 ink-text-caption leading-normal text-ink-secondary;
 }
 
 .prose :deep(blockquote > :last-child) {
@@ -208,7 +203,7 @@ watch(
 }
 
 .prose :deep(hr) {
-  @apply mx-0 my-3 border-0 border-t border-t-border;
+  @apply mx-0 my-3 border-0 border-t border-t-line;
 }
 
 .prose :deep(table) {
@@ -217,7 +212,7 @@ watch(
 
 .prose :deep(th),
 .prose :deep(td) {
-  @apply border border-border-strong px-2.5 py-1 text-left align-top;
+  @apply border border-line-strong px-2.5 py-1 text-left align-top;
 }
 
 .prose :deep(th) {
@@ -225,7 +220,7 @@ watch(
 }
 
 .prose :deep(img) {
-  @apply max-w-full rounded-field;
+  @apply max-w-full rounded-lg;
 }
 
 .prose :deep(.media-set) {

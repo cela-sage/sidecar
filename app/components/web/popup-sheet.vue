@@ -56,31 +56,31 @@ useEventListener(window, "resize", measure);
 }
 
 .scrim {
-  @apply absolute inset-0 bg-fg/40;
+  @apply absolute inset-0 bg-ink/40;
 }
 
 .card {
-  @apply absolute top-1/2 left-1/2 flex h-150 max-h-[92%] w-130 max-w-[92%] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-box border border-border bg-raised shadow-lg;
+  @apply absolute top-1/2 left-1/2 flex h-150 max-h-[92%] w-130 max-w-[92%] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-float;
 }
 
 .bar {
-  @apply flex h-11 shrink-0 items-center gap-2 border-b border-border px-3.5;
+  @apply flex h-11 shrink-0 items-center gap-2 border-b border-line px-3.5;
 }
 
 .favicon {
-  @apply size-4 rounded-sm text-subtle;
+  @apply size-4 rounded-sm text-ink-tertiary;
 }
 
 .origin {
-  @apply typo-caption-strong text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .from {
-  @apply typo-caption tracking-wide whitespace-nowrap text-subtle uppercase;
+  @apply ink-text-caption tracking-wide whitespace-nowrap text-ink-tertiary uppercase;
 }
 
 .close {
-  @apply ml-auto grid size-6 shrink-0 place-items-center rounded-field text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply ml-auto grid size-6 shrink-0 place-items-center rounded-lg text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .close svg {
@@ -88,7 +88,7 @@ useEventListener(window, "resize", measure);
 }
 
 .close:hover {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 /* Transparent on purpose: the OS child window carrying the real sign-in page is pinned over this well. */

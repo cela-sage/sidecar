@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Search } from "@lucide/vue";
+import { TextField } from "@cela/design";
 
 const { placeholder } = defineProps<{ placeholder: string }>();
 const query = defineModel<string>({ required: true });
@@ -15,9 +15,14 @@ defineExpose({ focus });
 
 <template>
   <div ref="box" class="search">
-    <UiTextInput v-model="query" :aria-label="placeholder" :placeholder="placeholder" spellcheck="false" type="search">
-      <template #leading><UiIcon class="icon" :icon="Search" size="xs" /></template>
-    </UiTextInput>
+    <TextField
+      v-model="query"
+      :aria-label="placeholder"
+      icon="search"
+      :placeholder="placeholder"
+      spellcheck="false"
+      type="search"
+    />
     <span v-if="$slots.default" class="count"><slot /></span>
   </div>
 </template>
@@ -27,15 +32,15 @@ defineExpose({ focus });
   @apply relative;
 }
 
-.search :deep(.text-input-shell[data-variant="field"]) {
-  @apply h-8 rounded-lg border-border-strong bg-raised py-0 pr-16 pl-2.5;
+.search :deep(.ink-field) {
+  @apply max-w-none;
 }
 
-.icon {
-  @apply flex-none text-muted;
+.search :deep(.ink-input) {
+  @apply pr-16;
 }
 
 .count {
-  @apply absolute top-1/2 right-2.5 -translate-y-1/2 font-mono typo-meta text-subtle;
+  @apply absolute top-1/2 right-2.5 -translate-y-1/2 ink-text-caption font-mono text-ink-tertiary;
 }
 </style>

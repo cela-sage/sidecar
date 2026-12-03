@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { FeedbackDone } from "~~/shared/types/feedback";
 
 const { text = "" } = defineProps<{ text?: string }>();
@@ -29,7 +30,7 @@ const send = async (): Promise<void> => {
       <span class="sent-id">Feedback ID {{ sent }}</span>
     </div>
     <form v-else class="form" @submit.prevent="send">
-      <UiTextarea
+      <textarea
         v-model="draft"
         aria-label="Your feedback"
         autofocus
@@ -45,15 +46,9 @@ const send = async (): Promise<void> => {
               : "This goes to Anthropic, so leave out anything private."
           }}
         </span>
-        <UiButton
-          data-tip="Send · ⌘ enter"
-          :disabled="isSending || !draft.trim()"
-          size="sm"
-          type="submit"
-          variant="primary"
-        >
+        <Button :disabled="isSending || !draft.trim()" kbd="⌘↵" type="submit" variant="primary">
           {{ isSending ? "Sending" : "Send" }}
-        </UiButton>
+        </Button>
       </div>
     </form>
   </ConversationSheetFrame>
@@ -65,7 +60,7 @@ const send = async (): Promise<void> => {
 }
 
 .words {
-  @apply min-h-0 flex-1;
+  @apply m-0 box-border min-h-0 w-full flex-1 resize-none rounded-lg border-0 bg-surface-raised px-3 py-2 ink-text-body text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring;
 }
 
 .foot {
@@ -73,11 +68,11 @@ const send = async (): Promise<void> => {
 }
 
 .said {
-  @apply min-w-0 flex-1 typo-caption text-pretty text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .said[data-failed="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .sent {
@@ -85,10 +80,10 @@ const send = async (): Promise<void> => {
 }
 
 .sent-title {
-  @apply typo-body font-bold;
+  @apply ink-text-small font-medium;
 }
 
 .sent-id {
-  @apply font-mono typo-meta text-muted;
+  @apply ink-text-caption font-mono text-ink-secondary;
 }
 </style>

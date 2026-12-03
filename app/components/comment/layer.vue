@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { EASE_CSS, MOTION_DURATION, prefersReducedMotion } from "@cela/design/utils/motion";
 import type { FrameAnchor, FrameMark, NotesPlace } from "~/types/frame";
 import type { ReviewThread } from "~~/shared/types/artifact";
 
@@ -46,10 +45,10 @@ const place = computed<NotesPlace>(() => {
 // Faded in where they land rather than remounted, so an open draft survives the sheet growing or shrinking.
 watch(place, async () => {
   await nextTick();
-  if (prefersReducedMotion()) return;
+  if (Motion.isReduced()) return;
   notesEl.value?.animate([{ opacity: 0 }, { opacity: 1 }], {
-    duration: MOTION_DURATION.moderate,
-    easing: EASE_CSS.out,
+    duration: Motion.duration("base"),
+    easing: Motion.ease("out"),
   });
 });
 
@@ -123,7 +122,7 @@ const inset = computed(() =>
 }
 
 .layer[data-place="dock"] .notes {
-  @apply relative col-start-2 row-start-1 m-0 w-78 border-l border-l-border bg-canvas px-4 py-0;
+  @apply relative col-start-2 row-start-1 m-0 w-78 border-l border-l-line bg-canvas px-4 py-0;
 }
 
 .layer[data-place="dock"][data-noted="false"] .notes {
@@ -131,7 +130,7 @@ const inset = computed(() =>
 }
 
 .heading {
-  @apply absolute top-3.5 right-4 left-4 flex gap-2 text-subtle;
+  @apply absolute top-3.5 right-4 left-4 flex gap-2 text-ink-tertiary;
 }
 
 .where {

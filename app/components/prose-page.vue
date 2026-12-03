@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Copy, ExternalLink } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 
 const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
@@ -68,7 +68,6 @@ watch(look.theme, tell);
     <div
       class="view focusable"
       data-region="page-frame"
-      data-tip="Open the preview"
       role="button"
       tabindex="0"
       :aria-label="`Open the preview of ${title}`"
@@ -87,14 +86,12 @@ watch(look.theme, tell);
       />
     </div>
     <BlockTools @click.stop>
-      <UiIconButton
-        :icon="Copy"
-        aria-label="Copy the source"
-        data-tip="Copy the source"
-        size="xs"
-        @click="copySource"
-      />
-      <UiIconButton :icon="ExternalLink" aria-label="Open in Files" data-tip="Open in Files" size="xs" @click="open" />
+      <Tooltip label="Copy the source">
+        <IconButton icon="copy" label="Copy the source" size="sm" @click="copySource" />
+      </Tooltip>
+      <Tooltip label="Open in Files">
+        <IconButton icon="external" label="Open in Files" size="sm" @click="open" />
+      </Tooltip>
     </BlockTools>
   </figure>
 </template>
@@ -108,9 +105,10 @@ watch(look.theme, tell);
   @apply h-105;
 }
 
-/* A page that paints no background of its own would show the surface through it. */
+/* A page that paints no background of its own gets a browser's white, not the surface behind it, in either theme. */
 iframe {
-  @apply pointer-events-none block size-full border-0 bg-white opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply pointer-events-none block size-full border-0 opacity-0 transition-opacity duration-base ease-out;
+  background-color: white;
 }
 
 .view[data-loaded="true"] iframe {

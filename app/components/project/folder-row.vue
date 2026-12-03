@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CircleAlert, Folder, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 
 const { scan } = defineProps<{ scan: FolderScan }>();
@@ -14,7 +14,7 @@ const canPick = ShellPicks.canPick();
 
 <template>
   <div class="row" role="listitem" :data-issue="issue">
-    <span class="mark" aria-hidden="true"><UiIcon :icon="Folder" size="xs" /></span>
+    <span class="mark" aria-hidden="true"><Icon name="folder" :size="12" /></span>
     <span class="what">
       <span class="head">
         <span class="name">{{ scan.name }}</span>
@@ -23,28 +23,29 @@ const canPick = ShellPicks.canPick();
       <span class="path">{{ shown }}</span>
       <span v-if="note" class="note">{{ note }}</span>
     </span>
-    <UiIcon v-if="issue" class="alert" :icon="CircleAlert" label="Waits on you" size="xs" />
+    <Icon v-if="issue" class="alert" name="circleAlert" label="Waits on you" :size="12" />
     <ProjectPickGate v-if="issue === 'gone'">
-      <UiButton :disabled="!canPick" size="xs" variant="outline" @click="emit('locate')">Locate</UiButton>
+      <Button :disabled="!canPick" size="sm" @click="emit('locate')">Locate</Button>
     </ProjectPickGate>
-    <UiButton
+    <Button
       v-if="issue === 'taken' && scan.heldBy"
-      size="xs"
-      variant="outline"
+      size="sm"
       @click="scan.heldBy && emit('openProject', scan.heldBy.key)"
-      >Open {{ scan.heldBy.name }}</UiButton
+      >Open {{ scan.heldBy.name }}</Button
     >
-    <UiIconButton data-tip="Leave it out" :icon="X" label="Leave it out" size="xs" @click="emit('leave')" />
+    <Tooltip label="Leave it out">
+      <IconButton icon="x" label="Leave it out" size="sm" @click="emit('leave')" />
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .row {
-  @apply flex min-h-13 items-center gap-2.5 border-t border-border py-1.5 pr-2 pl-3 first:border-t-0;
+  @apply flex min-h-13 items-center gap-2.5 border-t border-line py-1.5 pr-2 pl-3 first:border-t-0;
 }
 
 .mark {
-  @apply inline-flex size-7 flex-none items-center justify-center rounded-lg bg-sunken text-muted;
+  @apply inline-flex size-7 flex-none items-center justify-center rounded-lg bg-surface-raised text-ink-secondary;
 }
 
 .what {
@@ -56,31 +57,31 @@ const canPick = ShellPicks.canPick();
 }
 
 .name {
-  @apply flex-none typo-body font-bold text-fg;
+  @apply flex-none ink-text-body font-medium text-ink;
 }
 
 .row[data-issue="gone"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .chip {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-nano font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .path {
-  @apply truncate typo-mono-micro text-muted;
+  @apply truncate ink-text-meta text-ink-secondary;
 }
 
 .note {
-  @apply typo-micro leading-snug text-pretty text-muted;
+  @apply ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 
 .row[data-issue="gone"] .note,
 .row[data-issue="taken"] .note {
-  @apply font-semibold text-error;
+  @apply font-medium text-danger;
 }
 
 .alert {
-  @apply flex-none text-error;
+  @apply flex-none text-danger;
 }
 </style>

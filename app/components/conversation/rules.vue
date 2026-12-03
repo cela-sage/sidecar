@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Check, ChevronDown, Lock, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tabs, TextField, Tooltip, type Tab } from "@cela/design";
 import { watchDebounced } from "@vueuse/core";
 import type { PermissionRule, RuleList, SavePlace } from "~~/shared/types/rules";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
@@ -36,6 +36,10 @@ const blocked = $blocked();
 
 const tab = ref<RulesTab>(opensOn);
 const isBlockedTab = computed(() => tab.value === "blocked");
+const tabs = computed((): Tab[] => [
+  { id: "blocked", label: "Recently blocked", count: blocked.rows.length },
+  ...SessionRules.lists.map((one) => ({ id: one.id, label: one.name, count: countOf(one.id) })),
+]);
 const typed = ref("");
 const place = ref<SavePlace>("local");
 const isPlacing = ref(false);
@@ -171,15 +175,16 @@ onBeforeUnmount(() => {
   <div class="rules" role="dialog" aria-label="Rules" @click="isPlacing = false">
     <div class="head">
       <span class="title">{{ isBlockedTab ? "Permissions" : "Rules" }}</span>
-      <span class="mono-meta">{{ isBlockedTab ? "every session" : "every session here" }}</span>
+      <span class="scope">{{ isBlockedTab ? "every session" : "every session here" }}</span>
     </div>
 
     <div v-if="!isBlockedTab" class="tester">
       <span class="tester-title">Would this run?</span>
-      <UiTextInput
+      <TextField
         v-model="tested"
         aria-label="Would this run?"
         class="field"
+        mono
         placeholder="git push origin main"
         spellcheck="false"
       />
@@ -189,30 +194,7 @@ onBeforeUnmount(() => {
       </span>
     </div>
 
-    <div class="tabs" role="tablist" aria-label="What a rule does">
-      <button
-        class="tab plain-button focusable"
-        :aria-selected="isBlockedTab"
-        data-tip="What auto mode refused, in every session"
-        role="tab"
-        type="button"
-        @click="tab = 'blocked'"
-      >
-        Recently blocked<span class="count">{{ blocked.rows.length }}</span>
-      </button>
-      <button
-        v-for="one in SessionRules.lists"
-        :key="one.id"
-        class="tab plain-button focusable"
-        :aria-selected="one.id === tab"
-        :data-tip="one.tip"
-        role="tab"
-        type="button"
-        @click="tab = one.id"
-      >
-        {{ one.name }}<span class="count">{{ countOf(one.id) }}</span>
-      </button>
-    </div>
+    <Tabs v-model="tab" class="tabs" label="What a rule does" :tabs="tabs" />
 
     <ConversationBlocked v-if="isBlockedTab" />
     <p v-else-if="!all.length && !rows.length" class="empty">No rules, so {{ modeName }} answers every prompt.</p>
@@ -226,50 +208,47 @@ onBeforeUnmount(() => {
           <button class="undo plain-button focusable" type="button" @click="undo(row.id)">Undo</button>
         </template>
         <template v-else>
-          <UiIcon v-if="row.place === 'managed'" aria-label="Locked" class="lock" :icon="Lock" size="xs" />
+          <span v-if="row.place === 'managed'" class="lock" role="img" aria-label="Locked">
+            <Icon name="lock" :size="12" />
+          </span>
           <span class="rule-text grow">{{ row.rule }}</span>
-          <span class="source" :data-tip="SessionRules.places[row.place].path">{{
-            SessionRules.places[row.place].name
-          }}</span>
-          <button
-            v-if="row.place !== 'managed'"
-            aria-label="Remove"
-            class="x plain-button focusable"
-            data-tip="Remove"
-            type="button"
-            @click="remove(row)"
-          >
-            <UiIcon :icon="X" size="xs" />
-          </button>
+          <Tooltip :label="SessionRules.places[row.place].path">
+            <span class="source" tabindex="0">{{ SessionRules.places[row.place].name }}</span>
+          </Tooltip>
+          <Tooltip v-if="row.place !== 'managed'" class="x" label="Remove">
+            <IconButton icon="x" label="Remove" size="sm" @click="remove(row)" />
+          </Tooltip>
         </template>
       </div>
     </TransitionGroup>
 
     <div v-if="!isBlockedTab" class="adding">
-      <UiTextInput
+      <TextField
         v-model="typed"
         aria-label="New rule"
+        :aria-invalid="!!problem"
         class="field"
-        :invalid="!!problem"
+        mono
         placeholder="Bash(npm test:*)"
         spellcheck="false"
         @keydown.enter.prevent="add"
       />
-      <button
-        class="where plain-button focusable"
-        aria-haspopup="menu"
-        :aria-expanded="isPlacing"
-        data-tip="Where it is saved"
-        type="button"
-        @click.stop="isPlacing = !isPlacing"
-      >
-        {{ SessionRules.places[place].name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
-      </button>
-      <UiButton data-tip="Add · enter" :disabled="!canAdd" size="xs" variant="primary" @click="add">Add</UiButton>
-      <div v-if="isPlacing" class="places" role="menu" aria-label="Where it is saved">
-        <span v-if="folder" class="place-folder" data-tip="The session's current folder, which /cd moves"
-          >In {{ folder }}</span
+      <Tooltip label="Where it is saved">
+        <button
+          class="where plain-button focusable"
+          aria-haspopup="menu"
+          :aria-expanded="isPlacing"
+          type="button"
+          @click.stop="isPlacing = !isPlacing"
         >
+          {{ SessionRules.places[place].name }}<Icon class="chevron" name="chevronDown" :size="12" />
+        </button>
+      </Tooltip>
+      <Button :disabled="!canAdd" kbd="↵" size="sm" variant="primary" @click="add">Add</Button>
+      <div v-if="isPlacing" class="places" role="menu" aria-label="Where it is saved">
+        <Tooltip v-if="folder" label="The session's current folder, which /cd moves">
+          <span class="place-folder" tabindex="0">In {{ folder }}</span>
+        </Tooltip>
         <button
           v-for="one in SessionRules.savePlaces"
           :key="one"
@@ -283,7 +262,7 @@ onBeforeUnmount(() => {
             <span class="place-name">{{ SessionRules.places[one].name }}</span>
             <span class="place-path">{{ SessionRules.places[one].path }}</span>
           </span>
-          <UiIcon v-if="one === place" :icon="Check" size="xs" />
+          <Icon v-if="one === place" name="check" :size="12" />
         </button>
       </div>
     </div>
@@ -307,56 +286,40 @@ onBeforeUnmount(() => {
 }
 
 .title {
-  @apply typo-body font-bold;
+  @apply ink-text-small font-medium;
+}
+
+.scope {
+  @apply ink-label text-ink-tertiary;
 }
 
 .tester {
-  @apply flex flex-col gap-1.5 rounded-lg bg-sunken p-2.5;
+  @apply flex flex-col gap-1.5 rounded-md bg-surface p-2.5;
 }
 
 .tester-title {
-  @apply typo-caption font-semibold text-muted;
+  @apply ink-text-caption font-medium text-ink-secondary;
 }
 
-.rules .field[data-variant="field"] {
-  @apply h-7.5 min-w-0 flex-1 rounded-lg border-border-strong bg-raised px-2.5 py-0 font-mono typo-caption;
-}
-
-.rules .field[data-variant="field"][aria-invalid="true"] {
-  @apply border-error;
+.field {
+  @apply max-w-none min-w-0 flex-1;
 }
 
 .answer {
-  @apply typo-caption text-fg;
+  @apply ink-text-caption text-ink;
 }
 
 .answer[data-quiet="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .answer-rule,
 .rule-text {
-  @apply font-mono typo-caption;
-}
-
-.tabs {
-  @apply grid grid-cols-[auto_repeat(3,1fr)] gap-0.5 rounded-lg bg-sunken p-0.5;
-}
-
-.tab {
-  @apply inline-flex h-6.5 items-center px-2.25 justify-center gap-1.5 rounded-md border-0 bg-transparent typo-caption font-semibold text-muted;
-}
-
-.tab[aria-selected="true"] {
-  @apply bg-raised text-fg shadow-sm;
-}
-
-.count {
-  @apply typo-mono-micro font-mono font-medium text-muted;
+  @apply font-mono ink-text-caption;
 }
 
 .empty {
-  @apply px-1.5 pt-4.5 pb-5 text-center typo-body text-pretty text-muted;
+  @apply px-1.5 pt-4.5 pb-5 text-center ink-text-small text-pretty text-ink-secondary;
 }
 
 .rows {
@@ -364,25 +327,25 @@ onBeforeUnmount(() => {
 }
 
 .row {
-  @apply flex h-8.5 flex-none items-center gap-2 rounded-lg px-2;
-  transition: background-color var(--duration-moderate) var(--ease-out);
+  @apply flex h-8.5 flex-none items-center gap-2 rounded-md px-2;
+  transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .row[data-gone="true"] {
-  @apply bg-sunken;
+  @apply bg-surface;
 }
 
 .row[data-added="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface;
 }
 
 .row-move {
-  transition: transform var(--duration-moderate) var(--ease-drawer);
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .row-leave-active {
   @apply absolute inset-x-0;
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out);
 }
 
 .row-leave-to {
@@ -396,7 +359,7 @@ onBeforeUnmount(() => {
 }
 
 .lock {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .rule-text {
@@ -408,77 +371,70 @@ onBeforeUnmount(() => {
 }
 
 .source {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .x {
-  @apply -ml-2 inline-flex h-5.5 w-0 flex-none items-center justify-center overflow-hidden rounded-md border-0 bg-transparent text-muted opacity-0;
-}
-
-.x:hover {
-  @apply bg-raised text-fg;
+  @apply opacity-0 transition-opacity duration-quick ease-out;
 }
 
 .row:hover .x,
-.x:focus-visible {
-  @apply ml-0 w-5.5 opacity-100;
+.x:focus-within {
+  @apply opacity-100;
 }
 
 @media (hover: none) {
   .x {
-    @apply ml-0 w-5.5 opacity-100;
+    @apply opacity-100;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:not([data-gone="true"], [data-added="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-line;
   }
 }
 
 .removed {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .undo {
-  @apply flex-none border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep;
+  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
 }
 
 .undo:hover {
-  @apply text-primary;
+  @apply text-ink;
 }
 
 .adding {
-  @apply relative flex items-center gap-1.5 border-t border-border pt-2;
+  @apply relative flex items-center gap-1.5 border-t border-line pt-2;
 }
 
 .where {
-  @apply inline-flex h-7.5 flex-none items-center gap-1 rounded-lg border border-border bg-raised pr-1.75 pl-2.25 typo-caption font-semibold text-fg;
+  @apply inline-flex h-7.5 flex-none items-center gap-1 rounded-md border border-line bg-surface pr-1.75 pl-2.25 ink-text-caption font-medium text-ink;
 }
 
 .where:hover,
 .where[aria-expanded="true"] {
-  @apply bg-sunken;
+  @apply bg-line;
 }
 
 .chevron {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .places {
-  @apply absolute right-12.5 bottom-9 z-40 flex w-74 flex-col gap-0.5 rounded-xl border border-border bg-raised p-1 shadow-lg;
+  @apply absolute right-12.5 bottom-9 z-40 flex w-74 flex-col gap-0.5 rounded-md border border-line bg-surface-raised p-1 shadow-float;
 }
 
 .place {
-  @apply flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left text-fg;
+  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left text-ink;
 }
 
-.place[aria-checked="true"] {
-  @apply bg-sunken;
-}
-
+.place[aria-checked="true"],
 .place:hover {
-  @apply bg-primary-soft;
+  @apply bg-line;
 }
 
 .words {
@@ -486,12 +442,12 @@ onBeforeUnmount(() => {
 }
 
 .place-name {
-  @apply typo-caption font-semibold;
+  @apply ink-text-caption font-medium;
 }
 
 .place-path,
 .place-folder {
-  @apply font-mono typo-meta text-muted;
+  @apply font-mono ink-text-caption text-ink-secondary;
 }
 
 .place-folder {
@@ -499,14 +455,14 @@ onBeforeUnmount(() => {
 }
 
 .note {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .note[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .note[data-tone="warning"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 </style>

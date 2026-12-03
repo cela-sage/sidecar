@@ -73,7 +73,7 @@ const drop = (event: DragEvent): void => {
 .stream[data-drop="before"]::before,
 .stream[data-drop="after"]::after {
   content: "";
-  @apply pointer-events-none absolute right-1 left-5 h-0.5 rounded-full bg-primary;
+  @apply pointer-events-none absolute right-1 left-5 h-0.5 rounded-full bg-invert;
 }
 
 .stream[data-drop="before"]::before {

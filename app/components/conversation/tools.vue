@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { Check, ChevronRight, FileText, Pencil, SquareTerminal, Wrench } from "@lucide/vue";
-import type { Component } from "vue";
+import { Button, Icon, Tooltip, type IconName } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { ReadFile, ToolRow } from "~/utils/tool-rows";
 
@@ -10,11 +9,11 @@ const { isBusy, results, turns } = defineProps<{
   turns: ConversationTurn[];
 }>();
 
-const ICONS: Record<ToolRow["kind"], Component> = {
-  edit: Pencil,
-  other: Wrench,
-  read: FileText,
-  run: SquareTerminal,
+const ICONS: Record<ToolRow["kind"], IconName> = {
+  edit: "pencil",
+  other: "wrench",
+  read: "fileText",
+  run: "squareTerminal",
 };
 
 const chrome = useChrome();
@@ -53,9 +52,9 @@ const review = (path: string): void => {
           :disabled="!canOpen(row)"
           @click="toggle(row)"
         >
-          <UiIcon class="chevron" :icon="ChevronRight" size="xs" />
+          <Icon class="chevron" name="chevronRight" :size="12" />
           <OrgMark v-if="row.state === 'live'" class="mark" mark="working" />
-          <UiIcon v-else class="icon" :icon="ICONS[row.kind]" size="xs" />
+          <Icon v-else class="icon" :name="ICONS[row.kind]" :size="12" />
           <span class="label" :data-live="row.state === 'live'" :data-meta="!!row.meta">{{ row.label }}</span>
           <span v-if="row.meta" class="meta">{{ row.meta }}</span>
         </button>
@@ -64,24 +63,20 @@ const review = (path: string): void => {
           <span class="del">−{{ row.diff.del }}</span>
         </template>
         <span v-else-if="row.state === 'failed'" class="failed">failed</span>
-        <UiIcon v-else-if="row.state === 'done' && row.kind !== 'read'" class="done" :icon="Check" size="xs" />
-        <UiButton
-          v-if="row.kind === 'edit' && row.state !== 'live'"
-          class="review"
-          data-tip="Open this change in Review"
-          size="xs"
-          variant="outline"
-          @click="review(row.path)"
-          >Review</UiButton
-        >
+        <Icon v-else-if="row.state === 'done' && row.kind !== 'read'" class="done" name="check" :size="12" />
+        <Tooltip v-if="row.kind === 'edit' && row.state !== 'live'" class="review" label="Open this change in Review">
+          <Button size="sm" @click="review(row.path)">Review</Button>
+        </Tooltip>
       </div>
       <div v-if="opened.has(row.key)" class="body">
         <ul v-if="row.kind === 'read'" class="files">
           <li v-for="file in row.files" :key="`${file.path}:${file.lines}`">
-            <button class="file plain-button focusable" data-tip="Open in Files" type="button" @click="openFile(file)">
-              <span class="file-path">{{ homePath(file.path) }}</span>
-              <span v-if="file.lines" class="file-lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
-            </button>
+            <Tooltip class="file-tip" label="Open in Files">
+              <button class="file plain-button focusable" type="button" @click="openFile(file)">
+                <span class="file-path">{{ homePath(file.path) }}</span>
+                <span v-if="file.lines" class="file-lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
+              </button>
+            </Tooltip>
           </li>
         </ul>
         <ConversationHunks v-else-if="row.kind === 'edit' && row.diff" :diff="row.diff" />
@@ -95,11 +90,11 @@ const review = (path: string): void => {
 
 <style scoped>
 .tools {
-  @apply m-0 flex list-none flex-col overflow-hidden rounded-xl border border-border p-0;
+  @apply m-0 flex list-none flex-col overflow-hidden rounded-lg border border-line p-0;
 }
 
 .tool {
-  @apply flex min-w-0 flex-col border-t border-t-border first:border-t-0;
+  @apply flex min-w-0 flex-col border-t border-t-line first:border-t-0;
 }
 
 .head {
@@ -107,7 +102,7 @@ const review = (path: string): void => {
 }
 
 .toggle {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-1 pl-2.5 text-left text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-1 pl-2.5 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 .toggle:disabled {
@@ -116,12 +111,12 @@ const review = (path: string): void => {
 
 @media (hover: hover) and (pointer: fine) {
   .toggle:not(:disabled):hover {
-    @apply bg-sunken;
+    @apply bg-[var(--ink-fill,var(--surface-raised))];
   }
 }
 
 .chevron {
-  @apply flex-none text-subtle transition-transform duration-(--duration-fast) ease-out;
+  @apply flex-none text-ink-tertiary transition-transform duration-quick ease-out;
 }
 
 .toggle:disabled .chevron {
@@ -133,7 +128,7 @@ const review = (path: string): void => {
 }
 
 .icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .mark {
@@ -141,25 +136,21 @@ const review = (path: string): void => {
 }
 
 .label {
-  @apply max-w-3/5 flex-none truncate typo-caption font-semibold;
+  @apply max-w-3/5 flex-none truncate ink-text-caption font-medium;
 }
 
 .label[data-meta="false"] {
   @apply max-w-none min-w-0 flex-1;
 }
 
-.label[data-live="true"] {
-  @apply shimmer;
-}
-
 .meta {
-  @apply min-w-0 flex-1 truncate typo-mono-micro text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 
 .add,
 .del,
 .failed {
-  @apply flex-none typo-mono-micro font-semibold;
+  @apply flex-none ink-text-meta font-medium;
 }
 
 .add {
@@ -168,7 +159,7 @@ const review = (path: string): void => {
 
 .del,
 .failed {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .done {
@@ -180,20 +171,24 @@ const review = (path: string): void => {
 }
 
 .body {
-  @apply border-t border-t-border;
+  @apply border-t border-t-line;
 }
 
 .files {
-  @apply m-0 flex list-none flex-col bg-sunken px-1.5 py-1.5;
+  @apply m-0 flex list-none flex-col bg-[var(--ink-fill,var(--surface-raised))] px-1.5 py-1.5;
+}
+
+.file-tip {
+  @apply w-full;
 }
 
 .file {
-  @apply flex w-full min-w-0 items-baseline rounded-lg border-0 bg-transparent px-2 py-1 text-left typo-mono-meta font-mono text-fg;
+  @apply flex w-full min-w-0 items-baseline rounded-md border-0 bg-transparent px-2 py-1 text-left ink-text-meta font-mono text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .file:hover {
-    @apply bg-raised;
+    @apply bg-line;
   }
 }
 
@@ -202,19 +197,19 @@ const review = (path: string): void => {
 }
 
 .file-lines {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .out {
-  @apply m-0 max-h-80 overflow-auto bg-sunken px-3.5 py-2.5 typo-mono-meta font-mono leading-relaxed whitespace-pre-wrap text-fg;
+  @apply m-0 max-h-80 overflow-auto bg-[var(--ink-fill,var(--surface-raised))] px-3.5 py-2.5 ink-text-meta font-mono leading-relaxed whitespace-pre-wrap text-ink;
 }
 
 .command {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .quiet {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 @media (prefers-reduced-motion: reduce) {

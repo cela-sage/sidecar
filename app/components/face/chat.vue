@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MessageSquare } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 
 const sc = useSidecar();
 const busy = $busy();
@@ -16,34 +16,33 @@ const dot = computed(() => {
 </script>
 
 <template>
-  <button
-    class="stripe plain-button focusable"
-    type="button"
-    aria-label="Show the conversation"
-    :data-tip="
-      stage.isCramped ? `Conversation · closes the sidebar, since both don't fit` : 'Conversation · show the chat'
-    "
-    @click="stage.reveal()"
-  >
-    <UiIcon :icon="MessageSquare" size="sm" />
-    <span class="name">Conversation</span>
-    <span v-if="dot" class="dot" role="img" :aria-label="dot.label" :data-tone="dot.tone" />
-  </button>
+  <Tooltip :label="stage.isCramped ? `Closes the sidebar, since both don't fit` : 'Show the chat'">
+    <button
+      class="stripe plain-button focusable"
+      type="button"
+      aria-label="Show the conversation"
+      @click="stage.reveal()"
+    >
+      <Icon name="message" :size="14" />
+      <span class="name">Conversation</span>
+      <span v-if="dot" class="dot" role="img" :aria-label="dot.label" :data-tone="dot.tone" />
+    </button>
+  </Tooltip>
 </template>
 
 <style scoped>
 .stripe {
-  @apply flex w-9 flex-none flex-col items-center gap-2 border-0 border-r border-r-border bg-canvas py-3.5 text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply flex w-9 flex-none flex-col items-center gap-2 border-0 border-r border-r-line bg-canvas py-3.5 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .stripe:hover {
-    @apply text-fg;
+    @apply text-ink;
   }
 }
 
 .name {
-  @apply typo-caption-strong;
+  @apply ink-text-caption font-medium;
   writing-mode: vertical-rl;
 }
 
@@ -52,11 +51,11 @@ const dot = computed(() => {
 }
 
 .dot[data-tone="working"] {
-  @apply bg-primary;
+  @apply bg-invert;
 }
 
 .dot[data-tone="needs"] {
-  @apply bg-error;
+  @apply bg-danger;
 }
 
 @media (prefers-reduced-motion: reduce) {

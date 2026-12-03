@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Hash } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import type { SessionAgent } from "~~/shared/types/session";
 import type { OrgConversation, OrgTask } from "~/utils/org";
 import { tintOf as agentTint } from "~/utils/tint";
@@ -96,17 +96,11 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @mouseleave="hasBoard && leave()"
     @name="task.show({ slug: one.meta.slug })"
   >
-    <template #lead><UiIcon :icon="Hash" size="xs" /></template>
+    <template #lead><Icon name="hash" :size="12" /></template>
     <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
-    <UiButton
-      v-if="isArchived"
-      class="restore"
-      data-tip="Brings it back with its channel. Its agents stay offline"
-      size="xs"
-      variant="outline"
-      @click.stop="desk.restore(one.meta)"
-      >Restore</UiButton
-    >
+    <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline">
+      <Button class="restore" size="sm" @click.stop="desk.restore(one.meta)">Restore</Button>
+    </Tooltip>
   </OrgHead>
   <OrgFloat v-if="board && hasBoard" :at="at" @hold="hold" @leave="leave">
     <OrgPeek :board="board" :name="one.meta.title || deslug(one.meta.slug)" />
@@ -138,16 +132,12 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       :aria-label="`Specialists ${row.name} hired`"
       :data-depth="rowDepth"
     >
-      <span
-        v-for="agent in row.agents"
-        :key="agent.name"
-        class="hire mono-meta"
-        :data-state="agent.state"
-        :data-tip="hireTip(agent)"
-      >
-        <OrgMark :mark="agent.state" />
-        <span class="square" :data-tint="agentTint(agent.color, agent.name)" />{{ agent.name }}
-      </span>
+      <Tooltip v-for="agent in row.agents" :key="agent.name" :label="hireTip(agent)">
+        <span class="hire mono-meta" :data-state="agent.state">
+          <OrgMark :mark="agent.state" />
+          <span class="square" :data-tint="agentTint(agent.color, agent.name)" />{{ agent.name }}
+        </span>
+      </Tooltip>
     </div>
   </template>
 </template>
@@ -158,11 +148,11 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 }
 
 .landing[data-hot="true"] {
-  @apply bg-primary-soft outline-2 outline-offset-1 outline-primary outline-dashed;
+  @apply bg-surface-raised outline-2 outline-offset-1 outline-focus-ring outline-dashed;
 }
 
 .drop {
-  @apply flex-none text-primary-deep normal-case;
+  @apply flex-none text-ink normal-case;
 }
 
 .restore {
@@ -186,7 +176,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 }
 
 .hire {
-  @apply inline-flex items-center gap-1 rounded-full border border-border px-1.75 py-px text-muted normal-case;
+  @apply inline-flex items-center gap-1 rounded-full border border-line px-1.75 py-px text-ink-secondary normal-case;
 }
 
 .square {

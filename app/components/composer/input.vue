@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { Paperclip } from "@lucide/vue";
-import type { Component } from "vue";
+import { Icon, type IconName } from "@cela/design";
 import type { SessionCommand } from "~~/shared/types/command";
 import type { AttachedFile } from "~~/shared/types/files";
 import type { ElementPick } from "~~/shared/types/pick";
@@ -13,7 +12,7 @@ import type { TaskMeta } from "~/utils/tasks";
 
 export interface ComposerPieceItem {
   id: string;
-  icon: Component;
+  icon: IconName;
   isMono?: boolean;
   label: string;
   pick?: ElementPick;
@@ -263,7 +262,7 @@ defineExpose({ edit, focus, focusEnd });
         <template v-for="(one, at) in segments" :key="at"
           ><mark v-if="one.kind === 'mention'" class="mention" :data-tone="one.tone">{{ one.text }}</mark
           ><mark v-else-if="one.kind === 'file'" class="file"
-            ><span class="at">@<Paperclip class="clip" /></span>{{ one.text.slice(1) }}</mark
+            ><span class="at">@<Icon class="clip" name="paperclip" :size="12" /></span>{{ one.text.slice(1) }}</mark
           ><template v-else>{{ one.text }}</template></template
         >&#8203;
       </div>
@@ -321,11 +320,11 @@ defineExpose({ edit, focus, focusEnd });
 
 .mirror,
 .box {
-  @apply m-0 box-border min-h-5.5 w-full border-0 p-0 font-sans typo-body leading-normal break-words whitespace-pre-wrap;
+  @apply m-0 box-border min-h-5.5 w-full border-0 p-0 font-sans text-[15px] leading-[22px] break-words whitespace-pre-wrap;
 }
 
 .mirror {
-  @apply max-h-28 overflow-hidden text-fg;
+  @apply max-h-28 overflow-hidden text-ink;
 }
 
 .area[data-tall="true"] .mirror {
@@ -333,28 +332,16 @@ defineExpose({ edit, focus, focusEnd });
 }
 
 .box {
-  @apply absolute inset-0 resize-none overflow-y-auto bg-transparent text-transparent caret-fg outline-none placeholder:text-subtle;
+  @apply absolute inset-0 resize-none overflow-y-auto bg-transparent text-transparent caret-ink outline-none placeholder:text-ink-tertiary;
 }
 
-.mention {
-  @apply rounded-sm bg-primary-soft box-decoration-clone text-primary-deep;
+.mention,
+.file {
+  @apply rounded-xs bg-[var(--ink-fill,var(--surface-raised))] box-decoration-clone text-ink;
 }
 
 .mention[data-tone="boss"] {
-  @apply bg-error-soft text-error;
-}
-
-.mention[data-tone="out"],
-.mention[data-tone="conversation"] {
-  @apply bg-sunken text-fg;
-}
-
-.mention[data-tone="ticket"] {
-  @apply bg-success-soft text-success;
-}
-
-.file {
-  @apply rounded-sm bg-info-soft box-decoration-clone text-info;
+  @apply text-danger;
 }
 
 /* The glyph sits over a transparent @, so the copy keeps the textarea's widths and the caret lines up. */
@@ -363,6 +350,6 @@ defineExpose({ edit, focus, focusEnd });
 }
 
 .clip {
-  @apply absolute top-1/2 left-1/2 size-3 -translate-1/2 text-info;
+  @apply absolute top-1/2 left-1/2 -translate-1/2 text-ink-secondary;
 }
 </style>

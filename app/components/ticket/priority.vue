@@ -14,7 +14,7 @@ const { level } = defineProps<{ level: Priority }>();
 }
 
 .bars i {
-  @apply h-2/5 w-0.75 rounded-xs bg-border-strong;
+  @apply h-2/5 w-0.75 rounded-xs bg-line-strong;
 }
 
 .bars i:nth-child(2) {
@@ -28,10 +28,10 @@ const { level } = defineProps<{ level: Priority }>();
 .bars[data-level="low"] i:nth-child(1),
 .bars[data-level="normal"] i:nth-child(-n + 2),
 .bars[data-level="high"] i {
-  @apply bg-muted;
+  @apply bg-ink-secondary;
 }
 
 .bars[data-level="urgent"] i {
-  @apply bg-error;
+  @apply bg-danger;
 }
 </style>

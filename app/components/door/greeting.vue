@@ -16,7 +16,6 @@ defineEmits<{ fill: [chip: string] }>();
       v-for="chip in chips"
       :key="chip"
       class="chip plain-button focusable"
-      data-tip="Fills the prompt · {tab}"
       role="option"
       type="button"
       @click="$emit('fill', chip)"
@@ -32,11 +31,11 @@ defineEmits<{ fill: [chip: string] }>();
 }
 
 .greeting {
-  @apply typo-subheading leading-snug font-bold text-pretty;
+  @apply ink-text-body-strong leading-snug font-medium text-pretty;
 }
 
 .about-it {
-  @apply typo-caption leading-normal text-pretty text-muted;
+  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .chips {
@@ -44,12 +43,12 @@ defineEmits<{ fill: [chip: string] }>();
 }
 
 .chip {
-  @apply flex h-7.5 items-center rounded-lg border-0 bg-transparent px-2 text-left typo-body text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply flex h-7.5 items-center rounded-lg border-0 bg-transparent px-2 text-left ink-text-body text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .chip:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-surface-raised text-ink;
   }
 }
 </style>

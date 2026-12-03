@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Plus } from "@lucide/vue";
+import { Button, Icon } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 import type { Project } from "~~/shared/types/task";
 import type { EditTab } from "~/stores/project-flow";
@@ -137,7 +137,7 @@ watch(() => project.value?.folders.join(), rescan);
             />
             <ProjectPickGate is-labelled>
               <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
-                <UiIcon :icon="Plus" size="xs" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+                <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
               </button>
             </ProjectPickGate>
           </div>
@@ -166,12 +166,7 @@ watch(() => project.value?.folders.join(), rescan);
                 <span class="domain-name">{{ domain.title }}</span>
                 <span v-if="domain.description" class="domain-note">{{ domain.description }}</span>
               </span>
-              <UiButton
-                size="xs"
-                variant="outline"
-                @click="flow.openRules({ project: key, domain: domain.task.domain })"
-                >Rules</UiButton
-              >
+              <Button size="sm" @click="flow.openRules({ project: key, domain: domain.task.domain })">Rules</Button>
             </div>
             <input
               v-if="isAdding"
@@ -185,7 +180,7 @@ watch(() => project.value?.folders.join(), rescan);
               @keydown.esc.stop="isAdding = false"
             />
             <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
-              <UiIcon :icon="Plus" size="xs" />Add a domain
+              <Icon name="plus" :size="12" />Add a domain
             </button>
           </div>
         </template>
@@ -195,7 +190,7 @@ watch(() => project.value?.folders.join(), rescan);
     <template #foot>
       <span v-if="isSaved" class="saved">Saved</span>
       <span class="grow" />
-      <UiButton @click="flow.close()">Done</UiButton>
+      <Button @click="flow.close()">Done</Button>
     </template>
   </ProjectFrame>
 </template>
@@ -206,11 +201,11 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .tab {
-  @apply inline-flex h-7 items-center rounded-lg border-0 bg-transparent px-2 typo-caption font-medium whitespace-nowrap text-muted hover:bg-sunken;
+  @apply inline-flex h-7 items-center rounded-lg border-0 bg-transparent px-2 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-raised;
 }
 
 .tab[data-on="true"] {
-  @apply font-bold text-fg;
+  @apply font-medium text-ink;
 }
 
 .scroll {
@@ -226,27 +221,27 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .h2 {
-  @apply m-0 typo-heading font-extrabold tracking-tight;
+  @apply m-0 ink-text-heading font-medium tracking-tight;
 }
 
 .sub {
-  @apply m-0 typo-body text-pretty text-muted;
+  @apply m-0 ink-text-body text-pretty text-ink-secondary;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .add {
-  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-border bg-transparent px-5 text-left typo-caption font-semibold text-muted first:border-t-0 enabled:hover:bg-sunken enabled:hover:text-fg;
+  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-line bg-transparent px-5 text-left ink-text-caption font-medium text-ink-secondary first:border-t-0 enabled:hover:bg-surface-raised enabled:hover:text-ink;
 }
 
 .add-field {
-  @apply h-11 border-0 border-t border-border bg-transparent px-5 typo-body text-fg outline-none first:border-t-0;
+  @apply h-11 border-0 border-t border-line bg-transparent px-5 ink-text-body text-ink outline-none first:border-t-0;
 }
 
 .domain {
-  @apply flex min-h-12 items-center gap-2.5 border-t border-border px-3.5 py-2 first:border-t-0;
+  @apply flex min-h-12 items-center gap-2.5 border-t border-line px-3.5 py-2 first:border-t-0;
 }
 
 .domain-what {
@@ -254,15 +249,15 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .domain-name {
-  @apply typo-body font-bold;
+  @apply ink-text-body font-medium;
 }
 
 .domain-note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .saved {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .grow {

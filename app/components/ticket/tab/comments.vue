@@ -26,11 +26,11 @@ watch(
 <template>
   <section class="comments" aria-label="Comments on this ticket">
     <div ref="scroller" class="list">
-      <UiStateMessage v-if="!ticket.comments.length" align="center">
+      <p v-if="!ticket.comments.length" class="state">
         A comment tells whoever builds this ticket how to do it, on top of its description.
-      </UiStateMessage>
+      </p>
       <article v-for="one in ticket.comments" :key="one.at" class="comment">
-        <time class="at typo-mono-meta" :datetime="one.at">{{ clockOf(one.at) }}</time>
+        <time class="at ink-text-meta" :datetime="one.at">{{ clockOf(one.at) }}</time>
         <Prose :value="one.text" />
       </article>
     </div>
@@ -55,11 +55,15 @@ watch(
 }
 
 .comment {
-  @apply flex flex-none flex-col gap-1 rounded-box bg-sunken px-3 py-2 typo-body;
+  @apply flex flex-none flex-col gap-1 rounded-lg bg-surface-raised px-3 py-2 ink-text-body;
+}
+
+.state {
+  @apply state-line text-center;
 }
 
 .at {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .composer {

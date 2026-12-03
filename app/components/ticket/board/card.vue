@@ -1,133 +1,103 @@
 <script lang="ts" setup>
-import { Clock } from "@lucide/vue";
-import { useResizeObserver } from "@vueuse/core";
-import type { Speaker } from "~/utils/channel-cast";
+import { BoardCard, type Agent } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { LiveSession } from "~~/shared/types/session";
-import type { TaskState } from "~~/shared/types/task";
 import { Titles } from "~~/shared/utils/titles";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
-const emit = defineEmits<{ open: []; sign: [] }>();
-
-const WAITS: Partial<Record<TaskState, string>> = {
-  blocked: "Waits on your answer",
-  waiting: "Waits on someone else",
-};
+const emit = defineEmits<{ open: [] }>();
 
 const sc = useSidecar();
 const boards = $boards();
-const slug = useTemplateRef<HTMLElement>("slug");
-const isSlugClipped = ref(false);
 
-const label = computed(() => TicketBoard.labelOf(meta));
-const steps = computed(() => TicketBoard.reviewOf(meta));
-const waits = computed(() => WAITS[meta.task.state]);
-const isBacklog = computed(() => meta.task.state === "backlog");
-const isDone = computed(() => meta.task.state === "finished");
-const hasSteps = computed(() => steps.value.length > 0 && (meta.task.state === "review" || isDone.value));
-const subtasks = computed(() => (meta.task.state === "running" ? TicketBoard.subtasksOf(boards.all, meta) : []));
-const subtasksSay = computed(() => {
-  const done = subtasks.value.filter((one) => one.status === "completed").length;
-  return `${done} of ${plural(subtasks.value.length, "subtask")} done`;
-});
-const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
-const signed = computed(() => children.value.filter((one) => one.task.state === "archived").length);
-const childrenSay = computed(() => `${signed.value} of ${plural(children.value.length, "subtask")} signed off`);
-
-useResizeObserver(slug, ({ 0: entry }) => {
-  const one = entry?.target;
-  isSlugClipped.value = !!one && one.scrollWidth > one.clientWidth + 1;
-});
-
-const statusOf = ({ task }: TaskMeta): string => {
-  if (task.state === "archived") return "completed";
-  return task.state === "backlog" || task.state === "todo" ? "pending" : "in_progress";
+const agentOf = (session: LiveSession): Agent => {
+  const role = Titles.parse(nameOf(session))?.role;
+  return {
+    name: session.agent?.name ?? nameOf(session),
+    rank: rankOf(role),
+    state: session.presence === "online" ? "working" : "idle",
+  };
 };
-
-const speakerOf = (session: LiveSession): Speaker => ({
-  key: session.key,
-  kind: "agent",
-  name: session.agent?.name ?? nameOf(session),
-  work: "",
-  isMember: false,
-  presence: session.presence,
-  ...(session.agent ? { face: session.agent } : {}),
-});
 
 const lead = computed(() => {
   const { team } = meta.task;
-  const seat = team
-    ? Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL")
-    : undefined;
-  return seat ? speakerOf(seat) : undefined;
+  if (!team) return undefined;
+  const seat = Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL");
+  return seat ? agentOf(seat) : undefined;
 });
-const owners = computed(() =>
-  [...new Set(subtasks.value.flatMap((one) => one.owner ?? []))].flatMap((key) => {
-    const session = sc.sessions.value.find((one) => one.key === key);
-    return session ? [speakerOf(session)] : [];
-  }),
-);
+
+const subtasks = computed(() => (meta.task.state === "running" ? TicketBoard.subtasksOf(boards.all, meta) : []));
+const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
+
+const team = computed(() => {
+  if (meta.task.team) return `# ${meta.task.team}`;
+  return meta.task.domain ? deslug(meta.task.domain) : "No team yet";
+});
+
+const badge = computed(() => {
+  const { state } = meta.task;
+  if (state === "backlog" || state === "todo") {
+    const { name } = TicketBoard.labelOf(meta);
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  }
+  const steps = TicketBoard.reviewOf(meta);
+  const qa = steps.find((one) => one.key === "qa");
+  return state === "review" && qa?.state === "done" ? "QA passed" : undefined;
+});
+
+const doing = computed(() => {
+  const now = subtasks.value.find((one) => one.status === "in_progress");
+  if (!now) return undefined;
+  const session = sc.sessions.value.find((one) => one.key === now.owner);
+  const agent = session ? agentOf(session) : lead.value;
+  const text =
+    agent && now.doing
+      ? `${agent.name} is ${now.doing.charAt(0).toLowerCase()}${now.doing.slice(1)}`
+      : `${now.subject.charAt(0).toUpperCase()}${now.subject.slice(1)}`;
+  return { ...(agent ? { agent } : {}), text };
+});
+
+const needs = computed(() => {
+  const { state, review } = meta.task;
+  if (state === "blocked")
+    return { verb: "Answer", ...(lead.value ? { note: `${lead.value.name} asked a question` } : {}) };
+  return state === "review" && review === "you" ? { verb: "Sign off" } : undefined;
+});
+
+const count = computed(() => {
+  if (children.value.length) {
+    const signed = children.value.filter((one) => one.task.state === "archived").length;
+    return `${signed}/${children.value.length} subtasks`;
+  }
+  if (!subtasks.value.length) return undefined;
+  const done = subtasks.value.filter((one) => one.status === "completed").length;
+  return `${done}/${subtasks.value.length} steps`;
+});
+
+const agents = computed(() => (lead.value && !doing.value ? [lead.value] : []));
 </script>
 
 <template>
-  <article class="card" :data-needs="TicketBoard.waitsOnYou(meta)">
-    <header class="head">
-      <TicketKind :bug="!!meta.task.bug" />
-      <span ref="slug" class="slug" :data-tip="isSlugClipped ? meta.slug : undefined">{{ meta.slug }}</span>
-      <span class="grow" />
-      <TicketPriority v-if="meta.task.priority" :level="meta.task.priority" />
-    </header>
-    <button class="open plain-button focusable" type="button" :data-tip="Tasks.tipOf(meta)" @click="emit('open')">
-      <span class="title typo-body-medium">{{ meta.title }}</span>
-    </button>
-    <div v-if="children.length" class="track">
-      <span class="segments" role="img" :aria-label="childrenSay" :data-tip="childrenSay">
-        <i v-for="one in children" :key="one.slug" :data-status="statusOf(one)" />
-      </span>
-      <span class="count typo-caption">{{ signed }}/{{ children.length }}</span>
-    </div>
-    <div v-else-if="subtasks.length" class="track">
-      <span class="segments" role="img" :aria-label="subtasksSay" :data-tip="subtasksSay">
-        <i v-for="one in subtasks" :key="one.id" :data-status="one.status" />
-      </span>
-      <span class="faces">
-        <ChannelFace v-for="one in owners" :key="one.key" is-bare :size="16" :speaker="one" />
-      </span>
-    </div>
-    <div v-else-if="waits" class="track" :data-tip="waits">
-      <UiIcon :icon="Clock" size="xs" />
-      <span class="wait typo-caption">{{ waits }}</span>
-    </div>
-    <div v-else-if="hasSteps" class="track">
-      <TicketPills :steps="steps" />
-    </div>
-    <footer class="foot">
-      <UiBadge v-if="isBacklog" size="xs" :tone="label.tone">{{ label.name }}</UiBadge>
-      <span v-if="meta.task.team" class="team typo-caption">#{{ meta.task.team }}</span>
-      <span class="grow" />
-      <ChannelFace v-if="lead" is-bare :size="16" :speaker="lead" />
-      <UiButton
-        v-if="isDone"
-        data-tip="Your sign-off takes it off the board"
-        size="xs"
-        variant="outline"
-        @click="emit('sign')"
-      >
-        Sign off
-      </UiButton>
-    </footer>
-  </article>
+  <BoardCard
+    class="card focusable"
+    :agents="agents"
+    :badge="badge"
+    :doing="doing"
+    :meta="count"
+    :needs="needs"
+    role="button"
+    :team="team"
+    :title="meta.title"
+    @click="emit('open')"
+    @keydown.enter.prevent="emit('open')"
+    @keydown.space.prevent="emit('open')"
+  />
 </template>
 
 <style scoped>
 .card {
-  @apply flex min-w-0 flex-none flex-col gap-2 rounded-xl bg-raised p-3 shadow-sm transition-shadow duration-(--duration-press) ease-out hover:shadow-md;
-}
-
-.card[data-needs="true"] {
-  @apply bg-error-soft;
+  @apply cursor-pointer;
 }
 
 .card[draggable="true"] {
@@ -136,80 +106,5 @@ const owners = computed(() =>
 
 .card[data-ghost="true"] {
   @apply opacity-50;
-}
-
-.head,
-.foot,
-.track {
-  @apply flex min-w-0 items-center gap-1.5 text-muted;
-}
-
-.head {
-  @apply min-h-4;
-}
-
-.foot,
-.track {
-  @apply min-h-5;
-}
-
-.slug {
-  @apply min-w-0 truncate typo-mono-micro font-mono leading-4;
-}
-
-.track {
-  @apply gap-2;
-}
-
-.grow {
-  @apply flex-1;
-}
-
-.open {
-  @apply block w-full rounded-sm border-0 bg-transparent p-0 text-left;
-}
-
-.title {
-  @apply line-clamp-2 text-fg;
-}
-
-.open:hover .title {
-  @apply underline underline-offset-4;
-}
-
-.segments {
-  @apply flex min-w-0 flex-1 gap-0.5;
-}
-
-.segments i {
-  @apply h-1 flex-1 rounded-full bg-border-strong;
-}
-
-.segments i[data-status="in_progress"] {
-  @apply bg-primary;
-}
-
-.segments i[data-status="completed"] {
-  @apply bg-success;
-}
-
-.faces {
-  @apply inline-flex flex-none;
-}
-
-.count {
-  @apply flex-none tabular-nums;
-}
-
-.faces > :deep(* + *) {
-  @apply -ml-1;
-}
-
-.wait {
-  @apply min-w-0 flex-1 truncate;
-}
-
-.team {
-  @apply min-w-0 truncate;
 }
 </style>

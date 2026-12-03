@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Columns2, ImagePlus, Palette } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 import CodeBlock from "@tiptap/extension-code-block";
 import { EditorContent, VueNodeViewRenderer, useEditor } from "@tiptap/vue-3";
 import { useDebounceFn } from "@vueuse/core";
@@ -126,36 +126,35 @@ defineExpose({ finish: save });
 <template>
   <div class="blocks" data-region="ticket-blocks">
     <div class="tools">
-      <UiIconButton
-        aria-label="Add an image"
-        data-tip="Add an image"
-        :icon="ImagePlus"
-        size="sm"
-        @click="picker?.click()"
-      />
-      <UiIconButton
-        aria-label="Add two columns"
-        data-tip="Add two columns"
-        :icon="Columns2"
-        size="sm"
-        @click="editor?.chain().focus().insertContent(TicketBlocks.columnsOf(2)).run()"
-      />
-      <UiPopover placement="bottom" width="w-40">
+      <Tooltip label="Add an image">
+        <IconButton icon="imagePlus" label="Add an image" size="sm" @click="picker?.click()" />
+      </Tooltip>
+      <Tooltip label="Add two columns">
+        <IconButton
+          icon="columns"
+          label="Add two columns"
+          size="sm"
+          @click="editor?.chain().focus().insertContent(TicketBlocks.columnsOf(2)).run()"
+        />
+      </Tooltip>
+      <Popover placement="bottom" width="w-40">
         <template #trigger>
-          <UiIconButton aria-label="Colour the selection" data-tip="Colour the selection" :icon="Palette" size="sm" />
+          <Tooltip label="Colour the selection">
+            <IconButton icon="palette" label="Colour the selection" size="sm" />
+          </Tooltip>
         </template>
         <template #default="{ close }">
-          <UiMenuItem v-for="one in BlockTone" :key="one" @click="tone(one, close)">
+          <MenuRow v-for="one in BlockTone" :key="one" @click="tone(one, close)">
             <i class="swatch" :data-tone="one" />{{ one }}
-          </UiMenuItem>
-          <UiMenuItem @click="tone(undefined, close)">none</UiMenuItem>
+          </MenuRow>
+          <MenuRow @click="tone(undefined, close)">none</MenuRow>
         </template>
-      </UiPopover>
+      </Popover>
       <span class="grow" />
       <slot />
       <input ref="picker" accept="image/*" class="picker" multiple type="file" @change="pick" />
     </div>
-    <UiStateMessage v-if="unread" align="center" kind="error">{{ unread }}</UiStateMessage>
+    <p v-if="unread" class="state error">{{ unread }}</p>
     <EditorContent v-else class="page scrollbar-none" :editor="editor" />
   </div>
 </template>
@@ -166,7 +165,7 @@ defineExpose({ finish: save });
 }
 
 .tools {
-  @apply flex h-10 flex-none items-center gap-1 border-b border-b-border px-3;
+  @apply flex h-10 flex-none items-center gap-1 border-b border-b-line px-3;
 }
 
 .grow {
@@ -175,6 +174,14 @@ defineExpose({ finish: save });
 
 .picker {
   @apply hidden;
+}
+
+.state {
+  @apply state-line text-center;
+}
+
+.state.error {
+  @apply text-danger;
 }
 
 .swatch {
@@ -186,19 +193,19 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap) {
-  @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 typo-body leading-relaxed outline-none;
+  @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 ink-text-body leading-relaxed outline-none;
 }
 
 .page :deep(.tiptap h1) {
-  @apply m-0 typo-display font-extrabold;
+  @apply m-0 ink-text-title font-medium;
 }
 
 .page :deep(.tiptap h2) {
-  @apply m-0 mt-3 typo-heading;
+  @apply m-0 mt-3 ink-text-subheading;
 }
 
 .page :deep(.tiptap h3) {
-  @apply m-0 mt-2 typo-body-strong;
+  @apply m-0 mt-2 ink-text-body-strong;
 }
 
 .page :deep(.tiptap p) {
@@ -211,15 +218,15 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap blockquote) {
-  @apply m-0 border-l-2 border-l-border-strong pl-3.5 text-muted;
+  @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
 }
 
 .page :deep(.tiptap pre) {
-  @apply m-0 overflow-x-auto rounded-xl bg-sunken p-3 typo-mono-meta font-mono;
+  @apply m-0 overflow-x-auto rounded-xl bg-surface-raised p-3 ink-text-meta font-mono;
 }
 
 .page :deep(.tiptap :not(pre) > code) {
-  @apply rounded-sm bg-sunken px-1 font-mono;
+  @apply rounded-sm bg-surface-raised px-1 font-mono;
 }
 
 .page :deep(.tiptap img) {
@@ -227,7 +234,7 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap a) {
-  @apply text-secondary underline;
+  @apply text-ink-secondary underline;
 }
 
 .page :deep(.tiptap [data-columns]) {
@@ -235,17 +242,17 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap [data-column]) {
-  @apply flex min-w-0 flex-col gap-3 rounded-lg outline-1 outline-border outline-dashed;
+  @apply flex min-w-0 flex-col gap-3 rounded-lg outline-1 outline-line outline-dashed;
 }
 
 .page :deep([data-tone="error"]),
 .swatch[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .page :deep([data-tone="warning"]),
 .swatch[data-tone="warning"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 .page :deep([data-tone="success"]),
@@ -255,11 +262,11 @@ defineExpose({ finish: save });
 
 .page :deep([data-tone="info"]),
 .swatch[data-tone="info"] {
-  @apply text-info;
+  @apply text-ink-secondary;
 }
 
 .page :deep([data-tone="accent"]),
 .swatch[data-tone="accent"] {
-  @apply text-secondary;
+  @apply text-ink-secondary;
 }
 </style>

@@ -174,11 +174,6 @@
       "count": 1
     }
   },
-  "app/composables/useCardSwipe.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
   "app/composables/useChatDetail.ts": {
     "sidecar/kebab-case-file": {
       "count": 1
@@ -268,11 +263,6 @@
     }
   },
   "app/composables/useNotebook.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useNoticeZone.ts": {
     "sidecar/kebab-case-file": {
       "count": 1
     }

@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { Hash } from "@lucide/vue";
-
 const { slug } = defineProps<{ slug: string }>();
 
 const sc = useSidecar();
@@ -13,11 +11,15 @@ const domain = computed(() => {
 
 <template>
   <span v-if="domain" class="emoji" aria-hidden="true">{{ Workstreams.emojiOf(domain) }}</span>
-  <UiIcon v-else :icon="Hash" size="md" />
+  <span v-else class="mark" aria-hidden="true">#</span>
 </template>
 
 <style scoped>
+.mark {
+  @apply inline-flex w-3.5 flex-none justify-center font-mono;
+}
+
 .emoji {
-  @apply inline-flex size-4.5 flex-none items-center justify-center typo-body;
+  @apply inline-flex size-4.5 flex-none items-center justify-center ink-text-body;
 }
 </style>

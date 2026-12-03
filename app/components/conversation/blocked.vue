@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import { type BlockedRow, type BlockedState, isApproving } from "~~/shared/types/blocked";
 
 const RECENT_MS = 60_000;
@@ -14,7 +14,7 @@ const NOTE: Partial<Record<BlockedState, string>> = {
 const blocked = $blocked();
 const sc = useSidecar();
 const tree = useOrgTree();
-const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 const whenOf = ({ at }: BlockedRow): string => {
@@ -50,31 +50,24 @@ onMounted(() => void blocked.load());
         <span class="what fades">{{ row.what }}</span>
         <span class="when">{{ whenOf(row) }}</span>
       </div>
-      <span class="command fades" :data-tip="row.command">{{ row.command }}</span>
+      <Tooltip class="command-tip" :label="row.command">
+        <span class="command fades" tabindex="0">{{ row.command }}</span>
+      </Tooltip>
       <div class="foot">
         <span class="why fades">
-          <span class="reason" :class="{ shimmer: row.state === 'retrying' }">{{ whyOf(row) }}</span>
+          <span class="reason">{{ whyOf(row) }}</span>
           <span class="where"> · {{ whereOf(row) }}</span>
         </span>
-        <UiButton
+        <Tooltip
           v-if="!row.isGone && !isApproving(row.state) && !blocked.pressed.includes(row.id)"
           class="act"
-          :data-tip="TIP"
-          size="xs"
-          variant="primary"
-          @click="blocked.approve(row)"
+          :label="TIP"
         >
-          Approve
-        </UiButton>
-        <button
-          aria-label="Dismiss"
-          class="x plain-button focusable"
-          data-tip="Dismiss"
-          type="button"
-          @click="blocked.dismiss(row)"
-        >
-          <UiIcon :icon="X" size="xs" />
-        </button>
+          <Button size="sm" variant="primary" @click="blocked.approve(row)">Approve</Button>
+        </Tooltip>
+        <Tooltip class="x" label="Dismiss">
+          <IconButton icon="x" label="Dismiss" size="sm" @click="blocked.dismiss(row)" />
+        </Tooltip>
       </div>
       <span v-if="noteOf(row)" class="note" role="status">{{ noteOf(row) }}</span>
     </div>
@@ -83,11 +76,11 @@ onMounted(() => void blocked.load());
 
 <style scoped>
 .about {
-  @apply typo-meta text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .empty {
-  @apply px-1.5 pt-4.5 pb-5 text-center typo-body text-pretty text-muted;
+  @apply px-1.5 pt-4.5 pb-5 text-center ink-text-small text-pretty text-ink-secondary;
 }
 
 .rows {
@@ -95,27 +88,27 @@ onMounted(() => void blocked.load());
 }
 
 .row {
-  @apply flex flex-none flex-col gap-px rounded-lg px-2 py-1.75;
-  transition: background-color var(--duration-moderate) var(--ease-out);
+  @apply flex flex-none flex-col gap-px rounded-md px-2 py-1.75;
+  transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .row[data-state="approved"] {
-  @apply bg-primary-soft;
+  @apply bg-surface;
 }
 
 .row[data-state="refused"],
 .row[data-state="letgo"],
 .row[data-gone="true"] {
-  @apply bg-sunken;
+  @apply bg-surface;
 }
 
 .row-move {
-  transition: transform var(--duration-moderate) var(--ease-drawer);
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .row-leave-active {
   @apply absolute inset-x-0;
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out);
 }
 
 .row-leave-to {
@@ -138,15 +131,19 @@ onMounted(() => void blocked.load());
 }
 
 .what {
-  @apply flex-1 typo-caption font-semibold;
+  @apply flex-1 ink-text-caption font-medium;
 }
 
 .when {
-  @apply flex-none font-mono typo-meta text-muted;
+  @apply flex-none ink-text-caption font-mono text-ink-secondary;
+}
+
+.command-tip {
+  @apply min-w-0;
 }
 
 .command {
-  @apply font-mono typo-caption leading-4.5;
+  @apply block ink-text-caption font-mono leading-4.5;
 }
 
 .foot {
@@ -154,11 +151,11 @@ onMounted(() => void blocked.load());
 }
 
 .why {
-  @apply flex-1 typo-meta;
+  @apply flex-1 ink-text-caption;
 }
 
 .reason {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .row[data-state="approved"] .reason {
@@ -166,11 +163,11 @@ onMounted(() => void blocked.load());
 }
 
 .row[data-state="refused"] .reason {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .where {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .act,
@@ -198,25 +195,17 @@ onMounted(() => void blocked.load());
   }
 }
 
-.x {
-  @apply size-5.5 flex-none items-center justify-center rounded-md border-0 bg-transparent text-muted;
-}
-
-.x:hover {
-  @apply bg-raised text-fg;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-line;
   }
 
   .row[data-state="approved"]:hover {
-    @apply bg-primary-soft;
+    @apply bg-line;
   }
 }
 
 .note {
-  @apply typo-meta text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 </style>
