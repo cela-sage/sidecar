@@ -304,7 +304,7 @@ onMounted(() => {
 }
 
 .bones span {
-  @apply h-2 rounded-full bg-fg/7;
+  @apply h-2 rounded-full bg-ink/7;
 }
 
 .bones span:nth-child(2) {

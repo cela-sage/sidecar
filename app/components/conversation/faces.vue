@@ -41,7 +41,7 @@ const openMenu = (event: MouseEvent): void =>
 
 <style scoped>
 .faces {
-  @apply flex h-10 flex-none items-stretch border-b border-b-border px-3.5;
+  @apply flex h-10 flex-none items-stretch border-b border-b-line px-3.5;
 }
 
 .title {

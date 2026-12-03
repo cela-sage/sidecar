@@ -114,11 +114,11 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 
 <style scoped>
 .bar {
-  @apply flex flex-none items-center gap-2 border-b border-b-border px-3 py-2;
+  @apply flex flex-none items-center gap-2 border-b border-b-line px-3 py-2;
 }
 
 .root {
-  @apply flex flex-none items-center gap-2 border-b border-b-border py-1.25 pr-2 pl-3.5;
+  @apply flex flex-none items-center gap-2 border-b border-b-line py-1.25 pr-2 pl-3.5;
 }
 
 .where {

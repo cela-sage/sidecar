@@ -194,7 +194,7 @@ onMounted(async () => {
 }
 
 .caption {
-  @apply flex h-8.5 min-w-0 items-center gap-2 border-b border-b-border px-3;
+  @apply flex h-8.5 min-w-0 items-center gap-2 border-b border-b-line px-3;
 }
 
 .path {
@@ -236,7 +236,7 @@ onMounted(async () => {
 }
 
 .big-play {
-  @apply absolute top-1/2 left-1/2 inline-flex size-11 -translate-1/2 items-center justify-center rounded-full border-0 bg-fg pl-0.5 text-on-invert shadow-float;
+  @apply absolute top-1/2 left-1/2 inline-flex size-11 -translate-1/2 items-center justify-center rounded-full border-0 bg-invert pl-0.5 text-on-invert shadow-float;
 }
 
 .controls {
@@ -252,7 +252,7 @@ onMounted(async () => {
 }
 
 .fill {
-  @apply absolute inset-y-0 left-0 bg-fg;
+  @apply absolute inset-y-0 left-0 bg-invert;
   width: calc(var(--p) * 100%);
 }
 
@@ -265,7 +265,7 @@ onMounted(async () => {
 }
 
 .sound-play {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-full border-0 bg-fg pl-0.5 text-on-invert;
+  @apply inline-flex size-8 flex-none items-center justify-center rounded-full border-0 bg-invert pl-0.5 text-on-invert;
 }
 
 .wave {
@@ -278,7 +278,7 @@ onMounted(async () => {
 }
 
 .bar[data-played="true"] {
-  @apply bg-fg;
+  @apply bg-invert;
 }
 
 .sound .time {

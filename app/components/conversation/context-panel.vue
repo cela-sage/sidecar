@@ -172,19 +172,19 @@ watch(
 }
 
 [data-shade="0"] {
-  @apply bg-fg/85;
+  @apply bg-ink/85;
 }
 
 [data-shade="1"] {
-  @apply bg-fg/55;
+  @apply bg-ink/55;
 }
 
 [data-shade="2"] {
-  @apply bg-fg/35;
+  @apply bg-ink/35;
 }
 
 [data-shade="3"] {
-  @apply bg-fg/20;
+  @apply bg-ink/20;
 }
 
 .focus {
@@ -204,7 +204,7 @@ watch(
 }
 
 .compact {
-  @apply h-7 flex-none cursor-pointer rounded-full border-0 bg-fg px-3.25 ink-text-caption font-medium text-on-invert transition-opacity duration-quick ease-out;
+  @apply h-7 flex-none cursor-pointer rounded-full border-0 bg-invert px-3.25 ink-text-caption font-medium text-on-invert transition-opacity duration-quick ease-out;
 }
 
 .compact[aria-disabled="true"] {

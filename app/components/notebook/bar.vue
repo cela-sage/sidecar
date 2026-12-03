@@ -63,7 +63,7 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
 <style scoped>
 /* Held at the top of the pane, so Run all and Interrupt stay in reach down a long notebook. */
 .bar {
-  @apply sticky top-0 z-2 mx-auto flex w-full max-w-(--page-w) items-center gap-2 border-b border-b-border bg-surface px-(--gutter) py-2;
+  @apply sticky top-0 z-2 mx-auto flex w-full max-w-(--page-w) items-center gap-2 border-b border-b-line bg-surface px-(--gutter) py-2;
 }
 
 .kernel {

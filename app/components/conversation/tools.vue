@@ -99,7 +99,7 @@ const review = (path: string): void => {
 }
 
 .tool {
-  @apply flex min-w-0 flex-col border-t border-t-border first:border-t-0;
+  @apply flex min-w-0 flex-col border-t border-t-line first:border-t-0;
 }
 
 .head {
@@ -177,7 +177,7 @@ const review = (path: string): void => {
 }
 
 .body {
-  @apply border-t border-t-border;
+  @apply border-t border-t-line;
 }
 
 .files {

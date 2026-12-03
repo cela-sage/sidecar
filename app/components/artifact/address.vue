@@ -192,7 +192,7 @@ const track = (): void => {
 
 .island[data-editing="true"],
 .island[data-finding="true"]:focus-within {
-  @apply ring-3 ring-line-strong ring-offset-1 ring-offset-primary duration-quick ease-out;
+  @apply ring-3 ring-line-strong ring-offset-1 ring-offset-canvas duration-quick ease-out;
 }
 
 .seek {
@@ -239,7 +239,7 @@ const track = (): void => {
 
 /* Its text is drawn by the mirror above it, so only the caret and the selection show from here. */
 .field {
-  @apply absolute inset-0 size-full border-0 bg-transparent py-0 pr-1 pl-0 text-transparent caret-primary outline-none;
+  @apply absolute inset-0 size-full border-0 bg-transparent py-0 pr-1 pl-0 text-transparent caret-ink outline-none;
 }
 
 .field::selection {

@@ -159,7 +159,7 @@ useResizeObserver(
 }
 
 .bar {
-  @apply flex h-8.5 flex-none items-center gap-2 border-b border-b-border pr-1.5 pl-3.5;
+  @apply flex h-8.5 flex-none items-center gap-2 border-b border-b-line pr-1.5 pl-3.5;
 }
 
 .shell > :last-child.bar {

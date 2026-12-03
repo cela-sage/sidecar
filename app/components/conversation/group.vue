@@ -112,7 +112,7 @@ const toggle = async (): Promise<void> => {
 }
 
 .items {
-  @apply mt-1 mb-1.5 ml-0.5 flex flex-col border-l border-l-border py-0.5 pl-3.75;
+  @apply mt-1 mb-1.5 ml-0.5 flex flex-col border-l border-l-line py-0.5 pl-3.75;
 }
 
 .item {

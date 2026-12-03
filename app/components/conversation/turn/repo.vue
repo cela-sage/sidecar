@@ -38,7 +38,7 @@ const openRequest = (): void => {
 }
 
 button.chip {
-  @apply hover:bg-fg/5;
+  @apply hover:bg-ink/5;
 }
 
 .repo {

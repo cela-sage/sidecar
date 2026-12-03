@@ -55,7 +55,7 @@ const lead = computed(() => report.split("\n")[0]?.trim() ?? "");
 }
 
 .body {
-  @apply max-h-80 overflow-auto border-t border-t-border bg-surface-raised px-3.5 py-2.5 ink-text-small;
+  @apply max-h-80 overflow-auto border-t border-t-line bg-surface-raised px-3.5 py-2.5 ink-text-small;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -150,7 +150,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 }
 
 .head {
-  @apply box-border flex h-9.5 items-center gap-2 border-b border-b-border px-3.5;
+  @apply box-border flex h-9.5 items-center gap-2 border-b border-b-line px-3.5;
 }
 
 .title {
@@ -199,6 +199,6 @@ button.words {
 }
 
 .foot {
-  @apply border-t border-t-border px-3.5 pt-2 pb-2.5 ink-text-caption leading-snug text-ink-secondary;
+  @apply border-t border-t-line px-3.5 pt-2 pb-2.5 ink-text-caption leading-snug text-ink-secondary;
 }
 </style>

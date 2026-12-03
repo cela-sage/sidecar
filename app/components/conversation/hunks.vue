@@ -43,7 +43,7 @@ const rows = computed(() =>
 }
 
 .line[data-gap="true"] {
-  @apply mt-2 border-t border-dashed border-t-border pt-2;
+  @apply mt-2 border-t border-dashed border-t-line pt-2;
 }
 
 .line[data-sign="+"] {

@@ -123,7 +123,7 @@ const inset = computed(() =>
 }
 
 .layer[data-place="dock"] .notes {
-  @apply relative col-start-2 row-start-1 m-0 w-78 border-l border-l-border bg-canvas px-4 py-0;
+  @apply relative col-start-2 row-start-1 m-0 w-78 border-l border-l-line bg-canvas px-4 py-0;
 }
 
 .layer[data-place="dock"][data-noted="false"] .notes {

@@ -205,7 +205,7 @@ const openUrl = async (): Promise<void> => {
 
 <style scoped>
 .bar {
-  @apply flex flex-none flex-col gap-2.5 border-b border-b-border px-3.5 pt-2.5 pb-3;
+  @apply flex flex-none flex-col gap-2.5 border-b border-b-line px-3.5 pt-2.5 pb-3;
 }
 
 .row {

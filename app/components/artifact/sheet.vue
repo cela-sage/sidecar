@@ -141,7 +141,7 @@ const format = computed(() => meta.value?.format);
 }
 
 .head {
-  @apply relative flex h-14 flex-none items-center gap-2 border-b border-b-border px-2 whitespace-nowrap;
+  @apply relative flex h-14 flex-none items-center gap-2 border-b border-b-line px-2 whitespace-nowrap;
 }
 
 .preview[data-expanded="true"] .head {

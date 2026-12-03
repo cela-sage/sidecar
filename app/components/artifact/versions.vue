@@ -100,7 +100,7 @@ const tellOf = (version: FileVersion, index: number): string => {
 
 <style scoped>
 .strip {
-  @apply flex items-center gap-2 border-b border-b-border px-0 pt-2 pb-2.5;
+  @apply flex items-center gap-2 border-b border-b-line px-0 pt-2 pb-2.5;
 }
 
 /* A chip's height even before the list lands, so the page below never jumps when it does. */

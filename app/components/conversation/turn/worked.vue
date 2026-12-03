@@ -21,7 +21,7 @@ const { worked } = defineProps<{ worked: WorkedTurn }>();
 }
 
 .tip {
-  @apply invisible absolute bottom-full left-0 z-30 mb-1.5 box-border w-max max-w-105 rounded-md bg-fg px-2.25 py-1.5 ink-text-caption leading-snug whitespace-pre-line text-on-invert opacity-0;
+  @apply invisible absolute bottom-full left-0 z-30 mb-1.5 box-border w-max max-w-105 rounded-md bg-invert px-2.25 py-1.5 ink-text-caption leading-snug whitespace-pre-line text-on-invert opacity-0;
   transition: opacity var(--duration-instant) var(--ease-out);
 }
 

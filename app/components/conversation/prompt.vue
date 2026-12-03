@@ -226,7 +226,7 @@ watch(
 }
 
 .send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-on-invert transition-colors duration-quick ease-out;
+  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-invert text-on-invert transition-colors duration-quick ease-out;
 }
 
 .send:disabled {

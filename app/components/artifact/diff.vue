@@ -118,7 +118,7 @@ onBeforeUnmount(withdraw);
 }
 
 .row[data-kind="hunk"] {
-  @apply mt-1 border-t border-t-border pt-1;
+  @apply mt-1 border-t border-t-line pt-1;
 }
 
 .row[data-kind="hunk"] .code {

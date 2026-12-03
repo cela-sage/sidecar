@@ -150,6 +150,6 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .when {
-  @apply m-0 mt-0.5 border-t border-t-border px-2 pt-2 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
+  @apply m-0 mt-0.5 border-t border-t-line px-2 pt-2 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 </style>
