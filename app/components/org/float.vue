@@ -28,7 +28,7 @@ defineEmits<{ hold: []; leave: [] }>();
 
 .peek-enter-active,
 .peek-leave-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
+  @apply transition-opacity duration-quick ease-out;
 }
 
 .peek-enter-from,

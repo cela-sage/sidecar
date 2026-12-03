@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 const { dropping } = defineProps<{ dropping: number }>();
 const emit = defineEmits<{ choose: [] }>();
 
@@ -21,9 +22,9 @@ const canPick = ShellPicks.canPick();
         </template>
         <template v-else>
           <ProjectPickGate is-labelled tip="Opens your system's folder picker · ⌘O">
-            <UiButton :disabled="!canPick" size="sm" @click="emit('choose')">{{
+            <Button :disabled="!canPick" size="sm" @click="emit('choose')">{{
               canPick ? "Choose folders" : ShellPicks.staleFor("folders")
-            }}</UiButton>
+            }}</Button>
           </ProjectPickGate>
           <span v-if="canPick" class="or">or drop them anywhere in this window</span>
         </template>
@@ -35,7 +36,7 @@ const canPick = ShellPicks.canPick();
 
 <style scoped>
 .empty {
-  @apply flex size-full flex-col items-center justify-center bg-raised p-6;
+  @apply flex size-full flex-col items-center justify-center bg-surface p-6;
 }
 
 .stack {
@@ -47,30 +48,30 @@ const canPick = ShellPicks.canPick();
 }
 
 .headline {
-  @apply m-0 typo-display font-extrabold tracking-tight text-balance;
+  @apply m-0 ink-text-display font-medium tracking-tight text-balance;
 }
 
 .sub {
-  @apply m-0 max-w-118 typo-body-lg text-pretty text-muted;
+  @apply m-0 max-w-118 ink-text-body-lg text-pretty text-ink-secondary;
 }
 
 .well {
-  @apply box-border flex w-full flex-col items-center gap-3 rounded-box border-2 border-dashed border-border-strong p-8 transition-colors duration-(--duration-fast) ease-out;
+  @apply box-border flex w-full flex-col items-center gap-3 rounded-lg border-2 border-dashed border-line-strong p-8 transition-colors duration-quick ease-out;
 }
 
 .well[data-on="true"] {
-  @apply border-primary bg-primary-soft;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .drop {
-  @apply typo-body-lg font-bold text-primary-deep;
+  @apply ink-text-body-lg font-medium text-ink;
 }
 
 .or {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .foot {
-  @apply typo-caption text-subtle;
+  @apply ink-text-caption text-ink-tertiary;
 }
 </style>

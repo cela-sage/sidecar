@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { OrgConversation } from "~/utils/org";
 
 const { max = 4, rows } = defineProps<{ max?: number; rows: OrgConversation[] }>();
@@ -34,7 +35,9 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
         </OrgCardPeek>
       </button>
     </template>
-    <span v-if="more" class="more" :data-tip="moreTip">+{{ more }}</span>
+    <Tooltip v-if="more" :label="moreTip">
+      <span class="more">+{{ more }}</span>
+    </Tooltip>
   </span>
 </template>
 
@@ -48,6 +51,6 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 }
 
 .more {
-  @apply typo-mono-micro font-medium text-muted;
+  @apply ink-text-meta font-medium text-ink-secondary;
 }
 </style>

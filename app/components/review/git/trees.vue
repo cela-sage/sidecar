@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { GitTreeRow } from "~~/shared/types/git";
 
 const git = $git();
@@ -44,23 +44,22 @@ const isOnly = computed(() => trees.rows.length === 1);
       </span>
       <span class="stack">
         <span class="state" :data-landed="row.isLanded">
-          <UiIcon v-if="row.isLanded" :icon="Check" size="xs" />{{ row.state }}
+          <Icon v-if="row.isLanded" name="check" :size="12" />{{ row.state }}
         </span>
         <span class="changes mono-meta">{{ row.changes }}</span>
       </span>
       <span class="end">
-        <button
-          v-if="row.removal"
-          v-press
-          class="remove focusable"
-          type="button"
-          :data-armed="isArmed(row)"
-          :data-can="row.removal.canRemove"
-          :data-tip="removeTip(row)"
-          @click.stop="trees.press(row)"
-        >
-          {{ removeLabel(row) }}
-        </button>
+        <Tooltip v-if="row.removal" :label="removeTip(row)">
+          <button
+            class="remove focusable"
+            type="button"
+            :data-armed="isArmed(row)"
+            :data-can="row.removal.canRemove"
+            @click.stop="trees.press(row)"
+          >
+            {{ removeLabel(row) }}
+          </button>
+        </Tooltip>
       </span>
     </div>
     <p v-if="isOnly" class="note">
@@ -80,17 +79,17 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .row.head {
-  @apply min-h-6.5 cursor-default text-subtle lowercase;
+  @apply min-h-6.5 cursor-default text-ink-tertiary lowercase;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:not(.head):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .row[data-on="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .stack {
@@ -98,15 +97,15 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .path {
-  @apply truncate font-mono typo-caption font-semibold;
+  @apply truncate ink-text-caption font-mono font-medium;
 }
 
 .sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .branch {
-  @apply min-w-0 truncate font-mono typo-caption;
+  @apply min-w-0 truncate ink-text-caption font-mono;
 }
 
 .who {
@@ -114,19 +113,19 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .name {
-  @apply min-w-0 truncate typo-body;
+  @apply min-w-0 truncate ink-text-body;
 }
 
 .state {
-  @apply inline-flex items-center gap-1 typo-caption text-muted;
+  @apply inline-flex items-center gap-1 ink-text-caption text-ink-secondary;
 }
 
 .state[data-landed="true"] {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .changes {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .end {
@@ -134,7 +133,7 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .remove {
-  @apply cursor-pointer rounded-full border border-border-strong bg-raised px-2.5 py-0.75 typo-caption-strong whitespace-nowrap text-fg opacity-50;
+  @apply cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium whitespace-nowrap text-ink opacity-50;
 }
 
 .remove[data-can="true"] {
@@ -142,10 +141,10 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .remove[data-armed="true"] {
-  @apply border-fg bg-fg text-canvas;
+  @apply border-ink bg-invert text-canvas;
 }
 
 .note {
-  @apply m-0 px-2 py-3.5 typo-body text-pretty text-muted;
+  @apply m-0 px-2 py-3.5 ink-text-body text-pretty text-ink-secondary;
 }
 </style>

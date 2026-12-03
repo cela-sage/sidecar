@@ -1,20 +1,23 @@
 <script lang="ts" setup>
+import { type Tab, Tabs } from "@cela/design";
 import type { ReviewTab } from "~/stores/git";
 
 const review = useReview();
 const git = $git();
 
-const options = computed<{ count: number; hint: string; label: string; value: ReviewTab }[]>(() => [
-  {
-    count: review.snapshot.value?.files.length ?? 0,
-    hint: "What Claude changed in this conversation",
-    label: "To review",
-    value: "ledger",
-  },
-  { count: git.workCount, hint: "The repo as git sees it", label: "Git", value: "git" },
+const tabs = computed((): Tab[] => [
+  { count: review.snapshot.value?.files.length ?? 0, id: "ledger", label: "To review" },
+  { count: git.workCount, id: "git", label: "Git" },
 ]);
+
+const tab = computed({
+  get: (): string => git.tab,
+  set: (next: string) => {
+    if (next === "ledger" || next === "git") git.tab = next satisfies ReviewTab;
+  },
+});
 </script>
 
 <template>
-  <UiSegmented v-model="git.tab" :options="options" />
+  <Tabs v-model="tab" label="Review" :tabs="tabs" />
 </template>

@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { MessageSquarePlus } from "@lucide/vue";
 import type { ActionShape } from "~/components/chrome/action.vue";
 
 const { shape } = defineProps<{ shape: ActionShape }>();
@@ -16,7 +15,7 @@ const toggle = (): void => {
 <template>
   <ChromeAction
     data-region="comment-arm"
-    :icon="MessageSquarePlus"
+    icon="messagePlus"
     :is-on="chrome.comment.armed.value"
     :label="shape === 'inset' ? undefined : 'Comment'"
     :shape="shape"

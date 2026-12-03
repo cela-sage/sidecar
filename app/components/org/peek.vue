@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { TeamBoard } from "~~/shared/types/turn";
 import type { OrgConversation } from "~/utils/org";
 
@@ -23,7 +24,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
     </div>
     <div v-if="!board.lead" class="no-lead">
       <span class="no-lead-text">{{ Boards.NO_LEAD }}</span>
-      <UiButton v-if="board.runBy" size="xs" variant="outline" @click="boards.show(board.runBy)">Domain board</UiButton>
+      <Button v-if="board.runBy" size="sm" @click="boards.show(board.runBy)">Domain board</Button>
     </div>
     <div v-for="task in board.tasks" :key="task.id" class="task" :data-status="task.status">
       <OrgFaces v-if="ownerRows(task.owner).length" :rows="ownerRows(task.owner)" />
@@ -35,7 +36,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
 
 <style scoped>
 .peek-board {
-  @apply flex w-85 flex-col gap-0.5 rounded-xl border border-border bg-raised px-3 pt-2 pb-2.5 text-left shadow-lg;
+  @apply flex w-85 flex-col gap-0.5 rounded-xl border border-line bg-surface px-3 pt-2 pb-2.5 text-left shadow-float;
 }
 
 .top {
@@ -43,11 +44,11 @@ const ownerRows = (key?: string): OrgConversation[] => {
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate typo-caption font-bold text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
 }
 
 .count {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .no-lead {
@@ -55,7 +56,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
 }
 
 .no-lead-text {
-  @apply min-w-0 flex-1 typo-caption text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-ink-secondary;
 }
 
 .task {
@@ -63,18 +64,18 @@ const ownerRows = (key?: string): OrgConversation[] => {
 }
 
 .nobody {
-  @apply box-border size-4 flex-none rounded-sm border border-dashed border-border-strong;
+  @apply box-border size-4 flex-none rounded-sm border border-dashed border-line-strong;
 }
 
 .subject {
-  @apply min-w-0 flex-1 truncate typo-caption-medium text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink-secondary;
 }
 
 .task[data-status="in_progress"] .subject {
-  @apply typo-caption-strong text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .task[data-status="completed"] .subject {
-  @apply typo-caption text-subtle;
+  @apply ink-text-caption text-ink-tertiary;
 }
 </style>

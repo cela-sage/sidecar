@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import { MARK_LABEL } from "~/components/org/mark.vue";
 import type { NoticeAim } from "~/stores/notices";
 import type { Mark } from "~/utils/org";
@@ -9,16 +10,16 @@ const notices = $notices();
 </script>
 
 <template>
-  <button
-    v-if="Org.isForYou(mark)"
-    class="press plain-button focusable"
-    data-tip="Opens the bell on this"
-    type="button"
-    :aria-label="`${MARK_LABEL[mark]}. Opens the bell on this`"
-    @click.stop="notices.showBell(aim)"
-  >
-    <OrgMark :mark="mark" />
-  </button>
+  <Tooltip v-if="Org.isForYou(mark)" label="Opens the bell on this">
+    <button
+      class="press plain-button focusable"
+      type="button"
+      :aria-label="`${MARK_LABEL[mark]}. Opens the bell on this`"
+      @click.stop="notices.showBell(aim)"
+    >
+      <OrgMark :mark="mark" />
+    </button>
+  </Tooltip>
   <OrgMark v-else :mark="mark" />
 </template>
 

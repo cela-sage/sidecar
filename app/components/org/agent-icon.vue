@@ -1,14 +1,18 @@
 <script lang="ts" setup>
+import { type Agent, AgentAvatar } from "@cela/design";
 import type { AgentPresence } from "~~/shared/types/session";
+import type { Role } from "~~/shared/types/task";
 
+// icon is the old pixel face's index, kept so callers stay as they were: Ink draws the face from the name.
 const {
-  icon,
   isFaded = false,
   isSelected = false,
   isStacked = false,
   name = "Agent",
   presence,
+  role,
   size = 20,
+  state = "idle",
 } = defineProps<{
   icon: number;
   isFaded?: boolean;
@@ -16,12 +20,13 @@ const {
   isStacked?: boolean;
   name?: string;
   presence?: AgentPresence;
+  role?: Role;
   size?: number;
+  state?: Agent.State;
 }>();
 
-const cells = computed(() => AgentIcons.cellsOf(icon));
 const label = computed(() => [name, presence].filter(Boolean).join(", "));
-const hasDot = computed(() => presence === "online" || presence === "offline");
+const isAway = computed(() => isFaded || presence === "offline" || presence === "removed");
 </script>
 
 <template>
@@ -29,55 +34,36 @@ const hasDot = computed(() => presence === "online" || presence === "offline");
     class="agent-icon"
     role="img"
     :aria-label="label"
-    :data-faded="isFaded"
-    :data-ink="AgentIcons.inkOf(icon)"
-    :data-presence="presence"
+    :data-away="isAway"
     :data-selected="isSelected"
     :data-stacked="isStacked"
-    :style="{ '--size': `${size}px` }"
   >
-    <svg viewBox="0 0 5 5" aria-hidden="true">
-      <rect v-for="{ row, col } in cells" :key="`${row}:${col}`" :x="col" :y="row" width="1.04" height="1.04" />
-    </svg>
-    <span v-if="hasDot" class="dot" aria-hidden="true" />
+    <AgentAvatar
+      aria-hidden="true"
+      :animated="state === 'needs'"
+      :mono="isAway"
+      :name="name"
+      :rank="rankOf(role)"
+      :size="size"
+      :state="state"
+    />
   </span>
 </template>
 
 <style scoped>
 .agent-icon {
-  @apply relative inline-flex size-(--size) flex-none items-center justify-center align-middle;
-  --dot: max(--spacing(1.5), calc(var(--size) * 0.28));
-  background-color: color-mix(in oklch, var(--agent-ink) 15%, var(--raised));
-  border-radius: max(--spacing(1), 26%);
+  @apply relative inline-grid flex-none place-items-center align-middle;
 }
 
-.agent-icon svg {
-  @apply size-3/5 fill-agent-ink;
-  shape-rendering: crispEdges;
-}
-
-.dot {
-  @apply absolute -right-0.5 -bottom-0.5 size-(--dot) rounded-full ring-2 ring-raised;
-}
-
-.agent-icon[data-presence="online"] .dot {
-  @apply bg-success;
-}
-
-.agent-icon[data-presence="offline"] .dot {
-  @apply border-2 border-subtle bg-raised;
-}
-
-.agent-icon[data-presence="removed"],
-.agent-icon[data-faded="true"] {
-  @apply opacity-50 grayscale;
+.agent-icon[data-away="true"] {
+  @apply opacity-50;
 }
 
 .agent-icon[data-stacked="true"] {
-  @apply ring-2 ring-raised;
+  @apply rounded-full ring-2 ring-surface;
 }
 
 .agent-icon[data-selected="true"] {
-  @apply ring-2 ring-raised outline-2 outline-offset-2 outline-fg;
+  @apply rounded-full outline-2 outline-offset-2 outline-ink;
 }
 </style>

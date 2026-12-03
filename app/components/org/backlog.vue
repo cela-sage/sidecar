@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowRight, Trash2 } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import type { OrgProject } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -62,41 +62,32 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
         @dragend="desk.dragging = undefined"
         @dragstart="start($event, meta)"
       >
-        <button
-          class="inbox-open plain-button focusable"
-          type="button"
-          :data-tip="Tasks.tipOf(meta)"
-          @click="task.show({ slug: meta.slug })"
-        >
-          <OrgMark mark="queued" />
-          <span class="inbox-name">{{ meta.title || deslug(meta.slug) }}</span>
-        </button>
-        <UiButton
-          v-if="to"
-          class="route"
-          :data-tip="`Route to ${to.project.name}'s Domain Lead`"
-          :icon="ArrowRight"
-          size="xs"
-          variant="outline"
-          @click="desk.place(meta, to.project)"
-          ><OrgAvatar :project="to.project" :tint="to.tint" />{{ to.project.name }}</UiButton
-        >
-        <UiIconButton
-          class="delete"
-          :icon="Trash2"
-          aria-label="Remove"
-          data-tip="Remove it. Undo, or ⌘Z, brings it back"
-          size="xs"
-          @click="desk.remove(meta)"
-        />
+        <Tooltip class="fill" :label="Tasks.tipOf(meta)">
+          <button class="inbox-open plain-button focusable" type="button" @click="task.show({ slug: meta.slug })">
+            <OrgMark mark="queued" />
+            <span class="inbox-name">{{ meta.title || deslug(meta.slug) }}</span>
+          </button>
+        </Tooltip>
+        <Tooltip v-if="to" :label="`Route to ${to.project.name}'s Domain Lead`">
+          <Button class="route" size="sm" @click="desk.place(meta, to.project)"
+            ><OrgAvatar :project="to.project" :tint="to.tint" />{{ to.project.name }}</Button
+          >
+        </Tooltip>
+        <Tooltip label="Remove it. Undo, or ⌘Z, brings it back">
+          <IconButton class="delete" icon="trash" label="Remove" size="sm" @click="desk.remove(meta)" />
+        </Tooltip>
       </div>
     </template>
   </template>
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .section {
-  @apply flex h-6 flex-none items-center px-1.5 text-subtle;
+  @apply flex h-6 flex-none items-center px-1.5 text-ink-tertiary;
 }
 
 .inbox {
@@ -104,33 +95,33 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
 }
 
 .inbox[data-selected="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .inbox[data-ghost="true"] {
-  @apply border-dashed border-border-strong opacity-50;
+  @apply border-dashed border-line-strong opacity-50;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .inbox:not([data-selected="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .inbox-open {
-  @apply flex h-6.5 min-w-0 flex-1 items-center gap-1.75 border-0 bg-transparent px-1 text-left text-fg;
+  @apply flex h-6.5 min-w-0 flex-1 items-center gap-1.75 border-0 bg-transparent px-1 text-left text-ink;
 }
 
 .inbox-name {
-  @apply min-w-0 flex-1 truncate typo-caption font-medium;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium;
 }
 
 .route {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .delete {
-  @apply flex-none opacity-0 transition-opacity duration-(--duration-fast) ease-out focus-visible:opacity-100;
+  @apply flex-none opacity-0 transition-opacity duration-quick ease-out focus-visible:opacity-100;
 }
 
 .inbox:hover .delete,

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -23,16 +24,17 @@ const pick = async (emoji: string): Promise<void> => {
 </script>
 
 <template>
-  <button
-    ref="button"
-    class="emoji plain-button focusable"
-    type="button"
-    data-tip="Change the domain's emoji"
-    :aria-label="`Change the emoji of ${meta.title}`"
-    @click.stop="toggle"
-  >
-    {{ Workstreams.emojiOf(meta.task) }}
-  </button>
+  <Tooltip label="Change the domain's emoji">
+    <button
+      ref="button"
+      class="emoji plain-button focusable"
+      type="button"
+      :aria-label="`Change the emoji of ${meta.title}`"
+      @click.stop="toggle"
+    >
+      {{ Workstreams.emojiOf(meta.task) }}
+    </button>
+  </Tooltip>
   <LazyChannelEmojiPicker
     v-if="isPicking && button"
     :anchor="button"
@@ -43,12 +45,12 @@ const pick = async (emoji: string): Promise<void> => {
 
 <style scoped>
 .emoji {
-  @apply inline-flex size-4.5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0 typo-caption text-muted;
+  @apply inline-flex size-4.5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0 ink-text-caption text-ink-secondary;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .emoji:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 </style>

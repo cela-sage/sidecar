@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { useThrottleFn } from "@vueuse/core";
 import type { OnboardReport, ProjectProposal, ProposedDomain } from "~~/shared/types/project-proposal";
 
@@ -158,23 +159,24 @@ onMounted(start);
             </p>
           </div>
           <ProjectReading v-if="!isReady" :phase="phase" :proposal="proposal" />
-          <UiFieldMessage v-if="proposal?.failure">{{ proposal.failure }}</UiFieldMessage>
-          <div v-if="phase === 'failed'" class="acts"><UiButton size="xs" @click="retry">Retry</UiButton></div>
+          <p v-if="proposal?.failure" class="field-error" role="alert">{{ proposal.failure }}</p>
+          <div v-if="phase === 'failed'" class="acts"><Button size="sm" @click="retry">Retry</Button></div>
 
           <template v-if="isReady">
             <div class="group">
               <span class="eye mono-meta">Domains</span>
               <div class="list" role="list">
                 <div v-for="domain in domains" :key="domain.name" class="row" role="listitem">
-                  <button
-                    class="emoji plain-button focusable"
-                    type="button"
-                    :aria-label="`The emoji of ${domain.name}`"
-                    data-tip="Change its emoji"
-                    @click="openPicker($event, domain)"
-                  >
-                    {{ emojiOf(domain) }}
-                  </button>
+                  <Tooltip label="Change its emoji">
+                    <button
+                      class="emoji plain-button focusable"
+                      type="button"
+                      :aria-label="`The emoji of ${domain.name}`"
+                      @click="openPicker($event, domain)"
+                    >
+                      {{ emojiOf(domain) }}
+                    </button>
+                  </Tooltip>
                   <span class="what">
                     <span class="title">{{ domain.name }}</span>
                     <span class="note">{{ domain.note }}</span>
@@ -208,7 +210,7 @@ onMounted(start);
               {{ plural(writtenCount, "scope") }} written as drafts. A rule you already saved is kept as it is.
             </p>
           </template>
-          <UiFieldMessage v-if="refusal">{{ refusal }}</UiFieldMessage>
+          <p v-if="refusal" class="field-error" role="alert">{{ refusal }}</p>
         </template>
       </div>
     </div>
@@ -218,10 +220,10 @@ onMounted(start);
     <template #foot>
       <span class="grow" />
       <template v-if="report">
-        <UiButton v-if="drafts && used === undefined" variant="outline" @click="useAll">Use every draft</UiButton>
-        <UiButton @click="flow.close()">Done</UiButton>
+        <Button v-if="drafts && used === undefined" @click="useAll">Use every draft</Button>
+        <Button @click="flow.close()">Done</Button>
       </template>
-      <UiButton v-else :disabled="!isReady || isApplying" @click="apply">Onboard {{ name }}</UiButton>
+      <Button v-else :disabled="!isReady || isApplying" @click="apply">Onboard {{ name }}</Button>
     </template>
   </ProjectFrame>
 </template>
@@ -240,11 +242,11 @@ onMounted(start);
 }
 
 .h2 {
-  @apply m-0 typo-heading font-extrabold tracking-tight;
+  @apply m-0 ink-text-heading font-medium tracking-tight;
 }
 
 .sub {
-  @apply m-0 typo-body text-pretty text-muted;
+  @apply m-0 ink-text-body text-pretty text-ink-secondary;
 }
 
 .group {
@@ -252,19 +254,19 @@ onMounted(start);
 }
 
 .eye {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .row {
-  @apply flex min-h-11 items-center gap-2.5 border-t border-border px-3.5 py-1.5 first:border-t-0;
+  @apply flex min-h-11 items-center gap-2.5 border-t border-line px-3.5 py-1.5 first:border-t-0;
 }
 
 .emoji {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-border bg-sunken typo-body-lg leading-none;
+  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-surface-raised ink-text-body-lg leading-none;
 }
 
 .what {
@@ -272,19 +274,19 @@ onMounted(start);
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate typo-body font-semibold text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-body font-medium text-ink;
 }
 
 .note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .right {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .select {
-  @apply h-8 flex-none rounded-lg border border-border-strong bg-raised px-2 typo-caption font-semibold text-fg;
+  @apply h-8 flex-none rounded-lg border border-line-strong bg-surface px-2 ink-text-caption font-medium text-ink;
 }
 
 .acts {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, Search } from "@lucide/vue";
+import { Chip, Icon, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import type { GitMaker } from "~~/shared/types/git";
 
@@ -59,53 +59,58 @@ defineExpose({ focus: () => searchField.value?.focus() });
   <div class="log" :data-short="isShort" data-region="review-git-log">
     <div class="filters">
       <label class="search">
-        <UiIcon class="glass" :icon="Search" size="xs" />
-        <input
-          ref="searchField"
-          v-model="log.text"
-          class="search-field"
-          placeholder="Text or hash"
-          aria-label="Filter by text or hash"
-          data-tip="Filter by text or hash · /"
-          @keydown.esc.stop="searchField?.blur()"
-        />
+        <Icon class="glass" name="search" :size="12" />
+        <Tooltip class="fill" label="Filter by text or hash · /">
+          <input
+            ref="searchField"
+            v-model="log.text"
+            class="search-field"
+            placeholder="Text or hash"
+            aria-label="Filter by text or hash"
+            @keydown.esc.stop="searchField?.blur()"
+          />
+        </Tooltip>
       </label>
 
-      <UiPopover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
+      <Popover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
         <template #trigger>
-          <UiChip data-tip="Filter by branch" :selected="!!log.branch" size="xs">
-            {{ branchLabel }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <Tooltip label="Filter by branch">
+            <Chip :pressed="!!log.branch"> {{ branchLabel }}<Icon name="chevronDown" :size="12" /> </Chip>
+          </Tooltip>
         </template>
         <template #default="{ close }">
           <div class="menu">
-            <UiMenuItem @click="((log.branch = undefined), close())">This branch and its base</UiMenuItem>
-            <UiMenuItem v-for="one in branches.list.local" :key="one.name" @click="((log.branch = one.name), close())">
+            <MenuRow @click="((log.branch = undefined), close())">This branch and its base</MenuRow>
+            <MenuRow v-for="one in branches.list.local" :key="one.name" @click="((log.branch = one.name), close())">
               {{ one.name }}
-            </UiMenuItem>
+            </MenuRow>
           </div>
         </template>
-      </UiPopover>
+      </Popover>
 
-      <UiPopover placement="bottom" width="w-56" :estimated-height="240">
+      <Popover placement="bottom" width="w-56" :estimated-height="240">
         <template #trigger>
-          <UiChip data-tip="Filter by author" :selected="!!log.author" size="xs">
-            {{ log.author ? `Author: ${log.author}` : "Author" }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <Tooltip label="Filter by author">
+            <Chip :pressed="!!log.author">
+              {{ log.author ? `Author: ${log.author}` : "Author" }}<Icon name="chevronDown" :size="12" />
+            </Chip>
+          </Tooltip>
         </template>
         <template #default="{ close }">
           <div class="menu">
-            <UiMenuItem @click="((log.author = undefined), close())">Anyone</UiMenuItem>
-            <UiMenuItem v-for="one in authors" :key="one" @click="((log.author = one), close())">{{ one }}</UiMenuItem>
+            <MenuRow @click="((log.author = undefined), close())">Anyone</MenuRow>
+            <MenuRow v-for="one in authors" :key="one" @click="((log.author = one), close())">{{ one }}</MenuRow>
           </div>
         </template>
-      </UiPopover>
+      </Popover>
 
-      <UiPopover placement="bottom" width="w-72" :estimated-height="80">
+      <Popover placement="bottom" width="w-72" :estimated-height="80">
         <template #trigger>
-          <UiChip data-tip="Filter by path" :selected="!!log.path" size="xs">
-            {{ log.path ? `Path: ${log.path}` : "Path" }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <Tooltip label="Filter by path">
+            <Chip :pressed="!!log.path">
+              {{ log.path ? `Path: ${log.path}` : "Path" }}<Icon name="chevronDown" :size="12" />
+            </Chip>
+          </Tooltip>
         </template>
         <template #default="{ close }">
           <input
@@ -116,7 +121,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
             @keydown.enter="applyPath(close)"
           />
         </template>
-      </UiPopover>
+      </Popover>
 
       <span class="spacer" />
       <span v-if="hasRemote" class="legend mono-meta">
@@ -128,9 +133,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
     <p v-if="scope" class="scope mono-meta">{{ scope }}</p>
 
     <div ref="table" class="rows" role="list" aria-label="Commits">
-      <UiStateMessage v-if="!log.rows.length && log.isFiltering" align="center" class="none">{{
-        emptyText
-      }}</UiStateMessage>
+      <p v-if="!log.rows.length && log.isFiltering" class="none state-line">{{ emptyText }}</p>
       <div
         v-for="(row, index) in log.rows"
         :key="row.sha"
@@ -161,16 +164,12 @@ defineExpose({ focus: () => searchField.value?.focus() });
           <span class="subject" :title="row.subject">{{ row.subject }}</span>
           <span v-for="ref_ in row.refs" :key="ref_.name" class="ref" :data-head="!!ref_.isHead">{{ ref_.name }}</span>
         </span>
-        <button
-          v-if="row.maker"
-          class="maker plain-button focusable"
-          type="button"
-          :data-tip="makerTip(row.maker)"
-          @click.stop="log.openMaker(row.maker)"
-        >
-          <OrgAgentIcon v-if="typeof row.maker.icon === 'number'" :icon="row.maker.icon" :size="16" />
-          <span class="maker-name">{{ row.maker.name ?? row.author }}</span>
-        </button>
+        <Tooltip v-if="row.maker" :label="makerTip(row.maker)">
+          <button class="maker plain-button focusable" type="button" @click.stop="log.openMaker(row.maker)">
+            <OrgAgentIcon v-if="typeof row.maker.icon === 'number'" :icon="row.maker.icon" :size="16" />
+            <span class="maker-name">{{ row.maker.name ?? row.author }}</span>
+          </button>
+        </Tooltip>
         <span v-else class="who">{{ row.author }}</span>
         <span class="when mono-meta">{{ whenOf(row.at) }}</span>
       </div>
@@ -179,6 +178,10 @@ defineExpose({ focus: () => searchField.value?.focus() });
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .log {
   @apply flex min-h-0 flex-1 flex-col;
 }
@@ -188,23 +191,23 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .filters {
-  @apply flex h-10 flex-none items-center gap-1.5 border-b border-b-border px-3.5;
+  @apply flex h-10 flex-none items-center gap-1.5 border-b border-b-line px-3.5;
 }
 
 .search {
-  @apply flex h-6.5 w-50 flex-none items-center gap-1.5 rounded-full border border-border bg-raised px-2.25;
+  @apply flex h-6.5 w-50 flex-none items-center gap-1.5 rounded-full border border-line bg-surface px-2.25;
 }
 
 .search:focus-within {
-  @apply border-primary ring-2 ring-primary-soft;
+  @apply ring-outline-2 outline-outline-2 outline-focus-ring-soft border-line-strong ring-2 outline-offset-2;
 }
 
 .glass {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .search-field {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-caption text-fg outline-none;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-caption text-ink outline-none;
 }
 
 .menu {
@@ -212,7 +215,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .path-field {
-  @apply w-full rounded-md border border-border bg-raised px-2 py-1 font-mono typo-caption text-fg outline-none;
+  @apply w-full rounded-md border border-line bg-surface px-2 py-1 ink-text-caption font-mono text-ink outline-none;
 }
 
 .spacer {
@@ -220,7 +223,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .legend {
-  @apply inline-flex flex-none items-center gap-2.5 text-muted normal-case;
+  @apply inline-flex flex-none items-center gap-2.5 text-ink-secondary normal-case;
 }
 
 .key {
@@ -228,15 +231,15 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .dot {
-  @apply block size-2.25 rounded-full bg-muted;
+  @apply block size-2.25 rounded-full bg-ink-secondary;
 }
 
 .dot[data-hollow="true"] {
-  @apply border border-fg bg-transparent;
+  @apply border border-ink bg-transparent;
 }
 
 .scope {
-  @apply m-0 flex-none truncate px-3.5 pt-1.5 pb-1 text-muted normal-case;
+  @apply m-0 flex-none truncate px-3.5 pt-1.5 pb-1 text-ink-secondary normal-case;
 }
 
 .rows {
@@ -253,12 +256,12 @@ defineExpose({ focus: () => searchField.value?.focus() });
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .row[data-on="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .graph {
@@ -270,15 +273,15 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .graph [data-tone="ink"] {
-  @apply fill-fg stroke-fg;
+  @apply fill-ink stroke-ink;
 }
 
 .graph [data-tone="main"] {
-  @apply fill-muted stroke-muted;
+  @apply fill-ink-secondary stroke-ink-secondary;
 }
 
 .graph [data-tone="side"] {
-  @apply fill-subtle stroke-subtle;
+  @apply fill-ink-tertiary stroke-ink-tertiary;
 }
 
 .graph circle {
@@ -286,7 +289,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .graph circle[data-hollow="true"] {
-  @apply fill-raised;
+  @apply fill-surface;
 }
 
 .what {
@@ -294,23 +297,23 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .subject {
-  @apply min-w-0 truncate typo-body;
+  @apply min-w-0 truncate ink-text-body;
 }
 
 .row[data-on="true"] .subject {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .ref {
-  @apply flex-none rounded-full bg-sunken px-1.5 py-px typo-mono-micro font-mono font-semibold whitespace-nowrap text-muted;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta font-mono font-medium whitespace-nowrap text-ink-secondary;
 }
 
 .ref[data-head="true"] {
-  @apply bg-fg text-canvas;
+  @apply bg-invert text-canvas;
 }
 
 .who {
-  @apply w-24 flex-none truncate typo-caption text-muted;
+  @apply w-24 flex-none truncate ink-text-caption text-ink-secondary;
 }
 
 .maker {
@@ -318,10 +321,10 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .maker-name {
-  @apply min-w-0 truncate typo-caption text-fg;
+  @apply min-w-0 truncate ink-text-caption text-ink;
 }
 
 .when {
-  @apply w-11 flex-none text-right text-subtle normal-case;
+  @apply w-11 flex-none text-right text-ink-tertiary normal-case;
 }
 </style>

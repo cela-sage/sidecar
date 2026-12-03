@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Eye, FileDiff, FoldVertical, Link2, Redo2, TextWrap, Undo2 } from "@lucide/vue";
+import { Chip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
@@ -118,27 +118,27 @@ const rejectFile = (): void => {
 </script>
 
 <template>
-  <FaceSplit data-region="review" :count="files.length" :icon="FileDiff" label="To review" region="review-files">
+  <FaceSplit data-region="review" :count="files.length" icon="fileDiff" label="To review" region="review-files">
     <template #list>
       <header class="bar">
         <ReviewTabs />
         <span class="spacer" />
-        <UiChip
-          :selected="review.isJobsShown.value"
-          size="xs"
+        <Chip
+          :pressed="review.isJobsShown.value"
+         
           :title="
             review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude writes under .claude/jobs'
           "
           @click="review.isJobsShown.value = !review.isJobsShown.value"
         >
           jobs
-        </UiChip>
+        </Chip>
       </header>
 
-      <div v-fade="isReading" class="scroll" data-scroll="files">
-        <UiStateMessage v-if="!files.length" class="empty" :kind="isReading ? 'loading' : 'empty'">{{
+      <div class="scroll" data-scroll="files">
+        <p v-if="!files.length" :class="{ breathe: isReading }" class="state-line empty">{{
           empty
-        }}</UiStateMessage>
+        }}</p>
         <ReviewFiles v-else @rejected="rejectedRow" />
       </div>
 
@@ -146,7 +146,7 @@ const rejectFile = (): void => {
         <ChromeAction
           v-if="review.snapshot.value?.undo"
           data-region="review-undo"
-          :icon="Undo2"
+          icon="undo"
           shape="pill"
           :tip="`Undo ${review.snapshot.value.undo} · {cmd Z}`"
           @click="review.travel('undo')"
@@ -154,7 +154,7 @@ const rejectFile = (): void => {
         <ChromeAction
           v-if="review.snapshot.value?.redo"
           data-region="review-redo"
-          :icon="Redo2"
+          icon="redo"
           shape="pill"
           :tip="`Redo ${review.snapshot.value.redo} · {cmd shift Z}`"
           @click="review.travel('redo')"
@@ -162,7 +162,7 @@ const rejectFile = (): void => {
         <span class="spacer" />
         <button
           v-if="files.length"
-          v-press
+         
           class="action focusable"
           type="button"
           data-tone="danger"
@@ -173,7 +173,7 @@ const rejectFile = (): void => {
         </button>
         <button
           v-if="files.length"
-          v-press
+         
           class="action focusable"
           type="button"
           data-tone="primary"
@@ -185,7 +185,7 @@ const rejectFile = (): void => {
       </footer>
     </template>
 
-    <UiSurface v-fade="isReading" class="pane" data-region="review-changes" pad="none" variant="raised">
+    <div class="pane" data-region="review-changes">
       <template v-if="file">
         <header
           class="bar"
@@ -210,7 +210,7 @@ const rejectFile = (): void => {
               <ChromeAction
                 v-if="kind"
                 data-region="review-preview"
-                :icon="Eye"
+                icon="eye"
                 :is-on="preview.inReview"
                 label="Preview"
                 shape="pill"
@@ -219,7 +219,7 @@ const rejectFile = (): void => {
               />
               <ChromeAction
                 v-if="isPreviewing && kind && Preview.isZoomable(kind)"
-                :icon="Link2"
+                icon="link"
                 :is-on="preview.isSynced"
                 shape="pill"
                 tip="Scroll both sides together · pinch zooms both"
@@ -227,14 +227,14 @@ const rejectFile = (): void => {
               />
               <template v-if="!isPreviewing">
                 <ChromeAction
-                  :icon="FoldVertical"
+                  icon="foldVertical"
                   :is-on="review.isCompact.value"
                   shape="pill"
                   tip="Hide unchanged lines"
                   @click="review.isCompact.value = !review.isCompact.value"
                 />
                 <ChromeAction
-                  :icon="TextWrap"
+                  icon="textWrap"
                   :is-on="review.isWrapped.value"
                   shape="pill"
                   tip="Wrap long lines"
@@ -243,9 +243,9 @@ const rejectFile = (): void => {
               </template>
             </span>
             <span class="group">
-              <button v-press class="action focusable" type="button" @click="comment({})">Comment</button>
+              <button class="action focusable" type="button" @click="comment({})">Comment</button>
               <button
-                v-press
+               
                 class="action focusable"
                 type="button"
                 data-tone="danger"
@@ -255,7 +255,7 @@ const rejectFile = (): void => {
                 {{ review.confirming.value === file.path ? "Reject? Press again" : "Reject file" }}
               </button>
               <button
-                v-press
+               
                 class="action focusable"
                 type="button"
                 data-tone="primary"
@@ -300,8 +300,8 @@ const rejectFile = (): void => {
         </div>
       </template>
 
-      <UiStateMessage v-else align="center" :kind="isReading ? 'loading' : 'empty'">{{ empty }}</UiStateMessage>
-    </UiSurface>
+      <p v-else class="state-line" :class="{ breathe: isReading }">{{ empty }}</p>
+    </div>
   </FaceSplit>
 </template>
 
@@ -311,11 +311,11 @@ const rejectFile = (): void => {
 }
 
 .bar {
-  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-border px-3.5 py-2.5;
+  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-line px-3.5 py-2.5;
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 /* A wrapping column sizes each line to its content, so only nowrap bounds the lines to the column. */
@@ -337,7 +337,7 @@ const rejectFile = (): void => {
 }
 
 .folder {
-  @apply min-w-0 truncate text-muted;
+  @apply min-w-0 truncate text-ink-secondary;
 }
 
 .name {
@@ -361,7 +361,7 @@ const rejectFile = (): void => {
 }
 
 .churn [data-mark="remove"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .scroll {
@@ -391,23 +391,23 @@ const rejectFile = (): void => {
 }
 
 .all {
-  @apply flex flex-none items-center justify-end gap-1.5 border-t border-t-border px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
+  @apply flex flex-none items-center justify-end gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.75 py-1 typo-caption-strong text-fg;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium text-ink;
 }
 
 .action:hover:not(:disabled) {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .action[data-tone="danger"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .action[data-tone="primary"] {
-  @apply border-primary bg-primary text-primary-content;
+  @apply border-line-strong bg-invert text-ink-content;
 }
 
 .action:disabled {
@@ -415,7 +415,7 @@ const rejectFile = (): void => {
 }
 
 .notice {
-  @apply m-0 flex-none bg-warning-soft px-3.5 py-2.25 typo-body text-warning;
+  @apply m-0 flex-none bg-surface-raised px-3.5 py-2.25 ink-text-body text-ink-secondary;
 }
 
 .empty {

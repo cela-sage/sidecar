@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { BookText, FolderPlus, Pencil, RefreshCw, SmilePlus } from "@lucide/vue";
+import { Tooltip } from "@cela/design";
 import type { Project } from "~~/shared/types/task";
 
 export interface ProjectMenuTarget {
@@ -39,42 +39,32 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <UiContextMenu ref="menu" :label="target?.domain ? 'Domain' : 'Project'" width="w-48">
+  <ContextMenu ref="menu" :label="target?.domain ? 'Domain' : 'Project'" width="w-48">
     <template #default="{ close }">
       <template v-if="target?.domain">
-        <UiMenuItem :icon="BookText" @click="act(close, openRules)">Rules</UiMenuItem>
-        <UiMenuItem :icon="Pencil" @click="act(close, ({ domain }) => (flow.renamingDomain = domain?.slug))"
-          >Rename</UiMenuItem
-        >
-        <UiMenuItem :icon="SmilePlus" @click="act(close, ({ domain }) => (flow.pickingEmojiFor = domain?.slug))"
-          >Change emoji</UiMenuItem
-        >
+        <MenuRow @click="act(close, openRules)">Rules</MenuRow>
+        <MenuRow @click="act(close, ({ domain }) => (flow.renamingDomain = domain?.slug))">Rename</MenuRow>
+        <MenuRow @click="act(close, ({ domain }) => (flow.pickingEmojiFor = domain?.slug))">Change emoji</MenuRow>
       </template>
       <template v-else>
-        <UiMenuItem
-          data-tip="The same flow, from its row"
-          :icon="Pencil"
-          @click="act(close, ({ project }) => flow.openEdit(project.key))"
-          >Edit project</UiMenuItem
-        >
+        <Tooltip label="The same flow, from its row">
+          <MenuRow @click="act(close, ({ project }) => flow.openEdit(project.key))">Edit project</MenuRow>
+        </Tooltip>
         <ProjectPickGate>
-          <UiMenuItem :disabled="!canPick" :icon="FolderPlus" @click="act(close, addFolder)">Add a folder</UiMenuItem>
+          <MenuRow :disabled="!canPick" @click="act(close, addFolder)">Add a folder</MenuRow>
         </ProjectPickGate>
-        <UiMenuItem
-          data-tip="Keeps what it has, offers what it lacks and writes every scope as a draft"
-          :icon="RefreshCw"
-          @click="act(close, ({ project }) => flow.openOnboard(project.key))"
-          >Onboard again</UiMenuItem
-        >
+        <Tooltip label="Keeps what it has, offers what it lacks and writes every scope as a draft">
+          <MenuRow @click="act(close, ({ project }) => flow.openOnboard(project.key))">Onboard again</MenuRow>
+        </Tooltip>
         <span class="rule" aria-hidden="true" />
-        <UiMenuItem :icon="BookText" @click="act(close, openRules)">Rules</UiMenuItem>
+        <MenuRow @click="act(close, openRules)">Rules</MenuRow>
       </template>
     </template>
-  </UiContextMenu>
+  </ContextMenu>
 </template>
 
 <style scoped>
 .rule {
-  @apply mx-1.5 my-1 block h-px bg-border;
+  @apply mx-1.5 my-1 block h-px bg-line;
 }
 </style>

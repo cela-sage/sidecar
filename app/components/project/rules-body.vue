@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Lock } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleStack, RuleStackRow } from "~~/shared/types/project-proposal";
@@ -139,7 +139,7 @@ events.on("rule.changed", ({ data }) => {
             <span class="who">{{ row.who }}</span>
           </span>
           <span v-if="row.isDraft" class="draft">draft</span>
-          <UiIcon v-if="row.isLocked" class="lock" :icon="Lock" label="Read only" size="xs" />
+          <Icon v-if="row.isLocked" class="lock" name="lock" label="Read only" :size="12" />
           <span class="lines">{{ lineCount(row) }}</span>
         </button>
       </div>
@@ -161,26 +161,30 @@ events.on("rule.changed", ({ data }) => {
       :title="open.name"
     >
       <template #actions>
-        <button v-if="isProjectRow && !isAsking" class="quiet plain-button" type="button" :disabled="isDrafting" data-tip="Reads the folders again and writes a new draft" @click="askDraftAgain">
-          Draft again
-        </button>
-        <button v-if="isRepo" class="quiet plain-button" type="button" data-tip="Opens it in Files" @click="open?.path && links.open(open.path)">
-          Open in Files
-        </button>
+        <Tooltip v-if="isProjectRow && !isAsking" label="Reads the folders again and writes a new draft">
+          <button class="quiet plain-button" type="button" :disabled="isDrafting" @click="askDraftAgain">
+            Draft again
+          </button>
+        </Tooltip>
+        <Tooltip v-if="isRepo" label="Opens it in Files">
+          <button class="quiet plain-button" type="button" @click="open?.path && links.open(open.path)">
+            Open in Files
+          </button>
+        </Tooltip>
       </template>
       <template #band>
-        <div v-if="refusal" class="band" role="alert"><UiFieldMessage>{{ refusal }}</UiFieldMessage></div>
+        <div v-if="refusal" class="band" role="alert"><p class="field-error" role="alert">{{ refusal }}</p></div>
         <div v-else-if="isRepo" class="band" role="status">
           <span class="band-text">This file lives in the repo and the sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
         </div>
         <div v-else-if="isAsking" class="band" role="status">
           <span class="band-text">A new draft replaces the saved rule, and agents load no project rule until you accept it.</span>
-          <UiButton size="xs" @click="draftAgain(true)">Replace it</UiButton>
-          <UiButton size="xs" variant="outline" @click="isAsking = false">Keep it</UiButton>
+          <Button size="sm" @click="draftAgain(true)">Replace it</Button>
+          <Button size="sm" @click="isAsking = false">Keep it</Button>
         </div>
         <div v-else-if="hasDraftBand" class="band" role="status">
           <span class="band-text">This is a draft, and agents load no project rule until you accept it.</span>
-          <UiButton size="xs" @click="save">Accept</UiButton>
+          <Button size="sm" @click="save">Accept</Button>
         </div>
       </template>
       <template #foot>
@@ -200,7 +204,7 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .eye {
-  @apply px-0.5 text-subtle;
+  @apply px-0.5 text-ink-tertiary;
 }
 
 .list {
@@ -208,20 +212,20 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .layer {
-  @apply relative flex min-h-12.5 items-center gap-2.25 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left hover:bg-sunken;
+  @apply relative flex min-h-12.5 items-center gap-2.25 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left hover:bg-surface-raised;
 }
 
 .layer[data-on="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .layer[data-on="true"]::before {
   content: "";
-  @apply absolute top-2.5 bottom-2.5 -left-px w-0.5 rounded-xs bg-fg;
+  @apply absolute top-2.5 bottom-2.5 -left-px w-0.5 rounded-xs bg-invert;
 }
 
 .n {
-  @apply w-4.5 flex-none text-center typo-mono-micro text-subtle;
+  @apply w-4.5 flex-none text-center ink-text-meta text-ink-tertiary;
 }
 
 .what {
@@ -229,47 +233,47 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .name {
-  @apply truncate typo-caption font-medium text-fg;
+  @apply truncate ink-text-caption font-medium text-ink;
 }
 
 .layer[data-on="true"] .name {
-  @apply font-bold;
+  @apply font-medium;
 }
 
 .who {
-  @apply truncate typo-micro text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .draft {
-  @apply flex-none rounded-sm border border-dashed border-border-strong px-1.25 typo-mono-nano font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm border border-dashed border-line-strong px-1.25 ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .lock {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .lines {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 .foot {
-  @apply m-0 mx-0.5 mt-1.5 typo-micro text-muted text-pretty;
+  @apply m-0 mx-0.5 mt-1.5 ink-text-caption text-ink-secondary text-pretty;
 }
 
 .picker {
-  @apply h-9.5 flex-none rounded-lg border border-border-strong bg-raised px-3 typo-caption font-semibold text-fg;
+  @apply h-9.5 flex-none rounded-lg border border-line-strong bg-surface px-3 ink-text-caption font-medium text-ink;
 }
 
 .quiet {
-  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold whitespace-nowrap text-muted hover:text-fg disabled:opacity-50;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink disabled:opacity-50;
 }
 
 .band {
-  @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-border bg-sunken py-1.75 pr-2 pl-3.5;
+  @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-line bg-surface-raised py-1.75 pr-2 pl-3.5;
 }
 
 .band-text {
-  @apply min-w-0 flex-1 typo-caption text-fg text-pretty;
+  @apply min-w-0 flex-1 ink-text-caption text-ink text-pretty;
 }
 
 @media (max-width: 1099px) {

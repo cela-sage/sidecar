@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronRight } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { NoticeAim } from "~/stores/notices";
 import type { Mark, OrgConversation } from "~/utils/org";
 
@@ -47,7 +47,6 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     :data-kind="kind"
     :data-mark="mark"
   >
-    <span v-if="isFront" class="bar" aria-hidden="true" />
     <span class="lead" :data-bare="!$slots.lead">
       <span class="glyph" aria-hidden="true"><slot name="lead" /></span>
       <button
@@ -58,20 +57,28 @@ const emit = defineEmits<{ fold: []; name: [] }>();
         :data-open="isOpen"
         @click.stop="emit('fold')"
       >
-        <UiIcon :icon="ChevronRight" size="xs" />
+        <Icon name="chevronRight" :size="12" />
       </button>
     </span>
-    <button class="name plain-button focusable" type="button" :data-tip="tip" @click="emit('name')">{{ name }}</button>
+    <Tooltip class="fill" :label="tip ?? ''" :open="tip ? undefined : false">
+      <button class="name plain-button focusable" type="button" @click="emit('name')">{{ name }}</button>
+    </Tooltip>
     <slot />
-    <span v-if="tag" class="tag" :data-tip="tagTip">{{ tag }}</span>
+    <Tooltip v-if="tag" :label="tagTip ?? ''" :open="tagTip ? undefined : false">
+      <span class="tag">{{ tag }}</span>
+    </Tooltip>
     <OrgFaces v-if="faces.length" :rows="faces" />
     <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :mark="mark" /></span>
   </div>
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .head {
-  @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md px-2 transition-colors duration-(--duration-press) ease-out;
+  @apply relative box-border flex h-7.5 flex-none items-center gap-2 rounded-md px-2 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .head[data-depth="1"] {
@@ -87,31 +94,27 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .head[data-draft="true"] {
-  @apply border border-dashed border-border-strong;
+  @apply border border-dashed border-line-strong;
 }
 
 .head[data-front="true"] {
-  @apply bg-sunken;
-}
-
-.bar {
-  @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-xs bg-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .lead {
-  @apply grid size-4 flex-none place-items-center text-muted;
+  @apply grid size-4 flex-none place-items-center text-ink-secondary;
 }
 
 .lead > * {
-  @apply col-start-1 row-start-1 transition-opacity duration-(--duration-press) ease-out;
+  @apply col-start-1 row-start-1 transition-opacity duration-instant ease-out;
 }
 
 .glyph {
-  @apply inline-grid place-items-center typo-caption;
+  @apply inline-grid place-items-center ink-text-caption;
 }
 
 .chevron {
-  @apply inline-grid size-4 place-items-center border-0 bg-transparent p-0 text-muted opacity-0;
+  @apply inline-grid size-4 place-items-center border-0 bg-transparent p-0 text-ink-secondary opacity-0;
 }
 
 .chevron[data-open="true"] :deep(svg) {
@@ -125,7 +128,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 
 @media (hover: hover) and (pointer: fine) {
   .head:not([data-front="true"]):hover {
-    @apply bg-fg/5;
+    @apply bg-surface-raised text-ink;
   }
 
   /* A hidden glyph still paints over the chevron, so it would take the chevron's click. */
@@ -139,24 +142,28 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .name {
-  @apply h-7 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left typo-body text-fg;
+  @apply h-7.5 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-small text-inherit;
+}
+
+.head[data-kind="domain"] {
+  @apply mt-2.5 h-7 text-ink-tertiary;
 }
 
 .head[data-kind="domain"] .name {
-  @apply font-medium;
+  @apply h-7 ink-text-caption;
 }
 
 .head[data-kind="project"] .name,
 .head[data-front="true"] .name {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .head[data-mark="raised"] .name {
-  @apply text-error;
+  @apply font-medium text-ink;
 }
 
 .tag {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .end {
