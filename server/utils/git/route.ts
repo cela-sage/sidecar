@@ -1,6 +1,7 @@
 import { createError, getRouterParam, type H3Event } from "h3";
 import z from "zod";
 import type { GitCrew } from "../../../shared/types/git.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { cwdOf } from "../tree/index.ts";
 
@@ -17,6 +18,7 @@ export const gitCrewOf = (me: string): GitCrew => ({
       isOnline: presence === "online",
       key,
       name: agent?.name ?? name,
+      role: name ? Titles.parse(name)?.role : undefined,
     })),
 });
 

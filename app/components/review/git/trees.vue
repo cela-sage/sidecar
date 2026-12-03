@@ -35,7 +35,9 @@ const isOnly = computed(() => trees.rows.length === 1);
           <OrgAgentIcon
             v-if="typeof row.person.icon === 'number'"
             :icon="row.person.icon"
+            :name="row.person.name"
             :presence="row.person.isOnline ? 'online' : 'offline'"
+            :role="row.person.role"
             :size="20"
           />
           <span class="name">{{ row.person.name ?? row.person.key }}</span>

@@ -135,7 +135,9 @@ useShortcuts(
               <OrgAgentIcon
                 v-if="typeof row.row.holder?.person?.icon === 'number'"
                 :icon="row.row.holder.person.icon"
+                :name="row.row.holder.person.name"
                 :presence="row.row.holder.person.isOnline ? 'online' : 'offline'"
+                :role="row.row.holder.person.role"
                 :size="16"
               />
               <span class="spacer" />

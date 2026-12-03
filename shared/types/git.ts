@@ -1,4 +1,5 @@
 import type { ReviewFile } from "./review.ts";
+import type { Role } from "./task.ts";
 
 export type GitKind = "A" | "D" | "M" | "R" | "U";
 
@@ -94,6 +95,7 @@ export interface GitPerson {
   isOnline: boolean;
   name?: string;
   icon?: number;
+  role?: Role;
 }
 
 export interface GitCrew {
@@ -214,6 +216,7 @@ export interface GitMaker {
   turn: number;
   name?: string;
   icon?: number;
+  role?: Role;
 }
 
 export interface GitLogRow {
