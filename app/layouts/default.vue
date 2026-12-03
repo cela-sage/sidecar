@@ -148,9 +148,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
       <!-- The tree and the column stay mounted under it, so the conversation, its draft and its place are as they were. -->
       <div v-if="ticket.project" class="desk">
-        <TicketFront v-if="ticket.slug" :inert="isDown" />
-        <TicketBoardFront v-else :inert="isDown" />
-        <div v-if="!ticket.slug && !isDown" class="desk-door"><ChromeAskDoor /></div>
+        <TicketBoardFront :inert="isDown" />
       </div>
 
       <div id="tool-window" class="low" :inert="isDown" />
@@ -174,7 +172,7 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .side {
-  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-lg bg-surface;
 }
 
 .low {
@@ -183,20 +181,12 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* Over a grown sheet the tree floats at its left edge, so another task opens without leaving fullscreen. */
 .side[data-listed="true"] {
-  @apply fixed top-14 bottom-2 left-2 z-28 w-85 rounded-box border border-border shadow-lg;
+  @apply fixed top-14 bottom-2 left-2 z-28 w-85 rounded-lg shadow-float;
 }
 
 .desk {
   @apply relative col-span-full row-start-1 min-h-0 min-w-0;
   --float-clear: --spacing(4);
-}
-
-.desk-door {
-  @apply pointer-events-none absolute right-2 bottom-2 z-20 flex;
-}
-
-.desk-door > :deep(*) {
-  @apply pointer-events-auto;
 }
 
 /* Placed by track, since the floating tree leaves the grid and auto-placement would slide both into its column. */
@@ -211,7 +201,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-raised shadow-sm;
+  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
 }
 
@@ -224,7 +214,7 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .foot {
-  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-(--duration-fast) ease-out;
+  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-quick ease-out;
 }
 
 .foot-dock {
@@ -246,7 +236,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* A grown sheet brings its own islands, and the notes wait in the dock until it shrinks back. */
 .shell[data-full="true"] .foot {
-  @apply invisible opacity-0 duration-(--duration-press);
+  @apply invisible opacity-0 duration-instant;
 }
 
 .down {

@@ -1,7 +1,6 @@
-import type { CanvasFitOptions } from "@cela/design";
 import { createSharedComposable, useLocalStorage } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
-import type { Component, ComputedRef, Ref } from "vue";
+import type { ComputedRef, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { FrameHit } from "~/types/frame";
 import type { ElementPick } from "~~/shared/types/pick";
@@ -25,7 +24,6 @@ export type ToastTone = "destructive" | "neutral" | "success" | "warning";
 
 export interface Toast {
   action?: string;
-  icon?: Component;
   id: number;
   open?: () => void;
   stays?: boolean;
@@ -36,13 +34,6 @@ export interface Toast {
 
 export type Notice = Omit<Toast, "id" | "tone"> & { tone?: ToastTone };
 
-export interface CanvasHooks {
-  fit?: (options?: CanvasFitOptions) => void;
-  reset?: () => void;
-  step?: (factor: number) => void;
-  zoom?: () => number;
-}
-
 export interface FrameInsets {
   top: number;
   right: number;
@@ -51,13 +42,6 @@ export interface FrameInsets {
 }
 
 export interface Chrome {
-  canvas: {
-    fit: MaybeComputed<(options?: CanvasFitOptions) => void>;
-    register: (hooks: CanvasHooks) => void;
-    reset: MaybeComputed<() => void>;
-    step: MaybeComputed<(factor: number) => void>;
-    zoom: MaybeComputed<number>;
-  };
   comment: {
     arm: (holding?: boolean) => void;
     armed: Ref<boolean>;
@@ -113,8 +97,6 @@ const readChromeTokens = (): { gutter: number; stageTop: number } => {
   return { gutter, stageTop };
 };
 
-// Not useState: a callback is nothing to hydrate, and the mounted canvas is the only writer.
-const hooks = shallowRef<CanvasHooks>({});
 let toastSeq = 0;
 
 const useSidebar = createSharedComposable(() => ({
@@ -160,13 +142,6 @@ export const useChrome = (): Chrome => {
     notify({ text, tone });
   };
 
-  const register = (next: CanvasHooks): void => {
-    hooks.value = next;
-    onScopeDispose(() => {
-      if (hooks.value === next) hooks.value = {};
-    }, true);
-  };
-
   const set = (measure: { dock: number; board: number }): void => {
     const { gutter, stageTop } = readChromeTokens();
     insets.value = {
@@ -180,13 +155,6 @@ export const useChrome = (): Chrome => {
   const { comment, dismiss } = useComment();
 
   return {
-    canvas: {
-      fit: computed(() => hooks.value.fit),
-      register,
-      reset: computed(() => hooks.value.reset),
-      step: computed(() => hooks.value.step),
-      zoom: computed(() => hooks.value.zoom?.()),
-    },
     comment,
     dismiss,
     frame: { insets, set },

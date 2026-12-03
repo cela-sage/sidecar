@@ -1,4 +1,3 @@
-import { Paperclip } from "@lucide/vue";
 import type { ComputedRef, Ref } from "vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { Attachment } from "~/utils/attachments";
@@ -20,7 +19,7 @@ export const useAttached = (): AttachedDraft => {
   let isGone = false;
 
   const pieces = computed<ComposerPieceItem[]>(() =>
-    files.value.map((one) => ({ id: one.path, icon: Paperclip, label: one.name, preview: one.preview, tip: one.path })),
+    files.value.map((one) => ({ id: one.path, icon: "paperclip", label: one.name, preview: one.preview, tip: one.path })),
   );
 
   const upload = async (file: File): Promise<void> => {
