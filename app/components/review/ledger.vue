@@ -136,7 +136,7 @@ const rejectFile = (): void => {
       </header>
 
       <div class="scroll" data-scroll="files">
-        <p data-state="message" :data-loading="(isReading ? 'loading' : 'empty') === 'loading'" v-if="!files.length" class="empty">{{
+        <p v-if="!files.length" data-state="message" :data-loading="(isReading ? 'loading' : 'empty') === 'loading'" class="empty">{{
           empty
         }}</p>
         <ReviewFiles v-else @rejected="rejectedRow" />
@@ -300,7 +300,7 @@ const rejectFile = (): void => {
         </div>
       </template>
 
-      <p data-state="message" :data-loading="(isReading ? 'loading' : 'empty') === 'loading'" v-else>{{ empty }}</p>
+      <p v-else data-state="message" :data-loading="(isReading ? 'loading' : 'empty') === 'loading'">{{ empty }}</p>
     </div>
   </FaceSplit>
 </template>

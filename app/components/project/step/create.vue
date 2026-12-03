@@ -140,7 +140,7 @@ const hasCreation = computed(() => !!made.value);
       <Button size="sm" @click="draft.ruleChoice = 'used'">Use the rule</Button>
     </div>
 
-    <p data-state="error" role="alert" v-if="np.refusal">{{ np.refusal }}</p>
+    <p v-if="np.refusal" data-state="error" role="alert">{{ np.refusal }}</p>
   </div>
 </template>
 

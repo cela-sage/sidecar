@@ -159,7 +159,7 @@ onMounted(start);
             </p>
           </div>
           <ProjectReading v-if="!isReady" :phase="phase" :proposal="proposal" />
-          <p data-state="error" role="alert" v-if="proposal?.failure">{{ proposal.failure }}</p>
+          <p v-if="proposal?.failure" data-state="error" role="alert">{{ proposal.failure }}</p>
           <div v-if="phase === 'failed'" class="acts"><Button size="sm" @click="retry">Retry</Button></div>
 
           <template v-if="isReady">
@@ -210,7 +210,7 @@ onMounted(start);
               {{ plural(writtenCount, "scope") }} written as drafts. A rule you already saved is kept as it is.
             </p>
           </template>
-          <p data-state="error" role="alert" v-if="refusal">{{ refusal }}</p>
+          <p v-if="refusal" data-state="error" role="alert">{{ refusal }}</p>
         </template>
       </div>
     </div>

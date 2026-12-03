@@ -4,7 +4,7 @@ import type { AgentCardInfo } from "~/utils/agent-icons";
 import type { Role } from "~~/shared/types/task";
 
 export const ROLE_NAME: Record<Role, string> = {
-  EA: "Assistant",
+  EA: "Chief of Staff",
   DL: "Domain Lead",
   SL: "Solution Lead",
   AL: "Accountable Lead",
@@ -14,6 +14,7 @@ export const ROLE_NAME: Record<Role, string> = {
 
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
+
 const { card, icon } = defineProps<{ card: AgentCardInfo; icon: number }>();
 const emit = defineEmits<{ open: [] }>();
 

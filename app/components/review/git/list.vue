@@ -94,7 +94,7 @@ const treeGroups = computed(() => {
     <template v-else>
       <ReviewGitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
       <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
-      <p data-state="message" v-if="!git.groups.length" class="empty">{{ empty }}</p>
+      <p v-if="!git.groups.length" data-state="message" class="empty">{{ empty }}</p>
       <section v-for="group in git.groups" :key="group.id" class="group">
         <button
           class="group-head plain-button focusable"
