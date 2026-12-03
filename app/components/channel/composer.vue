@@ -38,7 +38,9 @@ const command = computed<CommandCall | undefined>(() => {
 });
 
 const hint = computed(() => {
-  const words = command.value ? "runs as a command" : ChannelPicker.reachOf(text.value, channel.cast);
+  const reach = ChannelPicker.reachOf(text.value, channel.cast);
+  const said = reach === ChannelPicker.quiet ? "notifies no one" : reach;
+  const words = command.value ? "runs as a command" : said;
   return words.charAt(0).toUpperCase() + words.slice(1);
 });
 const isEmpty = computed(() => !text.value.trim() && !files.value.length);
