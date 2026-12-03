@@ -84,7 +84,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 
 <style scoped>
 .rewinds {
-  @apply inline-flex items-center gap-1 opacity-0 transition-opacity duration-(--duration-fast) ease-out;
+  @apply inline-flex items-center gap-1 opacity-0 transition-opacity duration-quick ease-out;
 }
 
 .you:hover .rewinds,
@@ -98,11 +98,11 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 }
 
 .title {
-  @apply typo-caption font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .about {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .actions {

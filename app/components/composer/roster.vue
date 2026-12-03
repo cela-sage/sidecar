@@ -42,7 +42,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 
 <style scoped>
 .roster {
-  @apply flex max-h-80 max-w-115 flex-col gap-0.5 overflow-y-auto rounded-xl bg-raised p-1 shadow-lg ring-1 ring-border;
+  @apply flex max-h-80 max-w-115 flex-col gap-0.5 overflow-y-auto rounded-lg bg-surface p-1 shadow-float ring-1 ring-line;
 }
 
 .head {
@@ -50,52 +50,52 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 }
 
 .head-title {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .head-sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .option {
-  @apply flex h-8.5 flex-none cursor-pointer items-center gap-2.25 rounded-lg px-2;
+  @apply flex h-8.5 flex-none cursor-pointer items-center gap-2.25 rounded-md px-2;
 }
 
 .option[aria-selected="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .option:hover {
-    @apply bg-primary-soft;
+    @apply bg-surface-raised;
   }
 }
 
 .everyone {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-md bg-sunken text-muted;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-sm bg-surface-raised text-ink-secondary;
 }
 
 .name {
-  @apply flex-none typo-caption-strong font-bold;
+  @apply flex-none ink-text-caption font-medium font-medium;
 }
 
 .role {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-xs bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .work {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .note {
-  @apply flex-none typo-mono-micro font-medium text-muted;
+  @apply flex-none ink-text-meta font-medium text-ink-secondary;
 }
 
 .note[data-urgent="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .none {
-  @apply m-0 p-2 typo-caption text-muted;
+  @apply m-0 p-2 ink-text-caption text-ink-secondary;
 }
 </style>

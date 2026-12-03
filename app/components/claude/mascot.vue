@@ -319,9 +319,9 @@ onScopeDispose(() => clearTimeout(timer));
 
 .beam-leave-active {
   transition:
-    opacity var(--duration-base) var(--ease-launch) var(--beam-out-at),
-    scale var(--duration-slow) var(--ease-launch) var(--beam-out-at),
-    translate var(--duration-slow) var(--ease-launch) var(--beam-out-at);
+    opacity var(--duration-base) var(--ease-out) var(--beam-out-at),
+    scale var(--duration-slow) var(--ease-out) var(--beam-out-at),
+    translate var(--duration-slow) var(--ease-out) var(--beam-out-at);
 }
 
 .beam-enter-active {
@@ -467,7 +467,7 @@ onScopeDispose(() => clearTimeout(timer));
 .rig-desk,
 .alert,
 .snooze {
-  @apply pointer-events-none opacity-0 transition-opacity duration-(--duration-fast) ease-out;
+  @apply pointer-events-none opacity-0 transition-opacity duration-quick ease-out;
 }
 
 /* Held back past the outgoing fade, so the old props clear before the new ones arrive. */

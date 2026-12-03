@@ -350,11 +350,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .bubble {
-  @apply m-0 max-w-130 rounded-2xl bg-sunken px-3.5 py-2.25 typo-body leading-normal text-pretty wrap-anywhere whitespace-pre-wrap;
+  @apply m-0 max-w-130 rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-small leading-normal text-pretty wrap-anywhere whitespace-pre-wrap;
 }
 
 .heard {
-  @apply max-w-130 min-w-0 rounded-2xl bg-sunken px-3.5 py-2.25 text-pretty;
+  @apply max-w-130 min-w-0 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
 }
 
 .hints {
@@ -366,11 +366,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .hint-label {
-  @apply typo-meta text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .hint-command {
-  @apply block overflow-x-auto typo-mono-micro whitespace-pre text-primary-deep;
+  @apply block overflow-x-auto ink-text-meta whitespace-pre text-ink;
 }
 
 .pictures {
@@ -399,7 +399,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .copy {
-  @apply opacity-0 transition-opacity duration-(--duration-fast) ease-out;
+  @apply opacity-0 transition-opacity duration-quick ease-out;
 }
 
 .you:hover .copy,
@@ -409,15 +409,15 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .typed {
-  @apply inline-flex items-center gap-1.25 pr-1 text-muted normal-case;
+  @apply inline-flex items-center gap-1.25 pr-1 text-ink-secondary normal-case;
 }
 
 .note {
-  @apply m-0 self-center text-subtle normal-case;
+  @apply m-0 self-center text-ink-tertiary normal-case;
 }
 
 .ran {
-  @apply flex flex-col gap-1 typo-mono-meta font-mono;
+  @apply flex flex-col gap-1 ink-text-meta font-mono;
 }
 
 .ran[data-pending="true"] {
@@ -425,11 +425,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .line {
-  @apply m-0 flex gap-2 text-fg;
+  @apply m-0 flex gap-2 text-ink;
 }
 
 .arrow {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .words {
@@ -437,15 +437,15 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .queued {
-  @apply ml-4 text-muted normal-case;
+  @apply ml-4 text-ink-secondary normal-case;
 }
 
 .said {
-  @apply typo-body;
+  @apply ink-text-small;
 }
 
 .said[data-arrives="true"] :deep(:is(.raw, .comark-content > *)) {
-  animation: arrive var(--duration-fast) var(--ease-out) both;
+  animation: arrive var(--duration-quick) var(--ease-out) both;
 }
 
 .said[data-arrives="true"] :deep(.comark-content > :nth-child(2)) {
@@ -470,7 +470,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .busy {
-  @apply m-0 flex min-w-0 items-center gap-2.5 typo-body;
+  @apply m-0 flex min-w-0 items-center gap-2.5 ink-text-small;
 }
 
 .busy-line {
@@ -478,6 +478,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .busy-meta {
-  @apply flex-none typo-mono-meta whitespace-nowrap text-muted tabular-nums;
+  @apply flex-none ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
 }
 </style>

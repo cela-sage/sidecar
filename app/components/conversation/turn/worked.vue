@@ -17,12 +17,12 @@ const { worked } = defineProps<{ worked: WorkedTurn }>();
 }
 
 .line {
-  @apply cursor-default typo-mono-micro leading-4 font-normal text-muted tabular-nums;
+  @apply cursor-default ink-text-meta leading-4 font-normal text-ink-secondary tabular-nums;
 }
 
 .tip {
-  @apply invisible absolute bottom-full left-0 z-30 mb-1.5 box-border w-max max-w-105 rounded-lg bg-fg px-2.25 py-1.5 typo-caption leading-snug whitespace-pre-line text-canvas opacity-0;
-  transition: opacity var(--duration-press) var(--ease-out);
+  @apply invisible absolute bottom-full left-0 z-30 mb-1.5 box-border w-max max-w-105 rounded-md bg-fg px-2.25 py-1.5 ink-text-caption leading-snug whitespace-pre-line text-on-invert opacity-0;
+  transition: opacity var(--duration-instant) var(--ease-out);
 }
 
 .line:hover + .tip {

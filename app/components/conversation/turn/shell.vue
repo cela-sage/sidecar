@@ -55,11 +55,11 @@ const emit = defineEmits<{ fold: [] }>();
 
 <style scoped>
 .board {
-  @apply flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-raised;
+  @apply flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 .line {
-  @apply flex h-8.5 flex-none items-center gap-2 pr-2 pl-3 text-fg;
+  @apply flex h-8.5 flex-none items-center gap-2 pr-2 pl-3 text-ink;
 }
 
 .toggle {
@@ -68,29 +68,29 @@ const emit = defineEmits<{ fold: [] }>();
 
 @media (hover: hover) and (pointer: fine) {
   .toggle:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .doing {
-  @apply size-2 flex-none rounded-xs bg-primary;
+  @apply size-2 flex-none rounded-xs bg-invert;
 }
 
 .head {
-  @apply min-w-0 flex-1 overflow-hidden typo-body-strong whitespace-nowrap;
+  @apply min-w-0 flex-1 overflow-hidden ink-text-small font-medium whitespace-nowrap;
   mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
 }
 
 .head[data-quiet="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .meta {
-  @apply flex-none typo-mono-micro whitespace-nowrap text-muted tabular-nums;
+  @apply flex-none ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
 }
 
 .chevron {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .body {
@@ -104,8 +104,8 @@ const emit = defineEmits<{ fold: [] }>();
 .unfold-enter-active,
 .unfold-leave-active {
   transition:
-    opacity var(--duration-moderate) var(--ease-drawer),
-    transform var(--duration-moderate) var(--ease-drawer);
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
 }
 
 .unfold-enter-from,

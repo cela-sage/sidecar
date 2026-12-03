@@ -96,10 +96,10 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
 }
 
 .line {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .said {
-  @apply px-2 pb-2 typo-caption text-pretty text-muted;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 </style>

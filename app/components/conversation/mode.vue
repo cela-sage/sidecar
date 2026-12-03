@@ -160,15 +160,15 @@ const attach = (): void => {
 }
 
 .rule {
-  @apply mx-1.5 mb-1 h-px bg-border;
+  @apply mx-1.5 mb-1 h-px bg-line;
 }
 
 .rules-row {
-  @apply flex h-8 items-center gap-2.25 rounded-lg border-0 bg-transparent px-2 text-left typo-caption font-medium text-muted;
+  @apply flex h-8 items-center gap-2.25 rounded-md border-0 bg-transparent px-2 text-left ink-text-caption font-medium text-ink-secondary;
 }
 
 .rules-row:hover {
-  @apply bg-primary-soft text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .rules-label {
@@ -176,25 +176,25 @@ const attach = (): void => {
 }
 
 .rules-count {
-  @apply font-mono typo-meta;
+  @apply font-mono ink-text-caption;
 }
 
 .pick {
-  @apply inline-flex h-7 items-center gap-1.25 rounded-full border border-transparent bg-transparent pr-2 pl-2.5 typo-caption font-semibold text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply inline-flex h-7 items-center gap-1.25 rounded-full border border-transparent bg-transparent pr-2 pl-2.5 ink-text-caption font-medium text-ink transition-colors duration-quick ease-out;
 }
 
 .pick[aria-expanded="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pick:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .chevron {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .menu {
@@ -214,19 +214,19 @@ const attach = (): void => {
 }
 
 .title {
-  @apply typo-caption font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .item {
-  @apply flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left transition-colors duration-(--duration-fast) ease-out;
+  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left transition-colors duration-quick ease-out;
 }
 
 .item[aria-checked="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .item:hover {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .words {
@@ -234,14 +234,14 @@ const attach = (): void => {
 }
 
 .name {
-  @apply typo-caption font-semibold text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .about {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .check {
-  @apply flex-none text-fg;
+  @apply flex-none text-ink;
 }
 </style>

@@ -113,10 +113,10 @@ const stop = async (taskId: string): Promise<void> => {
 }
 
 .said {
-  @apply px-2 pb-2 typo-caption text-pretty text-muted;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .said[data-look="failed"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

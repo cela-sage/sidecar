@@ -321,11 +321,11 @@ defineExpose({ edit, focus, focusEnd });
 
 .mirror,
 .box {
-  @apply m-0 box-border min-h-5.5 w-full border-0 p-0 font-sans typo-body leading-normal break-words whitespace-pre-wrap;
+  @apply m-0 box-border min-h-5.5 w-full border-0 p-0 font-sans ink-text-small leading-normal break-words whitespace-pre-wrap;
 }
 
 .mirror {
-  @apply max-h-28 overflow-hidden text-fg;
+  @apply max-h-28 overflow-hidden text-ink;
 }
 
 .area[data-tall="true"] .mirror {
@@ -333,28 +333,28 @@ defineExpose({ edit, focus, focusEnd });
 }
 
 .box {
-  @apply absolute inset-0 resize-none overflow-y-auto bg-transparent text-transparent caret-fg outline-none placeholder:text-subtle;
+  @apply absolute inset-0 resize-none overflow-y-auto bg-transparent text-transparent caret-ink outline-none placeholder:text-ink-tertiary;
 }
 
 .mention {
-  @apply rounded-sm bg-primary-soft box-decoration-clone text-primary-deep;
+  @apply rounded-xs bg-surface-raised box-decoration-clone text-ink;
 }
 
 .mention[data-tone="boss"] {
-  @apply bg-error-soft text-error;
+  @apply bg-surface-raised text-danger;
 }
 
 .mention[data-tone="out"],
 .mention[data-tone="conversation"] {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .mention[data-tone="ticket"] {
-  @apply bg-success-soft text-success;
+  @apply bg-surface-raised text-success;
 }
 
 .file {
-  @apply rounded-sm bg-info-soft box-decoration-clone text-info;
+  @apply rounded-xs bg-surface-raised box-decoration-clone text-ink-secondary;
 }
 
 /* The glyph sits over a transparent @, so the copy keeps the textarea's widths and the caret lines up. */
@@ -363,6 +363,6 @@ defineExpose({ edit, focus, focusEnd });
 }
 
 .clip {
-  @apply absolute top-1/2 left-1/2 size-3 -translate-1/2 text-info;
+  @apply absolute top-1/2 left-1/2 size-3 -translate-1/2 text-ink-secondary;
 }
 </style>

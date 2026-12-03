@@ -77,17 +77,17 @@ onScopeDispose(() => clearTimeout(dwell));
 <style scoped>
 /* Sized by its content in both states, which interpolate-size lets the width ease between. */
 .status {
-  @apply pointer-events-none absolute bottom-[calc(var(--float-clear,0px)_+_--spacing(2))] left-2 z-29 flex w-fit max-w-[min(--spacing(150),calc(100%_-_--spacing(4)))] flex-col overflow-hidden rounded-field border border-border bg-raised shadow-sm transition-[width,border-radius,box-shadow] duration-(--duration-base) ease-out;
+  @apply pointer-events-none absolute bottom-[calc(var(--float-clear,0px)_+_--spacing(2))] left-2 z-29 flex w-fit max-w-[min(--spacing(150),calc(100%_-_--spacing(4)))] flex-col overflow-hidden rounded-lg border border-line bg-surface transition-[width,border-radius,box-shadow] duration-base ease-out;
   interpolate-size: allow-keywords;
 }
 
 .status[data-card="true"] {
-  @apply w-80 rounded-box shadow-md;
+  @apply w-80 rounded-lg shadow-float;
 }
 
 /* A 0fr row opening to 1fr is the one height transition that needs no measuring. */
 .grow {
-  @apply grid grid-rows-[0fr] transition-[grid-template-rows] duration-(--duration-base) ease-out;
+  @apply grid grid-rows-[0fr] transition-[grid-template-rows] duration-base ease-out;
 }
 
 .status[data-card="true"] .grow {
@@ -95,7 +95,7 @@ onScopeDispose(() => clearTimeout(dwell));
 }
 
 .inner {
-  @apply flex min-h-0 flex-col gap-1 overflow-hidden opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply flex min-h-0 flex-col gap-1 overflow-hidden opacity-0 transition-opacity duration-base ease-out;
 }
 
 .status[data-card="true"] .inner {
@@ -103,11 +103,11 @@ onScopeDispose(() => clearTimeout(dwell));
 }
 
 .shot {
-  @apply -mx-3 -mt-3 mb-1.5 aspect-[1.91] w-[calc(100%_+_--spacing(6))] max-w-none bg-sunken object-cover;
+  @apply -mx-3 -mt-3 mb-1.5 aspect-[1.91] w-[calc(100%_+_--spacing(6))] max-w-none bg-surface-raised object-cover;
 }
 
 .site {
-  @apply flex min-w-0 items-center gap-1.5 typo-caption text-muted;
+  @apply flex min-w-0 items-center gap-1.5 ink-text-caption text-ink-secondary;
 }
 
 .icon {
@@ -119,20 +119,20 @@ onScopeDispose(() => clearTimeout(dwell));
 }
 
 .title {
-  @apply line-clamp-2 typo-body-strong font-bold text-fg;
+  @apply line-clamp-2 ink-text-small font-medium font-medium text-ink;
 }
 
 .about {
-  @apply line-clamp-2 typo-caption text-muted;
+  @apply line-clamp-2 ink-text-caption text-ink-secondary;
 }
 
 /* The head gives way first and the tail never does, so a long link is cut in the middle with its file name in view. */
 .address {
-  @apply flex min-w-0 px-2 py-1 font-mono typo-meta-strong whitespace-pre text-muted;
+  @apply flex min-w-0 px-2 py-1 font-mono ink-text-caption font-medium whitespace-pre text-ink-secondary;
 }
 
 .status[data-card="true"] .address {
-  @apply px-3 pt-0 pb-2.5 text-subtle;
+  @apply px-3 pt-0 pb-2.5 text-ink-tertiary;
 }
 
 .head {
@@ -144,11 +144,11 @@ onScopeDispose(() => clearTimeout(dwell));
 }
 
 .status-enter-active {
-  @apply transition-opacity delay-(--duration-fast) duration-(--duration-fast) ease-out;
+  @apply transition-opacity delay-(--duration-fast) duration-quick ease-out;
 }
 
 .status-leave-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
+  @apply transition-opacity duration-quick ease-out;
 }
 
 .status-enter-from,

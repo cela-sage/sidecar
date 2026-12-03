@@ -54,29 +54,29 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 <style scoped>
 .board {
-  @apply flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-raised;
+  @apply flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 .line {
-  @apply flex h-8.5 flex-none items-center gap-2 pl-3 text-fg;
+  @apply flex h-8.5 flex-none items-center gap-2 pl-3 text-ink;
 }
 
 .fold {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-2 text-left text-fg;
+  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-2 text-left text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .line:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 
   .more:hover {
-    @apply text-fg;
+    @apply text-ink;
   }
 }
 
 .doing {
-  @apply size-2 flex-none rounded-xs bg-primary;
+  @apply size-2 flex-none rounded-xs bg-invert;
 }
 
 .head,
@@ -86,15 +86,15 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .head {
-  @apply typo-body-strong;
+  @apply ink-text-small font-medium;
 }
 
 .meta {
-  @apply flex-none typo-mono-micro whitespace-nowrap text-muted tabular-nums;
+  @apply flex-none ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
 }
 
 .chevron {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .body {
@@ -115,26 +115,26 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .subject {
-  @apply typo-caption-medium leading-normal text-muted;
+  @apply ink-text-caption font-medium leading-normal text-ink-secondary;
 }
 
 .item[data-status="in_progress"] .subject {
-  @apply typo-caption-strong text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .item[data-status="completed"] .subject {
-  @apply typo-caption text-subtle;
+  @apply ink-text-caption text-ink-tertiary;
 }
 
 .more {
-  @apply mt-0.5 ml-4 self-start border-0 bg-transparent p-0 typo-mono-micro leading-4 text-muted;
+  @apply mt-0.5 ml-4 self-start border-0 bg-transparent p-0 ink-text-meta leading-4 text-ink-secondary;
 }
 
 .unfold-enter-active,
 .unfold-leave-active {
   transition:
-    opacity var(--duration-moderate) var(--ease-drawer),
-    transform var(--duration-moderate) var(--ease-drawer);
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
 }
 
 .unfold-enter-from,

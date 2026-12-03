@@ -172,7 +172,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
 }
 
 .tether {
-  @apply absolute top-(--tether-y) right-full h-0.5 w-(--tether) -translate-y-px rounded-full bg-primary;
+  @apply absolute top-(--tether-y) right-full h-0.5 w-(--tether) -translate-y-px rounded-full bg-invert;
 }
 
 .perch-note {
@@ -185,7 +185,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
 
 /* A saved note lands beside its line; perches are absolute, so a leaving one shifts nothing. */
 .note-enter-active {
-  @apply transition duration-(--duration-snappy) ease-out;
+  @apply transition duration-base ease-out;
 }
 
 .note-enter-from {
@@ -193,7 +193,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
 }
 
 .note-leave-active {
-  @apply transition duration-(--duration-fast) ease-out;
+  @apply transition duration-quick ease-out;
 }
 
 .note-leave-to {
@@ -201,10 +201,10 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
 }
 
 .loose {
-  @apply rounded-selector border border-dashed border-border-strong bg-raised px-2 py-1 whitespace-nowrap text-muted;
+  @apply rounded-full border border-dashed border-line-strong bg-surface px-2 py-1 whitespace-nowrap text-ink-secondary;
 }
 
 .loose[data-open] {
-  @apply border-primary text-primary;
+  @apply border-line-strong text-ink;
 }
 </style>

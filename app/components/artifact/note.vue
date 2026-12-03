@@ -163,7 +163,7 @@ const resolve = async (): Promise<void> => {
 }
 
 .where {
-  @apply m-0 text-subtle;
+  @apply m-0 text-ink-tertiary;
 }
 
 .quote {
@@ -184,7 +184,7 @@ const resolve = async (): Promise<void> => {
 }
 
 .who {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 footer {

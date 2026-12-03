@@ -54,15 +54,15 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
 }
 
 .title {
-  @apply flex-none typo-caption font-semibold;
+  @apply flex-none ink-text-caption font-medium;
 }
 
 .count {
-  @apply min-w-0 flex-1 typo-caption text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-ink-secondary;
 }
 
 .when {
-  @apply flex-none font-mono typo-meta text-muted;
+  @apply flex-none font-mono ink-text-caption text-ink-secondary;
 }
 
 .agent {
@@ -74,14 +74,14 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
 }
 
 .dot[data-state="running"] {
-  @apply bg-primary;
+  @apply bg-invert;
 }
 
 .dot[data-state="stopped"] {
-  @apply bg-border-strong;
+  @apply bg-line-strong;
 }
 
 .label {
-  @apply min-w-0 flex-1 truncate font-mono typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate font-mono ink-text-caption text-ink-secondary;
 }
 </style>

@@ -60,7 +60,7 @@ const media = computed(() => {
 }
 
 .site {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .mark {

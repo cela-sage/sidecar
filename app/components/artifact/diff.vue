@@ -70,7 +70,7 @@ onBeforeUnmount(withdraw);
 
 <style scoped>
 .diff {
-  @apply overflow-hidden rounded-xl border border-border bg-raised;
+  @apply overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 .rows {
@@ -82,15 +82,15 @@ onBeforeUnmount(withdraw);
 }
 
 .mark {
-  @apply text-center font-mono typo-meta-semibold leading-relaxed;
+  @apply text-center font-mono ink-text-caption font-medium leading-relaxed;
 }
 
 .code {
-  @apply min-w-0 font-mono typo-caption leading-relaxed break-normal wrap-anywhere whitespace-pre-wrap;
+  @apply min-w-0 font-mono ink-text-caption leading-relaxed break-normal wrap-anywhere whitespace-pre-wrap;
 }
 
 .row[data-kind="add"] {
-  @apply bg-success-soft;
+  @apply bg-surface-raised;
 }
 
 .row[data-kind="add"] .mark {
@@ -102,11 +102,11 @@ onBeforeUnmount(withdraw);
 }
 
 .row[data-kind="remove"] {
-  @apply bg-error-soft;
+  @apply bg-surface-raised;
 }
 
 .row[data-kind="remove"] .mark {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .row[data-kind="remove"] .mark::before {
@@ -114,7 +114,7 @@ onBeforeUnmount(withdraw);
 }
 
 .row[data-kind="context"] .code {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .row[data-kind="hunk"] {
@@ -122,14 +122,14 @@ onBeforeUnmount(withdraw);
 }
 
 .row[data-kind="hunk"] .code {
-  @apply typo-meta text-subtle;
+  @apply ink-text-caption text-ink-tertiary;
 }
 
 .loud {
-  @apply m-2 typo-body-medium;
+  @apply m-2 ink-text-small font-medium;
 }
 
 .note {
-  @apply m-0 px-3 py-2.5 typo-mono-meta leading-normal text-muted;
+  @apply m-0 px-3 py-2.5 ink-text-meta leading-normal text-ink-secondary;
 }
 </style>

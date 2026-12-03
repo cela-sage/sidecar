@@ -57,16 +57,16 @@ watchEffect(() => {
 
 <style scoped>
 .meter {
-  @apply inline-flex h-7 items-center gap-1.5 rounded-full border border-transparent bg-transparent pr-2.25 pl-1.75 typo-mono-meta font-medium whitespace-nowrap text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply inline-flex h-7 items-center gap-1.5 rounded-full border border-transparent bg-transparent pr-2.25 pl-1.75 ink-text-meta font-medium whitespace-nowrap text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .meter[aria-expanded="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .meter:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-surface-raised text-ink;
   }
 }
 </style>

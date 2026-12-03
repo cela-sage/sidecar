@@ -24,16 +24,16 @@ const open = (): void => {
 
 <style scoped>
 .ref {
-  @apply relative -top-px inline-flex h-5.5 items-center gap-1.25 rounded-full border border-border bg-raised px-2 align-middle typo-caption leading-none font-semibold text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply relative -top-px inline-flex h-5.5 items-center gap-1.25 rounded-full border border-line bg-surface px-2 align-middle ink-text-caption leading-none font-medium text-ink transition-colors duration-quick ease-out;
 }
 
 .icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ref:enabled:hover {
-    @apply border-border-strong;
+    @apply border-line-strong;
   }
 }
 </style>

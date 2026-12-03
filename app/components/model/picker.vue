@@ -161,25 +161,25 @@ defineExpose({ open: () => popover.value?.open(), running });
 
 <style scoped>
 .pick {
-  @apply inline-flex h-7 items-center gap-1.25 rounded-full border border-transparent bg-transparent pr-2 pl-2.5 typo-caption font-semibold text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply inline-flex h-7 items-center gap-1.25 rounded-full border border-transparent bg-transparent pr-2 pl-2.5 ink-text-caption font-medium text-ink transition-colors duration-quick ease-out;
 }
 
 .pick[data-waiting="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .pick[aria-expanded="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pick:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .chevron {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .menu {
@@ -199,21 +199,21 @@ defineExpose({ open: () => popover.value?.open(), running });
 }
 
 .title {
-  @apply typo-caption font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .item {
-  @apply flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left transition-colors duration-(--duration-fast) ease-out;
+  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left transition-colors duration-quick ease-out;
 }
 
 .item[aria-checked="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .item:hover,
 .older:hover,
 .older-item:hover {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .words {
@@ -221,27 +221,27 @@ defineExpose({ open: () => popover.value?.open(), running });
 }
 
 .name {
-  @apply typo-caption font-semibold text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .about {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .check {
-  @apply flex-none text-fg;
+  @apply flex-none text-ink;
 }
 
 .rule {
-  @apply mx-1.5 my-1 h-px bg-border;
+  @apply mx-1.5 my-1 h-px bg-line;
 }
 
 .older {
-  @apply flex h-8 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left typo-caption font-medium text-muted;
+  @apply flex h-8 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-caption font-medium text-ink-secondary;
 }
 
 .older[aria-expanded="true"] {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .older-label {
@@ -249,7 +249,7 @@ defineExpose({ open: () => popover.value?.open(), running });
 }
 
 .submenu {
-  @apply absolute bottom-0 left-[calc(100%_+_--spacing(1.5))] flex w-52 flex-col gap-px rounded-xl border border-border bg-raised p-1 shadow-lg;
+  @apply absolute bottom-0 left-[calc(100%_+_--spacing(1.5))] flex w-52 flex-col gap-px rounded-lg border border-line bg-surface p-1 shadow-float;
 }
 
 .group {
@@ -257,18 +257,18 @@ defineExpose({ open: () => popover.value?.open(), running });
 }
 
 .family {
-  @apply px-2 pt-2 pb-0.75 typo-mono-pico font-mono font-medium tracking-widest text-subtle uppercase;
+  @apply px-2 pt-2 pb-0.75 ink-text-meta font-mono font-medium tracking-widest text-ink-tertiary uppercase;
 }
 
 .older-item {
-  @apply flex h-7.5 items-center justify-between rounded-lg border-0 bg-transparent px-2 text-left typo-caption font-medium text-fg;
+  @apply flex h-7.5 items-center justify-between rounded-md border-0 bg-transparent px-2 text-left ink-text-caption font-medium text-ink;
 }
 
 .older-meta {
-  @apply flex-none font-mono typo-meta text-fg;
+  @apply flex-none font-mono ink-text-caption text-ink;
 }
 
 .rereads {
-  @apply px-2 pb-2 typo-caption text-pretty text-muted;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 </style>

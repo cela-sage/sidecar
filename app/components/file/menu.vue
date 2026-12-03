@@ -45,10 +45,10 @@ watch(
 }
 
 .title {
-  @apply truncate typo-caption font-bold text-fg;
+  @apply truncate ink-text-caption font-medium text-ink;
 }
 
 .where {
-  @apply truncate text-muted normal-case;
+  @apply truncate text-ink-secondary normal-case;
 }
 </style>

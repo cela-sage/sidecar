@@ -126,7 +126,7 @@ const uninstall = (): void => {
 }
 
 .lock {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .actions {
@@ -134,7 +134,7 @@ const uninstall = (): void => {
 }
 
 .working {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .folder-note {
@@ -159,11 +159,11 @@ const uninstall = (): void => {
 }
 
 .told {
-  @apply px-2 pb-2 typo-caption text-pretty text-muted;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .told[data-failed="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .adds {
@@ -175,10 +175,10 @@ const uninstall = (): void => {
 }
 
 .add-kind {
-  @apply w-17 flex-none typo-caption text-muted;
+  @apply w-17 flex-none ink-text-caption text-ink-secondary;
 }
 
 .add-items {
-  @apply min-w-0 flex-1 font-mono typo-caption text-primary-deep;
+  @apply min-w-0 flex-1 font-mono ink-text-caption text-ink;
 }
 </style>

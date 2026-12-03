@@ -67,11 +67,11 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 
 <style scoped>
 .working {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .refused {
-  @apply px-2 pb-2 typo-caption text-pretty text-error;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-danger;
 }
 
 .where {
@@ -79,26 +79,26 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 }
 
 .where-title {
-  @apply px-2 pt-1.5 pb-1 typo-caption font-bold;
+  @apply px-2 pt-1.5 pb-1 ink-text-caption font-medium;
 }
 
 .place {
-  @apply flex flex-col gap-0.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left;
+  @apply flex flex-col gap-0.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left;
 }
 
 .place:hover {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .place-name {
-  @apply typo-body font-semibold text-fg;
+  @apply ink-text-small font-medium text-ink;
 }
 
 .place-flag {
-  @apply font-mono typo-meta text-muted;
+  @apply font-mono ink-text-caption text-ink-secondary;
 }
 
 .cut {
-  @apply px-2 py-3 text-center typo-caption text-muted;
+  @apply px-2 py-3 text-center ink-text-caption text-ink-secondary;
 }
 </style>

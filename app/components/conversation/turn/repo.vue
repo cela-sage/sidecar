@@ -34,7 +34,7 @@ const openRequest = (): void => {
 
 <style scoped>
 .chip {
-  @apply inline-flex h-7 min-w-0 flex-none items-center gap-1.5 self-center rounded-lg border-0 bg-transparent px-2 text-fg transition-colors duration-(--duration-press) ease-out;
+  @apply inline-flex h-7 min-w-0 flex-none items-center gap-1.5 self-center rounded-md border-0 bg-transparent px-2 text-ink transition-colors duration-instant ease-out;
 }
 
 button.chip {
@@ -42,14 +42,14 @@ button.chip {
 }
 
 .repo {
-  @apply typo-caption font-semibold;
+  @apply ink-text-caption font-medium;
 }
 
 .branch {
-  @apply max-w-40 truncate typo-mono-micro text-muted;
+  @apply max-w-40 truncate ink-text-meta text-ink-secondary;
 }
 
 .dim {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

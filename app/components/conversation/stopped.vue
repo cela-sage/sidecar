@@ -76,15 +76,15 @@ const press = (): void => {
 
 <style scoped>
 .stopped {
-  @apply flex flex-col gap-1 rounded-lg bg-sunken px-3 py-2 text-muted;
+  @apply flex flex-col gap-1 rounded-md bg-surface-raised px-3 py-2 text-ink-secondary;
 }
 
 .stopped[data-warning="true"] {
-  @apply bg-warning-soft text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .stopped[data-warning="true"] .icon {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 .stopped[data-old="true"] {
@@ -100,7 +100,7 @@ const press = (): void => {
 }
 
 .words {
-  @apply m-0 min-w-0 flex-1 typo-caption-medium wrap-anywhere;
+  @apply m-0 min-w-0 flex-1 ink-text-caption font-medium wrap-anywhere;
 }
 
 .continue {
@@ -108,6 +108,6 @@ const press = (): void => {
 }
 
 .note {
-  @apply m-0 pl-6 typo-caption wrap-anywhere text-muted;
+  @apply m-0 pl-6 ink-text-caption wrap-anywhere text-ink-secondary;
 }
 </style>

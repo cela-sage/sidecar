@@ -240,7 +240,7 @@ onMounted(() => {
 
 <style scoped>
 .card {
-  @apply flex w-full flex-col gap-2.5 px-3.5 py-3 font-sans text-fg select-text;
+  @apply flex w-full flex-col gap-2.5 px-3.5 py-3 font-sans text-ink select-text;
 }
 
 .head {
@@ -248,11 +248,11 @@ onMounted(() => {
 }
 
 .target {
-  @apply min-w-0 flex-1 truncate text-subtle;
+  @apply min-w-0 flex-1 truncate text-ink-tertiary;
 }
 
 .only {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .quote {
@@ -264,11 +264,11 @@ onMounted(() => {
 }
 
 .sent-title {
-  @apply typo-body-strong;
+  @apply ink-text-small font-medium;
 }
 
 .sent-line {
-  @apply typo-caption leading-normal text-pretty text-muted;
+  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .thread {
@@ -280,15 +280,15 @@ onMounted(() => {
 }
 
 .asked .mono-meta {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .asked-text {
-  @apply typo-body whitespace-pre-wrap text-muted;
+  @apply ink-text-small whitespace-pre-wrap text-ink-secondary;
 }
 
 .answer {
-  @apply flex-none typo-body text-pretty;
+  @apply flex-none ink-text-small text-pretty;
 }
 
 .failure {
@@ -296,7 +296,7 @@ onMounted(() => {
 }
 
 .thinking {
-  @apply m-0 flex-none typo-body;
+  @apply m-0 flex-none ink-text-small;
 }
 
 .bones {
@@ -324,7 +324,7 @@ onMounted(() => {
 }
 
 .folded {
-  @apply flex h-11 w-full items-center gap-2 rounded-box border border-border bg-raised py-0 pr-2 pl-3 font-sans text-fg shadow-sm;
+  @apply flex h-11 w-full items-center gap-2 rounded-lg border border-line bg-surface py-0 pr-2 pl-3 font-sans text-ink;
 }
 
 .tick {
@@ -332,10 +332,10 @@ onMounted(() => {
 }
 
 .folded-title {
-  @apply flex-none typo-body-strong font-bold;
+  @apply flex-none ink-text-small font-medium font-medium;
 }
 
 .folded-question {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 </style>

@@ -122,7 +122,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 }
 
 .where {
-  @apply min-w-0 flex-1 truncate text-subtle normal-case;
+  @apply min-w-0 flex-1 truncate text-ink-tertiary normal-case;
 }
 
 .scroll {
@@ -138,7 +138,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 }
 
 .dot[data-group="interacted"] {
-  @apply text-info;
+  @apply text-ink-secondary;
 }
 
 .dot[data-latest="true"] {

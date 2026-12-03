@@ -73,11 +73,11 @@ const send = async (): Promise<void> => {
 }
 
 .said {
-  @apply min-w-0 flex-1 typo-caption text-pretty text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .said[data-failed="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .sent {
@@ -85,10 +85,10 @@ const send = async (): Promise<void> => {
 }
 
 .sent-title {
-  @apply typo-body font-bold;
+  @apply ink-text-small font-medium;
 }
 
 .sent-id {
-  @apply font-mono typo-meta text-muted;
+  @apply font-mono ink-text-caption text-ink-secondary;
 }
 </style>

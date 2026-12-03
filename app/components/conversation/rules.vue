@@ -307,56 +307,56 @@ onBeforeUnmount(() => {
 }
 
 .title {
-  @apply typo-body font-bold;
+  @apply ink-text-small font-medium;
 }
 
 .tester {
-  @apply flex flex-col gap-1.5 rounded-lg bg-sunken p-2.5;
+  @apply flex flex-col gap-1.5 rounded-md bg-surface-raised p-2.5;
 }
 
 .tester-title {
-  @apply typo-caption font-semibold text-muted;
+  @apply ink-text-caption font-medium text-ink-secondary;
 }
 
 .rules .field[data-variant="field"] {
-  @apply h-7.5 min-w-0 flex-1 rounded-lg border-border-strong bg-raised px-2.5 py-0 font-mono typo-caption;
+  @apply h-7.5 min-w-0 flex-1 rounded-md border-line-strong bg-surface px-2.5 py-0 font-mono ink-text-caption;
 }
 
 .rules .field[data-variant="field"][aria-invalid="true"] {
-  @apply border-error;
+  @apply border-danger;
 }
 
 .answer {
-  @apply typo-caption text-fg;
+  @apply ink-text-caption text-ink;
 }
 
 .answer[data-quiet="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .answer-rule,
 .rule-text {
-  @apply font-mono typo-caption;
+  @apply font-mono ink-text-caption;
 }
 
 .tabs {
-  @apply grid grid-cols-[auto_repeat(3,1fr)] gap-0.5 rounded-lg bg-sunken p-0.5;
+  @apply grid grid-cols-[auto_repeat(3,1fr)] gap-0.5 rounded-md bg-surface-raised p-0.5;
 }
 
 .tab {
-  @apply inline-flex h-6.5 items-center px-2.25 justify-center gap-1.5 rounded-md border-0 bg-transparent typo-caption font-semibold text-muted;
+  @apply inline-flex h-6.5 items-center px-2.25 justify-center gap-1.5 rounded-sm border-0 bg-transparent ink-text-caption font-medium text-ink-secondary;
 }
 
 .tab[aria-selected="true"] {
-  @apply bg-raised text-fg shadow-sm;
+  @apply bg-surface text-ink;
 }
 
 .count {
-  @apply typo-mono-micro font-mono font-medium text-muted;
+  @apply ink-text-meta font-mono font-medium text-ink-secondary;
 }
 
 .empty {
-  @apply px-1.5 pt-4.5 pb-5 text-center typo-body text-pretty text-muted;
+  @apply px-1.5 pt-4.5 pb-5 text-center ink-text-small text-pretty text-ink-secondary;
 }
 
 .rows {
@@ -364,25 +364,25 @@ onBeforeUnmount(() => {
 }
 
 .row {
-  @apply flex h-8.5 flex-none items-center gap-2 rounded-lg px-2;
-  transition: background-color var(--duration-moderate) var(--ease-out);
+  @apply flex h-8.5 flex-none items-center gap-2 rounded-md px-2;
+  transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .row[data-gone="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .row[data-added="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .row-move {
-  transition: transform var(--duration-moderate) var(--ease-drawer);
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .row-leave-active {
   @apply absolute inset-x-0;
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out);
 }
 
 .row-leave-to {
@@ -396,7 +396,7 @@ onBeforeUnmount(() => {
 }
 
 .lock {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .rule-text {
@@ -408,15 +408,15 @@ onBeforeUnmount(() => {
 }
 
 .source {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .x {
-  @apply -ml-2 inline-flex h-5.5 w-0 flex-none items-center justify-center overflow-hidden rounded-md border-0 bg-transparent text-muted opacity-0;
+  @apply -ml-2 inline-flex h-5.5 w-0 flex-none items-center justify-center overflow-hidden rounded-sm border-0 bg-transparent text-ink-secondary opacity-0;
 }
 
 .x:hover {
-  @apply bg-raised text-fg;
+  @apply bg-surface text-ink;
 }
 
 .row:hover .x,
@@ -432,53 +432,53 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .row:not([data-gone="true"], [data-added="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .removed {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .undo {
-  @apply flex-none border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep;
+  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
 }
 
 .undo:hover {
-  @apply text-primary;
+  @apply text-ink;
 }
 
 .adding {
-  @apply relative flex items-center gap-1.5 border-t border-border pt-2;
+  @apply relative flex items-center gap-1.5 border-t border-line pt-2;
 }
 
 .where {
-  @apply inline-flex h-7.5 flex-none items-center gap-1 rounded-lg border border-border bg-raised pr-1.75 pl-2.25 typo-caption font-semibold text-fg;
+  @apply inline-flex h-7.5 flex-none items-center gap-1 rounded-md border border-line bg-surface pr-1.75 pl-2.25 ink-text-caption font-medium text-ink;
 }
 
 .where:hover,
 .where[aria-expanded="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .chevron {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .places {
-  @apply absolute right-12.5 bottom-9 z-40 flex w-74 flex-col gap-0.5 rounded-xl border border-border bg-raised p-1 shadow-lg;
+  @apply absolute right-12.5 bottom-9 z-40 flex w-74 flex-col gap-0.5 rounded-lg border border-line bg-surface p-1 shadow-float;
 }
 
 .place {
-  @apply flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left text-fg;
+  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left text-ink;
 }
 
 .place[aria-checked="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .place:hover {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .words {
@@ -486,12 +486,12 @@ onBeforeUnmount(() => {
 }
 
 .place-name {
-  @apply typo-caption font-semibold;
+  @apply ink-text-caption font-medium;
 }
 
 .place-path,
 .place-folder {
-  @apply font-mono typo-meta text-muted;
+  @apply font-mono ink-text-caption text-ink-secondary;
 }
 
 .place-folder {
@@ -499,14 +499,14 @@ onBeforeUnmount(() => {
 }
 
 .note {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .note[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .note[data-tone="warning"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 </style>

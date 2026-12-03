@@ -49,7 +49,7 @@ const meta = computed(() =>
 
 <style scoped>
 .peek {
-  @apply flex w-75 flex-col items-start gap-2 rounded-xl border border-border bg-raised px-3.5 py-3 text-left shadow-lg;
+  @apply flex w-75 flex-col items-start gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-left shadow-float;
 }
 
 .head,
@@ -58,11 +58,11 @@ const meta = computed(() =>
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate typo-caption font-bold text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
 }
 
 .line {
-  @apply min-w-0 flex-1 typo-caption leading-snug font-medium text-fg;
+  @apply min-w-0 flex-1 ink-text-caption leading-snug font-medium text-ink;
 }
 
 .line[data-working="true"] {
@@ -70,6 +70,6 @@ const meta = computed(() =>
 }
 
 .meta {
-  @apply w-full truncate text-muted normal-case;
+  @apply w-full truncate text-ink-secondary normal-case;
 }
 </style>

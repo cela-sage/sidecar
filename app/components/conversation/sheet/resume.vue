@@ -207,10 +207,10 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
 
 <style scoped>
 .deep {
-  @apply flex min-h-11.5 flex-none items-center gap-2.5 border-t border-border px-4 py-2;
+  @apply flex min-h-11.5 flex-none items-center gap-2.5 border-t border-line px-4 py-2;
 }
 
 .deep-note {
-  @apply min-w-0 flex-1 typo-caption text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-ink-secondary;
 }
 </style>

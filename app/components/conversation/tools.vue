@@ -95,7 +95,7 @@ const review = (path: string): void => {
 
 <style scoped>
 .tools {
-  @apply m-0 flex list-none flex-col overflow-hidden rounded-xl border border-border p-0;
+  @apply m-0 flex list-none flex-col overflow-hidden rounded-lg border border-line p-0;
 }
 
 .tool {
@@ -107,7 +107,7 @@ const review = (path: string): void => {
 }
 
 .toggle {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-1 pl-2.5 text-left text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-1 pl-2.5 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 .toggle:disabled {
@@ -116,12 +116,12 @@ const review = (path: string): void => {
 
 @media (hover: hover) and (pointer: fine) {
   .toggle:not(:disabled):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .chevron {
-  @apply flex-none text-subtle transition-transform duration-(--duration-fast) ease-out;
+  @apply flex-none text-ink-tertiary transition-transform duration-quick ease-out;
 }
 
 .toggle:disabled .chevron {
@@ -133,7 +133,7 @@ const review = (path: string): void => {
 }
 
 .icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .mark {
@@ -141,7 +141,7 @@ const review = (path: string): void => {
 }
 
 .label {
-  @apply max-w-3/5 flex-none truncate typo-caption font-semibold;
+  @apply max-w-3/5 flex-none truncate ink-text-caption font-medium;
 }
 
 .label[data-meta="false"] {
@@ -153,13 +153,13 @@ const review = (path: string): void => {
 }
 
 .meta {
-  @apply min-w-0 flex-1 truncate typo-mono-micro text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 
 .add,
 .del,
 .failed {
-  @apply flex-none typo-mono-micro font-semibold;
+  @apply flex-none ink-text-meta font-medium;
 }
 
 .add {
@@ -168,7 +168,7 @@ const review = (path: string): void => {
 
 .del,
 .failed {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .done {
@@ -184,16 +184,16 @@ const review = (path: string): void => {
 }
 
 .files {
-  @apply m-0 flex list-none flex-col bg-sunken px-1.5 py-1.5;
+  @apply m-0 flex list-none flex-col bg-surface-raised px-1.5 py-1.5;
 }
 
 .file {
-  @apply flex w-full min-w-0 items-baseline rounded-lg border-0 bg-transparent px-2 py-1 text-left typo-mono-meta font-mono text-fg;
+  @apply flex w-full min-w-0 items-baseline rounded-md border-0 bg-transparent px-2 py-1 text-left ink-text-meta font-mono text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .file:hover {
-    @apply bg-raised;
+    @apply bg-surface;
   }
 }
 
@@ -202,19 +202,19 @@ const review = (path: string): void => {
 }
 
 .file-lines {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .out {
-  @apply m-0 max-h-80 overflow-auto bg-sunken px-3.5 py-2.5 typo-mono-meta font-mono leading-relaxed whitespace-pre-wrap text-fg;
+  @apply m-0 max-h-80 overflow-auto bg-surface-raised px-3.5 py-2.5 ink-text-meta font-mono leading-relaxed whitespace-pre-wrap text-ink;
 }
 
 .command {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .quiet {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 @media (prefers-reduced-motion: reduce) {

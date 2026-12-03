@@ -59,37 +59,37 @@ const toggle = async (): Promise<void> => {
 }
 
 .head {
-  @apply -mx-2 flex min-h-7 min-w-0 items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-0.5 text-left text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply -mx-2 flex min-h-7 min-w-0 items-center gap-2 rounded-md border-0 bg-transparent px-2 py-0.5 text-left text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .head:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-surface-raised text-ink;
   }
 }
 
 .dot {
-  @apply size-1.5 flex-none rounded-full bg-subtle transition-colors duration-(--duration-base);
+  @apply size-1.5 flex-none rounded-full bg-ink-tertiary transition-colors duration-base;
 }
 
 .group[data-running="true"] .dot {
-  @apply breathe bg-primary;
+  @apply breathe bg-invert;
 }
 
 .summary {
-  @apply flex-none typo-body-medium whitespace-nowrap;
+  @apply flex-none ink-text-small font-medium whitespace-nowrap;
 }
 
 .group[data-running="true"] .summary {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .group[data-running="true"] .summary {
-  animation: rise var(--duration-snappy) var(--ease-out);
+  animation: rise var(--duration-base) var(--ease-out);
 }
 
 .chevron {
-  @apply ml-auto flex-none text-subtle transition-transform duration-(--duration-snappy) ease-out;
+  @apply ml-auto flex-none text-ink-tertiary transition-transform duration-base ease-out;
 }
 
 .group[data-open="true"] .chevron {
@@ -99,12 +99,12 @@ const toggle = async (): Promise<void> => {
 .body {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--duration-fast) var(--ease-out);
+  transition: grid-template-rows var(--duration-quick) var(--ease-out);
 }
 
 .group[data-open="true"] .body {
   grid-template-rows: 1fr;
-  transition-duration: var(--duration-moderate);
+  transition-duration: var(--duration-base);
 }
 
 .inner {
@@ -116,16 +116,16 @@ const toggle = async (): Promise<void> => {
 }
 
 .item {
-  @apply min-w-0 translate-y-1 opacity-0 transition duration-(--duration-fast) ease-out;
+  @apply min-w-0 translate-y-1 opacity-0 transition duration-quick ease-out;
 }
 
 .group[data-open="true"] .item {
-  @apply translate-y-0 opacity-100 duration-(--duration-snappy);
+  @apply translate-y-0 opacity-100 duration-base;
   transition-delay: calc(min(var(--at), 6) * var(--duration-instant));
 }
 
 .note {
-  @apply m-0 text-subtle normal-case;
+  @apply m-0 text-ink-tertiary normal-case;
 }
 
 @keyframes rise {

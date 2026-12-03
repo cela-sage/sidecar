@@ -213,51 +213,51 @@ const openUrl = async (): Promise<void> => {
 }
 
 .open {
-  @apply m-0 flex h-8.5 cursor-text items-center gap-2 rounded-2xl border border-border bg-sunken px-3 py-0 transition duration-(--duration-fast) ease-out;
+  @apply m-0 flex h-8.5 cursor-text items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 py-0 transition duration-quick ease-out;
 }
 
 .open[data-focused="true"] {
-  @apply border-primary ring-2 ring-primary-soft;
+  @apply border-line-strong ring-2 ring-line-strong;
 }
 
 .open[data-refused="true"] {
-  @apply border-error ring-2 ring-error-soft;
+  @apply border-danger ring-2 ring-danger;
 }
 
 .globe {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .open[data-focused="true"] .globe {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .open[data-refused="true"] .globe {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .field {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-body text-fg outline-none;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-small text-ink outline-none;
 }
 
 .field::placeholder {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .hint {
-  @apply mx-0 -mt-1 mb-0 px-1 py-0 typo-caption leading-normal text-pretty text-muted;
+  @apply mx-0 -mt-1 mb-0 px-1 py-0 ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .hint[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-small font-medium font-medium;
 }
 
 .meta {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .scroll {
@@ -266,17 +266,17 @@ const openUrl = async (): Promise<void> => {
 
 .item {
   @apply relative flex-none settle;
-  --row-bg: var(--raised);
+  --row-bg: var(--surface);
 }
 
 .item:hover,
 .item:has(.entry[data-selected="true"]) {
-  --row-bg: var(--sunken);
+  --row-bg: var(--surface-raised);
 }
 
 /* Laid over the row's right end like the review tree's actions, so the text runs under it and never rewraps. */
 .actions {
-  @apply pointer-events-none absolute inset-y-px right-px left-auto flex items-center rounded-l-none rounded-r-field bg-linear-to-r from-transparent to-(--row-bg) to-[18px] py-0 pr-2 pl-4.5 opacity-0 transition-opacity duration-(--duration-fast) ease-out;
+  @apply pointer-events-none absolute inset-y-px right-px left-auto flex items-center rounded-l-none rounded-r-lg bg-linear-to-r from-transparent to-(--row-bg) to-[18px] py-0 pr-2 pl-4.5 opacity-0 transition-opacity duration-quick ease-out;
 }
 
 .item:hover .actions,
@@ -291,34 +291,34 @@ const openUrl = async (): Promise<void> => {
 
 /* The review tree's approve and reject pill, so removing reads like the other row decisions. */
 .pill {
-  @apply inline-flex items-center rounded-full border border-border-strong bg-raised p-px transition-colors duration-(--duration-fast) ease-out;
+  @apply inline-flex items-center rounded-full border border-line-strong bg-surface p-px transition-colors duration-quick ease-out;
 }
 
 .dot {
-  @apply grid h-4 w-5 cursor-pointer items-center justify-items-center rounded-full border-0 bg-transparent bg-none p-0 text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply grid h-4 w-5 cursor-pointer items-center justify-items-center rounded-full border-0 bg-transparent bg-none p-0 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pill:hover {
-    @apply border-error bg-error;
+    @apply border-danger bg-danger;
   }
 
   .pill:hover .dot {
-    @apply text-error-content;
+    @apply text-danger;
   }
 }
 
 .entry {
-  @apply flex w-full flex-col gap-1.5 rounded-field border border-transparent px-3 py-2.5 text-left transition-colors duration-(--duration-fast) ease-out;
+  @apply flex w-full flex-col gap-1.5 rounded-lg border border-transparent px-3 py-2.5 text-left transition-colors duration-quick ease-out;
 }
 
 /* On the item, so the row keeps its hover while the pointer sits on the pill laid over it. */
 .item:hover .entry {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .entry[data-selected="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .head {
@@ -326,15 +326,15 @@ const openUrl = async (): Promise<void> => {
 }
 
 .age {
-  @apply min-w-0 truncate text-subtle normal-case;
+  @apply min-w-0 truncate text-ink-tertiary normal-case;
 }
 
 .name {
-  @apply line-clamp-2 typo-body-strong leading-snug wrap-break-word text-fg;
+  @apply line-clamp-2 ink-text-small font-medium leading-snug wrap-break-word text-ink;
 }
 
 .entry[data-selected="true"] .name {
-  @apply text-primary;
+  @apply text-ink;
 }
 
 .empty {

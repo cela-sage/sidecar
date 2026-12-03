@@ -21,21 +21,21 @@ const lead = computed(() => report.split("\n")[0]?.trim() ?? "");
 
 <style scoped>
 .report {
-  @apply flex min-w-0 flex-col overflow-hidden rounded-xl border border-border;
+  @apply flex min-w-0 flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .toggle {
-  @apply flex h-9 min-w-0 items-center gap-2 border-0 bg-transparent pr-2 pl-2.5 text-left text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply flex h-9 min-w-0 items-center gap-2 border-0 bg-transparent pr-2 pl-2.5 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .toggle:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .chevron {
-  @apply flex-none text-subtle transition-transform duration-(--duration-fast) ease-out;
+  @apply flex-none text-ink-tertiary transition-transform duration-quick ease-out;
 }
 
 .report[data-open="true"] .chevron {
@@ -43,19 +43,19 @@ const lead = computed(() => report.split("\n")[0]?.trim() ?? "");
 }
 
 .icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .label {
-  @apply flex-none typo-caption font-semibold;
+  @apply flex-none ink-text-caption font-medium;
 }
 
 .lead {
-  @apply min-w-0 flex-1 truncate typo-mono-micro text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 
 .body {
-  @apply max-h-80 overflow-auto border-t border-t-border bg-sunken px-3.5 py-2.5 typo-body;
+  @apply max-h-80 overflow-auto border-t border-t-border bg-surface-raised px-3.5 py-2.5 ink-text-small;
 }
 
 @media (prefers-reduced-motion: reduce) {

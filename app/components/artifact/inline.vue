@@ -159,7 +159,7 @@ footer {
 
 .working {
   @apply shimmer;
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 @media (prefers-reduced-motion: reduce) {

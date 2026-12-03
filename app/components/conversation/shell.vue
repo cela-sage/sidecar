@@ -155,7 +155,7 @@ useResizeObserver(
 
 <style scoped>
 .shell {
-  @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-border;
+  @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .bar {
@@ -167,15 +167,15 @@ useResizeObserver(
 }
 
 .ran {
-  @apply min-w-0 flex-1 truncate typo-mono-micro font-mono text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-meta font-mono text-ink-secondary;
 }
 
 .status {
-  @apply flex-none typo-meta font-medium text-muted;
+  @apply flex-none ink-text-caption font-medium text-ink-secondary;
 }
 
 .status[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .stop :deep(svg) {
@@ -189,8 +189,8 @@ useResizeObserver(
 
 .pane[data-focused="true"] {
   box-shadow:
-    inset 0 0 0 1px var(--primary),
-    inset 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent);
+    inset 0 0 0 1px var(--invert),
+    inset 0 0 0 3px color-mix(in oklch, var(--invert) 18%, transparent);
 }
 
 .pane-host {
@@ -202,23 +202,23 @@ useResizeObserver(
 }
 
 .output {
-  @apply px-3.5 py-2.5 typo-mono-meta font-mono;
+  @apply px-3.5 py-2.5 ink-text-meta font-mono;
 }
 
 .line {
-  @apply min-h-4.5 wrap-anywhere whitespace-pre-wrap text-fg;
+  @apply min-h-4.5 wrap-anywhere whitespace-pre-wrap text-ink;
 }
 
 .line[data-error="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .tail {
-  @apply font-sans typo-meta text-muted;
+  @apply font-sans ink-text-caption text-ink-secondary;
 }
 
 .more {
-  @apply flex items-center gap-2 px-3.5 pb-2.5 typo-meta text-muted;
+  @apply flex items-center gap-2 px-3.5 pb-2.5 ink-text-caption text-ink-secondary;
 }
 
 .more-text {
@@ -226,17 +226,17 @@ useResizeObserver(
 }
 
 .open {
-  @apply flex-none border-0 bg-transparent p-0 font-semibold text-primary-deep;
+  @apply flex-none border-0 bg-transparent p-0 font-medium text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .open:hover {
-    @apply text-primary;
+    @apply text-ink;
   }
 }
 
 .foot {
-  @apply px-3.5 pb-2.5 typo-meta text-pretty text-muted;
+  @apply px-3.5 pb-2.5 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .foot[data-below="true"] {
@@ -244,6 +244,6 @@ useResizeObserver(
 }
 
 .foot[data-strong="true"] {
-  @apply text-fg;
+  @apply text-ink;
 }
 </style>

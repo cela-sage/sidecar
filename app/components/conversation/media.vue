@@ -190,7 +190,7 @@ onMounted(async () => {
 
 <style scoped>
 .media {
-  @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-raised;
+  @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 .caption {
@@ -198,7 +198,7 @@ onMounted(async () => {
 }
 
 .path {
-  @apply flex min-w-0 flex-1 items-center gap-1.75 typo-mono-micro font-mono font-medium text-fg no-underline;
+  @apply flex min-w-0 flex-1 items-center gap-1.75 ink-text-meta font-mono font-medium text-ink no-underline;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -208,7 +208,7 @@ onMounted(async () => {
 }
 
 .kind {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .name {
@@ -216,11 +216,11 @@ onMounted(async () => {
 }
 
 .meta {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .photo {
-  @apply m-0 block max-w-full cursor-zoom-in overflow-hidden rounded-xl border-0 bg-transparent p-0;
+  @apply m-0 block max-w-full cursor-zoom-in overflow-hidden rounded-lg border-0 bg-transparent p-0;
 }
 
 .image {
@@ -228,7 +228,7 @@ onMounted(async () => {
 }
 
 .screen {
-  @apply relative h-48 overflow-hidden bg-sunken;
+  @apply relative h-48 overflow-hidden bg-surface-raised;
 }
 
 .video {
@@ -236,7 +236,7 @@ onMounted(async () => {
 }
 
 .big-play {
-  @apply absolute top-1/2 left-1/2 inline-flex size-11 -translate-1/2 items-center justify-center rounded-full border-0 bg-fg pl-0.5 text-canvas shadow-md;
+  @apply absolute top-1/2 left-1/2 inline-flex size-11 -translate-1/2 items-center justify-center rounded-full border-0 bg-fg pl-0.5 text-on-invert shadow-float;
 }
 
 .controls {
@@ -244,11 +244,11 @@ onMounted(async () => {
 }
 
 .small-play {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-fg;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink;
 }
 
 .track {
-  @apply relative h-0.75 flex-1 cursor-pointer overflow-hidden rounded-xs bg-border-strong;
+  @apply relative h-0.75 flex-1 cursor-pointer overflow-hidden rounded-xs bg-line-strong;
 }
 
 .fill {
@@ -257,7 +257,7 @@ onMounted(async () => {
 }
 
 .time {
-  @apply flex-none typo-mono-micro font-mono font-medium text-fg;
+  @apply flex-none ink-text-meta font-mono font-medium text-ink;
 }
 
 .sound {
@@ -265,7 +265,7 @@ onMounted(async () => {
 }
 
 .sound-play {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-full border-0 bg-fg pl-0.5 text-canvas;
+  @apply inline-flex size-8 flex-none items-center justify-center rounded-full border-0 bg-fg pl-0.5 text-on-invert;
 }
 
 .wave {
@@ -273,7 +273,7 @@ onMounted(async () => {
 }
 
 .bar {
-  @apply w-0.75 flex-none rounded-xs bg-border-strong;
+  @apply w-0.75 flex-none rounded-xs bg-line-strong;
   height: calc(var(--h) * 100%);
 }
 
@@ -282,6 +282,6 @@ onMounted(async () => {
 }
 
 .sound .time {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

@@ -26,11 +26,11 @@ const emit = defineEmits<{ flip: [] }>();
 
 <style scoped>
 .switch {
-  @apply inline-flex h-4.5 w-7.5 flex-none items-center justify-start rounded-full border-0 bg-border-strong p-0.5;
+  @apply inline-flex h-4.5 w-7.5 flex-none items-center justify-start rounded-full border-0 bg-line-strong p-0.5;
 }
 
 .switch[aria-checked="true"] {
-  @apply justify-end bg-primary;
+  @apply justify-end bg-invert;
 }
 
 .switch[aria-disabled="true"] {
@@ -38,6 +38,6 @@ const emit = defineEmits<{ flip: [] }>();
 }
 
 .knob {
-  @apply size-3.5 rounded-full bg-raised shadow-sm;
+  @apply size-3.5 rounded-full bg-surface;
 }
 </style>

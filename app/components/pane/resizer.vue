@@ -125,7 +125,7 @@ onScopeDispose(onUp);
 
 /* ::before, because data-tip's ::after carries the tip's padding, which would widen the line to the tip's size. */
 .resizer::before {
-  @apply absolute rounded-full bg-primary opacity-0 transition-opacity duration-(--duration-base) ease-out content-[''];
+  @apply absolute rounded-full bg-invert opacity-0 transition-opacity duration-base ease-out content-[''];
 }
 
 .resizer[data-axis="x"]::before {

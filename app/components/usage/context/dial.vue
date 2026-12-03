@@ -48,18 +48,18 @@ svg {
 }
 
 .track {
-  @apply stroke-border-strong;
+  @apply stroke-line-strong;
   stroke-width: 2.2;
 }
 
 .arc {
-  @apply stroke-fg;
+  @apply stroke-ink;
   stroke-width: 2.2;
   stroke-linecap: round;
 }
 
 .reading[data-over="true"] .arc {
-  @apply stroke-warning;
+  @apply stroke-ink;
 }
 
 .spin .track,

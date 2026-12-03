@@ -227,7 +227,7 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
 
 <style scoped>
 .line {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .fill {
@@ -235,10 +235,10 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
 }
 
 .said {
-  @apply px-2 pb-2 typo-caption text-pretty text-muted;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .said[data-look="failed"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

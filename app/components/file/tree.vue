@@ -136,37 +136,37 @@ watchEffect(() => {
 
 .tree[data-guides="true"] .row::before {
   @apply pointer-events-none absolute top-0 bottom-0 left-3.25 w-[calc((var(--depth)_-_1)_*_14px_+_1px)] content-[''];
-  background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 14px);
+  background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 14px);
 }
 
 .row {
-  @apply relative flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-md border-0 bg-transparent bg-none py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] text-left typo-body text-fg;
+  @apply relative flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-sm border-0 bg-transparent bg-none py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] text-left ink-text-small text-ink;
 }
 
 .item {
   @apply relative;
-  --row-bg: var(--raised);
+  --row-bg: var(--surface);
 }
 
 .item:hover {
-  --row-bg: var(--sunken);
+  --row-bg: var(--surface-raised);
 }
 
 .item[data-selected="true"] {
-  --row-bg: var(--primary-soft);
+  --row-bg: var(--surface-raised);
 }
 
 /* On the item, so the row keeps its hover while the pointer sits on the actions laid over it. */
 .item:hover > .row:not([data-selected="true"]) {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .row[data-selected="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .actions {
-  @apply row-actions rounded-r-md pr-1;
+  @apply row-actions rounded-r-sm pr-1;
 }
 
 .item:hover > .actions,
@@ -205,19 +205,19 @@ watchEffect(() => {
 }
 
 .loading {
-  @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-subtle normal-case settle-late;
+  @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-ink-tertiary normal-case settle-late;
 }
 
 .chevron {
-  @apply w-3.5 flex-none text-subtle;
+  @apply w-3.5 flex-none text-ink-tertiary;
 }
 
 .folder {
-  @apply flex-none text-warning;
+  @apply flex-none text-ink;
 }
 
 .icon {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .name {
@@ -230,14 +230,14 @@ watchEffect(() => {
 }
 
 .row[data-tone="modified"] .name {
-  @apply text-info;
+  @apply text-ink-secondary;
 }
 
 .row[data-tone="deleted"] .name {
-  @apply text-subtle line-through;
+  @apply text-ink-tertiary line-through;
 }
 
 .row[data-tone="untracked"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

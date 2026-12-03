@@ -91,15 +91,15 @@ const resume = (key: string): void => {
 }
 
 .title {
-  @apply m-0 typo-heading-xl font-extrabold text-fg;
+  @apply m-0 ink-text-title font-medium text-ink;
 }
 
 .hint {
-  @apply m-0 typo-body-md text-pretty text-muted;
+  @apply m-0 ink-text-body text-pretty text-ink-secondary;
 }
 
 code {
-  @apply rounded-md bg-sunken px-1.5 py-px font-mono typo-caption text-fg;
+  @apply rounded-sm bg-surface-raised px-1.5 py-px font-mono ink-text-caption text-ink;
 }
 
 .last {
@@ -111,19 +111,19 @@ code {
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .last-name {
-  @apply truncate typo-heading-md;
+  @apply truncate ink-text-heading;
 }
 
 .last-place {
-  @apply truncate text-subtle normal-case;
+  @apply truncate text-ink-tertiary normal-case;
 }
 
 .resume {
-  @apply inline-flex h-8.5 flex-none cursor-pointer items-center gap-1.5 rounded-full border-0 bg-primary px-4 py-0 typo-body-strong text-primary-content;
+  @apply inline-flex h-8.5 flex-none cursor-pointer items-center gap-1.5 rounded-full border-0 bg-invert px-4 py-0 ink-text-small font-medium text-on-invert;
 }
 
 .ways {
@@ -131,10 +131,10 @@ code {
 }
 
 .way {
-  @apply flex items-center gap-3 typo-body;
+  @apply flex items-center gap-3 ink-text-small;
 }
 
 .way-icon {
-  @apply grid size-7 flex-none place-items-center rounded-full bg-sunken text-muted;
+  @apply grid size-7 flex-none place-items-center rounded-full bg-surface-raised text-ink-secondary;
 }
 </style>

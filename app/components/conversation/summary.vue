@@ -50,15 +50,15 @@ const toggle = async (): Promise<void> => {
 }
 
 .rule {
-  @apply h-px flex-1 bg-border;
+  @apply h-px flex-1 bg-line;
 }
 
 .toggle {
-  @apply inline-flex flex-none items-center gap-1 border-0 bg-transparent p-0 text-subtle normal-case;
+  @apply inline-flex flex-none items-center gap-1 border-0 bg-transparent p-0 text-ink-tertiary normal-case;
 }
 
 .chevron {
-  @apply transition-transform duration-(--duration-fast) ease-out;
+  @apply transition-transform duration-quick ease-out;
 }
 
 .summary[data-open="true"] .chevron {
@@ -66,10 +66,10 @@ const toggle = async (): Promise<void> => {
 }
 
 .body {
-  @apply max-h-96 w-full overflow-y-auto rounded-2xl bg-sunken px-3.5 py-2.25 typo-body;
+  @apply max-h-96 w-full overflow-y-auto rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-small;
 }
 
 .quiet {
-  @apply m-0 text-subtle normal-case;
+  @apply m-0 text-ink-tertiary normal-case;
 }
 </style>

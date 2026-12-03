@@ -28,26 +28,26 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
 
 <style scoped>
 .commands {
-  @apply flex max-h-60 flex-col gap-px overflow-y-auto rounded-box bg-raised p-1.5 shadow-lg ring-1 ring-border-strong;
+  @apply flex max-h-60 flex-col gap-px overflow-y-auto rounded-lg bg-surface p-1.5 shadow-float ring-1 ring-line-strong;
 }
 
 .row {
-  @apply flex h-8 flex-none items-baseline gap-2.5 rounded-lg border-0 bg-transparent px-2 text-left;
+  @apply flex h-8 flex-none items-baseline gap-2.5 rounded-md border-0 bg-transparent px-2 text-left;
 }
 
 .row[aria-selected="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .name {
-  @apply flex-none typo-mono-meta font-mono font-semibold text-fg;
+  @apply flex-none ink-text-meta font-mono font-medium text-ink;
 }
 
 .about {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .tag {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 </style>

@@ -28,14 +28,14 @@ defineExpose({ focus });
 }
 
 .search :deep(.text-input-shell[data-variant="field"]) {
-  @apply h-8 rounded-lg border-border-strong bg-raised py-0 pr-16 pl-2.5;
+  @apply h-8 rounded-md border-line-strong bg-surface py-0 pr-16 pl-2.5;
 }
 
 .icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .count {
-  @apply absolute top-1/2 right-2.5 -translate-y-1/2 font-mono typo-meta text-subtle;
+  @apply absolute top-1/2 right-2.5 -translate-y-1/2 font-mono ink-text-caption text-ink-tertiary;
 }
 </style>

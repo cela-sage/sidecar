@@ -262,7 +262,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 
 <style scoped>
 .line {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .fill {
@@ -270,12 +270,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .row {
-  @apply flex flex-col rounded-lg;
+  @apply flex flex-col rounded-md;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -284,19 +284,19 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .lock {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .label {
-  @apply min-w-0 flex-1 truncate typo-body font-medium text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-small font-medium text-ink;
 }
 
 .label[data-locked="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .saved {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .note {
@@ -304,12 +304,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .choice {
-  @apply inline-flex h-6.5 max-w-55 flex-none items-center gap-1 rounded-lg border border-border bg-raised pr-1.75 pl-2.25 typo-caption font-semibold text-fg;
+  @apply inline-flex h-6.5 max-w-55 flex-none items-center gap-1 rounded-md border border-line bg-surface pr-1.75 pl-2.25 ink-text-caption font-medium text-ink;
 }
 
 .choice:hover,
 .choice[aria-expanded="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .choice-value {
@@ -317,7 +317,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .chevron {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .menu {
@@ -325,15 +325,15 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .option {
-  @apply flex min-h-7.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left typo-body font-medium text-fg;
+  @apply flex min-h-7.5 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-small font-medium text-ink;
 }
 
 .option[aria-checked="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .option:hover {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .option-name {
@@ -341,26 +341,26 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .field[data-variant="field"] {
-  @apply h-6.5 w-50 flex-none rounded-lg border-border bg-raised px-2.25 py-0 typo-caption;
+  @apply h-6.5 w-50 flex-none rounded-md border-line bg-surface px-2.25 py-0 ink-text-caption;
 }
 
 .reset {
-  @apply inline-flex size-5.5 flex-none items-center justify-center rounded-md border-0 bg-transparent text-muted;
+  @apply inline-flex size-5.5 flex-none items-center justify-center rounded-sm border-0 bg-transparent text-ink-secondary;
 }
 
 .reset:hover {
-  @apply bg-raised text-fg;
+  @apply bg-surface text-ink;
 }
 
 .refused {
-  @apply px-2 pb-2 typo-caption text-error;
+  @apply px-2 pb-2 ink-text-caption text-danger;
 }
 
 .refused-open {
-  @apply border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep;
+  @apply border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
 }
 
 .refused-open:hover {
-  @apply text-primary;
+  @apply text-ink;
 }
 </style>

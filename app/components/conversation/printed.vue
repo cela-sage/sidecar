@@ -22,6 +22,6 @@ const pieces = computed(() => {
 
 <style scoped>
 .printed {
-  @apply m-0 ml-4 font-mono wrap-anywhere whitespace-pre-wrap text-muted;
+  @apply m-0 ml-4 font-mono wrap-anywhere whitespace-pre-wrap text-ink-secondary;
 }
 </style>

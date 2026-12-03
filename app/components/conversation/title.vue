@@ -63,14 +63,14 @@ const seat = computed(() =>
 }
 
 .subject {
-  @apply min-w-0 truncate typo-heading font-extrabold tracking-tight;
+  @apply min-w-0 truncate ink-text-subheading font-medium tracking-tight;
 }
 
 .seat {
-  @apply min-w-0 flex-none truncate typo-body text-muted;
+  @apply min-w-0 flex-none truncate ink-text-small text-ink-secondary;
 }
 
 .restarts {
-  @apply flex flex-none items-center gap-1.5 typo-caption text-muted;
+  @apply flex flex-none items-center gap-1.5 ink-text-caption text-ink-secondary;
 }
 </style>

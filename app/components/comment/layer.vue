@@ -131,7 +131,7 @@ const inset = computed(() =>
 }
 
 .heading {
-  @apply absolute top-3.5 right-4 left-4 flex gap-2 text-subtle;
+  @apply absolute top-3.5 right-4 left-4 flex gap-2 text-ink-tertiary;
 }
 
 .where {

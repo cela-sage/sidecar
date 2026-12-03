@@ -121,7 +121,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .where {
-  @apply m-0 text-subtle;
+  @apply m-0 text-ink-tertiary;
 }
 
 header {
@@ -129,11 +129,11 @@ header {
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-small font-medium font-medium;
 }
 
 .meta {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .spacer {
@@ -141,7 +141,7 @@ header {
 }
 
 .pager {
-  @apply inline-flex items-center gap-0.5 text-muted;
+  @apply inline-flex items-center gap-0.5 text-ink-secondary;
 }
 
 .quote {
@@ -149,7 +149,7 @@ header {
 }
 
 .warn {
-  @apply m-0 text-warning;
+  @apply m-0 text-ink;
 }
 
 .message {
@@ -169,7 +169,7 @@ header {
 }
 
 .queued {
-  @apply m-0 text-primary;
+  @apply m-0 text-ink;
 }
 
 footer {

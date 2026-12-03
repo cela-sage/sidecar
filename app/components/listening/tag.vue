@@ -23,14 +23,14 @@ const { state = "listening" } = defineProps<{ state?: ListeningState }>();
 }
 
 .label {
-  @apply whitespace-nowrap text-subtle;
+  @apply whitespace-nowrap text-ink-tertiary;
 }
 
 .tag[data-state="reconnecting"] .dot {
-  @apply bg-warning;
+  @apply bg-ink-tertiary;
 }
 
 .tag[data-state="reconnecting"] .label {
-  @apply text-warning;
+  @apply text-ink;
 }
 </style>

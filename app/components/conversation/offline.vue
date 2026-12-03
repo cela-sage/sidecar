@@ -29,6 +29,6 @@ const presence = $presence();
 }
 
 .reason {
-  @apply min-w-0 typo-caption text-muted;
+  @apply min-w-0 ink-text-caption text-ink-secondary;
 }
 </style>

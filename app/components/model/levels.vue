@@ -32,26 +32,26 @@ defineEmits<{ pick: [level: string] }>();
 }
 
 .title {
-  @apply typo-caption font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .levels {
-  @apply mx-1 mt-0.5 mb-1.5 grid grid-cols-5 gap-0.5 rounded-lg bg-sunken p-0.5;
+  @apply mx-1 mt-0.5 mb-1.5 grid grid-cols-5 gap-0.5 rounded-md bg-surface-raised p-0.5;
 }
 
 .level {
-  @apply h-6.5 min-w-0 rounded-md border-0 bg-transparent typo-caption font-semibold text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply h-6.5 min-w-0 rounded-sm border-0 bg-transparent ink-text-caption font-medium text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .level:hover {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .level[aria-checked="true"] {
-  @apply bg-raised text-fg shadow-sm;
+  @apply bg-surface text-ink;
 }
 
 .level[aria-disabled="true"] {
-  @apply text-muted opacity-45;
+  @apply text-ink-secondary opacity-45;
 }
 </style>

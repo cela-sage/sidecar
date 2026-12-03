@@ -38,15 +38,15 @@ const picture = computed(() => (pick.picture ? UploadedFiles.srcOf(pick.picture)
 
 <style scoped>
 .card {
-  @apply absolute bottom-full left-0 z-30 mb-2 flex w-90 max-w-[calc(100vw_-_32px)] flex-col gap-2.5 rounded-2xl p-3 shadow-lg;
+  @apply absolute bottom-full left-0 z-30 mb-2 flex w-90 max-w-[calc(100vw_-_32px)] flex-col gap-2.5 rounded-xl p-3 shadow-float;
 }
 
 .head {
-  @apply m-0 typo-caption font-semibold text-muted;
+  @apply m-0 ink-text-caption font-medium text-ink-secondary;
 }
 
 .picture {
-  @apply grid h-33 place-items-center overflow-hidden rounded-lg border border-border bg-canvas;
+  @apply grid h-33 place-items-center overflow-hidden rounded-md border border-line bg-canvas;
 }
 
 .picture img {
@@ -54,15 +54,15 @@ const picture = computed(() => (pick.picture ? UploadedFiles.srcOf(pick.picture)
 }
 
 .rows {
-  @apply m-0 grid grid-cols-[--spacing(18.5)_minmax(0,1fr)] gap-x-2.5 gap-y-2 typo-caption;
+  @apply m-0 grid grid-cols-[--spacing(18.5)_minmax(0,1fr)] gap-x-2.5 gap-y-2 ink-text-caption;
 }
 
 dt {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 dd {
-  @apply m-0 min-w-0 wrap-anywhere text-fg;
+  @apply m-0 min-w-0 wrap-anywhere text-ink;
 }
 
 dd[data-mono="true"] {
@@ -70,6 +70,6 @@ dd[data-mono="true"] {
 }
 
 dd[data-boxed="true"] {
-  @apply justify-self-start rounded-md bg-sunken px-1.5 py-0.5;
+  @apply justify-self-start rounded-sm bg-surface-raised px-1.5 py-0.5;
 }
 </style>

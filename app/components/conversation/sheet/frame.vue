@@ -69,7 +69,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .screen {
-  @apply flex h-180 max-h-[calc(100%_-_--spacing(12))] w-160 max-w-[calc(100%_-_--spacing(8))] flex-col overflow-hidden rounded-2xl border border-border bg-raised shadow-lg;
+  @apply flex h-180 max-h-[calc(100%_-_--spacing(12))] w-160 max-w-[calc(100%_-_--spacing(8))] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float;
 }
 
 .screen[data-short="true"] {
@@ -77,7 +77,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .top {
-  @apply flex flex-none flex-col gap-2.5 border-b border-border px-4 pt-3.5 pb-3;
+  @apply flex flex-none flex-col gap-2.5 border-b border-line px-4 pt-3.5 pb-3;
 }
 
 .head {
@@ -85,7 +85,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .title {
-  @apply typo-body-lg font-extrabold tracking-tight;
+  @apply ink-text-body-lg font-medium tracking-tight;
 }
 
 .spacer {
@@ -93,27 +93,27 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .close {
-  @apply inline-flex size-7 flex-none items-center justify-center rounded-lg border-0 bg-transparent text-muted;
+  @apply inline-flex size-7 flex-none items-center justify-center rounded-md border-0 bg-transparent text-ink-secondary;
 }
 
 .close:hover {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .sheet-enter-active {
-  transition: opacity var(--duration-moderate) var(--ease-out);
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .sheet-enter-active .screen {
-  transition: transform var(--duration-moderate) var(--ease-out);
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .sheet-leave-active {
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out);
 }
 
 .sheet-leave-active .screen {
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition: transform var(--duration-quick) var(--ease-out);
 }
 
 .sheet-enter-from,

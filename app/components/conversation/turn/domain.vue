@@ -52,15 +52,15 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 
 <style scoped>
 .lead {
-  @apply pt-1 text-subtle normal-case;
+  @apply pt-1 text-ink-tertiary normal-case;
 }
 
 .none {
-  @apply m-0 py-1 typo-caption text-muted;
+  @apply m-0 py-1 ink-text-caption text-ink-secondary;
 }
 
 .team {
-  @apply flex min-h-6 w-full min-w-0 items-center gap-2 rounded-md border-0 bg-transparent px-1 text-left;
+  @apply flex min-h-6 w-full min-w-0 items-center gap-2 rounded-sm border-0 bg-transparent px-1 text-left;
 }
 
 .lead + .team,
@@ -70,15 +70,15 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 
 @media (hover: hover) and (pointer: fine) {
   .team:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate typo-caption-medium text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
 }
 
 .count {
-  @apply flex-none typo-mono-micro text-muted tabular-nums;
+  @apply flex-none ink-text-meta text-ink-secondary tabular-nums;
 }
 </style>

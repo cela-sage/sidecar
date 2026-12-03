@@ -377,7 +377,7 @@ onScopeDispose(() => {
 
 .gap,
 .blank {
-  @apply mx-auto w-full max-w-(--page-w) rounded-box border border-dashed border-border-strong bg-raised px-7 py-10 text-center typo-body-md text-muted;
+  @apply mx-auto w-full max-w-(--page-w) rounded-lg border border-dashed border-line-strong bg-surface px-7 py-10 text-center ink-text-body text-ink-secondary;
 }
 
 .opening {

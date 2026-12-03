@@ -108,20 +108,20 @@ const pick = async (status: BoardStatus): Promise<void> => {
 
 <style scoped>
 .mark {
-  @apply -m-1.5 inline-flex size-5 flex-none items-center justify-center rounded-md border-0 bg-transparent p-0;
+  @apply -m-1.5 inline-flex size-5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0;
 }
 
 .mark[data-open="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mark:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 
   .choice:hover {
-    @apply bg-primary-soft;
+    @apply bg-surface-raised;
   }
 }
 
@@ -130,11 +130,11 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .choice {
-  @apply box-border flex h-7.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left typo-body-strong text-fg;
+  @apply box-border flex h-7.5 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-small font-medium text-ink;
 }
 
 .choice[aria-checked="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .box {
@@ -146,10 +146,10 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .now {
-  @apply flex-none typo-mono-micro font-medium text-muted;
+  @apply flex-none ink-text-meta font-medium text-ink-secondary;
 }
 
 .when {
-  @apply m-0 mt-0.5 border-t border-t-border px-2 pt-2 pb-1 typo-caption leading-snug text-pretty text-muted;
+  @apply m-0 mt-0.5 border-t border-t-border px-2 pt-2 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 </style>

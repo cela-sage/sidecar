@@ -68,16 +68,16 @@ watch(
 }
 
 .send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas;
+  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-on-invert;
 }
 
 .send:disabled {
-  @apply bg-sunken text-subtle;
+  @apply bg-surface-raised text-ink-tertiary;
 }
 
 .arrive-enter-active,
 .arrive-leave-active {
-  @apply transition-[opacity,translate] duration-(--duration-fast) ease-out;
+  @apply transition-[opacity,translate] duration-quick ease-out;
 }
 
 .arrive-enter-from,

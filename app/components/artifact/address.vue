@@ -187,12 +187,12 @@ const track = (): void => {
 <style scoped>
 /* Named in full, since the surface's own transition gives way to this rule and the flat fill would snap into glass. */
 .island {
-  @apply flex h-(--island-row-h) w-full items-center gap-0.5 px-1 py-0 transition-[background-color,box-shadow,backdrop-filter] duration-(--duration-base) ease-in-out;
+  @apply flex h-(--island-row-h) w-full items-center gap-0.5 px-1 py-0 transition-[background-color,box-shadow,backdrop-filter] duration-base ease-in-out;
 }
 
 .island[data-editing="true"],
 .island[data-finding="true"]:focus-within {
-  @apply ring-3 ring-primary-soft ring-offset-1 ring-offset-primary duration-(--duration-fast) ease-out;
+  @apply ring-3 ring-line-strong ring-offset-1 ring-offset-primary duration-quick ease-out;
 }
 
 .seek {
@@ -200,27 +200,27 @@ const track = (): void => {
 }
 
 .count {
-  @apply flex-none pr-1 typo-meta-strong whitespace-nowrap text-muted tabular-nums;
+  @apply flex-none pr-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary tabular-nums;
 }
 
 .rule {
-  @apply mx-1 my-0 h-4.5 w-px flex-none bg-border;
+  @apply mx-1 my-0 h-4.5 w-px flex-none bg-line;
 }
 
 .named {
-  @apply flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-full border-0 bg-transparent px-1 py-0 text-left text-fg;
+  @apply flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-full border-0 bg-transparent px-1 py-0 text-left text-ink;
 }
 
 .icon {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .title {
-  @apply min-w-0 flex-initial truncate typo-body-strong font-bold;
+  @apply min-w-0 flex-initial truncate ink-text-small font-medium font-medium;
 }
 
 .host {
-  @apply ml-auto min-w-0 flex-initial truncate font-mono typo-meta-strong text-muted;
+  @apply ml-auto min-w-0 flex-initial truncate font-mono ink-text-caption font-medium text-ink-secondary;
 }
 
 /* The icon sits where it does unedited, so the typed address starts where the title did. */
@@ -234,7 +234,7 @@ const track = (): void => {
 
 .field,
 .mirror {
-  @apply font-mono typo-body-strong;
+  @apply font-mono ink-text-small font-medium;
 }
 
 /* Its text is drawn by the mirror above it, so only the caret and the selection show from here. */
@@ -243,16 +243,16 @@ const track = (): void => {
 }
 
 .field::selection {
-  @apply bg-primary-soft text-transparent;
+  @apply bg-surface-raised text-transparent;
 }
 
 .mirror {
-  @apply pointer-events-none absolute inset-y-0 right-1 left-0 flex items-center overflow-hidden whitespace-pre text-fg;
+  @apply pointer-events-none absolute inset-y-0 right-1 left-0 flex items-center overflow-hidden whitespace-pre text-ink;
 }
 
 /* Same weight as the field, or its glyphs would drift off the caret it draws. */
 .lead {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 @media (prefers-reduced-motion: reduce) {

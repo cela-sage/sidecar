@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
 }
 
 .path {
-  @apply min-w-0 flex-1 font-mono typo-body-strong wrap-anywhere;
+  @apply min-w-0 flex-1 font-mono ink-text-small font-medium wrap-anywhere;
 }
 
 .state {

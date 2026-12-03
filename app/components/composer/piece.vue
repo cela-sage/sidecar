@@ -66,7 +66,7 @@ onClickOutside(root, () => {
 
 <style scoped>
 .piece {
-  @apply relative inline-flex h-7 max-w-full items-center gap-1.75 rounded-lg border border-border bg-sunken pr-1 pl-2.25;
+  @apply relative inline-flex h-7 max-w-full items-center gap-1.75 rounded-md border border-line bg-surface-raised pr-1 pl-2.25;
 }
 
 .piece[data-image="true"] {
@@ -74,11 +74,11 @@ onClickOutside(root, () => {
 }
 
 .piece[data-open="true"] {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .face {
-  @apply inline-flex min-w-0 cursor-default items-center gap-1.75 border-0 bg-transparent p-0 text-fg;
+  @apply inline-flex min-w-0 cursor-default items-center gap-1.75 border-0 bg-transparent p-0 text-ink;
 }
 
 button.face {
@@ -86,15 +86,15 @@ button.face {
 }
 
 .piece-icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .thumb {
-  @apply size-5 flex-none rounded-sm object-cover;
+  @apply size-5 flex-none rounded-xs object-cover;
 }
 
 .piece-label {
-  @apply min-w-0 truncate typo-caption font-semibold;
+  @apply min-w-0 truncate ink-text-caption font-medium;
 }
 
 .piece-label[data-mono="true"] {
@@ -102,16 +102,16 @@ button.face {
 }
 
 .remove {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0 text-ink-secondary;
 }
 
 .peek {
-  @apply pointer-events-none absolute bottom-full left-0 z-10 mb-2 max-h-60 max-w-80 rounded-xl border border-border bg-raised opacity-0 shadow-lg transition-opacity duration-(--duration-fast) ease-out;
+  @apply pointer-events-none absolute bottom-full left-0 z-10 mb-2 max-h-60 max-w-80 rounded-lg border border-line bg-surface opacity-0 shadow-float transition-opacity duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .remove:hover {
-    @apply bg-raised text-fg;
+    @apply bg-surface text-ink;
   }
 
   .piece:hover .peek {

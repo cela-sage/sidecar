@@ -128,7 +128,7 @@ const format = computed(() => meta.value?.format);
 
 /* Fixed, so it fills the window past the shell's max width; the header sits above the page, never over it. */
 .preview[data-expanded="true"] {
-  @apply fixed inset-0 z-10 rounded-none shadow-lg;
+  @apply fixed inset-0 z-10 rounded-none shadow-float;
 }
 
 /* On the grown flag, not the fixed one, so a shrink turns the sheet back into a card while it travels. */
@@ -137,7 +137,7 @@ const format = computed(() => meta.value?.format);
 }
 
 .preview[data-expanded="true"] .read {
-  @apply bg-raised;
+  @apply bg-surface;
 }
 
 .head {
@@ -154,7 +154,7 @@ const format = computed(() => meta.value?.format);
 
 /* Centred on the sheet rather than between its neighbours, and narrowed before it reaches them. */
 .middle {
-  @apply absolute top-2 left-1/2 w-150 max-w-[calc(100%_-_300px)] -translate-x-1/2 transition-[opacity,visibility] duration-(--duration-fast) ease-out;
+  @apply absolute top-2 left-1/2 w-150 max-w-[calc(100%_-_300px)] -translate-x-1/2 transition-[opacity,visibility] duration-quick ease-out;
 }
 
 /* The design measures the grown one inside an 8px inset, so its 320px is 336px of the window. */
@@ -187,7 +187,7 @@ const format = computed(() => meta.value?.format);
 .nav,
 .face,
 .grown {
-  @apply transition-[opacity,scale,visibility] duration-(--duration-fast) ease-out;
+  @apply transition-[opacity,scale,visibility] duration-quick ease-out;
 }
 
 .nav {
@@ -203,15 +203,15 @@ const format = computed(() => meta.value?.format);
 .head[data-grown="false"] .grown,
 .head[data-grown="true"] .face,
 .head[data-grown="false"][data-bare="true"] .middle {
-  @apply invisible scale-95 opacity-0 duration-(--duration-press);
+  @apply invisible scale-95 opacity-0 duration-instant;
 }
 
 .named {
-  @apply w-full justify-center px-4 py-0 transition-[background-color,box-shadow,backdrop-filter] duration-(--duration-base) ease-in-out;
+  @apply w-full justify-center px-4 py-0 transition-[background-color,box-shadow,backdrop-filter] duration-base ease-in-out;
 }
 
 .name {
-  @apply min-w-0 truncate typo-body-strong font-bold;
+  @apply min-w-0 truncate ink-text-small font-medium font-medium;
 }
 
 /* The reader sizes its frame to the page, so this pane owns the scroll. */

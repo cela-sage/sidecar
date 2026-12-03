@@ -12,14 +12,14 @@ const { status } = defineProps<{ status: BoardStatus }>();
 
 <style scoped>
 .square {
-  @apply box-border size-2 flex-none rounded-xs border border-border-strong;
+  @apply box-border size-2 flex-none rounded-xs border border-line-strong;
 }
 
 .square[data-status="in_progress"] {
-  @apply border-0 bg-primary;
+  @apply border-0 bg-invert;
 }
 
 .tick {
-  @apply -mx-px size-2.5 flex-none text-subtle;
+  @apply -mx-px size-2.5 flex-none text-ink-tertiary;
 }
 </style>

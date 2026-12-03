@@ -63,15 +63,15 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
 <style scoped>
 /* Held at the top of the pane, so Run all and Interrupt stay in reach down a long notebook. */
 .bar {
-  @apply sticky top-0 z-2 mx-auto flex w-full max-w-(--page-w) items-center gap-2 border-b border-b-border bg-raised px-(--gutter) py-2;
+  @apply sticky top-0 z-2 mx-auto flex w-full max-w-(--page-w) items-center gap-2 border-b border-b-border bg-surface px-(--gutter) py-2;
 }
 
 .kernel {
-  @apply flex flex-none items-center gap-1.5 typo-meta-strong whitespace-nowrap text-muted;
+  @apply flex flex-none items-center gap-1.5 ink-text-caption font-medium whitespace-nowrap text-ink-secondary;
 }
 
 .light {
-  @apply dot bg-subtle;
+  @apply dot bg-ink-tertiary;
 }
 
 .kernel[data-state="idle"] .light {
@@ -80,16 +80,16 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
 
 .kernel[data-state="busy"] .light,
 .kernel[data-state="starting"] .light {
-  @apply animate-pulse bg-primary;
+  @apply animate-pulse bg-invert;
 }
 
 .kernel[data-state="dead"] .light,
 .kernel[data-state="missing"] .light {
-  @apply bg-error;
+  @apply bg-danger;
 }
 
 .note {
-  @apply min-w-0 truncate typo-caption text-muted;
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 
 .spacer {

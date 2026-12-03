@@ -121,12 +121,12 @@ const tellOf = (version: FileVersion, index: number): string => {
 }
 
 .note {
-  @apply flex-none whitespace-nowrap text-subtle;
+  @apply flex-none whitespace-nowrap text-ink-tertiary;
 }
 
 /* Loud is a warning, never an error: an honest gap is not a failure. */
 .note[data-tone="loud"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 .reading {

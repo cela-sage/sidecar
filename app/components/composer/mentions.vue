@@ -48,26 +48,26 @@ const startsGroup = (at: number): boolean => at === 0 || rows[at - 1]?.group !==
 
 <style scoped>
 .mentions {
-  @apply flex max-h-50 flex-col gap-px overflow-y-auto rounded-box bg-raised p-1.5 shadow-lg ring-1 ring-border-strong;
+  @apply flex max-h-50 flex-col gap-px overflow-y-auto rounded-lg bg-surface p-1.5 shadow-float ring-1 ring-line-strong;
 }
 
 .section {
-  @apply flex h-6 flex-none items-center px-1.5 text-subtle normal-case;
+  @apply flex h-6 flex-none items-center px-1.5 text-ink-tertiary normal-case;
 }
 
 .none {
-  @apply m-0 p-2 typo-caption text-muted;
+  @apply m-0 p-2 ink-text-caption text-ink-secondary;
 }
 
 .ticket {
-  @apply flex h-7 min-w-0 flex-none items-center gap-2 rounded-field border-0 bg-transparent px-1.5 text-left text-fg;
+  @apply flex h-7 min-w-0 flex-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 text-left text-ink;
 }
 
 .ticket[data-selected="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption;
+  @apply min-w-0 truncate ink-text-caption;
 }
 </style>

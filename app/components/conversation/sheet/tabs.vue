@@ -27,18 +27,18 @@ const picked = defineModel<Id>({ required: true });
 
 <style scoped>
 .tabs {
-  @apply grid grid-cols-2 gap-0.5 rounded-lg bg-sunken p-0.5;
+  @apply grid grid-cols-2 gap-0.5 rounded-md bg-surface-raised p-0.5;
 }
 
 .tab {
-  @apply h-6.5 rounded-md border-0 bg-transparent typo-caption font-semibold text-muted;
+  @apply h-6.5 rounded-sm border-0 bg-transparent ink-text-caption font-medium text-ink-secondary;
 }
 
 .tab[aria-selected="true"] {
-  @apply bg-raised text-fg shadow-sm;
+  @apply bg-surface text-ink;
 }
 
 .count {
-  @apply typo-mono-micro font-mono font-medium;
+  @apply ink-text-meta font-mono font-medium;
 }
 </style>

@@ -123,25 +123,25 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 }
 
 .mark {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 typo-mono-meta font-medium whitespace-nowrap text-muted;
+  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-md border-0 bg-transparent px-2 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
 }
 
 .mark[data-live="true"],
 .mark[data-open="true"] {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .mark[data-open="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   button.mark:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-surface-raised text-ink;
   }
 
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -154,11 +154,11 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 }
 
 .title {
-  @apply typo-caption-strong;
+  @apply ink-text-caption font-medium;
 }
 
 .where {
-  @apply typo-mono-micro font-medium tracking-wider text-muted;
+  @apply ink-text-meta font-medium tracking-wider text-ink-secondary;
 }
 
 .rows {
@@ -166,7 +166,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 }
 
 .group {
-  @apply flex items-center gap-2 px-2 pt-2.5 pb-1 mono-meta text-subtle;
+  @apply flex items-center gap-2 px-2 pt-2.5 pb-1 mono-meta text-ink-tertiary;
 }
 
 .group-count {
@@ -174,7 +174,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 }
 
 .row {
-  @apply box-border flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1;
+  @apply box-border flex min-h-11 items-center gap-2.5 rounded-md px-2 py-1;
 }
 
 .words {
@@ -186,19 +186,19 @@ button.words {
 }
 
 .name {
-  @apply overflow-hidden typo-body-strong whitespace-nowrap;
+  @apply overflow-hidden ink-text-small font-medium whitespace-nowrap;
   mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
 }
 
 .name[data-kind="shell"] {
-  @apply typo-mono-meta font-semibold;
+  @apply ink-text-meta font-medium;
 }
 
 .row-meta {
-  @apply typo-mono-micro whitespace-nowrap text-muted tabular-nums;
+  @apply ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
 }
 
 .foot {
-  @apply border-t border-t-border px-3.5 pt-2 pb-2.5 typo-caption leading-snug text-muted;
+  @apply border-t border-t-border px-3.5 pt-2 pb-2.5 ink-text-caption leading-snug text-ink-secondary;
 }
 </style>
