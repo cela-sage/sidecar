@@ -32,5 +32,11 @@ void task.loadProjects();
 </script>
 
 <template>
-  <Rail :bottom="bottom" :items="items" label="Views" @select="(item) => item.id && GO[item.id]?.()" />
+  <Rail
+    :bottom="bottom"
+    class="justify-self-center"
+    :items="items"
+    label="Views"
+    @select="(item) => item.id && GO[item.id]?.()"
+  />
 </template>

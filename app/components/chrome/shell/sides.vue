@@ -49,5 +49,5 @@ const items = computed(() => (ticket.project ? desk.value : artifacts.value));
 </script>
 
 <template>
-  <Rail :items="items" label="Beside" @select="(item) => item.id && GO[item.id]?.()" />
+  <Rail class="justify-self-center" :items="items" label="Beside" @select="(item) => item.id && GO[item.id]?.()" />
 </template>
