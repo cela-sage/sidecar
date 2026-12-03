@@ -44,8 +44,8 @@ const close = (): void => {
 const step = (by: number): void => {
   const list = rows();
   const at = list.findIndex((row) => row === document.activeElement);
-  const next = at < 0 ? (by > 0 ? 0 : list.length - 1) : (at + by + list.length) % list.length;
-  list[next]?.focus();
+  const from = at < 0 && by < 0 ? 0 : at;
+  list[(from + by + list.length) % list.length]?.focus();
 };
 
 useShortcuts(
