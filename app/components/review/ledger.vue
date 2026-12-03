@@ -407,7 +407,7 @@ const rejectFile = (): void => {
 }
 
 .action[data-tone="primary"] {
-  @apply border-line-strong bg-invert text-ink-content;
+  @apply border-invert bg-invert text-on-invert;
 }
 
 .action:disabled {

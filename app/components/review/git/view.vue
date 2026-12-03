@@ -450,7 +450,7 @@ useShortcuts(
 }
 
 .action[data-tone="primary"] {
-  @apply text-ink-content border-line-strong bg-invert;
+  @apply border-invert bg-invert text-on-invert;
 }
 
 .action[data-armed="true"] {

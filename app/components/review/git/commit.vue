@@ -237,7 +237,7 @@ useShortcuts(
 }
 
 .field:focus-within {
-  @apply ring-outline-2 outline-outline-2 outline-focus-ring-soft border-line-strong ring-2 outline-offset-2;
+  @apply border-line-strong outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .subject-row {
@@ -291,7 +291,7 @@ useShortcuts(
 }
 
 .action[data-tone="primary"] {
-  @apply text-ink-content border-line-strong bg-invert;
+  @apply border-invert bg-invert text-on-invert;
 }
 
 .action:disabled {

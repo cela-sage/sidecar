@@ -123,7 +123,7 @@ const drop = (event: DragEvent): void => {
 }
 
 .tile {
-  @apply rounded-3xl relative flex size-26 items-center justify-center overflow-hidden border-2 border-dashed border-line-strong bg-surface-raised transition-[scale,border-color] duration-instant ease-out;
+  @apply relative flex size-26 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line-strong bg-surface-raised transition-[scale,border-color] duration-instant ease-out;
 }
 
 .tile[data-filled="true"] {

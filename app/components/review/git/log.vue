@@ -199,7 +199,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .search:focus-within {
-  @apply ring-outline-2 outline-outline-2 outline-focus-ring-soft border-line-strong ring-2 outline-offset-2;
+  @apply border-line-strong outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .glass {

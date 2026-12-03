@@ -267,7 +267,7 @@ onMounted(() => {
 }
 
 .domain[data-target="true"] {
-  @apply border-line-strong ring-1 ring-outline-2 outline-offset-2 outline-outline-2 outline-offset-2 outline-focus-ring;
+  @apply border-ink ring-1 ring-ink;
 }
 
 .grip {

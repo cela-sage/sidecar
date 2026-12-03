@@ -195,7 +195,7 @@ watch(
 }
 
 .prose :deep(blockquote) {
-  @apply rounded-r-selector border-l-3 border-l-line-strong bg-surface-raised px-3 py-1.5 ink-text-caption leading-normal text-ink-secondary;
+  @apply rounded-r-sm border-l-3 border-l-line-strong bg-surface-raised px-3 py-1.5 ink-text-caption leading-normal text-ink-secondary;
 }
 
 .prose :deep(blockquote > :last-child) {
