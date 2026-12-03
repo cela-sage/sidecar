@@ -3,7 +3,8 @@ import type { ConversationTurn } from "~/utils/conversation-turn";
 type Kind = "read" | "run" | "edit" | "task" | "other";
 
 export type GroupItem =
-  { kind: "note"; key: string; turn: ConversationTurn } | { kind: "tools"; key: string; turns: ConversationTurn[] };
+  | { kind: "note" | "said"; key: string; turn: ConversationTurn }
+  | { kind: "tools"; key: string; turns: ConversationTurn[] };
 
 const WORDS: Record<Kind, { one: string; many: string; did: string }> = {
   read: { one: "file", many: "files", did: "read" },
@@ -36,7 +37,7 @@ const itemsOf = (turns: ConversationTurn[]): GroupItem[] => {
   for (const [at, turn] of turns.entries()) {
     const key = `${turn.at}-${at}`;
     const last = items.at(-1);
-    if (turn.kind !== "acting") items.push({ kind: "note", key, turn });
+    if (turn.kind !== "acting") items.push({ kind: turn.role === "assistant" ? "said" : "note", key, turn });
     else if (last?.kind === "tools") last.turns.push(turn);
     else items.push({ kind: "tools", key, turns: [turn] });
   }

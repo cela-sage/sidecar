@@ -2,7 +2,8 @@
 import { Message, Trace } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
-const { isLive, results, turns } = defineProps<{
+const { conversation, isLive, results, turns } = defineProps<{
+  conversation: string;
   isLive: boolean;
   results: Map<string, ConversationTurn>;
   turns: ConversationTurn[];
@@ -19,6 +20,13 @@ const items = computed(() => ToolGroup.itemsOf(turns));
     <div v-if="isOpen" class="items">
       <template v-for="item in items" :key="item.key">
         <ConversationTools v-if="item.kind === 'tools'" :is-busy="isLive" :results="results" :turns="item.turns" />
+        <Prose
+          v-else-if="item.kind === 'said'"
+          can-run
+          class="said"
+          :conversation="conversation"
+          :value="item.turn.text"
+        />
         <ConversationReport v-else-if="item.turn.out" :label="item.turn.text" :report="item.turn.out" />
         <Message v-else from="event">{{ item.turn.text }}</Message>
       </template>
@@ -33,5 +41,9 @@ const items = computed(() => ToolGroup.itemsOf(turns));
 
 .items {
   @apply flex flex-col gap-1.5;
+}
+
+.said {
+  @apply ink-text-small text-ink-secondary;
 }
 </style>
