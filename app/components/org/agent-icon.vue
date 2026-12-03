@@ -20,7 +20,7 @@ const {
   isStacked?: boolean;
   name?: string;
   presence?: AgentPresence;
-  role?: Role;
+  role: Role | undefined;
   size?: number;
   state?: Agent.State;
 }>();

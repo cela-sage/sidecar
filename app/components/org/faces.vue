@@ -31,7 +31,13 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
         @click.stop="open(row)"
       >
         <OrgCardPeek :card="Org.cardOf(tree, row.key)" :icon="row.agent.icon" side="right" @open="open(row)">
-          <OrgAgentIcon :icon="row.agent.icon" :name="row.agent.name" :presence="Org.presenceOf(row.mark)" :size="16" />
+          <OrgAgentIcon
+            :icon="row.agent.icon"
+            :name="row.agent.name"
+            :presence="Org.presenceOf(row.mark)"
+            :role="row.role"
+            :size="16"
+          />
         </OrgCardPeek>
       </button>
     </template>
