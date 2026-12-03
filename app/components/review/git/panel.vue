@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp, Check, CircleAlert, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { GitPanel, GitStep } from "~~/shared/types/git";
 
 const { panel } = defineProps<{ panel: GitPanel }>();
@@ -8,7 +8,7 @@ const git = $git();
 const prompt = $prompt();
 
 const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
-const undoTip = computed(() => ("undoTip" in panel ? panel.undoTip : undefined));
+const undoTip = computed((): string => ("undoTip" in panel && typeof panel.undoTip === "string" ? panel.undoTip : ""));
 
 const closeTip = computed(() => {
   if (git.isArmed || git.isPushArmed || git.rollArm || git.held) return "Cancel · esc";
@@ -22,42 +22,40 @@ const send = (step: GitStep): void =>
 <template>
   <section class="panel" data-region="review-git-panel" :aria-label="panel.title">
     <div class="top">
-      <UiIcon v-if="panel.isBad" class="bad" :icon="CircleAlert" size="sm" />
+      <Icon v-if="panel.isBad" class="bad" name="circleAlert" :size="14" />
       <span class="title" :data-bad="!!panel.isBad">{{ panel.title }}</span>
       <span class="meta">{{ panel.meta }}</span>
       <span class="spacer" />
-      <button v-if="undoLabel" v-press class="undo focusable" type="button" :data-tip="undoTip" @click="git.undoLast()">
-        {{ undoLabel }}
-      </button>
-      <UiIconButton
-        v-if="closeTip"
-        :aria-label="closeTip"
-        :data-tip="closeTip"
-        :icon="X"
-        icon-size="xs"
-        size="xs"
-        @click="git.closePanel()"
-      />
+      <Tooltip v-if="undoLabel" :label="undoTip" :open="undoTip ? undefined : false">
+        <button class="undo focusable" type="button" @click="git.undoLast()">
+          {{ undoLabel }}
+        </button>
+      </Tooltip>
+      <Tooltip v-if="closeTip" :label="closeTip">
+        <IconButton :label="closeTip" icon="x" size="sm" @click="git.closePanel()" />
+      </Tooltip>
     </div>
     <p v-if="panel.intro" class="intro">{{ panel.intro }}</p>
     <div v-if="panel.stand" class="stand">
       <span class="faces">
-        <span v-for="person in panel.stand.people" :key="person.key" :data-tip="person.tip">
-          <OrgAgentIcon
-            v-if="typeof person.icon === 'number'"
-            :icon="person.icon"
-            :presence="person.isOnline ? 'online' : 'offline'"
-            :size="20"
-          />
-        </span>
+        <Tooltip v-for="person in panel.stand.people" :key="person.key" :label="person.tip">
+          <span>
+            <OrgAgentIcon
+              v-if="typeof person.icon === 'number'"
+              :icon="person.icon"
+              :presence="person.isOnline ? 'online' : 'offline'"
+              :size="20"
+            />
+          </span>
+        </Tooltip>
       </span>
       <span class="stand-text">{{ panel.stand.text }}</span>
     </div>
     <ol class="steps">
       <li v-for="step in panel.steps" :key="step.command" class="step" :data-mark="step.mark">
         <span class="mark" aria-hidden="true">
-          <UiIcon v-if="step.mark === 'done'" :icon="Check" size="sm" />
-          <UiIcon v-else-if="step.mark === 'bad'" class="bad" :icon="CircleAlert" size="sm" />
+          <Icon v-if="step.mark === 'done'" name="check" :size="14" />
+          <Icon v-else-if="step.mark === 'bad'" class="bad" name="circleAlert" :size="14" />
           <span v-else class="dot" :data-mark="step.mark" />
         </span>
         <div class="what">
@@ -69,9 +67,11 @@ const send = (step: GitStep): void =>
           <pre v-if="step.answer" class="answer" :data-live="!!step.isLive">{{ step.answer }}</pre>
           <div v-if="step.mark === 'bad'" class="refusal">
             <pre class="refused">{{ step.refusal }}</pre>
-            <UiButton class="send" data-tip="Adds these lines to the prompt" size="xs" @click="send(step)">
-              <UiIcon :icon="ArrowUp" size="xs" />Send to Claude
-            </UiButton>
+            <Tooltip label="Adds these lines to the prompt">
+              <Button class="send" size="sm" @click="send(step)">
+                <Icon name="arrowUp" :size="12" />Send to Claude
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </li>
@@ -82,7 +82,7 @@ const send = (step: GitStep): void =>
 
 <style scoped>
 .panel {
-  @apply flex max-h-1/2 flex-none flex-col gap-2.5 overflow-auto border-t border-t-border bg-raised px-3.5 pt-3 pb-3.5;
+  @apply flex max-h-1/2 flex-none flex-col gap-2.5 overflow-auto border-t border-t-line bg-surface px-3.5 pt-3 pb-3.5;
 }
 
 .top {
@@ -90,16 +90,16 @@ const send = (step: GitStep): void =>
 }
 
 .title {
-  @apply flex-none typo-body-strong font-bold;
+  @apply flex-none ink-text-body-strong font-medium;
 }
 
 .title[data-bad="true"],
 .bad {
-  @apply flex-none text-error;
+  @apply flex-none text-danger;
 }
 
 .meta {
-  @apply min-w-0 truncate font-mono typo-caption text-muted;
+  @apply min-w-0 truncate ink-text-caption font-mono text-ink-secondary;
 }
 
 .spacer {
@@ -107,15 +107,15 @@ const send = (step: GitStep): void =>
 }
 
 .undo {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.5 py-0.75 typo-caption-strong text-fg;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium text-ink;
 }
 
 .intro {
-  @apply m-0 typo-body text-pretty text-fg;
+  @apply m-0 ink-text-body text-pretty text-ink;
 }
 
 .stand {
-  @apply flex items-center gap-2.5 rounded-lg bg-sunken px-2.5 py-2;
+  @apply flex items-center gap-2.5 rounded-lg bg-surface-raised px-2.5 py-2;
 }
 
 .faces {
@@ -123,7 +123,7 @@ const send = (step: GitStep): void =>
 }
 
 .stand-text {
-  @apply min-w-0 flex-1 typo-body text-pretty text-fg;
+  @apply min-w-0 flex-1 ink-text-body text-pretty text-ink;
 }
 
 .steps {
@@ -140,15 +140,15 @@ const send = (step: GitStep): void =>
 }
 
 .dot {
-  @apply block size-2.5 rounded-full border border-border-strong;
+  @apply block size-2.5 rounded-full border border-line-strong;
 }
 
 .dot[data-mark="skip"] {
-  @apply border-dashed border-subtle;
+  @apply border-dashed border-line;
 }
 
 .dot[data-mark="run"] {
-  @apply animate-spin border-2 border-t-primary;
+  @apply animate-spin border-2 border-t-line-strong;
 }
 
 .what {
@@ -156,20 +156,20 @@ const send = (step: GitStep): void =>
 }
 
 .label {
-  @apply typo-body font-semibold text-fg;
+  @apply ink-text-body font-medium text-ink;
 }
 
 .step[data-mark="bad"] .label {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .step[data-mark="skip"] .label,
 .step[data-mark="skip"] .command {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .how {
@@ -177,23 +177,23 @@ const send = (step: GitStep): void =>
 }
 
 .command {
-  @apply font-mono typo-caption wrap-break-word whitespace-pre-wrap text-fg;
+  @apply ink-text-caption font-mono wrap-break-word whitespace-pre-wrap text-ink;
 }
 
 .answer {
-  @apply m-0 font-mono typo-caption wrap-break-word whitespace-pre-wrap text-muted;
+  @apply m-0 ink-text-caption font-mono wrap-break-word whitespace-pre-wrap text-ink-secondary;
 }
 
 .answer[data-live="true"] {
-  @apply shimmer;
+  @apply breathe text-ink-secondary;
 }
 
 .refusal {
-  @apply relative min-h-6 rounded-lg bg-error-soft py-1.5 pr-30 pl-2;
+  @apply relative min-h-6 rounded-lg bg-surface-raised py-1.5 pr-30 pl-2;
 }
 
 .refused {
-  @apply m-0 font-mono typo-caption wrap-break-word whitespace-pre-wrap text-fg;
+  @apply m-0 ink-text-caption font-mono wrap-break-word whitespace-pre-wrap text-ink;
 }
 
 .send {
@@ -201,6 +201,6 @@ const send = (step: GitStep): void =>
 }
 
 .note {
-  @apply m-0 typo-caption text-muted;
+  @apply m-0 ink-text-caption text-ink-secondary;
 }
 </style>

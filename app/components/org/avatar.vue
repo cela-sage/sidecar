@@ -27,7 +27,7 @@ watch(source, () => (isBroken.value = false));
 }
 
 .icon {
-  @apply typo-caption leading-none;
+  @apply ink-text-caption leading-none;
 }
 
 .square {

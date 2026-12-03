@@ -24,15 +24,15 @@ const facts = computed(() => [
 
 <style scoped>
 .card {
-  @apply mb-1.5 flex flex-col gap-1.25 border-b border-b-border px-1.5 pt-0.5 pb-2;
+  @apply mb-1.5 flex flex-col gap-1.25 border-b border-b-line px-1.5 pt-0.5 pb-2;
 }
 
 .subject {
-  @apply typo-body-strong font-bold text-pretty;
+  @apply ink-text-body-strong font-medium text-pretty;
 }
 
 .body {
-  @apply typo-caption text-pretty whitespace-pre-wrap text-muted;
+  @apply ink-text-caption text-pretty whitespace-pre-wrap text-ink-secondary;
 }
 
 .fact {
@@ -40,10 +40,10 @@ const facts = computed(() => [
 }
 
 .k {
-  @apply w-14 flex-none text-subtle normal-case;
+  @apply w-14 flex-none text-ink-tertiary normal-case;
 }
 
 .v {
-  @apply min-w-0 flex-1 truncate font-mono typo-caption text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-mono text-ink;
 }
 </style>

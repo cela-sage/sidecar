@@ -37,7 +37,7 @@ const crumbs = computed(() =>
 
 <style scoped>
 .crumbs {
-  @apply inline-flex flex-none items-center gap-1.5 typo-caption text-muted;
+  @apply inline-flex flex-none items-center gap-1.5 ink-text-caption text-ink-secondary;
 }
 
 .crumb {
@@ -45,14 +45,14 @@ const crumbs = computed(() =>
 }
 
 .crumb[data-last="true"] {
-  @apply font-bold text-fg;
+  @apply font-medium text-ink;
 }
 
 .slash {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .title {
-  @apply ml-1.5 typo-subheading font-extrabold tracking-tight text-fg;
+  @apply ml-1.5 ink-text-subheading font-medium tracking-tight text-ink;
 }
 </style>

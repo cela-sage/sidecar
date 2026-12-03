@@ -1,9 +1,10 @@
 <script lang="ts" setup>
-import { tipText } from "@cela/design";
-import type { Component } from "vue";
+import { Chip, IconButton, type IconName, Tooltip } from "@cela/design";
 
 // An inset one sits with others inside a single island instead of being an island of its own.
 export type ActionShape = "inset" | "island" | "pill";
+
+const KEYCAP: Record<string, string> = { alt: "⌥", cmd: "⌘", ctrl: "⌃", enter: "↵", esc: "esc", opt: "⌥", shift: "⇧" };
 
 const {
   icon,
@@ -15,11 +16,9 @@ const {
   size = "md",
   tip,
 } = defineProps<{
-  icon: Component;
+  icon: IconName;
   isDisabled?: boolean;
-  /** A mode it arms, drawn in the primary colour. */
   isOn?: boolean;
-  /** A panel it opens, drawn held down. */
   isPressed?: boolean;
   label?: string;
   shape: ActionShape;
@@ -28,66 +27,50 @@ const {
 }>();
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
+
+const capsOf = (keys: string): string =>
+  keys
+    .split(/\s+/)
+    .map((key) => KEYCAP[key.toLowerCase()] ?? key)
+    .join("");
+
+// A tip names its keys in braces, "Close · {cmd W}": one key cap goes to the tooltip's kbd, several stay in the words.
+const keys = computed(() => [...tip.matchAll(/\{([^}]+)\}/g)].map(([, one = ""]) => one));
+const kbd = computed(() => (keys.value.length === 1 && keys.value[0] ? capsOf(keys.value[0]) : undefined));
+const words = computed(() =>
+  kbd.value
+    ? tip.replace(/\s*·?\s*\{[^}]+\}/, "").trim()
+    : tip.replace(/\{([^}]+)\}/g, (_, one: string) => capsOf(one)),
+);
 </script>
 
 <template>
-  <UiChip
-    v-if="shape === 'pill'"
-    class="pill"
-    :aria-label="label ? undefined : tipText(tip)"
-    :data-tip="tip"
-    :disabled="isDisabled"
-    :selected="isOn || isPressed"
-    size="xs"
-    @click="emit('click', $event)"
-  >
-    <UiIcon :icon="icon" size="xs" />
-    <template v-if="label">{{ label }}</template>
-  </UiChip>
-
-  <UiSurface
-    v-else-if="shape === 'island'"
-    v-island-pop="'top right'"
-    class="island"
-    pad="none"
-    shape="pill"
-    variant="glass-liquid"
-  >
-    <UiIconButton
-      :aria-label="label ? undefined : tipText(tip)"
-      :aria-pressed="isOn || isPressed"
-      :data-tip="tip"
+  <Tooltip :kbd="kbd" :label="words">
+    <Chip
+      v-if="label || shape === 'pill'"
+      :aria-label="label ? undefined : words"
+      :class="shape"
       :disabled="isDisabled"
       :icon="icon"
-      size="md"
-      :tone="isOn ? 'primary' : 'neutral'"
+      :pressed="isOn || isPressed"
+      :value="label"
       @click="emit('click', $event)"
-    >
-      <template v-if="label" #default>{{ label }}</template>
-    </UiIconButton>
-  </UiSurface>
-
-  <UiIconButton
-    v-else
-    :aria-label="label ? undefined : tipText(tip)"
-    :aria-pressed="isOn || isPressed"
-    :data-tip="tip"
-    :disabled="isDisabled"
-    :icon="icon"
-    :size="size"
-    :tone="isOn ? 'primary' : 'neutral'"
-    @click="emit('click', $event)"
-  >
-    <template v-if="label" #default>{{ label }}</template>
-  </UiIconButton>
+    />
+    <IconButton
+      v-else
+      :class="shape"
+      :disabled="isDisabled"
+      :icon="icon"
+      :label="words"
+      :pressed="isOn || isPressed"
+      :size="size === 'sm' || shape === 'inset' ? 'sm' : 'md'"
+      @click="emit('click', $event)"
+    />
+  </Tooltip>
 </template>
 
 <style scoped>
 .island {
-  @apply island-row px-1;
-}
-
-.pill {
-  @apply gap-1;
+  @apply bg-surface-raised hover:bg-line;
 }
 </style>

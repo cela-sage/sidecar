@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { RuleReceipt } from "~~/shared/types/project-proposal";
 
 const { receipts, text } = defineProps<{ receipts: RuleReceipt[]; text: string }>();
@@ -25,22 +26,22 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
   >
     <div v-for="line in lines" :key="line.at" class="line" :data-heading="line.isHeading">
       <span class="body">{{ line.body }}</span>
-      <button
-        v-if="line.receipt"
-        class="chip plain-button focusable"
-        type="button"
-        data-tip="Open it in Files"
-        @click.stop="line.receipt && links.open(line.receipt.path)"
-      >
-        {{ chipOf(line.receipt) }}
-      </button>
+      <Tooltip v-if="line.receipt" class="chip-tip" label="Open it in Files">
+        <button
+          class="chip plain-button focusable"
+          type="button"
+          @click.stop="line.receipt && links.open(line.receipt.path)"
+        >
+          {{ chipOf(line.receipt) }}
+        </button>
+      </Tooltip>
     </div>
   </div>
 </template>
 
 <style scoped>
 .receipts {
-  @apply min-h-0 flex-1 cursor-text overflow-y-auto px-4.5 py-3.5 typo-mono-meta font-mono leading-relaxed;
+  @apply min-h-0 flex-1 cursor-text overflow-y-auto px-4.5 py-3.5 ink-text-meta font-mono leading-relaxed;
 }
 
 .line {
@@ -48,10 +49,14 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
 }
 
 .line[data-heading="true"] {
-  @apply font-bold;
+  @apply font-medium;
+}
+
+.chip-tip {
+  @apply absolute top-0.5 right-0;
 }
 
 .chip {
-  @apply absolute top-0.5 right-0 inline-flex h-4.5 items-center rounded-sm border-0 bg-sunken px-1.5 typo-mono-nano font-medium whitespace-nowrap text-muted;
+  @apply inline-flex h-4.5 items-center rounded-sm border-0 bg-surface-raised px-1.5 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
 }
 </style>

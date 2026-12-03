@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { FolderRead, FolderReadState, ProjectProposal, ProposalPhase } from "~~/shared/types/project-proposal";
 
 const { phase, proposal } = defineProps<{ phase: ProposalPhase; proposal?: ProjectProposal }>();
@@ -54,10 +54,8 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
       <template v-for="(one, at) in phases" :key="one.label">
         <span v-if="at" class="dash" aria-hidden="true" />
         <span class="phase" :data-state="one.state">
-          <svg v-if="one.state === 'run'" class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-            <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-          </svg>
-          <UiIcon v-else-if="one.state === 'done'" :icon="Check" size="xs" />
+          <span v-if="one.state === 'run'" aria-hidden="true" class="spin breathe" />
+          <Icon v-else-if="one.state === 'done'" name="check" :size="12" />
           {{ one.label }}
         </span>
       </template>
@@ -67,14 +65,12 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
     <div v-if="phase === 'reading'" class="list" role="list">
       <div v-for="read in reads" :key="read.path" class="read" role="listitem">
         <span class="dot" aria-hidden="true">
-          <UiIcon v-if="read.state === 'read'" :icon="Check" size="xs" />
-          <svg v-else-if="read.state === 'reading'" class="spin spinner" viewBox="0 0 12 12">
-            <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-          </svg>
+          <Icon v-if="read.state === 'read'" name="check" :size="12" />
+          <span v-else-if="read.state === 'reading'" aria-hidden="true" class="spin breathe" />
           <span v-else class="circle" />
         </span>
         <span class="name" :data-on="read.state !== 'waiting'">{{ read.name }}</span>
-        <span class="text" :class="{ shimmer: read.state === 'reading' }">{{ TEXTS[read.state](read) }}</span>
+        <span class="text" :class="{ breathe: read.state === 'reading' }">{{ TEXTS[read.state](read) }}</span>
         <span v-if="read.state === 'read'" class="count">{{ plural(read.files, "file") }}</span>
       </div>
     </div>
@@ -88,66 +84,66 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
 }
 
 .phases {
-  @apply flex items-center gap-2 typo-mono-micro font-medium tracking-wider text-muted;
+  @apply flex items-center gap-2 ink-text-meta font-medium tracking-wider text-ink-secondary;
 }
 
 .dash {
-  @apply h-px w-4.5 flex-none bg-border-strong;
+  @apply h-px w-4.5 flex-none bg-line-strong;
 }
 
 .phase {
-  @apply inline-flex flex-none items-center gap-1.5 text-fg;
+  @apply inline-flex flex-none items-center gap-1.5 text-ink;
 }
 
 .phase[data-state="wait"] {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .spin {
-  @apply size-2.75 flex-none text-primary;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .track {
-  @apply relative block h-0.5 rounded-full bg-border;
+  @apply relative block h-0.5 rounded-full bg-line;
 }
 
 .bar {
-  @apply absolute inset-y-0 left-0 w-full origin-left rounded-full bg-primary transition-transform duration-(--duration-base) ease-out;
+  @apply absolute inset-y-0 left-0 w-full origin-left rounded-full bg-invert transition-transform duration-base ease-out;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .read {
-  @apply flex min-h-9 items-center gap-2.5 border-t border-border pr-3.5 pl-3 first:border-t-0;
+  @apply flex min-h-9 items-center gap-2.5 border-t border-line pr-3.5 pl-3 first:border-t-0;
 }
 
 .dot {
-  @apply inline-flex size-3 flex-none items-center justify-center text-subtle;
+  @apply inline-flex size-3 flex-none items-center justify-center text-ink-tertiary;
 }
 
 .circle {
-  @apply size-1.75 rounded-full border border-border-strong;
+  @apply size-1.75 rounded-full border border-line-strong;
 }
 
 .name {
-  @apply w-23 flex-none truncate typo-caption font-semibold text-muted;
+  @apply w-23 flex-none truncate ink-text-caption font-medium text-ink-secondary;
 }
 
 .name[data-on="true"] {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .text {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .count {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 .done {
-  @apply self-start typo-caption font-semibold text-muted;
+  @apply self-start ink-text-caption font-medium text-ink-secondary;
 }
 </style>

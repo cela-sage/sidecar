@@ -78,6 +78,6 @@ onMounted(async () => {
 
 <style scoped>
 .over {
-  @apply absolute inset-0 z-24 flex flex-col bg-raised;
+  @apply absolute inset-0 z-24 flex flex-col bg-surface;
 }
 </style>

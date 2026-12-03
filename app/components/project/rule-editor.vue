@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Lock } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 
 const model = defineModel<string>({ required: true });
 
@@ -28,8 +28,10 @@ const {
   <section class="editor" :aria-label="title">
     <header class="head">
       <span class="title">{{ title }}</span>
-      <span v-if="isDraft" class="draft" :data-tip="draftTip">Draft</span>
-      <span v-if="isLocked" class="lock"><UiIcon :icon="Lock" size="xs" />Read only</span>
+      <Tooltip v-if="isDraft" :label="draftTip">
+        <span class="draft">Draft</span>
+      </Tooltip>
+      <span v-if="isLocked" class="lock"><Icon name="lock" :size="12" />Read only</span>
       <span class="meta">{{ meta }}</span>
       <span v-if="isSaved" class="saved" role="status">Saved</span>
       <slot name="actions" />
@@ -40,7 +42,7 @@ const {
       v-if="!isShowingReceipts"
       v-model="model"
       class="text"
-      :class="{ shimmer: isDrafting && !model }"
+      :class="{ breathe: isDrafting && !model }"
       :aria-label="title"
       :data-locked="isLocked"
       :readonly="isLocked || isDrafting"
@@ -52,38 +54,38 @@ const {
 
 <style scoped>
 .editor {
-  @apply flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-box border border-border bg-raised;
+  @apply flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 .head {
-  @apply flex h-11 flex-none items-center gap-2 border-b border-b-border pr-2 pl-3.5;
+  @apply flex h-11 flex-none items-center gap-2 border-b border-b-line pr-2 pl-3.5;
 }
 
 .title {
-  @apply flex-none typo-body font-bold;
+  @apply flex-none ink-text-body font-medium;
 }
 
 .draft {
-  @apply flex-none rounded-full border border-dashed border-border-strong px-1.75 py-px typo-mono-nano font-semibold tracking-wider text-muted;
+  @apply flex-none rounded-full border border-dashed border-line-strong px-1.75 py-px ink-text-meta font-medium tracking-wider text-ink-secondary;
 }
 
 .lock {
-  @apply inline-flex flex-none items-center gap-1.25 typo-caption font-semibold text-muted;
+  @apply inline-flex flex-none items-center gap-1.25 ink-text-caption font-medium text-ink-secondary;
 }
 
 .meta {
-  @apply min-w-0 flex-1 truncate typo-mono-micro text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 
 .saved {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .text {
-  @apply min-h-0 flex-1 resize-none border-0 bg-transparent px-4.5 py-3.5 typo-mono-meta font-mono leading-relaxed text-fg outline-none;
+  @apply min-h-0 flex-1 resize-none border-0 bg-transparent px-4.5 py-3.5 ink-text-meta font-mono leading-relaxed text-ink outline-none;
 }
 
 .text[data-locked="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

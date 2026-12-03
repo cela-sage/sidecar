@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { ArrowUpRight, AtSign, Copy, Eraser, ListTree, Pencil, Play, Power, RotateCcw, Trash2 } from "@lucide/vue";
 import type { ConversationTarget } from "~/stores/conversation-menu";
 
 const sc = useSidecar();
@@ -50,7 +49,7 @@ watch(
 </script>
 
 <template>
-  <UiContextMenu ref="menu" data-region="org-conversation-menu" label="Conversation" width="w-68">
+  <ContextMenu ref="menu" data-region="org-conversation-menu" label="Conversation" width="w-68">
     <template #default="{ close }">
       <OrgDraft
         v-if="isRenaming && target"
@@ -67,45 +66,34 @@ watch(
           <span class="title">{{ nameOf(target) }}</span>
           <span class="key mono-meta">{{ target.key }}</span>
         </div>
-        <UiMenuItem :icon="ArrowUpRight" @click="act(close, open)">Open</UiMenuItem>
-        <UiMenuItem :icon="AtSign" @click="act(close, (one) => prompt.mention({ key: one.key, title: nameOf(one) }))"
-          >Mention in the prompt</UiMenuItem
+        <MenuRow @click="act(close, open)">Open</MenuRow>
+        <MenuRow @click="act(close, (one) => prompt.mention({ key: one.key, title: nameOf(one) }))"
+          >Mention in the prompt</MenuRow
         >
-        <UiMenuItem :icon="ListTree" @click="act(close, (one) => conversationMenu.reveal(one.key))"
-          >Reveal in the tree</UiMenuItem
-        >
-        <UiMenuItem :icon="Copy" @click="act(close, copyId)">Copy id</UiMenuItem>
+        <MenuRow @click="act(close, (one) => conversationMenu.reveal(one.key))">Reveal in the tree</MenuRow>
+        <MenuRow @click="act(close, copyId)">"copy" id</MenuRow>
         <span class="rule" aria-hidden="true" />
-        <UiMenuItem :icon="Pencil" @click="isRenaming = true">Rename</UiMenuItem>
-        <UiMenuItem
+        <MenuRow @click="isRenaming = true">Rename</MenuRow>
+        <MenuRow
           v-if="!isOfflineTarget"
           :disabled="isClearing"
-          :icon="Eraser"
           @click="act(close, (one) => desk.clearConversation({ key: one.key, name: calledOf(one) }))"
-          >{{ isClearing ? "Clearing context" : "Clear context" }}</UiMenuItem
+          >{{ isClearing ? "Clearing context" : "Clear context" }}</MenuRow
         >
-        <UiMenuItem
+        <MenuRow
           v-if="!isOfflineTarget"
           :disabled="isClearing"
-          :icon="RotateCcw"
           @click="act(close, (one) => desk.respawnConversation({ key: one.key, name: calledOf(one) }))"
-          >Respawn</UiMenuItem
+          >Respawn</MenuRow
         >
-        <UiMenuItem v-if="isOfflineTarget" :icon="Play" @click="act(close, (one) => presence.resume(one.key))"
-          >Resume</UiMenuItem
-        >
-        <UiMenuItem v-else :icon="Power" @click="act(close, (one) => presence.takeOffline(one.key))"
-          >Take offline</UiMenuItem
-        >
-        <UiMenuItem
-          :icon="Trash2"
-          tone="destructive"
-          @click="act(close, (one) => desk.removeConversation({ key: one.key, name: nameOf(one) }))"
-          >Remove</UiMenuItem
+        <MenuRow v-if="isOfflineTarget" @click="act(close, (one) => presence.resume(one.key))">Resume</MenuRow>
+        <MenuRow v-else @click="act(close, (one) => presence.takeOffline(one.key))">Take offline</MenuRow>
+        <MenuRow danger @click="act(close, (one) => desk.removeConversation({ key: one.key, name: nameOf(one) }))"
+          >Remove</MenuRow
         >
       </template>
     </template>
-  </UiContextMenu>
+  </ContextMenu>
 </template>
 
 <style scoped>
@@ -114,14 +102,14 @@ watch(
 }
 
 .title {
-  @apply truncate typo-caption font-bold text-fg;
+  @apply truncate ink-text-caption font-medium text-ink;
 }
 
 .key {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .rule {
-  @apply mx-1.5 my-1 h-px bg-border;
+  @apply mx-1.5 my-1 h-px bg-line;
 }
 </style>

@@ -31,7 +31,7 @@ const source = computed(() => (image ? `/api/projects/face?path=${encodeURICompo
 }
 
 .icon {
-  @apply typo-caption leading-none;
+  @apply ink-text-caption leading-none;
 }
 
 .face[data-size="lg"] .icon {
@@ -39,10 +39,10 @@ const source = computed(() => (image ? `/api/projects/face?path=${encodeURICompo
 }
 
 .letter {
-  @apply flex size-full items-center justify-center rounded-sm bg-sunken typo-mono-nano font-bold text-muted;
+  @apply flex size-full items-center justify-center rounded-sm bg-surface-raised ink-text-meta font-medium text-ink-secondary;
 }
 
 .face[data-size="lg"] .letter {
-  @apply bg-transparent text-5xl font-extrabold;
+  @apply bg-transparent text-5xl font-medium;
 }
 </style>
