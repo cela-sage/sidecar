@@ -12,7 +12,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **The live `~/.claude` has one server.** A server that starts on it while another one listens on the sidecar's port exits before any plugin starts a sweep, with one line that names the README's throwaway section. Before, a second build started on the live root ran every sweep beside the live server on the same `sidecar.db`.
-- **A throwaway server runs no sweep.** Every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, which runs it only on the live root, so a server on a copy of the config dispatches nothing, starts no QA agent, restarts no conversation and runs no git on a ticket's worktree in a real repo. A sweep added later gets the same check.
+- **A throwaway server runs no sweep.** Every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, which runs it only on the live root, so a server on a copy of the config dispatches nothing, starts no QA agent, restarts no conversation, takes up no ticket chat pass a restart cut short and runs no git on a ticket's worktree in a real repo. A sweep added later gets the same check.
 
 ### Changed
 
