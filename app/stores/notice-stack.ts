@@ -124,7 +124,11 @@ export const $noticeStack = defineStore(() => {
       .filter(({ task: one }) => one.state === "finished" || (one.state === "review" && one.review === "you")),
   );
 
-  const needs = computed(() => cards.value.length + signOffs.value.length);
+  const hiddenCards = computed<StackCard[]>(() =>
+    built.value.filter((one) => notices.hidden.has(one.id) && !isViewed(one)),
+  );
+
+  const needs = computed(() => cards.value.length + hiddenCards.value.length + signOffs.value.length);
 
   const confirmations = computed(() =>
     cards.value.filter((one) => NoticeGeometry.isConfirmation(one.kind)).map((one) => one.id),
@@ -478,6 +482,7 @@ export const $noticeStack = defineStore(() => {
     files: attached.files,
     hasBar,
     hear,
+    hiddenCards,
     hide,
     hovered,
     isApart,
