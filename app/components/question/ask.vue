@@ -9,7 +9,7 @@ const canLeave = computed(() => !ask.questions.some((one) => one.tool));
 </script>
 
 <template>
-  <section class="asks ink-question" aria-label="Question" data-region="question">
+  <section class="ink-question" aria-label="Question" data-region="question">
     <div class="ink-question__kicker">Waiting on your answer</div>
     <QuestionOptions
       v-for="one in ask.questions"

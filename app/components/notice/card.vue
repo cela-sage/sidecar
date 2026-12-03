@@ -66,7 +66,9 @@ const kicker = computed(() => {
   if (!card.speaker) return card.where ? `${card.name}, ${card.where}` : card.name;
   if (card.kind === "mention")
     return report.value ? `${card.name} finished, in ${card.where}` : `${card.name} asks, in ${card.where}`;
-  return `${card.tag} from ${card.name}, in ${card.where}`;
+  return "tag" in card && card.tag
+    ? `${card.tag} from ${card.name}, in ${card.where}`
+    : `${card.name}, in ${card.where}`;
 });
 
 const answers = computed<Choice[]>(() => [
