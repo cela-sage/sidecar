@@ -1,17 +1,17 @@
 <script lang="ts" setup>
-import { CloudOff, Cpu, CreditCard, Gauge, LogIn, Ruler, ShieldAlert, TriangleAlert } from "@lucide/vue";
+import { Button, Icon, Tooltip, type IconName } from "@cela/design";
 import type { StoppedCause } from "~~/shared/types/stopped";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
-const ICONS: Record<StoppedCause, Component> = {
-  connection: CloudOff,
-  limit: Gauge,
-  login: LogIn,
-  credit: CreditCard,
-  filter: ShieldAlert,
-  toolong: Ruler,
-  model: Cpu,
-  other: TriangleAlert,
+const ICONS: Record<StoppedCause, IconName> = {
+  connection: "cloudOff",
+  limit: "gauge",
+  login: "logIn",
+  credit: "creditCard",
+  filter: "shieldAlert",
+  toolong: "ruler",
+  model: "cpu",
+  other: "triangleAlert",
 };
 const HELP: Partial<Record<StoppedCause, string>> = {
   limit: "Continue can't help until it resets, so send your word after that.",
@@ -57,18 +57,13 @@ const press = (): void => {
     :data-warning="cause === 'connection' && isLast"
   >
     <div class="line">
-      <UiIcon class="icon" :icon="ICONS[cause]" size="sm" />
+      <Icon class="icon" :name="ICONS[cause]" :size="14" />
       <p class="words">{{ turn.text }}</p>
-      <UiButton
-        v-if="isPressable"
-        class="continue"
-        data-tip="Sends continue, as if you typed it"
-        :disabled="isSending"
-        size="xs"
-        variant="primary"
-        @click="press"
-        >{{ isSending ? "Sending" : "Continue" }}</UiButton
-      >
+      <Tooltip v-if="isPressable" label="Sends continue, as if you typed it">
+        <Button class="continue" :disabled="isSending" size="sm" variant="primary" @click="press">
+          {{ isSending ? "Sending" : "Continue" }}
+        </Button>
+      </Tooltip>
     </div>
     <p v-if="note" class="note">{{ note }}</p>
   </div>
@@ -80,7 +75,7 @@ const press = (): void => {
 }
 
 .stopped[data-warning="true"] {
-  @apply bg-surface-raised text-ink;
+  @apply text-ink;
 }
 
 .stopped[data-warning="true"] .icon {

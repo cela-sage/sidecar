@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import type { BoardItem, TeamBoard } from "~~/shared/types/turn";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 import type { OrgConversation } from "~/utils/org";
@@ -72,14 +73,9 @@ const fold = (): void => {
     @fold="fold"
   >
     <template #action>
-      <UiButton
-        v-if="board.runBy"
-        data-tip="Opens the board the Domain Lead runs it from"
-        size="xs"
-        variant="outline"
-        @click="boards.show(board.runBy)"
-        >Domain board</UiButton
-      >
+      <Tooltip v-if="board.runBy" label="Opens the board the Domain Lead runs it from">
+        <Button size="sm" @click="boards.show(board.runBy)">Domain board</Button>
+      </Tooltip>
     </template>
     <template v-for="row in view.rows" :key="row.task.id">
       <ConversationTurnTask

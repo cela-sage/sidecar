@@ -1,12 +1,12 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { BoardStatus } from "~~/shared/types/turn";
 
 const { status } = defineProps<{ status: BoardStatus }>();
 </script>
 
 <template>
-  <UiIcon v-if="status === 'completed'" class="tick" :icon="Check" size="xs" />
+  <Icon v-if="status === 'completed'" class="tick" name="check" :size="12" />
   <span v-else class="square" aria-hidden="true" :data-status="status" />
 </template>
 

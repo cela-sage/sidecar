@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import { Pencil, Undo2 } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
 const WORDS = 8;
 const WAYS = [
-  { way: "rewind", icon: Undo2, label: "Rewind", go: "Rewind" },
-  { way: "edit", icon: Pencil, label: "Edit", go: "Rewind and edit" },
+  { way: "rewind", icon: "undo", label: "Rewind", go: "Rewind" },
+  { way: "edit", icon: "pencil", label: "Edit", go: "Rewind and edit" },
 ] as const;
 
 const { turn, text, images, ids } = defineProps<{
@@ -53,17 +53,18 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 
 <template>
   <span v-if="isShown" class="rewinds">
-    <UiPopover v-for="one in WAYS" :key="one.way" :estimated-height="190" placement="top" width="w-72">
+    <Popover v-for="one in WAYS" :key="one.way" :estimated-height="190" placement="top" width="w-72">
       <template #trigger="{ open }">
-        <UiIconButton
-          aria-haspopup="dialog"
-          :aria-expanded="open"
-          :aria-label="one.label"
-          :data-tip="one.label"
-          :disabled="isRewinding"
-          :icon="one.icon"
-          size="xs"
-        />
+        <Tooltip :label="one.label">
+          <IconButton
+            aria-haspopup="dialog"
+            :aria-expanded="open"
+            :disabled="isRewinding"
+            :icon="one.icon"
+            :label="one.label"
+            size="sm"
+          />
+        </Tooltip>
       </template>
       <template #default="{ close }">
         <div class="confirm" role="alertdialog" aria-label="Back to before this message">
@@ -73,12 +74,12 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
           <span v-if="isBusy" class="about">The running turn stops first.</span>
           <span class="about">Files the agent changed stay as they are.</span>
           <span class="actions">
-            <UiButton size="xs" variant="ghost" @click="close()">Cancel</UiButton>
-            <UiButton size="xs" variant="destructive" @click="rewind(one.way, close)">{{ one.go }}</UiButton>
+            <Button size="sm" variant="ghost" @click="close()">Cancel</Button>
+            <Button size="sm" variant="danger" @click="rewind(one.way, close)">{{ one.go }}</Button>
           </span>
         </div>
       </template>
-    </UiPopover>
+    </Popover>
   </span>
 </template>
 

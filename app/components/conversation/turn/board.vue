@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronUp } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 
 const { isRunning, phase, startedAt } = defineProps<{ isRunning: boolean; phase: string; startedAt?: number }>();
 
@@ -18,17 +18,13 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
     <div class="line">
       <ConversationTurnMark v-if="view.on" :is-running="isRunning" :item="view.on" />
       <span v-else-if="isRunning" class="doing" aria-hidden="true" />
-      <button
-        class="fold plain-button focusable"
-        type="button"
-        :aria-expanded="!turn.isFolded"
-        :data-tip="turn.isFolded ? 'Opens the board' : 'Folds the board'"
-        @click="turn.fold()"
-      >
-        <span class="head">{{ head }}</span>
-        <span v-if="meta" class="meta" :data-tip="metaTip">{{ meta }}</span>
-        <UiIcon class="chevron" :icon="turn.isFolded ? ChevronUp : ChevronDown" size="xs" />
-      </button>
+      <Tooltip class="grow" :label="metaTip ?? (turn.isFolded ? 'Opens the board' : 'Folds the board')">
+        <button class="fold plain-button focusable" type="button" :aria-expanded="!turn.isFolded" @click="turn.fold()">
+          <span class="head">{{ head }}</span>
+          <span v-if="meta" class="meta">{{ meta }}</span>
+          <Icon class="chevron" :name="turn.isFolded ? 'chevronUp' : 'chevronDown'" :size="12" />
+        </button>
+      </Tooltip>
     </div>
     <Transition name="unfold">
       <div v-if="!turn.isFolded && (view.items.length || view.more)" class="body">
@@ -38,15 +34,11 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
             <span class="subject">{{ item.subject }}</span>
           </div>
         </div>
-        <button
-          v-if="view.more"
-          class="more plain-button focusable"
-          type="button"
-          :data-tip="turn.isWhole ? 'Back to what is open' : 'Shows every item'"
-          @click="turn.isWhole = !turn.isWhole"
-        >
-          {{ view.more }}
-        </button>
+        <Tooltip v-if="view.more" :label="turn.isWhole ? 'Back to what is open' : 'Shows every item'">
+          <button class="more plain-button focusable" type="button" @click="turn.isWhole = !turn.isWhole">
+            {{ view.more }}
+          </button>
+        </Tooltip>
       </div>
     </Transition>
   </section>
@@ -61,8 +53,12 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
   @apply flex h-8.5 flex-none items-center gap-2 pl-3 text-ink;
 }
 
+.grow {
+  @apply h-full min-w-0 flex-1;
+}
+
 .fold {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-2 text-left text-ink;
+  @apply flex h-full w-full min-w-0 items-center gap-2 border-0 bg-transparent pr-2 text-left text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {

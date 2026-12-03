@@ -1,9 +1,10 @@
 <script lang="ts" setup>
-import { Terminal } from "@lucide/vue";
+import { AgentAvatar, Icon, Message, StatusLine, Tooltip, type Agent } from "@cela/design";
 import { useNow, useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationBlock } from "~/utils/conversation-blocks";
 import type { ConversationTurn } from "~/utils/conversation-turn";
+import { MASCOT_STATE } from "~/components/claude/mascot.vue";
 
 const SHELL_PANE_INSET = 30;
 const NOT_SWITCHED_MS = 6000;
@@ -45,8 +46,14 @@ const workingMeta = computed(() =>
     : undefined,
 );
 const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
-const name = computed(
-  () => Org.placeOf(tree.value, key.value)?.row.name ?? (session.value ? nameOf(session.value) : ""),
+const place = computed(() => Org.placeOf(tree.value, key.value)?.row);
+const name = computed(() => place.value?.name ?? (session.value ? nameOf(session.value) : ""));
+const face = computed(() => place.value?.agent ?? session.value?.agent);
+const role = computed(() => (session.value?.name ? Titles.parse(session.value.name)?.role : undefined));
+const agentAs = (state: Agent.State): Agent | undefined =>
+  face.value ? { name: face.value.name, rank: rankOf(role.value), state } : undefined;
+const liveState = computed(
+  (): Agent.State => (isCompacting.value || isReading.value ? "thinking" : MASCOT_STATE[live.mascot.value]),
 );
 // A pick stands in until a turn lands after it, which names the model and the level the session really runs, switched, refused or lowered.
 const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
@@ -174,9 +181,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   <section class="conversation" data-region="conversation">
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
-        <UiStateMessage v-if="!blocks.length && !pending.length" class="empty"
-          >Nothing has been said in this conversation yet.</UiStateMessage
-        >
+        <p v-if="!blocks.length && !pending.length" class="empty">Nothing has been said in this conversation yet.</p>
         <template v-for="(block, place) in blocks" :key="block.key">
           <div v-if="block.kind === 'you'" class="you">
             <ConversationPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
@@ -191,15 +196,15 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <div class="foot">
               <ConversationRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
               <ConversationCopy class="copy" :text="block.text" />
-              <span v-if="block.turn.via === 'terminal'" class="typed mono-meta">
-                <UiIcon :icon="Terminal" size="xs" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}
+              <span v-if="block.turn.via === 'terminal'" class="typed">
+                <Icon name="terminal" :size="12" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}
               </span>
-              <span v-else class="typed mono-meta">{{ TurnFigures.sentAt(block.turn.at) }}</span>
+              <span v-else class="typed">{{ TurnFigures.sentAt(block.turn.at) }}</span>
             </div>
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
             <div class="heard">
-              <span v-if="block.by" class="typed mono-meta">{{ block.by }}</span>
+              <span v-if="block.by" class="typed">{{ block.by }}</span>
               <Prose :cast="cast" :conversation="key" :value="block.words" />
               <div v-if="block.hints.length" class="hints">
                 <div v-for="hint in block.hints" :key="hint.label" class="hint">
@@ -208,7 +213,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 </div>
               </div>
             </div>
-            <span class="typed mono-meta">{{ TurnFigures.sentAt(block.at) }}</span>
+            <span class="typed">{{ TurnFigures.sentAt(block.at) }}</span>
           </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
             <ProseMediaSet
@@ -230,7 +235,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :label="block.turn.text"
             :report="block.turn.out"
           />
-          <p v-else-if="block.kind === 'note'" class="note mono-meta">{{ block.turn.text }}</p>
+          <Message v-else-if="block.kind === 'note'" from="event">{{ block.turn.text }}</Message>
           <ConversationSummary
             v-else-if="block.kind === 'summary'"
             :at="block.turn.at"
@@ -252,13 +257,22 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :data-cmt-label="answerAt(block.turn.at)"
             :data-cmt-tell="`About ${answerAt(block.turn.at)}:`"
           >
-            <Prose
-              can-run
-              class="said"
-              :conversation="key"
-              :data-arrives="arriving.has(textKey(block.turn))"
-              :value="block.turn.text"
-            />
+            <span v-if="face" class="face">
+              <AgentAvatar :animated="false" :name="face.name" :rank="rankOf(role)" :size="24" state="idle" />
+            </span>
+            <div class="said-main">
+              <div v-if="face" class="said-head">
+                <span class="said-name">{{ face.name }}</span>
+                <span class="said-time">{{ clock.format(block.turn.at) }}</span>
+              </div>
+              <Prose
+                can-run
+                class="said"
+                :conversation="key"
+                :data-arrives="arriving.has(textKey(block.turn))"
+                :value="block.turn.text"
+              />
+            </div>
             <div v-if="blocks[place + 1]?.kind !== 'group'" class="foot">
               <ConversationCopy class="copy" :text="block.turn.text" />
             </div>
@@ -284,29 +298,23 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <p class="line">
               <span class="arrow" aria-hidden="true">❯</span><span class="words">{{ one.text }}</span>
             </p>
-            <span class="queued mono-meta">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
+            <span class="queued">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
           <div v-else class="you" :data-queued="one.isQueued">
             <p class="bubble">{{ one.text }}</p>
-            <span class="typed mono-meta">{{
-              one.isQueued ? "queued behind the turn in flight" : TurnFigures.sentAt(one.at)
-            }}</span>
+            <span class="typed">{{ one.isQueued ? "queued behind the turn in flight" : TurnFigures.sentAt(one.at) }}</span>
           </div>
         </template>
-        <p v-if="prompt.isWaking || presence.isResuming" class="busy" role="status">
-          <ClaudeMascot :size="20" state="thinking" />
-          <span class="busy-line">Waking {{ name }}</span>
-        </p>
-        <p v-if="(isBusy ? live.isReplayed.value : isReading) && !isAsking" class="busy" role="status">
-          <ClaudeMascot :size="20" :state="isCompacting || isReading ? 'thinking' : live.mascot.value" />
-          <span class="busy-line">{{ working }}</span>
-          <span
-            v-if="workingMeta"
-            class="busy-meta"
-            :data-tip="turnNow.live ? TurnFigures.liveTip(turnNow.live) : undefined"
-            >{{ workingMeta }}</span
-          >
-        </p>
+        <StatusLine v-if="prompt.isWaking || presence.isResuming" :agent="agentAs('thinking')" time="now">
+          Waking {{ name }}
+        </StatusLine>
+        <Tooltip
+          v-if="(isBusy ? live.isReplayed.value : isReading) && !isAsking"
+          :label="turnNow.live ? TurnFigures.liveTip(turnNow.live) : ''"
+          :open="turnNow.live && workingMeta ? undefined : false"
+        >
+          <StatusLine :agent="agentAs(liveState)" :time="workingMeta ?? 'now'">{{ working }}</StatusLine>
+        </Tooltip>
       </div>
     </div>
     <ConversationPrompt
@@ -338,11 +346,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .column {
-  @apply mx-auto box-border flex w-full max-w-187 min-w-0 flex-col gap-3.5 px-6 pt-4 pb-3.5;
+  @apply mx-auto box-border flex w-full max-w-180 min-w-0 flex-col gap-3.5 px-6 pt-4.5 pb-2;
 }
 
 .empty {
-  @apply py-6;
+  @apply m-0 py-6 ink-text-small text-ink-secondary;
 }
 
 .you {
@@ -350,7 +358,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .bubble {
-  @apply m-0 max-w-130 rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-small leading-normal text-pretty wrap-anywhere whitespace-pre-wrap;
+  @apply m-0 max-w-130 rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-body text-pretty wrap-anywhere whitespace-pre-wrap;
 }
 
 .heard {
@@ -386,7 +394,27 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .answer {
-  @apply relative flex flex-col;
+  @apply relative flex gap-3;
+}
+
+.face {
+  @apply w-6 flex-none pt-px;
+}
+
+.said-main {
+  @apply min-w-0 flex-1;
+}
+
+.said-head {
+  @apply flex items-baseline gap-2;
+}
+
+.said-name {
+  @apply font-medium;
+}
+
+.said-time {
+  @apply flex-none ink-text-caption text-ink-tertiary tabular-nums;
 }
 
 .answer .foot {
@@ -409,15 +437,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .typed {
-  @apply inline-flex items-center gap-1.25 pr-1 text-ink-secondary normal-case;
-}
-
-.note {
-  @apply m-0 self-center text-ink-tertiary normal-case;
+  @apply inline-flex items-center gap-1.25 pr-1 ink-text-meta text-ink-secondary;
 }
 
 .ran {
-  @apply flex flex-col gap-1 ink-text-meta font-mono;
+  @apply flex flex-col gap-1 ink-text-meta;
 }
 
 .ran[data-pending="true"] {
@@ -437,11 +461,12 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .queued {
-  @apply ml-4 text-ink-secondary normal-case;
+  @apply ml-4 text-ink-secondary;
 }
 
-.said {
-  @apply ink-text-small;
+/* Ink sets no type style at the board's reading size, so the conversation states it. */
+.answer .said {
+  @apply mt-0.5 text-[15px] leading-[22px];
 }
 
 .said[data-arrives="true"] :deep(:is(.raw, .comark-content > *)) {
@@ -467,17 +492,5 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   .said[data-arrives="true"] :deep(:is(.raw, .comark-content > *)) {
     animation: none;
   }
-}
-
-.busy {
-  @apply m-0 flex min-w-0 items-center gap-2.5 ink-text-small;
-}
-
-.busy-line {
-  @apply min-w-0 truncate font-medium;
-}
-
-.busy-meta {
-  @apply flex-none ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
 }
 </style>

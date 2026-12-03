@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { SquareDashedMousePointer } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { PickedElement } from "~~/shared/types/conversation";
 
 const { element } = defineProps<{ element: PickedElement }>();
@@ -8,13 +8,15 @@ const picture = computed(() => (element.picture ? UploadedFiles.srcOf(element.pi
 </script>
 
 <template>
-  <span class="picked" :data-card="!!picture" :data-tip="element.path">
+  <Tooltip :label="element.path ?? ''" :open="element.path ? undefined : false">
+  <span class="picked" :data-card="!!picture">
     <img v-if="picture" alt="" class="picture" :src="picture" />
     <span class="line">
-      <UiIcon class="icon" :icon="SquareDashedMousePointer" size="xs" />
+      <Icon class="icon" name="selectArea" :size="12" />
       <span class="words" :data-mono="!!element.label">{{ element.label ?? element.text ?? `<${element.tag}>` }}</span>
     </span>
   </span>
+  </Tooltip>
 </template>
 
 <style scoped>

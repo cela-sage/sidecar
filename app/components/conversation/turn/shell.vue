@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronUp } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 
 const {
   head,
@@ -32,19 +32,19 @@ const emit = defineEmits<{ fold: [] }>();
       <span class="meta">{{ meta }}</span>
       <slot name="action" />
     </div>
-    <button
-      v-else
-      class="line toggle plain-button focusable"
-      type="button"
-      :aria-expanded="!isFolded"
-      :data-tip="isFolded ? 'Opens the board' : 'Folds the board'"
-      @click="emit('fold')"
-    >
-      <span v-if="isMoving" class="doing" aria-hidden="true" />
-      <span class="head" :data-quiet="isQuiet">{{ head }}</span>
-      <span class="meta" :data-tip="metaTip">{{ meta }}</span>
-      <UiIcon class="chevron" :icon="isFolded ? ChevronUp : ChevronDown" size="xs" />
-    </button>
+    <Tooltip v-else :label="metaTip ?? (isFolded ? 'Opens the board' : 'Folds the board')">
+      <button
+        class="line toggle plain-button focusable"
+        type="button"
+        :aria-expanded="!isFolded"
+        @click="emit('fold')"
+      >
+        <span v-if="isMoving" class="doing" aria-hidden="true" />
+        <span class="head" :data-quiet="isQuiet">{{ head }}</span>
+        <span class="meta">{{ meta }}</span>
+        <Icon class="chevron" :name="isFolded ? 'chevronUp' : 'chevronDown'" :size="12" />
+      </button>
+    </Tooltip>
     <Transition name="unfold">
       <div v-if="!isFolded && !isStatic" class="body">
         <div class="items" role="list"><slot /></div>

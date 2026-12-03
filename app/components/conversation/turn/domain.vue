@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { DomainBoard } from "~~/shared/types/turn";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 
@@ -36,17 +37,12 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
       />
     </template>
     <p v-if="!board.lists.length" class="none">The Domain Lead has no list yet</p>
-    <button
-      v-for="team in board.teams"
-      :key="team.slug"
-      class="team plain-button focusable"
-      type="button"
-      data-tip="Opens this team's board"
-      @click="boards.show(team.slug)"
-    >
-      <span class="name">{{ team.title }}</span>
-      <span class="count">{{ Boards.teamLine(team) }}</span>
-    </button>
+    <Tooltip v-for="team in board.teams" :key="team.slug" label="Opens this team's board">
+      <button class="team plain-button focusable" type="button" @click="boards.show(team.slug)">
+        <span class="name">{{ team.title }}</span>
+        <span class="count">{{ Boards.teamLine(team) }}</span>
+      </button>
+    </Tooltip>
   </ConversationTurnShell>
 </template>
 

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronRight } from "@lucide/vue";
+import { Icon } from "@cela/design";
 
 const { at, conversation, label } = defineProps<{ at: number; conversation: string; label: string }>();
 
@@ -26,16 +26,16 @@ const toggle = async (): Promise<void> => {
   <div class="summary" :data-open="isOpen">
     <div class="divider" role="separator">
       <span class="rule" />
-      <button class="toggle plain-button mono-meta focusable" type="button" :aria-expanded="isOpen" @click="toggle">
+      <button class="toggle plain-button focusable" type="button" :aria-expanded="isOpen" @click="toggle">
         {{ label }}
-        <UiIcon class="chevron" :icon="ChevronRight" size="xs" />
+        <Icon class="chevron" name="chevronRight" :size="12" />
       </button>
       <span class="rule" />
     </div>
     <template v-if="isOpen">
       <Prose v-if="text" class="body" :conversation="conversation" :value="text" />
-      <p v-else-if="isMissing" class="quiet mono-meta">The summary is no longer in the transcript</p>
-      <p v-else class="quiet mono-meta">Reading the summary</p>
+      <p v-else-if="isMissing" class="quiet">The summary is no longer in the transcript</p>
+      <p v-else class="quiet">Reading the summary</p>
     </template>
   </div>
 </template>
@@ -54,7 +54,7 @@ const toggle = async (): Promise<void> => {
 }
 
 .toggle {
-  @apply inline-flex flex-none items-center gap-1 border-0 bg-transparent p-0 text-ink-tertiary normal-case;
+  @apply inline-flex flex-none items-center gap-1 border-0 bg-transparent p-0 ink-text-meta text-ink-tertiary hover:text-ink-secondary;
 }
 
 .chevron {
@@ -66,10 +66,10 @@ const toggle = async (): Promise<void> => {
 }
 
 .body {
-  @apply max-h-96 w-full overflow-y-auto rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-small;
+  @apply max-h-96 w-full overflow-y-auto rounded-lg bg-surface-raised px-3.5 py-2.25 ink-text-small;
 }
 
 .quiet {
-  @apply m-0 text-ink-tertiary normal-case;
+  @apply m-0 ink-text-meta text-ink-tertiary;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { FileImage } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 
 const { number, path } = defineProps<{ number: number; path?: string }>();
 
@@ -11,15 +11,11 @@ const open = (): void => {
 </script>
 
 <template>
-  <button
-    class="ref plain-button focusable"
-    :data-tip="path ? 'Open in Files' : undefined"
-    :disabled="!path"
-    type="button"
-    @click="open"
-  >
-    <UiIcon class="icon" :icon="FileImage" size="xs" />Image {{ number }}
-  </button>
+  <Tooltip label="Open in Files" :open="path ? undefined : false">
+    <button class="ref plain-button focusable" :disabled="!path" type="button" @click="open">
+      <Icon class="icon" name="fileImage" :size="12" />Image {{ number }}
+    </button>
+  </Tooltip>
 </template>
 
 <style scoped>
