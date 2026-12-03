@@ -34,7 +34,9 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
         <span class="count">{{ one.count }}</span>
       </button>
     </Tooltip>
-    <IconButton v-if="!isLocked" class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))" />
+    <Tooltip v-if="!isLocked" label="Add reaction"
+      ><IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))"
+    /></Tooltip>
   </div>
 </template>
 

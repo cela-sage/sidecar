@@ -22,7 +22,12 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
       ><span class="reply-to-text">{{ item.replyTo.text }}</span>
     </button>
     <Prose v-if="item.text" class="text" :cast="channel.cast" :files-of="files" is-framed :value="item.text" />
-    <ProseMediaSet v-if="item.pictures.length" class="pictures" :conversation="files" :paths="item.pictures.join('\n')" />
+    <ProseMediaSet
+      v-if="item.pictures.length"
+      class="pictures"
+      :conversation="files"
+      :paths="item.pictures.join('\n')"
+    />
     <ProsePage v-for="path in item.pages" :key="path" class="pictures" :conversation="files" :path="path" />
     <ChannelReactions
       :is-locked="!canReact"
@@ -31,7 +36,9 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
       @toggle="emit('react', $event.emoji)"
     />
     <ChannelFinished v-if="item.isFinished" :item="item" />
-    <p v-if="item.isBroadcast && isPane" class="reach"><Icon name="cornerDownRight" :size="12" />Also sent to the channel</p>
+    <p v-if="item.isBroadcast && isPane" class="reach">
+      <Icon name="cornerDownRight" :size="12" />Also sent to the channel
+    </p>
     <div v-for="one in item.outside" :key="one.key" class="token">
       <span class="token-title">{{ one.name }} gets one read, and picks what to spend it on</span>
       <div class="choices">
@@ -49,7 +56,12 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
         </span>
       </div>
     </div>
-    <button v-if="item.thread && !isPane" class="thread plain-button focusable" type="button" @click="emit('thread', item.id)">
+    <button
+      v-if="item.thread && !isPane"
+      class="thread plain-button focusable"
+      type="button"
+      @click="emit('thread', item.id)"
+    >
       <span class="count" :data-waiting="item.thread.isWaiting">{{ replies }}</span>
       <span class="last">Last reply {{ clockOf(item.thread.last) }}</span>
     </button>

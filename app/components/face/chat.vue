@@ -17,7 +17,12 @@ const dot = computed(() => {
 
 <template>
   <Tooltip :label="stage.isCramped ? `Closes the sidebar, since both don't fit` : 'Show the chat'">
-    <button class="stripe plain-button focusable" type="button" aria-label="Show the conversation" @click="stage.reveal()">
+    <button
+      class="stripe plain-button focusable"
+      type="button"
+      aria-label="Show the conversation"
+      @click="stage.reveal()"
+    >
       <Icon name="message" :size="14" />
       <span class="name">Conversation</span>
       <span v-if="dot" class="dot" role="img" :aria-label="dot.label" :data-tone="dot.tone" />

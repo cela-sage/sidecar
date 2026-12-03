@@ -64,7 +64,8 @@ const closeTip = computed(() => {
 
 const kicker = computed(() => {
   if (!card.speaker) return card.where ? `${card.name}, ${card.where}` : card.name;
-  if (card.kind === "mention") return report.value ? `${card.name} finished, in ${card.where}` : `${card.name} asks, in ${card.where}`;
+  if (card.kind === "mention")
+    return report.value ? `${card.name} finished, in ${card.where}` : `${card.name} asks, in ${card.where}`;
   return `${card.tag} from ${card.name}, in ${card.where}`;
 });
 
@@ -177,7 +178,6 @@ onMounted(() => {
 watch(isReplying, (on) => {
   if (on) void nextTick(() => field.value?.querySelector("input")?.focus());
 });
-
 </script>
 
 <template>
@@ -219,7 +219,12 @@ watch(isReplying, (on) => {
       {{ card.text }}
     </div>
 
-    <NoticeTargets v-if="card.kind === 'dismiss'" :is-open="isExpanded" :rows="card.rows" @more="stack.toggle(card.id)" />
+    <NoticeTargets
+      v-if="card.kind === 'dismiss'"
+      :is-open="isExpanded"
+      :rows="card.rows"
+      @more="stack.toggle(card.id)"
+    />
     <NoticeStoppedRows
       v-if="card.kind === 'stopped' && isList"
       :is-mixed="card.isMixed"
@@ -258,7 +263,10 @@ watch(isReplying, (on) => {
       </div>
       <div v-else-if="report" class="acts">
         <p v-if="offlineLine" class="goes">{{ offlineLine }}</p>
-        <Tooltip v-else-if="canTakeOffline" label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn">
+        <Tooltip
+          v-else-if="canTakeOffline"
+          label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
+        >
           <Button variant="secondary" @click="offline.press(report.slug, report.from)">Take offline</Button>
         </Tooltip>
       </div>

@@ -66,7 +66,7 @@ defineExpose({ focus });
         <span class="scope mono-meta">Tune · {{ scopeLabel }}</span>
         <span class="only mono-meta">{{ phase === "split" ? "one paragraph at a time" : "this paragraph only" }}</span>
         <span class="spacer" />
-        <IconButton icon="x" label="Cancel" size="sm" @click="emit('cancel')" />
+        <Tooltip label="Cancel"><IconButton icon="x" label="Cancel" size="sm" @click="emit('cancel')" /></Tooltip>
       </header>
       <div class="body">
         <template v-if="phase === 'typed'">
@@ -131,11 +131,11 @@ defineExpose({ focus });
 }
 
 .proposal {
-  @apply -mx-1 rounded-sm bg-surface-raised px-1 py-0.5 font-mono ink-text-caption leading-relaxed whitespace-pre-wrap text-ink;
+  @apply -mx-1 rounded-sm bg-surface-raised px-1 py-0.5 ink-text-caption font-mono leading-relaxed whitespace-pre-wrap text-ink;
 }
 
 .card {
-  @apply flex flex-col overflow-hidden rounded-xl bg-surface shadow-float ring-1 ring-line outline-none;
+  @apply flex flex-col overflow-hidden rounded-xl bg-surface ring-1 shadow-float ring-line outline-none;
 }
 
 .head {
@@ -159,7 +159,7 @@ defineExpose({ focus });
 }
 
 .field {
-  @apply box-border min-h-16 w-full resize-none rounded-xl border border-line-strong bg-surface-raised px-3 py-2.5 font-sans ink-text-body leading-normal text-ink outline-none;
+  @apply box-border min-h-16 w-full resize-none rounded-xl border border-line-strong bg-surface-raised px-3 py-2.5 ink-text-body font-sans leading-normal text-ink outline-none;
 }
 
 .help {
@@ -175,7 +175,7 @@ defineExpose({ focus });
 }
 
 .working {
-  @apply ink-text-body text-ink-secondary breathe;
+  @apply breathe ink-text-body text-ink-secondary;
 }
 
 .changed {

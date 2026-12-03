@@ -219,7 +219,7 @@ watch(glance, async (now, was) => {
 }
 
 .level {
-  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 font-mono ink-text-caption text-ink tabular-nums;
+  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 ink-text-caption font-mono text-ink tabular-nums;
 }
 
 @media (hover: hover) and (pointer: fine) {

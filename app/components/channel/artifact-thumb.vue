@@ -20,7 +20,16 @@ watch(look.theme, tell);
 
 <template>
   <span ref="root" class="thumb" aria-hidden="true" :data-loaded="isLoaded">
-    <iframe v-if="isSeen" ref="frame" data-theme="light" sandbox="allow-scripts" tabindex="-1" title="" :src="src" @load="onLoad" />
+    <iframe
+      v-if="isSeen"
+      ref="frame"
+      data-theme="light"
+      sandbox="allow-scripts"
+      tabindex="-1"
+      title=""
+      :src="src"
+      @load="onLoad"
+    />
   </span>
 </template>
 

@@ -49,12 +49,16 @@ const doing = computed(() => {
   const session = sc.sessions.value.find((one) => one.key === now.owner);
   const agent = session ? agentOf(session) : lead.value;
   const text = now.doing ?? now.subject;
-  return { ...(agent ? { agent } : {}), text: agent ? `${agent.name} is ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text };
+  return {
+    ...(agent ? { agent } : {}),
+    text: agent ? `${agent.name} is ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text,
+  };
 });
 
 const needs = computed(() => {
   const { state, review } = meta.task;
-  if (state === "blocked") return { verb: "Answer", ...(lead.value ? { note: `${lead.value.name} asked a question` } : {}) };
+  if (state === "blocked")
+    return { verb: "Answer", ...(lead.value ? { note: `${lead.value.name} asked a question` } : {}) };
   return state === "review" && review === "you" ? { verb: "Sign off" } : undefined;
 });
 

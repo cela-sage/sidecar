@@ -23,11 +23,15 @@ const isPassed = (meta: TaskMeta): boolean =>
 <template>
   <div class="needs" data-region="notice-list">
     <template v-if="stack.cards.length">
-      <h2 class="section">Blocking an agent<span class="count">{{ stack.cards.length }}</span></h2>
+      <h2 class="section">
+        Blocking an agent<span class="count">{{ stack.cards.length }}</span>
+      </h2>
       <NoticeCard v-for="one in stack.cards" :key="one.id" :card="one" />
     </template>
     <template v-if="signOffs.length">
-      <h2 class="section">Finished, waiting for your sign-off<span class="count">{{ signOffs.length }}</span></h2>
+      <h2 class="section">
+        Finished, waiting for your sign-off<span class="count">{{ signOffs.length }}</span>
+      </h2>
       <button
         v-for="meta in signOffs"
         :key="meta.slug"

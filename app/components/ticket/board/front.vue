@@ -198,12 +198,12 @@ void task.loadProjects();
                 </template>
                 <template #default="{ close: done }">
                   <div class="menu">
-                    <MenuRow :aria-pressed="!filingTeam" @click="(filingTeam = ''), done()">Any team</MenuRow>
+                    <MenuRow :aria-pressed="!filingTeam" @click="((filingTeam = ''), done())">Any team</MenuRow>
                     <MenuRow
                       v-for="one in teams"
                       :key="one"
                       :aria-pressed="filingTeam === one"
-                      @click="(filingTeam = one), done()"
+                      @click="((filingTeam = one), done())"
                     >
                       # {{ one }}
                     </MenuRow>
@@ -215,7 +215,8 @@ void task.loadProjects();
               <Button :disabled="!title.trim()" kbd="↵" type="submit" variant="primary">File it</Button>
             </div>
             <p class="new-note">
-              The ticket opens as soon as you file it. Its lead refines the title, writes the description, then routes it.
+              The ticket opens as soon as you file it. Its lead refines the title, writes the description, then routes
+              it.
             </p>
           </form>
         </template>

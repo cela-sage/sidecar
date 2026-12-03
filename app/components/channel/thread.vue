@@ -51,7 +51,9 @@ watch(
     <header class="head">
       <span class="title">Thread</span>
       <span class="spacer" />
-      <Tooltip kbd="esc" label="Close thread"><IconButton icon="x" label="Close thread" size="sm" @click="close" /></Tooltip>
+      <Tooltip kbd="esc" label="Close thread"
+        ><IconButton icon="x" label="Close thread" size="sm" @click="close"
+      /></Tooltip>
     </header>
     <div class="scroll">
       <div class="log" role="log" aria-label="Replies">
@@ -68,7 +70,13 @@ watch(
         </template>
       </div>
     </div>
-    <ChannelComposer v-if="!channel.room?.archived" ref="reply" class="reply" :placeholder="placeholder" :thread="root" />
+    <ChannelComposer
+      v-if="!channel.room?.archived"
+      ref="reply"
+      class="reply"
+      :placeholder="placeholder"
+      :thread="root"
+    />
   </aside>
 </template>
 

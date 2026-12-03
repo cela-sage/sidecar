@@ -50,25 +50,28 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
       </button>
     </Tooltip>
     <span class="sep" aria-hidden="true" />
-    <IconButton
-      :aria-expanded="isPicking"
-      icon="plus"
-      label="Add reaction"
-      :pressed="isPicking"
-      size="sm"
-      @click="emit('add', barOf($event))"
-    />
-    <IconButton v-if="canReply" icon="messageText" label="Reply in thread" size="sm" @click="emit('reply')" />
-    <IconButton
-      v-if="hasMore"
-      aria-haspopup="menu"
-      :aria-expanded="isMoreOpen"
-      icon="moreVertical"
-      label="More actions"
-      :pressed="isMoreOpen"
-      size="sm"
-      @click="emit('more', barOf($event))"
-    />
+    <Tooltip label="Add reaction"
+      ><IconButton
+        :aria-expanded="isPicking"
+        icon="plus"
+        label="Add reaction"
+        :pressed="isPicking"
+        size="sm"
+        @click="emit('add', barOf($event))"
+    /></Tooltip>
+    <Tooltip v-if="canReply" label="Reply in thread"
+      ><IconButton icon="messageText" label="Reply in thread" size="sm" @click="emit('reply')"
+    /></Tooltip>
+    <Tooltip v-if="hasMore" label="More actions"
+      ><IconButton
+        aria-haspopup="menu"
+        :aria-expanded="isMoreOpen"
+        icon="moreVertical"
+        label="More actions"
+        :pressed="isMoreOpen"
+        size="sm"
+        @click="emit('more', barOf($event))"
+    /></Tooltip>
   </div>
 </template>
 
@@ -86,7 +89,6 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 .action {
   @apply inline-flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink-secondary;
 }
-
 
 .quick {
   @apply text-lg leading-none;

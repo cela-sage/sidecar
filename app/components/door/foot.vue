@@ -46,7 +46,9 @@ defineExpose({ focus: (): void => field.value?.focus() });
       <span class="context">
         <span class="about">about</span>
         <span class="context-name">{{ aboutOf(sending) }}</span>
-        <IconButton icon="x" label="Ask without it" size="sm" @click="keepsContext = false" />
+        <Tooltip label="Ask without it"
+          ><IconButton icon="x" label="Ask without it" size="sm" @click="keepsContext = false"
+        /></Tooltip>
       </span>
     </Tooltip>
     <Tooltip v-else-if="context" :label="`${context.title}, from the screen you are on`">

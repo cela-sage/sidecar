@@ -139,7 +139,12 @@ defineExpose({ focus: () => input.value?.focus() });
         <Icon name="arrowUp" />
       </button>
     </div>
-    <Switch v-if="thread" v-model="isBroadcast" class="broadcast" :label="`Also show in # ${channel.room?.slug ?? ''}`" />
+    <Switch
+      v-if="thread"
+      v-model="isBroadcast"
+      class="broadcast"
+      :label="`Also show in # ${channel.room?.slug ?? ''}`"
+    />
   </div>
 </template>
 

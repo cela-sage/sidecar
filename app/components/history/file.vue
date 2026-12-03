@@ -158,7 +158,7 @@ const tell = computed(() => {
 }
 
 .path {
-  @apply min-w-0 truncate font-mono ink-text-caption font-medium text-ed-ink;
+  @apply min-w-0 truncate ink-text-caption font-mono font-medium text-ed-ink;
 }
 
 .churn {
@@ -178,7 +178,7 @@ const tell = computed(() => {
 }
 
 .notice {
-  @apply m-2 flex items-center gap-2 rounded-xl bg-surface font-sans ink-text-body;
+  @apply m-2 flex items-center gap-2 rounded-xl bg-surface ink-text-body font-sans;
 }
 
 .notice[data-tone="success"] {

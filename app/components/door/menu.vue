@@ -57,7 +57,7 @@ const rows = computed(() =>
 
 <style scoped>
 .menu {
-  @apply flex w-75 flex-col gap-0.5 rounded-xl bg-surface p-1 shadow-float ring-1 ring-line;
+  @apply flex w-75 flex-col gap-0.5 rounded-xl bg-surface p-1 ring-1 shadow-float ring-line;
 }
 
 .item {
@@ -81,5 +81,4 @@ const rows = computed(() =>
 .item[data-on="true"] .name {
   @apply font-medium;
 }
-
 </style>

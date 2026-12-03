@@ -74,11 +74,7 @@ useShortcuts(
       <span class="meta mono-meta">newest first</span>
       <span class="spacer" />
       <Tooltip :label="task.onlyDecisions ? 'Show every entry' : 'Show only what you decided'">
-        <Chip
-          :pressed="task.onlyDecisions"
-          label="your decisions"
-          @click="task.onlyDecisions = !task.onlyDecisions"
-        />
+        <Chip :pressed="task.onlyDecisions" label="your decisions" @click="task.onlyDecisions = !task.onlyDecisions" />
       </Tooltip>
     </header>
 

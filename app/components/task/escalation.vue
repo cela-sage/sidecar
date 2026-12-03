@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton } from "@cela/design";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import { Titles } from "~~/shared/utils/titles";
@@ -129,7 +129,9 @@ const sendWords = (): void => {
             placeholder="Or answer in your own words…"
             @keydown.enter.prevent="sendWords"
           />
-          <IconButton v-if="words.trim()" icon="arrowUp" label="Send" size="sm" @click="sendWords" />
+          <Tooltip v-if="words.trim()" label="Send"
+            ><IconButton icon="arrowUp" label="Send" size="sm" @click="sendWords"
+          /></Tooltip>
         </div>
       </div>
 

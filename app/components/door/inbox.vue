@@ -70,7 +70,6 @@ const routeAll = (): void => {
   @apply min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-caption text-ink;
 }
 
-
 .route-all {
   @apply self-start;
 }

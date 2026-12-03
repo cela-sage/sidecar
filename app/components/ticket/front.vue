@@ -7,7 +7,6 @@ interface EditorHandle {
   finish: () => Promise<boolean>;
 }
 
-
 const sc = useSidecar();
 const ticket = $ticket();
 const task = $task();
@@ -34,8 +33,7 @@ const tabs = computed((): { id: TicketTab; label: string; count?: number }[] => 
   const held = meta.value;
   if (!held) return [];
   const comments = ticket.comments.length;
-  const hasSubtasks =
-    TicketBoard.childrenOf(sc.catalogue.value, held.slug).length > 0 || held.task.state === "running";
+  const hasSubtasks = TicketBoard.childrenOf(sc.catalogue.value, held.slug).length > 0 || held.task.state === "running";
   const hasHandoff = held.task.state === "review" || held.task.state === "finished";
   return [
     { id: "description", label: "Description" },

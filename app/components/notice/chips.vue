@@ -9,7 +9,12 @@ const emit = defineEmits<{ remove: [path: string] }>();
 <template>
   <span class="chips" aria-label="Attached">
     <Tooltip v-for="one in files" :key="one.path" :label="`${one.name}, click to take it off`">
-      <button class="chip plain-button focusable" :aria-label="`Remove ${one.name}`" type="button" @click="emit('remove', one.path)">
+      <button
+        class="chip plain-button focusable"
+        :aria-label="`Remove ${one.name}`"
+        type="button"
+        @click="emit('remove', one.path)"
+      >
         <img v-if="one.preview" class="thumb" :src="one.preview" alt="" />
         <Icon v-else name="paperclip" :size="12" />
       </button>

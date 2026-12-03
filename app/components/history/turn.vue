@@ -134,7 +134,7 @@ const tell = computed(() => {
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate font-mono ink-text-body text-ink-secondary;
+  @apply min-w-0 flex-1 truncate ink-text-body font-mono text-ink-secondary;
 }
 
 .file[data-kind="created"] .name {

@@ -16,9 +16,7 @@ const names = computed(() => crew.value?.speakers.map((one) => one.name).join(",
 
 <template>
   <div class="channel-title">
-    <h1 class="name">
-      <ChannelHash class="hash" :slug="task.slug ?? ''" />{{ task.slug }}
-    </h1>
+    <h1 class="name"><ChannelHash class="hash" :slug="task.slug ?? ''" />{{ task.slug }}</h1>
     <Badge v-if="chip">{{ chip }}</Badge>
     <span class="spacer" />
     <Tooltip v-if="crew?.speakers.length" label="See who is in this channel">

@@ -79,9 +79,13 @@ const set = (fields: TicketSet, close: () => void): void => {
       </template>
     </Popover>
     <Tooltip label="The domain whose lead splits it, which follows the team">
-      <span class="lead ink-text-caption">Domain <strong>{{ domain ?? "none" }}</strong></span>
+      <span class="lead ink-text-caption"
+        >Domain <strong>{{ domain ?? "none" }}</strong></span
+      >
     </Tooltip>
-    <span v-if="lead" class="lead ink-text-caption">Planned by <strong>{{ lead }}</strong></span>
+    <span v-if="lead" class="lead ink-text-caption"
+      >Planned by <strong>{{ lead }}</strong></span
+    >
     <Tooltip v-if="parent" label="Open the ticket it is part of">
       <Chip class="parent" label="Part of" @click="nav.go({ kind: 'ticket', slug: meta.task.parent ?? '' })">
         <strong>{{ parent }}</strong>

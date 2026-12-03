@@ -60,7 +60,10 @@ watch(hasCheck, (on) => {
     <p class="line">
       <Icon name="circleCheck" :size="12" />
       <span class="title">{{ title }}</span>
-      <Tooltip v-if="canPress" label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn">
+      <Tooltip
+        v-if="canPress"
+        label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
+      >
         <Button size="sm" variant="secondary" @click="offline.press(slug, key)">Take offline</Button>
       </Tooltip>
       <Tooltip v-if="isHeld" label="Leaves it online, and its terminal stays as it is">

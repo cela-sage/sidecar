@@ -48,12 +48,7 @@ const preview = (row: PostedRow): void => {
           >
             <ChannelArtifactThumb :slug="row.meta.slug" />
             <span class="title">{{ titleOf(row) }}</span>
-            <button
-              class="go plain-button focusable"
-              type="button"
-              @click.stop="channel.jump(row.post)"
-              @keydown.stop
-            >
+            <button class="go plain-button focusable" type="button" @click.stop="channel.jump(row.post)" @keydown.stop>
               <Icon name="cornerDownRight" :size="12" />Go to post
             </button>
             <span class="by">

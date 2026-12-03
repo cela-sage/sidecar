@@ -198,7 +198,15 @@ defineExpose({ follow, scrollerOf });
     @pointerdown="emit('engage')"
     @pointerenter="emit('engage')"
   >
-    <iframe v-if="isFramed" ref="frame" class="frame" data-theme="light" :src="src" :title="title" @load="onFrameLoad" />
+    <iframe
+      v-if="isFramed"
+      ref="frame"
+      class="frame"
+      data-theme="light"
+      :src="src"
+      :title="title"
+      @load="onFrameLoad"
+    />
     <div v-else ref="scroller" class="scroller" @scroll.passive="onScroll" @wheel="onWheel">
       <div class="sizer" :style="{ height: `${tall * zoom}px`, width: `${width * zoom}px` }">
         <div ref="content" class="content" :style="{ transform: `scale(${zoom})`, width: `${width}px` }">

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton } from "@cela/design";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { SearchKind } from "~/utils/search-rows";
 
 const search = $search();
@@ -134,16 +134,16 @@ const onKey = (event: KeyboardEvent): void => {
           role="combobox"
           spellcheck="false"
         />
-        <IconButton
-          v-if="search.text || search.chips.length"
-          icon="x"
-          label="Clear"
-          size="sm"
-          @click="
-            search.text = '';
-            search.chips = [];
-          "
-        />
+        <Tooltip v-if="search.text || search.chips.length" label="Clear"
+          ><IconButton
+            icon="x"
+            label="Clear"
+            size="sm"
+            @click="
+              search.text = '';
+              search.chips = [];
+            "
+        /></Tooltip>
       </div>
 
       <div v-if="band" class="band" role="status">

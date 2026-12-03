@@ -169,14 +169,14 @@ useShortcuts({
                 {{ dock.sessionOf(tab)?.name ?? tab.key }}
               </template>
             </button>
-            <IconButton
+            <Tooltip :label="`Close ${dock.labelOf(tab)}`"><IconButton
               class="close"
               :data-empty="!!tab.task && tab.status === 'running'"
               icon="x"
               :label="`Close ${dock.labelOf(tab)}`"
               size="sm"
               @click="dock.close(tab)"
-            />
+            /></Tooltip>
           </div>
           <Tooltip v-if="agent?.isRunning" :label="`Stops ${agent.agent}'s shell`">
             <Button
@@ -188,14 +188,14 @@ useShortcuts({
               Stop
             </Button>
           </Tooltip>
-          <IconButton
-            v-if="isTerminal"
+          <Tooltip v-if="isTerminal" kbd="⌘T" label="New terminal"><IconButton
+           
             :disabled="isOpening"
             icon="plus"
             label="New terminal"
             size="sm"
             @click="openShell"
-          />
+          /></Tooltip>
         </div>
         <Tooltip v-if="dock.tool === 'claude' && offer" :label="OFFERS[offer].tip">
           <Button :disabled="isAttaching" size="sm" variant="ghost" @click="accept">
@@ -219,7 +219,7 @@ useShortcuts({
             </span>
           </span>
         </Tooltip>
-        <IconButton icon="chevronDown" label="Hide" size="sm" @click="dock.isOpen = false" />
+        <Tooltip kbd="⌥F12" label="Hide"><IconButton icon="chevronDown" label="Hide" size="sm" @click="dock.isOpen = false" /></Tooltip>
       </header>
 
       <div class="body">

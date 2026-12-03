@@ -41,7 +41,14 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
       <span class="spacer" />
       <Tooltip kbd="esc" label="Close"><IconButton icon="x" label="Close" size="sm" @click="close" /></Tooltip>
     </header>
-    <TextField v-model="query" class="find" aria-label="Find members" icon="search" placeholder="Find members" type="search" />
+    <TextField
+      v-model="query"
+      class="find"
+      aria-label="Find members"
+      icon="search"
+      placeholder="Find members"
+      type="search"
+    />
     <div class="list" role="list">
       <template v-for="group in list.groups" :key="group.label">
         <div class="group mono-meta">

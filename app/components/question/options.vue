@@ -51,7 +51,11 @@ const send = (): void => {
           <span v-if="option.description" class="ink-question__reason">{{ option.description }}</span>
         </span>
       </button>
-      <label v-if="!question.closed" class="ink-question__option other" :data-picked="!question.multi && !!typed && picked === typed">
+      <label
+        v-if="!question.closed"
+        class="ink-question__option other"
+        :data-picked="!question.multi && !!typed && picked === typed"
+      >
         <kbd class="ink-question__letter">{{ LETTERS.charAt(question.options.length) }}</kbd>
         <input
           v-model="other"
@@ -61,7 +65,14 @@ const send = (): void => {
           placeholder="Something else"
           @keydown.enter.prevent="send"
         />
-        <Button v-if="!question.multi && typed" :disabled="isAnswering" kbd="↵" size="sm" variant="primary" @click="send">
+        <Button
+          v-if="!question.multi && typed"
+          :disabled="isAnswering"
+          kbd="↵"
+          size="sm"
+          variant="primary"
+          @click="send"
+        >
           Send
         </Button>
       </label>

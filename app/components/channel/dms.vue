@@ -163,7 +163,6 @@ watch(
   @apply ink-text-body-strong font-medium tracking-tight;
 }
 
-
 .spacer {
   @apply flex-1;
 }
