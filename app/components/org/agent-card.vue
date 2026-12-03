@@ -1,11 +1,8 @@
 <script lang="ts">
+import { Button, Tooltip } from "@cela/design";
 import { MARK_LABEL } from "~/components/org/mark.vue";
 import type { AgentCardInfo } from "~/utils/agent-icons";
 import type { Role } from "~~/shared/types/task";
-</script>
-
-<script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
 
 export const ROLE_NAME: Record<Role, string> = {
   EA: "Chief of Staff",
@@ -14,7 +11,9 @@ export const ROLE_NAME: Record<Role, string> = {
   AL: "Accountable Lead",
   IC: "Individual Contributor",
 };
+</script>
 
+<script lang="ts" setup>
 const { card, icon } = defineProps<{ card: AgentCardInfo; icon: number }>();
 const emit = defineEmits<{ open: [] }>();
 
