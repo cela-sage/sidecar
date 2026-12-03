@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import z from "zod";
 
 const url = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
@@ -10,6 +11,7 @@ const loopbackOf = (address: string): string => {
 };
 
 const loopback = loopbackOf(url);
+const port = new URL(url).port || "80";
 const Manifest = z.object({ name: z.string().optional() }).catch({});
 
 // The manifest's name is what tells the sidecar apart from anything else that took the port.
@@ -21,4 +23,9 @@ const isUp = async (): Promise<boolean> => {
   return Manifest.parse(await reply.json().catch(() => undefined)).name === "Sidecar";
 };
 
-export const SidecarServer = { isUp, loopback, port: new URL(url).port || "80", url };
+const listeners = (): number[] => {
+  const { stdout } = spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" });
+  return stdout.split("\n").filter(Boolean).map(Number);
+};
+
+export const SidecarServer = { isUp, listeners, loopback, port, url };
