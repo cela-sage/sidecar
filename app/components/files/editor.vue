@@ -1,6 +1,5 @@
 <script lang="ts">
-import { MOTION_DURATION } from "@cela/design/utils/motion";
-import { Eye, MessageSquarePlus } from "@lucide/vue";
+import { Button, Chip, Tooltip } from "@cela/design";
 import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
@@ -235,7 +234,7 @@ watch(
   () => {
     zoom.value = 1;
     clearTimeout(slow);
-    slow = setTimeout(() => (content.value = undefined), MOTION_DURATION.fast);
+    slow = setTimeout(() => (content.value = undefined), Motion.duration("quick"));
     void pull();
   },
 );
@@ -264,34 +263,27 @@ onBeforeUnmount(() => {
     <header class="bar">
       <span class="path">{{ file }}</span>
       <template v-if="!isPreviewing">
-        <span v-if="isStale" class="state warn mono-meta" data-tip="A turn changed this file while you were editing">
-          changed on disk
-        </span>
+        <Tooltip v-if="isStale" label="A turn changed this file while you were editing">
+          <span class="state warn mono-meta" tabindex="0">changed on disk</span>
+        </Tooltip>
         <span v-else-if="isDirty" class="state mono-meta">unsaved</span>
       </template>
       <PreviewZoom v-else-if="kind && Preview.isZoomable(kind)" v-model="zoom" />
-      <ChromeAction
-        v-if="canToggle"
-        data-region="files-preview"
-        :icon="Eye"
-        :is-on="preview.inFiles"
-        label="Preview"
-        shape="pill"
-        tip="Show the file rendered · off shows its code"
-        @click="preview.inFiles = !preview.inFiles"
-      />
-      <ChromeAction
-        :icon="MessageSquarePlus"
-        label="Note"
-        shape="pill"
-        :tip="isPreviewing ? 'Note the whole file' : 'Note the whole file · {cmd K} notes the selected lines'"
-        @click="noteFile"
-      />
+      <Tooltip v-if="canToggle" label="Show the file rendered, off shows its code">
+        <Chip
+          data-region="files-preview"
+          icon="eye"
+          :pressed="preview.inFiles"
+          @click="preview.inFiles = !preview.inFiles"
+          >Preview</Chip
+        >
+      </Tooltip>
+      <Tooltip :label="isPreviewing ? 'Note the whole file' : 'Note the whole file, ⌘K notes the selected lines'">
+        <Button size="sm" @click="noteFile">Note</Button>
+      </Tooltip>
       <template v-if="!isPreviewing">
-        <UiButton v-if="isDirty || isStale" size="xs" variant="ghost" @click="discard">Discard</UiButton>
-        <UiButton data-tip="Save · {cmd S}" :disabled="!isDirty || isSaving" size="xs" @click="save">
-          {{ isSaving ? "Saving…" : "Save" }}
-        </UiButton>
+        <Button v-if="isDirty || isStale" size="sm" variant="ghost" @click="discard">Discard</Button>
+        <Button :disabled="!isDirty || isSaving" kbd="⌘S" size="sm" @click="save">{{ isSaving ? "Saving…" : "Save" }}</Button>
       </template>
     </header>
     <div class="body">
@@ -315,12 +307,8 @@ onBeforeUnmount(() => {
         />
       </CommentLayer>
       <PreviewStage v-else-if="isPreviewing && kind" v-model:zoom="zoom" :kind="kind" :src="src" />
-      <UiStateMessage v-else-if="content && 'reason' in content" align="center" class="empty">
-        {{ UNSHOWN[content.reason] }}
-      </UiStateMessage>
-      <UiStateMessage v-else-if="!content" align="center" class="empty" kind="loading"
-        >Reading the file…</UiStateMessage
-      >
+      <p v-else-if="content && 'reason' in content" class="empty">{{ UNSHOWN[content.reason] }}</p>
+      <p v-else-if="!content" class="empty">Reading the file…</p>
     </div>
   </div>
 </template>
@@ -336,7 +324,7 @@ onBeforeUnmount(() => {
 }
 
 .path {
-  @apply min-w-0 flex-1 font-mono typo-body-strong wrap-anywhere;
+  @apply min-w-0 flex-1 font-mono ink-text-small font-medium wrap-anywhere;
 }
 
 .state {
@@ -356,6 +344,6 @@ onBeforeUnmount(() => {
 }
 
 .empty {
-  @apply editor-tokens flex-1 p-4;
+  @apply editor-tokens m-0 flex-1 p-4 text-center ink-text-small text-ink-secondary;
 }
 </style>

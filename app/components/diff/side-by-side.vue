@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Check, X } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
@@ -378,26 +378,24 @@ onBeforeUnmount(() => {
         :style="{ top: `${hunk.top}px` }"
       >
         <slot name="hunk" :change="hunk.change">
-          <UiIconButton
-            aria-label="Accept the hunk"
-            data-tip="Accept the hunk"
-            :disabled="isBusy || isDirty"
-            :icon="Check"
-            icon-size="xs"
-            size="xs"
-            tone="success"
-            @click="emit('hunk', hunk.change, true, $event)"
-          />
-          <UiIconButton
-            aria-label="Reject the hunk"
-            data-tip="Reject the hunk, then say why"
-            :disabled="isBusy || isDirty"
-            :icon="X"
-            icon-size="xs"
-            size="xs"
-            tone="destructive"
-            @click="emit('hunk', hunk.change, false, $event)"
-          />
+          <Tooltip label="Accept the hunk">
+            <IconButton
+              :disabled="isBusy || isDirty"
+              icon="check"
+              size="sm"
+              label="Accept the hunk"
+              @click="emit('hunk', hunk.change, true, $event)"
+            />
+          </Tooltip>
+          <Tooltip label="Reject the hunk, then say why">
+            <IconButton
+              :disabled="isBusy || isDirty"
+              icon="x"
+              size="sm"
+              label="Reject the hunk"
+              @click="emit('hunk', hunk.change, false, $event)"
+            />
+          </Tooltip>
         </slot>
       </div>
     </div>

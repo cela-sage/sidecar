@@ -1,37 +1,26 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { WorkedTurn } from "~~/shared/types/turn";
 
 const { worked } = defineProps<{ worked: WorkedTurn }>();
+
+const tip = computed(() => TurnFigures.workedTip(worked).split("\n").filter(Boolean).join(" · "));
 </script>
 
 <template>
   <div class="worked" data-region="turn-worked">
-    <span class="line">{{ TurnFigures.workedLine(worked) }}</span>
-    <span class="tip" role="tooltip">{{ TurnFigures.workedTip(worked) }}</span>
+    <Tooltip :label="tip">
+      <span class="line" tabindex="0">{{ TurnFigures.workedLine(worked) }}</span>
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .worked {
-  @apply relative w-max max-w-full;
+  @apply w-max max-w-full;
 }
 
 .line {
-  @apply cursor-default typo-mono-micro leading-4 font-normal text-muted tabular-nums;
-}
-
-.tip {
-  @apply invisible absolute bottom-full left-0 z-30 mb-1.5 box-border w-max max-w-105 rounded-lg bg-fg px-2.25 py-1.5 typo-caption leading-snug whitespace-pre-line text-canvas opacity-0;
-  transition: opacity var(--duration-press) var(--ease-out);
-}
-
-.line:hover + .tip {
-  @apply visible opacity-100;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tip {
-    transition: none;
-  }
+  @apply cursor-default ink-text-meta text-ink-secondary tabular-nums;
 }
 </style>

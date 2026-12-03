@@ -34,23 +34,23 @@ const {
 }
 
 .subject {
-  @apply min-w-0 flex-1 overflow-hidden typo-caption-medium leading-normal whitespace-nowrap text-muted;
+  @apply min-w-0 flex-1 overflow-hidden ink-text-caption leading-normal font-medium whitespace-nowrap text-ink-secondary;
   mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
 }
 
 .item[data-status="in_progress"] .subject {
-  @apply typo-caption-strong text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .item[data-status="completed"] .subject {
-  @apply typo-caption text-subtle;
+  @apply ink-text-caption text-ink-tertiary;
 }
 
 .note {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .note[data-waiting="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

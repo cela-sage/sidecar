@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { Layer, useShortcuts } from "@cela/design";
-import { X } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
 const {
   isOpen = true,
@@ -42,17 +42,11 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
           <header class="top">
             <div class="head">
               <span class="title">{{ title }}</span>
-              <span class="mono-meta">{{ meta }}</span>
+              <span class="meta">{{ meta }}</span>
               <span class="spacer" />
-              <button
-                class="close plain-button focusable"
-                aria-label="Close"
-                data-tip="Close · esc"
-                type="button"
-                @click="isShown = false"
-              >
-                <UiIcon :icon="X" size="sm" />
-              </button>
+              <Tooltip kbd="esc" label="Close">
+                <IconButton icon="x" label="Close" size="sm" @click="isShown = false" />
+              </Tooltip>
             </div>
             <slot name="head" />
           </header>
@@ -69,7 +63,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .screen {
-  @apply flex h-180 max-h-[calc(100%_-_--spacing(12))] w-160 max-w-[calc(100%_-_--spacing(8))] flex-col overflow-hidden rounded-2xl border border-border bg-raised shadow-lg;
+  @apply flex h-180 max-h-[calc(100%_-_--spacing(12))] w-160 max-w-[calc(100%_-_--spacing(8))] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float;
 }
 
 .screen[data-short="true"] {
@@ -77,7 +71,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .top {
-  @apply flex flex-none flex-col gap-2.5 border-b border-border px-4 pt-3.5 pb-3;
+  @apply flex flex-none flex-col gap-2.5 border-b border-line px-4 pt-3.5 pb-3;
 }
 
 .head {
@@ -85,35 +79,31 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .title {
-  @apply typo-body-lg font-extrabold tracking-tight;
+  @apply ink-text-body-lg font-medium tracking-tight;
 }
 
 .spacer {
   @apply flex-1;
 }
 
-.close {
-  @apply inline-flex size-7 flex-none items-center justify-center rounded-lg border-0 bg-transparent text-muted;
-}
-
-.close:hover {
-  @apply bg-sunken text-fg;
+.meta {
+  @apply ink-label text-ink-tertiary;
 }
 
 .sheet-enter-active {
-  transition: opacity var(--duration-moderate) var(--ease-out);
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .sheet-enter-active .screen {
-  transition: transform var(--duration-moderate) var(--ease-out);
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .sheet-leave-active {
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out);
 }
 
 .sheet-leave-active .screen {
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition: transform var(--duration-quick) var(--ease-out);
 }
 
 .sheet-enter-from,

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
+import { AgentAvatar, Button, IconButton, Tooltip } from "@cela/design";
 import type { ReviewThread, ThreadReply } from "~~/shared/types/artifact";
 import type { Pin } from "~/utils/anchors";
 
@@ -71,25 +71,23 @@ const onKey = (event: KeyboardEvent): void => {
       <span class="meta mono-meta">note {{ thread.n }} · {{ relativeAge(thread.at) }} · {{ thread.status }}</span>
       <span class="spacer" />
       <span v-if="pin.threads.length > 1" class="pager">
-        <UiIconButton :icon="ChevronLeft" icon-size="xs" label="Previous note" size="xs" @click="step(-1)" />
+        <IconButton icon="chevronLeft" size="sm" label="Previous note" @click="step(-1)" />
         <span class="mono-meta">{{ at + 1 }}/{{ pin.threads.length }}</span>
-        <UiIconButton :icon="ChevronRight" icon-size="xs" label="Next note" size="xs" @click="step(1)" />
+        <IconButton icon="chevronRight" size="sm" label="Next note" @click="step(1)" />
       </span>
-      <UiButton v-if="thread.status === 'open'" size="xs" variant="outline" @click="resolve">
+      <Button v-if="thread.status === 'open'" size="sm" @click="resolve">
         {{ resolveQueued ? "Resolve requested" : "Ask Claude to resolve" }}
-      </UiButton>
+      </Button>
     </header>
 
     <blockquote v-if="thread.anchor?.quote" class="quote">{{ thread.anchor.quote }}</blockquote>
     <p v-if="pin.weak" class="warn mono-meta">this quote appears more than once — the pill sits on the first</p>
 
     <div v-for="message in messages" :key="message.id" class="message">
-      <UiAvatar
-        class="who"
-        :initials="initialOf(message.by)"
-        size="xs"
-        :variant="authorOf(message.by) === 'you' ? 'neutral' : 'soft'"
-      />
+      <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">{{
+        initialOf(message.by)
+      }}</span>
+      <AgentAvatar v-else :animated="false" class="who" :name="authorOf(message.by)" :size="20" state="idle" />
       <div class="said">
         <Prose class="body" :value="message.body" />
         <span class="meta mono-meta">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>
@@ -98,30 +96,38 @@ const onKey = (event: KeyboardEvent): void => {
 
     <p v-if="replyQueued || resolveQueued" class="queued mono-meta">in the prompt · waits for Send</p>
 
-    <UiTextarea v-model="draft" auto-fit placeholder="Reply to Claude…" :rows="2" @keydown="onKey" />
+    <textarea
+      v-model="draft"
+      aria-label="Reply to Claude"
+      class="field"
+      placeholder="Reply to Claude…"
+      rows="2"
+      @keydown="onKey"
+    />
 
     <footer>
-      <UiButton data-tip="Close · {esc}" size="xs" variant="ghost" @click="emit('close')">Close</UiButton>
-      <UiButton
-        data-tip="Add to the prompt · {enter}"
-        :disabled="!draft.trim()"
-        size="xs"
-        variant="secondary"
-        @click="reply"
-      >
-        Reply
-      </UiButton>
+      <Tooltip kbd="esc" label="Close">
+        <Button size="sm" variant="ghost" @click="emit('close')">Close</Button>
+      </Tooltip>
+      <Tooltip kbd="↵" label="Add to the prompt">
+        <Button :disabled="!draft.trim()" size="sm" @click="reply">Reply</Button>
+      </Tooltip>
     </footer>
   </div>
 </template>
 
 <style scoped>
+.field {
+  @apply m-0 box-border max-h-40 min-h-13 w-full resize-none rounded-lg border-0 bg-[var(--ink-fill,var(--surface-raised))] px-3 py-2 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring;
+  field-sizing: content;
+}
+
 .thread {
   @apply flex flex-col gap-2.5 px-3.5 py-3;
 }
 
 .where {
-  @apply m-0 text-subtle;
+  @apply m-0 text-ink-tertiary;
 }
 
 header {
@@ -129,11 +135,11 @@ header {
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-small font-medium;
 }
 
 .meta {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .spacer {
@@ -141,7 +147,7 @@ header {
 }
 
 .pager {
-  @apply inline-flex items-center gap-0.5 text-muted;
+  @apply inline-flex items-center gap-0.5 text-ink-secondary;
 }
 
 .quote {
@@ -149,7 +155,7 @@ header {
 }
 
 .warn {
-  @apply m-0 text-warning;
+  @apply m-0 text-ink;
 }
 
 .message {
@@ -157,7 +163,7 @@ header {
 }
 
 .who {
-  @apply mt-0.5 flex-none;
+  @apply mt-0.5 flex-none [--s:20px];
 }
 
 .said {
@@ -169,7 +175,7 @@ header {
 }
 
 .queued {
-  @apply m-0 text-primary;
+  @apply m-0 text-ink;
 }
 
 footer {

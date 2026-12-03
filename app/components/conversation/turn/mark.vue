@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { BoardItem, BoardStatus } from "~~/shared/types/turn";
 
 export interface BoardLead {
@@ -70,22 +71,23 @@ const pick = async (status: BoardStatus): Promise<void> => {
 </script>
 
 <template>
-  <UiPopover ref="popover" :estimated-height="170" placement="top" width="w-61 translate-x-25">
+  <Popover ref="popover" :estimated-height="170" placement="top" width="w-61 translate-x-25">
     <template #trigger="{ open }">
-      <button
-        ref="trigger"
-        class="mark plain-button focusable"
-        aria-haspopup="menu"
-        data-region="turn-mark"
-        data-tip="Change its status"
-        type="button"
-        :aria-expanded="open"
-        :aria-label="`${word}. Change its status`"
-        :data-open="open"
-      >
-        <OrgMark v-if="isWaiting" mark="needs" />
-        <ConversationTurnStatus v-else :status="item.status" />
-      </button>
+      <Tooltip label="Change its status">
+        <button
+          ref="trigger"
+          class="mark plain-button focusable"
+          aria-haspopup="menu"
+          data-region="turn-mark"
+          type="button"
+          :aria-expanded="open"
+          :aria-label="`${word}. Change its status`"
+          :data-open="open"
+        >
+          <OrgMark v-if="isWaiting" mark="needs" />
+          <ConversationTurnStatus v-else :status="item.status" />
+        </button>
+      </Tooltip>
     </template>
     <div ref="menu" class="menu" aria-label="Status" data-region="turn-mark-menu" role="menu" @keydown="move">
       <button
@@ -103,25 +105,25 @@ const pick = async (status: BoardStatus): Promise<void> => {
       </button>
       <p class="when">{{ when }}</p>
     </div>
-  </UiPopover>
+  </Popover>
 </template>
 
 <style scoped>
 .mark {
-  @apply -m-1.5 inline-flex size-5 flex-none items-center justify-center rounded-md border-0 bg-transparent p-0;
+  @apply -m-1.5 inline-flex size-5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0;
 }
 
 .mark[data-open="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mark:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 
   .choice:hover {
-    @apply bg-primary-soft;
+    @apply bg-line;
   }
 }
 
@@ -130,11 +132,11 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .choice {
-  @apply box-border flex h-7.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left typo-body-strong text-fg;
+  @apply box-border flex h-7.5 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-small font-medium text-ink;
 }
 
 .choice[aria-checked="true"] {
-  @apply bg-sunken;
+  @apply bg-line;
 }
 
 .box {
@@ -146,10 +148,10 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .now {
-  @apply flex-none typo-mono-micro font-medium text-muted;
+  @apply flex-none ink-text-meta font-medium text-ink-secondary;
 }
 
 .when {
-  @apply m-0 mt-0.5 border-t border-t-border px-2 pt-2 pb-1 typo-caption leading-snug text-pretty text-muted;
+  @apply m-0 mt-0.5 border-t border-t-line px-2 pt-2 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 </style>

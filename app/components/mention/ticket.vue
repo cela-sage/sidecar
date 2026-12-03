@@ -25,10 +25,10 @@ const meta = computed(() => sc.catalogue.value.filter(TicketBoard.isTicket).find
 
 <style scoped>
 .chip {
-  @apply tag-pill gap-1.5 text-left text-fg;
+  @apply tag-pill gap-1.5 text-left text-ink;
 }
 
 .name {
-  @apply max-w-60 min-w-0 truncate typo-caption leading-3.5 font-semibold;
+  @apply max-w-60 min-w-0 truncate ink-text-caption leading-3.5 font-medium;
 }
 </style>

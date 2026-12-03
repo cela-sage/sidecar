@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronRight, File, Folder, FolderOpen } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { TreeSource } from "~/composables/useFileTree";
 import type { TreeEntry } from "~~/shared/types/tree";
 
@@ -90,38 +90,38 @@ watchEffect(() => {
       <span v-if="row.kind === 'loading'" class="row loading mono-meta" :style="{ '--depth': row.depth }">
         <span class="reading">Reading…</span>
       </span>
-      <button
-        v-else-if="row.entry.kind === 'dir'"
-        class="row focusable"
-        type="button"
-        :style="{ '--depth': row.depth }"
-        :data-ignored="!!row.entry.ignored"
-        :data-tip="homePath(row.entry.path)"
-        @click="toggle(row.entry.path)"
-      >
-        <UiIcon class="chevron" :icon="row.isOpen ? ChevronDown : ChevronRight" size="xs" />
-        <slot name="leading" :entry="row.entry" />
-        <UiIcon class="folder" :icon="row.isOpen ? FolderOpen : Folder" size="sm" />
-        <span class="name">{{ row.entry.name }}</span>
-        <slot name="trailing" :entry="row.entry" />
-      </button>
-      <button
-        v-else
-        class="row focusable"
-        type="button"
-        :style="{ '--depth': row.depth }"
-        :data-ignored="!!row.entry.ignored"
-        :data-selected="row.entry.path === selected"
-        :data-tone="toneOf?.(row.entry) ?? 'plain'"
-        :data-tip="homePath(row.entry.path)"
-        @click="$emit('select', row.entry.path)"
-      >
-        <span class="chevron" />
-        <slot name="leading" :entry="row.entry" />
-        <UiIcon class="icon" :icon="File" size="sm" />
-        <span class="name">{{ row.entry.name }}</span>
-        <slot name="trailing" :entry="row.entry" />
-      </button>
+      <Tooltip v-else class="row-tip" :delay="700" :label="homePath(row.entry.path)">
+        <button
+          v-if="row.entry.kind === 'dir'"
+          class="row focusable"
+          type="button"
+          :style="{ '--depth': row.depth }"
+          :data-ignored="!!row.entry.ignored"
+          @click="toggle(row.entry.path)"
+        >
+          <Icon class="chevron" :name="row.isOpen ? 'chevronDown' : 'chevronRight'" :size="12" />
+          <slot name="leading" :entry="row.entry" />
+          <Icon class="folder" :name="row.isOpen ? 'folderOpen' : 'folder'" :size="14" />
+          <span class="name">{{ row.entry.name }}</span>
+          <slot name="trailing" :entry="row.entry" />
+        </button>
+        <button
+          v-else
+          class="row focusable"
+          type="button"
+          :style="{ '--depth': row.depth }"
+          :data-ignored="!!row.entry.ignored"
+          :data-selected="row.entry.path === selected"
+          :data-tone="toneOf?.(row.entry) ?? 'plain'"
+          @click="$emit('select', row.entry.path)"
+        >
+          <span class="chevron" />
+          <slot name="leading" :entry="row.entry" />
+          <Icon class="icon" name="file" :size="14" />
+          <span class="name">{{ row.entry.name }}</span>
+          <slot name="trailing" :entry="row.entry" />
+        </button>
+      </Tooltip>
       <span v-if="$slots.actions && row.kind === 'entry'" class="actions" :data-pinned="row.entry.path === pinned">
         <slot name="actions" :entry="row.entry" />
       </span>
@@ -130,43 +130,47 @@ watchEffect(() => {
 </template>
 
 <style scoped>
+.row-tip {
+  @apply w-full;
+}
+
 .tree {
   @apply m-0 list-none p-0;
 }
 
 .tree[data-guides="true"] .row::before {
   @apply pointer-events-none absolute top-0 bottom-0 left-3.25 w-[calc((var(--depth)_-_1)_*_14px_+_1px)] content-[''];
-  background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 14px);
+  background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 14px);
 }
 
 .row {
-  @apply relative flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-md border-0 bg-transparent bg-none py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] text-left typo-body text-fg;
+  @apply relative flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-sm border-0 bg-transparent bg-none py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] text-left ink-text-small text-ink;
 }
 
 .item {
   @apply relative;
-  --row-bg: var(--raised);
+  --row-bg: var(--surface);
 }
 
 .item:hover {
-  --row-bg: var(--sunken);
+  --row-bg: var(--surface-raised);
 }
 
 .item[data-selected="true"] {
-  --row-bg: var(--primary-soft);
+  --row-bg: var(--surface-raised);
 }
 
 /* On the item, so the row keeps its hover while the pointer sits on the actions laid over it. */
 .item:hover > .row:not([data-selected="true"]) {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .row[data-selected="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .actions {
-  @apply row-actions rounded-r-md pr-1;
+  @apply row-actions rounded-r-sm pr-1;
 }
 
 .item:hover > .actions,
@@ -200,24 +204,21 @@ watchEffect(() => {
 }
 
 /* The sweep sits on the text, so the row's hover background can't erase it and the band spans only the words. */
-.reading {
-  @apply shimmer;
-}
 
 .loading {
-  @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-subtle normal-case settle-late;
+  @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-ink-tertiary normal-case settle-late;
 }
 
 .chevron {
-  @apply w-3.5 flex-none text-subtle;
+  @apply w-3.5 flex-none text-ink-tertiary;
 }
 
 .folder {
-  @apply flex-none text-warning;
+  @apply flex-none text-ink;
 }
 
 .icon {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .name {
@@ -230,14 +231,14 @@ watchEffect(() => {
 }
 
 .row[data-tone="modified"] .name {
-  @apply text-info;
+  @apply text-ink-secondary;
 }
 
 .row[data-tone="deleted"] .name {
-  @apply text-subtle line-through;
+  @apply text-ink-tertiary line-through;
 }
 
 .row[data-tone="untracked"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

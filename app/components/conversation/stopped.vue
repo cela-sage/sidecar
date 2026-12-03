@@ -1,17 +1,17 @@
 <script lang="ts" setup>
-import { CloudOff, Cpu, CreditCard, Gauge, LogIn, Ruler, ShieldAlert, TriangleAlert } from "@lucide/vue";
+import { Button, Icon, Tooltip, type IconName } from "@cela/design";
 import type { StoppedCause } from "~~/shared/types/stopped";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
-const ICONS: Record<StoppedCause, Component> = {
-  connection: CloudOff,
-  limit: Gauge,
-  login: LogIn,
-  credit: CreditCard,
-  filter: ShieldAlert,
-  toolong: Ruler,
-  model: Cpu,
-  other: TriangleAlert,
+const ICONS: Record<StoppedCause, IconName> = {
+  connection: "cloudOff",
+  limit: "gauge",
+  login: "logIn",
+  credit: "creditCard",
+  filter: "shieldAlert",
+  toolong: "ruler",
+  model: "cpu",
+  other: "triangleAlert",
 };
 const HELP: Partial<Record<StoppedCause, string>> = {
   limit: "Continue can't help until it resets, so send your word after that.",
@@ -57,18 +57,13 @@ const press = (): void => {
     :data-warning="cause === 'connection' && isLast"
   >
     <div class="line">
-      <UiIcon class="icon" :icon="ICONS[cause]" size="sm" />
+      <Icon class="icon" :name="ICONS[cause]" :size="14" />
       <p class="words">{{ turn.text }}</p>
-      <UiButton
-        v-if="isPressable"
-        class="continue"
-        data-tip="Sends continue, as if you typed it"
-        :disabled="isSending"
-        size="xs"
-        variant="primary"
-        @click="press"
-        >{{ isSending ? "Sending" : "Continue" }}</UiButton
-      >
+      <Tooltip v-if="isPressable" label="Sends continue, as if you typed it">
+        <Button class="continue" :disabled="isSending" size="sm" variant="primary" @click="press">
+          {{ isSending ? "Sending" : "Continue" }}
+        </Button>
+      </Tooltip>
     </div>
     <p v-if="note" class="note">{{ note }}</p>
   </div>
@@ -76,15 +71,15 @@ const press = (): void => {
 
 <style scoped>
 .stopped {
-  @apply flex flex-col gap-1 rounded-lg bg-sunken px-3 py-2 text-muted;
+  @apply flex flex-col gap-1 rounded-md bg-surface-raised px-3 py-2 text-ink-secondary;
 }
 
 .stopped[data-warning="true"] {
-  @apply bg-warning-soft text-fg;
+  @apply text-ink;
 }
 
 .stopped[data-warning="true"] .icon {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 .stopped[data-old="true"] {
@@ -100,7 +95,7 @@ const press = (): void => {
 }
 
 .words {
-  @apply m-0 min-w-0 flex-1 typo-caption-medium wrap-anywhere;
+  @apply m-0 min-w-0 flex-1 ink-text-caption font-medium wrap-anywhere;
 }
 
 .continue {
@@ -108,6 +103,6 @@ const press = (): void => {
 }
 
 .note {
-  @apply m-0 pl-6 typo-caption wrap-anywhere text-muted;
+  @apply m-0 pl-6 ink-text-caption wrap-anywhere text-ink-secondary;
 }
 </style>

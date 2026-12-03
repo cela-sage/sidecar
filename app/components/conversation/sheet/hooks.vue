@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { HookList, HookPlace, SettingsHook } from "~~/shared/types/hooks";
 
 const { conversation } = defineProps<{ conversation: string }>();
@@ -66,9 +67,7 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
           :tone="opened === hook.id ? 'open' : undefined"
         >
           <template #end>
-            <UiButton v-if="opened !== hook.id && isLong(hook)" size="xs" variant="outline" @click="opened = hook.id">
-              Read all
-            </UiButton>
+            <Button v-if="opened !== hook.id && isLong(hook)" size="sm" @click="opened = hook.id">Read all</Button>
           </template>
           <div v-if="opened === hook.id" class="block" tabindex="0">{{ hook.command }}</div>
         </ConversationSheetRow>
@@ -79,18 +78,18 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
 
 <style scoped>
 .line {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .file {
-  @apply border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep;
+  @apply border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
 }
 
 .file:hover {
-  @apply text-primary;
+  @apply text-ink;
 }
 
 .block {
-  @apply mx-2 mb-2 max-h-52 overflow-auto rounded-lg bg-canvas px-2.5 py-2 font-mono typo-caption wrap-anywhere whitespace-pre-wrap;
+  @apply mx-2 mb-2 max-h-52 overflow-auto rounded-md bg-canvas px-2.5 py-2 ink-text-caption font-mono wrap-anywhere whitespace-pre-wrap;
 }
 </style>

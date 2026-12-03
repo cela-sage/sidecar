@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, ChevronDown, Lock, X } from "@lucide/vue";
+import { Button, Icon, IconButton, TextField, Tooltip } from "@cela/design";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { ConfigChange, ConfigList, ConfigRow, ConfigValue } from "~~/shared/types/config";
 import type { SheetTab } from "./sheet/tabs.vue";
@@ -144,7 +144,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
     />
     <ConversationSheetNote v-else-if="list?.state === 'older'">
       <span>This conversation started before this screen, so its config opens in the terminal.</span>
-      <UiButton size="xs" variant="primary" @click="openTerminal">Open /config</UiButton>
+      <Button size="sm" variant="primary" @click="openTerminal">Open /config</Button>
     </ConversationSheetNote>
     <ConversationSheetNote v-else-if="!list">Reading your config</ConversationSheetNote>
     <ConversationSheetNote v-else-if="isEmpty">
@@ -171,10 +171,10 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
         <ConversationSheetGroup v-if="group.title" :title="group.title" />
         <div v-for="row in group.rows" :key="row.key" class="row">
           <div class="row-main">
-            <UiIcon v-if="row.isLocked" aria-label="Locked" class="lock" :icon="Lock" size="xs" />
-            <span class="label" :data-locked="row.isLocked" :data-tip="row.description ?? row.key">{{
-              row.label
-            }}</span>
+            <span v-if="row.isLocked" class="lock" role="img" aria-label="Locked"><Icon name="lock" :size="12" /></span>
+            <Tooltip class="label-tip" :label="row.description ?? ''" :open="row.description ? undefined : false">
+              <span class="label" :data-locked="row.isLocked">{{ row.label }}</span>
+            </Tooltip>
             <span v-if="asking === row.key" class="saved" role="status">Waiting for your fingerprint</span>
             <span v-else-if="saved === row.key" class="saved" role="status">Saved</span>
             <ConversationSheetSwitch
@@ -185,7 +185,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
               :tip="row.isLocked ? 'This one is set for you, so it stays' : undefined"
               @flip="change(row, !row.value)"
             />
-            <UiPopover
+            <Popover
               v-else-if="row.kind === 'choice' && !row.isLocked"
               :estimated-height="240"
               placement="bottom"
@@ -199,7 +199,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
                   type="button"
                 >
                   <span class="choice-value">{{ row.value }}</span>
-                  <UiIcon class="chevron" :icon="ChevronDown" size="xs" />
+                  <Icon class="chevron" name="chevronDown" :size="12" />
                 </button>
               </template>
               <template #default="{ close: done }">
@@ -217,33 +217,32 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
                     "
                   >
                     <span class="option-name">{{ option }}</span>
-                    <UiIcon v-if="option === row.value" :icon="Check" size="xs" />
+                    <Icon v-if="option === row.value" name="check" :size="12" />
                   </button>
                 </div>
               </template>
-            </UiPopover>
-            <UiTextInput
-              v-else
-              :aria-label="row.label"
-              class="field"
-              :data-tip="row.isLocked ? 'This one is set for you, so it stays' : undefined"
-              :model-value="textOf(row)"
-              :readonly="row.isLocked"
-              spellcheck="false"
-              @blur="forget(row)"
-              @keydown.enter.prevent="saveTyped(row)"
-              @update:model-value="typed[row.key] = $event ?? ''"
-            />
-            <button
-              v-if="tab === 'changed' && !isSearching && !row.isLocked"
-              class="reset plain-button focusable"
-              aria-label="Back to its default"
-              data-tip="Back to its default"
-              type="button"
-              @click="change(row, SessionConfig.resetOf(row))"
-            >
-              <UiIcon :icon="X" size="xs" />
-            </button>
+            </Popover>
+            <Tooltip v-else label="This one is set for you, so it stays" :open="row.isLocked ? undefined : false">
+              <TextField
+                :aria-label="row.label"
+                class="field"
+                mono
+                :model-value="textOf(row)"
+                :readonly="row.isLocked"
+                spellcheck="false"
+                @blur="forget(row)"
+                @keydown.enter.prevent="saveTyped(row)"
+                @update:model-value="typed[row.key] = $event ?? ''"
+              />
+            </Tooltip>
+            <Tooltip v-if="tab === 'changed' && !isSearching && !row.isLocked" label="Back to its default">
+              <IconButton
+                icon="x"
+                label="Back to its default"
+                size="sm"
+                @click="change(row, SessionConfig.resetOf(row))"
+              />
+            </Tooltip>
           </div>
           <span v-if="refusal?.key === row.key" class="refused" role="status">
             <template v-if="SessionConfig.needsPanel(refusal.deny)">
@@ -262,7 +261,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 
 <style scoped>
 .line {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .fill {
@@ -270,12 +269,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .row {
-  @apply flex flex-col rounded-lg;
+  @apply flex flex-col rounded-md;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -284,19 +283,23 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .lock {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
+}
+
+.label-tip {
+  @apply min-w-0 flex-1;
 }
 
 .label {
-  @apply min-w-0 flex-1 truncate typo-body font-medium text-fg;
+  @apply block min-w-0 truncate ink-text-small font-medium text-ink;
 }
 
 .label[data-locked="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .saved {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .note {
@@ -304,12 +307,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .choice {
-  @apply inline-flex h-6.5 max-w-55 flex-none items-center gap-1 rounded-lg border border-border bg-raised pr-1.75 pl-2.25 typo-caption font-semibold text-fg;
+  @apply inline-flex h-6.5 max-w-55 flex-none items-center gap-1 rounded-md border border-line bg-surface pr-1.75 pl-2.25 ink-text-caption font-medium text-ink;
 }
 
 .choice:hover,
 .choice[aria-expanded="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .choice-value {
@@ -317,7 +320,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .chevron {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .menu {
@@ -325,42 +328,31 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .option {
-  @apply flex min-h-7.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left typo-body font-medium text-fg;
+  @apply flex min-h-7.5 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-small font-medium text-ink;
 }
 
-.option[aria-checked="true"] {
-  @apply bg-sunken;
-}
-
+.option[aria-checked="true"],
 .option:hover {
-  @apply bg-primary-soft;
+  @apply bg-line;
 }
 
 .option-name {
   @apply min-w-0 flex-1;
 }
 
-.field[data-variant="field"] {
-  @apply h-6.5 w-50 flex-none rounded-lg border-border bg-raised px-2.25 py-0 typo-caption;
-}
-
-.reset {
-  @apply inline-flex size-5.5 flex-none items-center justify-center rounded-md border-0 bg-transparent text-muted;
-}
-
-.reset:hover {
-  @apply bg-raised text-fg;
+.field {
+  @apply w-50 flex-none;
 }
 
 .refused {
-  @apply px-2 pb-2 typo-caption text-error;
+  @apply px-2 pb-2 ink-text-caption text-danger;
 }
 
 .refused-open {
-  @apply border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep;
+  @apply border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
 }
 
 .refused-open:hover {
-  @apply text-primary;
+  @apply text-ink;
 }
 </style>

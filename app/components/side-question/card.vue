@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, RotateCcw, Send, Square } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import { revealLines } from "~/components/prose-line.vue";
 import type { SideThread } from "~/utils/ask-claude";
 import type { LineSpan } from "~/utils/monaco/notes";
@@ -131,39 +131,28 @@ onMounted(() => {
     role="status"
     @keydown="onFoldedKey"
   >
-    <UiIcon class="tick" :icon="Check" size="xs" />
+    <Icon class="tick" name="check" :size="12" />
     <span class="folded-title">Resolved</span>
     <span class="folded-question">{{ thread.turns[0]?.question ?? thread.draft }}</span>
-    <UiButton ref="undoButton" data-tip="Undo · {cmd Z}" size="xs" variant="ghost" @click="undo">Undo</UiButton>
+    <Tooltip kbd="⌘Z" label="Undo">
+      <Button ref="undoButton" size="sm" variant="ghost" @click="undo">Undo</Button>
+    </Tooltip>
   </div>
 
-  <UiSurface
-    v-else
-    class="card"
-    data-region="side-question"
-    pad="none"
-    variant="raised"
-    :data-source="source"
-    :data-state="state"
-    @keydown="onKey"
-  >
+  <div v-else class="card" data-region="side-question" :data-source="source" :data-state="state" @keydown="onKey">
     <header class="head">
       <span class="target mono-meta">{{ thread.anchor.label }}</span>
-      <span
-        v-if="state !== 'sent'"
-        class="only mono-meta"
-        data-tip="A side question. The session isn't told until you send it."
-      >
-        only you
-      </span>
+      <Tooltip v-if="state !== 'sent'" label="A side question. The session isn't told until you send it.">
+        <span class="only mono-meta" tabindex="0">only you</span>
+      </Tooltip>
     </header>
 
     <blockquote v-if="source === 'prose' && thread.anchor.quote" class="quote">{{ thread.anchor.quote }}</blockquote>
 
-    <UiSurface v-if="state === 'sent'" class="sent" pad="xs" role="status" tone="success" variant="banner">
-      <span class="sent-title">Sent to the conversation</span>
+    <div v-if="state === 'sent'" class="sent" role="status">
+      <span class="sent-title"><Icon name="check" :size="12" />Sent to the conversation</span>
       <span class="sent-line">Claude acts on it next. {{ went }}</span>
-    </UiSurface>
+    </div>
 
     <template v-else>
       <div v-if="thread.turns.length" ref="scroller" class="thread" data-region="side-question-thread" @wheel.stop>
@@ -173,74 +162,54 @@ onMounted(() => {
             <span class="asked-text">{{ turn.question }}</span>
           </div>
           <Prose v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
-          <UiStateMessage v-else-if="turn.failure" class="failure" kind="error">{{ turn.failure }}</UiStateMessage>
+          <p v-else-if="turn.failure" class="failure">{{ turn.failure }}</p>
           <template v-else>
-            <p class="thinking shimmer">Reading the file…</p>
+            <p class="thinking">Reading the file…</p>
             <span v-if="thread.turns.length === 1" class="bones" aria-hidden="true"><span /><span /><span /></span>
           </template>
         </template>
       </div>
 
-      <div ref="field" class="field" data-tip="Ask · {enter}" :data-busy="isBusy">
-        <UiTextarea
+      <div ref="field" class="field" :data-busy="isBusy">
+        <textarea
           v-model="draft"
-          auto-fit
-          :max-rows="4"
-          :rows="1"
-          :placeholder="isBusy ? 'Claude is answering' : thread.turns.length ? 'Ask a follow-up' : 'Ask about this'"
           aria-label="Ask a follow-up"
+          class="ask"
+          :placeholder="isBusy ? 'Claude is answering' : thread.turns.length ? 'Ask a follow-up' : 'Ask about this'"
+          rows="1"
           @keydown="onFieldKey"
         />
       </div>
 
       <footer class="actions">
-        <UiButton
-          v-if="isBusy"
-          data-tip="Stop · {esc}"
-          :icon="Square"
-          size="xs"
-          variant="ghost"
-          @click="sides.stop(thread.id)"
-        >
-          Stop
-        </UiButton>
+        <Tooltip v-if="isBusy" kbd="esc" label="Stop">
+          <Button size="sm" variant="ghost" @click="sides.stop(thread.id)">Stop</Button>
+        </Tooltip>
         <template v-else>
-          <UiButton
-            v-if="state === 'failed'"
-            :icon="RotateCcw"
-            size="xs"
-            variant="ghost"
-            @click="sides.retry(thread.id)"
-          >
-            Ask again
-          </UiButton>
-          <UiButton data-tip="Done with it · {cmd backspace}" :icon="Check" size="xs" variant="ghost" @click="resolve">
-            Resolve
-          </UiButton>
-          <UiButton
+          <Button v-if="state === 'failed'" size="sm" variant="ghost" @click="sides.retry(thread.id)">Ask again</Button>
+          <Tooltip kbd="⌘⌫" label="Done with it">
+            <Button size="sm" variant="ghost" @click="resolve">Resolve</Button>
+          </Tooltip>
+          <Tooltip
             v-if="answered"
-            :aria-disabled="!canSend"
-            :data-tip="
+            :kbd="sessionState === 'gone' ? undefined : '⌘↵'"
+            :label="
               sessionState === 'gone'
                 ? 'The session is gone, so nothing can be sent to it'
-                : 'Send the thread to the session so Claude acts on it · {cmd enter}'
+                : 'Send the thread to the session so Claude acts on it'
             "
-            :icon="Send"
-            size="xs"
-            variant="ghost"
-            @click="send"
           >
-            Send to conversation
-          </UiButton>
+            <Button :aria-disabled="!canSend" size="sm" variant="ghost" @click="send">Send to conversation</Button>
+          </Tooltip>
         </template>
       </footer>
     </template>
-  </UiSurface>
+  </div>
 </template>
 
 <style scoped>
 .card {
-  @apply flex w-full flex-col gap-2.5 px-3.5 py-3 font-sans text-fg select-text;
+  @apply flex w-full flex-col gap-2.5 rounded-lg border border-line bg-surface-raised px-3.5 py-3 font-sans text-ink select-text [--ink-fill:var(--surface)];
 }
 
 .head {
@@ -248,11 +217,11 @@ onMounted(() => {
 }
 
 .target {
-  @apply min-w-0 flex-1 truncate text-subtle;
+  @apply min-w-0 flex-1 truncate text-ink-tertiary;
 }
 
 .only {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .quote {
@@ -260,15 +229,15 @@ onMounted(() => {
 }
 
 .sent {
-  @apply flex-col items-start gap-0.75;
+  @apply flex flex-col items-start gap-0.75 rounded-md bg-surface px-3 py-2;
 }
 
 .sent-title {
-  @apply typo-body-strong;
+  @apply flex items-center gap-1.5 ink-text-small font-medium text-success;
 }
 
 .sent-line {
-  @apply typo-caption leading-normal text-pretty text-muted;
+  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .thread {
@@ -280,23 +249,28 @@ onMounted(() => {
 }
 
 .asked .mono-meta {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .asked-text {
-  @apply typo-body whitespace-pre-wrap text-muted;
+  @apply ink-text-small whitespace-pre-wrap text-ink-secondary;
 }
 
 .answer {
-  @apply flex-none typo-body text-pretty;
+  @apply flex-none ink-text-small text-pretty;
 }
 
 .failure {
-  @apply flex-none;
+  @apply m-0 flex-none ink-text-small text-ink-secondary;
+}
+
+.ask {
+  @apply m-0 box-border max-h-26 min-h-8 w-full resize-none rounded-lg border-0 bg-surface px-3 py-1.5 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring;
+  field-sizing: content;
 }
 
 .thinking {
-  @apply m-0 flex-none typo-body;
+  @apply m-0 flex-none ink-text-small;
 }
 
 .bones {
@@ -304,7 +278,7 @@ onMounted(() => {
 }
 
 .bones span {
-  @apply h-2 rounded-full bg-fg/7;
+  @apply h-2 rounded-full bg-ink/7;
 }
 
 .bones span:nth-child(2) {
@@ -324,7 +298,7 @@ onMounted(() => {
 }
 
 .folded {
-  @apply flex h-11 w-full items-center gap-2 rounded-box border border-border bg-raised py-0 pr-2 pl-3 font-sans text-fg shadow-sm;
+  @apply flex h-11 w-full items-center gap-2 rounded-lg border border-line bg-surface py-0 pr-2 pl-3 font-sans text-ink;
 }
 
 .tick {
@@ -332,10 +306,10 @@ onMounted(() => {
 }
 
 .folded-title {
-  @apply flex-none typo-body-strong font-bold;
+  @apply flex-none ink-text-small font-medium;
 }
 
 .folded-question {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 </style>

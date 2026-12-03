@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Paperclip } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 
 const emit = defineEmits<{ files: [files: File[]] }>();
 
@@ -13,13 +13,9 @@ const onPicked = (): void => {
 
 <template>
   <span class="attach">
-    <UiIconButton
-      :icon="Paperclip"
-      aria-label="Attach a file"
-      data-tip="Attach a file"
-      size="xs"
-      @click="picker?.click()"
-    />
+    <Tooltip label="Attach a file">
+      <IconButton icon="paperclip" size="sm" label="Attach a file" @click="picker?.click()" />
+    </Tooltip>
     <input ref="picker" class="picker" multiple type="file" @change="onPicked" />
   </span>
 </template>

@@ -122,7 +122,7 @@ const injectEditStyle = (doc: Document): void => {
   if (doc.getElementById(EDIT_ID)) return;
   const style = doc.createElement("style");
   style.id = EDIT_ID;
-  style.textContent = `del[data-sc-edit]{color:var(--error);text-decoration:line-through}ins[data-sc-edit]{background:color-mix(in oklch,var(--success) 16%,transparent);color:var(--success);text-decoration:none}`;
+  style.textContent = `del[data-sc-edit]{color:var(--danger);text-decoration:line-through}ins[data-sc-edit]{background:color-mix(in oklch,var(--success) 16%,transparent);color:var(--success);text-decoration:none}`;
   doc.head?.append(style);
 };
 
@@ -148,8 +148,8 @@ defineExpose({ clearPick: pick.clearPick, docs, element: (): HTMLIFrameElement |
       loading="eager"
       @load="onLoad"
     />
-    <UiStateMessage v-if="failure" class="pending" kind="error">{{ failure }}</UiStateMessage>
-    <UiStateMessage v-else-if="!loaded" class="pending" kind="loading">Rendering the page…</UiStateMessage>
+    <p v-if="failure" class="pending" role="alert">{{ failure }}</p>
+    <p v-else-if="!loaded" class="pending" role="status">Rendering the page…</p>
   </div>
 </template>
 
@@ -168,7 +168,7 @@ defineExpose({ clearPick: pick.clearPick, docs, element: (): HTMLIFrameElement |
 
 /* Boots tall so the artifact's own reveal observer sees the whole page in view, then shrinks to fit. */
 iframe {
-  @apply block h-600 w-full border-0 opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply block h-600 w-full border-0 opacity-0 transition-opacity duration-base ease-out;
 }
 
 .sheet[data-loaded] iframe {
@@ -176,7 +176,7 @@ iframe {
 }
 
 .pending {
-  @apply absolute top-6 left-6;
+  @apply absolute top-6 left-6 m-0 ink-text-small text-ink-secondary;
 }
 
 @media (prefers-reduced-motion: reduce) {

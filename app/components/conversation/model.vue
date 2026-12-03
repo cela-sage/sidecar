@@ -45,6 +45,8 @@ watchEffect(() => {
   picker.value.open();
 });
 
+defineExpose({ open: (): void => picker.value?.open() });
+
 const pickLevel = (level: string): void => {
   if ((isPicked || level !== picker.value?.running?.id) && sc.sessionKey.value)
     void prompt.run({ key: sc.sessionKey.value, command: { name: "effort", args: level } });
@@ -64,5 +66,13 @@ const pickLevel = (level: string): void => {
     :tip="tip"
     @level="pickLevel"
     @pick="prompt.pick"
-  />
+  >
+    <template #trigger><span class="anchor" aria-hidden="true" /></template>
+  </ModelPicker>
 </template>
+
+<style scoped>
+.anchor {
+  @apply block size-0;
+}
+</style>

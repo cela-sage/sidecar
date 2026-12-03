@@ -7,7 +7,7 @@ const { disabled = false, placeholder = "Reply…" } = defineProps<{
 const emit = defineEmits<{ save: [text: string] }>();
 
 const draft = defineModel<string>({ default: "" });
-const box = ref<{ $el: HTMLTextAreaElement }>();
+const box = ref<HTMLTextAreaElement>();
 
 const submit = (): void => {
   const text = draft.value.trim();
@@ -21,18 +21,18 @@ const onKey = (event: KeyboardEvent): void => {
   submit();
 };
 
-defineExpose({ focus: (): void => box.value?.$el.focus() });
+defineExpose({ focus: (): void => box.value?.focus() });
 </script>
 
 <template>
   <div class="compose" data-region="read-compose">
-    <UiTextarea
+    <textarea
       ref="box"
       v-model="draft"
-      auto-fit
+      class="field"
       :disabled="disabled"
       :placeholder="placeholder"
-      :rows="2"
+      rows="2"
       @keydown="onKey"
     />
   </div>
@@ -41,5 +41,10 @@ defineExpose({ focus: (): void => box.value?.$el.focus() });
 <style scoped>
 .compose {
   @apply flex flex-col gap-2;
+}
+
+.field {
+  @apply m-0 box-border max-h-40 min-h-13 w-full resize-none rounded-lg border-0 bg-[var(--ink-fill,var(--surface-raised))] px-3 py-2 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:text-ink-disabled;
+  field-sizing: content;
 }
 </style>

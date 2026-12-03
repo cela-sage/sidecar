@@ -4,16 +4,9 @@ const { title } = defineProps<{ title: string }>();
 
 <template>
   <div class="head" data-region="artifact-head">
-    <UiSurface
-      v-island-pop="'top left'"
-      class="pill what"
-      data-region="artifact-title"
-      pad="none"
-      shape="pill"
-      variant="glass-liquid"
-    >
+    <div class="pill what" data-region="artifact-title">
       <span class="title">{{ title }}</span>
-    </UiSurface>
+    </div>
   </div>
 </template>
 
@@ -25,7 +18,7 @@ const { title } = defineProps<{ title: string }>();
 }
 
 .pill {
-  @apply island-row gap-2.5 px-3.5;
+  @apply island-row gap-2.5 rounded-full bg-surface-raised px-3.5 shadow-float;
 }
 
 .what {
@@ -33,6 +26,6 @@ const { title } = defineProps<{ title: string }>();
 }
 
 .title {
-  @apply min-w-0 truncate typo-heading font-extrabold text-fg;
+  @apply min-w-0 truncate ink-text-subheading font-medium text-ink;
 }
 </style>

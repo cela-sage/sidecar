@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { ArrowUpRight, Copy, FileText } from "@lucide/vue";
-
 const copy = useCopy();
 const links = useLinks();
 const fileMenu = $fileMenu();
@@ -24,19 +22,17 @@ watch(
 </script>
 
 <template>
-  <UiContextMenu ref="menu" data-region="file-menu" label="File" width="w-68">
+  <ContextMenu ref="menu" data-region="file-menu" label="File" width="w-68">
     <template #default="{ close }">
       <div v-if="path" class="head">
         <span class="title">{{ basename(path) }}</span>
         <span class="where mono-meta">{{ homePath(path) }}</span>
       </div>
-      <UiMenuItem :icon="ArrowUpRight" @click="act(close, (at) => links.open(at))">Open</UiMenuItem>
-      <UiMenuItem :icon="Copy" @click="act(close, (at) => copy(at, 'Copied the path'))">Copy path</UiMenuItem>
-      <UiMenuItem :icon="FileText" @click="act(close, (at) => copy(basename(at), 'Copied the filename'))"
-        >Copy filename</UiMenuItem
-      >
+      <MenuRow @click="act(close, (at) => links.open(at))">Open</MenuRow>
+      <MenuRow @click="act(close, (at) => copy(at, 'Copied the path'))">Copy path</MenuRow>
+      <MenuRow @click="act(close, (at) => copy(basename(at), 'Copied the filename'))">Copy filename</MenuRow>
     </template>
-  </UiContextMenu>
+  </ContextMenu>
 </template>
 
 <style scoped>
@@ -45,10 +41,10 @@ watch(
 }
 
 .title {
-  @apply truncate typo-caption font-bold text-fg;
+  @apply truncate ink-text-caption font-medium text-ink;
 }
 
 .where {
-  @apply truncate text-muted normal-case;
+  @apply truncate text-ink-secondary normal-case;
 }
 </style>

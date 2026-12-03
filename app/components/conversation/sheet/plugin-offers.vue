@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { PluginOffer, PluginScope } from "~~/shared/types/plugins";
 
 const { offers, refused, working, workingWord } = defineProps<{
@@ -32,10 +33,10 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
     :tag="installsOf(offer)"
   >
     <template #end>
-      <span v-if="working === offer.id" class="working shimmer" role="status">{{ workingWord }}</span>
-      <UiPopover v-else :estimated-height="170" placement="bottom" width="w-74">
+      <span v-if="working === offer.id" class="working" role="status">{{ workingWord }}</span>
+      <Popover v-else :estimated-height="170" placement="bottom" width="w-74">
         <template #trigger="{ open: isPicking }">
-          <UiButton :aria-expanded="isPicking" aria-haspopup="menu" size="xs" variant="outline">Install</UiButton>
+          <Button :aria-expanded="isPicking" aria-haspopup="menu" size="sm">Install</Button>
         </template>
         <template #default="{ close: done }">
           <div class="where" role="menu" aria-label="Where it installs">
@@ -56,7 +57,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
             </button>
           </div>
         </template>
-      </UiPopover>
+      </Popover>
     </template>
     <span v-if="refused[offer.id]" class="refused" role="status">{{ refused[offer.id] }}</span>
   </ConversationSheetRow>
@@ -67,11 +68,11 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 
 <style scoped>
 .working {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .refused {
-  @apply px-2 pb-2 typo-caption text-pretty text-error;
+  @apply px-2 pb-2 ink-text-caption text-pretty text-danger;
 }
 
 .where {
@@ -79,26 +80,26 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 }
 
 .where-title {
-  @apply px-2 pt-1.5 pb-1 typo-caption font-bold;
+  @apply px-2 pt-1.5 pb-1 ink-text-caption font-medium;
 }
 
 .place {
-  @apply flex flex-col gap-0.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left;
+  @apply flex flex-col gap-0.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left;
 }
 
 .place:hover {
-  @apply bg-primary-soft;
+  @apply bg-line;
 }
 
 .place-name {
-  @apply typo-body font-semibold text-fg;
+  @apply ink-text-small font-medium text-ink;
 }
 
 .place-flag {
-  @apply font-mono typo-meta text-muted;
+  @apply ink-text-caption font-mono text-ink-secondary;
 }
 
 .cut {
-  @apply px-2 py-3 text-center typo-caption text-muted;
+  @apply px-2 py-3 text-center ink-text-caption text-ink-secondary;
 }
 </style>
