@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Icon, type IconName } from "@cela/design";
+import { Icon, type IconName, Tag } from "@cela/design";
 import type { FileContent, FileStat } from "~~/shared/types/files";
 
 const sizes = new Map<string, number | false>();
@@ -17,7 +17,6 @@ const conversation = inject(ProseKeys.conversation, undefined);
 const sc = useSidecar();
 const links = useLinks();
 const fileMenu = $fileMenu();
-const chip = useTemplateRef<HTMLElement>("chip");
 const isFile = ref(false);
 const size = ref(0);
 const excerpt = ref("");
@@ -65,16 +64,15 @@ const read = async (): Promise<void> => {
   excerpt.value = got && "text" in got ? got.text.split("\n").slice(0, EXCERPT_LINES).join("\n") : "";
 };
 
-const peek = (): void => {
-  const box = chip.value?.getBoundingClientRect();
-  if (!box) return;
+const peek = (chip: Element): void => {
+  const box = chip.getBoundingClientRect();
   at.value = { left: Math.max(8, Math.min(box.left - 6, window.innerWidth - CARD_W - 8)), top: box.top - 8 };
   void read();
 };
 
-const enter = (): void => {
-  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  dwell = setTimeout(peek, DWELL_MS);
+const enter = ({ currentTarget }: MouseEvent): void => {
+  if (!(currentTarget instanceof Element) || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  dwell = setTimeout(() => peek(currentTarget), DWELL_MS);
 };
 
 const leave = (): void => {
@@ -96,11 +94,16 @@ onScopeDispose(leave);
 </script>
 
 <template>
-  <span v-if="isFile" ref="chip" class="file" @contextmenu.prevent="menuFor" @mouseenter="enter" @mouseleave="leave">
-    <button class="open plain-button focusable" type="button" @click="open">
-      <Icon class="icon" :name="icon" :size="12" />
-      <span class="name">{{ name }}</span>
-    </button>
+  <Tag
+    v-if="isFile"
+    kind="file"
+    :title="path"
+    @click="open"
+    @contextmenu.prevent="menuFor"
+    @mouseenter="enter"
+    @mouseleave="leave"
+  >
+    {{ name }}
     <Teleport to="body">
       <Transition name="peek">
         <span v-if="at" class="peek" role="tooltip" :style="{ left: `${at.left}px`, top: `${at.top}px` }">
@@ -117,32 +120,13 @@ onScopeDispose(leave);
         </span>
       </Transition>
     </Teleport>
-  </span>
+  </Tag>
   <span v-else><slot /></span>
 </template>
 
 <style scoped>
-.file {
-  @apply relative -top-px inline-flex h-5.5 items-center rounded-full border border-line bg-surface py-0 pr-1 pl-1.5 align-middle leading-none transition-colors duration-quick ease-out;
-  max-width: min(100%, --spacing(68));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .file:hover {
-    @apply border-line-strong bg-surface-raised;
-  }
-}
-
-.open {
-  @apply inline-flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-left text-ink;
-}
-
 .icon {
   @apply flex-none text-ink-secondary;
-}
-
-.name {
-  @apply min-w-0 truncate ink-text-caption font-medium;
 }
 
 .peek {

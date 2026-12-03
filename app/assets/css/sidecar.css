@@ -194,17 +194,6 @@ body {
   @apply inline-flex items-center gap-px rounded-full bg-surface-raised p-px;
 }
 
-@utility tag-pill {
-  @apply relative -top-px inline-flex h-4.5 items-center rounded-full bg-surface-raised px-1.5 align-middle leading-none transition-colors duration-quick ease-out;
-  max-width: min(100%, --spacing(68));
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      @apply bg-line;
-    }
-  }
-}
-
 @utility scrim {
   @apply fixed inset-0 bg-scrim;
 }

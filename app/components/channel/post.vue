@@ -68,8 +68,8 @@ const reach = computed(() =>
   item.reach && (item.reach.includes(" · ") || !aimed.value.names.length) ? item.reach : undefined,
 );
 const answers = computed(() => [
-  { label: "Yes", reason: `Reacts ✅, and ${item.speaker.name} goes on` },
-  { label: "No", reason: `Reacts ❌, and ${item.speaker.name} stops` },
+  { label: "Yes", reason: `Reacts with a check, and ${item.speaker.name} goes on` },
+  { label: "No", reason: `Reacts with a cross, and ${item.speaker.name} stops` },
 ]);
 const kicker = computed(() =>
   isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in #${channel.room?.slug ?? ""}`,
