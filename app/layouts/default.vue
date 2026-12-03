@@ -11,7 +11,7 @@ const dock = $dock();
 const layout = $layout();
 const stage = $face();
 
-const TREE_W = 320;
+const TREE_W = 264;
 const TREE_MIN = 256;
 const tree = useLocalStorage("sc:tree", TREE_W);
 const side = computed(() => Math.max(TREE_MIN, Math.min(tree.value, layout.sideCap ?? tree.value)));
@@ -152,7 +152,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(10)_minmax(0,1fr)_--spacing(10)] grid-rows-[--spacing(11.5)_minmax(0,1fr)_--spacing(7.5)] overflow-hidden bg-canvas;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(12)_minmax(0,1fr)_--spacing(12)] grid-rows-[--spacing(11.5)_minmax(0,1fr)_--spacing(7.5)] overflow-hidden bg-canvas;
 }
 
 .panes {
