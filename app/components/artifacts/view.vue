@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
-import { Layers, Trash2 } from "@lucide/vue";
+import { IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
 import { isLocalPath } from "~~/lib/web/target";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 
@@ -77,12 +76,19 @@ const isOpening = ref(false);
 const hostOf = (meta: ArtifactMeta): string => (meta.url ? new URL(meta.url).host : "");
 const nameOf = (meta: ArtifactMeta): string => meta.title || deslug(meta.slug);
 
+const TAB_LIMIT = 4;
+
 const removeTip = ({ threadCount = 0 }: ArtifactMeta): string => {
-  if (!threadCount) return "Remove it · {cmd backspace}";
-  return threadCount === 1
-    ? "Remove it and its thread · {cmd backspace}"
-    : `Remove it and its ${threadCount} threads · {cmd backspace}`;
+  if (!threadCount) return "Remove it";
+  return threadCount === 1 ? "Remove it and its thread" : `Remove it and its ${threadCount} threads`;
 };
+
+const tabs = computed((): Tab[] => {
+  const shown = entries.value.slice(0, TAB_LIMIT);
+  const open = entries.value.find((meta) => meta.slug === selected.value);
+  if (open && !shown.includes(open)) shown.splice(TAB_LIMIT - 1, 1, open);
+  return shown.map((meta) => ({ id: meta.slug, label: nameOf(meta) }));
+});
 
 // The entry open in the sheet was removed, wherever that happened, so the sheet moves to the next one.
 watch(picked, (now, before) => {
@@ -108,57 +114,61 @@ const openUrl = async (): Promise<void> => {
 </script>
 
 <template>
-  <FaceSplit
-    data-region="artifacts"
-    :count="entries.length"
-    :icon="Layers"
-    label="Artifacts"
-    :listed="artifact.isFull && artifact.isListed"
-    region="artifacts-list"
-  >
+  <section class="artifacts" data-region="artifacts">
     <ArtifactSheet :conversation="sc.sessionKey.value" :kind="picked?.kind" :path="picked?.path" :slug="picked?.slug">
-      <UiStateMessage align="center" class="centered">Pick a page or a plan to open it here.</UiStateMessage>
+      <template #lead>
+        <Tabs v-if="tabs.length" v-model="selected" class="tabs" label="Artifacts of this conversation" :tabs="tabs" />
+      </template>
+      <template #end>
+        <Tooltip label="Close the artifact">
+          <IconButton icon="x" label="Close the artifact" size="sm" @click="chrome.view.close()" />
+        </Tooltip>
+      </template>
+      <p class="centered">Pick a page or a plan to open it here.</p>
     </ArtifactSheet>
 
-    <template #list>
+    <aside v-if="artifact.isListed" class="list" aria-label="Artifacts" data-region="artifacts-list">
       <header class="bar">
         <div class="row">
           <span class="title">Artifacts</span>
-          <span class="meta mono-meta">{{ entries.length ? plural(entries.length, "item") : "" }}</span>
+          <span class="meta">{{ entries.length ? plural(entries.length, "item") : "" }}</span>
+          <span class="spacer" />
+          <Tooltip kbd="esc" label="Hide the list">
+            <IconButton icon="x" label="Hide the list" size="sm" @click="artifact.isListed = false" />
+          </Tooltip>
         </div>
-        <form
-          class="open"
-          data-region="open-url"
-          data-tip="An address, a search or a path like ~/notes.md opens here, as a tab of its own · {enter}"
-          :data-focused="isFocused"
-          :data-refused="!!refused"
-          @submit.prevent="openUrl"
-        >
-          <WebFavicon class="globe" :address="address" />
-          <input
-            v-model="address"
-            aria-label="Open a URL or a file"
-            autocomplete="off"
-            class="field"
-            inputmode="url"
-            placeholder="Open a URL or a file"
-            spellcheck="false"
-            type="text"
-            :aria-invalid="!!refused"
-            :disabled="isOpening || !sc.sessionKey.value"
-            @blur="isFocused = false"
-            @focus="isFocused = true"
-            @input="refused = undefined"
-          />
-        </form>
+        <Tooltip class="open-tip" kbd="↵" label="An address, a search or a path like ~/notes.md opens as a tab of its own">
+          <form
+            class="open"
+            data-region="open-url"
+            :data-focused="isFocused"
+            :data-refused="!!refused"
+            @submit.prevent="openUrl"
+          >
+            <WebFavicon class="globe" :address="address" />
+            <input
+              v-model="address"
+              aria-label="Open a URL or a file"
+              autocomplete="off"
+              class="field"
+              inputmode="url"
+              placeholder="Open a URL or a file"
+              spellcheck="false"
+              type="text"
+              :aria-invalid="!!refused"
+              :disabled="isOpening || !sc.sessionKey.value"
+              @blur="isFocused = false"
+              @focus="isFocused = true"
+              @input="refused = undefined"
+            />
+          </form>
+        </Tooltip>
         <p v-if="refused" class="hint" data-tone="error" role="alert">{{ refused }}</p>
       </header>
       <div class="scroll">
-        <UiStateMessage v-if="!sc.sessionKey.value" class="empty">No conversation is selected.</UiStateMessage>
-        <UiStateMessage v-else-if="!sc.ready.value" class="empty" kind="loading">Reading the artifacts…</UiStateMessage>
-        <UiStateMessage v-else-if="!entries.length" class="empty">
-          This conversation hasn't made a page or a plan yet.
-        </UiStateMessage>
+        <p v-if="!sc.sessionKey.value" class="empty">No conversation is selected.</p>
+        <p v-else-if="!sc.ready.value" class="empty">Reading the artifacts…</p>
+        <p v-else-if="!entries.length" class="empty">This conversation hasn't made a page or a plan yet.</p>
         <div
           v-for="meta in entries"
           :key="meta.slug"
@@ -168,7 +178,6 @@ const openUrl = async (): Promise<void> => {
           :data-slug="meta.slug"
         >
           <button
-            v-press
             class="entry plain-button focusable"
             type="button"
             :data-selected="meta.slug === selected"
@@ -179,32 +188,43 @@ const openUrl = async (): Promise<void> => {
           >
             <span class="head">
               <ArtifactsKindIcon :meta="meta" :page="meta.slug === selected ? web.page : undefined" />
-              <span v-if="meta.kind === 'web'" class="age mono-meta">{{ hostOf(meta) }}</span>
-              <span v-else-if="meta.updated" class="age mono-meta">{{ relativeAge(meta.updated) }}</span>
+              <span v-if="meta.kind === 'web'" class="age">{{ hostOf(meta) }}</span>
+              <span v-else-if="meta.updated" class="age">{{ relativeAge(meta.updated) }}</span>
             </span>
             <span class="name">{{ nameOf(meta) }}</span>
           </button>
-          <span v-if="meta.kind === 'web' || meta.kind === 'file'" class="actions">
-            <span class="pill">
-              <button
-                class="dot focusable"
-                type="button"
-                data-region="remove-entry"
-                :aria-label="`Remove ${nameOf(meta)} from Artifacts`"
-                :data-tip="removeTip(meta)"
-                @click="web.remove(meta)"
-              >
-                <Icon name="trash" :size="12" />
-              </button>
-            </span>
-          </span>
+          <Tooltip v-if="meta.kind === 'web' || meta.kind === 'file'" class="actions" kbd="⌘⌫" :label="removeTip(meta)">
+            <IconButton
+              data-region="remove-entry"
+              icon="trash"
+              :label="`Remove ${nameOf(meta)} from Artifacts`"
+              size="sm"
+              @click="web.remove(meta)"
+            />
+          </Tooltip>
         </div>
       </div>
-    </template>
-  </FaceSplit>
+    </aside>
+  </section>
 </template>
 
 <style scoped>
+.artifacts {
+  @apply relative flex h-full min-h-0 flex-col;
+}
+
+.artifacts > :first-child {
+  @apply flex-1;
+}
+
+.tabs {
+  @apply min-w-0;
+}
+
+.list {
+  @apply absolute top-15 right-3 bottom-3 z-20 flex w-80 max-w-[calc(100%_-_--spacing(6))] flex-col overflow-hidden rounded-lg border border-line bg-surface-raised shadow-float [--ink-fill:var(--surface)];
+}
+
 .bar {
   @apply flex flex-none flex-col gap-2.5 border-b border-b-line px-3.5 pt-2.5 pb-3;
 }
@@ -213,24 +233,28 @@ const openUrl = async (): Promise<void> => {
   @apply flex items-center gap-2;
 }
 
+.spacer {
+  @apply flex-1;
+}
+
+.open-tip {
+  @apply w-full;
+}
+
 .open {
-  @apply m-0 flex h-8.5 cursor-text items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 py-0 transition duration-quick ease-out;
+  @apply m-0 flex h-8 w-full cursor-text items-center gap-2 rounded-lg bg-surface px-3 py-0;
 }
 
 .open[data-focused="true"] {
-  @apply border-line-strong ring-2 ring-line-strong;
+  @apply outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .open[data-refused="true"] {
-  @apply border-danger ring-2 ring-danger;
+  @apply inset-ring inset-ring-danger;
 }
 
 .globe {
   @apply flex-none text-ink-tertiary;
-}
-
-.open[data-focused="true"] .globe {
-  @apply text-ink-secondary;
 }
 
 .open[data-refused="true"] .globe {
@@ -238,15 +262,11 @@ const openUrl = async (): Promise<void> => {
 }
 
 .field {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-small text-ink outline-none;
-}
-
-.field::placeholder {
-  @apply text-ink-tertiary;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-small text-ink outline-none placeholder:text-ink-tertiary;
 }
 
 .hint {
-  @apply mx-0 -mt-1 mb-0 px-1 py-0 ink-text-caption leading-normal text-pretty text-ink-secondary;
+  @apply m-0 px-1 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .hint[data-tone="error"] {
@@ -254,30 +274,30 @@ const openUrl = async (): Promise<void> => {
 }
 
 .title {
-  @apply ink-text-small font-medium font-medium;
+  @apply ink-text-small font-medium;
 }
 
 .meta {
-  @apply text-ink-secondary normal-case;
+  @apply ink-text-meta text-ink-tertiary;
 }
 
 .scroll {
-  @apply flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-1.5 pb-(--float-clear);
+  @apply flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5;
 }
 
 .item {
   @apply relative flex-none settle;
-  --row-bg: var(--surface);
+  --row-bg: var(--surface-raised);
 }
 
 .item:hover,
 .item:has(.entry[data-selected="true"]) {
-  --row-bg: var(--surface-raised);
+  --row-bg: var(--line);
 }
 
 /* Laid over the row's right end like the review tree's actions, so the text runs under it and never rewraps. */
 .actions {
-  @apply pointer-events-none absolute inset-y-px right-px left-auto flex items-center rounded-l-none rounded-r-lg bg-linear-to-r from-transparent to-(--row-bg) to-[18px] py-0 pr-2 pl-4.5 opacity-0 transition-opacity duration-quick ease-out;
+  @apply absolute inset-y-px right-px flex items-center rounded-r-md bg-linear-to-r from-transparent to-(--row-bg) to-[18px] pr-1.5 pl-4.5 opacity-0 transition-opacity duration-quick ease-out;
 }
 
 .item:hover .actions,
@@ -285,41 +305,13 @@ const openUrl = async (): Promise<void> => {
   @apply opacity-100;
 }
 
-.item:hover .pill,
-.item:focus-within .pill {
-  @apply pointer-events-auto;
-}
-
-/* The review tree's approve and reject pill, so removing reads like the other row decisions. */
-.pill {
-  @apply inline-flex items-center rounded-full border border-line-strong bg-surface p-px transition-colors duration-quick ease-out;
-}
-
-.dot {
-  @apply grid h-4 w-5 cursor-pointer items-center justify-items-center rounded-full border-0 bg-transparent bg-none p-0 text-ink-secondary transition-colors duration-quick ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pill:hover {
-    @apply border-danger bg-danger;
-  }
-
-  .pill:hover .dot {
-    @apply text-danger;
-  }
-}
-
 .entry {
-  @apply flex w-full flex-col gap-1.5 rounded-lg border border-transparent px-3 py-2.5 text-left transition-colors duration-quick ease-out;
+  @apply flex w-full flex-col gap-1.5 rounded-md border-0 bg-transparent px-3 py-2.5 text-left transition-colors duration-quick ease-out;
 }
 
-/* On the item, so the row keeps its hover while the pointer sits on the pill laid over it. */
-.item:hover .entry {
-  @apply bg-surface-raised;
-}
-
+.item:hover .entry,
 .entry[data-selected="true"] {
-  @apply border-line-strong bg-surface-raised;
+  @apply bg-line;
 }
 
 .head {
@@ -327,22 +319,18 @@ const openUrl = async (): Promise<void> => {
 }
 
 .age {
-  @apply min-w-0 truncate text-ink-tertiary normal-case;
+  @apply min-w-0 truncate ink-text-meta text-ink-tertiary;
 }
 
 .name {
-  @apply line-clamp-2 ink-text-small font-medium leading-snug wrap-break-word text-ink;
-}
-
-.entry[data-selected="true"] .name {
-  @apply text-ink;
+  @apply line-clamp-2 ink-text-small font-medium wrap-break-word text-ink;
 }
 
 .empty {
-  @apply p-0.5;
+  @apply m-0 p-2 ink-text-small text-ink-secondary;
 }
 
 .centered {
-  @apply flex-1 p-4;
+  @apply m-0 flex flex-1 items-center justify-center p-4 ink-text-small text-ink-secondary;
 }
 </style>
