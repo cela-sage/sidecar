@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronRight, File, Folder, FolderOpen } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { TreeSource } from "~/composables/useFileTree";
 import type { TreeEntry } from "~~/shared/types/tree";
 
@@ -90,38 +90,38 @@ watchEffect(() => {
       <span v-if="row.kind === 'loading'" class="row loading mono-meta" :style="{ '--depth': row.depth }">
         <span class="reading">Reading…</span>
       </span>
-      <button
-        v-else-if="row.entry.kind === 'dir'"
-        class="row focusable"
-        type="button"
-        :style="{ '--depth': row.depth }"
-        :data-ignored="!!row.entry.ignored"
-        :data-tip="homePath(row.entry.path)"
-        @click="toggle(row.entry.path)"
-      >
-        <UiIcon class="chevron" :icon="row.isOpen ? ChevronDown : ChevronRight" size="xs" />
-        <slot name="leading" :entry="row.entry" />
-        <UiIcon class="folder" :icon="row.isOpen ? FolderOpen : Folder" size="sm" />
-        <span class="name">{{ row.entry.name }}</span>
-        <slot name="trailing" :entry="row.entry" />
-      </button>
-      <button
-        v-else
-        class="row focusable"
-        type="button"
-        :style="{ '--depth': row.depth }"
-        :data-ignored="!!row.entry.ignored"
-        :data-selected="row.entry.path === selected"
-        :data-tone="toneOf?.(row.entry) ?? 'plain'"
-        :data-tip="homePath(row.entry.path)"
-        @click="$emit('select', row.entry.path)"
-      >
-        <span class="chevron" />
-        <slot name="leading" :entry="row.entry" />
-        <UiIcon class="icon" :icon="File" size="sm" />
-        <span class="name">{{ row.entry.name }}</span>
-        <slot name="trailing" :entry="row.entry" />
-      </button>
+      <Tooltip v-else class="row-tip" :delay="700" :label="homePath(row.entry.path)">
+        <button
+          v-if="row.entry.kind === 'dir'"
+          class="row focusable"
+          type="button"
+          :style="{ '--depth': row.depth }"
+          :data-ignored="!!row.entry.ignored"
+          @click="toggle(row.entry.path)"
+        >
+          <Icon class="chevron" :name="row.isOpen ? 'chevronDown' : 'chevronRight'" :size="12" />
+          <slot name="leading" :entry="row.entry" />
+          <Icon class="folder" :name="row.isOpen ? 'folderOpen' : 'folder'" :size="14" />
+          <span class="name">{{ row.entry.name }}</span>
+          <slot name="trailing" :entry="row.entry" />
+        </button>
+        <button
+          v-else
+          class="row focusable"
+          type="button"
+          :style="{ '--depth': row.depth }"
+          :data-ignored="!!row.entry.ignored"
+          :data-selected="row.entry.path === selected"
+          :data-tone="toneOf?.(row.entry) ?? 'plain'"
+          @click="$emit('select', row.entry.path)"
+        >
+          <span class="chevron" />
+          <slot name="leading" :entry="row.entry" />
+          <Icon class="icon" name="file" :size="14" />
+          <span class="name">{{ row.entry.name }}</span>
+          <slot name="trailing" :entry="row.entry" />
+        </button>
+      </Tooltip>
       <span v-if="$slots.actions && row.kind === 'entry'" class="actions" :data-pinned="row.entry.path === pinned">
         <slot name="actions" :entry="row.entry" />
       </span>
@@ -130,6 +130,10 @@ watchEffect(() => {
 </template>
 
 <style scoped>
+.row-tip {
+  @apply w-full;
+}
+
 .tree {
   @apply m-0 list-none p-0;
 }

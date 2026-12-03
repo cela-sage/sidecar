@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { FilePen, FilePlus2, FolderTree } from "@lucide/vue";
-import type { Component } from "vue";
+import { Chip, Tabs, Tooltip, type Tab } from "@cela/design";
 import type { FileGroup, SessionFile } from "~~/shared/types/files";
 import type { TreeEntry } from "~~/shared/types/tree";
 
@@ -13,11 +12,17 @@ const selected = useConversationPick("fl:picks");
 const scope = useState<Scope>("fl:scope", () => "produced");
 const showIgnored = useState("fl:ignored", () => false);
 
-const SCOPES = [
-  { hint: "The whole folder", icon: FolderTree, label: "All", value: "all" },
-  { hint: "Files Claude created", icon: FilePlus2, label: "Produced", value: "produced" },
-  { hint: "Files Claude read or changed", icon: FilePen, label: "Interacted", value: "interacted" },
-] satisfies { hint: string; icon: Component; label: string; value: Scope }[];
+const SCOPE_IDS: Scope[] = ["all", "produced", "interacted"];
+const SCOPES: Tab[] = [
+  { id: "all", label: "All" },
+  { id: "produced", label: "Produced" },
+  { id: "interacted", label: "Interacted" },
+];
+
+const pickScope = (id?: string): void => {
+  const hit = SCOPE_IDS.find((one) => one === id);
+  if (hit) scope.value = hit;
+};
 
 const EMPTY: Record<Exclude<Scope, "all">, string> = {
   produced: "This conversation hasn't created a file yet.",
@@ -58,7 +63,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 <template>
   <FaceSplit
     data-region="files"
-    :icon="FolderTree"
+    icon="folderTree"
     label="Files"
     :listed="artifact.isFull && artifact.isListed"
     region="files-table"
@@ -70,25 +75,23 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
         :path="selected"
         :turn="touched.get(selected)?.lastTurn"
       />
-      <UiStateMessage v-else align="center" class="centered">Pick a file to open it here.</UiStateMessage>
+      <p v-else class="centered">Pick a file to open it here.</p>
     </ArtifactSheet>
 
     <template #list>
       <header class="bar">
-        <UiSegmented v-model="scope" fill :options="SCOPES" />
+        <Tabs label="Which files" :model-value="scope" :tabs="SCOPES" @update:model-value="pickScope" />
       </header>
       <div v-if="session && scope === 'all'" class="root">
-        <span class="where mono-meta" :data-tip="session.cwd">{{ homePath(session.cwd) }}</span>
-        <UiChip :selected="showIgnored" size="xs" @click="showIgnored = !showIgnored">Ignored</UiChip>
+        <Tooltip class="where-tip" :label="session.cwd">
+          <span class="where mono-meta" tabindex="0">{{ homePath(session.cwd) }}</span>
+        </Tooltip>
+        <Chip :pressed="showIgnored" @click="showIgnored = !showIgnored">Ignored</Chip>
       </div>
-      <div v-fade="scope === 'all' || !!files" class="scroll">
-        <UiStateMessage v-if="!sc.sessionKey.value" class="empty">No conversation is selected.</UiStateMessage>
-        <UiStateMessage v-else-if="scope !== 'all' && !files" class="empty" kind="loading">
-          Reading the files…
-        </UiStateMessage>
-        <UiStateMessage v-else-if="scope !== 'all' && !scoped.root.value" class="empty">{{
-          EMPTY[scope]
-        }}</UiStateMessage>
+      <div class="scroll">
+        <p v-if="!sc.sessionKey.value" class="empty">No conversation is selected.</p>
+        <p v-else-if="scope !== 'all' && !files" class="empty">Reading the files…</p>
+        <p v-else-if="scope !== 'all' && !scoped.root.value" class="empty">{{ EMPTY[scope] }}</p>
         <FileTree
           v-else
           :key="`${scope}:${sc.sessionKey.value}`"
@@ -98,13 +101,12 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
           @select="selected = $event"
         >
           <template #trailing="{ entry }">
-            <span
+            <Tooltip
               v-if="markOf(entry)"
-              class="dot"
-              :data-group="markOf(entry)?.group"
-              :data-latest="markOf(entry)?.lastTurn === latest"
-              :data-tip="`${markOf(entry)?.group === 'produced' ? 'Created' : 'Read or changed'} in this conversation, last ${markOf(entry)?.lastAction} in turn ${markOf(entry)?.lastTurn}`"
-            />
+              :label="`${markOf(entry)?.group === 'produced' ? 'Created' : 'Read or changed'} in this conversation, last ${markOf(entry)?.lastAction} in turn ${markOf(entry)?.lastTurn}`"
+            >
+              <span class="dot" :data-group="markOf(entry)?.group" :data-latest="markOf(entry)?.lastTurn === latest" />
+            </Tooltip>
           </template>
         </FileTree>
       </div>
@@ -121,8 +123,12 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
   @apply flex flex-none items-center gap-2 border-b border-b-line py-1.25 pr-2 pl-3.5;
 }
 
+.where-tip {
+  @apply min-w-0 flex-1;
+}
+
 .where {
-  @apply min-w-0 flex-1 truncate text-ink-tertiary normal-case;
+  @apply block truncate text-ink-tertiary normal-case;
 }
 
 .scroll {
@@ -146,10 +152,10 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 }
 
 .empty {
-  @apply p-2;
+  @apply m-0 p-2 ink-text-small text-ink-secondary;
 }
 
 .centered {
-  @apply flex-1 p-4;
+  @apply m-0 flex flex-1 items-center justify-center p-4 ink-text-small text-ink-secondary;
 }
 </style>

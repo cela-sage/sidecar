@@ -133,7 +133,7 @@ const openUrl = async (): Promise<void> => {
           <span class="title">Artifacts</span>
           <span class="meta">{{ entries.length ? plural(entries.length, "item") : "" }}</span>
           <span class="spacer" />
-          <Tooltip kbd="esc" label="Hide the list">
+          <Tooltip label="Hide the list">
             <IconButton icon="x" label="Hide the list" size="sm" @click="artifact.isListed = false" />
           </Tooltip>
         </div>

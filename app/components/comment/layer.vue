@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { EASE_CSS, MOTION_DURATION, prefersReducedMotion } from "@cela/design/utils/motion";
 import type { FrameAnchor, FrameMark, NotesPlace } from "~/types/frame";
 import type { ReviewThread } from "~~/shared/types/artifact";
 
@@ -46,10 +45,10 @@ const place = computed<NotesPlace>(() => {
 // Faded in where they land rather than remounted, so an open draft survives the sheet growing or shrinking.
 watch(place, async () => {
   await nextTick();
-  if (prefersReducedMotion()) return;
+  if (Motion.isReduced()) return;
   notesEl.value?.animate([{ opacity: 0 }, { opacity: 1 }], {
-    duration: MOTION_DURATION.moderate,
-    easing: EASE_CSS.out,
+    duration: Motion.duration("base"),
+    easing: Motion.ease("out"),
   });
 });
 

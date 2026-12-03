@@ -98,7 +98,6 @@ onScopeDispose(onUp);
     :aria-valuenow="size"
     :data-axis="axis"
     :data-dragging="isDragging"
-    data-tip="Drag to resize, double-click to reset"
     @dblclick="onReset"
     @keydown="onKey"
     @lostpointercapture="onUp"
@@ -123,7 +122,6 @@ onScopeDispose(onUp);
   @apply -my-1.5 h-3 w-full cursor-row-resize;
 }
 
-/* ::before, because data-tip's ::after carries the tip's padding, which would widen the line to the tip's size. */
 .resizer::before {
   @apply absolute rounded-full bg-invert opacity-0 transition-opacity duration-base ease-out content-[''];
 }

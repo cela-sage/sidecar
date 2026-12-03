@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import { AppWindow, ArrowRight, Keyboard, ListTree, Terminal } from "@lucide/vue";
 import type { ListeningState } from "~/components/listening/tag.vue";
 
 const { state = "listening" } = defineProps<{ state?: ListeningState }>();
@@ -39,17 +38,17 @@ const resume = (key: string): void => {
           <p class="hint">The sidecar follows whichever conversation Claude Code points it at.</p>
         </div>
 
-        <UiSurface v-if="last" class="last" data-region="listening-last" pad="none" variant="raised">
+        <div v-if="last" class="last" data-region="listening-last">
           <div class="last-text">
             <span class="eyebrow mono-meta">{{ lastLabel }}</span>
             <span class="last-name">{{ nameOf(last) }}</span>
             <span class="last-place mono-meta">{{ placeOf(last) }}</span>
           </div>
-          <button v-press class="resume focusable" type="button" @click="resume(last.key)">
+          <button class="resume focusable" type="button" @click="resume(last.key)">
             Resume
             <Icon name="arrowRight" :size="12" />
           </button>
-        </UiSurface>
+        </div>
 
         <div class="ways">
           <span v-if="sc.ready.value" class="eyebrow mono-meta">
@@ -104,7 +103,7 @@ code {
 }
 
 .last {
-  @apply -mx-1.5 my-0 flex items-center gap-3.5 p-4;
+  @apply -mx-1.5 my-0 flex items-center gap-3.5 rounded-lg bg-surface p-4;
 }
 
 .last-text {

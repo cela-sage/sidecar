@@ -25,7 +25,9 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
       <span class="light" />
       {{ LABEL[kernel] }}
     </span>
-    <span v-if="view.note.value" class="note" :data-tip="view.note.value">{{ view.note.value }}</span>
+    <Tooltip v-if="view.note.value" class="note-tip" :label="view.note.value">
+      <span class="note" tabindex="0">{{ view.note.value }}</span>
+    </Tooltip>
     <span class="spacer" />
     <Tooltip label="Run every code cell from the top">
       <Button :disabled="!canRun" size="sm" @click="view.runAll">Run all</Button>
@@ -67,8 +69,12 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
   @apply bg-danger;
 }
 
+.note-tip {
+  @apply min-w-0;
+}
+
 .note {
-  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
+  @apply block truncate ink-text-caption text-ink-secondary;
 }
 
 .spacer {
