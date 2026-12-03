@@ -1,4 +1,5 @@
 <script lang="ts">
+import { Tooltip } from "@cela/design";
 import type { InjectionKey } from "vue";
 import type { LineSpan } from "~/utils/monaco/notes";
 
@@ -12,18 +13,15 @@ const reveal = inject(revealLines, undefined);
 </script>
 
 <template>
-  <button
-    class="line-ref focusable"
-    type="button"
-    :data-tip="`Show ${from === to ? `line ${from}` : `lines ${from}-${to}`}`"
-    @click="reveal?.([from, to])"
-  >
-    <slot />
-  </button>
+  <Tooltip :label="`Show ${from === to ? `line ${from}` : `lines ${from}-${to}`}`">
+    <button class="line-ref focusable" type="button" @click="reveal?.([from, to])">
+      <slot />
+    </button>
+  </Tooltip>
 </template>
 
 <style scoped>
 .line-ref {
-  @apply cursor-pointer rounded-full border-0 bg-primary-soft px-1.5 py-px typo-mono-meta whitespace-nowrap text-primary-deep;
+  @apply cursor-pointer rounded-full border-0 bg-surface-raised px-1.5 py-px ink-text-meta whitespace-nowrap text-ink;
 }
 </style>

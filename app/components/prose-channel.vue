@@ -41,18 +41,18 @@ const open = (): void => {
 
 <style scoped>
 .chip {
-  @apply tag-pill gap-1.5 text-left text-fg;
+  @apply tag-pill gap-1.5 text-left text-ink;
 }
 
 .emoji {
-  @apply inline-flex size-3.5 flex-none items-center justify-center typo-caption leading-none;
+  @apply inline-flex size-3.5 flex-none items-center justify-center ink-text-caption leading-none;
 }
 
 .hash {
-  @apply inline-flex h-3.5 flex-none items-center typo-mono-meta leading-none font-semibold text-muted;
+  @apply inline-flex h-3.5 flex-none items-center ink-text-meta leading-none font-medium text-ink-secondary;
 }
 
 .name {
-  @apply max-w-40 min-w-0 truncate typo-caption leading-3.5 font-semibold;
+  @apply max-w-40 min-w-0 truncate ink-text-caption leading-3.5 font-medium;
 }
 </style>

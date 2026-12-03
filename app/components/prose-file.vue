@@ -1,6 +1,5 @@
 <script lang="ts">
-import { FileAudio, FileImage, FileText, FileVideo } from "@lucide/vue";
-import type { Component } from "vue";
+import { Icon, type IconName } from "@cela/design";
 import type { FileContent, FileStat } from "~~/shared/types/files";
 
 const sizes = new Map<string, number | false>();
@@ -12,7 +11,7 @@ const { path } = defineProps<{ path: string }>();
 const DWELL_MS = 350;
 const CARD_W = 320;
 const EXCERPT_LINES = 10;
-const ICONS: Partial<Record<string, Component>> = { audio: FileAudio, image: FileImage, video: FileVideo };
+const ICONS: Partial<Record<string, IconName>> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const conversation = inject(ProseKeys.conversation, undefined);
 const sc = useSidecar();
@@ -29,7 +28,7 @@ let dwell: ReturnType<typeof setTimeout> | undefined;
 const cwd = computed(() => sc.sessions.value.find((one) => one.key === conversation)?.cwd);
 const absolute = computed(() => FileRefs.absolute({ path, cwd: cwd.value }));
 const kind = computed(() => FileKind.of(path));
-const icon = computed(() => (kind.value && ICONS[kind.value]) || FileText);
+const icon = computed((): IconName => (kind.value && ICONS[kind.value]) || "fileText");
 const name = computed(() => basename(path));
 const folder = computed(() =>
   absolute.value ? homePath(absolute.value.slice(0, absolute.value.lastIndexOf("/"))) : "",
@@ -99,7 +98,7 @@ onScopeDispose(leave);
 <template>
   <span v-if="isFile" ref="chip" class="file" @contextmenu.prevent="menuFor" @mouseenter="enter" @mouseleave="leave">
     <button class="open plain-button focusable" type="button" @click="open">
-      <UiIcon class="icon" :icon="icon" size="xs" />
+      <Icon class="icon" :name="icon" :size="12" />
       <span class="name">{{ name }}</span>
     </button>
     <Teleport to="body">
@@ -108,7 +107,7 @@ onScopeDispose(leave);
           <img v-if="kind === 'image'" alt="" class="shot" :src="src" />
           <pre v-else-if="excerpt" class="excerpt">{{ excerpt }}</pre>
           <span class="head">
-            <UiIcon class="icon" :icon="icon" size="xs" />
+            <Icon class="icon" :name="icon" :size="12" />
             <span class="words">
               <span class="title">{{ name }}</span>
               <span class="where mono-meta">{{ folder }}</span>
@@ -124,38 +123,38 @@ onScopeDispose(leave);
 
 <style scoped>
 .file {
-  @apply relative -top-px inline-flex h-5.5 items-center rounded-full border border-border bg-raised py-0 pr-1 pl-1.5 align-middle leading-none transition-colors duration-(--duration-fast) ease-out;
+  @apply relative -top-px inline-flex h-5.5 items-center rounded-full border border-line bg-surface py-0 pr-1 pl-1.5 align-middle leading-none transition-colors duration-quick ease-out;
   max-width: min(100%, --spacing(68));
 }
 
 @media (hover: hover) and (pointer: fine) {
   .file:hover {
-    @apply border-border-strong bg-sunken;
+    @apply border-line-strong bg-surface-raised;
   }
 }
 
 .open {
-  @apply inline-flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-left text-fg;
+  @apply inline-flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-left text-ink;
 }
 
 .icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption font-semibold;
+  @apply min-w-0 truncate ink-text-caption font-medium;
 }
 
 .peek {
-  @apply pointer-events-none fixed z-40 flex w-80 -translate-y-full flex-col overflow-hidden rounded-xl border border-border bg-raised text-left shadow-lg;
+  @apply pointer-events-none fixed z-40 flex w-80 -translate-y-full flex-col overflow-hidden rounded-md border border-line bg-surface-raised text-left shadow-float;
 }
 
 .shot {
-  @apply max-h-48 w-full border-b border-b-border bg-canvas object-contain;
+  @apply max-h-48 w-full border-b border-b-line bg-canvas object-contain;
 }
 
 .excerpt {
-  @apply m-0 max-h-40 overflow-hidden border-b border-b-border bg-sunken px-3 py-2 typo-mono-micro font-mono whitespace-pre text-muted;
+  @apply m-0 max-h-40 overflow-hidden border-b border-b-line bg-surface-raised px-3 py-2 ink-text-meta font-mono whitespace-pre text-ink-secondary;
 }
 
 .head {
@@ -167,20 +166,20 @@ onScopeDispose(leave);
 }
 
 .title {
-  @apply truncate typo-caption font-bold text-fg;
+  @apply truncate ink-text-caption font-medium text-ink;
 }
 
 .where {
-  @apply truncate text-muted normal-case;
+  @apply truncate text-ink-secondary normal-case;
 }
 
 .meta {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .peek-enter-active,
 .peek-leave-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
+  @apply transition-opacity duration-quick ease-out;
 }
 
 .peek-enter-from,

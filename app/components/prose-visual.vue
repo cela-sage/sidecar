@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { holdTip } from "@cela/design";
+import { Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import z from "zod";
 import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
@@ -26,7 +26,6 @@ const links = useLinks();
 const look = useTheme();
 const root = useTemplateRef<HTMLElement>("root");
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const ask = useTemplateRef<HTMLElement>("ask");
 const isSeen = useSeenOnce(root);
 const height = ref(0);
 const pointed = shallowRef<z.infer<typeof Point>>();
@@ -69,7 +68,6 @@ useEventListener(window, "message", (event: MessageEvent) => {
 });
 
 watch(look.theme, (theme) => PageFrame.tell({ frame: frame.value ?? undefined, theme }));
-watch(ask, (element) => holdTip(element ?? undefined), { flush: "post" });
 </script>
 
 <template>
@@ -83,14 +81,11 @@ watch(ask, (element) => holdTip(element ?? undefined), { flush: "post" });
       :title="kind === 'svg' ? 'Drawing' : 'Widget'"
       @pointerleave="pointed = undefined"
     />
-    <span
-      v-if="pointed && askBox"
-      ref="ask"
-      class="ask"
-      aria-hidden="true"
-      :data-tip="VisualFrame.tipOf(pointed.prompt)"
-      :style="askBox"
-    />
+    <div v-if="pointed && askBox" class="ask" aria-hidden="true" :style="askBox">
+      <Tooltip :label="VisualFrame.tipOf(pointed.prompt)" open>
+        <span class="ask-box" />
+      </Tooltip>
+    </div>
   </div>
 </template>
 
@@ -104,7 +99,7 @@ watch(ask, (element) => holdTip(element ?? undefined), { flush: "post" });
 }
 
 iframe {
-  @apply block w-full border-0 opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply block w-full border-0 opacity-0 transition-opacity duration-base ease-out;
 }
 
 .visual[data-sized="true"] iframe {
@@ -113,6 +108,11 @@ iframe {
 
 .ask {
   @apply pointer-events-none absolute;
+}
+
+.ask > :deep(.ink-tip),
+.ask-box {
+  @apply block size-full;
 }
 
 @media (prefers-reduced-motion: reduce) {

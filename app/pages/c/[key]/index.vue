@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import { useResizeObserver } from "@vueuse/core";
 import type { Component } from "vue";
 
@@ -79,13 +80,10 @@ follow.listen();
 
 <template>
   <NuxtLayout>
-    <UiSurface v-if="gone" class="gone" pad="md" shape="island" variant="raised">
-      <p class="gone-line">
-        No conversation is running under <code>{{ key }}</code
-        >.
-      </p>
-      <UiButton to="/" variant="link">Listen for the next one</UiButton>
-    </UiSurface>
+    <div v-if="gone" class="gone">
+      <p class="gone-line">This conversation is no longer running.</p>
+      <Button variant="ghost" @click="navigateTo('/')">Listen for the next one</Button>
+    </div>
 
     <main v-else class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
       <ConversationFaces v-if="session" :session="session" />
@@ -149,7 +147,7 @@ follow.listen();
 }
 
 .sidebar[data-open="true"] {
-  @apply border-l border-l-border;
+  @apply border-l border-l-line;
 }
 
 .panes {
@@ -167,10 +165,6 @@ follow.listen();
 }
 
 .gone-line {
-  @apply m-0 typo-body text-muted;
-}
-
-.gone-line code {
-  @apply font-mono text-fg;
+  @apply m-0 ink-text-body text-ink-secondary;
 }
 </style>

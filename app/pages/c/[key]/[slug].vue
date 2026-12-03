@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { Button } from "@cela/design";
 
 const route = useRoute();
 const sc = useSidecar();
@@ -35,7 +35,7 @@ const close = (): void => {
       <WebReader v-if="isWeb" :conversation="key" :slug="slug" />
       <ArtifactReader v-else :conversation="key" :slug="slug">
         <template #blank>
-          <UiButton class="back" size="xs" :to="`/c/${key}`" variant="outline">Back to the conversation</UiButton>
+          <Button class="back" size="sm" @click="close">Back to the conversation</Button>
         </template>
       </ArtifactReader>
     </main>
@@ -44,7 +44,7 @@ const close = (): void => {
       <ArtifactHead :title="title" />
       <span class="spacer" />
       <ChromeCommentToggle shape="island" />
-      <ChromeAction data-region="artifact-close" :icon="X" shape="island" tip="Close the page" @click="close" />
+      <ChromeAction data-region="artifact-close"  icon="x" shape="island" tip="Close the page" @click="close" />
     </div>
   </NuxtLayout>
 </template>

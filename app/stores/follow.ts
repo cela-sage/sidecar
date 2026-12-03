@@ -43,7 +43,7 @@ export const $follow = defineStore(() => {
   const switchTo = async (change: () => void): Promise<void> => {
     const mine = ++switches;
     isSwitching.value = true;
-    await wait(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-fast")));
+    await wait(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-quick")));
     if (mine !== switches) return;
     const rendered = new Promise<void>((done) => nuxtApp.hooks.hookOnce("page:finish", () => done()));
     change();

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { Button, Tooltip } from "@cela/design";
 import type { LinkPreview } from "~~/shared/types/web";
 
 const looked = new Map<string, LinkPreview | false>();
@@ -121,14 +122,9 @@ onScopeDispose(() => {
             <span class="title">{{ card.title || card.site }}</span>
             <span class="host">{{ card.url.replace(/^https?:\/\//, "") }}</span>
           </span>
-          <UiButton
-            v-if="isLocal"
-            data-tip="Opens it as a Web entry in Artifacts"
-            size="xs"
-            variant="outline"
-            @click="openHere"
-            >Open in Artifacts</UiButton
-          >
+          <Tooltip v-if="isLocal" label="Opens it as a Web entry in Artifacts">
+            <Button size="sm" @click="openHere">Open in Artifacts</Button>
+          </Tooltip>
         </div>
       </div>
     </Transition>
@@ -137,11 +133,11 @@ onScopeDispose(() => {
 
 <style scoped>
 .card {
-  @apply fixed z-40 flex w-85 -translate-y-full flex-col overflow-hidden rounded-xl border border-border bg-raised text-left shadow-lg;
+  @apply fixed z-40 flex w-85 -translate-y-full flex-col overflow-hidden rounded-md border border-line bg-surface-raised text-left shadow-float;
 }
 
 .shot {
-  @apply aspect-[1.91] w-full border-b border-b-border bg-sunken object-cover;
+  @apply aspect-[1.91] w-full border-b border-b-line bg-surface-raised object-cover;
 }
 
 .row {
@@ -157,19 +153,19 @@ onScopeDispose(() => {
 }
 
 .title {
-  @apply truncate typo-caption font-bold text-fg;
+  @apply truncate ink-text-caption font-medium text-ink;
 }
 
 .host {
-  @apply truncate typo-mono-micro font-mono text-muted;
+  @apply truncate ink-text-meta font-mono text-ink-secondary;
 }
 
 .card-enter-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
+  @apply transition-opacity duration-quick ease-out;
 }
 
 .card-leave-active {
-  @apply transition-opacity duration-(--duration-fast) ease-out;
+  @apply transition-opacity duration-quick ease-out;
 }
 
 .card-enter-from,
