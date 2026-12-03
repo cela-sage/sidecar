@@ -93,8 +93,8 @@ const mode = computed(() => {
 const isDetailed = computed(() => chatDetail.detail.value !== "answers");
 const cast = computed(() => ChannelCast.castOf({ slug: "", members: [], removed: [] }, sc.sessions.value));
 
-const blocks = computed(() =>
-  ConversationBlocks.of({
+const blocks = computed(() => {
+  const all = ConversationBlocks.of({
     key: key.value,
     stream: live.stream.value,
     detail: chatDetail.detail.value,
@@ -102,8 +102,9 @@ const blocks = computed(() =>
     runs: shell.of(key.value),
     inBlocks: shell.inBlocks,
     worked: turnNow.shownWorked,
-  }),
-);
+  });
+  return chatDetail.detail.value === "default" ? ConversationBlocks.fold({ blocks: all, isLive: isBusy.value }) : all;
+});
 provide(
   ProseKeys.shellEnds,
   computed(() => ConversationBlocks.endsOf(blocks.value)),
@@ -258,10 +259,17 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :data-cmt-tell="`About ${answerAt(block.turn.at)}:`"
           >
             <span v-if="face" class="face">
-              <AgentAvatar :animated="false" :name="face.name" :rank="rankOf(role)" :size="24" state="idle" />
+              <AgentAvatar
+                v-if="blocks[place - 1]?.kind !== 'said'"
+                :animated="false"
+                :name="face.name"
+                :rank="rankOf(role)"
+                :size="24"
+                state="idle"
+              />
             </span>
             <div class="said-main">
-              <div v-if="face" class="said-head">
+              <div v-if="face && blocks[place - 1]?.kind !== 'said'" class="said-head">
                 <span class="said-name">{{ face.name }}</span>
                 <span class="said-time">{{ clock.format(block.turn.at) }}</span>
               </div>
@@ -279,6 +287,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <ConversationGroup
             v-else-if="block.kind === 'group'"
+            :conversation="key"
             :is-live="isBusy && block === blocks.at(-1)"
             :results="live.results.value"
             :turns="block.turns"

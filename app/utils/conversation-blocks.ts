@@ -144,6 +144,50 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf
   return out;
 };
 
+export interface FoldOptions {
+  blocks: ConversationBlock[];
+  isLive: boolean;
+}
+
+const WORK = new Set<ConversationBlock["kind"]>(["said", "group", "tools"]);
+
+const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
+  if (block.kind === "group" || block.kind === "tools") return block.turns;
+  return block.kind === "said" ? [block.turn] : [];
+};
+
+const folded = (blocks: ConversationBlock[]): ConversationBlock[] => {
+  const [first] = blocks;
+  const turns = blocks.flatMap(turnsOf);
+  if (!first || !turns.some((turn) => turn.kind === "acting")) return blocks;
+  return [{ kind: "group", key: `fold-${first.key}`, turns }];
+};
+
+// A turn reads as its last answer, so what came before it folds into one row, and a live turn keeps its newest work open.
+const foldRun = (run: ConversationBlock[], isLive: boolean): ConversationBlock[] => {
+  const end = run.findLastIndex((block) => block.kind === "said");
+  const answer = run[end];
+  if (!answer) return run;
+  const before = run.slice(0, end);
+  const after = run.slice(end + 1);
+  return isLive ? [...folded(before), answer, ...after] : [...folded([...before, ...after]), answer];
+};
+
+const fold = ({ blocks, isLive }: FoldOptions): ConversationBlock[] => {
+  const out: ConversationBlock[] = [];
+  let run: ConversationBlock[] = [];
+  for (const block of blocks) {
+    if (WORK.has(block.kind)) {
+      run.push(block);
+      continue;
+    }
+    out.push(...foldRun(run, false), block);
+    run = [];
+  }
+  out.push(...foldRun(run, isLive));
+  return out;
+};
+
 const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
   const ends = new Map<string, ShellShown>();
   for (const block of blocks) {
@@ -153,4 +197,4 @@ const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
   return ends;
 };
 
-export const ConversationBlocks = { endsOf, of };
+export const ConversationBlocks = { endsOf, fold, of };
