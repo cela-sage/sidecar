@@ -342,12 +342,16 @@ own code.
 The Chief of Staff's count in the title bar is what waits on you: an unanswered `@boss` raise, an open escalation or hire, a
 conversation on a question or a permission prompt, a dismissal, a temporary workstream that is finished, and the conversations a
 connection error stopped. `GET /api/notices` answers the open asks, the ones closed in the last 7 days and the hidden ids, and the
-count follows the bus, with no poll of its own. Pressing it opens the door, whose list of what waits on you, with each one's card,
-takes the place of the bell and of the notice stack that drew those cards over the window. `POST /api/notices/hidden {ids, hidden}`
+count follows the bus, with no poll of its own. Pressing it opens the door, a 520px panel over the right of the window, which
+takes the place of the bell and of the notice stack that drew those cards over the window. It lists what blocks an agent first,
+under Blocking an agent, one card each with the asker's face, where and when it asked, the question and its options as lettered
+rows, then Finished, waiting for your sign-off, one row for each ticket that is finished or in review with you as its reviewer,
+which opens the ticket, and then the Chief of Staff's own thread above its field. A raised `@boss` post is a card with Yes, which
+reacts ✅, No, which reacts ❌, and Something else, which answers in words, and Open thread opens it in its channel. `POST /api/notices/hidden {ids, hidden}`
 hides a card or brings it back in every window, since the server keeps the ids in `sidecar.db`, and a hidden raise still counts
 until a reply or a reaction answers it.
 
-What stops an agent is a card too, and it waits in the count and on the tree until it is answered. A question from the door is a card with its options as buttons, ending on the free text row of the conversation, and
+What stops an agent is a card too, and it waits in the count and on the tree until it is answered. A question from the door is a card with its options as lettered rows, ending on a free text row, and
 several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your
 pick, and Close takes the card away and tells the agent the question was dismissed. Close is `POST
 /api/questions/:ref/dismiss`, which the hook's poll hears as a 410. A permission prompt has neither, because No already
@@ -1695,8 +1699,8 @@ conversation in front or the workstream in front, is offered above the field as 
 a message by itself: a click on it, or taking one of the prompt's suggestions, makes it the chip that goes with
 your message, × takes it off, and it starts again as a suggestion whenever what is in front changes. A workstream's
 slug goes with the message so it lands in that workstream's history. The door follows the assistant's turn off the conversation bus from a snapshot of its
-transcript, so the mascot and the step line under it say what it is doing now, reading a file, running a
-command or thinking, with a spinner on your message until it answers. Whether it works is read from
+transcript, so the Chief of Staff's face in the door's head and the step line under your message say what it is doing now, reading a file, running a
+command or thinking, and that line breathes until it answers. Whether it works is read from
 `conversation.changed` for its key, and only the last open message carries that line. A message sent while it is
 mid-turn shows as queued until the queue hands it over, and once handed over it joins the turn already running, so
 the earlier message loses its line and the one answer lands under the last. Beside that it shows a receipt for each workstream it moves, with Undo when it took one out of the inbox. A receipt keeps only the slug and the state change, and reads the workstream's project and title from the catalogue each time it is drawn, so an assign or a rename after the move shows at once, and a workstream that leaves the catalogue keeps the last title it had. Then comes its answer, and the question it asks
