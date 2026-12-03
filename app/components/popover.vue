@@ -53,7 +53,13 @@ const anchorOf = (at: Placement, box: DOMRect): Point => {
   return anchors[at];
 };
 
-const clamp = (value: number, half: number, limit: number): number =>
+interface Span {
+  half: number;
+  limit: number;
+  value: number;
+}
+
+const clamp = ({ half, limit, value }: Span): number =>
   limit - offset - half >= offset + half ? Math.min(Math.max(value, offset + half), limit - offset - half) : value;
 
 const place = (): void => {
@@ -69,8 +75,8 @@ const place = (): void => {
   const cardWidth = panel.value?.offsetWidth ?? CARD_W;
   const isSideways = side.value === "left" || side.value === "right";
   pos.value = isSideways
-    ? { left, top: clamp(top, height / 2, window.innerHeight) }
-    : { left: clamp(left, cardWidth / 2, window.innerWidth), top };
+    ? { left, top: clamp({ half: height / 2, limit: window.innerHeight, value: top }) }
+    : { left: clamp({ half: cardWidth / 2, limit: window.innerWidth, value: left }), top };
 };
 
 let lastBox = "";
