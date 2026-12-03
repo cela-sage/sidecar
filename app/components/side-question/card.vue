@@ -175,7 +175,7 @@ onMounted(() => {
           <Prose v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
           <UiStateMessage v-else-if="turn.failure" class="failure" kind="error">{{ turn.failure }}</UiStateMessage>
           <template v-else>
-            <p class="thinking shimmer">Reading the file…</p>
+            <p class="thinking">Reading the file…</p>
             <span v-if="thread.turns.length === 1" class="bones" aria-hidden="true"><span /><span /><span /></span>
           </template>
         </template>

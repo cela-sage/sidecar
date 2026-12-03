@@ -41,7 +41,7 @@ const emit = defineEmits<{ fold: [] }>();
       @click="emit('fold')"
     >
       <span v-if="isMoving" class="doing" aria-hidden="true" />
-      <span class="head" :class="{ shimmer: isMoving }" :data-quiet="isQuiet">{{ head }}</span>
+      <span class="head" :data-quiet="isQuiet">{{ head }}</span>
       <span class="meta" :data-tip="metaTip">{{ meta }}</span>
       <UiIcon class="chevron" :icon="isFolded ? ChevronUp : ChevronDown" size="xs" />
     </button>

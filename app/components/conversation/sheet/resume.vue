@@ -182,7 +182,7 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
     </ConversationSheetBody>
 
     <div v-if="deepNote" class="deep">
-      <span class="deep-note" :class="{ shimmer: isReading }" role="status">{{ deepNote }}</span>
+      <span class="deep-note" role="status">{{ deepNote }}</span>
       <UiButton
         v-if="isReading"
         data-tip="Stops reading, and the rows so far stay"

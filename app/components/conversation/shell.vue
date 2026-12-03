@@ -96,7 +96,7 @@ useResizeObserver(
       <span
         v-if="look"
         class="status"
-        :class="{ shimmer: look.status.tone === 'live' }"
+       
         :data-tone="look.status.tone"
         role="status"
       >

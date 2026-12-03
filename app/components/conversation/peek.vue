@@ -65,9 +65,6 @@ const meta = computed(() =>
   @apply min-w-0 flex-1 ink-text-caption leading-snug font-medium text-ink;
 }
 
-.line[data-working="true"] {
-  @apply shimmer;
-}
 
 .meta {
   @apply w-full truncate text-ink-secondary normal-case;

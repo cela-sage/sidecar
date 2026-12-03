@@ -129,7 +129,4 @@ const tellOf = (version: FileVersion, index: number): string => {
   @apply text-ink;
 }
 
-.reading {
-  @apply shimmer;
-}
 </style>

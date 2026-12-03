@@ -158,7 +158,6 @@ footer {
 }
 
 .working {
-  @apply shimmer;
   @apply text-ink-tertiary;
 }
 

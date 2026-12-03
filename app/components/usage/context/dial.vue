@@ -26,7 +26,7 @@ const dash = computed(() => `${((Math.min(percent, 100) / 100) * CIRCUMFERENCE).
       <circle class="track" cx="8" cy="8" r="6" />
       <circle class="arc" cx="8" cy="8" r="6" :stroke-dasharray="dash" />
     </svg>
-    <span :class="{ shimmer: isCompacting }">{{ isCompacting ? "Compacting" : label }}</span>
+    <span>{{ isCompacting ? "Compacting" : label }}</span>
   </span>
 </template>
 

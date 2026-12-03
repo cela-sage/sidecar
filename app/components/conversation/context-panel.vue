@@ -89,7 +89,7 @@ watch(
       />
     </label>
     <div class="foot">
-      <span class="note" :class="{ shimmer: usage.isCompacting }">{{ note }}</span>
+      <span class="note">{{ note }}</span>
       <button
         v-if="!usage.isCompacting"
         class="compact plain-button focusable"

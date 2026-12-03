@@ -75,7 +75,7 @@ const uninstall = (): void => {
         Reload
       </UiButton>
       <template v-else>
-        <span v-if="working" class="working shimmer" role="status">{{ working }}</span>
+        <span v-if="working" class="working" role="status">{{ working }}</span>
         <template v-else>
           <div v-if="!plugin.folder" class="actions">
             <UiButton data-tip="claude plugin update" size="xs" variant="outline" @click.stop="emit('update')">
@@ -115,7 +115,7 @@ const uninstall = (): void => {
         <span class="add-kind">{{ add.kind }}</span>
         <span class="add-items">{{ add.items }}</span>
       </div>
-      <span v-if="!adds" class="told shimmer" role="status">Reading what it adds</span>
+      <span v-if="!adds" class="told" role="status">Reading what it adds</span>
     </div>
   </ConversationSheetRow>
 </template>

@@ -44,7 +44,7 @@ const {
         </div>
         <span v-if="sub" class="sub" :data-mono="isSubMono">{{ sub }}</span>
       </div>
-      <span v-if="status" class="status" :class="{ shimmer: isWorking }" :data-look="look">{{ status }}</span>
+      <span v-if="status" class="status" :data-look="look">{{ status }}</span>
       <slot name="end" />
     </div>
     <slot />

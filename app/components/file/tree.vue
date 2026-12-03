@@ -200,9 +200,6 @@ watchEffect(() => {
 }
 
 /* The sweep sits on the text, so the row's hover background can't erase it and the band spans only the words. */
-.reading {
-  @apply shimmer;
-}
 
 .loading {
   @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-ink-tertiary normal-case settle-late;

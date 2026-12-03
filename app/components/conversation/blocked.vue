@@ -53,7 +53,7 @@ onMounted(() => void blocked.load());
       <span class="command fades" :data-tip="row.command">{{ row.command }}</span>
       <div class="foot">
         <span class="why fades">
-          <span class="reason" :class="{ shimmer: row.state === 'retrying' }">{{ whyOf(row) }}</span>
+          <span class="reason">{{ whyOf(row) }}</span>
           <span class="where"> · {{ whereOf(row) }}</span>
         </span>
         <UiButton

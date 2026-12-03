@@ -25,7 +25,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
         :data-tip="turn.isFolded ? 'Opens the board' : 'Folds the board'"
         @click="turn.fold()"
       >
-        <span class="head" :class="{ shimmer: isRunning }">{{ head }}</span>
+        <span class="head">{{ head }}</span>
         <span v-if="meta" class="meta" :data-tip="metaTip">{{ meta }}</span>
         <UiIcon class="chevron" :icon="turn.isFolded ? ChevronUp : ChevronDown" size="xs" />
       </button>
