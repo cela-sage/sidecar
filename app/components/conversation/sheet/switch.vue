@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Switch, Tooltip } from "@cela/design";
+
 const {
   isOn,
   isLocked = false,
@@ -10,34 +12,7 @@ const emit = defineEmits<{ flip: [] }>();
 </script>
 
 <template>
-  <button
-    class="switch plain-button focusable"
-    :aria-checked="isOn"
-    :aria-disabled="isLocked"
-    :aria-label="label"
-    :data-tip="tip"
-    role="switch"
-    type="button"
-    @click.stop="isLocked || emit('flip')"
-  >
-    <span class="knob" aria-hidden="true" />
-  </button>
+  <Tooltip :label="tip ?? ''" :open="tip ? undefined : false">
+    <Switch :aria-label="label" :disabled="isLocked" :model-value="isOn" @click.stop @update:model-value="emit('flip')" />
+  </Tooltip>
 </template>
-
-<style scoped>
-.switch {
-  @apply inline-flex h-4.5 w-7.5 flex-none items-center justify-start rounded-full border-0 bg-line-strong p-0.5;
-}
-
-.switch[aria-checked="true"] {
-  @apply justify-end bg-invert;
-}
-
-.switch[aria-disabled="true"] {
-  @apply opacity-50;
-}
-
-.knob {
-  @apply size-3.5 rounded-full bg-surface;
-}
-</style>

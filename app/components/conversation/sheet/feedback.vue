@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button } from "@cela/design";
 import type { FeedbackDone } from "~~/shared/types/feedback";
 
 const { text = "" } = defineProps<{ text?: string }>();
@@ -30,7 +30,7 @@ const send = async (): Promise<void> => {
       <span class="sent-id">Feedback ID {{ sent }}</span>
     </div>
     <form v-else class="form" @submit.prevent="send">
-      <UiTextarea
+      <textarea
         v-model="draft"
         aria-label="Your feedback"
         autofocus
@@ -46,11 +46,9 @@ const send = async (): Promise<void> => {
               : "This goes to Anthropic, so leave out anything private."
           }}
         </span>
-        <Tooltip label="Send · ⌘ enter">
-          <Button :disabled="isSending || !draft.trim()" type="submit" variant="primary">
-            {{ isSending ? "Sending" : "Send" }}
-          </Button>
-        </Tooltip>
+        <Button :disabled="isSending || !draft.trim()" kbd="⌘↵" type="submit" variant="primary">
+          {{ isSending ? "Sending" : "Send" }}
+        </Button>
       </div>
     </form>
   </ConversationSheetFrame>
@@ -62,7 +60,7 @@ const send = async (): Promise<void> => {
 }
 
 .words {
-  @apply min-h-0 flex-1;
+  @apply m-0 box-border min-h-0 w-full flex-1 resize-none rounded-lg border-0 bg-surface-raised px-3 py-2 ink-text-body text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring;
 }
 
 .foot {

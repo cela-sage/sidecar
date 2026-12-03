@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { TextField } from "@cela/design";
 
 const { placeholder } = defineProps<{ placeholder: string }>();
 const query = defineModel<string>({ required: true });
@@ -15,9 +15,14 @@ defineExpose({ focus });
 
 <template>
   <div ref="box" class="search">
-    <UiTextInput v-model="query" :aria-label="placeholder" :placeholder="placeholder" spellcheck="false" type="search">
-      <template #leading><Icon class="icon" name="search" :size="12" /></template>
-    </UiTextInput>
+    <TextField
+      v-model="query"
+      :aria-label="placeholder"
+      icon="search"
+      :placeholder="placeholder"
+      spellcheck="false"
+      type="search"
+    />
     <span v-if="$slots.default" class="count"><slot /></span>
   </div>
 </template>
@@ -27,12 +32,12 @@ defineExpose({ focus });
   @apply relative;
 }
 
-.search :deep(.text-input-shell[data-variant="field"]) {
-  @apply h-8 rounded-md border-line-strong bg-surface py-0 pr-16 pl-2.5;
+.search :deep(.ink-field) {
+  @apply max-w-none;
 }
 
-.icon {
-  @apply flex-none text-ink-secondary;
+.search :deep(.ink-input) {
+  @apply pr-16;
 }
 
 .count {

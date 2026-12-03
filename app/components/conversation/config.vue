@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, Icon, IconButton, TextField, Tooltip } from "@cela/design";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { ConfigChange, ConfigList, ConfigRow, ConfigValue } from "~~/shared/types/config";
 import type { SheetTab } from "./sheet/tabs.vue";
@@ -172,9 +172,9 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
         <div v-for="row in group.rows" :key="row.key" class="row">
           <div class="row-main">
             <span v-if="row.isLocked" class="lock" role="img" aria-label="Locked"><Icon name="lock" :size="12" /></span>
-            <span class="label" :data-locked="row.isLocked" :data-tip="row.description ?? row.key">{{
-              row.label
-            }}</span>
+            <Tooltip class="label-tip" :label="row.description ?? ''" :open="row.description ? undefined : false">
+              <span class="label" :data-locked="row.isLocked">{{ row.label }}</span>
+            </Tooltip>
             <span v-if="asking === row.key" class="saved" role="status">Waiting for your fingerprint</span>
             <span v-else-if="saved === row.key" class="saved" role="status">Saved</span>
             <ConversationSheetSwitch
@@ -185,7 +185,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
               :tip="row.isLocked ? 'This one is set for you, so it stays' : undefined"
               @flip="change(row, !row.value)"
             />
-            <UiPopover
+            <Popover
               v-else-if="row.kind === 'choice' && !row.isLocked"
               :estimated-height="240"
               placement="bottom"
@@ -221,29 +221,23 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
                   </button>
                 </div>
               </template>
-            </UiPopover>
-            <UiTextInput
-              v-else
-              :aria-label="row.label"
-              class="field"
-              :data-tip="row.isLocked ? 'This one is set for you, so it stays' : undefined"
-              :model-value="textOf(row)"
-              :readonly="row.isLocked"
-              spellcheck="false"
-              @blur="forget(row)"
-              @keydown.enter.prevent="saveTyped(row)"
-              @update:model-value="typed[row.key] = $event ?? ''"
-            />
-            <button
-              v-if="tab === 'changed' && !isSearching && !row.isLocked"
-              class="reset plain-button focusable"
-              aria-label="Back to its default"
-              data-tip="Back to its default"
-              type="button"
-              @click="change(row, SessionConfig.resetOf(row))"
-            >
-              <Icon name="x" :size="12" />
-            </button>
+            </Popover>
+            <Tooltip v-else label="This one is set for you, so it stays" :open="row.isLocked ? undefined : false">
+              <TextField
+                :aria-label="row.label"
+                class="field"
+                mono
+                :model-value="textOf(row)"
+                :readonly="row.isLocked"
+                spellcheck="false"
+                @blur="forget(row)"
+                @keydown.enter.prevent="saveTyped(row)"
+                @update:model-value="typed[row.key] = $event ?? ''"
+              />
+            </Tooltip>
+            <Tooltip v-if="tab === 'changed' && !isSearching && !row.isLocked" label="Back to its default">
+              <IconButton icon="x" label="Back to its default" size="sm" @click="change(row, SessionConfig.resetOf(row))" />
+            </Tooltip>
           </div>
           <span v-if="refusal?.key === row.key" class="refused" role="status">
             <template v-if="SessionConfig.needsPanel(refusal.deny)">
@@ -287,8 +281,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
   @apply flex-none text-ink-secondary;
 }
 
+.label-tip {
+  @apply min-w-0 flex-1;
+}
+
 .label {
-  @apply min-w-0 flex-1 truncate ink-text-small font-medium text-ink;
+  @apply block min-w-0 truncate ink-text-small font-medium text-ink;
 }
 
 .label[data-locked="true"] {
@@ -328,29 +326,19 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
   @apply flex min-h-7.5 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-small font-medium text-ink;
 }
 
-.option[aria-checked="true"] {
-  @apply bg-surface-raised;
-}
-
+.option[aria-checked="true"],
 .option:hover {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .option-name {
   @apply min-w-0 flex-1;
 }
 
-.field[data-variant="field"] {
-  @apply h-6.5 w-50 flex-none rounded-md border-line bg-surface px-2.25 py-0 ink-text-caption;
+.field {
+  @apply w-50 flex-none;
 }
 
-.reset {
-  @apply inline-flex size-5.5 flex-none items-center justify-center rounded-sm border-0 bg-transparent text-ink-secondary;
-}
-
-.reset:hover {
-  @apply bg-surface text-ink;
-}
 
 .refused {
   @apply px-2 pb-2 ink-text-caption text-danger;

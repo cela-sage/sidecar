@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Icon, Layer, useShortcuts } from "@cela/design";
+import { IconButton, Tooltip } from "@cela/design";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
 const {
   isOpen = true,
@@ -41,17 +42,11 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
           <header class="top">
             <div class="head">
               <span class="title">{{ title }}</span>
-              <span class="mono-meta">{{ meta }}</span>
+              <span class="meta">{{ meta }}</span>
               <span class="spacer" />
-              <button
-                class="close plain-button focusable"
-                aria-label="Close"
-                data-tip="Close · esc"
-                type="button"
-                @click="isShown = false"
-              >
-                <Icon name="x" :size="14" />
-              </button>
+              <Tooltip kbd="esc" label="Close">
+                <IconButton icon="x" label="Close" size="sm" @click="isShown = false" />
+              </Tooltip>
             </div>
             <slot name="head" />
           </header>
@@ -91,12 +86,8 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
   @apply flex-1;
 }
 
-.close {
-  @apply inline-flex size-7 flex-none items-center justify-center rounded-md border-0 bg-transparent text-ink-secondary;
-}
-
-.close:hover {
-  @apply bg-surface-raised text-ink;
+.meta {
+  @apply ink-label text-ink-tertiary;
 }
 
 .sheet-enter-active {

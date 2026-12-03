@@ -81,9 +81,9 @@ const uninstall = (): void => {
             <Button size="sm" @click.stop="emit('reload')">Reload</Button>
           </Tooltip>
           <div v-else-if="plugin.folder && !plugin.isLocked" class="actions">
-            <UiButton data-tip="/reload-plugins" size="xs" variant="outline" @click.stop="emit('reload')"
-              >Reload</UiButton
-            >
+            <Tooltip label="/reload-plugins">
+              <Button size="sm" @click.stop="emit('reload')">Reload</Button>
+            </Tooltip>
           </div>
         </template>
         <ConversationSheetSwitch

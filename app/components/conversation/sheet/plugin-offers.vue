@@ -34,7 +34,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
   >
     <template #end>
       <span v-if="working === offer.id" class="working" role="status">{{ workingWord }}</span>
-      <UiPopover v-else :estimated-height="170" placement="bottom" width="w-74">
+      <Popover v-else :estimated-height="170" placement="bottom" width="w-74">
         <template #trigger="{ open: isPicking }">
           <Button :aria-expanded="isPicking" aria-haspopup="menu" size="sm">Install</Button>
         </template>
@@ -57,7 +57,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
             </button>
           </div>
         </template>
-      </UiPopover>
+      </Popover>
     </template>
     <span v-if="refused[offer.id]" class="refused" role="status">{{ refused[offer.id] }}</span>
   </ConversationSheetRow>
@@ -88,7 +88,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 }
 
 .place:hover {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .place-name {
