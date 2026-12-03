@@ -1,8 +1,6 @@
 <script lang="ts" setup>
 import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { DoorContext, DoorTarget } from "~/stores/door";
-import type { TaskMeta } from "~/utils/tasks";
-import { TicketBoard } from "~/utils/ticket/board";
 
 const sc = useSidecar();
 const route = useRoute();
@@ -13,18 +11,10 @@ const prompt = $prompt();
 const busy = $busy();
 const questions = $questions();
 const stack = $noticeStack();
-const changes = $changes();
 const foot = useTemplateRef<{ focus: () => void }>("foot");
 const body = useTemplateRef<HTMLElement>("body");
 const isPicking = ref(false);
 const keepsContext = ref(false);
-
-const signOffs = computed((): TaskMeta[] =>
-  changes.listed
-    .filter(TicketBoard.isTicket)
-    .filter(({ task }) => task.state === "finished" || (task.state === "review" && task.review === "you")),
-);
-const count = computed(() => stack.cards.length + signOffs.value.length);
 
 const CHIPS: Record<"conversation" | "task", string[]> = {
   conversation: ["What needs me?", "Route the backlog", "Open a workstream from this conversation"],
@@ -151,13 +141,13 @@ onMounted(() => {
 
 <template>
   <aside v-if="door.isOpen" class="door" aria-label="Chief of Staff" data-region="ask-door" role="dialog">
-    <DoorHead v-model:picking="isPicking" :count="count" :is-busy="isBusy" @close="close()" @full="openFull" />
+    <DoorHead v-model:picking="isPicking" :count="stack.needs" :is-busy="isBusy" @close="close()" @full="openFull" />
     <DoorMenu v-if="isPicking" class="menu" @pick="pick" />
     <div ref="body" class="body">
-      <NoticeList :sign-offs="signOffs" />
+      <NoticeList />
       <DoorFirstStatus v-if="door.firstStatus" :status="door.firstStatus" @fill="fill" />
       <DoorInbox v-else-if="showsInbox" :projects="tree.projects" :rows="inbox" />
-      <DoorGreeting v-else-if="isEmpty && !count" :chips="chips" :greeting="greeting" @fill="fill" />
+      <DoorGreeting v-else-if="isEmpty && !stack.needs" :chips="chips" :greeting="greeting" @fill="fill" />
       <DoorThread :step="step" />
     </div>
     <DoorFoot
