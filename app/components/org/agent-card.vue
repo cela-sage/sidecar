@@ -82,7 +82,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 
 <style scoped>
 .card {
-  @apply flex w-72 flex-col gap-3 rounded-xl border border-border bg-raised p-3.5 text-left shadow-lg;
+  @apply flex w-72 flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 text-left shadow-float;
 }
 
 .who {
@@ -98,11 +98,11 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .name {
-  @apply truncate typo-body-strong font-extrabold text-fg;
+  @apply truncate ink-text-body-strong font-medium text-ink;
 }
 
 .line {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .facts {
@@ -114,7 +114,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .fact dt {
-  @apply w-15.5 flex-none text-subtle;
+  @apply w-15.5 flex-none text-ink-tertiary;
 }
 
 .fact dd {
@@ -122,7 +122,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .work {
-  @apply typo-caption-strong text-fg;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .status {
@@ -130,7 +130,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .state {
-  @apply min-w-0 truncate typo-caption-medium text-fg;
+  @apply ink-text-caption-medium min-w-0 truncate text-ink;
 }
 
 .state[data-working="true"] {
@@ -138,7 +138,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .joined {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .open {

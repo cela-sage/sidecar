@@ -61,7 +61,7 @@ const ask = async (): Promise<void> => {
 
 <style scoped>
 .ask {
-  @apply flex flex-none flex-col gap-2 border-t border-t-border bg-sunken px-3.5 py-3;
+  @apply flex flex-none flex-col gap-2 border-t border-t-line bg-surface-raised px-3.5 py-3;
 }
 
 .answer {
@@ -73,15 +73,15 @@ const ask = async (): Promise<void> => {
 }
 
 .chip {
-  @apply flex-none rounded-sm bg-raised px-1.25 py-px typo-mono-nano font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-surface px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .question {
-  @apply min-w-0 flex-1 typo-body font-semibold;
+  @apply min-w-0 flex-1 ink-text-body font-medium;
 }
 
 .said {
-  @apply typo-body leading-relaxed text-pretty text-fg;
+  @apply ink-text-body leading-relaxed text-pretty text-ink;
 }
 
 .from {
@@ -89,7 +89,7 @@ const ask = async (): Promise<void> => {
 }
 
 .eye {
-  @apply tracking-wider text-subtle;
+  @apply tracking-wider text-ink-tertiary;
 }
 
 .field {
@@ -97,6 +97,6 @@ const ask = async (): Promise<void> => {
 }
 
 .input {
-  @apply h-8 min-w-0 flex-1 rounded-lg border border-border bg-raised px-2.5 typo-caption text-fg outline-none placeholder:text-subtle;
+  @apply h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 ink-text-caption text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

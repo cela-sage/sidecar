@@ -21,13 +21,13 @@ const isOpen = computed(() => folds.isOpen(fold, opens));
     @click="folds.toggle(fold, isOpen)"
   >
     <span class="lead"><UiIcon :icon="ChevronRight" size="xs" /></span>
-    <span class="typo-caption">{{ label }}</span>
+    <span class="ink-text-caption">{{ label }}</span>
   </button>
 </template>
 
 <style scoped>
 .fold {
-  @apply box-border flex h-6 flex-none items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left text-muted transition-colors duration-(--duration-press) ease-out;
+  @apply box-border flex h-6 flex-none items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left text-ink-secondary transition-colors duration-instant ease-out;
 }
 
 .fold[data-depth="1"] {
@@ -52,7 +52,7 @@ const isOpen = computed(() => folds.isOpen(fold, opens));
 
 @media (hover: hover) and (pointer: fine) {
   .fold:hover {
-    @apply bg-fg/5;
+    @apply bg-surface-raised;
   }
 }
 </style>

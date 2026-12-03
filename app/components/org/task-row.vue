@@ -158,11 +158,11 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 }
 
 .landing[data-hot="true"] {
-  @apply bg-primary-soft outline-2 outline-offset-1 outline-primary outline-dashed;
+  @apply bg-surface-raised outline-2 outline-offset-1 outline-focus-ring outline-dashed;
 }
 
 .drop {
-  @apply flex-none text-primary-deep normal-case;
+  @apply flex-none text-ink normal-case;
 }
 
 .restore {
@@ -186,7 +186,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 }
 
 .hire {
-  @apply inline-flex items-center gap-1 rounded-full border border-border px-1.75 py-px text-muted normal-case;
+  @apply inline-flex items-center gap-1 rounded-full border border-line px-1.75 py-px text-ink-secondary normal-case;
 }
 
 .square {

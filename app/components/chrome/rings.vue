@@ -65,11 +65,11 @@ const comment = $comment();
 
 /* Drawn beside the element, never in a view's DOM; content-box puts the border outside the block on every side. */
 .ring {
-  @apply absolute -m-0.5 box-content block rounded-md border-2 border-primary;
+  @apply absolute -m-0.5 box-content block rounded-md border-2 border-line-strong;
 }
 
 .chip {
-  @apply absolute inline-flex h-6.5 max-w-85 items-center gap-2 rounded-lg bg-fg px-2.5 py-0 font-mono typo-meta-strong text-canvas;
+  @apply ink-text-meta-strong absolute inline-flex h-6.5 max-w-85 items-center gap-2 rounded-lg bg-invert px-2.5 py-0 font-mono text-canvas;
 }
 
 .tag {
@@ -77,11 +77,11 @@ const comment = $comment();
 }
 
 .edit {
-  @apply pointer-events-auto flex-none cursor-pointer rounded-sm border-0 bg-canvas/20 px-1.5 py-0 font-sans typo-meta-strong text-canvas;
+  @apply ink-text-meta-strong pointer-events-auto flex-none cursor-pointer rounded-sm border-0 bg-canvas/20 px-1.5 py-0 font-sans text-canvas;
 }
 
 .ring[data-selected="true"] {
-  @apply outline-2 outline-offset-2 outline-primary;
+  @apply outline-2 outline-offset-2 outline-focus-ring;
 }
 
 /* Sat on the outline's corner, above it, so the tag never covers what was picked. */

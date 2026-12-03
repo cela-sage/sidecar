@@ -40,11 +40,11 @@ const canPick = ShellPicks.canPick();
 
 <style scoped>
 .row {
-  @apply flex min-h-13 items-center gap-2.5 border-t border-border py-1.5 pr-2 pl-3 first:border-t-0;
+  @apply flex min-h-13 items-center gap-2.5 border-t border-line py-1.5 pr-2 pl-3 first:border-t-0;
 }
 
 .mark {
-  @apply inline-flex size-7 flex-none items-center justify-center rounded-lg bg-sunken text-muted;
+  @apply inline-flex size-7 flex-none items-center justify-center rounded-lg bg-surface-raised text-ink-secondary;
 }
 
 .what {
@@ -56,31 +56,31 @@ const canPick = ShellPicks.canPick();
 }
 
 .name {
-  @apply flex-none typo-body font-bold text-fg;
+  @apply flex-none ink-text-body font-medium text-ink;
 }
 
 .row[data-issue="gone"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .chip {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-nano font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .path {
-  @apply truncate typo-mono-micro text-muted;
+  @apply truncate ink-text-meta text-ink-secondary;
 }
 
 .note {
-  @apply typo-micro leading-snug text-pretty text-muted;
+  @apply ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 
 .row[data-issue="gone"] .note,
 .row[data-issue="taken"] .note {
-  @apply font-semibold text-error;
+  @apply font-medium text-danger;
 }
 
 .alert {
-  @apply flex-none text-error;
+  @apply flex-none text-danger;
 }
 </style>

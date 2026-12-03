@@ -87,14 +87,14 @@ const reject = (event: MouseEvent, path: string): void => {
 }
 
 .pill[data-armed="true"] {
-  @apply border-error bg-error-soft;
+  @apply border-danger bg-surface-raised;
 }
 
 .count {
-  @apply py-0 pr-1 pl-1.5 text-muted normal-case tabular-nums;
+  @apply py-0 pr-1 pl-1.5 text-ink-secondary normal-case tabular-nums;
 }
 
 .ask {
-  @apply py-0 pr-0.5 pl-1 typo-meta-semibold whitespace-nowrap text-error;
+  @apply ink-text-meta-semibold py-0 pr-0.5 pl-1 whitespace-nowrap text-danger;
 }
 </style>

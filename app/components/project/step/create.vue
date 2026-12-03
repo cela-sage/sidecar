@@ -166,35 +166,35 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .eye {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .row {
-  @apply flex min-h-11 items-center gap-2.5 border-t border-border px-3.5 py-1.5 first:border-t-0;
+  @apply flex min-h-11 items-center gap-2.5 border-t border-line px-3.5 py-1.5 first:border-t-0;
 }
 
 .dot {
-  @apply inline-flex size-3 flex-none items-center justify-center text-subtle;
+  @apply inline-flex size-3 flex-none items-center justify-center text-ink-tertiary;
 }
 
 .circle {
-  @apply size-1.75 rounded-full border border-border-strong;
+  @apply size-1.75 rounded-full border border-line-strong;
 }
 
 .spin {
-  @apply size-2.75 text-primary;
+  @apply size-2.75 text-ink;
 }
 
 .alert {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .tile {
-  @apply size-6 flex-none rounded-md border-2 border-dashed border-border-strong;
+  @apply size-6 flex-none rounded-md border-2 border-dashed border-line-strong;
 }
 
 .what {
@@ -202,27 +202,27 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .title {
-  @apply truncate typo-body font-semibold text-fg;
+  @apply truncate ink-text-body font-medium text-ink;
 }
 
 .title[data-fail="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .meta {
-  @apply typo-micro text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .right {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .cost {
-  @apply flex items-center gap-3 rounded-box bg-sunken px-3.5 py-3;
+  @apply flex items-center gap-3 rounded-lg bg-surface-raised px-3.5 py-3;
 }
 
 .cost-text {
-  @apply min-w-0 flex-1 typo-body text-pretty text-fg;
+  @apply min-w-0 flex-1 ink-text-body text-pretty text-ink;
 }
 
 .plan {
@@ -230,11 +230,11 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .plan-head {
-  @apply flex items-baseline gap-1.5 typo-mono-micro font-semibold text-muted;
+  @apply flex items-baseline gap-1.5 ink-text-meta font-medium text-ink-secondary;
 }
 
 .plan-value {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .grow {
@@ -242,11 +242,11 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .plan-track {
-  @apply relative block h-1.25 rounded-full bg-raised ring-1 ring-border ring-inset;
+  @apply relative block h-1.25 rounded-full bg-surface ring-1 ring-line ring-inset;
 }
 
 .plan-fill {
-  @apply absolute inset-y-0 left-0 rounded-full bg-fg;
+  @apply absolute inset-y-0 left-0 rounded-full bg-invert;
 }
 
 .draft-note {
@@ -254,6 +254,6 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .draft-text {
-  @apply min-w-0 flex-1 typo-caption text-pretty text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-pretty text-ink-secondary;
 }
 </style>

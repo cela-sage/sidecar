@@ -40,7 +40,7 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
 
 <style scoped>
 .receipts {
-  @apply min-h-0 flex-1 cursor-text overflow-y-auto px-4.5 py-3.5 typo-mono-meta font-mono leading-relaxed;
+  @apply min-h-0 flex-1 cursor-text overflow-y-auto px-4.5 py-3.5 ink-text-meta font-mono leading-relaxed;
 }
 
 .line {
@@ -48,10 +48,10 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
 }
 
 .line[data-heading="true"] {
-  @apply font-bold;
+  @apply font-medium;
 }
 
 .chip {
-  @apply absolute top-0.5 right-0 inline-flex h-4.5 items-center rounded-sm border-0 bg-sunken px-1.5 typo-mono-nano font-medium whitespace-nowrap text-muted;
+  @apply absolute top-0.5 right-0 inline-flex h-4.5 items-center rounded-sm border-0 bg-surface-raised px-1.5 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
 }
 </style>

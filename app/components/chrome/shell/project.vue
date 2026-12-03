@@ -34,7 +34,7 @@ void task.loadProjects();
           :letter="letterOf(bar.project.name)"
           size="sm"
         />
-        <span class="typo-body-strong">{{ bar.project?.name ?? "No project" }}</span>
+        <span class="ink-text-body-strong">{{ bar.project?.name ?? "No project" }}</span>
         <UiIcon class="dim" :icon="ChevronDown" size="xs" />
       </button>
     </template>
@@ -54,10 +54,10 @@ void task.loadProjects();
 
 <style scoped>
 .chip {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-fg transition-colors duration-(--duration-press) ease-out hover:bg-fg/5;
+  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-ink transition-colors duration-instant ease-out hover:bg-surface-raised;
 }
 
 .dim {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

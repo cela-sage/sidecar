@@ -22,13 +22,13 @@ const follow = $follow();
 .veil[data-on="true"] {
   @apply visible opacity-100;
   transition:
-    opacity var(--duration-fast) var(--ease-out),
+    opacity var(--duration-quick) var(--ease-out),
     visibility 0s;
 }
 
 /* Only a slow page earns the loader, so a quick switch never flashes it. */
 .wait {
-  @apply spinner text-muted opacity-0 transition-opacity duration-(--duration-fast) ease-out;
+  @apply spinner text-ink-secondary opacity-0 transition-opacity duration-quick ease-out;
 }
 
 .veil[data-on="true"] .wait {

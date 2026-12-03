@@ -61,7 +61,7 @@ onMounted(() => {
 
 <style scoped>
 .draft {
-  @apply box-border flex h-8 flex-none items-center gap-1.75 rounded-lg border border-primary bg-raised pr-0.75 pl-2.25 ring-3 ring-primary-soft;
+  @apply ring-outline-2 outline-outline-2 outline-focus-ring-soft box-border flex h-8 flex-none items-center gap-1.75 rounded-lg border border-line-strong bg-surface pr-0.75 pl-2.25 ring-3 outline-offset-2;
 }
 
 .draft[data-depth="1"] {
@@ -77,6 +77,6 @@ onMounted(() => {
 }
 
 .field {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 font-sans typo-caption font-medium text-fg outline-none placeholder:text-subtle;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-caption font-sans font-medium text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

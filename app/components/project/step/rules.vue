@@ -99,11 +99,11 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
 }
 
 .h2 {
-  @apply m-0 typo-heading font-extrabold tracking-tight;
+  @apply m-0 ink-text-heading font-medium tracking-tight;
 }
 
 .sub {
-  @apply m-0 typo-body text-pretty text-muted;
+  @apply m-0 ink-text-body text-pretty text-ink-secondary;
 }
 
 .row {
@@ -115,31 +115,31 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
 }
 
 .eye {
-  @apply px-0.5 text-subtle;
+  @apply px-0.5 text-ink-tertiary;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .line {
-  @apply flex cursor-text flex-col gap-0.75 border-t border-border px-3 py-2.5 first:border-t-0 hover:bg-sunken;
+  @apply flex cursor-text flex-col gap-0.75 border-t border-line px-3 py-2.5 first:border-t-0 hover:bg-surface-raised;
 }
 
 .name {
-  @apply typo-caption font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .field {
-  @apply resize-none border-0 bg-transparent p-0 typo-caption text-fg outline-none placeholder:text-muted;
+  @apply resize-none border-0 bg-transparent p-0 ink-text-caption text-ink outline-none placeholder:text-ink-secondary;
 }
 
 .note {
-  @apply m-0 mx-0.5 mt-1 typo-micro text-pretty text-muted;
+  @apply m-0 mx-0.5 mt-1 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .fold {
-  @apply flex h-9.5 flex-none items-center gap-2 rounded-lg border border-border bg-raised px-3 text-left typo-caption font-semibold text-fg;
+  @apply flex h-9.5 flex-none items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left ink-text-caption font-medium text-ink;
 }
 
 .fold-label {
@@ -147,7 +147,7 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
 }
 
 .count {
-  @apply typo-mono-micro font-medium text-muted;
+  @apply ink-text-meta font-medium text-ink-secondary;
 }
 
 @media (max-width: 1099px) {

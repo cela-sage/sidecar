@@ -189,15 +189,15 @@ useShortcuts(
 
 <style scoped>
 .box {
-  @apply relative flex flex-none flex-col gap-1.5 border-t border-t-border px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
+  @apply relative flex flex-none flex-col gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .recent {
-  @apply absolute right-3 bottom-[calc(100%_-_26px)] z-20 flex w-105 flex-col rounded-box border border-border-strong bg-raised p-1 shadow-md;
+  @apply absolute right-3 bottom-[calc(100%_-_26px)] z-20 flex w-105 flex-col rounded-lg border border-line-strong bg-surface p-1;
 }
 
 .recent-title {
-  @apply px-2 pt-1 pb-1.5 typo-mono-micro text-subtle;
+  @apply px-2 pt-1 pb-1.5 ink-text-meta text-ink-tertiary;
 }
 
 .recent-row {
@@ -205,73 +205,73 @@ useShortcuts(
 }
 
 .recent-row[data-on="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .sha {
-  @apply flex-none text-muted normal-case;
+  @apply flex-none text-ink-secondary normal-case;
 }
 
 .text {
-  @apply min-w-0 flex-1 truncate typo-body;
+  @apply min-w-0 flex-1 truncate ink-text-body;
 }
 
 .when {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 
 .cap {
-  @apply flex min-w-0 items-baseline gap-1.5 font-mono typo-caption;
+  @apply flex min-w-0 items-baseline gap-1.5 ink-text-caption font-mono;
 }
 
 .cap-k {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .cap-v {
-  @apply min-w-0 truncate text-fg;
+  @apply min-w-0 truncate text-ink;
 }
 
 .field {
-  @apply flex flex-col rounded-lg border border-border-strong bg-raised;
+  @apply flex flex-col rounded-lg border border-line-strong bg-surface;
 }
 
 .field:focus-within {
-  @apply border-primary ring-2 ring-primary-soft;
+  @apply ring-outline-2 outline-outline-2 outline-focus-ring-soft border-line-strong ring-2 outline-offset-2;
 }
 
 .subject-row {
-  @apply flex h-7 items-center gap-0.5 border-b border-b-border py-0 pr-0.75 pl-2.25;
+  @apply flex h-7 items-center gap-0.5 border-b border-b-line py-0 pr-0.75 pl-2.25;
 }
 
 .subject {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-body font-semibold text-fg outline-none;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body font-medium text-ink outline-none;
 }
 
 .subject::placeholder,
 .body::placeholder {
-  @apply font-normal text-muted;
+  @apply font-normal text-ink-secondary;
 }
 
 .tool {
-  @apply grid size-5.5 flex-none cursor-pointer place-items-center rounded-md text-muted;
+  @apply grid size-5.5 flex-none cursor-pointer place-items-center rounded-md text-ink-secondary;
 }
 
 .tool:hover,
 .tool[data-on="true"] {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .stop {
-  @apply block size-2 rounded-xs bg-fg;
+  @apply block size-2 rounded-xs bg-invert;
 }
 
 .body {
-  @apply max-h-24 min-h-14 resize-none border-0 bg-transparent px-2.25 py-1.5 typo-caption text-pretty text-fg outline-none;
+  @apply max-h-24 min-h-14 resize-none border-0 bg-transparent px-2.25 py-1.5 ink-text-caption text-pretty text-ink outline-none;
 }
 
 .note {
-  @apply m-0 typo-caption text-pretty text-muted;
+  @apply m-0 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .actions {
@@ -283,15 +283,15 @@ useShortcuts(
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.75 py-1 typo-caption-strong whitespace-nowrap text-fg;
+  @apply ink-text-caption-strong flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 whitespace-nowrap text-ink;
 }
 
 .action:hover:not(:disabled) {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .action[data-tone="primary"] {
-  @apply border-primary bg-primary text-primary-content;
+  @apply text-ink-content border-line-strong bg-invert;
 }
 
 .action:disabled {

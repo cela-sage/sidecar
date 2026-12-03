@@ -26,6 +26,6 @@ const desk = $desk();
 }
 
 .tools :deep(.icon-button[data-variant="ghost"]:hover) {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 </style>

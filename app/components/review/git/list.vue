@@ -132,7 +132,7 @@ const treeGroups = computed(() => {
 }
 
 .scope {
-  @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-muted normal-case;
+  @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-ink-secondary normal-case;
 }
 
 .empty {
@@ -149,24 +149,24 @@ const treeGroups = computed(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .group-head:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .chevron {
-  @apply w-3.5 flex-none text-subtle;
+  @apply w-3.5 flex-none text-ink-tertiary;
 }
 
 .label {
-  @apply typo-caption-strong font-bold;
+  @apply ink-text-caption-strong font-medium;
 }
 
 .count {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .sub {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 
 .spacer {
@@ -182,14 +182,14 @@ const treeGroups = computed(() => {
 }
 
 .sha {
-  @apply flex-none text-muted normal-case;
+  @apply flex-none text-ink-secondary normal-case;
 }
 
 .subject {
-  @apply min-w-0 flex-1 truncate typo-body;
+  @apply min-w-0 flex-1 truncate ink-text-body;
 }
 
 .when {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 </style>

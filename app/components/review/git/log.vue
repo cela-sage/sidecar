@@ -188,23 +188,23 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .filters {
-  @apply flex h-10 flex-none items-center gap-1.5 border-b border-b-border px-3.5;
+  @apply flex h-10 flex-none items-center gap-1.5 border-b border-b-line px-3.5;
 }
 
 .search {
-  @apply flex h-6.5 w-50 flex-none items-center gap-1.5 rounded-full border border-border bg-raised px-2.25;
+  @apply flex h-6.5 w-50 flex-none items-center gap-1.5 rounded-full border border-line bg-surface px-2.25;
 }
 
 .search:focus-within {
-  @apply border-primary ring-2 ring-primary-soft;
+  @apply ring-outline-2 outline-outline-2 outline-focus-ring-soft border-line-strong ring-2 outline-offset-2;
 }
 
 .glass {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .search-field {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-caption text-fg outline-none;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-caption text-ink outline-none;
 }
 
 .menu {
@@ -212,7 +212,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .path-field {
-  @apply w-full rounded-md border border-border bg-raised px-2 py-1 font-mono typo-caption text-fg outline-none;
+  @apply w-full rounded-md border border-line bg-surface px-2 py-1 ink-text-caption font-mono text-ink outline-none;
 }
 
 .spacer {
@@ -220,7 +220,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .legend {
-  @apply inline-flex flex-none items-center gap-2.5 text-muted normal-case;
+  @apply inline-flex flex-none items-center gap-2.5 text-ink-secondary normal-case;
 }
 
 .key {
@@ -228,15 +228,15 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .dot {
-  @apply block size-2.25 rounded-full bg-muted;
+  @apply bg-muted block size-2.25 rounded-full;
 }
 
 .dot[data-hollow="true"] {
-  @apply border border-fg bg-transparent;
+  @apply border border-ink bg-transparent;
 }
 
 .scope {
-  @apply m-0 flex-none truncate px-3.5 pt-1.5 pb-1 text-muted normal-case;
+  @apply m-0 flex-none truncate px-3.5 pt-1.5 pb-1 text-ink-secondary normal-case;
 }
 
 .rows {
@@ -253,12 +253,12 @@ defineExpose({ focus: () => searchField.value?.focus() });
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .row[data-on="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .graph {
@@ -270,15 +270,15 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .graph [data-tone="ink"] {
-  @apply fill-fg stroke-fg;
+  @apply fill-ink stroke-ink;
 }
 
 .graph [data-tone="main"] {
-  @apply fill-muted stroke-muted;
+  @apply fill-ink-secondary stroke-ink-secondary;
 }
 
 .graph [data-tone="side"] {
-  @apply fill-subtle stroke-subtle;
+  @apply fill-ink-tertiary stroke-ink-tertiary;
 }
 
 .graph circle {
@@ -286,7 +286,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .graph circle[data-hollow="true"] {
-  @apply fill-raised;
+  @apply fill-surface;
 }
 
 .what {
@@ -294,23 +294,23 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .subject {
-  @apply min-w-0 truncate typo-body;
+  @apply min-w-0 truncate ink-text-body;
 }
 
 .row[data-on="true"] .subject {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .ref {
-  @apply flex-none rounded-full bg-sunken px-1.5 py-px typo-mono-micro font-mono font-semibold whitespace-nowrap text-muted;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta font-mono font-medium whitespace-nowrap text-ink-secondary;
 }
 
 .ref[data-head="true"] {
-  @apply bg-fg text-canvas;
+  @apply bg-invert text-canvas;
 }
 
 .who {
-  @apply w-24 flex-none truncate typo-caption text-muted;
+  @apply w-24 flex-none truncate ink-text-caption text-ink-secondary;
 }
 
 .maker {
@@ -318,10 +318,10 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .maker-name {
-  @apply min-w-0 truncate typo-caption text-fg;
+  @apply min-w-0 truncate ink-text-caption text-ink;
 }
 
 .when {
-  @apply w-11 flex-none text-right text-subtle normal-case;
+  @apply w-11 flex-none text-right text-ink-tertiary normal-case;
 }
 </style>

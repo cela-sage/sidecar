@@ -91,7 +91,7 @@ defineExpose({ openFor });
 
 <style scoped>
 .rule {
-  @apply mx-1.5 my-1 block h-px bg-border;
+  @apply mx-1.5 my-1 block h-px bg-line;
 }
 
 .archive {

@@ -102,7 +102,7 @@ const pin = (el: Element): void => {
 <style scoped>
 /* The transient lane, per design-system/components/island.md: top-center, empty at rest. */
 .toaster {
-  @apply pointer-events-none fixed top-17 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2 transition-all duration-(--duration-base) ease-out;
+  @apply pointer-events-none fixed top-17 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2 transition-all duration-base ease-out;
 }
 
 /* Comment mode puts its own banner in this lane, so the toasts move below it. */
@@ -124,16 +124,16 @@ const pin = (el: Element): void => {
 }
 
 .open {
-  @apply inline-flex flex-none items-center font-semibold opacity-72;
+  @apply inline-flex flex-none items-center font-medium opacity-72;
 }
 
 .queued {
-  @apply rounded-full bg-sunken px-2.25 py-0.75 text-muted;
+  @apply rounded-full bg-surface-raised px-2.25 py-0.75 text-ink-secondary;
 }
 
 /* New toasts arrive at the bottom and old ones leave off the top, faster than they came. */
 .toast-leave-active {
-  @apply absolute transition duration-(--duration-press) ease-out;
+  @apply absolute transition duration-instant ease-out;
 }
 
 .toast-leave-to {
@@ -141,7 +141,7 @@ const pin = (el: Element): void => {
 }
 
 .toast-move {
-  @apply transition-transform duration-(--duration-snappy) ease-out;
+  @apply transition-transform duration-quick ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

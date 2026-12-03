@@ -311,11 +311,11 @@ const rejectFile = (): void => {
 }
 
 .bar {
-  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-border px-3.5 py-2.5;
+  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-line px-3.5 py-2.5;
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 /* A wrapping column sizes each line to its content, so only nowrap bounds the lines to the column. */
@@ -337,7 +337,7 @@ const rejectFile = (): void => {
 }
 
 .folder {
-  @apply min-w-0 truncate text-muted;
+  @apply min-w-0 truncate text-ink-secondary;
 }
 
 .name {
@@ -361,7 +361,7 @@ const rejectFile = (): void => {
 }
 
 .churn [data-mark="remove"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .scroll {
@@ -391,23 +391,23 @@ const rejectFile = (): void => {
 }
 
 .all {
-  @apply flex flex-none items-center justify-end gap-1.5 border-t border-t-border px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
+  @apply flex flex-none items-center justify-end gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.75 py-1 typo-caption-strong text-fg;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption-strong text-ink;
 }
 
 .action:hover:not(:disabled) {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .action[data-tone="danger"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .action[data-tone="primary"] {
-  @apply border-primary bg-primary text-primary-content;
+  @apply border-line-strong bg-invert text-ink-content;
 }
 
 .action:disabled {
@@ -415,7 +415,7 @@ const rejectFile = (): void => {
 }
 
 .notice {
-  @apply m-0 flex-none bg-warning-soft px-3.5 py-2.25 typo-body text-warning;
+  @apply m-0 flex-none bg-surface-raised px-3.5 py-2.25 ink-text-body text-ink-secondary;
 }
 
 .empty {

@@ -33,12 +33,12 @@ defineEmits<{ toggle: [] }>();
 
 <style scoped>
 .box {
-  @apply inline-flex size-3.5 flex-none cursor-pointer items-center justify-center rounded-sm border border-border-strong text-canvas;
+  @apply inline-flex size-3.5 flex-none cursor-pointer items-center justify-center rounded-sm border border-line-strong text-canvas;
 }
 
 .box[data-state="on"],
 .box[data-state="mix"] {
-  @apply border-fg bg-fg;
+  @apply border-ink bg-invert;
 }
 
 .box[data-tone="editor"] {

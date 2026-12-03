@@ -209,19 +209,19 @@ onMounted(() => {
 }
 
 .spin {
-  @apply size-2.75 flex-none text-primary;
+  @apply size-2.75 flex-none text-ink;
 }
 
 .stale {
-  @apply flex min-h-11 items-center gap-2.5 rounded-lg border border-border bg-sunken py-1.75 pr-2 pl-3.5;
+  @apply flex min-h-11 items-center gap-2.5 rounded-lg border border-line bg-surface-raised py-1.75 pr-2 pl-3.5;
 }
 
 .stale-text {
-  @apply min-w-0 flex-1 typo-caption text-fg text-pretty;
+  @apply min-w-0 flex-1 ink-text-caption text-ink text-pretty;
 }
 
 .fail {
-  @apply flex flex-col gap-3 rounded-box border border-border p-4;
+  @apply flex flex-col gap-3 rounded-lg border border-line p-4;
 }
 
 .fail-head {
@@ -229,7 +229,7 @@ onMounted(() => {
 }
 
 .alert {
-  @apply mt-0.5 flex-none text-error;
+  @apply mt-0.5 flex-none text-danger;
 }
 
 .fail-copy {
@@ -237,11 +237,11 @@ onMounted(() => {
 }
 
 .fail-title {
-  @apply typo-body font-bold;
+  @apply ink-text-body font-medium;
 }
 
 .fail-text {
-  @apply typo-caption text-muted text-pretty;
+  @apply ink-text-caption text-ink-secondary text-pretty;
 }
 
 .fail-acts {
@@ -253,7 +253,7 @@ onMounted(() => {
 }
 
 .domain {
-  @apply relative flex min-h-19.5 items-center gap-2.5 rounded-box border border-border bg-raised py-2.5 pr-2 pl-3.5 transition-[opacity,border-color] duration-(--duration-fast) ease-out;
+  @apply relative flex min-h-19.5 items-center gap-2.5 rounded-lg border border-line bg-surface py-2.5 pr-2 pl-3.5 transition-[opacity,border-color] duration-quick ease-out;
 }
 
 .domain[data-dragging="true"] {
@@ -261,15 +261,15 @@ onMounted(() => {
 }
 
 .domain[data-target="true"] {
-  @apply border-primary ring-1 ring-primary;
+  @apply border-line-strong ring-1 ring-outline-2 outline-offset-2 outline-outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .grip {
-  @apply flex-none cursor-grab text-subtle;
+  @apply flex-none cursor-grab text-ink-tertiary;
 }
 
 .emoji {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-border bg-sunken typo-body-lg leading-none;
+  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-surface-raised ink-text-body-lg leading-none;
 }
 
 .domain-body {
@@ -281,24 +281,24 @@ onMounted(() => {
 }
 
 .domain-name {
-  @apply flex-none typo-body-lg font-bold;
+  @apply flex-none ink-text-body-lg font-medium;
 }
 
 .rename,
 .add-field {
-  @apply h-7 rounded-lg border border-primary bg-transparent px-2 typo-body-lg font-bold text-fg outline-none;
+  @apply h-7 rounded-lg border border-line-strong bg-transparent px-2 ink-text-body-lg font-medium text-ink outline-none;
 }
 
 .add-field {
-  @apply h-10 px-3.5 typo-body font-semibold;
+  @apply h-10 px-3.5 ink-text-body font-medium;
 }
 
 .merge-tag {
-  @apply flex-none rounded-full bg-primary-soft px-1.75 py-0.5 typo-mono-nano font-semibold tracking-wider text-primary-deep;
+  @apply flex-none rounded-full bg-surface-raised px-1.75 py-0.5 ink-text-meta font-medium tracking-wider text-ink;
 }
 
 .domain-note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .domain-from {
@@ -306,35 +306,35 @@ onMounted(() => {
 }
 
 .chip {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-nano font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .lead-tile {
-  @apply size-7 flex-none rounded-md border-2 border-dashed border-border-strong;
+  @apply size-7 flex-none rounded-md border-2 border-dashed border-line-strong;
 }
 
 .shim {
-  @apply flex min-h-19.5 items-center gap-2.5 rounded-box border border-dashed border-border-strong px-3.5 typo-caption;
+  @apply flex min-h-19.5 items-center gap-2.5 rounded-lg border border-dashed border-line-strong px-3.5 ink-text-caption;
 }
 
 .one-note {
-  @apply m-0 mt-0.5 typo-caption text-muted text-pretty;
+  @apply m-0 mt-0.5 ink-text-caption text-ink-secondary text-pretty;
 }
 
 .add {
-  @apply flex h-10 items-center gap-2 rounded-box border border-dashed border-border-strong bg-transparent px-3.5 text-left typo-caption font-semibold text-muted hover:bg-sunken hover:text-fg;
+  @apply flex h-10 items-center gap-2 rounded-lg border border-dashed border-line-strong bg-transparent px-3.5 text-left ink-text-caption font-medium text-ink-secondary hover:bg-surface-raised hover:text-ink;
 }
 
 .toast {
-  @apply fixed bottom-20 left-1/2 z-30 inline-flex h-10 -translate-x-1/2 items-center gap-2.5 rounded-full bg-fg py-0 pr-1.5 pl-4 typo-caption font-medium whitespace-nowrap text-canvas shadow-lg;
+  @apply fixed bottom-20 left-1/2 z-30 inline-flex h-10 -translate-x-1/2 items-center gap-2.5 rounded-full bg-invert py-0 pr-1.5 pl-4 ink-text-caption font-medium whitespace-nowrap text-canvas shadow-float;
 }
 
 .undo {
-  @apply h-7 rounded-full border-0 bg-canvas/16 px-3 typo-caption font-semibold text-canvas;
+  @apply h-7 rounded-full border-0 bg-canvas/16 px-3 ink-text-caption font-medium text-canvas;
 }
 
 .settle-enter-active {
-  transition: opacity var(--duration-fast) var(--ease-out), translate var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out), translate var(--duration-quick) var(--ease-out);
 }
 
 .settle-enter-from {

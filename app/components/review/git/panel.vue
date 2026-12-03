@@ -82,7 +82,7 @@ const send = (step: GitStep): void =>
 
 <style scoped>
 .panel {
-  @apply flex max-h-1/2 flex-none flex-col gap-2.5 overflow-auto border-t border-t-border bg-raised px-3.5 pt-3 pb-3.5;
+  @apply flex max-h-1/2 flex-none flex-col gap-2.5 overflow-auto border-t border-t-line bg-surface px-3.5 pt-3 pb-3.5;
 }
 
 .top {
@@ -90,16 +90,16 @@ const send = (step: GitStep): void =>
 }
 
 .title {
-  @apply flex-none typo-body-strong font-bold;
+  @apply flex-none ink-text-body-strong font-medium;
 }
 
 .title[data-bad="true"],
 .bad {
-  @apply flex-none text-error;
+  @apply flex-none text-danger;
 }
 
 .meta {
-  @apply min-w-0 truncate font-mono typo-caption text-muted;
+  @apply min-w-0 truncate ink-text-caption font-mono text-ink-secondary;
 }
 
 .spacer {
@@ -107,15 +107,15 @@ const send = (step: GitStep): void =>
 }
 
 .undo {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.5 py-0.75 typo-caption-strong text-fg;
+  @apply ink-text-caption-strong flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 text-ink;
 }
 
 .intro {
-  @apply m-0 typo-body text-pretty text-fg;
+  @apply m-0 ink-text-body text-pretty text-ink;
 }
 
 .stand {
-  @apply flex items-center gap-2.5 rounded-lg bg-sunken px-2.5 py-2;
+  @apply flex items-center gap-2.5 rounded-lg bg-surface-raised px-2.5 py-2;
 }
 
 .faces {
@@ -123,7 +123,7 @@ const send = (step: GitStep): void =>
 }
 
 .stand-text {
-  @apply min-w-0 flex-1 typo-body text-pretty text-fg;
+  @apply min-w-0 flex-1 ink-text-body text-pretty text-ink;
 }
 
 .steps {
@@ -140,15 +140,15 @@ const send = (step: GitStep): void =>
 }
 
 .dot {
-  @apply block size-2.5 rounded-full border border-border-strong;
+  @apply block size-2.5 rounded-full border border-line-strong;
 }
 
 .dot[data-mark="skip"] {
-  @apply border-dashed border-subtle;
+  @apply border-dashed border-line;
 }
 
 .dot[data-mark="run"] {
-  @apply animate-spin border-2 border-t-primary;
+  @apply animate-spin border-2 border-t-line-strong;
 }
 
 .what {
@@ -156,20 +156,20 @@ const send = (step: GitStep): void =>
 }
 
 .label {
-  @apply typo-body font-semibold text-fg;
+  @apply ink-text-body font-medium text-ink;
 }
 
 .step[data-mark="bad"] .label {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .step[data-mark="skip"] .label,
 .step[data-mark="skip"] .command {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .how {
@@ -177,11 +177,11 @@ const send = (step: GitStep): void =>
 }
 
 .command {
-  @apply font-mono typo-caption wrap-break-word whitespace-pre-wrap text-fg;
+  @apply ink-text-caption font-mono wrap-break-word whitespace-pre-wrap text-ink;
 }
 
 .answer {
-  @apply m-0 font-mono typo-caption wrap-break-word whitespace-pre-wrap text-muted;
+  @apply m-0 ink-text-caption font-mono wrap-break-word whitespace-pre-wrap text-ink-secondary;
 }
 
 .answer[data-live="true"] {
@@ -189,11 +189,11 @@ const send = (step: GitStep): void =>
 }
 
 .refusal {
-  @apply relative min-h-6 rounded-lg bg-error-soft py-1.5 pr-30 pl-2;
+  @apply relative min-h-6 rounded-lg bg-surface-raised py-1.5 pr-30 pl-2;
 }
 
 .refused {
-  @apply m-0 font-mono typo-caption wrap-break-word whitespace-pre-wrap text-fg;
+  @apply m-0 ink-text-caption font-mono wrap-break-word whitespace-pre-wrap text-ink;
 }
 
 .send {
@@ -201,6 +201,6 @@ const send = (step: GitStep): void =>
 }
 
 .note {
-  @apply m-0 typo-caption text-muted;
+  @apply m-0 ink-text-caption text-ink-secondary;
 }
 </style>

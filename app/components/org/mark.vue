@@ -71,11 +71,11 @@ svg {
 }
 
 .at > circle {
-  @apply fill-error;
+  @apply fill-danger;
 }
 
 .at g {
-  @apply stroke-primary-content;
+  @apply stroke-on-invert;
   stroke-width: 3.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -86,64 +86,64 @@ svg {
 }
 
 .track {
-  @apply stroke-border-strong;
+  @apply stroke-line-strong;
   stroke-width: 1.75;
 }
 
 .arc {
-  @apply stroke-primary;
+  @apply stroke-ink;
   stroke-width: 1.75;
   stroke-linecap: round;
 }
 
 .alert circle {
-  @apply fill-error;
+  @apply fill-danger;
 }
 
 .mark[data-mark="waits"] .alert circle {
-  @apply fill-warning;
+  @apply fill-ink-secondary;
 }
 
 .alert path {
-  @apply stroke-primary-content;
+  @apply stroke-on-invert;
   stroke-width: 1.6;
   stroke-linecap: round;
 }
 
 .alert .point {
-  @apply fill-primary-content;
+  @apply fill-on-invert;
 }
 
 .clock {
-  @apply stroke-primary;
+  @apply stroke-ink;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .hollow {
-  @apply stroke-muted;
+  @apply stroke-ink-secondary;
   stroke-width: 1.5;
 }
 
 .dot circle {
-  @apply fill-primary;
+  @apply fill-ink;
 }
 
 .offline {
-  @apply stroke-subtle;
+  @apply stroke-ink-tertiary;
   stroke-width: 2;
 }
 
 .archive {
-  @apply stroke-subtle;
+  @apply stroke-ink-tertiary;
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .check {
-  @apply stroke-subtle;
+  @apply stroke-ink-tertiary;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;

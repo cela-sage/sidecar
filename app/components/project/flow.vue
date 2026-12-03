@@ -192,39 +192,39 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 }
 
 .sep {
-  @apply h-px w-3.5 flex-none bg-border-strong;
+  @apply h-px w-3.5 flex-none bg-line-strong;
 }
 
 .step {
-  @apply inline-flex h-7 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 typo-caption font-medium whitespace-nowrap text-muted hover:bg-sunken;
+  @apply inline-flex h-7 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-raised;
 }
 
 .step[data-at="now"] {
-  @apply font-bold text-fg;
+  @apply font-medium text-ink;
 }
 
 .step[data-at="done"] {
-  @apply font-semibold text-fg;
+  @apply font-medium text-ink;
 }
 
 .step-n {
-  @apply box-border inline-flex size-4.5 flex-none items-center justify-center rounded-full border border-border-strong typo-mono-nano font-semibold text-muted;
+  @apply box-border inline-flex size-4.5 flex-none items-center justify-center rounded-full border border-line-strong ink-text-meta font-medium text-ink-secondary;
 }
 
 .step[data-at="now"] .step-n {
-  @apply border-0 bg-fg text-canvas;
+  @apply border-0 bg-invert text-canvas;
 }
 
 .step[data-at="done"] .step-n {
-  @apply border-fg text-fg;
+  @apply border-ink text-ink;
 }
 
 .count {
-  @apply flex-none typo-caption font-bold;
+  @apply flex-none ink-text-caption font-medium;
 }
 
 .count-n {
-  @apply mr-2 typo-mono-micro font-medium text-muted;
+  @apply mr-2 ink-text-meta font-medium text-ink-secondary;
 }
 
 .scroll {
@@ -248,15 +248,15 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 }
 
 .h2 {
-  @apply m-0 min-w-0 flex-1 typo-heading font-extrabold tracking-tight text-balance;
+  @apply m-0 min-w-0 flex-1 ink-text-heading font-medium tracking-tight text-balance;
 }
 
 .meta {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .sub {
-  @apply m-0 typo-body text-muted text-pretty;
+  @apply m-0 ink-text-body text-ink-secondary text-pretty;
 }
 
 .tray {
@@ -264,11 +264,11 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 }
 
 .tray-head {
-  @apply flex h-8.5 items-center gap-2 px-2.5 typo-caption font-bold;
+  @apply flex h-8.5 items-center gap-2 px-2.5 ink-text-caption font-medium;
 }
 
 .tray-n {
-  @apply typo-mono-micro font-medium text-muted;
+  @apply ink-text-meta font-medium text-ink-secondary;
 }
 
 .tray-row {
@@ -276,19 +276,19 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 }
 
 .tray-name {
-  @apply w-22 flex-none truncate typo-caption font-semibold;
+  @apply w-22 flex-none truncate ink-text-caption font-medium;
 }
 
 .tray-path {
-  @apply min-w-0 flex-1 truncate typo-mono-micro text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 
 .run {
-  @apply inline-flex flex-none items-center gap-1.75 typo-caption font-medium;
+  @apply inline-flex flex-none items-center gap-1.75 ink-text-caption font-medium;
 }
 
 .spin {
-  @apply size-2.75 flex-none text-primary;
+  @apply size-2.75 flex-none text-ink;
 }
 
 .grow {
@@ -296,6 +296,6 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 }
 
 .quiet {
-  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold whitespace-nowrap text-muted hover:text-fg;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink;
 }
 </style>

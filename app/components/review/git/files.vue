@@ -95,11 +95,11 @@ const roll = (entry: TreeEntry): void => {
 
 <style scoped>
 .from {
-  @apply flex-none text-muted normal-case;
+  @apply flex-none text-ink-secondary normal-case;
 }
 
 .kind {
-  @apply w-3 flex-none text-center typo-mono-micro font-mono font-semibold;
+  @apply w-3 flex-none text-center ink-text-meta font-mono font-medium;
 }
 
 .kind[data-kind="A"] {
@@ -108,14 +108,14 @@ const roll = (entry: TreeEntry): void => {
 
 .kind[data-kind="M"],
 .kind[data-kind="R"] {
-  @apply text-info;
+  @apply text-ink-secondary;
 }
 
 .kind[data-kind="D"] {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .kind[data-kind="U"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

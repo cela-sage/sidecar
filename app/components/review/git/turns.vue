@@ -47,29 +47,29 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
 }
 
 .label {
-  @apply min-w-0 truncate typo-caption-strong font-bold;
+  @apply ink-text-caption-strong min-w-0 truncate font-medium;
 }
 
 .count {
-  @apply flex-none text-muted normal-case;
+  @apply flex-none text-ink-secondary normal-case;
 }
 
 .row {
-  @apply flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-md py-0 pr-2 pl-6 text-left typo-body text-fg;
+  @apply flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-md py-0 pr-2 pl-6 text-left ink-text-body text-ink;
 }
 
 .row[data-selected="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:not([data-selected="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .icon {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .name {
@@ -81,18 +81,18 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
 }
 
 .row[data-tone="modified"] .name {
-  @apply text-info;
+  @apply text-ink-secondary;
 }
 
 .row[data-tone="deleted"] .name {
-  @apply text-subtle line-through;
+  @apply text-ink-tertiary line-through;
 }
 
 .row[data-tone="untracked"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .kind {
-  @apply w-3 flex-none text-center typo-mono-micro font-mono font-semibold text-muted;
+  @apply w-3 flex-none text-center ink-text-meta font-mono font-medium text-ink-secondary;
 }
 </style>

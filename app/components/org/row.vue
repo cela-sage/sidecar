@@ -87,7 +87,7 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 
 <style scoped>
 .row {
-  @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md border border-transparent px-2 transition-colors duration-(--duration-press) ease-out;
+  @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md border border-transparent px-2 transition-colors duration-instant ease-out;
 }
 
 .row[data-depth="1"] {
@@ -107,29 +107,29 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .row[data-front="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .row[data-selected="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .row[data-lit="true"] {
-  @apply border-primary bg-primary-soft;
+  @apply border-line-strong bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:not([data-selected="true"], [data-front="true"], [data-lit="true"]):hover {
-    @apply bg-fg/5;
+    @apply bg-surface-raised;
   }
 }
 
 .bar {
-  @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-xs bg-fg;
+  @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-xs bg-invert;
 }
 
 .open {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-fg;
+  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-ink;
 }
 
 .who {
@@ -137,15 +137,15 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .lead {
-  @apply grid size-4 flex-none place-items-center text-muted;
+  @apply grid size-4 flex-none place-items-center text-ink-secondary;
 }
 
 .name {
-  @apply max-w-full flex-none truncate typo-body;
+  @apply max-w-full flex-none truncate ink-text-body;
 }
 
 .sub {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .row[data-task="true"] .name {
@@ -153,15 +153,15 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .row[data-front="true"] .name {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .row[data-mark="archived"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .row[data-mark="raised"] .name {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .end {
@@ -174,6 +174,6 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .id {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 </style>

@@ -240,11 +240,11 @@ onMounted(start);
 }
 
 .h2 {
-  @apply m-0 typo-heading font-extrabold tracking-tight;
+  @apply m-0 ink-text-heading font-medium tracking-tight;
 }
 
 .sub {
-  @apply m-0 typo-body text-pretty text-muted;
+  @apply m-0 ink-text-body text-pretty text-ink-secondary;
 }
 
 .group {
@@ -252,19 +252,19 @@ onMounted(start);
 }
 
 .eye {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .row {
-  @apply flex min-h-11 items-center gap-2.5 border-t border-border px-3.5 py-1.5 first:border-t-0;
+  @apply flex min-h-11 items-center gap-2.5 border-t border-line px-3.5 py-1.5 first:border-t-0;
 }
 
 .emoji {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-border bg-sunken typo-body-lg leading-none;
+  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-surface-raised ink-text-body-lg leading-none;
 }
 
 .what {
@@ -272,19 +272,19 @@ onMounted(start);
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate typo-body font-semibold text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-body font-medium text-ink;
 }
 
 .note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .right {
-  @apply flex-none typo-mono-micro text-muted;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .select {
-  @apply h-8 flex-none rounded-lg border border-border-strong bg-raised px-2 typo-caption font-semibold text-fg;
+  @apply h-8 flex-none rounded-lg border border-line-strong bg-surface px-2 ink-text-caption font-medium text-ink;
 }
 
 .acts {

@@ -114,14 +114,14 @@ watch(
 }
 
 .title {
-  @apply truncate typo-caption font-bold text-fg;
+  @apply truncate ink-text-caption font-medium text-ink;
 }
 
 .key {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .rule {
-  @apply mx-1.5 my-1 h-px bg-border;
+  @apply mx-1.5 my-1 h-px bg-line;
 }
 </style>

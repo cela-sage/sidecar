@@ -43,12 +43,12 @@ const pick = async (emoji: string): Promise<void> => {
 
 <style scoped>
 .emoji {
-  @apply inline-flex size-4.5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0 typo-caption text-muted;
+  @apply inline-flex size-4.5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0 ink-text-caption text-ink-secondary;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .emoji:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 </style>

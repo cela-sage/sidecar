@@ -37,7 +37,7 @@ const place = computed(() => ({
 
 <style scoped>
 .chip {
-  @apply pointer-events-auto fixed z-35 -mt-1.5 -translate-x-full -translate-y-full shadow-md;
+  @apply pointer-events-auto fixed z-35 -mt-1.5 -translate-x-full -translate-y-full;
 }
 
 .chip[data-below="true"] {

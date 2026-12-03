@@ -88,66 +88,66 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
 }
 
 .phases {
-  @apply flex items-center gap-2 typo-mono-micro font-medium tracking-wider text-muted;
+  @apply flex items-center gap-2 ink-text-meta font-medium tracking-wider text-ink-secondary;
 }
 
 .dash {
-  @apply h-px w-4.5 flex-none bg-border-strong;
+  @apply h-px w-4.5 flex-none bg-line-strong;
 }
 
 .phase {
-  @apply inline-flex flex-none items-center gap-1.5 text-fg;
+  @apply inline-flex flex-none items-center gap-1.5 text-ink;
 }
 
 .phase[data-state="wait"] {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .spin {
-  @apply size-2.75 flex-none text-primary;
+  @apply size-2.75 flex-none text-ink;
 }
 
 .track {
-  @apply relative block h-0.5 rounded-full bg-border;
+  @apply relative block h-0.5 rounded-full bg-line;
 }
 
 .bar {
-  @apply absolute inset-y-0 left-0 w-full origin-left rounded-full bg-primary transition-transform duration-(--duration-base) ease-out;
+  @apply absolute inset-y-0 left-0 w-full origin-left rounded-full bg-invert transition-transform duration-base ease-out;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .read {
-  @apply flex min-h-9 items-center gap-2.5 border-t border-border pr-3.5 pl-3 first:border-t-0;
+  @apply flex min-h-9 items-center gap-2.5 border-t border-line pr-3.5 pl-3 first:border-t-0;
 }
 
 .dot {
-  @apply inline-flex size-3 flex-none items-center justify-center text-subtle;
+  @apply inline-flex size-3 flex-none items-center justify-center text-ink-tertiary;
 }
 
 .circle {
-  @apply size-1.75 rounded-full border border-border-strong;
+  @apply size-1.75 rounded-full border border-line-strong;
 }
 
 .name {
-  @apply w-23 flex-none truncate typo-caption font-semibold text-muted;
+  @apply w-23 flex-none truncate ink-text-caption font-medium text-ink-secondary;
 }
 
 .name[data-on="true"] {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .text {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .count {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 .done {
-  @apply self-start typo-caption font-semibold text-muted;
+  @apply self-start ink-text-caption font-medium text-ink-secondary;
 }
 </style>

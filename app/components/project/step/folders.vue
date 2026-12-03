@@ -33,11 +33,11 @@ const locate = async (scan: FolderScan): Promise<void> => {
 
 <style scoped>
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .add {
-  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-border bg-transparent px-3 text-left typo-caption font-semibold text-muted enabled:hover:bg-sunken enabled:hover:text-fg;
+  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-line bg-transparent px-3 text-left ink-text-caption font-medium text-ink-secondary enabled:hover:bg-surface-raised enabled:hover:text-ink;
 }
 
 .plus {

@@ -47,7 +47,7 @@ const hasDot = computed(() => presence === "online" || presence === "offline");
 .agent-icon {
   @apply relative inline-flex size-(--size) flex-none items-center justify-center align-middle;
   --dot: max(--spacing(1.5), calc(var(--size) * 0.28));
-  background-color: color-mix(in oklch, var(--agent-ink) 15%, var(--raised));
+  background-color: color-mix(in oklch, var(--agent-ink) 15%, var(--surface));
   border-radius: max(--spacing(1), 26%);
 }
 
@@ -57,7 +57,7 @@ const hasDot = computed(() => presence === "online" || presence === "offline");
 }
 
 .dot {
-  @apply absolute -right-0.5 -bottom-0.5 size-(--dot) rounded-full ring-2 ring-raised;
+  @apply absolute -right-0.5 -bottom-0.5 size-(--dot) rounded-full ring-2 ring-surface;
 }
 
 .agent-icon[data-presence="online"] .dot {
@@ -65,7 +65,7 @@ const hasDot = computed(() => presence === "online" || presence === "offline");
 }
 
 .agent-icon[data-presence="offline"] .dot {
-  @apply border-2 border-subtle bg-raised;
+  @apply border-2 border-line bg-surface;
 }
 
 .agent-icon[data-presence="removed"],
@@ -74,10 +74,10 @@ const hasDot = computed(() => presence === "online" || presence === "offline");
 }
 
 .agent-icon[data-stacked="true"] {
-  @apply ring-2 ring-raised;
+  @apply ring-2 ring-surface;
 }
 
 .agent-icon[data-selected="true"] {
-  @apply ring-2 ring-raised outline-2 outline-offset-2 outline-fg;
+  @apply ring-2 ring-surface outline-2 outline-offset-2 outline-ink;
 }
 </style>

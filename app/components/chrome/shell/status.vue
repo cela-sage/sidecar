@@ -26,7 +26,7 @@ const crumbs = computed(() => [...(bar.project ? [bar.project.name] : []), ...pl
 </script>
 
 <template>
-  <footer class="status typo-caption" data-region="status-line">
+  <footer class="status ink-text-caption" data-region="status-line">
     <nav class="crumbs" aria-label="Where you are">
       <template v-for="(name, at) in crumbs" :key="at">
         <UiIcon v-if="at" :icon="ChevronRight" size="xs" />
@@ -43,16 +43,16 @@ const crumbs = computed(() => [...(bar.project ? [bar.project.name] : []), ...pl
       :aria-label="`${row.name} plan usage, ${row.percent} percent`"
       :data-tip="Usage.tip(row)"
     >
-      <span class="typo-mono-micro">{{ row.label }}</span>
+      <span class="ink-text-meta">{{ row.label }}</span>
       <span class="meter"><i :style="{ width: `${Math.min(row.percent, 100)}%` }" /></span>
-      <span class="typo-mono-micro">{{ row.percent }}%</span>
+      <span class="ink-text-meta">{{ row.percent }}%</span>
     </span>
   </footer>
 </template>
 
 <style scoped>
 .status {
-  @apply col-span-full flex min-w-0 items-center gap-4 px-4 text-muted;
+  @apply col-span-full flex min-w-0 items-center gap-4 px-4 text-ink-secondary;
 }
 
 .crumbs,
@@ -66,7 +66,7 @@ const crumbs = computed(() => [...(bar.project ? [bar.project.name] : []), ...pl
 }
 
 .crumbs [data-last="true"] {
-  @apply min-w-0 truncate font-semibold text-fg;
+  @apply min-w-0 truncate font-medium text-ink;
 }
 
 .grow {
@@ -74,14 +74,14 @@ const crumbs = computed(() => [...(bar.project ? [bar.project.name] : []), ...pl
 }
 
 .dot {
-  @apply size-1.5 flex-none rounded-full bg-error;
+  @apply size-1.5 flex-none rounded-full bg-danger;
 }
 
 .meter {
-  @apply block h-1 w-12 overflow-hidden rounded-full bg-border-strong;
+  @apply block h-1 w-12 overflow-hidden rounded-full bg-line-strong;
 }
 
 .meter i {
-  @apply block h-full rounded-full bg-fg;
+  @apply block h-full rounded-full bg-invert;
 }
 </style>

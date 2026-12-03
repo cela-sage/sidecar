@@ -169,7 +169,7 @@ useShortcuts(
 
 <style scoped>
 .pop {
-  @apply fixed z-30 flex w-93 flex-col rounded-box border border-border-strong bg-raised p-1 shadow-lg;
+  @apply fixed z-30 flex w-93 flex-col rounded-lg border border-line-strong bg-surface p-1 shadow-float;
 }
 
 .search {
@@ -177,11 +177,11 @@ useShortcuts(
 }
 
 .glass {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .field-plain {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-body text-fg outline-none;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none;
 }
 
 .rows {
@@ -189,23 +189,23 @@ useShortcuts(
 }
 
 .head {
-  @apply px-2 pt-2 pb-0.75 text-subtle normal-case;
+  @apply px-2 pt-2 pb-0.75 text-ink-tertiary normal-case;
 }
 
 .line {
-  @apply mx-2 my-1 h-px bg-border;
+  @apply mx-2 my-1 h-px bg-line;
 }
 
 .field {
-  @apply flex flex-col gap-0.5 rounded-md bg-primary-soft px-2 pt-1 pb-1.25;
+  @apply flex flex-col gap-0.5 rounded-md bg-surface-raised px-2 pt-1 pb-1.25;
 }
 
 .name-field {
-  @apply h-6 w-full font-mono font-semibold;
+  @apply h-6 w-full font-mono font-medium;
 }
 
 .field-sub {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .item {
@@ -214,12 +214,12 @@ useShortcuts(
 
 @media (hover: hover) and (pointer: fine) {
   .item:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .item[data-on="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .item[data-off="true"] {
@@ -227,23 +227,23 @@ useShortcuts(
 }
 
 .label {
-  @apply flex-none typo-body text-fg;
+  @apply flex-none ink-text-body text-ink;
 }
 
 .sub {
-  @apply min-w-0 truncate typo-caption text-muted;
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 
 .tick {
-  @apply inline-flex w-3.5 flex-none justify-center text-fg;
+  @apply inline-flex w-3.5 flex-none justify-center text-ink;
 }
 
 .name {
-  @apply min-w-0 truncate font-mono typo-body font-medium;
+  @apply min-w-0 truncate ink-text-body font-mono font-medium;
 }
 
 .name[data-current="true"] {
-  @apply font-bold;
+  @apply font-medium;
 }
 
 .spacer {
@@ -251,11 +251,11 @@ useShortcuts(
 }
 
 .meta {
-  @apply flex-none typo-mono-micro font-mono text-muted tabular-nums;
+  @apply flex-none ink-text-meta font-mono text-ink-secondary tabular-nums;
 }
 
 .menu {
-  @apply absolute top-20 z-31 flex w-56 flex-col rounded-lg border border-border-strong bg-raised p-1 shadow-lg;
+  @apply absolute top-20 z-31 flex w-56 flex-col rounded-lg border border-line-strong bg-surface p-1 shadow-float;
 }
 
 .menu[data-side="left"] {

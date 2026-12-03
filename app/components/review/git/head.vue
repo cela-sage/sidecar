@@ -53,7 +53,7 @@ const branches = $gitBranches();
 
 <style scoped>
 .head {
-  @apply flex flex-none flex-col gap-1.25 border-b border-b-border px-3.5 py-2.5;
+  @apply flex flex-none flex-col gap-1.25 border-b border-b-line px-3.5 py-2.5;
 }
 
 .name {
@@ -61,11 +61,11 @@ const branches = $gitBranches();
 }
 
 .diverged {
-  @apply flex-none rounded-full bg-sunken px-1.5 py-px typo-mono-micro font-mono font-semibold text-fg;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta font-mono font-medium text-ink;
 }
 
 .update {
-  @apply flex-none cursor-pointer rounded-full border border-primary bg-primary px-2 py-px typo-caption-strong whitespace-nowrap text-primary-content;
+  @apply ink-text-caption-strong text-ink-content flex-none cursor-pointer rounded-full border border-line-strong bg-invert px-2 py-px whitespace-nowrap;
 }
 
 .line {
@@ -73,11 +73,11 @@ const branches = $gitBranches();
 }
 
 .mark {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .branch {
-  @apply min-w-0 truncate font-mono typo-body-strong font-bold;
+  @apply min-w-0 truncate ink-text-body-strong font-mono font-medium;
 }
 
 .spacer {
@@ -85,7 +85,7 @@ const branches = $gitBranches();
 }
 
 .ahead {
-  @apply flex-none font-mono typo-caption text-fg tabular-nums;
+  @apply flex-none ink-text-caption font-mono text-ink tabular-nums;
 }
 
 .fact {
@@ -93,14 +93,14 @@ const branches = $gitBranches();
 }
 
 .k {
-  @apply w-14 flex-none text-subtle normal-case;
+  @apply w-14 flex-none text-ink-tertiary normal-case;
 }
 
 .v {
-  @apply min-w-0 flex-1 truncate font-mono typo-caption text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-mono text-ink;
 }
 
 .v[data-muted="true"] {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 </style>

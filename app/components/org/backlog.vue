@@ -96,7 +96,7 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
 
 <style scoped>
 .section {
-  @apply flex h-6 flex-none items-center px-1.5 text-subtle;
+  @apply flex h-6 flex-none items-center px-1.5 text-ink-tertiary;
 }
 
 .inbox {
@@ -104,33 +104,33 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
 }
 
 .inbox[data-selected="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .inbox[data-ghost="true"] {
-  @apply border-dashed border-border-strong opacity-50;
+  @apply border-dashed border-line-strong opacity-50;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .inbox:not([data-selected="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .inbox-open {
-  @apply flex h-6.5 min-w-0 flex-1 items-center gap-1.75 border-0 bg-transparent px-1 text-left text-fg;
+  @apply flex h-6.5 min-w-0 flex-1 items-center gap-1.75 border-0 bg-transparent px-1 text-left text-ink;
 }
 
 .inbox-name {
-  @apply min-w-0 flex-1 truncate typo-caption font-medium;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium;
 }
 
 .route {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .delete {
-  @apply flex-none opacity-0 transition-opacity duration-(--duration-fast) ease-out focus-visible:opacity-100;
+  @apply flex-none opacity-0 transition-opacity duration-quick ease-out focus-visible:opacity-100;
 }
 
 .inbox:hover .delete,

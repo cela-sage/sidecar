@@ -38,11 +38,11 @@ const chat = useChatDetail();
 
 <style scoped>
 .rows {
-  @apply flex flex-col gap-0.5 border-b border-b-border pb-1;
+  @apply flex flex-col gap-0.5 border-b border-b-line pb-1;
 }
 
 .head {
-  @apply px-2.5 pt-1.5 pb-1 typo-caption text-muted;
+  @apply px-2.5 pt-1.5 pb-1 ink-text-caption text-ink-secondary;
 }
 
 .row {
@@ -50,6 +50,6 @@ const chat = useChatDetail();
 }
 
 .hint {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 </style>

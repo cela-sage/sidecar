@@ -137,7 +137,7 @@ watch(
 }
 
 .count {
-  @apply pointer-events-none absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full bg-error px-1 text-center typo-mono-pico text-error-content;
+  @apply text-danger-content pointer-events-none absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full bg-danger px-1 text-center ink-text-meta;
 }
 
 .panel {
@@ -149,7 +149,7 @@ watch(
 }
 
 .title {
-  @apply typo-caption font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .scroll {
@@ -157,7 +157,7 @@ watch(
 }
 
 .empty {
-  @apply px-2.5 py-3 typo-caption text-muted;
+  @apply px-2.5 py-3 ink-text-caption text-ink-secondary;
 }
 
 .rows {
@@ -165,11 +165,11 @@ watch(
 }
 
 .row {
-  @apply relative flex items-start gap-1 rounded-sm hover:bg-sunken;
+  @apply relative flex items-start gap-1 rounded-sm hover:bg-surface-raised;
 }
 
 .row[data-asked="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .open {
@@ -186,20 +186,20 @@ watch(
 }
 
 .line {
-  @apply flex min-w-0 items-baseline gap-1.5 typo-caption;
+  @apply flex min-w-0 items-baseline gap-1.5 ink-text-caption;
 }
 
 .who {
-  @apply truncate font-bold;
+  @apply truncate font-medium;
 }
 
 .where,
 .how {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .what {
-  @apply line-clamp-2 typo-caption break-words text-muted;
+  @apply line-clamp-2 ink-text-caption break-words text-ink-secondary;
 }
 
 .lines {
@@ -211,7 +211,7 @@ watch(
 }
 
 .to {
-  @apply flex min-w-0 items-baseline gap-1.5 text-left typo-caption;
+  @apply flex min-w-0 items-baseline gap-1.5 text-left ink-text-caption;
 }
 
 .row.stopped .open {
@@ -223,7 +223,7 @@ watch(
 }
 
 .label {
-  @apply px-2.5 typo-caption font-bold text-muted;
+  @apply px-2.5 ink-text-caption font-medium text-ink-secondary;
 }
 
 .past {

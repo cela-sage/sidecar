@@ -51,6 +51,6 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
 }
 
 .tile {
-  @apply size-4 flex-none rounded-sm border border-dashed border-border-strong;
+  @apply size-4 flex-none rounded-sm border border-dashed border-line-strong;
 }
 </style>

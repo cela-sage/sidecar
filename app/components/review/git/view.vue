@@ -375,7 +375,7 @@ useShortcuts(
 }
 
 .bar {
-  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-border px-3.5 py-2.5;
+  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-line px-3.5 py-2.5;
 }
 
 .bar[data-layout="stacked"] {
@@ -391,7 +391,7 @@ useShortcuts(
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 .path {
@@ -415,11 +415,11 @@ useShortcuts(
 }
 
 .churn [data-mark="remove"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .kind-word {
-  @apply flex-none rounded-full bg-sunken px-1.5 py-px text-muted normal-case;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px text-ink-secondary normal-case;
 }
 
 .chips {
@@ -439,27 +439,27 @@ useShortcuts(
 }
 
 .foot {
-  @apply flex flex-none flex-wrap items-center justify-end gap-1.5 border-t border-t-border px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
+  @apply flex flex-none flex-wrap items-center justify-end gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .foot-note {
-  @apply m-0 basis-full typo-caption text-pretty text-muted;
+  @apply m-0 basis-full ink-text-caption text-pretty text-ink-secondary;
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-border-strong bg-raised px-2.75 py-1 typo-caption-strong text-fg;
+  @apply ink-text-caption-strong flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 text-ink;
 }
 
 .action:hover:not(:disabled) {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .action[data-tone="primary"] {
-  @apply border-primary bg-primary text-primary-content;
+  @apply text-ink-content border-line-strong bg-invert;
 }
 
 .action[data-armed="true"] {
-  @apply border-fg bg-fg text-canvas;
+  @apply border-ink bg-invert text-canvas;
 }
 
 .action:disabled {

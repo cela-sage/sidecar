@@ -83,11 +83,11 @@ const stop = (): void => {
 }
 
 .version {
-  @apply px-2.5 pb-1 typo-caption text-muted;
+  @apply px-2.5 pb-1 ink-text-caption text-ink-secondary;
 }
 
 .output {
-  @apply mx-1 max-h-40 overflow-auto rounded-sm bg-sunken px-2 py-1.5 typo-mono-micro whitespace-pre-wrap text-muted;
+  @apply mx-1 max-h-40 overflow-auto rounded-sm bg-surface-raised px-2 py-1.5 ink-text-meta whitespace-pre-wrap text-ink-secondary;
 }
 
 .confirm {
@@ -95,11 +95,11 @@ const stop = (): void => {
 }
 
 .title {
-  @apply typo-caption font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .about {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .actions {

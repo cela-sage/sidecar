@@ -12,6 +12,6 @@ const tag = computed(() => Titles.tagOf(role));
 
 <style scoped>
 .role-tag {
-  @apply flex-none rounded-sm border border-border-strong px-1 typo-mono-micro text-muted;
+  @apply flex-none rounded-sm border border-line-strong px-1 ink-text-meta text-ink-secondary;
 }
 </style>

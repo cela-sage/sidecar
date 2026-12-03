@@ -206,11 +206,11 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .tab {
-  @apply inline-flex h-7 items-center rounded-lg border-0 bg-transparent px-2 typo-caption font-medium whitespace-nowrap text-muted hover:bg-sunken;
+  @apply inline-flex h-7 items-center rounded-lg border-0 bg-transparent px-2 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-raised;
 }
 
 .tab[data-on="true"] {
-  @apply font-bold text-fg;
+  @apply font-medium text-ink;
 }
 
 .scroll {
@@ -226,27 +226,27 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .h2 {
-  @apply m-0 typo-heading font-extrabold tracking-tight;
+  @apply m-0 ink-text-heading font-medium tracking-tight;
 }
 
 .sub {
-  @apply m-0 typo-body text-pretty text-muted;
+  @apply m-0 ink-text-body text-pretty text-ink-secondary;
 }
 
 .list {
-  @apply flex flex-col overflow-hidden rounded-box border border-border;
+  @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
 .add {
-  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-border bg-transparent px-5 text-left typo-caption font-semibold text-muted first:border-t-0 enabled:hover:bg-sunken enabled:hover:text-fg;
+  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-line bg-transparent px-5 text-left ink-text-caption font-medium text-ink-secondary first:border-t-0 enabled:hover:bg-surface-raised enabled:hover:text-ink;
 }
 
 .add-field {
-  @apply h-11 border-0 border-t border-border bg-transparent px-5 typo-body text-fg outline-none first:border-t-0;
+  @apply h-11 border-0 border-t border-line bg-transparent px-5 ink-text-body text-ink outline-none first:border-t-0;
 }
 
 .domain {
-  @apply flex min-h-12 items-center gap-2.5 border-t border-border px-3.5 py-2 first:border-t-0;
+  @apply flex min-h-12 items-center gap-2.5 border-t border-line px-3.5 py-2 first:border-t-0;
 }
 
 .domain-what {
@@ -254,15 +254,15 @@ watch(() => project.value?.folders.join(), rescan);
 }
 
 .domain-name {
-  @apply typo-body font-bold;
+  @apply ink-text-body font-medium;
 }
 
 .domain-note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .saved {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .grow {

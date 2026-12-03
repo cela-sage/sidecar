@@ -125,23 +125,23 @@ const drop = (event: DragEvent): void => {
 }
 
 .tile {
-  @apply relative flex size-26 items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-border-strong bg-sunken transition-[scale,border-color] duration-(--duration-press) ease-out;
+  @apply rounded-3xl relative flex size-26 items-center justify-center overflow-hidden border-2 border-dashed border-line-strong bg-surface-raised transition-[scale,border-color] duration-instant ease-out;
 }
 
 .tile[data-filled="true"] {
-  @apply border border-solid border-border;
+  @apply border border-solid border-line;
 }
 
 .tile[data-over="true"] {
-  @apply scale-104 border-2 border-solid border-primary bg-primary-soft;
+  @apply scale-104 border-2 border-solid border-line-strong bg-surface-raised;
 }
 
 .hint {
-  @apply absolute inset-x-0 bottom-2 text-center typo-micro font-bold text-primary-deep;
+  @apply absolute inset-x-0 bottom-2 text-center ink-text-caption font-medium text-ink;
 }
 
 .file {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .fields {
@@ -153,23 +153,23 @@ const drop = (event: DragEvent): void => {
 }
 
 .eye {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .proposed {
-  @apply order-last flex-none typo-micro font-medium text-subtle;
+  @apply order-last flex-none ink-text-caption font-medium text-ink-tertiary;
 }
 
 .bracket {
-  @apply typo-mono-meta text-subtle;
+  @apply ink-text-meta text-ink-tertiary;
 }
 
 .note {
-  @apply typo-micro text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .live {
-  @apply m-0 typo-caption text-muted;
+  @apply m-0 ink-text-caption text-ink-secondary;
 }
 
 @media (max-width: 1099px) {

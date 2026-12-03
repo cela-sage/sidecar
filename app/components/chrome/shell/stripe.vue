@@ -40,7 +40,7 @@ const groups = computed(() => [
         @click="tool.go()"
       >
         <UiIcon :icon="tool.icon" size="sm" />
-        <span v-if="tool.badge" class="count typo-mono-micro">{{ tool.badge }}</span>
+        <span v-if="tool.badge" class="count ink-text-meta">{{ tool.badge }}</span>
         <span v-if="tool.live" class="live" aria-hidden="true" :data-live="tool.live" />
         <OrgAgentIcon v-if="tool.face" class="face" :icon="tool.face.icon" :name="tool.face.name" :size="12" />
       </button>
@@ -58,19 +58,19 @@ const groups = computed(() => [
 }
 
 .tool {
-  @apply relative grid size-8 flex-none place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors duration-(--duration-press) ease-out hover:bg-sunken hover:text-fg;
+  @apply relative grid size-8 flex-none place-items-center rounded-lg border-0 bg-transparent text-ink-secondary transition-colors duration-instant ease-out hover:bg-surface-raised hover:text-ink;
 }
 
 .tool[aria-pressed="true"] {
-  @apply bg-raised text-fg shadow-sm;
+  @apply bg-surface text-ink;
 }
 
 .tool:disabled {
-  @apply text-subtle hover:bg-transparent hover:text-subtle;
+  @apply text-ink-tertiary hover:bg-transparent hover:text-ink-tertiary;
 }
 
 .count {
-  @apply absolute -top-0.5 -right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-sunken px-1 text-muted;
+  @apply absolute -top-0.5 -right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-surface-raised px-1 text-ink-secondary;
 }
 
 .live {

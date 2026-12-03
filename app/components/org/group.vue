@@ -330,7 +330,7 @@ const drop = (event: DragEvent): void => {
 
 <style scoped>
 .group {
-  @apply relative mt-1 flex flex-col rounded-lg outline-2 outline-offset-1 outline-transparent transition-colors duration-(--duration-fast) ease-out;
+  @apply relative mt-1 flex flex-col rounded-lg outline-2 outline-offset-1 outline-transparent transition-colors duration-quick ease-out;
 }
 
 .group[data-bare="true"] {
@@ -342,7 +342,7 @@ const drop = (event: DragEvent): void => {
 }
 
 .group[data-hot="true"] {
-  @apply bg-primary-soft outline-primary outline-dashed;
+  @apply bg-surface-raised outline-focus-ring outline-dashed;
 }
 
 .group[data-ghost="true"] {
@@ -352,7 +352,7 @@ const drop = (event: DragEvent): void => {
 .group[data-drop="before"]::before,
 .group[data-drop="after"]::after {
   content: "";
-  @apply pointer-events-none absolute right-1 left-1 h-0.5 rounded-full bg-primary;
+  @apply pointer-events-none absolute right-1 left-1 h-0.5 rounded-full bg-invert;
 }
 
 .group[data-drop="before"]::before {
@@ -368,7 +368,7 @@ const drop = (event: DragEvent): void => {
 }
 
 .drop {
-  @apply flex-none text-primary-deep normal-case;
+  @apply flex-none text-ink normal-case;
 }
 
 .carry {
@@ -376,6 +376,6 @@ const drop = (event: DragEvent): void => {
 }
 
 .carry[data-ghost="true"] {
-  @apply border-dashed border-border-strong opacity-50;
+  @apply border-dashed border-line-strong opacity-50;
 }
 </style>
