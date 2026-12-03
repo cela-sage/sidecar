@@ -37,7 +37,10 @@ const team = computed(() => {
 
 const badge = computed(() => {
   const { state } = meta.task;
-  if (state === "backlog" || state === "todo") return TicketBoard.labelOf(meta).name;
+  if (state === "backlog" || state === "todo") {
+    const { name } = TicketBoard.labelOf(meta);
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  }
   const steps = TicketBoard.reviewOf(meta);
   const qa = steps.find((one) => one.key === "qa");
   return state === "review" && qa?.state === "done" ? "QA passed" : undefined;
@@ -48,11 +51,9 @@ const doing = computed(() => {
   if (!now) return undefined;
   const session = sc.sessions.value.find((one) => one.key === now.owner);
   const agent = session ? agentOf(session) : lead.value;
-  const text = now.doing ?? now.subject;
-  return {
-    ...(agent ? { agent } : {}),
-    text: agent ? `${agent.name} is ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text,
-  };
+  const text =
+    agent && now.doing ? `${agent.name} is ${now.doing.charAt(0).toLowerCase()}${now.doing.slice(1)}` : now.subject;
+  return { ...(agent ? { agent } : {}), text };
 });
 
 const needs = computed(() => {
