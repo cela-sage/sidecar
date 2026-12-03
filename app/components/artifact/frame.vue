@@ -104,9 +104,10 @@ const onLoad = (): void => {
   });
 };
 
-// The artifact carries its own theme stamp, so the frame follows the sidecar's toggle rather than the OS.
+// The page follows the sidecar's toggle, scheme included, or Chrome paints a light box behind a dark app.
 const syncTheme = (doc: Document): void => {
   doc.documentElement.setAttribute("data-theme", look.theme.value);
+  doc.documentElement.style.colorScheme = look.theme.value;
 };
 
 // The page ships its own theme toggle and the frame is sized to its content: both would be a second one over the app.
