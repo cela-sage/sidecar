@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Rail, type RailItem } from "@cela/design";
+import type { NamedRailItem } from "~/components/chrome/shell/rail.vue";
 
 const sc = useSidecar();
 const chrome = useChrome();
@@ -20,7 +20,7 @@ const GO: Record<string, () => void> = {
   },
 };
 
-const desk = computed((): RailItem[] => [
+const desk = computed((): NamedRailItem[] => [
   {
     icon: "message",
     id: "assistant",
@@ -30,7 +30,7 @@ const desk = computed((): RailItem[] => [
   { count: yours.value.length, icon: "clipboardCheck", id: "review", label: "Review", pressed: isReview.value },
 ]);
 
-const artifacts = computed((): RailItem[] => {
+const artifacts = computed((): NamedRailItem[] => {
   const held = session.value;
   if (!held || task.slug) return [];
   const count = Artifacts.listedBy({ catalogue: sc.catalogue.value, session: held }).length;
@@ -46,8 +46,12 @@ const artifacts = computed((): RailItem[] => {
 });
 
 const items = computed(() => (ticket.project ? desk.value : artifacts.value));
+
+const select = (item: NamedRailItem): void => {
+  if (item.id) GO[item.id]?.();
+};
 </script>
 
 <template>
-  <Rail class="justify-self-center" :items="items" label="Beside" @select="(item) => item.id && GO[item.id]?.()" />
+  <ChromeShellRail class="justify-self-center" :items="items" label="Beside" @select="select" />
 </template>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Rail, type RailItem } from "@cela/design";
+import type { NamedRailItem } from "~/components/chrome/shell/rail.vue";
 
 const dock = $dock();
 const ticket = $ticket();
@@ -19,24 +19,22 @@ const GO: Record<string, () => void> = {
   terminal: () => (isTerminal.value ? dock.toggle() : dock.open("terminal")),
 };
 
-const items = computed((): RailItem[] => [
+const items = computed((): NamedRailItem[] => [
   { current: !ticket.project, icon: "org", id: "org", label: "Org" },
   { current: !!ticket.project, icon: "board", id: "board", label: "Board" },
 ]);
 
-const bottom = computed((): RailItem[] => [
-  { icon: "terminal", id: "terminal", label: "Terminal", pressed: isTerminal.value },
+const bottom = computed((): NamedRailItem[] => [
+  { icon: "terminal", id: "terminal", kbd: "⌥F12", label: "Terminal", pressed: isTerminal.value },
 ]);
 
 void task.loadProjects();
+
+const select = (item: NamedRailItem): void => {
+  if (item.id) GO[item.id]?.();
+};
 </script>
 
 <template>
-  <Rail
-    :bottom="bottom"
-    class="justify-self-center"
-    :items="items"
-    label="Views"
-    @select="(item) => item.id && GO[item.id]?.()"
-  />
+  <ChromeShellRail :bottom="bottom" class="justify-self-center" :items="items" label="Views" @select="select" />
 </template>

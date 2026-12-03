@@ -145,12 +145,14 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
       </div>
     </div>
 
-    <div v-if="isTrayOpen" class="tray surface-raised" role="dialog" aria-label="This project's folders">
+    <div v-if="isTrayOpen" class="tray" role="dialog" aria-label="This project's folders">
       <div class="tray-head">Folders<span class="tray-n">{{ np.draft.folders.length }}</span></div>
       <div v-for="scan in np.scanned" :key="scan.path" class="tray-row">
         <span class="tray-name">{{ scan.name }}</span>
         <span class="tray-path">{{ homePath(scan.path) }}</span>
-        <IconButton icon="x" label="Leave it out" size="sm" @click="np.removeFolder(scan.path)" />
+        <Tooltip label="Leave it out">
+          <IconButton icon="x" label="Leave it out" size="sm" @click="np.removeFolder(scan.path)" />
+        </Tooltip>
       </div>
       <ProjectPickGate is-labelled>
         <MenuRow :disabled="!canPick" @click="np.pick()">{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}</MenuRow>
@@ -263,7 +265,8 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 }
 
 .tray {
-  @apply absolute bottom-2 left-5 z-9 box-border flex w-110 flex-col px-1 pt-1 pb-1.5;
+  @apply absolute bottom-2 left-5 z-9 box-border flex w-110 flex-col rounded-md border border-line bg-surface-raised px-1 pt-1 pb-1.5 shadow-float;
+  --ink-fill: var(--surface);
 }
 
 .tray-head {
