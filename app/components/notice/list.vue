@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge } from "@cela/design";
+import { AgentAvatar, Badge, Icon } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
 import { Titles } from "~~/shared/utils/titles";
@@ -7,6 +7,8 @@ import { Titles } from "~~/shared/utils/titles";
 const { signOffs } = defineProps<{ signOffs: TaskMeta[] }>();
 
 const stack = $noticeStack();
+const notices = $notices();
+const isEarlierOpen = ref(false);
 const sc = useSidecar();
 const nav = $nav();
 
@@ -50,6 +52,22 @@ const isPassed = (meta: TaskMeta): boolean =>
         <span class="sign-verb">Sign off</span>
       </button>
     </template>
+    <button
+      v-if="notices.earlier.length"
+      class="earlier plain-button focusable"
+      type="button"
+      :aria-expanded="isEarlierOpen"
+      @click="isEarlierOpen = !isEarlierOpen"
+    >
+      <span class="earlier-label">Answered this week</span>
+      <Icon class="chevron" name="chevronRight" :size="14" />
+    </button>
+    <ul v-if="isEarlierOpen" class="past" aria-label="Answered this week">
+      <li v-for="row in notices.earlier" :key="row.id" class="past-row">
+        <span class="past-line">{{ row.who }}, {{ row.where }}</span>
+        <span class="past-what">{{ row.what }}</span>
+      </li>
+    </ul>
   </div>
 </template>
 
@@ -80,6 +98,38 @@ const isPassed = (meta: TaskMeta): boolean =>
 
 .sign-where {
   @apply flex items-center gap-1.5 ink-text-caption text-ink-secondary;
+}
+
+.earlier {
+  @apply mt-1.5 flex h-8 items-center gap-2 rounded-md border-0 bg-transparent px-1.5 text-left ink-text-caption text-ink-secondary transition-colors duration-quick ease-out hover:text-ink;
+}
+
+.earlier-label {
+  @apply flex-1;
+}
+
+.chevron {
+  @apply transition-transform duration-quick ease-out;
+}
+
+.earlier[aria-expanded="true"] .chevron {
+  @apply rotate-90;
+}
+
+.past {
+  @apply m-0 flex list-none flex-col gap-2 p-0 px-1.5;
+}
+
+.past-row {
+  @apply flex flex-col gap-0.5;
+}
+
+.past-line {
+  @apply ink-text-caption text-ink-tertiary;
+}
+
+.past-what {
+  @apply line-clamp-2 ink-text-small text-ink-secondary;
 }
 
 .sign-verb {
