@@ -60,10 +60,10 @@ const onSpace = (): void => {
           <Button size="sm" @click.stop="emit('open')">Open</Button>
         </Tooltip>
         <template v-else>
-          <Tooltip label="Opens it and leaves it asleep · space">
+          <Tooltip kbd="space" label="Opens it and leaves it asleep">
             <Button size="sm" @click.stop="emit('read')">Read</Button>
           </Tooltip>
-          <Tooltip label="Opens it and wakes it · enter">
+          <Tooltip kbd="↵" label="Opens it and wakes it">
             <Button size="sm" @click.stop="emit('resume')">Resume</Button>
           </Tooltip>
         </template>
