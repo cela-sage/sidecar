@@ -360,11 +360,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .bubble {
-  @apply m-0 max-w-130 rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-body text-pretty wrap-anywhere whitespace-pre-wrap;
+  @apply m-0 max-w-[min(--spacing(130),100%)] rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-body text-pretty wrap-anywhere whitespace-pre-wrap;
 }
 
 .heard {
-  @apply max-w-130 min-w-0 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
+  @apply max-w-[min(--spacing(130),100%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
 }
 
 .hints {
