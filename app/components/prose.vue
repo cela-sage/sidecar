@@ -182,7 +182,7 @@ watch(
 }
 
 .prose :deep(code) {
-  @apply font-mono ink-text-caption text-ink;
+  @apply ink-text-caption font-mono text-ink;
 }
 
 /* The bubble is width-capped, so a long line has to scroll here or it drags the layout wider. */

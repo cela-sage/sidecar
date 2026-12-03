@@ -14,6 +14,6 @@ const links = useLinks();
 
 <style scoped>
 .media-ref {
-  @apply font-mono ink-text-caption font-medium text-ink underline decoration-line-strong underline-offset-3;
+  @apply ink-text-caption font-mono font-medium text-ink underline decoration-line-strong underline-offset-3;
 }
 </style>

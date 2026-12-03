@@ -35,7 +35,13 @@ const prefixOf = (binding: Binding, pressed: KeySnapshot[]): boolean =>
     return !!chord && chordMatches(chord, snap);
   });
 
-const run = (binding: Binding, event: KeyboardEvent, phase: Phase): boolean => {
+interface Firing {
+  binding: Binding;
+  event: KeyboardEvent;
+  phase: Phase;
+}
+
+const run = ({ binding, event, phase }: Firing): boolean => {
   try {
     return binding.run(event, phase) !== false;
   } catch (error) {
@@ -48,7 +54,7 @@ const releaseHeld = (code: string, event: KeyboardEvent): void => {
   const bindings = held.get(code);
   if (!bindings) return;
   held.delete(code);
-  for (const binding of bindings) run(binding, event, "Up");
+  for (const binding of bindings) run({ binding, event, phase: "Up" });
 };
 
 // A composing IME sends keydowns whose key means nothing, and AltGr is text entry.
@@ -66,7 +72,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
     if (event.repeat && !binding.repeat) continue;
     const last = binding.chords.at(-1);
     if (isTyping && !binding.inInput && !(last && firesWhileTyping(last))) continue;
-    if (!run(binding, event, "Down")) continue;
+    if (!run({ binding, event, phase: "Down" })) continue;
     if (binding.preventDefault) event.preventDefault();
     if (binding.hold) held.set(event.code, [...(held.get(event.code) ?? []), binding]);
     clearBuffer();

@@ -44,7 +44,7 @@ const close = (): void => {
       <ArtifactHead :title="title" />
       <span class="spacer" />
       <ChromeCommentToggle shape="island" />
-      <ChromeAction data-region="artifact-close"  icon="x" shape="island" tip="Close the page" @click="close" />
+      <ChromeAction data-region="artifact-close" icon="x" shape="island" tip="Close the page" @click="close" />
     </div>
   </NuxtLayout>
 </template>

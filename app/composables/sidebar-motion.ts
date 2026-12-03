@@ -20,7 +20,7 @@ export const useSidebarMotion = (el: ReturnType<typeof useTemplateRef<HTMLElemen
         node.style.width = `${width}px`;
         return;
       }
-      motion = Motion.resizeX(node, width, { duration: Motion.duration("quick") });
+      motion = Motion.resizeX(node, { duration: Motion.duration("quick"), width });
     },
     { flush: "post", immediate: true },
   );

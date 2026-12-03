@@ -56,7 +56,20 @@ export const addBindings = (entries: BindingEntry[], scope: ShortcutScope): (() 
   const added = entries.map(({ chords, spec }): Binding => {
     const { hold = false, inInput = false, label, preventDefault = true, repeat = false, run, when } = spec;
     const id = nextId++;
-    return { chords, combo: canonical(chords), hold, id, inInput, label, preventDefault, repeat, run, scope, seq, when };
+    return {
+      chords,
+      combo: canonical(chords),
+      hold,
+      id,
+      inInput,
+      label,
+      preventDefault,
+      repeat,
+      run,
+      scope,
+      seq,
+      when,
+    };
   });
   bindings.value = [...bindings.value, ...added];
   const ids = new Set(added.map((binding) => binding.id));

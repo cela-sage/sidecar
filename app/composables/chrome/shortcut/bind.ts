@@ -1,4 +1,4 @@
-import { isRef, type MaybeRefOrGetter, onScopeDispose, toValue } from "vue";
+import { type MaybeRefOrGetter, onScopeDispose, toValue } from "vue";
 import { attach, detachIfIdle } from "./dispatch";
 import { type Active, type IsCombo, Layer } from "./keys";
 import { parseCombo } from "./match";
@@ -13,6 +13,7 @@ export interface ShortcutOptions {
   dismiss?: () => void;
   group?: string;
   layer?: Layer;
+  target?: MaybeRefOrGetter<HTMLElement | null | undefined>; // external contract: useTemplateRef is null before mount
   when?: MaybeRefOrGetter<boolean>;
 }
 
@@ -20,14 +21,15 @@ export interface ShortcutHandle {
   stop: () => void;
 }
 
-type Target = MaybeRefOrGetter<HTMLElement | null | undefined>; // external contract: useTemplateRef is null before mount
+const isShortcut = (value: unknown): value is Shortcut =>
+  typeof value === "function" || (typeof value === "object" && !!value && "run" in value);
 
-const entriesOf = (map: Record<string, Shortcut>, { dismiss }: ShortcutOptions): BindingEntry[] => {
+const entriesOf = (map: Record<string, unknown>, { dismiss }: ShortcutOptions): BindingEntry[] => {
   const entries: BindingEntry[] = [];
   for (const [combo, value] of Object.entries(map)) {
     const chords = parseCombo(combo);
-    if (!chords) {
-      console.warn(`[shortcuts] ignoring unparseable combo "${combo}"`);
+    if (!chords || !isShortcut(value)) {
+      console.warn(`[shortcuts] ignoring "${combo}", which is no key or no handler`);
       continue;
     }
     entries.push({ chords, spec: typeof value === "function" ? { run: value } : value });
@@ -37,33 +39,18 @@ const entriesOf = (map: Record<string, Shortcut>, { dismiss }: ShortcutOptions):
   return entries;
 };
 
-const isTarget = (value: unknown): value is Target =>
-  typeof value === "function" || isRef(value) || value instanceof HTMLElement;
-
 // Disposed with its scope rather than on unmount, because a composable can run inside a detached effect scope.
-export function useShortcuts<M extends Record<string, unknown>>(
+export const useShortcuts = <M extends Record<string, unknown>>(
   map: M & ShortcutMap<M>,
-  options?: ShortcutOptions,
-): ShortcutHandle;
-export function useShortcuts<M extends Record<string, unknown>>(
-  target: Target,
-  map: M & ShortcutMap<M>,
-  options?: ShortcutOptions,
-): ShortcutHandle;
-export function useShortcuts(
-  first: Target | Record<string, Shortcut>,
-  second?: Record<string, Shortcut> | ShortcutOptions,
-  third?: ShortcutOptions,
-): ShortcutHandle {
-  const target = isTarget(first) ? first : undefined;
-  const map = (target ? second : first) as Record<string, Shortcut>;
-  const options = (target ? third : (second as ShortcutOptions | undefined)) ?? {};
+  options: ShortcutOptions = {},
+): ShortcutHandle => {
+  const { activeOn = "Either", group, layer = Layer.Base, target, when } = options;
   const scope: ShortcutScope = {
-    activeOn: options.activeOn ?? "Either",
-    group: options.group,
-    layer: options.layer ?? Layer.Base,
+    activeOn,
+    group,
+    layer,
     target: target ? () => toValue(target) ?? undefined : undefined,
-    when: options.when,
+    when,
   };
   const remove = addBindings(entriesOf(map, options), scope);
   attach();
@@ -76,4 +63,4 @@ export function useShortcuts(
   };
   onScopeDispose(stop, true);
   return { stop };
-}
+};
