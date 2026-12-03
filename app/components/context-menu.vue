@@ -89,5 +89,6 @@ defineExpose({ close, openAt });
 <style scoped>
 .menu {
   @apply fixed z-50 outline-none;
+  --ink-fill: var(--surface);
 }
 </style>

@@ -24,7 +24,7 @@ watchEffect(() => {
 
 <template>
   <span v-if="isLarge" ref="host" class="diagram-host" />
-  <Tooltip v-else label="Open the preview">
+  <Tooltip v-else class="fill" label="Open the preview">
     <button class="open plain-button focusable" type="button" @click="preview">
       <span ref="host" class="diagram-host" />
     </button>
@@ -32,6 +32,10 @@ watchEffect(() => {
 </template>
 
 <style scoped>
+.fill {
+  @apply flex w-full min-w-0;
+}
+
 .open {
   @apply block w-full min-w-0 cursor-zoom-in border-0 bg-transparent p-0 text-left;
 }

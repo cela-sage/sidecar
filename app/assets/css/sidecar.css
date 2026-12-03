@@ -249,6 +249,16 @@ body {
   }
 }
 
+/* One line of text where 0.1 drew a StateMessage, which Ink has no part for. */
+@utility state-line {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+/* What went wrong with a field, under it, where 0.1 drew a FieldMessage. */
+@utility field-error {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 /* Ink's breath for something still running, on the keyframes ink.css already ships for StatePill and ToolCall. */
 @utility breathe {
   animation: ink-breathe 1.6s var(--ease-in-out) infinite;
