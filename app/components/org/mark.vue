@@ -28,10 +28,7 @@ const { mark } = defineProps<{ mark: Mark }>();
         <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
       </g>
     </svg>
-    <svg v-else-if="mark === 'working'" class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-      <circle class="track" cx="6" cy="6" r="4.5" />
-      <path class="arc" d="M6 1.5a4.5 4.5 0 0 1 4.5 4.5" />
-    </svg>
+    <span v-else-if="mark === 'working'" aria-hidden="true" class="spin breathe" />
     <svg v-else-if="mark === 'needs' || mark === 'waits'" class="alert" viewBox="0 0 12 12" aria-hidden="true">
       <circle cx="6" cy="6" r="6" />
       <path d="M6 3.1v3.4" />
@@ -82,18 +79,7 @@ svg {
 }
 
 .spin {
-  @apply size-2.75;
-}
-
-.track {
-  @apply stroke-line-strong;
-  stroke-width: 1.75;
-}
-
-.arc {
-  @apply stroke-ink;
-  stroke-width: 1.75;
-  stroke-linecap: round;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .alert circle {

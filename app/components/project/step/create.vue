@@ -107,17 +107,7 @@ const hasCreation = computed(() => !!made.value);
           <span class="dot" aria-hidden="true">
             <Icon v-if="lead.state === 'done'" name="check" :size="12" />
             <Icon v-else-if="lead.state === 'fail'" class="alert" name="circleAlert" :size="12" />
-            <svg v-else-if="lead.state === 'run'" class="spin spinner" viewBox="0 0 12 12">
-              <circle
-                cx="6"
-                cy="6"
-                r="4.5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-dasharray="14 28"
-              />
-            </svg>
+            <span v-else-if="lead.state === 'run'" aria-hidden="true" class="spin breathe" />
             <span v-else class="circle" />
           </span>
           <span class="tile" aria-hidden="true" />
@@ -150,11 +140,23 @@ const hasCreation = computed(() => !!made.value);
       <Button size="sm" @click="draft.ruleChoice = 'used'">Use the rule</Button>
     </div>
 
-    <UiFieldMessage v-if="np.refusal">{{ np.refusal }}</UiFieldMessage>
+    <p data-state="error" role="alert" v-if="np.refusal">{{ np.refusal }}</p>
   </div>
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .review {
   @apply flex flex-col gap-3.5;
 }
@@ -184,7 +186,7 @@ const hasCreation = computed(() => !!made.value);
 }
 
 .spin {
-  @apply size-2.75 text-ink;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .alert {

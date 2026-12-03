@@ -159,7 +159,7 @@ onMounted(start);
             </p>
           </div>
           <ProjectReading v-if="!isReady" :phase="phase" :proposal="proposal" />
-          <UiFieldMessage v-if="proposal?.failure">{{ proposal.failure }}</UiFieldMessage>
+          <p data-state="error" role="alert" v-if="proposal?.failure">{{ proposal.failure }}</p>
           <div v-if="phase === 'failed'" class="acts"><Button size="sm" @click="retry">Retry</Button></div>
 
           <template v-if="isReady">
@@ -210,7 +210,7 @@ onMounted(start);
               {{ plural(writtenCount, "scope") }} written as drafts. A rule you already saved is kept as it is.
             </p>
           </template>
-          <UiFieldMessage v-if="refusal">{{ refusal }}</UiFieldMessage>
+          <p data-state="error" role="alert" v-if="refusal">{{ refusal }}</p>
         </template>
       </div>
     </div>
@@ -229,6 +229,18 @@ onMounted(start);
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .scroll {
   @apply flex min-h-0 flex-1 justify-center overflow-y-auto px-6 pt-8 pb-4;
 }

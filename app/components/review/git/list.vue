@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Chip, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitGroup } from "~/stores/git";
 
@@ -58,7 +58,7 @@ const treeGroups = computed(() => {
           <span v-if="git.stagedCount" class="sub mono-meta">· {{ git.stagedCount }} staged</span>
           <span class="spacer" />
           <Tooltip label="Group the changes by the turn that made them">
-            <UiChip :selected="git.isByTurn" size="xs" @click.stop="git.setByTurn(!git.isByTurn)"> By turn </UiChip>
+            <Chip :pressed="git.isByTurn" @click.stop="git.setByTurn(!git.isByTurn)"> By turn </Chip>
           </Tooltip>
         </div>
         <template v-if="!closed.has('work')">
@@ -94,7 +94,7 @@ const treeGroups = computed(() => {
     <template v-else>
       <ReviewGitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
       <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
-      <UiStateMessage v-if="!git.groups.length" class="empty">{{ empty }}</UiStateMessage>
+      <p data-state="message" v-if="!git.groups.length" class="empty">{{ empty }}</p>
       <section v-for="group in git.groups" :key="group.id" class="group">
         <button
           class="group-head plain-button focusable"
@@ -122,6 +122,18 @@ const treeGroups = computed(() => {
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .scroll {
   @apply min-h-0 flex-1 overflow-auto px-2 pt-1.5 pb-2;
 }

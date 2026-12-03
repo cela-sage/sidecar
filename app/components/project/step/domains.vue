@@ -167,10 +167,8 @@ onMounted(() => {
         </div>
       </TransitionGroup>
       <div v-if="phase === 'proposing'" class="shim" role="status">
-        <svg class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-          <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-        </svg>
-        <span class="shimmer">{{ np.proposal?.isRetry ? "Trying again, the reading is kept" : "Opus is weighing what is left" }}</span>
+        <span aria-hidden="true" class="spin breathe" />
+        <span class="breathe">{{ np.proposal?.isRetry ? "Trying again, the reading is kept" : "Opus is weighing what is left" }}</span>
       </div>
       <p v-if="isReady && np.draft.domains.length === 1" class="one-note">
         One domain, so the tree shows no domain level and its Domain Lead sits on the project's row. Add a second one and the
@@ -217,7 +215,7 @@ onMounted(() => {
 }
 
 .spin {
-  @apply size-2.75 flex-none text-ink;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .stale {

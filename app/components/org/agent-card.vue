@@ -130,7 +130,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .state[data-working="true"] {
-  @apply shimmer;
+  @apply breathe text-ink-secondary;
 }
 
 .joined {

@@ -169,10 +169,8 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
           >{{ plural(np.draft.folders.length, "folder") }}</Button>
       </Tooltip>
       <span v-if="step !== 'domains' && isRunning && !isCreating" class="run">
-        <svg class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-          <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-        </svg>
-        <span class="shimmer">
+        <span aria-hidden="true" class="spin breathe" />
+        <span class="breathe">
           {{ np.phase === "reading" ? `Reading ${np.proposal?.reads.filter((one) => one.state === "read").length ?? 0} of ${np.proposal?.reads.length ?? 0} folders` : "Proposing your domains" }}
         </span>
       </span>
@@ -293,7 +291,7 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 }
 
 .spin {
-  @apply size-2.75 flex-none text-ink;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .grow {

@@ -54,9 +54,7 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
       <template v-for="(one, at) in phases" :key="one.label">
         <span v-if="at" class="dash" aria-hidden="true" />
         <span class="phase" :data-state="one.state">
-          <svg v-if="one.state === 'run'" class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
-            <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-          </svg>
+          <span v-if="one.state === 'run'" aria-hidden="true" class="spin breathe" />
           <Icon v-else-if="one.state === 'done'" name="check" :size="12" />
           {{ one.label }}
         </span>
@@ -68,13 +66,11 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
       <div v-for="read in reads" :key="read.path" class="read" role="listitem">
         <span class="dot" aria-hidden="true">
           <Icon v-if="read.state === 'read'" name="check" :size="12" />
-          <svg v-else-if="read.state === 'reading'" class="spin spinner" viewBox="0 0 12 12">
-            <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
-          </svg>
+          <span v-else-if="read.state === 'reading'" aria-hidden="true" class="spin breathe" />
           <span v-else class="circle" />
         </span>
         <span class="name" :data-on="read.state !== 'waiting'">{{ read.name }}</span>
-        <span class="text" :class="{ shimmer: read.state === 'reading' }">{{ TEXTS[read.state](read) }}</span>
+        <span class="text" :class="{ breathe: read.state === 'reading' }">{{ TEXTS[read.state](read) }}</span>
         <span v-if="read.state === 'read'" class="count">{{ plural(read.files, "file") }}</span>
       </div>
     </div>
@@ -104,7 +100,7 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
 }
 
 .spin {
-  @apply size-2.75 flex-none text-ink;
+  @apply inline-block size-1.5 flex-none rounded-full bg-current;
 }
 
 .track {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip, useShortcuts } from "@cela/design";
+import { Chip, Icon, Tooltip, useShortcuts } from "@cela/design";
 
 const git = $git();
 const shown = useFaceShown();
@@ -97,7 +97,7 @@ useShortcuts(
           ref="subjectField"
           v-model="git.subject"
           class="subject"
-          :class="{ shimmer: git.isDrafting }"
+          :class="{ breathe: git.isDrafting }"
           :placeholder="git.isDrafting ? 'Reading the staged diff' : 'Subject'"
           aria-label="Commit subject"
           @keydown="onSubjectKey"
@@ -150,7 +150,7 @@ useShortcuts(
 
     <div class="actions">
       <Tooltip v-if="!git.isPushArmed && !git.isDrafting" :label="git.amendTip">
-        <UiChip :selected="git.isAmend" size="xs" @click="git.toggleAmend()"> Amend </UiChip>
+        <Chip :pressed="git.isAmend" @click="git.toggleAmend()"> Amend </Chip>
       </Tooltip>
       <span class="spacer" />
       <Tooltip

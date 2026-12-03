@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip, useShortcuts } from "@cela/design";
+import { Chip, IconButton, Tooltip, useShortcuts } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 import type { PickMarks } from "~/utils/monaco/picks";
@@ -234,9 +234,9 @@ useShortcuts(
         <ReviewGitHead :repo="repo" />
         <div class="chips">
           <Tooltip v-for="one in chips" :key="one.value" :label="one.tip">
-            <UiChip :count="one.count" :selected="git.chip === one.value" size="xs" @click="git.chip = one.value">
+            <Chip :count="one.count" :pressed="git.chip === one.value" @click="git.chip = one.value">
               {{ one.label }}
-            </UiChip>
+            </Chip>
           </Tooltip>
         </div>
         <ReviewGitList :repo="repo" />
@@ -261,10 +261,12 @@ useShortcuts(
           </Tooltip>
         </footer>
       </template>
-      <UiStateMessage v-else class="empty" :kind="git.view ? 'empty' : 'loading'">{{ emptyList }}</UiStateMessage>
+      <p data-state="message" :data-loading="(git.view ? 'empty' : 'loading') === 'loading'" v-else class="empty">
+        {{ emptyList }}
+      </p>
     </template>
 
-    <UiSurface class="pane" data-region="review-git-changes" pad="none" variant="raised">
+    <div class="pane" data-region="review-git-changes">
       <ReviewGitLog v-if="git.chip === 'log'" ref="logTable" :is-short="!!file" />
       <ReviewGitTrees v-if="git.chip === 'worktrees'" />
       <template v-if="file && git.current">
@@ -349,16 +351,28 @@ useShortcuts(
           </DiffSideBySide>
         </div>
       </template>
-      <UiStateMessage v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" align="center" class="pane-empty">
+      <p data-state="message" v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" class="pane-empty">
         {{ paneEmpty }}
-      </UiStateMessage>
+      </p>
 
       <ReviewGitPanel v-if="git.panel" :panel="git.panel" />
-    </UiSurface>
+    </div>
   </FaceSplit>
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
 }

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Chip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
@@ -122,22 +123,22 @@ const rejectFile = (): void => {
       <header class="bar">
         <ReviewTabs />
         <span class="spacer" />
-        <UiChip
-          :selected="review.isJobsShown.value"
-          size="xs"
+        <Chip
+          :pressed="review.isJobsShown.value"
+         
           :title="
             review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude writes under .claude/jobs'
           "
           @click="review.isJobsShown.value = !review.isJobsShown.value"
         >
           jobs
-        </UiChip>
+        </Chip>
       </header>
 
       <div class="scroll" data-scroll="files">
-        <UiStateMessage v-if="!files.length" class="empty" :kind="isReading ? 'loading' : 'empty'">{{
+        <p data-state="message" :data-loading="(isReading ? 'loading' : 'empty') === 'loading'" v-if="!files.length" class="empty">{{
           empty
-        }}</UiStateMessage>
+        }}</p>
         <ReviewFiles v-else @rejected="rejectedRow" />
       </div>
 
@@ -184,7 +185,7 @@ const rejectFile = (): void => {
       </footer>
     </template>
 
-    <UiSurface class="pane" data-region="review-changes" pad="none" variant="raised">
+    <div class="pane" data-region="review-changes">
       <template v-if="file">
         <header
           class="bar"
@@ -299,12 +300,24 @@ const rejectFile = (): void => {
         </div>
       </template>
 
-      <UiStateMessage v-else align="center" :kind="isReading ? 'loading' : 'empty'">{{ empty }}</UiStateMessage>
-    </UiSurface>
+      <p data-state="message" :data-loading="(isReading ? 'loading' : 'empty') === 'loading'" v-else>{{ empty }}</p>
+    </div>
   </FaceSplit>
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
 }

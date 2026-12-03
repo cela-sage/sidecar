@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { Tabs, TextField, Tooltip } from "@cela/design";
+
 const {
   icon,
   image,
@@ -31,8 +32,8 @@ const stale = computed(() => flow.staleTip("images"));
 
 const letter = computed(() => name.slice(0, 1).toUpperCase());
 const kind = computed({
-  get: (): "emoji" | "image" => (image ? "image" : "emoji"),
-  set: (next) => (next === "emoji" ? void openEmoji() : void chooseImage()),
+  get: (): string => (image ? "image" : "emoji"),
+  set: (next: string) => (next === "emoji" ? void openEmoji() : void chooseImage()),
 });
 const fileName = computed(() => image?.split("/").at(-1));
 
@@ -81,36 +82,31 @@ const drop = (event: DragEvent): void => {
           <span v-if="isOver" class="hint">Drop to use it</span>
         </button>
       </Tooltip>
-      <UiSegmented
+      <Tabs
         v-model="kind"
-        :options="[
-          { label: 'Emoji', value: 'emoji' },
-          { label: 'Image or SVG', value: 'image', hint: canPick ? 'An image or an SVG from disk' : stale },
+        label="What the face is"
+        :tabs="[
+          { id: 'emoji', label: 'Emoji' },
+          { id: 'image', label: 'Image or SVG' },
         ]"
       />
       <span v-if="fileName" class="file">{{ fileName }}</span>
     </div>
     <div class="fields">
-      <label class="field">
-        <span class="eye mono-meta">Name</span>
-        <UiTextInput :model-value="name" @update:model-value="(value) => emit('name', value ?? '')">
-          <template v-if="isNameProposed" #leading><span class="proposed">from the first folder</span></template>
-        </UiTextInput>
-      </label>
-      <label class="field">
-        <span class="eye mono-meta">Token</span>
-        <UiTextInput
-          :invalid="!!tokenClash"
-          :model-value="token"
-          @update:model-value="(value) => emit('token', value ?? '')"
-        >
-          <template #leading><span class="bracket">[</span></template>
-        </UiTextInput>
-        <UiFieldMessage v-if="tokenClash"
-          >[{{ token }}] is taken by the project {{ tokenClash }}, so pick another.</UiFieldMessage
-        >
-        <span v-else class="note">The prefix of every conversation title.</span>
-      </label>
+      <TextField
+        :hint="isNameProposed ? 'From the first folder' : undefined"
+        label="Name"
+        :model-value="name"
+        @update:model-value="(value) => emit('name', value ?? '')"
+      />
+      <TextField
+        :error="tokenClash ? `[${token}] is taken by the project ${tokenClash}, so pick another.` : undefined"
+        hint="The prefix of every conversation title."
+        label="Token"
+        mono
+        :model-value="token"
+        @update:model-value="(value) => emit('token', value ?? '')"
+      />
       <p class="live">The tree on the left shows it as you type, at the size you will see every day.</p>
     </div>
     <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="pickEmoji" />
@@ -118,6 +114,18 @@ const drop = (event: DragEvent): void => {
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .form {
   @apply relative flex items-start gap-7;
 }
@@ -152,22 +160,6 @@ const drop = (event: DragEvent): void => {
 
 .field {
   @apply flex flex-col gap-1.5;
-}
-
-.eye {
-  @apply text-ink-tertiary;
-}
-
-.proposed {
-  @apply order-last flex-none ink-text-caption font-medium text-ink-tertiary;
-}
-
-.bracket {
-  @apply ink-text-meta text-ink-tertiary;
-}
-
-.note {
-  @apply ink-text-caption text-ink-secondary;
 }
 
 .live {

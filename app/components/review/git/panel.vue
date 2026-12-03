@@ -185,7 +185,7 @@ const send = (step: GitStep): void =>
 }
 
 .answer[data-live="true"] {
-  @apply shimmer;
+  @apply breathe text-ink-secondary;
 }
 
 .refusal {

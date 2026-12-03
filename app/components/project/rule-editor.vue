@@ -42,7 +42,7 @@ const {
       v-if="!isShowingReceipts"
       v-model="model"
       class="text"
-      :class="{ shimmer: isDrafting && !model }"
+      :class="{ breathe: isDrafting && !model }"
       :aria-label="title"
       :data-locked="isLocked"
       :readonly="isLocked || isDrafting"

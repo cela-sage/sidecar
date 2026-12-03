@@ -173,7 +173,7 @@ events.on("rule.changed", ({ data }) => {
         </Tooltip>
       </template>
       <template #band>
-        <div v-if="refusal" class="band" role="alert"><UiFieldMessage>{{ refusal }}</UiFieldMessage></div>
+        <div v-if="refusal" class="band" role="alert"><p data-state="error" role="alert">{{ refusal }}</p></div>
         <div v-else-if="isRepo" class="band" role="status">
           <span class="band-text">This file lives in the repo and the sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
         </div>
@@ -195,6 +195,18 @@ events.on("rule.changed", ({ data }) => {
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .body {
   @apply flex min-h-0 flex-1 gap-4 p-6;
 }

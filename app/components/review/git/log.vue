@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Chip, Icon, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import type { GitMaker } from "~~/shared/types/git";
 
@@ -75,9 +75,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
       <Popover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
         <template #trigger>
           <Tooltip label="Filter by branch">
-            <UiChip :selected="!!log.branch" size="xs">
-              {{ branchLabel }}<Icon name="chevronDown" :size="12" />
-            </UiChip>
+            <Chip :pressed="!!log.branch"> {{ branchLabel }}<Icon name="chevronDown" :size="12" /> </Chip>
           </Tooltip>
         </template>
         <template #default="{ close }">
@@ -93,9 +91,9 @@ defineExpose({ focus: () => searchField.value?.focus() });
       <Popover placement="bottom" width="w-56" :estimated-height="240">
         <template #trigger>
           <Tooltip label="Filter by author">
-            <UiChip :selected="!!log.author" size="xs">
+            <Chip :pressed="!!log.author">
               {{ log.author ? `Author: ${log.author}` : "Author" }}<Icon name="chevronDown" :size="12" />
-            </UiChip>
+            </Chip>
           </Tooltip>
         </template>
         <template #default="{ close }">
@@ -109,9 +107,9 @@ defineExpose({ focus: () => searchField.value?.focus() });
       <Popover placement="bottom" width="w-72" :estimated-height="80">
         <template #trigger>
           <Tooltip label="Filter by path">
-            <UiChip :selected="!!log.path" size="xs">
+            <Chip :pressed="!!log.path">
               {{ log.path ? `Path: ${log.path}` : "Path" }}<Icon name="chevronDown" :size="12" />
-            </UiChip>
+            </Chip>
           </Tooltip>
         </template>
         <template #default="{ close }">
@@ -135,9 +133,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
     <p v-if="scope" class="scope mono-meta">{{ scope }}</p>
 
     <div ref="table" class="rows" role="list" aria-label="Commits">
-      <UiStateMessage v-if="!log.rows.length && log.isFiltering" align="center" class="none">{{
-        emptyText
-      }}</UiStateMessage>
+      <p data-state="message" v-if="!log.rows.length && log.isFiltering" class="none">{{ emptyText }}</p>
       <div
         v-for="(row, index) in log.rows"
         :key="row.sha"
@@ -182,6 +178,18 @@ defineExpose({ focus: () => searchField.value?.focus() });
 </template>
 
 <style scoped>
+[data-state="message"] {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
+[data-state="message"][data-loading="true"] {
+  @apply breathe;
+}
+
+[data-state="error"] {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .log {
   @apply flex min-h-0 flex-1 flex-col;
 }
@@ -231,7 +239,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .dot {
-  @apply bg-muted block size-2.25 rounded-full;
+  @apply block size-2.25 rounded-full bg-ink-secondary;
 }
 
 .dot[data-hollow="true"] {
