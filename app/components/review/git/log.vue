@@ -60,7 +60,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
     <div class="filters">
       <label class="search">
         <Icon class="glass" name="search" :size="12" />
-        <Tooltip label="Filter by text or hash · /">
+        <Tooltip class="fill" label="Filter by text or hash · /">
           <input
             ref="searchField"
             v-model="log.text"
@@ -178,6 +178,10 @@ defineExpose({ focus: () => searchField.value?.focus() });
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 [data-state="message"] {
   @apply m-0 ink-text-body text-ink-secondary;
 }

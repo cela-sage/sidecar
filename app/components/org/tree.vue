@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Icon, Tooltip, useShortcuts } from "@cela/design";
+import { Icon, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";

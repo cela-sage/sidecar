@@ -61,11 +61,11 @@ const emit = defineEmits<{ fold: []; name: [] }>();
         <Icon name="chevronRight" :size="12" />
       </button>
     </span>
-    <Tooltip :label="tip">
+    <Tooltip class="fill" :label="tip ?? ''" :open="tip ? undefined : false">
       <button class="name plain-button focusable" type="button" @click="emit('name')">{{ name }}</button>
     </Tooltip>
     <slot />
-    <Tooltip v-if="tag" :label="tagTip">
+    <Tooltip v-if="tag" :label="tagTip ?? ''" :open="tagTip ? undefined : false">
       <span class="tag">{{ tag }}</span>
     </Tooltip>
     <OrgFaces v-if="faces.length" :rows="faces" />
@@ -74,6 +74,10 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .head {
   @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md px-2 transition-colors duration-instant ease-out;
 }

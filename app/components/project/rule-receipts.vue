@@ -26,7 +26,7 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
   >
     <div v-for="line in lines" :key="line.at" class="line" :data-heading="line.isHeading">
       <span class="body">{{ line.body }}</span>
-      <Tooltip v-if="line.receipt" label="Open it in Files">
+      <Tooltip v-if="line.receipt" class="chip-tip" label="Open it in Files">
         <button
           class="chip plain-button focusable"
           type="button"
@@ -52,7 +52,11 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
   @apply font-medium;
 }
 
+.chip-tip {
+  @apply absolute top-0.5 right-0;
+}
+
 .chip {
-  @apply absolute top-0.5 right-0 inline-flex h-4.5 items-center rounded-sm border-0 bg-surface-raised px-1.5 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
+  @apply inline-flex h-4.5 items-center rounded-sm border-0 bg-surface-raised px-1.5 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
 }
 </style>

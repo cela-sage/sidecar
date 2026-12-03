@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Chip, Icon, Tooltip, useShortcuts } from "@cela/design";
+import { Chip, Icon, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const git = $git();
 const shown = useFaceShown();
@@ -54,7 +55,6 @@ const onSubjectKey = (event: KeyboardEvent): void => {
 const faceRoot = useFaceRoot();
 
 useShortcuts(
-  faceRoot,
   {
     "Alt+Mod+A": () => void git.toggleAmend(),
     Escape: { inInput: true, run: () => git.stopDraft(), when: () => git.isDrafting },
@@ -63,7 +63,7 @@ useShortcuts(
     "Mod+Shift+Enter": { inInput: true, run: () => void git.commit(true) },
     M: () => subjectField.value?.focus(),
   },
-  { activeOn: "Focus", when: isLive },
+  { activeOn: "Focus", target: faceRoot, when: isLive },
 );
 </script>
 

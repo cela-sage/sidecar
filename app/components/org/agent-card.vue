@@ -32,7 +32,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
       <div class="names">
         <span class="top">
           <span class="name">{{ card.name }}</span>
-          <Tooltip :label="roleTip">
+          <Tooltip :label="roleTip ?? ''" :open="roleTip ? undefined : false">
             <OrgRoleTag :role="card.role" />
           </Tooltip>
         </span>

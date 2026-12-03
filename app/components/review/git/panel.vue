@@ -8,7 +8,7 @@ const git = $git();
 const prompt = $prompt();
 
 const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
-const undoTip = computed(() => ("undoTip" in panel ? panel.undoTip : undefined));
+const undoTip = computed((): string => ("undoTip" in panel && typeof panel.undoTip === "string" ? panel.undoTip : ""));
 
 const closeTip = computed(() => {
   if (git.isArmed || git.isPushArmed || git.rollArm || git.held) return "Cancel · esc";
@@ -26,7 +26,7 @@ const send = (step: GitStep): void =>
       <span class="title" :data-bad="!!panel.isBad">{{ panel.title }}</span>
       <span class="meta">{{ panel.meta }}</span>
       <span class="spacer" />
-      <Tooltip v-if="undoLabel" :label="undoTip">
+      <Tooltip v-if="undoLabel" :label="undoTip" :open="undoTip ? undefined : false">
         <button class="undo focusable" type="button" @click="git.undoLast()">
           {{ undoLabel }}
         </button>

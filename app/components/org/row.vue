@@ -54,7 +54,7 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
     :data-task="isTask"
   >
     <span v-if="isFront" class="bar" aria-hidden="true" />
-    <Tooltip
+    <Tooltip class="fill"
       :label="(card ? undefined : (tip ?? name)) ?? ''"
       :open="(card ? undefined : (tip ?? name)) ? undefined : false"
     >
@@ -86,6 +86,10 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 </template>
 
 <style scoped>
+.fill {
+  @apply flex h-full min-w-0 flex-1;
+}
+
 .row {
   @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md border border-transparent px-2 transition-colors duration-instant ease-out;
 }

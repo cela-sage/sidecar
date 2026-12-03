@@ -182,7 +182,7 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
       </Tooltip>
       <Button v-if="stepAt > 0 && !isCreating" @click="goBack">Back</Button>
       <Button v-if="missing.length && !allStarted" @click="np.land()">Continue without {{ missing[0]?.title }}</Button>
-      <Tooltip v-else :label="nextTip">
+      <Tooltip v-else :label="nextTip ?? ''" :open="nextTip ? undefined : false">
         <Button :disabled="!canContinue" @click="goNext">{{ nextLabel }}</Button>
       </Tooltip>
     </template>

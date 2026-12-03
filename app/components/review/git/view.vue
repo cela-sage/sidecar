@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Chip, IconButton, Tooltip, useShortcuts } from "@cela/design";
+import { Chip, IconButton, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 import type { PickMarks } from "~/utils/monaco/picks";
@@ -173,7 +174,6 @@ watch(
 const faceRoot = useFaceRoot();
 
 useShortcuts(
-  faceRoot,
   {
     A: () => git.toggleAll(),
     "Alt+B": () => (log.isBlame = !log.isBlame),
@@ -201,7 +201,7 @@ useShortcuts(
     },
     Space: () => git.toggleCurrent(),
   },
-  { activeOn: "Focus", when: isBranchKey },
+  { activeOn: "Focus", target: faceRoot, when: isBranchKey },
 );
 </script>
 

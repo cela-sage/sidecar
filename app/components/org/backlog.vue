@@ -62,7 +62,7 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
         @dragend="desk.dragging = undefined"
         @dragstart="start($event, meta)"
       >
-        <Tooltip :label="Tasks.tipOf(meta)">
+        <Tooltip class="fill" :label="Tasks.tipOf(meta)">
           <button class="inbox-open plain-button focusable" type="button" @click="task.show({ slug: meta.slug })">
             <OrgMark mark="queued" />
             <span class="inbox-name">{{ meta.title || deslug(meta.slug) }}</span>
@@ -82,6 +82,10 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .section {
   @apply flex h-6 flex-none items-center px-1.5 text-ink-tertiary;
 }

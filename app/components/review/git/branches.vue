@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Icon, Tooltip, useShortcuts } from "@cela/design";
+import { Icon, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { onClickOutside } from "@vueuse/core";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitPopRow } from "~/stores/git-branches";
@@ -121,7 +122,7 @@ useShortcuts(
               <span class="sub">{{ row.sub }}</span>
             </div>
           </Tooltip>
-          <Tooltip v-else-if="row.kind === 'branch'" :label="rowTip(row)">
+          <Tooltip v-else-if="row.kind === 'branch'" :label="rowTip(row) ?? ''" :open="rowTip(row) ? undefined : false">
             <div
               class="item"
               role="menuitem"

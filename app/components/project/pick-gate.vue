@@ -16,7 +16,7 @@ const shownTip = computed(() => {
 </script>
 
 <template>
-  <Tooltip :label="shownTip">
+  <Tooltip :label="shownTip ?? ''" :open="shownTip ? undefined : false">
     <span class="gate" :data-off="!canPick"><slot /></span>
   </Tooltip>
 </template>
