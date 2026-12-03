@@ -65,6 +65,7 @@ defineExpose({ focus: (): void => field.value?.focus() });
       </button>
     </Tooltip>
     <div class="ink-composer compose">
+      <ComposerAttach @files="attachAll" />
       <ComposerInput
         ref="field"
         v-model="door.draft"

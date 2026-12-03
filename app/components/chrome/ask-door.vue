@@ -135,7 +135,10 @@ watch(
 watch(contextKey, () => (keepsContext.value = false));
 watch(
   () => [door.thread.length, door.thread.at(-1)?.step, door.thread.at(-1)?.answer, ask.value, door.isOpen],
-  () => void nextTick(() => body.value?.scrollTo({ top: body.value.scrollHeight })),
+  () => {
+    if (!door.thread.length && !ask.value) return;
+    void nextTick(() => body.value?.scrollTo({ top: body.value.scrollHeight }));
+  },
 );
 
 const events = useEvents();
