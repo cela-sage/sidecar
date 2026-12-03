@@ -140,7 +140,7 @@ events.on("rule.changed", ({ data }) => {
 
 <style scoped>
 .refusal {
-  @apply m-0 ink-text-caption text-danger;
+  @apply field-error;
 }
 
 .scope {

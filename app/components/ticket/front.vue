@@ -181,6 +181,6 @@ void task.loadProjects();
 }
 
 .missing {
-  @apply m-0 self-center p-6 ink-text-body text-ink-secondary;
+  @apply state-line self-center p-6;
 }
 </style>

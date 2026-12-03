@@ -90,7 +90,7 @@ watch(
 }
 
 .empty {
-  @apply m-0 flex-1 py-10 text-center ink-text-body text-ink-secondary;
+  @apply state-line flex-1 py-10 text-center;
 }
 
 .list {

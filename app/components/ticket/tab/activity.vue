@@ -17,6 +17,6 @@ const rows = computed(() => Timeline.rows(ticket.entries));
 }
 
 .state {
-  @apply m-0 text-center ink-text-body text-ink-secondary;
+  @apply state-line text-center;
 }
 </style>

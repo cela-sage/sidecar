@@ -19,7 +19,7 @@ const handoff = computed(() => sc.catalogue.value.find((one) => one.slug === Wor
 }
 
 .state {
-  @apply m-0 text-center ink-text-body text-ink-secondary;
+  @apply state-line text-center;
 }
 
 .none {

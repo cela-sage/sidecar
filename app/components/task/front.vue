@@ -38,6 +38,6 @@ const conversation = useHolder(
 }
 
 .state {
-  @apply m-0 ink-text-body text-center text-ink-secondary;
+  @apply state-line text-center;
 }
 </style>

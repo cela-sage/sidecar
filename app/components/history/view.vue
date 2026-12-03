@@ -375,7 +375,7 @@ p.ask {
 }
 
 .state {
-  @apply m-0 ink-text-body text-ink-secondary;
+  @apply state-line;
 }
 
 .centred {

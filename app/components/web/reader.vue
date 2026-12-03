@@ -263,7 +263,7 @@ onScopeDispose(() => {
 }
 
 .state {
-  @apply m-0 text-center ink-text-body text-ink-secondary;
+  @apply state-line text-center;
 }
 
 .error {
@@ -271,7 +271,7 @@ onScopeDispose(() => {
 }
 
 .why {
-  @apply m-0 max-w-90 ink-text-body text-pretty text-ink-secondary;
+  @apply state-line max-w-90 text-pretty;
 }
 
 .actions {

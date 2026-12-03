@@ -97,7 +97,7 @@ const statusOf = ({ task }: TaskMeta): string => {
 }
 
 .state {
-  @apply m-0 text-center ink-text-body text-ink-secondary;
+  @apply state-line text-center;
 }
 
 .dot {

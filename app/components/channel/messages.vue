@@ -93,7 +93,7 @@ watch(
 }
 
 .empty {
-  @apply m-0 py-10 text-center ink-text-body text-ink-secondary;
+  @apply state-line py-10 text-center;
 }
 
 .divider {
