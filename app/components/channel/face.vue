@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Agent } from "@cela/design";
+import { AgentAvatar, type Agent } from "@cela/design";
 import type { Speaker } from "~/utils/channel-cast";
 
 export const agentOf = (one: Speaker): Agent => ({
@@ -10,8 +10,6 @@ export const agentOf = (one: Speaker): Agent => ({
 </script>
 
 <script lang="ts" setup>
-import { AgentAvatar } from "@cela/design";
-
 const {
   isBare = false,
   isOpenable = false,

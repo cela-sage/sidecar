@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Icon, Tooltip } from "@cela/design";
+import { Chip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
@@ -16,17 +16,12 @@ const task = $task();
 const nav = $nav();
 const chrome = useChrome();
 
-const title = ref("");
-const isBug = ref(false);
 const carried = ref<TaskMeta>();
 const hot = ref<BoardColumnKey>();
 const asking = ref<TaskMeta>();
 const todo = useTemplateRef<PopoverHandle[]>("todo");
-const newTicket = useTemplateRef<PopoverHandle>("newTicket");
+const filing = useTemplateRef<{ open: () => void }>("filing");
 const isNeedsOnly = ref(false);
-const isDoneOpen = ref(false);
-const filingTeam = ref("");
-const DONE_SHOWN = 3;
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
 const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
@@ -49,30 +44,12 @@ const columns = computed((): BoardColumn[] => {
     }));
 });
 
-const doneOf = (column: BoardColumn): TaskMeta[] =>
-  isDoneOpen.value ? column.tickets : column.tickets.slice(0, DONE_SHOWN);
-
-useShortcuts({ N: { run: () => newTicket.value?.open(), when: () => !ticket.slug } });
+useShortcuts({ N: { run: () => filing.value?.open(), when: () => !ticket.slug } });
 
 const filter = (next: BoardFilter, close: () => void): void => {
   const { team, domain } = { ...ticket.filter, ...next };
   ticket.filter = { ...(team ? { team } : {}), ...(domain ? { domain } : {}) };
   close();
-};
-
-const file = async (close: () => void): Promise<void> => {
-  const named = title.value.trim();
-  if (!named || !ticket.project) return;
-  const bug = isBug.value;
-  title.value = "";
-  isBug.value = false;
-  close();
-  const team = filingTeam.value;
-  filingTeam.value = "";
-  const slug = await ticket.file({ title: named, bug });
-  if (!slug) return;
-  if (team) await ticket.set(slug, { team });
-  if (!ticket.slug) nav.go({ kind: "ticket", slug });
 };
 
 const lift = (event: DragEvent, meta: TaskMeta): void => {
@@ -178,49 +155,7 @@ void task.loadProjects();
         :value="waiting"
         @click="isNeedsOnly = !isNeedsOnly"
       />
-      <Popover ref="newTicket" placement="bottom" width="w-115">
-        <template #trigger="{ open }">
-          <Button :aria-expanded="open" kbd="N" variant="secondary">New ticket</Button>
-        </template>
-        <template #default="{ close }">
-          <form class="new" @keydown.esc.prevent="close" @submit.prevent="file(close)">
-            <span class="new-kicker">New ticket</span>
-            <input v-model="title" class="new-title" aria-label="Title" placeholder="Name the ticket" />
-            <div class="new-row">
-              <Tooltip label="A bug skips refinement and goes to its team's Todo">
-                <button class="bug plain-button focusable" :aria-pressed="isBug" type="button" @click="isBug = !isBug">
-                  <Icon name="bug" />Bug
-                </button>
-              </Tooltip>
-              <Popover placement="bottom" width="w-56">
-                <template #trigger>
-                  <Chip caret label="In" :value="filingTeam ? `# ${filingTeam}` : 'Any team'" />
-                </template>
-                <template #default="{ close: done }">
-                  <div class="menu">
-                    <MenuRow :aria-pressed="!filingTeam" @click="((filingTeam = ''), done())">Any team</MenuRow>
-                    <MenuRow
-                      v-for="one in teams"
-                      :key="one"
-                      :aria-pressed="filingTeam === one"
-                      @click="((filingTeam = one), done())"
-                    >
-                      # {{ one }}
-                    </MenuRow>
-                  </div>
-                </template>
-              </Popover>
-              <span class="grow" />
-              <Button kbd="esc" variant="ghost" @click="close">Cancel</Button>
-              <Button :disabled="!title.trim()" kbd="↵" type="submit" variant="primary">File it</Button>
-            </div>
-            <p class="new-note">
-              The ticket opens as soon as you file it. Its lead refines the title, writes the description, then routes
-              it.
-            </p>
-          </form>
-        </template>
-      </Popover>
+      <TicketBoardFiling ref="filing" :teams="teams" />
     </header>
     <div class="columns" :data-carrying="!!carried">
       <section
@@ -241,25 +176,7 @@ void task.loadProjects();
           <template #trigger><span class="anchor" /></template>
           <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
         </Popover>
-        <div v-if="column.key === 'finished'" class="done">
-          <button
-            v-for="meta in doneOf(column)"
-            :key="meta.slug"
-            class="done-row plain-button focusable"
-            type="button"
-            @click="nav.go({ kind: 'ticket', slug: meta.slug })"
-          >
-            <Icon class="done-check" name="check" :size="14" /><span class="done-title">{{ meta.title }}</span>
-          </button>
-          <button
-            v-if="column.tickets.length > DONE_SHOWN"
-            class="done-row done-more plain-button focusable"
-            type="button"
-            @click="isDoneOpen = !isDoneOpen"
-          >
-            {{ isDoneOpen ? "Show fewer" : `${column.tickets.length - DONE_SHOWN} more` }}
-          </button>
-        </div>
+        <TicketBoardDone v-if="column.key === 'finished'" :tickets="column.tickets" />
         <div v-else class="cards scrollbar-none">
           <TicketBoardCard
             v-for="meta in column.tickets"
@@ -339,60 +256,8 @@ void task.loadProjects();
   @apply flex min-h-0 flex-col gap-2 overflow-y-auto;
 }
 
-.done {
-  @apply flex flex-col;
-}
-
-.done-row {
-  @apply flex items-start gap-2 rounded-md border-0 bg-transparent px-2 py-1.5 text-left ink-text-small text-ink-secondary hover:bg-surface-raised hover:text-ink;
-}
-
-.done-check {
-  @apply mt-0.5 flex-none text-ink-tertiary;
-}
-
-.done-title {
-  @apply min-w-0 flex-1;
-}
-
-.done-more {
-  @apply pl-7.5 text-ink-tertiary;
-}
-
-.new {
-  @apply flex flex-col gap-2.5 p-4;
-}
-
-.new-kicker {
-  @apply ink-text-caption text-ink-secondary;
-}
-
-.new-title {
-  @apply box-border min-h-11 w-full rounded-lg border-0 bg-surface px-3.5 ink-text-body-lg text-ink outline-none placeholder:text-ink-tertiary focus-visible:ring-1 focus-visible:ring-line-strong;
-}
-
-.new-row {
-  @apply mt-0.5 flex items-center gap-2;
-}
-
-.bug {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-full border-0 bg-surface pr-2.5 pl-2 ink-text-small text-ink-secondary hover:text-ink;
-}
-
-.bug[aria-pressed="true"] {
-  @apply bg-line-strong text-ink;
-}
-
-.bug[aria-pressed="true"] :deep(.ink-icon) {
-  @apply text-danger;
-}
-
 .grow {
   @apply flex-1;
-}
-
-.new-note {
-  @apply m-0 ink-text-caption text-ink-secondary;
 }
 
 .open {
