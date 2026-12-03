@@ -72,8 +72,8 @@ const kicker = computed(() => {
 });
 
 const answers = computed<Choice[]>(() => [
-  { label: "Yes", tip: `Reacts ✅, and ${card.name} goes on` },
-  { label: "No", tip: `Reacts ❌, and ${card.name} stops` },
+  { label: "Yes", tip: `Reacts with a check, and ${card.name} goes on` },
+  { label: "No", tip: `Reacts with a cross, and ${card.name} stops` },
 ]);
 
 const choices = computed<Choice[]>(() => {
