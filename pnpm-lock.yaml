@@ -10,19 +10,22 @@ importers:
     dependencies:
       '@cela/design':
         specifier: git+https://github.com/cela-sage/design.git
-        version: git+https://github.com/cela-sage/design.git#3822252051a4e121e03da3761a7ef593d8e6f4ca(animejs@4.5.0)(vue@3.5.42(typescript@6.0.3))
+        version: git+https://github.com/cela-sage/design.git#115afe785b4fc245ba5a4e9e2dd8b0dc72b69506(vue@3.5.42(typescript@6.0.3))
       '@comark/nuxt':
         specifier: ^0.6.2
         version: 0.6.2(8e8e3075b11c5057235df77f61aa9bb3)
       '@comark/vue':
         specifier: ^0.6.2
         version: 0.6.2(beautiful-mermaid@1.1.3)(vue@3.5.42(typescript@6.0.3))
+      '@fontsource/geist':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/geist-mono':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@huggingface/transformers':
         specifier: 4.3.2
         version: 4.3.2(@types/node@25.9.5)
-      '@lucide/vue':
-        specifier: ^1.16.0
-        version: 1.42.0(vue@3.5.42(typescript@6.0.3))
       '@pinia/nuxt':
         specifier: 0.11.3
         version: 0.11.3(magic-string@1.2.3)(magicast@0.5.4)(pinia@3.0.4(typescript@6.0.3)(vue@3.5.42(typescript@6.0.3)))(rolldown@1.2.7)(unplugin@3.3.0(esbuild@0.28.2)(rolldown@1.2.7)(rollup@4.63.1)(vite@8.2.2(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
@@ -336,11 +339,10 @@ packages:
   '@canvas/image-data@1.1.0':
     resolution: {integrity: sha512-QdObRRjRbcXGmM1tmJ+MrHcaz1MftF2+W7YI+MsphnsCrmtyfS0d5qJbk0MeSbUeyM/jCb0hmnkXPsy026L7dA==}
 
-  '@cela/design@git+https://github.com/cela-sage/design.git#3822252051a4e121e03da3761a7ef593d8e6f4ca':
-    resolution: {commit: 3822252051a4e121e03da3761a7ef593d8e6f4ca, repo: https://github.com/cela-sage/design.git, type: git}
-    version: 0.1.0
+  '@cela/design@git+https://github.com/cela-sage/design.git#115afe785b4fc245ba5a4e9e2dd8b0dc72b69506':
+    resolution: {commit: 115afe785b4fc245ba5a4e9e2dd8b0dc72b69506, repo: https://github.com/cela-sage/design.git, type: git}
+    version: 1.0.0
     peerDependencies:
-      animejs: ^4.4.1
       vue: ^3.5.34
 
   '@clack/core@1.4.3':
@@ -636,6 +638,12 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource/geist-mono@5.3.0':
+    resolution: {integrity: sha512-UtJ1BBBCVpMYdIcW7nEB45UAoAw5M53ZXs2t0ciPW+IokuAAIc56M8+kW5tXbRJCTpDw4XTtU7proT6NdQAHTg==}
+
+  '@fontsource/geist@5.3.0':
+    resolution: {integrity: sha512-u03ftlfVwb05uijq2jGDJ03/HKGqMKaNFk7KOhkpBUex8+BhrAOfMs/XciJ2UUNUX9fEsZbZQld/RWMA2oFU7g==}
+
   '@huggingface/jinja@0.5.11':
     resolution: {integrity: sha512-YzEzwM5oQf4r0vs7ifWQ+yuVR1YkAHrjERQ+a8WRsStHHp4NRBg+NesjiFc+X2AFUpRvvrIeHDS1xFy9jY/IjQ==}
     engines: {node: '>=18'}
@@ -872,11 +880,6 @@ packages:
 
   '@kwsites/promise-deferred@1.1.1':
     resolution: {integrity: sha512-GaHYm+c0O9MjZRu0ongGBRbinu8gVAMd2UZjji6jVmqKtZluZnptXGWhz1E8j8D2HJ3f/yMxKAUC0b+57wncIw==}
-
-  '@lucide/vue@1.42.0':
-    resolution: {integrity: sha512-Jd/tfet8WBt7ctEQ9bMwtn9xMr8OZXe5wu8mQ/q05uPP0wnNIXDmhz+BnOTbPTOBJUjKqtQ6cZsyj2aCAMAw8A==}
-    peerDependencies:
-      vue: '>=3.0.1'
 
   '@mapbox/node-pre-gyp@2.0.3':
     resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
@@ -5682,11 +5685,8 @@ snapshots:
 
   '@canvas/image-data@1.1.0': {}
 
-  '@cela/design@git+https://github.com/cela-sage/design.git#3822252051a4e121e03da3761a7ef593d8e6f4ca(animejs@4.5.0)(vue@3.5.42(typescript@6.0.3))':
+  '@cela/design@git+https://github.com/cela-sage/design.git#115afe785b4fc245ba5a4e9e2dd8b0dc72b69506(vue@3.5.42(typescript@6.0.3))':
     dependencies:
-      '@lucide/vue': 1.42.0(vue@3.5.42(typescript@6.0.3))
-      '@vueuse/core': 14.4.0(vue@3.5.42(typescript@6.0.3))
-      animejs: 4.5.0
       vue: 3.5.42(typescript@6.0.3)
 
   '@clack/core@1.4.3':
@@ -5952,6 +5952,10 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource/geist-mono@5.3.0': {}
+
+  '@fontsource/geist@5.3.0': {}
+
   '@huggingface/jinja@0.5.11': {}
 
   '@huggingface/tokenizers@0.2.0': {}
@@ -6142,10 +6146,6 @@ snapshots:
       - supports-color
 
   '@kwsites/promise-deferred@1.1.1': {}
-
-  '@lucide/vue@1.42.0(vue@3.5.42(typescript@6.0.3))':
-    dependencies:
-      vue: 3.5.42(typescript@6.0.3)
 
   '@mapbox/node-pre-gyp@2.0.3(supports-color@10.2.2)':
     dependencies:

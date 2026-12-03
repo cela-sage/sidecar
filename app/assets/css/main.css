@@ -1,2 +1,4 @@
+@import "tailwindcss";
 @import "@cela/design/css";
+@import "@cela/design/css/tailwind";
 @import "./sidecar.css";

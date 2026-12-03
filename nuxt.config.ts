@@ -23,16 +23,6 @@ export default defineNuxtConfig({
   devServer: { port: 4747 },
   // Framed by another site, a page of ours would still run in our origin, with the API.
   routeRules: { "/**": { headers: { "content-security-policy": "frame-ancestors 'self'" } } },
-  // The app outranks the package: without it, adding a name the package also has
-  // silently reskins every call site using that tag.
-  components: [
-    {
-      path: join(design.folder, "components"),
-      prefix: "Ui",
-      priority: 0,
-    },
-    { path: "~/components", priority: 10 },
-  ],
   // <webview> is the desktop shell's real-page host, an Electron element Vue must leave as a native tag.
   vue: { compilerOptions: { isCustomElement: (tag: string) => tag === "webview" } },
   // A release deletes the old build's chunks, so a window on it reloads onto the new one at once, not at its next navigation.
@@ -69,7 +59,13 @@ export default defineNuxtConfig({
       ],
     },
   },
-  css: ["~/assets/css/main.css"],
+  css: [
+    "@fontsource/geist/400.css",
+    "@fontsource/geist/500.css",
+    "@fontsource/geist-mono/400.css",
+    "@fontsource/geist-mono/500.css",
+    "~/assets/css/main.css",
+  ],
   // Each scoped <style> compiles alone, so it needs an @reference to main.css to @apply the theme.
   vite: {
     plugins: [tailwindAutoReference(["./assets/css/main.css"]), tailwindcss()],

@@ -23,15 +23,14 @@
   --stage-top: calc(var(--gutter) * 2 + var(--island-row-h));
   --dot-size: 7px;
 
-  /* Session and contract colours arrive as terminal colour names. Cela carries four
-     of the hues outright; the rest are mixed from them so nothing here is a raw hex. */
-  --tint-violet: var(--primary);
-  --tint-amber: var(--warning);
-  --tint-blue: var(--info);
-  --tint-green: var(--success);
-  --tint-rose: var(--error);
-  --tint-cyan: color-mix(in oklch, var(--info) 62%, var(--success));
-  --tint-orange: color-mix(in oklch, var(--warning) 68%, var(--error));
+  /* Session colours arrive as terminal colour names, and only agents carry colour in Ink, so they take its agent hues. */
+  --tint-violet: var(--agent-violet);
+  --tint-amber: var(--agent-amber);
+  --tint-blue: var(--agent-sky);
+  --tint-green: var(--agent-lime);
+  --tint-rose: var(--agent-pink);
+  --tint-cyan: var(--agent-teal);
+  --tint-orange: color-mix(in oklch, var(--agent-amber) 68%, var(--agent-pink));
 
   /* The one literal colour here: the Claude Code mark is a brand mark, and recolouring it through
      a token would be wrong in both themes. Same carve-out cela makes for ui/provider-icon.vue. */
@@ -44,24 +43,24 @@
 
   /* The props are objects, not the brand, so they carry object colours and only the body is coral. */
   --prop-dark: color-mix(in oklch, var(--ink) 82%, var(--canvas));
-  --prop-screen: color-mix(in oklch, var(--info) 26%, var(--ink));
-  --prop-code: var(--info);
-  --prop-deck: var(--border-strong);
+  --prop-screen: color-mix(in oklch, var(--agent-sky) 26%, var(--ink));
+  --prop-code: var(--agent-sky);
+  --prop-deck: var(--line-strong);
   --prop-key: var(--canvas);
-  --prop-glass: var(--info);
-  --prop-cloud: var(--muted);
-  --prop-alert: var(--warning);
-  --prop-tweed: color-mix(in oklch, var(--warning) 34%, var(--ink));
+  --prop-glass: var(--agent-sky);
+  --prop-cloud: var(--ink-secondary);
+  --prop-alert: var(--agent-amber);
+  --prop-tweed: color-mix(in oklch, var(--agent-amber) 34%, var(--ink));
   /* A portal is an object with its own fixed colour, like the mark; no token can stand in. */
   --portal-1: #5b1f96;
   --portal-2: #7429b8;
   --portal-3: #8f3fd4;
   --portal-4: #ab5ce8;
   --portal-spark: #d98cff;
-  --tint-slate: var(--subtle);
+  --tint-slate: var(--ink-tertiary);
 }
 
-/* The sidecar's own palette as Tailwind colours, so `text-tint` and `bg-ed-bar` resolve like `text-muted`. */
+/* The sidecar's own palette as Tailwind colours, so `text-tint` and `bg-ed-bar` resolve like `text-ink-secondary`. */
 @theme inline {
   --color-tint: var(--tint);
   --color-tint-violet: var(--tint-violet);
@@ -171,7 +170,7 @@ body {
 }
 
 @utility mono-meta {
-  @apply typo-mono-micro leading-snug font-medium tracking-widest uppercase;
+  @apply ink-label;
 }
 
 @utility dot {
@@ -183,60 +182,53 @@ body {
 }
 
 @utility quote {
-  @apply m-0 rounded-l-none rounded-r-md border-l-2 border-l-primary bg-sunken px-2.5 py-1.5 typo-body text-muted italic;
+  @apply m-0 rounded-l-none rounded-r-md border-l-2 border-l-line-strong bg-surface-raised px-2.5 py-1.5 ink-text-body text-ink-secondary;
 }
 
 /* Laid over a row's right end on its --row-bg, so the name runs under the actions and never rewraps. */
 @utility row-actions {
-  @apply pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-l-none bg-linear-to-r from-transparent to-(--row-bg) to-[--spacing(4.5)] py-0 pl-4.5 opacity-0 transition-opacity duration-(--duration-fast) ease-out;
+  @apply pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-l-none bg-linear-to-r from-transparent to-(--row-bg) to-[--spacing(4.5)] py-0 pl-4.5 opacity-0 transition-opacity duration-quick ease-out;
 }
 
 @utility decision-pill {
-  @apply inline-flex items-center gap-px rounded-full border border-border-strong bg-raised p-px;
+  @apply inline-flex items-center gap-px rounded-full bg-surface-raised p-px;
 }
 
 @utility tag-pill {
-  @apply relative -top-px inline-flex h-4.5 items-center rounded-full border border-border bg-raised px-1.5 align-middle leading-none transition-colors duration-(--duration-fast) ease-out;
+  @apply relative -top-px inline-flex h-4.5 items-center rounded-full bg-surface-raised px-1.5 align-middle leading-none transition-colors duration-quick ease-out;
   max-width: min(100%, --spacing(68));
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      @apply border-border-strong bg-sunken;
+      @apply bg-line;
     }
   }
 }
 
 @utility scrim {
-  @apply fixed inset-0 bg-fg/12;
+  @apply fixed inset-0 bg-scrim;
 }
 
 /* The editor bars are dark in either theme, so the palette is remapped and the builtins on them follow. */
 @utility editor-tokens {
   --ink: var(--ed-ink);
-  --muted: var(--ed-muted);
-  --subtle: var(--ed-muted);
-  --raised: var(--ed-bar);
-  --sunken: var(--ed-button);
+  --ink-secondary: var(--ed-muted);
+  --ink-tertiary: var(--ed-muted);
   --canvas: var(--ed-bg);
-  --border: var(--ed-button);
-  --border-strong: var(--ed-muted);
-  --primary: var(--ed-accent);
-  --accent: var(--ed-accent);
-  --primary-content: var(--ed-bg);
-  --primary-soft: color-mix(in oklch, var(--ed-accent) 18%, var(--ed-bar));
-  --secondary: var(--ed-ink);
-  --on-secondary: var(--ed-bg);
-  --error: var(--ed-remove-ink);
-  --error-soft: color-mix(in oklch, var(--ed-remove-ink) 14%, var(--ed-bar));
+  --surface: var(--ed-bar);
+  --surface-raised: var(--ed-button);
+  --line: var(--ed-button);
+  --line-strong: var(--ed-muted);
+  --invert: var(--ed-ink);
+  --on-invert: var(--ed-bg);
+  --focus-ring: var(--ed-accent);
+  --danger: var(--ed-remove-ink);
   --success: var(--ed-add-ink);
-  --success-soft: color-mix(in oklch, var(--ed-add-ink) 14%, var(--ed-bar));
-  --warning: var(--ed-warn);
-  --warning-soft: color-mix(in oklch, var(--ed-warn) 14%, var(--ed-bg));
 }
 
 @utility focusable {
   &:focus-visible {
-    @apply focus-ring;
+    @apply outline-2 outline-offset-2 outline-focus-ring;
   }
 }
 
@@ -257,20 +249,14 @@ body {
   }
 }
 
-/* Tailwind's spin is a full second; the design system's spinner beat reads as quicker. */
-@utility spinner {
-  @apply motion-safe:animate-spin;
-  animation-duration: var(--duration-spin);
-}
-
 /* Fades in when it mounts or stops being display none, so content that replaces a loading state never pops. */
 @utility settle {
-  @apply transition-opacity duration-(--duration-fast) ease-out motion-reduce:transition-none starting:opacity-0;
+  @apply transition-opacity duration-quick ease-out motion-reduce:transition-none starting:opacity-0;
 }
 
 /* A loading line that waits a beat first, so a read that lands quickly never flashes it. */
 @utility settle-late {
-  @apply settle delay-(--duration-fast);
+  @apply settle delay-(--duration-quick);
 }
 
 /* Global, not scoped: speed-highlight's spans arrive via v-html, which scoped CSS never reaches. */
@@ -300,12 +286,12 @@ body {
 }
 
 .shj-syn-cmnt {
-  @apply text-muted italic;
+  @apply text-ink-secondary italic;
 }
 
 .shj-syn-oper,
 .shj-syn-var {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .shj-syn-err,
@@ -335,16 +321,16 @@ body {
   @apply cursor-pointer;
 }
 
-/* Lucide's message-square-plus, the icon the Note pill wears, so the gutter and the pill read as one action. */
+/* Ink's messagePlus, the icon the Note pill wears, so the gutter and the pill read as one action. */
 .monaco-note-add::before {
-  @apply mt-0.5 ml-0.75 block size-3.75 bg-ed-accent content-[''];
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z'/%3E%3Cpath d='M12 8v6'/%3E%3Cpath d='M9 11h6'/%3E%3C/svg%3E")
+  @apply mt-0.5 ml-0.75 block size-4 bg-ed-accent content-[''];
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 3.5h7a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H8l-3 2.5V11h-.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM8 5.5v3M6.5 7h3'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
 
 /* Monaco's hover keeps a bare <kbd> but strips its class, so the cap is styled from here. */
 .monaco-hover kbd {
-  @apply kbd-cap align-middle;
+  @apply rounded-xs border border-current px-1 align-middle ink-label opacity-70;
 }
 
 .monaco-noted {
@@ -352,12 +338,12 @@ body {
 }
 
 .monaco-asked {
-  @apply bg-primary/16 inset-shadow-[3px_0_0_var(--primary)];
+  @apply bg-ed-accent/16 inset-shadow-[3px_0_0_var(--ed-accent)];
 }
 
 /* Stacked over .monaco-asked, so a line the answer names reads a step brighter than the selection. */
 .monaco-pointed {
-  @apply bg-primary/22;
+  @apply bg-ed-accent/22;
 }
 
 /* An overlay widget Monaco places, so no component's scoped style reaches it. */
