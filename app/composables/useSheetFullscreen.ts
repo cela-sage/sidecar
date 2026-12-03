@@ -1,5 +1,5 @@
 import { useEventListener } from "@vueuse/core";
-import type { ComponentPublicInstance, Ref } from "vue";
+import type { Ref } from "vue";
 import { isTyping } from "~~/lib/web/page/blocks";
 
 interface Box {
@@ -14,7 +14,7 @@ type TemplateRef<T> = ReturnType<typeof useTemplateRef<T>>;
 export interface SheetFullscreenOptions {
   conversation: () => string | undefined;
   path: () => string | undefined;
-  preview: TemplateRef<ComponentPublicInstance>;
+  preview: TemplateRef<HTMLElement>;
   slot: TemplateRef<HTMLElement>;
 }
 
@@ -61,7 +61,7 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
   let growth: Animation | undefined;
 
   const expand = async (): Promise<void> => {
-    const pane = preview.value?.$el;
+    const pane = preview.value;
     if (!(pane instanceof HTMLElement) || !slot.value) return;
     const from = boxOf(slot.value);
     restRadius = getComputedStyle(pane).borderRadius;
@@ -82,7 +82,7 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
   // Held on its last frame until the class comes off, or the sheet would flash full size for a frame.
   const collapse = async (): Promise<void> => {
     isGrown.value = false;
-    const pane = preview.value?.$el;
+    const pane = preview.value;
     if (!(pane instanceof HTMLElement) || !slot.value || !isExpanded.value || Motion.isReduced()) {
       isExpanded.value = false;
       return;
