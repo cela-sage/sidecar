@@ -59,7 +59,10 @@ const clamp = (value: number, half: number, limit: number): number =>
 const place = (): void => {
   if (!trigger.value) return;
   const box = trigger.value.getBoundingClientRect();
-  const order: Placement[] = [preferred, ...(["right", "top", "bottom", "left"] as const).filter((at) => at !== preferred)];
+  const order: Placement[] = [
+    preferred,
+    ...(["right", "top", "bottom", "left"] as const).filter((at) => at !== preferred),
+  ];
   side.value = order.find((at) => fits(at, box)) ?? preferred;
   const { left, top } = anchorOf(side.value, box);
   const height = panel.value?.offsetHeight ?? estimatedHeight;
