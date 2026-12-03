@@ -20,7 +20,7 @@ const picture = computed(() => (pick.picture ? UploadedFiles.srcOf(pick.picture)
 </script>
 
 <template>
-  <UiSurface v-island-pop="'bottom left'" class="card" data-region="pick-card" pad="none" variant="raised">
+  <div class="card" data-region="pick-card">
     <p class="head">Goes with your message</p>
     <div class="picture">
       <img v-if="picture" alt="" :src="picture" />
@@ -33,12 +33,12 @@ const picture = computed(() => (pick.picture ? UploadedFiles.srcOf(pick.picture)
         </template>
       </template>
     </dl>
-  </UiSurface>
+  </div>
 </template>
 
 <style scoped>
 .card {
-  @apply absolute bottom-full left-0 z-30 mb-2 flex w-90 max-w-[calc(100vw_-_32px)] flex-col gap-2.5 rounded-xl p-3 shadow-float;
+  @apply absolute bottom-full left-0 z-30 mb-2 flex w-90 max-w-[calc(100vw_-_32px)] flex-col gap-2.5 rounded-md border border-line bg-surface-raised p-3 shadow-float;
 }
 
 .head {

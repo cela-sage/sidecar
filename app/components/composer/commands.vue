@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Badge } from "@cela/design";
 import type { SessionCommand } from "~~/shared/types/command";
 
 const { cursor, rows } = defineProps<{ cursor: number; rows: SessionCommand[] }>();
@@ -20,23 +21,23 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
     >
       <span class="name">/{{ row.name }}</span>
       <span class="about">{{ row.description }}</span>
-      <span v-if="SlashCommand.tagOf(row)" class="tag mono-meta">{{ SlashCommand.tagOf(row) }}</span>
-      <span v-if="row.screen === 'always'" class="tag mono-meta">terminal</span>
+      <Badge v-if="SlashCommand.tagOf(row)" class="tag">{{ SlashCommand.tagOf(row) }}</Badge>
+      <Badge v-if="row.screen === 'always'" class="tag">terminal</Badge>
     </button>
   </div>
 </template>
 
 <style scoped>
 .commands {
-  @apply flex max-h-60 flex-col gap-px overflow-y-auto rounded-lg bg-surface p-1.5 shadow-float ring-1 ring-line-strong;
+  @apply flex max-h-60 flex-col gap-px overflow-y-auto rounded-md border border-line bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
 }
 
 .row {
-  @apply flex h-8 flex-none items-baseline gap-2.5 rounded-md border-0 bg-transparent px-2 text-left;
+  @apply flex h-8 flex-none items-center gap-2.5 rounded-sm border-0 bg-transparent px-2 text-left;
 }
 
 .row[aria-selected="true"] {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .name {
@@ -48,6 +49,6 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
 }
 
 .tag {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none;
 }
 </style>

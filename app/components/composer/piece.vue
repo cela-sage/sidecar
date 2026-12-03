@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { Icon, IconButton, Tooltip, type IconName } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
-import type { Component } from "vue";
 import type { ElementPick } from "~~/shared/types/pick";
 
 const {
@@ -12,7 +11,7 @@ const {
   preview,
   tip,
 } = defineProps<{
-  icon: Component;
+  icon: IconName;
   isMono?: boolean;
   label: string;
   pick?: ElementPick;
@@ -30,35 +29,26 @@ onClickOutside(root, () => {
 </script>
 
 <template>
-  <span
-    ref="root"
-    class="piece"
-    :data-image="!!preview"
-    :data-open="isOpen"
-    :data-tip="preview || pick ? undefined : tip"
-    @keydown.esc.stop="isOpen = false"
-  >
-    <component
-      :is="pick ? 'button' : 'span'"
-      class="face"
-      :aria-expanded="pick ? isOpen : undefined"
-      :data-tip="pick && !isOpen ? 'What goes with your message' : undefined"
-      :type="pick ? 'button' : undefined"
-      @click="pick && (isOpen = !isOpen)"
+  <span ref="root" class="piece" :data-image="!!preview" :data-open="isOpen" @keydown.esc.stop="isOpen = false">
+    <Tooltip
+      :label="pick ? 'What goes with your message' : (tip ?? '')"
+      :open="(pick && !isOpen) || (!pick && !preview && tip) ? undefined : false"
     >
-      <img v-if="preview" alt="" class="thumb" :src="preview" />
-      <UiIcon v-else class="piece-icon" :icon="icon" size="xs" />
-      <span class="piece-label" :data-mono="isMono">{{ label }}</span>
-    </component>
-    <button
-      class="remove plain-button focusable"
-      aria-label="Remove"
-      data-tip="Remove"
-      type="button"
-      @click="emit('remove')"
-    >
-      <UiIcon :icon="X" size="xs" />
-    </button>
+      <component
+        :is="pick ? 'button' : 'span'"
+        class="face"
+        :aria-expanded="pick ? isOpen : undefined"
+        :type="pick ? 'button' : undefined"
+        @click="pick && (isOpen = !isOpen)"
+      >
+        <img v-if="preview" alt="" class="thumb" :src="preview" />
+        <Icon v-else class="piece-icon" :name="icon" :size="12" />
+        <span class="piece-label" :data-mono="isMono">{{ label }}</span>
+      </component>
+    </Tooltip>
+    <Tooltip label="Remove">
+      <IconButton class="remove" icon="x" label="Remove" size="sm" @click="emit('remove')" />
+    </Tooltip>
     <img v-if="preview && !pick" alt="" class="peek" :src="preview" />
     <ComposerPickCard v-if="pick && isOpen" :pick="pick" />
   </span>
@@ -66,7 +56,7 @@ onClickOutside(root, () => {
 
 <style scoped>
 .piece {
-  @apply relative inline-flex h-7 max-w-full items-center gap-1.75 rounded-md border border-line bg-surface-raised pr-1 pl-2.25;
+  @apply relative inline-flex h-7 max-w-full items-center gap-1.75 rounded-md bg-[var(--ink-fill,var(--surface-raised))] pr-0.5 pl-2.25;
 }
 
 .piece[data-image="true"] {
@@ -74,7 +64,7 @@ onClickOutside(root, () => {
 }
 
 .piece[data-open="true"] {
-  @apply border-ink;
+  @apply ring-1 ring-line-strong;
 }
 
 .face {
@@ -102,18 +92,14 @@ button.face {
 }
 
 .remove {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0 text-ink-secondary;
+  @apply size-6;
 }
 
 .peek {
-  @apply pointer-events-none absolute bottom-full left-0 z-10 mb-2 max-h-60 max-w-80 rounded-lg border border-line bg-surface opacity-0 shadow-float transition-opacity duration-quick ease-out;
+  @apply pointer-events-none absolute bottom-full left-0 z-10 mb-2 max-h-60 max-w-80 rounded-md border border-line bg-surface-raised opacity-0 shadow-float transition-opacity duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .remove:hover {
-    @apply bg-surface text-ink;
-  }
-
   .piece:hover .peek {
     @apply opacity-100;
   }

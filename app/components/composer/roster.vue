@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Badge, Icon } from "@cela/design";
 import type { ChannelPick } from "~/utils/channel-picker";
 
 const { cursor, rows } = defineProps<{ cursor: number; rows: ChannelPick[] }>();
@@ -7,7 +7,7 @@ const emit = defineEmits<{ pick: [row: ChannelPick]; point: [at: number] }>();
 
 const HEADS: Record<ChannelPick["section"], { title: string; sub: string }> = {
   in: { title: "In this channel", sub: "@ interrupts its turn, and wakes it when offline" },
-  out: { title: "Outside the channel", sub: "only you and the Assistant · one read each" },
+  out: { title: "Outside the channel", sub: "only you and the Chief of Staff · one read each" },
 };
 
 const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section !== rows[at]?.section;
@@ -18,7 +18,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
     <p v-if="!rows.length" class="none">Nobody in the channel or the tree matches that.</p>
     <template v-for="(row, at) in rows" :key="row.key">
       <div v-if="startsSection(at)" class="head">
-        <span class="head-title mono-meta">{{ HEADS[row.section].title }}</span>
+        <span class="head-title ink-label">{{ HEADS[row.section].title }}</span>
         <span class="head-sub">{{ HEADS[row.section].sub }}</span>
       </div>
       <div
@@ -32,7 +32,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
         <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
         <span v-else class="everyone" aria-hidden="true"><Icon name="users" :size="12" /></span>
         <span class="name">{{ row.name }}</span>
-        <span v-if="row.speaker?.role" class="role">{{ row.speaker.role }}</span>
+        <Badge v-if="row.speaker?.role" class="role">{{ row.speaker.role }}</Badge>
         <span class="work">{{ row.work }}</span>
         <span class="note" :data-urgent="row.isUrgent">{{ row.note }}</span>
       </div>
@@ -42,7 +42,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 
 <style scoped>
 .roster {
-  @apply flex max-h-80 max-w-115 flex-col gap-0.5 overflow-y-auto rounded-lg bg-surface p-1 shadow-float ring-1 ring-line;
+  @apply flex max-h-80 max-w-115 flex-col gap-0.5 overflow-y-auto rounded-md border border-line bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
 }
 
 .head {
@@ -62,25 +62,25 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 }
 
 .option[aria-selected="true"] {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .option:hover {
-    @apply bg-surface-raised;
+    @apply bg-line;
   }
 }
 
 .everyone {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-sm bg-surface-raised text-ink-secondary;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-sm bg-surface text-ink-secondary;
 }
 
 .name {
-  @apply flex-none ink-text-caption font-medium font-medium;
+  @apply flex-none ink-text-caption font-medium;
 }
 
 .role {
-  @apply flex-none rounded-xs bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
+  @apply flex-none;
 }
 
 .work {
