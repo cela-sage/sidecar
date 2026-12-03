@@ -43,13 +43,13 @@ const meta = computed(() =>
       <OrgMark :mark="place.row.mark" />
       <span class="line" :data-working="place.row.mark === 'working'">{{ step }}</span>
     </span>
-    <span class="meta mono-meta">{{ meta }}</span>
+    <span class="meta">{{ meta }}</span>
   </span>
 </template>
 
 <style scoped>
 .peek {
-  @apply flex w-75 flex-col items-start gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-left shadow-float;
+  @apply flex w-75 flex-col items-start gap-2 rounded-md border border-line bg-surface-raised px-3.5 py-3 text-left shadow-float;
 }
 
 .head,
@@ -65,8 +65,7 @@ const meta = computed(() =>
   @apply min-w-0 flex-1 ink-text-caption leading-snug font-medium text-ink;
 }
 
-
 .meta {
-  @apply w-full truncate text-ink-secondary normal-case;
+  @apply w-full truncate ink-text-meta text-ink-secondary;
 }
 </style>

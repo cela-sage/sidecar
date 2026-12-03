@@ -29,13 +29,13 @@ const rows = computed(() =>
       <span class="sign" role="cell">{{ row.sign === "-" ? "−" : row.sign }}</span>
       <span class="text" role="cell">{{ row.text }}</span>
     </div>
-    <p v-if="diff.isClipped" class="more mono-meta">The rest of the change is in Review</p>
+    <p v-if="diff.isClipped" class="more">The rest of the change is in Review</p>
   </div>
 </template>
 
 <style scoped>
 .hunks {
-  @apply overflow-x-auto bg-surface-raised py-2 ink-text-meta font-mono leading-relaxed;
+  @apply overflow-x-auto bg-[var(--ink-fill,var(--surface-raised))] py-2 ink-text-meta font-mono leading-relaxed;
 }
 
 .line {

@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { Check, ChevronRight, FileText, Pencil, SquareTerminal, Wrench } from "@lucide/vue";
-import type { Component } from "vue";
+import { Button, Icon, Tooltip, type IconName } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { ReadFile, ToolRow } from "~/utils/tool-rows";
 
@@ -10,11 +9,11 @@ const { isBusy, results, turns } = defineProps<{
   turns: ConversationTurn[];
 }>();
 
-const ICONS: Record<ToolRow["kind"], Component> = {
-  edit: Pencil,
-  other: Wrench,
-  read: FileText,
-  run: SquareTerminal,
+const ICONS: Record<ToolRow["kind"], IconName> = {
+  edit: "pencil",
+  other: "wrench",
+  read: "fileText",
+  run: "squareTerminal",
 };
 
 const chrome = useChrome();
@@ -53,9 +52,9 @@ const review = (path: string): void => {
           :disabled="!canOpen(row)"
           @click="toggle(row)"
         >
-          <UiIcon class="chevron" :icon="ChevronRight" size="xs" />
+          <Icon class="chevron" name="chevronRight" :size="12" />
           <OrgMark v-if="row.state === 'live'" class="mark" mark="working" />
-          <UiIcon v-else class="icon" :icon="ICONS[row.kind]" size="xs" />
+          <Icon v-else class="icon" :name="ICONS[row.kind]" :size="12" />
           <span class="label" :data-live="row.state === 'live'" :data-meta="!!row.meta">{{ row.label }}</span>
           <span v-if="row.meta" class="meta">{{ row.meta }}</span>
         </button>
@@ -64,24 +63,20 @@ const review = (path: string): void => {
           <span class="del">−{{ row.diff.del }}</span>
         </template>
         <span v-else-if="row.state === 'failed'" class="failed">failed</span>
-        <UiIcon v-else-if="row.state === 'done' && row.kind !== 'read'" class="done" :icon="Check" size="xs" />
-        <UiButton
-          v-if="row.kind === 'edit' && row.state !== 'live'"
-          class="review"
-          data-tip="Open this change in Review"
-          size="xs"
-          variant="outline"
-          @click="review(row.path)"
-          >Review</UiButton
-        >
+        <Icon v-else-if="row.state === 'done' && row.kind !== 'read'" class="done" name="check" :size="12" />
+        <Tooltip v-if="row.kind === 'edit' && row.state !== 'live'" class="review" label="Open this change in Review">
+          <Button size="sm" @click="review(row.path)">Review</Button>
+        </Tooltip>
       </div>
       <div v-if="opened.has(row.key)" class="body">
         <ul v-if="row.kind === 'read'" class="files">
           <li v-for="file in row.files" :key="`${file.path}:${file.lines}`">
-            <button class="file plain-button focusable" data-tip="Open in Files" type="button" @click="openFile(file)">
-              <span class="file-path">{{ homePath(file.path) }}</span>
-              <span v-if="file.lines" class="file-lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
-            </button>
+            <Tooltip class="file-tip" label="Open in Files">
+              <button class="file plain-button focusable" type="button" @click="openFile(file)">
+                <span class="file-path">{{ homePath(file.path) }}</span>
+                <span v-if="file.lines" class="file-lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
+              </button>
+            </Tooltip>
           </li>
         </ul>
         <ConversationHunks v-else-if="row.kind === 'edit' && row.diff" :diff="row.diff" />
@@ -116,7 +111,7 @@ const review = (path: string): void => {
 
 @media (hover: hover) and (pointer: fine) {
   .toggle:not(:disabled):hover {
-    @apply bg-surface-raised;
+    @apply bg-[var(--ink-fill,var(--surface-raised))];
   }
 }
 
@@ -181,7 +176,11 @@ const review = (path: string): void => {
 }
 
 .files {
-  @apply m-0 flex list-none flex-col bg-surface-raised px-1.5 py-1.5;
+  @apply m-0 flex list-none flex-col bg-[var(--ink-fill,var(--surface-raised))] px-1.5 py-1.5;
+}
+
+.file-tip {
+  @apply w-full;
 }
 
 .file {
@@ -190,7 +189,7 @@ const review = (path: string): void => {
 
 @media (hover: hover) and (pointer: fine) {
   .file:hover {
-    @apply bg-surface;
+    @apply bg-line;
   }
 }
 
@@ -203,7 +202,7 @@ const review = (path: string): void => {
 }
 
 .out {
-  @apply m-0 max-h-80 overflow-auto bg-surface-raised px-3.5 py-2.5 ink-text-meta font-mono leading-relaxed whitespace-pre-wrap text-ink;
+  @apply m-0 max-h-80 overflow-auto bg-[var(--ink-fill,var(--surface-raised))] px-3.5 py-2.5 ink-text-meta font-mono leading-relaxed whitespace-pre-wrap text-ink;
 }
 
 .command {

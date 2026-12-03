@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { BoardItem, BoardStatus } from "~~/shared/types/turn";
 
 export interface BoardLead {
@@ -70,22 +71,23 @@ const pick = async (status: BoardStatus): Promise<void> => {
 </script>
 
 <template>
-  <UiPopover ref="popover" :estimated-height="170" placement="top" width="w-61 translate-x-25">
+  <Popover ref="popover" :estimated-height="170" placement="top" width="w-61 translate-x-25">
     <template #trigger="{ open }">
-      <button
-        ref="trigger"
-        class="mark plain-button focusable"
-        aria-haspopup="menu"
-        data-region="turn-mark"
-        data-tip="Change its status"
-        type="button"
-        :aria-expanded="open"
-        :aria-label="`${word}. Change its status`"
-        :data-open="open"
-      >
-        <OrgMark v-if="isWaiting" mark="needs" />
-        <ConversationTurnStatus v-else :status="item.status" />
-      </button>
+      <Tooltip label="Change its status">
+        <button
+          ref="trigger"
+          class="mark plain-button focusable"
+          aria-haspopup="menu"
+          data-region="turn-mark"
+          type="button"
+          :aria-expanded="open"
+          :aria-label="`${word}. Change its status`"
+          :data-open="open"
+        >
+          <OrgMark v-if="isWaiting" mark="needs" />
+          <ConversationTurnStatus v-else :status="item.status" />
+        </button>
+      </Tooltip>
     </template>
     <div ref="menu" class="menu" aria-label="Status" data-region="turn-mark-menu" role="menu" @keydown="move">
       <button
@@ -103,7 +105,7 @@ const pick = async (status: BoardStatus): Promise<void> => {
       </button>
       <p class="when">{{ when }}</p>
     </div>
-  </UiPopover>
+  </Popover>
 </template>
 
 <style scoped>
@@ -121,7 +123,7 @@ const pick = async (status: BoardStatus): Promise<void> => {
   }
 
   .choice:hover {
-    @apply bg-surface-raised;
+    @apply bg-line;
   }
 }
 
@@ -134,7 +136,7 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .choice[aria-checked="true"] {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .box {

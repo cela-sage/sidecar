@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Copy, Square } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import { useDebounceFn, useResizeObserver } from "@vueuse/core";
 import type { ShellRun } from "~~/shared/types/shell";
 import type { ShellShown } from "~/utils/shell-shown";
@@ -93,36 +93,26 @@ useResizeObserver(
   <figure class="shell" aria-label="The command's row">
     <figcaption class="bar">
       <span class="ran">! {{ command }}</span>
-      <span
-        v-if="look"
-        class="status"
-       
-        :data-tone="look.status.tone"
-        role="status"
-      >
-        {{ look.status.text }}
-      </span>
-      <UiButton v-if="isWaiting && run" data-tip="It won't run" size="xs" variant="outline" @click="shell.cancel(run)">
-        Cancel
-      </UiButton>
-      <UiButton
-        v-if="isRunning && run"
-        class="stop"
-        data-tip="Kills everything on its terminal, and what printed so far stays"
-        :icon="Square"
-        size="xs"
-        variant="outline"
-        @click="shell.stop(run)"
-      >
-        Stop
-      </UiButton>
-      <UiIconButton aria-label="Copy the output" data-tip="Copy the output" :icon="Copy" size="xs" @click="copy" />
+      <span v-if="look" class="status" :data-tone="look.status.tone" role="status">{{ look.status.text }}</span>
+      <Tooltip v-if="isWaiting && run" label="It won't run">
+        <Button size="sm" @click="shell.cancel(run)">Cancel</Button>
+      </Tooltip>
+      <Tooltip v-if="isRunning && run" label="Kills everything on its terminal, and what printed so far stays">
+        <Button class="stop" size="sm" @click="shell.stop(run)">Stop</Button>
+      </Tooltip>
+      <Tooltip label="Copy the output">
+        <IconButton icon="copy" label="Copy the output" size="sm" @click="copy" />
+      </Tooltip>
     </figcaption>
-    <div
+    <Tooltip
       v-if="showsTerminal"
+      class="pane-tip"
+      label="Click to type here"
+      :open="isRunning && !terminal?.isFocused.value ? undefined : false"
+    >
+    <div
       class="pane"
       :data-focused="!!terminal?.isFocused.value"
-      :data-tip="isRunning && !terminal?.isFocused.value ? 'Click to type here' : undefined"
       role="group"
       aria-label="The command's terminal"
       :style="{ '--shell-rows': terminal?.rows.value ?? 6, '--shell-cell': `${terminal?.cell.value ?? 18}px` }"
@@ -130,6 +120,7 @@ useResizeObserver(
     >
       <div ref="paneHost" class="pane-host" />
     </div>
+    </Tooltip>
     <div v-else-if="look && (look.lines.length || look.tail)" class="output">
       <div v-for="(line, at) in look.lines" :key="at" class="line" :data-error="line.isError">{{ line.text }}</div>
       <div v-if="look.tail" class="tail">{{ look.tail }}</div>
@@ -138,14 +129,9 @@ useResizeObserver(
       <span class="more-text"
         >{{ ShellLooks.sizeOf(saved.size) }}, so this is the first part and the rest is in a file.</span
       >
-      <button
-        class="open plain-button focusable"
-        data-tip="Open it in Files"
-        type="button"
-        @click="links.open(saved.path)"
-      >
-        Open
-      </button>
+      <Tooltip label="Open it in Files">
+        <button class="open plain-button focusable" type="button" @click="links.open(saved.path)">Open</button>
+      </Tooltip>
     </div>
     <span v-if="foot" class="foot" :data-below="showsTerminal" :data-strong="isFootStrong" role="status">{{
       foot
@@ -154,6 +140,10 @@ useResizeObserver(
 </template>
 
 <style scoped>
+.pane-tip {
+  @apply w-full;
+}
+
 .shell {
   @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-lg border border-line;
 }
@@ -183,7 +173,7 @@ useResizeObserver(
 }
 
 .pane {
-  @apply box-border cursor-text overflow-hidden bg-canvas px-3.5 py-2.5 font-mono;
+  @apply box-border w-full cursor-text overflow-hidden bg-canvas px-3.5 py-2.5 font-mono;
   height: calc(var(--shell-rows) * var(--shell-cell) + --spacing(5));
 }
 

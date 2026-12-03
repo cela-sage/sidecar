@@ -1,6 +1,4 @@
 <script lang="ts">
-import { FileAudio, FileImage, FileVideo, Pause, Play } from "@lucide/vue";
-import type { Component } from "vue";
 
 export interface ChatMedia {
   path: string;
@@ -11,10 +9,12 @@ export interface ChatMedia {
 </script>
 
 <script lang="ts" setup>
+import { Icon, Tooltip, type IconName } from "@cela/design";
+
 const { media } = defineProps<{ media: ChatMedia }>();
 
 const BARS = 120;
-const ICONS: Record<ChatMedia["kind"], Component> = { audio: FileAudio, image: FileImage, video: FileVideo };
+const ICONS: Record<ChatMedia["kind"], IconName> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const links = useLinks();
 const overlay = $previewOverlay();
@@ -98,22 +98,20 @@ onMounted(async () => {
 </script>
 
 <template>
-  <button
-    v-if="media.kind === 'image'"
-    class="photo plain-button focusable"
-    data-tip="Open the preview"
-    type="button"
-    @click="preview"
-  >
-    <img :alt="media.path" class="image" :src="media.src" />
-  </button>
+  <Tooltip v-if="media.kind === 'image'" label="Open the preview">
+    <button class="photo plain-button focusable" type="button" @click="preview">
+      <img :alt="media.path" class="image" :src="media.src" />
+    </button>
+  </Tooltip>
 
   <figure v-else class="media" :data-kind="media.kind">
     <figcaption class="caption">
-      <a class="path" data-tip="Open in Files" :href="media.path" @click.prevent="links.open(media.path)">
-        <UiIcon class="kind" :icon="ICONS[media.kind]" size="xs" />
-        <span class="name">{{ media.path }}</span>
-      </a>
+      <Tooltip class="path-tip" label="Open in Files">
+        <a class="path" :href="media.path" @click.prevent="links.open(media.path)">
+          <Icon class="kind" :name="ICONS[media.kind]" :size="12" />
+          <span class="name">{{ media.path }}</span>
+        </a>
+      </Tooltip>
       <span class="meta">{{ meta }}</span>
     </figcaption>
 
@@ -131,15 +129,8 @@ onMounted(async () => {
         @play="heard"
         @timeupdate="heard"
       />
-      <button
-        v-if="!isPlaying"
-        class="big-play plain-button focusable"
-        aria-label="Play"
-        data-tip="Play"
-        type="button"
-        @click="toggle"
-      >
-        <UiIcon :icon="Play" size="md" />
+      <button v-if="!isPlaying" class="big-play plain-button focusable" aria-label="Play" type="button" @click="toggle">
+        <Icon name="play" />
       </button>
       <div class="controls">
         <button
@@ -148,7 +139,7 @@ onMounted(async () => {
           type="button"
           @click="toggle"
         >
-          <UiIcon :icon="isPlaying ? Pause : Play" size="xs" />
+          <Icon :name="isPlaying ? 'pause' : 'play'" :size="12" />
         </button>
         <span class="track" aria-hidden="true" @click="seek"><span class="fill" :style="{ '--p': progress }" /></span>
         <span class="time">{{ clock(time) }} / {{ clock(duration) }}</span>
@@ -172,7 +163,7 @@ onMounted(async () => {
         type="button"
         @click="toggle"
       >
-        <UiIcon :icon="isPlaying ? Pause : Play" size="xs" />
+        <Icon :name="isPlaying ? 'pause' : 'play'" :size="12" />
       </button>
       <span class="wave" aria-hidden="true" @click="seek">
         <span
@@ -197,8 +188,12 @@ onMounted(async () => {
   @apply flex h-8.5 min-w-0 items-center gap-2 border-b border-b-line px-3;
 }
 
+.path-tip {
+  @apply min-w-0 flex-1;
+}
+
 .path {
-  @apply flex min-w-0 flex-1 items-center gap-1.75 ink-text-meta font-mono font-medium text-ink no-underline;
+  @apply flex w-full min-w-0 items-center gap-1.75 ink-text-meta font-mono font-medium text-ink no-underline;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -236,11 +231,11 @@ onMounted(async () => {
 }
 
 .big-play {
-  @apply absolute top-1/2 left-1/2 inline-flex size-11 -translate-1/2 items-center justify-center rounded-full border-0 bg-invert pl-0.5 text-on-invert shadow-float;
+  @apply absolute top-1/2 left-1/2 inline-flex size-11 -translate-1/2 items-center justify-center rounded-full border-0 bg-invert pl-0.5 text-on-invert;
 }
 
 .controls {
-  @apply absolute right-2 bottom-2 left-2 cela-glass flex h-7 items-center gap-2.5 rounded-full px-2;
+  @apply absolute right-2 bottom-2 left-2 flex h-7 bg-surface-raised items-center gap-2.5 rounded-full px-2;
 }
 
 .small-play {
