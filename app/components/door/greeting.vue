@@ -16,7 +16,6 @@ defineEmits<{ fill: [chip: string] }>();
       v-for="chip in chips"
       :key="chip"
       class="chip plain-button focusable"
-      data-tip="Fills the prompt · {tab}"
       role="option"
       type="button"
       @click="$emit('fill', chip)"

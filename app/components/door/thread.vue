@@ -21,16 +21,16 @@ const ask = computed(() => questions.openIn(door.key));
 
       <p v-if="one.isWaking" class="busy" role="status">
         <OrgMark mark="working" />
-        <span class="busy-line shimmer">Waking {{ door.assistant?.name ?? "the assistant" }}</span>
+        <span class="busy-line breathe">Waking {{ door.assistant?.name ?? "the assistant" }}</span>
       </p>
       <QuestionAsk v-else-if="ask && lines.get(one.id) === 'live'" :ask="ask" />
       <p v-else-if="lines.get(one.id) === 'live'" class="busy" role="status">
         <OrgMark mark="working" />
-        <span class="busy-line shimmer">{{ step || "Reading your message" }}</span>
+        <span class="busy-line breathe">{{ step || "Reading your message" }}</span>
       </p>
       <p v-else-if="lines.get(one.id) === 'queued'" class="busy" role="status">
         <OrgMark mark="queued" />
-        <span class="busy-line shimmer">Queued until it finishes what it is on</span>
+        <span class="busy-line breathe">Queued until it finishes what it is on</span>
       </p>
 
       <Prose v-if="one.step === 'answered' && one.answer" class="says" :value="one.answer" />
@@ -65,7 +65,7 @@ const ask = computed(() => questions.openIn(door.key));
 }
 
 .busy-line {
-  @apply min-w-0 truncate;
+  @apply min-w-0 truncate text-ink-secondary;
 }
 
 .says {

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { DoorReceipt } from "~/stores/door";
 
 const { receipt } = defineProps<{ receipt: DoorReceipt }>();
@@ -24,15 +25,9 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
         receipt.isUndone ? "back in the backlog" : `${receipt.was} to ${receipt.now}`
       }}</span>
     </span>
-    <button
-      v-if="canUndo"
-      class="link plain-button focusable"
-      data-tip="Put it back in the backlog"
-      type="button"
-      @click="door.undo(receipt)"
-    >
-      Undo
-    </button>
+    <Tooltip v-if="canUndo" label="Put it back in the backlog">
+      <button class="link plain-button focusable" type="button" @click="door.undo(receipt)">Undo</button>
+    </Tooltip>
   </div>
 </template>
 

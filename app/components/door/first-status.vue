@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CornerDownRight } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { FirstStatus } from "~/stores/door";
 
 const { status } = defineProps<{ status: FirstStatus }>();
@@ -37,10 +37,10 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
         role="option"
         @click="emit('fill', chip)"
       >
-        <UiIcon :icon="CornerDownRight" size="xs" />{{ chip }}
+        <Icon name="cornerDownRight" :size="12" />{{ chip }}
       </button>
       <button class="chip plain-button focusable" type="button" role="option" @click="flow.openNew()">
-        <UiIcon :icon="CornerDownRight" size="xs" />Add another project
+        <Icon name="cornerDownRight" :size="12" />Add another project
       </button>
     </div>
   </section>

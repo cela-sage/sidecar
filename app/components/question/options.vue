@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { Question } from "~~/shared/types/question";
 
 const { question, picked, isAnswering } = defineProps<{
@@ -7,6 +8,8 @@ const { question, picked, isAnswering } = defineProps<{
   isAnswering?: boolean;
 }>();
 const emit = defineEmits<{ pick: [answer: string] }>();
+
+const LETTERS = "ABCDEFGHIJ";
 const chosen = ref<string[]>([]);
 const other = ref("");
 const typed = computed(() => other.value.trim());
@@ -27,93 +30,90 @@ const send = (): void => {
 
 <template>
   <div class="question">
-    <span class="header mono-meta">
+    <span v-if="question.header || question.multi" class="header">
       <span v-if="question.header">{{ question.header }}</span>
-      <span>{{ question.multi ? "pick any" : "pick one" }}</span>
+      <span v-if="question.multi">Pick any</span>
     </span>
-    <p class="text">{{ question.question }}</p>
+    <h3 class="text">{{ question.question }}</h3>
     <div :aria-label="question.question" class="options" role="group">
       <button
-        v-for="option in question.options"
+        v-for="(option, at) in question.options"
         :key="option.label"
         :aria-pressed="isOn(option.label)"
-        class="option plain-button focusable"
+        class="ink-question__option option"
         :disabled="isAnswering"
         type="button"
         @click="press(option.label)"
       >
-        <span class="label">{{ option.label }}</span>
-        <span v-if="option.description" class="description">{{ option.description }}</span>
+        <kbd class="ink-question__letter">{{ LETTERS.charAt(at) }}</kbd>
+        <span class="ink-question__text">
+          <span>{{ option.label }}</span>
+          <span v-if="option.description" class="ink-question__reason">{{ option.description }}</span>
+        </span>
       </button>
-      <div v-if="!question.closed" class="other" :data-picked="!question.multi && !!typed && picked === typed">
-        <UiTextInput
+      <label v-if="!question.closed" class="ink-question__option other" :data-picked="!question.multi && !!typed && picked === typed">
+        <kbd class="ink-question__letter">{{ LETTERS.charAt(question.options.length) }}</kbd>
+        <input
           v-model="other"
+          class="other-input"
           :aria-label="`Your own answer to: ${question.question}`"
           :disabled="isAnswering"
-          placeholder="Other, type your own answer"
-          variant="bare"
+          placeholder="Something else"
           @keydown.enter.prevent="send"
         />
-        <UiButton v-if="!question.multi && typed" :disabled="isAnswering" size="xs" variant="primary" @click="send">
+        <Button v-if="!question.multi && typed" :disabled="isAnswering" kbd="↵" size="sm" variant="primary" @click="send">
           Send
-        </UiButton>
-      </div>
+        </Button>
+      </label>
     </div>
-    <UiButton
+    <Button
       v-if="question.multi"
       class="send"
       :disabled="isAnswering || (!chosen.length && !typed)"
-      size="xs"
+      size="sm"
       variant="primary"
       @click="send"
     >
       Send
-    </UiButton>
+    </Button>
   </div>
 </template>
 
 <style scoped>
 .question {
-  @apply flex flex-col gap-2;
+  @apply flex flex-col gap-1;
 }
 
 .header {
-  @apply flex items-center gap-2 text-ink-secondary;
+  @apply flex items-center gap-2 px-2 ink-text-caption text-ink-secondary;
 }
 
 .text {
-  @apply m-0 ink-text-body leading-normal text-pretty wrap-break-word whitespace-pre-wrap;
+  @apply m-0 mb-1 px-2 ink-text-subheading text-pretty wrap-break-word whitespace-pre-wrap;
 }
 
 .options {
-  @apply flex flex-col overflow-hidden rounded-xl border border-line;
+  @apply flex flex-col;
 }
 
-.option {
-  @apply flex cursor-pointer flex-col gap-px border-t border-t-line px-2.5 py-1.5 text-left first:border-t-0 hover:bg-surface-raised disabled:cursor-default disabled:opacity-60;
+.option[aria-pressed="true"],
+.other[data-picked="true"] {
+  @apply bg-line;
+}
 
-  &[aria-pressed="true"] {
-    @apply bg-surface-raised;
-  }
+.option:disabled {
+  @apply cursor-default opacity-60;
 }
 
 .other {
-  @apply flex items-center gap-2 border-t border-t-line px-2.5 py-1;
-
-  &[data-picked="true"] {
-    @apply bg-surface-raised;
-  }
+  @apply items-center;
 }
 
-.label {
-  @apply ink-text-caption font-medium;
-}
-
-.description {
-  @apply ink-text-caption text-pretty text-ink-secondary;
+.other-input {
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 
 .send {
-  @apply self-start;
+  @apply mx-2 self-start;
 }
 </style>

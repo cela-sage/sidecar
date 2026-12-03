@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
 import { Titles } from "~~/shared/utils/titles";
 import type { DoorTarget } from "~/stores/door";
@@ -38,21 +39,19 @@ const rows = computed(() =>
 
 <template>
   <div class="menu" role="menu" aria-label="Who to ask" data-region="door-menu">
-    <button
-      v-for="row in rows"
-      :key="row.key"
-      class="item plain-button focusable"
-      role="menuitemradio"
-      type="button"
-      :aria-checked="row.isOn"
-      :data-on="row.isOn"
-      :data-tip="row.title"
-      @click="emit('pick', { kind: 'assistant', key: row.key })"
-    >
-      <OrgMark :mark="row.mark" />
-      <span class="name">{{ row.name }}</span>
-      <span class="id">{{ row.key }}</span>
-    </button>
+    <Tooltip v-for="row in rows" :key="row.key" :label="row.title">
+      <button
+        class="item plain-button focusable"
+        role="menuitemradio"
+        type="button"
+        :aria-checked="row.isOn"
+        :data-on="row.isOn"
+        @click="emit('pick', { kind: 'assistant', key: row.key })"
+      >
+        <OrgMark :mark="row.mark" />
+        <span class="name">{{ row.name }}</span>
+      </button>
+    </Tooltip>
   </div>
 </template>
 
@@ -83,7 +82,4 @@ const rows = computed(() =>
   @apply font-medium;
 }
 
-.id {
-  @apply max-w-30 flex-none truncate ink-text-meta text-ink-tertiary;
-}
 </style>

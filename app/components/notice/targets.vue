@@ -19,7 +19,7 @@ const left = computed(() => rows.length - SHOWN);
       <span class="sub">{{ row.gone ?? row.sub }}</span>
     </li>
     <li v-if="left > 0 && !isOpen" class="row">
-      <button class="more plain-button focusable" data-tip="Show every one" type="button" @click="emit('more')">
+      <button class="more plain-button focusable" type="button" @click="emit('more')">
         {{ left }} more
       </button>
     </li>
