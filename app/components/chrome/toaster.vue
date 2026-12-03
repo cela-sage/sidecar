@@ -1,152 +1,71 @@
 <script lang="ts" setup>
-import type { Toast } from "~/composables/useChrome";
+import { Toast, Tooltip } from "@cela/design";
+import type { Toast as ToastRow } from "~/composables/useChrome";
 
-const DWELL_MS = 2800;
-// A toast you can open stays long enough to be reached for.
-const OPEN_DWELL_MS = 6000;
-const VISIBLE = 3;
+const DWELL_MS = 3000;
+const UNDO_DWELL_MS = 8000;
 
 const chrome = useChrome();
 
-const timers = new Map<number, ReturnType<typeof setTimeout> | undefined>();
-
-const shown = computed(() => chrome.toasts.value.slice(-VISIBLE));
-const queued = computed(() => chrome.toasts.value.length - shown.value.length);
+const front = computed(() => chrome.toasts.value[0]);
+const queued = computed(() => chrome.toasts.value.length - 1);
 
 const drop = (id: number): void => {
-  clearTimeout(timers.get(id));
-  timers.delete(id);
   chrome.toasts.value = chrome.toasts.value.filter((row) => row.id !== id);
 };
 
-const arm = (row: Toast): void => {
-  clearTimeout(timers.get(row.id));
-  if (row.stays) return void timers.set(row.id, undefined);
-  timers.set(
-    row.id,
-    setTimeout(() => drop(row.id), row.open ? OPEN_DWELL_MS : DWELL_MS),
-  );
-};
-
-const press = (row: Toast): void => {
+const act = (row: ToastRow): void => {
   row.open?.();
   drop(row.id);
 };
 
-// Held, not paused: a reader who leaves gets the full dwell again rather than its remainder.
-const hold = (id: number): void => {
-  clearTimeout(timers.get(id));
-};
-
-// Every toast is armed on arrival, including one queued behind the visible three,
-// so nothing can pile up unseen while the lane is full.
-watch(
-  chrome.toasts,
-  (rows) => {
-    for (const row of rows) if (!timers.has(row.id)) arm(row);
-  },
-  { immediate: true },
-);
-
-onScopeDispose(() => {
-  for (const timer of timers.values()) clearTimeout(timer);
-});
-
-// A leaver goes absolute so the lane can close up, so it keeps the top it had in the flow.
-const pin = (el: Element): void => {
-  if (el instanceof HTMLElement) el.style.top = `${el.offsetTop}px`;
+const durationOf = (row: ToastRow): number => {
+  if (row.stays) return 0;
+  return row.open ? UNDO_DWELL_MS : DWELL_MS;
 };
 </script>
 
+<!-- Mounted while empty: a live region that exists before its first message is the one screen readers announce. -->
 <template>
-  <!-- Mounted while empty: a live region that exists before its first message is the one screen readers announce. -->
-  <TransitionGroup
-    tag="div"
-    name="toast"
-    class="toaster"
-    data-region="toaster"
-    :data-armed="chrome.comment.armed.value"
-    role="status"
-    aria-live="polite"
-    @before-leave="pin"
-  >
-    <button
-      v-for="row in shown"
-      :key="row.id"
-      v-press
-      class="one"
-      type="button"
-      :data-tip="row.tip"
-      :title="row.tip ? undefined : row.open ? (row.action ?? 'Open') : 'Dismiss'"
-      @click="press(row)"
-      @focusin="hold(row.id)"
-      @focusout="arm(row)"
-      @mouseenter="hold(row.id)"
-      @mouseleave="arm(row)"
-    >
-      <UiToast :variant="row.tone">
-        <span class="body">
-          <span class="text">{{ row.text }}</span>
-          <span v-if="row.open" class="open">
-            <UiIcon v-if="row.icon" :icon="row.icon" size="sm" />
-            <template v-else>{{ row.action ?? "Open" }}</template>
-          </span>
-        </span>
-      </UiToast>
-    </button>
-
-    <span v-if="queued > 0" key="queued" class="queued mono-meta">+{{ queued }}</span>
-  </TransitionGroup>
+  <div class="toaster" data-region="toaster" aria-live="polite">
+    <Transition name="toast" mode="out-in">
+      <Tooltip v-if="front" :key="front.id" :label="front.tip ?? ''" :open="front.tip ? undefined : false" side="top">
+        <Toast
+          :action-label="front.open ? (front.action ?? 'Open') : undefined"
+          :data-tone="front.tone"
+          dismissible
+          :duration="durationOf(front)"
+          @action="act(front)"
+          @close="drop(front.id)"
+        >
+          {{ front.text }}
+        </Toast>
+      </Tooltip>
+    </Transition>
+    <span v-if="queued > 0" class="queued">{{ queued }} more</span>
+  </div>
 </template>
 
 <style scoped>
-/* The transient lane, per design-system/components/island.md: top-center, empty at rest. */
 .toaster {
-  @apply pointer-events-none fixed top-17 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2 transition-all duration-base ease-out;
+  @apply pointer-events-none fixed bottom-12 left-14 z-50 flex items-end gap-2;
 }
 
-/* Comment mode puts its own banner in this lane, so the toasts move below it. */
-.toaster[data-armed="true"] {
-  @apply top-28;
-}
-
-.one {
-  @apply pointer-events-auto cursor-pointer border-0 bg-transparent bg-none p-0;
-}
-
-.body {
-  @apply inline-flex items-center gap-1.5 text-left;
-}
-
-/* Its own box, so the clamp's ellipsis can never swallow the action beside it. */
-.text {
-  @apply line-clamp-2 min-w-0 wrap-break-word;
-}
-
-.open {
-  @apply inline-flex flex-none items-center font-medium opacity-72;
+.toaster > * {
+  @apply pointer-events-auto;
 }
 
 .queued {
-  @apply rounded-full bg-surface-raised px-2.25 py-0.75 text-ink-secondary;
+  @apply ink-text-caption text-ink-tertiary;
 }
 
-/* New toasts arrive at the bottom and old ones leave off the top, faster than they came. */
+.toast-enter-active,
 .toast-leave-active {
-  @apply absolute transition duration-instant ease-out;
+  @apply transition-opacity duration-quick ease-out motion-reduce:transition-none;
 }
 
+.toast-enter-from,
 .toast-leave-to {
-  @apply -translate-y-2 opacity-0;
-}
-
-.toast-move {
-  @apply transition-transform duration-quick ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toaster {
-    @apply transition-none;
-  }
+  @apply opacity-0;
 }
 </style>

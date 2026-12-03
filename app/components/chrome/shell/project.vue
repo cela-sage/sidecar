@@ -1,63 +1,74 @@
 <script lang="ts" setup>
-import { ChevronDown, Plus } from "@lucide/vue";
+import { Tooltip } from "@cela/design";
+import { onClickOutside } from "@vueuse/core";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
+
+const { at } = defineProps<{ at: DOMRect }>();
+const emit = defineEmits<{ close: [] }>();
 
 const task = $task();
 const ticket = $ticket();
 const nav = $nav();
 const flow = $projectFlow();
 const bar = $frontProject();
+const list = useTemplateRef<HTMLElement>("list");
 
 const letterOf = (name: string): string => name.charAt(0).toUpperCase();
 
-const choose = (key: string, close: () => void): void => {
-  close();
+const choose = (key: string): void => {
+  emit("close");
   bar.pick(key);
   if (ticket.project) nav.go({ kind: "board", project: key });
 };
 
-const open = (close: () => void): void => {
-  close();
+const openNew = (): void => {
+  emit("close");
   flow.openNew();
 };
 
-void task.loadProjects();
+useShortcuts({}, { dismiss: () => emit("close"), layer: Layer.Overlay });
+onClickOutside(list, () => emit("close"), { ignore: [".project"] });
 </script>
 
 <template>
-  <UiPopover placement="bottom" width="w-56">
-    <template #trigger>
-      <button class="chip plain-button focusable" type="button" aria-haspopup="menu" data-tip="Switch project">
-        <ProjectFace
-          v-if="bar.project"
-          :icon="bar.project.icon"
-          :image="bar.project.image"
-          :letter="letterOf(bar.project.name)"
-          size="sm"
-        />
-        <span class="ink-text-body-strong">{{ bar.project?.name ?? "No project" }}</span>
-        <UiIcon class="dim" :icon="ChevronDown" size="xs" />
-      </button>
-    </template>
-    <template #default="{ close }">
-      <UiMenuItem
+  <Teleport to="body">
+    <div
+      ref="list"
+      class="ink-menu__list menu"
+      role="menu"
+      aria-label="Projects"
+      :style="{ left: `${at.left}px`, top: `${at.bottom + 4}px` }"
+    >
+      <button
         v-for="one in task.projects"
         :key="one.key"
-        :aria-pressed="one.key === bar.project?.key"
-        @click="choose(one.key, close)"
+        class="ink-menu__item"
+        role="menuitemradio"
+        type="button"
+        :aria-checked="one.key === bar.project?.key"
+        @click="choose(one.key)"
       >
-        <ProjectFace :icon="one.icon" :image="one.image" :letter="letterOf(one.name)" size="sm" />{{ one.name }}
-      </UiMenuItem>
-      <UiMenuItem :icon="Plus" data-tip="Folders in, an organisation out" @click="open(close)">New project</UiMenuItem>
-    </template>
-  </UiPopover>
+        <ProjectFace :icon="one.icon" :image="one.image" :letter="letterOf(one.name)" size="sm" />
+        <span class="name">{{ one.name }}</span>
+      </button>
+      <hr class="ink-menu__sep" />
+      <Tooltip label="Folders in, an organisation out" side="bottom">
+        <button class="ink-menu__item" role="menuitem" type="button" @click="openNew">New project</button>
+      </Tooltip>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
-.chip {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-ink transition-colors duration-instant ease-out hover:bg-surface-raised;
+.menu {
+  @apply fixed z-50;
 }
 
-.dim {
-  @apply text-ink-secondary;
+.name {
+  @apply min-w-0 flex-1 truncate;
+}
+
+.ink-menu__item[aria-checked="true"] {
+  @apply bg-line;
 }
 </style>

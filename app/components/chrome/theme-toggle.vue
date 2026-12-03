@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { Moon, Sun } from "@lucide/vue";
 import type { ActionShape } from "~/components/chrome/action.vue";
 
 const { shape = "island", size } = defineProps<{ shape?: ActionShape; size?: "sm" | "md" }>();
@@ -11,7 +10,7 @@ const isDark = computed(() => look.theme.value === "dark");
 <template>
   <ChromeAction
     data-region="theme-toggle"
-    :icon="isDark ? Sun : Moon"
+    :icon="isDark ? 'sun' : 'moon'"
     :shape="shape"
     :size="size"
     :tip="isDark ? 'Light theme' : 'Dark theme'"
