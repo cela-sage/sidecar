@@ -1,8 +1,8 @@
 <script lang="ts" setup>
-import { useResizeObserver } from "@vueuse/core";
 import type { SpawnWhere } from "~~/shared/types/spawn";
-import type { MascotState } from "~/components/claude/mascot.vue";
 import type { DoorContext, DoorTarget } from "~/stores/door";
+import type { TaskMeta } from "~/utils/tasks";
+import { TicketBoard } from "~/utils/ticket/board";
 
 const sc = useSidecar();
 const route = useRoute();
@@ -12,15 +12,19 @@ const door = $door();
 const prompt = $prompt();
 const busy = $busy();
 const questions = $questions();
+const stack = $noticeStack();
+const changes = $changes();
 const foot = useTemplateRef<{ focus: () => void }>("foot");
 const body = useTemplateRef<HTMLElement>("body");
-const restLayer = useTemplateRef<HTMLElement>("rest");
-const panelLayer = useTemplateRef<HTMLElement>("panel");
 const isPicking = ref(false);
 const keepsContext = ref(false);
-const hasPanel = ref(door.isOpen);
-const isInstant = ref(false);
-const box = ref<{ width: number; height: number }>();
+
+const signOffs = computed((): TaskMeta[] =>
+  changes.listed
+    .filter(TicketBoard.isTicket)
+    .filter(({ task }) => task.state === "finished" || (task.state === "review" && task.review === "you")),
+);
+const count = computed(() => stack.cards.length + signOffs.value.length);
 
 const CHIPS: Record<"conversation" | "task", string[]> = {
   conversation: ["What needs me?", "Route the backlog", "Open a workstream from this conversation"],
@@ -62,10 +66,6 @@ const live = useConversation(() => door.key);
 const isBusy = computed(() => !!door.key && !!busy.keys[door.key]?.doing);
 const ask = computed(() => questions.openIn(door.key));
 const step = computed(() => (isBusy.value ? live.step.value || door.assistant?.detail || "Working" : undefined));
-const mascot = computed<MascotState>(() => {
-  if (!isBusy.value) return "idle";
-  return live.mascot.value === "idle" ? "running" : live.mascot.value;
-});
 
 const greeting = computed(() => {
   if (door.mode === "new") return "What should the new assistant work on?";
@@ -77,43 +77,21 @@ const chips = computed(() => CHIPS[context.value?.kind === "task" ? "task" : "co
 
 const focus = (): void => void nextTick(() => foot.value?.focus());
 
-// The layers sit absolute inside the one surface, so its box comes from the layer in front plus its own border.
-const measure = (): void => {
-  const layer = door.isOpen ? panelLayer.value : restLayer.value;
-  const surface = layer?.parentElement;
-  if (!layer || !surface) return;
-  box.value = {
-    width: layer.offsetWidth + surface.offsetWidth - surface.clientWidth,
-    height: layer.offsetHeight + surface.offsetHeight - surface.clientHeight,
-  };
-};
-
-const sized = computed(() =>
-  box.value ? { height: `${box.value.height}px`, width: `${box.value.width}px` } : undefined,
-);
-
-// The motion contract never animates what a keyboard toggles, so ⌥↵ and esc land the end state at once.
-const instantly = (): void => {
-  isInstant.value = true;
-  requestAnimationFrame(() => requestAnimationFrame(() => (isInstant.value = false)));
-};
-
-const open = (isKey = false): void => {
-  if (isKey) instantly();
+const open = (): void => {
   door.isOpen = true;
   void desk.load();
   focus();
 };
 
-const close = (isKey = false): void => {
-  if (isKey) instantly();
+const close = (): void => {
   door.isOpen = false;
   isPicking.value = false;
-  if (isKey) hasPanel.value = false;
 };
 
-const onFaded = (event: TransitionEvent): void => {
-  if (event.propertyName === "opacity" && !door.isOpen) hasPanel.value = false;
+const openFull = (): void => {
+  if (!door.key) return;
+  close();
+  void navigateTo(`/c/${door.key}`);
 };
 
 const pick = (next: DoorTarget): void => {
@@ -138,22 +116,13 @@ const onKey = (event: KeyboardEvent): void => {
   if (event.key !== "Enter" || !event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return;
   event.preventDefault();
   if (door.isOpen) focus();
-  else open(true);
+  else open();
 };
 
-watch(
-  () => door.isOpen,
-  (isOpen) => {
-    if (isOpen) hasPanel.value = true;
-    void nextTick(measure);
-  },
-);
 watch(
   () => door.composeAsked,
   () => open(),
 );
-useResizeObserver(restLayer, measure);
-useResizeObserver(panelLayer, measure);
 
 watch(
   () => door.isOpen && door.key,
@@ -178,105 +147,39 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="door" data-region="ask-door">
-    <UiSurface
-      :aria-label="door.isOpen ? 'Ask Claude' : undefined"
-      class="surface"
-      :data-instant="isInstant"
-      :data-open="door.isOpen"
-      pad="none"
-      :role="door.isOpen ? 'dialog' : undefined"
-      :shape="door.isOpen ? 'island' : 'pill'"
-      :style="sized"
-      :variant="door.isOpen ? 'raised' : 'glass-liquid'"
-    >
-      <div
-        v-if="hasPanel"
-        ref="panel"
-        class="layer panel"
-        :data-on="door.isOpen"
-        :inert="!door.isOpen || undefined"
-        @transitionend.self="onFaded"
-      >
-        <DoorHead v-model:picking="isPicking" :is-busy="isBusy" :mascot="mascot" @close="close()" />
-        <DoorMenu v-if="isPicking" class="menu" @pick="pick" />
-
-        <div ref="body" class="body">
-          <DoorFirstStatus v-if="door.firstStatus" :status="door.firstStatus" @fill="fill" />
-          <DoorInbox v-else-if="showsInbox" :projects="tree.projects" :rows="inbox" />
-          <DoorGreeting v-else-if="isEmpty" :chips="chips" :greeting="greeting" @fill="fill" />
-          <DoorThread :step="step" />
-        </div>
-
-        <DoorFoot
-          ref="foot"
-          v-model:keeps-context="keepsContext"
-          :candidates="candidates"
-          :context="context"
-          :sending="sending"
-          @escape="close(true)"
-          @fill="fill()"
-          @send="send"
-        />
-      </div>
-
-      <div ref="rest" class="layer" :data-on="!door.isOpen" :inert="door.isOpen || undefined">
-        <DoorRest :mascot="mascot" :step="step" @open="open()" />
-      </div>
-    </UiSurface>
-  </div>
+  <aside v-if="door.isOpen" class="door" aria-label="Chief of Staff" data-region="ask-door" role="dialog">
+    <DoorHead v-model:picking="isPicking" :count="count" :is-busy="isBusy" @close="close()" @full="openFull" />
+    <DoorMenu v-if="isPicking" class="menu" @pick="pick" />
+    <div ref="body" class="body">
+      <NoticeList :sign-offs="signOffs" />
+      <DoorFirstStatus v-if="door.firstStatus" :status="door.firstStatus" @fill="fill" />
+      <DoorInbox v-else-if="showsInbox" :projects="tree.projects" :rows="inbox" />
+      <DoorGreeting v-else-if="isEmpty && !count" :chips="chips" :greeting="greeting" @fill="fill" />
+      <DoorThread :step="step" />
+    </div>
+    <DoorFoot
+      ref="foot"
+      v-model:keeps-context="keepsContext"
+      :candidates="candidates"
+      :context="context"
+      :sending="sending"
+      @escape="close()"
+      @fill="fill()"
+      @send="send"
+    />
+  </aside>
 </template>
 
 <style scoped>
 .door {
-  @apply pointer-events-auto relative flex flex-none flex-col items-end;
-}
-
-/* One surface for the pill and the panel: its box eases to the layer in front while UiSurface eases
-   its own fill, radius and shadow. Closing runs at the snappier step, as exits do. */
-.door .surface {
-  @apply relative overflow-hidden;
-  --surface-structure:
-    height var(--duration-base) var(--ease-out), width var(--duration-base) var(--ease-out),
-    scale var(--duration-quick) var(--ease-out);
-
-  &[data-open="false"] {
-    @apply;
-    --surface-structure:
-      height var(--duration-quick) var(--ease-out), width var(--duration-quick) var(--ease-out),
-      scale var(--duration-quick) var(--ease-out);
-  }
-
-  &[data-instant="true"],
-  &[data-instant="true"] .layer {
-    transition: none;
-  }
-}
-
-.layer {
-  @apply absolute right-0 bottom-0 transition-opacity duration-quick ease-out;
-
-  &[data-on="false"] {
-    @apply pointer-events-none opacity-0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .door .surface,
-  .door .surface[data-open="false"] {
-    --surface-structure: scale 0ms;
-  }
-}
-
-.panel {
-  @apply flex max-h-[calc(100vh_-_var(--stage-top)_-_var(--gutter))] w-110 flex-col;
+  @apply absolute inset-y-0 right-0 z-30 flex w-130 max-w-full flex-col rounded-xl border-l border-l-line-strong bg-surface shadow-float;
 }
 
 .menu {
-  @apply absolute top-12 left-11 z-4;
+  @apply absolute top-12 left-14 z-4;
 }
 
 .body {
-  @apply flex min-h-0 flex-1 scrollbar-thin flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4;
+  @apply flex min-h-0 flex-1 scrollbar-thin flex-col gap-3 overflow-y-auto px-3.5 pb-3;
 }
 </style>

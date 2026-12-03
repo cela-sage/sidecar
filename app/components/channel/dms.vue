@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Badge } from "@cela/design";
+
 const channel = $channel();
 
 const dms = computed(() => (channel.room ? ChannelView.dmsOf(channel.room, channel.cast) : []));
@@ -17,9 +19,7 @@ watch(
 
 <template>
   <div class="dms" data-region="channel-dms">
-    <UiStateMessage v-if="!dms.length" align="center" class="empty"
-      >No DMs yet. A relay between two of this workstream's agents shows here.</UiStateMessage
-    >
+    <p v-if="!dms.length" class="empty">No DMs yet. A relay between two of this workstream's agents shows here.</p>
     <template v-else>
       <nav class="list" aria-label="DMs between agents">
         <div class="list-head">
@@ -52,7 +52,7 @@ watch(
             <ChannelFace class="second" is-stacked :size="22" :speaker="open.pair[1]" />
           </span>
           <span class="read-names">{{ open.names }}</span>
-          <span class="chip">DM</span>
+          <Badge>DM</Badge>
           <span class="spacer" />
           <span class="note">Only they get notified. Neither sees that you read it.</span>
         </header>
@@ -69,9 +69,7 @@ watch(
               <div class="said-body">
                 <div class="said-head">
                   <ChannelPeek :speaker="one.from">
-                    <span class="said-name" :data-tip="one.from.face ? undefined : ChannelCast.tipOf(one.from)">{{
-                      one.from.name
-                    }}</span>
+                    <span class="said-name">{{ one.from.name }}</span>
                   </ChannelPeek>
                   <OrgRoleTag :role="one.from.role" />
                   <time class="at" :datetime="one.at">{{ clockOf(one.at) }}</time>
@@ -92,11 +90,11 @@ watch(
 }
 
 .empty {
-  @apply flex-1 py-10;
+  @apply state-line flex-1 py-10 text-center;
 }
 
 .list {
-  @apply box-border flex w-75 flex-none flex-col gap-0.5 overflow-y-auto border-r border-r-border px-2 py-2.5;
+  @apply box-border flex w-75 flex-none flex-col gap-0.5 overflow-y-auto border-r border-r-line px-2 py-2.5;
 }
 
 .list-head {
@@ -104,24 +102,24 @@ watch(
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .pair {
-  @apply flex items-center gap-2.5 rounded-lg border border-transparent bg-transparent p-2 text-left text-fg;
+  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent p-2 text-left text-ink;
 }
 
 .pair[aria-current="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pair:not([aria-current="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -142,15 +140,15 @@ watch(
 }
 
 .pair-names {
-  @apply typo-caption-strong;
+  @apply ink-text-caption font-medium;
 }
 
 .pair-last {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .at {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 .read {
@@ -158,15 +156,11 @@ watch(
 }
 
 .read-head {
-  @apply flex h-13 flex-none items-center gap-2.5 border-b border-b-border px-5;
+  @apply flex h-13 flex-none items-center gap-2.5 border-b border-b-line px-5;
 }
 
 .read-names {
-  @apply typo-body-strong font-extrabold tracking-tight;
-}
-
-.chip {
-  @apply flex-none rounded-full bg-sunken px-1.75 py-0.5 typo-mono-pico font-semibold tracking-widest text-muted;
+  @apply ink-text-body-strong font-medium tracking-tight;
 }
 
 .spacer {
@@ -174,7 +168,7 @@ watch(
 }
 
 .note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .scroll {
@@ -190,7 +184,7 @@ watch(
 }
 
 .said[data-focused="true"] {
-  @apply -mx-2.5 rounded-box bg-sunken p-2.5;
+  @apply -mx-2.5 rounded-lg bg-surface-raised p-2.5;
 }
 
 .said-body {
@@ -202,10 +196,10 @@ watch(
 }
 
 .said-name {
-  @apply typo-body font-extrabold;
+  @apply ink-text-body font-medium;
 }
 
 .said-text {
-  @apply typo-body leading-relaxed text-pretty;
+  @apply ink-text-body leading-relaxed text-pretty;
 }
 </style>

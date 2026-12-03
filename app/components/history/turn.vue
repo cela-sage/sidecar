@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { File as FileIcon } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { Turn } from "~/utils/turns";
 
 const {
@@ -22,7 +22,6 @@ const tell = computed(() => {
 <template>
   <div class="row" :data-picked="isPicked" :data-open="turn.isOpen">
     <button
-      v-press
       class="turn plain-button focusable"
       type="button"
       :aria-current="isPicked"
@@ -41,38 +40,37 @@ const tell = computed(() => {
     </button>
 
     <div v-if="isPicked && turn.files.length" class="files">
-      <button
-        v-for="file in turn.files"
-        :key="file.path"
-        class="file plain-button focusable"
-        type="button"
-        :data-kind="file.kind"
-        :data-in-view="file.path === inView"
-        :data-tip="homePath(file.path)"
-        @click="emit('file', file.path)"
-      >
-        <UiIcon class="icon" :icon="FileIcon" size="xs" />
-        <span class="name">{{ file.name }}</span>
-        <span v-if="file.churn" class="churn mono-meta">
-          <span data-tone="add">+{{ file.churn.added }}</span>
-          <span data-tone="remove">−{{ file.churn.removed }}</span>
-        </span>
-      </button>
+      <Tooltip v-for="file in turn.files" :key="file.path" :label="homePath(file.path)">
+        <button
+          class="file plain-button focusable"
+          type="button"
+          :data-kind="file.kind"
+          :data-in-view="file.path === inView"
+          @click="emit('file', file.path)"
+        >
+          <Icon class="icon" name="file" :size="12" />
+          <span class="name">{{ file.name }}</span>
+          <span v-if="file.churn" class="churn mono-meta">
+            <span data-tone="add">+{{ file.churn.added }}</span>
+            <span data-tone="remove">−{{ file.churn.removed }}</span>
+          </span>
+        </button>
+      </Tooltip>
     </div>
   </div>
 </template>
 
 <style scoped>
 .row {
-  @apply flex flex-col gap-2 rounded-field border border-transparent;
+  @apply flex flex-col gap-2 rounded-lg border border-transparent;
 }
 
 .row[data-picked="true"] {
-  @apply border-border-strong bg-sunken pb-2;
+  @apply border-line-strong bg-surface-raised pb-2;
 }
 
 .turn {
-  @apply grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-2 rounded-field py-2.5 pr-2 pl-1.5 text-left transition-colors duration-(--duration-fast) ease-out;
+  @apply grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-2 rounded-lg py-2.5 pr-2 pl-1.5 text-left transition-colors duration-quick ease-out;
 }
 
 .row[data-picked="true"] .turn {
@@ -81,16 +79,16 @@ const tell = computed(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .row:not([data-picked="true"]) .turn:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .number {
-  @apply pt-0.5 text-right typo-meta text-subtle;
+  @apply pt-0.5 text-right ink-text-caption text-ink-tertiary;
 }
 
 .row[data-picked="true"] .number {
-  @apply font-semibold text-primary;
+  @apply font-medium text-ink;
 }
 
 .body {
@@ -98,7 +96,7 @@ const tell = computed(() => {
 }
 
 .ask {
-  @apply line-clamp-2 typo-body wrap-anywhere whitespace-pre-line text-fg;
+  @apply line-clamp-2 ink-text-body wrap-anywhere whitespace-pre-line text-ink;
 }
 
 .row[data-picked="true"] .ask {
@@ -106,11 +104,11 @@ const tell = computed(() => {
 }
 
 .row[data-open="true"] .ask {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .age {
-  @apply pt-0.5 whitespace-nowrap text-subtle normal-case;
+  @apply pt-0.5 whitespace-nowrap text-ink-tertiary normal-case;
 }
 
 .files {
@@ -122,21 +120,21 @@ const tell = computed(() => {
 }
 
 .file[data-in-view="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .file:hover {
-    @apply bg-primary-soft;
+    @apply bg-surface-raised;
   }
 }
 
 .icon {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate font-mono typo-body text-info;
+  @apply min-w-0 flex-1 truncate ink-text-body font-mono text-ink-secondary;
 }
 
 .file[data-kind="created"] .name {
@@ -144,11 +142,11 @@ const tell = computed(() => {
 }
 
 .file[data-kind="deleted"] .name {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .file[data-kind="unchanged"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .churn {
@@ -160,6 +158,6 @@ const tell = computed(() => {
 }
 
 [data-tone="remove"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

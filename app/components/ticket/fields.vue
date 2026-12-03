@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown } from "@lucide/vue";
+import { Chip, Tooltip } from "@cela/design";
 import { Priority } from "~~/shared/types/task";
 import { Titles } from "~~/shared/utils/titles";
 import { Workstreams } from "~~/shared/utils/workstream";
@@ -38,78 +38,80 @@ const set = (fields: TicketSet, close: () => void): void => {
 
 <template>
   <div class="fields" role="group" aria-label="What you set during refinement">
-    <UiPopover placement="bottom" width="w-48">
+    <Popover placement="bottom" width="w-48">
       <template #trigger>
-        <UiChip data-tip="The priority orders the tickets in todo" :disabled="!canSet" size="xs">
-          Priority
-          <TicketPriority v-if="meta.task.priority" :level="meta.task.priority" />
-          <strong>{{ meta.task.priority ?? "none" }}</strong>
-          <UiIcon v-if="canSet" :icon="ChevronDown" size="xs" />
-        </UiChip>
+        <Tooltip label="The priority orders the tickets in todo">
+          <Chip :caret="canSet" :disabled="!canSet" label="Priority">
+            <TicketPriority v-if="meta.task.priority" :level="meta.task.priority" />
+            <strong>{{ meta.task.priority ?? "none" }}</strong>
+          </Chip>
+        </Tooltip>
       </template>
       <template #default="{ close }">
-        <UiMenuItem
+        <MenuRow
           v-for="one in Priority"
           :key="one"
           :aria-pressed="meta.task.priority === one"
           @click="set({ priority: one }, close)"
         >
           <TicketPriority :level="one" />{{ one }}
-        </UiMenuItem>
+        </MenuRow>
       </template>
-    </UiPopover>
-    <UiPopover placement="bottom" width="w-56">
+    </Popover>
+    <Popover placement="bottom" width="w-56">
       <template #trigger>
-        <UiChip data-tip="The team whose lead plans it" :disabled="!canSet" size="xs">
-          Team
-          <strong>{{ meta.task.team ? `#${meta.task.team}` : "none" }}</strong>
-          <UiIcon v-if="canSet" :icon="ChevronDown" size="xs" />
-        </UiChip>
+        <Tooltip label="The team whose lead plans it">
+          <Chip :caret="canSet" :disabled="!canSet" label="Team">
+            <strong>{{ meta.task.team ? `#${meta.task.team}` : "none" }}</strong>
+          </Chip>
+        </Tooltip>
       </template>
       <template #default="{ close }">
-        <UiMenuItem
+        <MenuRow
           v-for="one in teams"
           :key="one.slug"
           :aria-pressed="meta.task.team === one.slug"
           @click="set({ team: one.slug }, close)"
         >
           #{{ one.slug }}
-        </UiMenuItem>
-        <UiStateMessage v-if="!teams.length" align="center">This project has no team yet.</UiStateMessage>
+        </MenuRow>
+        <p v-if="!teams.length" class="state">This project has no team yet.</p>
       </template>
-    </UiPopover>
-    <span class="lead typo-caption" data-tip="The domain whose lead splits it, which follows the team"
-      >Domain <strong>{{ domain ?? "none" }}</strong></span
-    >
-    <span v-if="lead" class="lead typo-caption"
+    </Popover>
+    <Tooltip label="The domain whose lead splits it, which follows the team">
+      <span class="lead ink-text-caption"
+        >Domain <strong>{{ domain ?? "none" }}</strong></span
+      >
+    </Tooltip>
+    <span v-if="lead" class="lead ink-text-caption"
       >Planned by <strong>{{ lead }}</strong></span
     >
-    <UiChip
-      v-if="parent"
-      class="parent"
-      data-tip="Open the ticket it is part of"
-      size="xs"
-      @click="nav.go({ kind: 'ticket', slug: meta.task.parent ?? '' })"
-    >
-      Part of <strong>{{ parent }}</strong>
-    </UiChip>
+    <Tooltip v-if="parent" label="Open the ticket it is part of">
+      <Chip class="parent" label="Part of" @click="nav.go({ kind: 'ticket', slug: meta.task.parent ?? '' })">
+        <strong>{{ parent }}</strong>
+      </Chip>
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .fields {
-  @apply flex flex-none flex-wrap items-center gap-1 border-b border-b-border px-3 py-1.5;
+  @apply flex flex-none flex-wrap items-center gap-1 border-b border-b-line px-3 py-1.5;
 }
 
 .fields strong {
-  @apply font-semibold text-fg;
+  @apply font-medium text-ink;
 }
 
 .lead {
-  @apply pl-2 text-muted;
+  @apply pl-2 text-ink-secondary;
 }
 
 .parent {
   @apply ml-auto max-w-64 truncate;
+}
+
+.state {
+  @apply state-line text-center;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { TaskState } from "~~/shared/types/task";
 import type { TaskLook, TaskMeta, TaskStep } from "~/utils/tasks";
 import type { TaskStory } from "~/utils/timeline";
@@ -44,23 +44,25 @@ const move = async (state: TaskState, label: string): Promise<void> => {
     <template v-for="step in steps" :key="step.label">
       <li v-if="step.joint !== 'none'" class="joint" aria-hidden="true" :data-joint="step.joint" />
       <li class="slot" :aria-current="isLive(step.kind) ? 'step' : undefined">
-        <button
-          v-if="canMove(step)"
-          class="step plain-button focusable"
-          type="button"
-          :data-kind="step.kind"
-          :data-tip="tipOf(step)"
-          :disabled="!!moving"
-          @click="move(step.state, step.label)"
-        >
-          <UiIcon v-if="step.kind === 'past'" class="check" :icon="Check" size="xs" />
-          {{ step.label }}
-        </button>
-        <span v-else class="step" :data-kind="step.kind" :data-tip="tipOf(step)">
-          <UiIcon v-if="step.kind === 'past' || step.kind === 'decided'" class="check" :icon="Check" size="xs" />
-          <TaskDot v-else-if="isLive(step.kind)" :look="step.kind" size="sm" />
-          {{ step.label }}
-        </span>
+        <Tooltip v-if="canMove(step)" :label="tipOf(step)">
+          <button
+            class="step plain-button focusable"
+            type="button"
+            :data-kind="step.kind"
+            :disabled="!!moving"
+            @click="move(step.state, step.label)"
+          >
+            <Icon v-if="step.kind === 'past'" class="check" name="check" :size="12" />
+            {{ step.label }}
+          </button>
+        </Tooltip>
+        <Tooltip v-else :label="tipOf(step)">
+          <span class="step" :data-kind="step.kind">
+            <Icon v-if="step.kind === 'past' || step.kind === 'decided'" class="check" name="check" :size="12" />
+            <TaskDot v-else-if="isLive(step.kind)" :look="step.kind" size="sm" />
+            {{ step.label }}
+          </span>
+        </Tooltip>
       </li>
     </template>
   </ol>
@@ -76,28 +78,28 @@ const move = async (state: TaskState, label: string): Promise<void> => {
 }
 
 .joint {
-  @apply h-0.5 w-3 rounded-xs bg-border-strong;
+  @apply h-0.5 w-3 rounded-xs bg-line-strong;
 }
 
 .joint[data-joint="primary"] {
-  @apply bg-primary;
+  @apply bg-invert;
 }
 
 .joint[data-joint="dashed"] {
-  @apply h-0 border-t-2 border-dashed border-border-strong bg-transparent;
+  @apply h-0 border-t-2 border-dashed border-line-strong bg-transparent;
 }
 
 .step {
-  @apply box-border inline-flex h-6 items-center gap-1.25 rounded-full border border-border bg-transparent px-2.25 typo-meta font-bold text-fg;
+  @apply box-border inline-flex h-6 items-center gap-1.25 rounded-full border border-line bg-transparent px-2.25 ink-text-caption font-medium text-ink;
 }
 
 button.step {
-  @apply cursor-pointer transition-colors duration-(--duration-fast) ease-out;
+  @apply cursor-pointer transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   button.step:hover {
-    @apply border-primary bg-primary-soft text-primary-deep;
+    @apply border-line-strong bg-surface-raised text-ink;
   }
 }
 
@@ -107,38 +109,38 @@ button.step:disabled {
 
 .step[data-kind="past"],
 .step[data-kind="future"] {
-  @apply font-semibold text-muted;
+  @apply font-medium text-ink-secondary;
 }
 
 .step[data-kind="future"] {
-  @apply border-dashed border-border-strong;
+  @apply border-dashed border-line-strong;
 }
 
 .step[data-kind="running"] {
-  @apply border-primary bg-primary-soft;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .step[data-kind="waiting"] {
-  @apply border-primary;
+  @apply border-line-strong;
 }
 
 .step[data-kind="needs"] {
-  @apply border-error text-error;
+  @apply border-danger text-danger;
 }
 
 .step[data-kind="archived"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .step[data-kind="decided"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .check {
-  @apply size-2.75 text-muted;
+  @apply size-2.75 text-ink-secondary;
 }
 
 .step[data-kind="decided"] .check {
-  @apply text-fg;
+  @apply text-ink;
 }
 </style>

@@ -18,18 +18,18 @@ const { look, size = "md" } = defineProps<{ look: TaskLook; size?: "sm" | "md" }
 }
 
 .task-dot[data-look="running"] {
-  @apply breathe bg-primary;
+  @apply breathe bg-invert;
 }
 
 .task-dot[data-look="waiting"] {
-  @apply border-2 border-primary bg-transparent;
+  @apply border-2 border-line-strong bg-transparent;
 }
 
 .task-dot[data-look="needs"] {
-  @apply bg-error;
+  @apply bg-danger;
 }
 
 .task-dot[data-look="archived"] {
-  @apply bg-subtle;
+  @apply bg-ink-tertiary;
 }
 </style>

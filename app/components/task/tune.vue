@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 
 export type TunePhase = "typed" | "tuning" | "proposed" | "split";
 
@@ -66,7 +66,7 @@ defineExpose({ focus });
         <span class="scope mono-meta">Tune · {{ scopeLabel }}</span>
         <span class="only mono-meta">{{ phase === "split" ? "one paragraph at a time" : "this paragraph only" }}</span>
         <span class="spacer" />
-        <UiIconButton :icon="X" label="Cancel" data-tip="Cancel · {esc}" size="xs" @click="emit('cancel')" />
+        <Tooltip label="Cancel"><IconButton icon="x" label="Cancel" size="sm" @click="emit('cancel')" /></Tooltip>
       </header>
       <div class="body">
         <template v-if="phase === 'typed'">
@@ -99,35 +99,25 @@ defineExpose({ focus });
           </span>
         </template>
         <footer class="actions">
-          <UiButton
+          <Tooltip
             v-if="phase === 'typed' || phase === 'split'"
-            data-flow="tune-go"
-            :data-tip="phase === 'split' ? 'Select one paragraph to tune it' : 'Tune · {enter}'"
-            :disabled="phase === 'split' || !instruction.trim()"
-            size="xs"
-            @click="emit('tune')"
-            >Tune</UiButton
+            :label="phase === 'split' ? 'Select one paragraph to tune it' : 'Rewrites the selected paragraph'"
           >
-          <UiButton v-if="phase === 'tuning'" data-tip="Stop · {esc}" size="xs" variant="outline" @click="emit('stop')"
-            >Stop</UiButton
-          >
+            <Button
+              data-flow="tune-go"
+              kbd="↵"
+              :disabled="phase === 'split' || !instruction.trim()"
+              size="sm"
+              @click="emit('tune')"
+              >Tune</Button
+            >
+          </Tooltip>
+          <Button v-if="phase === 'tuning'" kbd="esc" size="sm" variant="secondary" @click="emit('stop')">Stop</Button>
           <template v-if="phase === 'proposed'">
-            <UiButton
-              data-flow="tune-discard"
-              data-tip="Discard · {esc}"
-              size="xs"
-              variant="outline"
-              @click="emit('discard')"
-              >Discard</UiButton
+            <Button data-flow="tune-discard" kbd="esc" size="sm" variant="secondary" @click="emit('discard')"
+              >Discard</Button
             >
-            <UiButton
-              data-flow="tune-keep"
-              data-tip="Keep · {enter}"
-              size="xs"
-              variant="secondary"
-              @click="emit('keep')"
-              >Keep</UiButton
-            >
+            <Button data-flow="tune-keep" kbd="↵" size="sm" @click="emit('keep')">Keep</Button>
           </template>
         </footer>
       </div>
@@ -141,11 +131,11 @@ defineExpose({ focus });
 }
 
 .proposal {
-  @apply -mx-1 rounded-sm bg-primary-soft px-1 py-0.5 font-mono typo-caption leading-relaxed whitespace-pre-wrap text-fg;
+  @apply -mx-1 rounded-sm bg-surface-raised px-1 py-0.5 ink-text-caption font-mono leading-relaxed whitespace-pre-wrap text-ink;
 }
 
 .card {
-  @apply flex flex-col overflow-hidden rounded-2xl bg-raised shadow-lg ring-1 ring-border outline-none;
+  @apply flex flex-col overflow-hidden rounded-xl bg-surface ring-1 shadow-float ring-line outline-none;
 }
 
 .head {
@@ -153,11 +143,11 @@ defineExpose({ focus });
 }
 
 .scope {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .only {
-  @apply rounded-full bg-sunken px-1.75 py-px text-muted normal-case;
+  @apply rounded-full bg-surface-raised px-1.75 py-px text-ink-secondary normal-case;
 }
 
 .spacer {
@@ -169,31 +159,31 @@ defineExpose({ focus });
 }
 
 .field {
-  @apply box-border min-h-16 w-full resize-none rounded-xl border border-primary bg-sunken px-3 py-2.5 font-sans typo-body leading-normal text-fg outline-none;
+  @apply box-border min-h-16 w-full resize-none rounded-xl border border-line-strong bg-surface-raised px-3 py-2.5 ink-text-body font-sans leading-normal text-ink outline-none;
 }
 
 .help {
-  @apply typo-caption leading-normal text-pretty text-muted;
+  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .said {
-  @apply typo-body leading-normal text-pretty;
+  @apply ink-text-body leading-normal text-pretty;
 }
 
 .asked {
-  @apply border-l-2 border-l-border-strong pl-2 typo-caption leading-normal text-muted;
+  @apply border-l-2 border-l-line-strong pl-2 ink-text-caption leading-normal text-ink-secondary;
 }
 
 .working {
-  @apply shimmer typo-body;
+  @apply breathe ink-text-body text-ink-secondary;
 }
 
 .changed {
-  @apply flex items-center gap-2 text-muted;
+  @apply flex items-center gap-2 text-ink-secondary;
 }
 
 .changed .dot {
-  @apply size-1.5 bg-primary;
+  @apply size-1.5 bg-invert;
 }
 
 .actions {

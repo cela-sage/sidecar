@@ -14,9 +14,9 @@ const conversation = useHolder(
 <template>
   <section class="front" data-region="task-front">
     <TaskSheet v-if="meta" class="sheet" :conversation="conversation" :meta="meta" :project="project" :rail="rail" />
-    <UiSurface v-else class="missing" pad="none" variant="raised">
-      <UiStateMessage align="center">This workstream is not in the catalogue.</UiStateMessage>
-    </UiSurface>
+    <div v-else class="missing">
+      <p class="state">This workstream is not in the catalogue.</p>
+    </div>
   </section>
 </template>
 
@@ -34,6 +34,10 @@ const conversation = useHolder(
 }
 
 .missing {
-  @apply flex flex-1 items-center justify-center;
+  @apply flex flex-1 items-center justify-center rounded-xl bg-surface-raised;
+}
+
+.state {
+  @apply state-line text-center;
 }
 </style>

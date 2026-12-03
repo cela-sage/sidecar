@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 
 const { conversation, slug } = defineProps<{ conversation?: string; slug: string }>();
 
@@ -12,8 +12,10 @@ const meta = computed(() => sc.catalogue.value.find((one) => one.slug === slug))
 <template>
   <aside class="beside" :aria-label="meta?.title || deslug(slug)">
     <header class="top">
-      <h2 class="name typo-body font-semibold">{{ meta?.title || deslug(slug) }}</h2>
-      <UiIconButton aria-label="Close" data-tip="Close" :icon="X" size="sm" @click="ticket.beside = undefined" />
+      <h2 class="name ink-text-body font-medium">{{ meta?.title || deslug(slug) }}</h2>
+      <Tooltip label="Close">
+        <IconButton icon="x" label="Close" size="sm" @click="ticket.beside = undefined" />
+      </Tooltip>
     </header>
     <div class="read" :data-kind="meta?.kind">
       <WebReader v-if="meta?.kind === 'web' && conversation" :conversation="conversation" :slug="slug" />
@@ -25,11 +27,11 @@ const meta = computed(() => sc.catalogue.value.find((one) => one.slug === slug))
 
 <style scoped>
 .beside {
-  @apply flex min-h-0 min-w-0 flex-col border-l border-l-border;
+  @apply flex min-h-0 min-w-0 flex-col border-l border-l-line;
 }
 
 .top {
-  @apply flex h-11 flex-none items-center gap-2 border-b border-b-border pr-2 pl-4;
+  @apply flex h-11 flex-none items-center gap-2 border-b border-b-line pr-2 pl-4;
 }
 
 .name {

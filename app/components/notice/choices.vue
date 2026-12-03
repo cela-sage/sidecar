@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { FingerprintPattern } from "@lucide/vue";
-import { useResizeObserver } from "@vueuse/core";
+import { Button, Icon } from "@cela/design";
 import type { Choice } from "~/utils/notice-cards";
 
 const {
@@ -29,35 +28,18 @@ const {
 const emit = defineEmits<{ pick: [label: string]; send: [text: string] }>();
 
 const { attach, clear, files, isPending, remove } = useAttached();
-const group = useTemplateRef<HTMLElement>("group");
+const LETTERS = "ABCDEFGHIJ";
+
 const chosen = ref<string[]>([]);
 const words = ref("");
-const clipped = ref<string[]>([]);
 const typed = computed(() => words.value.trim());
-const columns = computed(() => ([1, 3].includes(choices.length) ? choices.length : 2));
 const isOff = computed(() => isSleeping || isAnswering);
-
-const measure = (): void => {
-  clipped.value = [...(group.value?.querySelectorAll<HTMLElement>(".label") ?? [])]
-    .filter((one) => one.scrollWidth > one.clientWidth + 1)
-    .map((one) => one.dataset.label ?? "");
-};
-
-const tipOf = (one: Choice): string | undefined =>
-  clipped.value.includes(one.label) ? [one.label, one.tip].filter(Boolean).join(" · ") : one.tip;
+const isAction = computed(() => choices.length === 1 && !hint);
 
 const paste = (event: ClipboardEvent): void => {
   const taken = Attachments.taken(event);
   if (taken.length) attach(taken);
 };
-
-useResizeObserver(group, measure);
-watch(
-  () => choices,
-  () => void nextTick(measure),
-  { deep: true },
-);
-onMounted(measure);
 
 const isOn = (one: Choice): boolean => (isMulti ? chosen.value.includes(one.label) : picked === one.label);
 
@@ -86,107 +68,108 @@ const send = (): void => {
 <template>
   <div class="foot">
     <span v-if="status" class="status" :data-error="isError" :data-warning="isWarning" role="status">{{ status }}</span>
-    <div
-      v-if="choices.length"
-      ref="group"
-      class="choices"
-      role="group"
-      :aria-label="label"
-      :style="{ '--columns': columns }"
-    >
-      <UiButton
-        v-for="one in choices"
+    <div v-if="isAction && choices[0]" class="action">
+      <Button
+        :disabled="isOff || choices[0].isAsleep"
+        kbd=""
+        :variant="choices[0].isInk ? 'primary' : 'secondary'"
+        @click="press(choices[0])"
+      >
+        {{ choices[0].label }}
+      </Button>
+      <span v-if="choices[0].tip" class="tip">{{ choices[0].tip }}</span>
+    </div>
+    <div v-else-if="choices.length || hint" class="choices" role="group" :aria-label="label">
+      <button
+        v-for="(one, at) in choices"
         :key="one.label"
-        class="choice"
+        class="ink-question__option"
         :aria-pressed="isOn(one)"
-        :data-tip="tipOf(one)"
         :disabled="isOff || one.isAsleep"
-        size="sm"
-        :variant="one.isInk ? 'primary' : 'outline'"
+        type="button"
         @click="press(one)"
       >
-        <UiIcon v-if="one.isTouch" :icon="FingerprintPattern" size="xs" />
-        <span class="label" :data-clipped="clipped.includes(one.label)" :data-label="one.label">{{ one.label }}</span>
-      </UiButton>
-    </div>
-    <div v-if="hint" class="other" :data-typing="!!typed || !!files.length">
-      <NoticeChips v-if="files.length" :files="files" @remove="remove" />
-      <UiTextInput
-        v-model="words"
-        :aria-label="`${hint}: ${label}`"
-        :disabled="isOff"
-        :placeholder="hint"
-        variant="bare"
-        @keydown.enter.prevent="send"
-        @paste="paste"
-      />
-      <UiButton
-        v-if="typed || isMulti || files.length"
-        :disabled="isOff || isPending || (!typed && !chosen.length && !files.length)"
-        size="xs"
-        @click="send"
-      >
-        Send
-      </UiButton>
+        <kbd class="ink-question__letter">{{ LETTERS.charAt(at) }}</kbd>
+        <span class="ink-question__text">
+          <span>{{ one.label }}</span>
+          <span v-if="one.tip || one.isTouch" class="ink-question__reason">
+            <Icon v-if="one.isTouch" class="touch" name="fingerprint" :size="12" />{{ one.tip }}
+          </span>
+        </span>
+      </button>
+      <label v-if="hint" class="ink-question__option other" :data-typing="!!typed || !!files.length">
+        <kbd class="ink-question__letter">{{ LETTERS.charAt(choices.length) }}</kbd>
+        <NoticeChips v-if="files.length" :files="files" @remove="remove" />
+        <input
+          v-model="words"
+          class="other-input"
+          :aria-label="`${hint}: ${label}`"
+          :disabled="isOff"
+          :placeholder="hint"
+          @keydown.enter.prevent="send"
+          @paste="paste"
+        />
+        <Button
+          v-if="typed || isMulti || files.length"
+          :disabled="isOff || isPending || (!typed && !chosen.length && !files.length)"
+          kbd="↵"
+          size="sm"
+          variant="primary"
+          @click="send"
+        >
+          Send
+        </Button>
+      </label>
     </div>
   </div>
 </template>
 
 <style scoped>
 .foot {
-  @apply flex flex-none flex-col gap-1.5;
+  @apply flex flex-col gap-1;
 }
 
 .status {
-  @apply typo-caption text-muted;
+  @apply px-2 ink-text-caption text-ink-secondary;
 }
 
 .status[data-error="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .status[data-warning="true"] {
-  @apply text-warning;
+  @apply text-ink;
+}
+
+.action {
+  @apply flex items-center gap-3 px-2 pt-1;
+}
+
+.tip {
+  @apply min-w-0 flex-1 ink-text-caption text-ink-tertiary;
 }
 
 .choices {
-  @apply grid gap-1.5;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  @apply flex flex-col;
 }
 
-.choice {
-  @apply min-w-0;
+.ink-question__option[aria-pressed="true"] {
+  @apply bg-line;
 }
 
-.label {
-  @apply block max-w-full overflow-hidden whitespace-nowrap;
+.ink-question__option:disabled {
+  @apply cursor-default opacity-60;
 }
 
-.label[data-clipped="true"] {
-  mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
-}
-
-.choice[aria-pressed="true"] {
-  @apply border-primary bg-primary-soft;
+.touch {
+  @apply mr-1 inline align-[-2px];
 }
 
 .other {
-  @apply flex h-7.5 items-center gap-1.5 rounded-field border border-border-strong bg-raised pr-0.75 pl-2.5;
+  @apply items-center;
 }
 
-.other[data-typing="true"] {
-  @apply border-primary;
-}
-
-.other > :first-child {
-  @apply min-w-0 flex-1;
-}
-
-.other > .chips {
-  @apply flex-none;
-}
-
-.other > .chips + * {
-  @apply min-w-0 flex-1;
+.other-input {
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

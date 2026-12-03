@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Minus, Plus } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import { Zoom } from "~~/shared/utils/zoom";
 
 const zoom = defineModel<number>({ required: true });
@@ -7,27 +7,25 @@ const zoom = defineModel<number>({ required: true });
 
 <template>
   <span class="zoom" data-region="preview-zoom" role="group" aria-label="Zoom">
-    <UiIconButton
-      aria-label="Zoom out"
-      data-tip="Zoom out · pinch zooms too"
-      :disabled="Zoom.step(zoom, -1) === zoom"
-      :icon="Minus"
-      icon-size="xs"
-      size="xs"
-      @click="zoom = Zoom.step(zoom, -1)"
-    />
-    <UiButton class="level" data-tip="Back to fit" size="xs" variant="ghost" @click="zoom = 1">
-      {{ Math.round(zoom * 100) }}%
-    </UiButton>
-    <UiIconButton
-      aria-label="Zoom in"
-      data-tip="Zoom in · pinch zooms too"
-      :disabled="Zoom.step(zoom, 1) === zoom"
-      :icon="Plus"
-      icon-size="xs"
-      size="xs"
-      @click="zoom = Zoom.step(zoom, 1)"
-    />
+    <Tooltip label="Zoom out"
+      ><IconButton
+        icon="minus"
+        label="Zoom out"
+        :disabled="Zoom.step(zoom, -1) === zoom"
+        size="sm"
+        @click="zoom = Zoom.step(zoom, -1)"
+    /></Tooltip>
+    <Tooltip label="Back to fit">
+      <Button class="level" size="sm" variant="ghost" @click="zoom = 1"> {{ Math.round(zoom * 100) }}% </Button>
+    </Tooltip>
+    <Tooltip label="Zoom in"
+      ><IconButton
+        icon="plus"
+        label="Zoom in"
+        :disabled="Zoom.step(zoom, 1) === zoom"
+        size="sm"
+        @click="zoom = Zoom.step(zoom, 1)"
+    /></Tooltip>
   </span>
 </template>
 

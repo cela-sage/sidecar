@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { DoorReceipt } from "~/stores/door";
 
 const { receipt } = defineProps<{ receipt: DoorReceipt }>();
@@ -24,21 +25,15 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
         receipt.isUndone ? "back in the backlog" : `${receipt.was} to ${receipt.now}`
       }}</span>
     </span>
-    <button
-      v-if="canUndo"
-      class="link plain-button focusable"
-      data-tip="Put it back in the backlog"
-      type="button"
-      @click="door.undo(receipt)"
-    >
-      Undo
-    </button>
+    <Tooltip v-if="canUndo" label="Put it back in the backlog">
+      <button class="link plain-button focusable" type="button" @click="door.undo(receipt)">Undo</button>
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .receipt {
-  @apply box-border flex min-h-9.5 items-center gap-2 border-t border-t-border py-1.5 pr-2 pl-2.5 first:border-t-0;
+  @apply box-border flex min-h-9.5 items-center gap-2 border-t border-t-line py-1.5 pr-2 pl-2.5 first:border-t-0;
 }
 
 .what {
@@ -50,18 +45,18 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
 }
 
 .project {
-  @apply flex flex-none items-center gap-1 typo-caption-strong text-muted;
+  @apply flex flex-none items-center gap-1 ink-text-caption font-medium text-ink-secondary;
 }
 
 .title {
-  @apply truncate typo-caption;
+  @apply truncate ink-text-caption;
 }
 
 .note {
-  @apply truncate text-muted normal-case;
+  @apply truncate text-ink-secondary normal-case;
 }
 
 .link {
-  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold text-muted underline underline-offset-3;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium text-ink-secondary underline underline-offset-3;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowRight } from "@lucide/vue";
+import { Button, Tooltip } from "@cela/design";
 import type { OrgProject } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -11,11 +11,6 @@ const desk = $desk();
 const routeOf = (meta: TaskMeta): OrgProject | undefined =>
   projects.find((one) => one.project.key === desk.routes[meta.slug]);
 const routable = computed(() => rows.filter((one) => !!routeOf(one)));
-const tintOf = (key = ""): string =>
-  Tasks.tintOf(
-    key,
-    projects.map((one) => one.project.key),
-  );
 
 const routeTask = (meta: TaskMeta): void => {
   const to = routeOf(meta);
@@ -39,21 +34,13 @@ const routeAll = (): void => {
         <button class="inbox-name plain-button focusable" type="button" @click="task.show({ slug: one.slug })">
           {{ one.title || deslug(one.slug) }}
         </button>
-        <UiButton
-          v-if="routeOf(one)"
-          :data-tip="`Route to ${routeOf(one)?.project.name}'s Domain Lead`"
-          :icon="ArrowRight"
-          size="xs"
-          variant="outline"
-          @click="routeTask(one)"
-          ><span class="square" :data-tint="tintOf(routeOf(one)?.project.key)" />{{
-            routeOf(one)?.project.name
-          }}</UiButton
-        >
+        <Tooltip v-if="routeOf(one)" :label="`Route to ${routeOf(one)?.project.name}'s Domain Lead`">
+          <Button size="sm" variant="secondary" @click="routeTask(one)">{{ routeOf(one)?.project.name }}</Button>
+        </Tooltip>
       </div>
     </div>
-    <UiButton v-if="routable.length > 1" class="route-all" size="xs" variant="primary" @click="routeAll"
-      >Route all {{ routable.length }}</UiButton
+    <Button v-if="routable.length > 1" class="route-all" size="sm" variant="primary" @click="routeAll"
+      >Route all {{ routable.length }}</Button
     >
   </section>
 </template>
@@ -64,27 +51,23 @@ const routeAll = (): void => {
 }
 
 .inbox-head {
-  @apply flex items-center gap-2 text-muted;
+  @apply flex items-center gap-2 text-ink-secondary;
 }
 
 .inbox-title {
-  @apply typo-body font-bold text-fg;
+  @apply ink-text-body font-medium text-ink;
 }
 
 .inbox-rows {
-  @apply flex flex-col overflow-hidden rounded-xl border border-border;
+  @apply flex flex-col overflow-hidden rounded-xl border border-line;
 }
 
 .inbox-row {
-  @apply box-border flex min-h-9.5 items-center gap-2 border-t border-t-border py-1.5 pr-2 pl-2.5 first:border-t-0;
+  @apply box-border flex min-h-9.5 items-center gap-2 border-t border-t-line py-1.5 pr-2 pl-2.5 first:border-t-0;
 }
 
 .inbox-name {
-  @apply min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left typo-caption text-fg;
-}
-
-.square {
-  @apply size-1.75 flex-none rounded-xs bg-tint;
+  @apply min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-caption text-ink;
 }
 
 .route-all {

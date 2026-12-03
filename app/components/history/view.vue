@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 // Receipts only see deletes done with rm, so a command may have written what History can't show.
-import { useShortcuts } from "@cela/design";
-import { ChevronDown, ChevronUp, FoldVertical, History as HistoryIcon, TextWrap } from "@lucide/vue";
+import { AgentAvatar, Badge, Button, Chip, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useNow } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 
@@ -119,52 +119,44 @@ watch(
 const faceRoot = useFaceRoot();
 
 useShortcuts(
-  faceRoot,
   {
     ArrowDown: { repeat: true, run: () => step(1) },
     ArrowUp: { repeat: true, run: () => step(-1) },
     J: { repeat: true, run: () => step(1) },
     K: { repeat: true, run: () => step(-1) },
   },
-  { activeOn: "Focus", when: () => shown.value && !sc.failure.value },
+  { activeOn: "Focus", target: faceRoot, when: () => shown.value && !sc.failure.value },
 );
 </script>
 
 <template>
-  <FaceSplit data-region="history" :count="asked" :icon="HistoryIcon" label="Turns" region="history-turns">
+  <FaceSplit data-region="history" :count="asked" icon="history" label="Turns" region="history-turns">
     <template #list>
       <header class="bar">
         <span class="title">Turns</span>
         <span class="meta mono-meta">{{ plural(asked, "turn") }}</span>
         <span class="spacer" />
-        <UiChip
+        <Tooltip
           v-if="history.turns.value.length"
-          :data-tip="isChangesOnly ? 'Show every turn' : 'Hide turns that changed nothing'"
-          :selected="isChangesOnly"
-          size="xs"
-          @click="toggleChanges"
+          :label="isChangesOnly ? 'Show every turn' : 'Hide turns that changed nothing'"
         >
-          changes only
-        </UiChip>
+          <Chip :pressed="isChangesOnly" label="changes only" @click="toggleChanges" />
+        </Tooltip>
       </header>
 
-      <div ref="listEl" v-fade="history.loading.value" class="scroll" data-scroll="turns">
-        <UiStateMessage v-if="!sc.sessionKey.value" class="empty">No conversation is selected.</UiStateMessage>
-        <UiStateMessage v-else-if="history.loading.value" class="empty" kind="loading">
-          Reading the turns…
-        </UiStateMessage>
-        <UiStateMessage v-else-if="history.error.value" class="empty" kind="error">
-          Couldn't read this conversation's turns.
-          <template #action>
-            <UiButton :data-tip="history.error.value" size="xs" variant="outline" @click="history.retry()">
-              Try again
-            </UiButton>
-          </template>
-        </UiStateMessage>
-        <UiStateMessage v-else-if="!history.turns.value.length" class="empty">
+      <div ref="listEl" class="scroll" data-scroll="turns">
+        <p v-if="!sc.sessionKey.value" class="state empty">No conversation is selected.</p>
+        <p v-else-if="history.loading.value" class="state empty breathe">Reading the turns…</p>
+        <div v-else-if="history.error.value" class="empty">
+          <p class="state error">Couldn't read this conversation's turns.</p>
+          <Tooltip :label="history.error.value">
+            <Button size="sm" variant="secondary" @click="history.retry()">Try again</Button>
+          </Tooltip>
+        </div>
+        <p v-else-if="!history.turns.value.length" class="state empty">
           No turns have been recorded for this conversation.
-        </UiStateMessage>
-        <UiStateMessage v-else-if="!visible.length" class="empty">No turn has changed a file yet.</UiStateMessage>
+        </p>
+        <p v-else-if="!visible.length" class="state empty">No turn has changed a file yet.</p>
 
         <template v-for="one in visible" :key="one.turn">
           <p v-if="one.turn === dividerAt" class="divider mono-meta">new since you looked</p>
@@ -180,17 +172,17 @@ useShortcuts(
       </div>
     </template>
 
-    <UiSurface v-fade="!!turn" class="pane" data-region="history-changes" pad="none" variant="raised">
+    <div class="pane" data-region="history-changes">
       <template v-if="turn">
         <header class="bar" data-layout="stacked">
           <div class="line">
             <span class="eyebrow mono-meta">{{ eyebrow }}</span>
-            <UiBadge v-for="agent in turn.agents" :key="agent" size="xs" tone="primary">{{ authorOf(agent) }}</UiBadge>
+            <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
             <span class="spacer" />
             <ChromeAction
               class="step"
               :disabled="isNewest"
-              :icon="ChevronUp"
+              icon="chevronUp"
               shape="pill"
               tip="Newer turn · {K}"
               @click="step(-1)"
@@ -198,7 +190,7 @@ useShortcuts(
             <ChromeAction
               class="step"
               :disabled="isOldest"
-              :icon="ChevronDown"
+              icon="chevronDown"
               shape="pill"
               tip="Older turn · {J}"
               @click="step(1)"
@@ -215,7 +207,7 @@ useShortcuts(
           </button>
           <p v-else class="ask" data-open="true">Agents kept working after turn {{ turn.turn - 1 }}</p>
           <div v-if="turn.reply" class="say">
-            <UiAvatar aria-hidden="true" class="mark" initials="C" size="xs" variant="soft" />
+            <AgentAvatar aria-hidden="true" class="mark" name="Claude" :size="20" />
             <button
               class="reply plain-button"
               type="button"
@@ -230,14 +222,14 @@ useShortcuts(
             <span class="spacer" />
             <span v-if="turn.files.length" class="group">
               <ChromeAction
-                :icon="FoldVertical"
+                icon="foldVertical"
                 :is-on="review.isCompact.value"
                 shape="pill"
                 tip="Hide unchanged lines"
                 @click="review.isCompact.value = !review.isCompact.value"
               />
               <ChromeAction
-                :icon="TextWrap"
+                icon="textWrap"
                 :is-on="review.isWrapped.value"
                 shape="pill"
                 tip="Wrap long lines"
@@ -247,10 +239,10 @@ useShortcuts(
           </div>
         </header>
 
-        <UiSurface v-if="history.capped.value" class="notice" pad="xs" role="status" tone="warning" variant="banner">
+        <div v-if="history.capped.value" class="notice" role="status" data-tone="warning">
           The version store hit its size budget for this conversation, so some files were never kept. Anything missing
           below is missing from the store, not from the conversation.
-        </UiSurface>
+        </div>
 
         <template v-if="turn.files.length">
           <div class="heads mono-meta" :style="EditorTheme.cssVars">
@@ -281,21 +273,19 @@ useShortcuts(
         </div>
       </template>
 
-      <UiStateMessage v-else-if="history.loading.value" align="center" kind="loading"
-        >Reading the turns…</UiStateMessage
-      >
-      <UiStateMessage v-else align="center">Pick a turn to see what it changed.</UiStateMessage>
-    </UiSurface>
+      <p v-else-if="history.loading.value" class="state centred breathe">Reading the turns…</p>
+      <p v-else class="state centred">Pick a turn to see what it changed.</p>
+    </div>
   </FaceSplit>
 </template>
 
 <style scoped>
 .pane {
-  @apply flex min-h-0 flex-col overflow-hidden;
+  @apply flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised;
 }
 
 .bar {
-  @apply flex flex-none items-center gap-2 border-b border-b-border py-2.5 pr-2.5 pl-3.5;
+  @apply flex flex-none items-center gap-2 border-b border-b-line py-2.5 pr-2.5 pl-3.5;
 }
 
 .bar[data-layout="stacked"] {
@@ -307,11 +297,11 @@ useShortcuts(
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 .meta {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .spacer {
@@ -323,7 +313,7 @@ useShortcuts(
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .step:disabled {
@@ -343,11 +333,11 @@ useShortcuts(
 }
 
 .ask {
-  @apply typo-heading-md text-fg;
+  @apply ink-text-heading text-ink;
 }
 
 p.ask {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .say {
@@ -359,7 +349,7 @@ p.ask {
 }
 
 .reply {
-  @apply typo-body text-muted;
+  @apply ink-text-body text-ink-secondary;
 }
 
 .scroll {
@@ -372,20 +362,36 @@ p.ask {
 }
 
 .divider {
-  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-primary normal-case;
+  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink normal-case;
 }
 
 .divider::before,
 .divider::after {
-  @apply h-px flex-1 bg-primary content-[''];
+  @apply h-px flex-1 bg-invert content-[''];
 }
 
 .empty {
   @apply p-0.5;
 }
 
+.state {
+  @apply state-line;
+}
+
+.centred {
+  @apply text-center;
+}
+
+.error {
+  @apply text-danger;
+}
+
 .notice {
-  @apply m-2 flex-none typo-body;
+  @apply m-2 flex flex-none items-center gap-2 rounded-xl bg-surface ink-text-body;
+}
+
+.notice[data-tone="success"] {
+  @apply text-success;
 }
 
 .heads {
@@ -397,7 +403,7 @@ p.ask {
 }
 
 .quiet {
-  @apply flex flex-1 items-center justify-center gap-2.5 p-6 typo-body text-pretty text-muted;
+  @apply flex flex-1 items-center justify-center gap-2.5 p-6 ink-text-body text-pretty text-ink-secondary;
 }
 
 .quiet p {
@@ -405,11 +411,11 @@ p.ask {
 }
 
 .pulse {
-  @apply breathe size-2 bg-primary;
+  @apply breathe size-2 bg-invert;
 }
 
 /* Waiting on a person is not work in progress, so it holds still. */
 .pulse[data-tone="waiting"] {
-  @apply animate-none bg-warning;
+  @apply animate-none bg-ink-secondary;
 }
 </style>

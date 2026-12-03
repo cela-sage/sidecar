@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp, Check, History } from "@lucide/vue";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import { Titles } from "~~/shared/utils/titles";
@@ -63,12 +63,12 @@ const sendWords = (): void => {
   >
     <header class="head">
       <span v-if="isAsking" class="needs-dot dot" />
-      <UiIcon v-else class="check" :icon="Check" size="xs" />
+      <Icon v-else class="check" name="check" :size="12" />
       <span class="what">{{ what }}</span>
       <span class="meta mono-meta">{{ clock(thread.at) }} · notified you</span>
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
-      <span v-else class="settled"><UiIcon :icon="Check" size="xs" />{{ settledBy }} · {{ clock(decision?.at) }}</span>
+      <span v-else class="settled"><Icon name="check" :size="12" />{{ settledBy }} · {{ clock(decision?.at) }}</span>
     </header>
 
     <div class="body">
@@ -129,15 +129,9 @@ const sendWords = (): void => {
             placeholder="Or answer in your own words…"
             @keydown.enter.prevent="sendWords"
           />
-          <UiIconButton
-            v-if="words.trim()"
-            :icon="ArrowUp"
-            label="Send"
-            data-tip="Send · {↵}. It goes to the Individual Contributor and into the history"
-            size="sm"
-            variant="filled"
-            @click="sendWords"
-          />
+          <Tooltip v-if="words.trim()" label="Send"
+            ><IconButton icon="arrowUp" label="Send" size="sm" @click="sendWords"
+          /></Tooltip>
         </div>
       </div>
 
@@ -157,7 +151,7 @@ const sendWords = (): void => {
           </div>
         </div>
         <p class="kept">
-          <UiIcon :icon="History" size="xs" />
+          <Icon name="history" :size="12" />
           {{
             isTheUsers
               ? "Sent to the conversation that asked and kept in your decisions, so nobody asks it again."
@@ -171,31 +165,31 @@ const sendWords = (): void => {
 
 <style scoped>
 .card {
-  @apply overflow-hidden rounded-2xl border border-border-strong bg-raised;
+  @apply overflow-hidden rounded-xl border border-line-strong bg-surface;
 }
 
 .card[data-asking="true"] {
-  @apply border-error;
+  @apply border-danger;
 }
 
 .head {
-  @apply flex items-center gap-2 border-b border-b-border bg-sunken py-2.25 pr-3 pl-3.5;
+  @apply flex items-center gap-2 border-b border-b-line bg-surface-raised py-2.25 pr-3 pl-3.5;
 }
 
 .needs-dot {
-  @apply size-1.75 flex-none bg-error;
+  @apply size-1.75 flex-none bg-danger;
 }
 
 .check {
-  @apply flex-none text-fg;
+  @apply flex-none text-ink;
 }
 
 .what {
-  @apply flex-none typo-body font-bold;
+  @apply flex-none ink-text-body font-medium;
 }
 
 .meta {
-  @apply min-w-0 truncate text-muted;
+  @apply min-w-0 truncate text-ink-secondary;
 }
 
 .spacer {
@@ -204,15 +198,15 @@ const sendWords = (): void => {
 
 .needs,
 .settled {
-  @apply box-border inline-flex h-5.5 flex-none items-center gap-1.25 rounded-full border bg-raised px-2.25 typo-meta-semibold;
+  @apply box-border inline-flex h-5.5 flex-none items-center gap-1.25 rounded-full border bg-surface px-2.25 ink-text-caption font-medium;
 }
 
 .needs {
-  @apply border-error text-error;
+  @apply border-danger text-danger;
 }
 
 .settled {
-  @apply border-border-strong text-fg;
+  @apply border-line-strong text-ink;
 }
 
 .body {
@@ -224,11 +218,11 @@ const sendWords = (): void => {
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .quote {
-  @apply m-0 rounded-r-md border-l-2 border-l-primary bg-sunken px-2.5 py-1.5 typo-caption leading-normal text-muted italic;
+  @apply m-0 rounded-r-md border-l-2 border-l-line-strong bg-surface-raised px-2.5 py-1.5 ink-text-caption leading-normal text-ink-secondary italic;
 }
 
 .say {
@@ -236,11 +230,11 @@ const sendWords = (): void => {
 }
 
 .badge {
-  @apply inline-flex size-5.5 flex-none items-center justify-center rounded-full bg-primary-soft typo-mono-nano font-semibold text-primary-deep;
+  @apply inline-flex size-5.5 flex-none items-center justify-center rounded-full bg-surface-raised ink-text-meta font-medium text-ink;
 }
 
 .badge[data-you="true"] {
-  @apply box-border border border-border-strong bg-raised typo-mono-pico font-semibold text-fg;
+  @apply box-border border border-line-strong bg-surface ink-text-meta font-medium text-ink;
 }
 
 .lines {
@@ -252,23 +246,23 @@ const sendWords = (): void => {
 }
 
 .title {
-  @apply min-w-0 truncate typo-caption font-bold;
+  @apply min-w-0 truncate ink-text-caption font-medium;
 }
 
 .token {
-  @apply font-semibold text-muted;
+  @apply font-medium text-ink-secondary;
 }
 
 .state {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .state[data-asking="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .text {
-  @apply typo-body leading-relaxed text-pretty whitespace-pre-line;
+  @apply ink-text-body leading-relaxed text-pretty whitespace-pre-line;
 }
 
 .choices {
@@ -276,45 +270,45 @@ const sendWords = (): void => {
 }
 
 .choice {
-  @apply flex items-center gap-2.5 rounded-xl border border-border bg-transparent px-3 py-2.25 text-left text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply flex items-center gap-2.5 rounded-xl border border-line bg-transparent px-3 py-2.25 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 .choice[data-picked="true"] {
-  @apply border-border-strong bg-raised;
+  @apply border-line-strong bg-surface;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .choice:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .radio {
-  @apply box-border size-4 flex-none rounded-full border-2 border-border-strong;
+  @apply box-border size-4 flex-none rounded-full border-2 border-line-strong;
 }
 
 .label {
-  @apply flex-1 typo-body leading-snug;
+  @apply flex-1 ink-text-body leading-snug;
 }
 
 .choice[data-picked="true"] .label {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .pick {
-  @apply flex-none rounded-full bg-sunken px-1.75 py-0.5 tracking-wider text-muted normal-case;
+  @apply flex-none rounded-full bg-surface-raised px-1.75 py-0.5 tracking-wider text-ink-secondary normal-case;
 }
 
 .own {
-  @apply flex items-end gap-2 rounded-xl border border-dashed border-border-strong;
+  @apply flex items-end gap-2 rounded-xl border border-dashed border-line-strong;
 }
 
 .own[data-typing="true"] {
-  @apply border-solid border-primary bg-sunken py-1.5 pr-1.5;
+  @apply border-solid border-line-strong bg-surface-raised py-1.5 pr-1.5;
 }
 
 .own-field {
-  @apply h-9.5 min-w-0 flex-1 border-0 bg-transparent px-3 typo-body text-fg outline-none;
+  @apply h-9.5 min-w-0 flex-1 border-0 bg-transparent px-3 ink-text-body text-ink outline-none;
 }
 
 .own[data-typing="true"] .own-field {
@@ -322,6 +316,6 @@ const sendWords = (): void => {
 }
 
 .kept {
-  @apply m-0 flex items-center gap-2 pl-8 typo-caption leading-normal text-muted;
+  @apply m-0 flex items-center gap-2 pl-8 ink-text-caption leading-normal text-ink-secondary;
 }
 </style>

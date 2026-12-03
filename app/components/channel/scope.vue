@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 
@@ -117,23 +118,16 @@ events.on("rule.changed", ({ data }) => {
       :title="title"
     >
       <template #actions>
-        <button
-          class="quiet plain-button focusable"
-          type="button"
-          data-tip="This workstream's history"
-          @click="showHistory"
-        >
-          History
-        </button>
+        <button class="quiet plain-button focusable" type="button" @click="showHistory">History</button>
       </template>
       <template #band>
         <div v-if="refusal" class="band" role="alert">
-          <UiFieldMessage>{{ refusal }}</UiFieldMessage>
+          <p class="refusal">{{ refusal }}</p>
         </div>
         <div v-else-if="isDraft" class="band" role="status">
           <span class="band-text">This is a draft, and no agent loads it until you use it.</span>
-          <UiButton size="xs" @click="save">Use it</UiButton>
-          <UiButton v-if="drafts > 1" size="xs" variant="outline" @click="useAll">Use all {{ drafts }} drafts</UiButton>
+          <Button size="sm" variant="primary" @click="save">Use it</Button>
+          <Button v-if="drafts > 1" size="sm" variant="secondary" @click="useAll">Use all {{ drafts }} drafts</Button>
         </div>
         <div v-else-if="isBlank" class="band" role="status">
           <span class="band-text">No scope yet. Onboard this project again to have one written, or write it here.</span>
@@ -145,6 +139,10 @@ events.on("rule.changed", ({ data }) => {
 </template>
 
 <style scoped>
+.refusal {
+  @apply field-error;
+}
+
 .scope {
   @apply absolute inset-0 flex p-4;
 }
@@ -154,7 +152,7 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .back {
-  @apply flex h-9 flex-none items-center border-b border-b-border px-3;
+  @apply flex h-9 flex-none items-center border-b border-b-line px-3;
 }
 
 .sheet {
@@ -162,14 +160,14 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .quiet {
-  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold whitespace-nowrap text-muted hover:text-fg;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink;
 }
 
 .band {
-  @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-border bg-sunken py-1.75 pr-2 pl-3.5;
+  @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-line bg-surface-raised py-1.75 pr-2 pl-3.5;
 }
 
 .band-text {
-  @apply min-w-0 flex-1 typo-caption text-pretty text-fg;
+  @apply min-w-0 flex-1 ink-text-caption text-pretty text-ink;
 }
 </style>

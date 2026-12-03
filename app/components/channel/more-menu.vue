@@ -1,13 +1,11 @@
 <script lang="ts">
 import { onClickOutside, useEventListener } from "@vueuse/core";
-import type { Component } from "vue";
 
 export interface MoreItem {
-  icon: Component;
   key: "id" | "link" | "open" | "read";
+  kbd?: string;
   label: string;
   meta?: string;
-  tip: string;
 }
 </script>
 
@@ -75,7 +73,7 @@ useEventListener(window, "resize", () => emit("close"));
   <Teleport to="body">
     <div
       ref="panel"
-      class="menu"
+      class="menu ink-menu__list"
       role="menu"
       aria-label="More actions"
       data-region="channel-more"
@@ -85,18 +83,15 @@ useEventListener(window, "resize", () => emit("close"));
       <button
         v-for="one in items"
         :key="one.key"
-        class="item plain-button focusable"
+        class="ink-menu__item focusable"
         role="menuitem"
         type="button"
         :data-item="one.key"
-        :data-tip="one.tip"
-        data-tip-align="center"
-        data-tip-side="left"
         @click="emit('pick', one.key)"
       >
-        <UiIcon class="icon" :icon="one.icon" size="sm" />
-        <span class="label">{{ one.label }}</span>
+        <span class="ink-menu__label">{{ one.label }}</span>
         <span v-if="one.meta" class="meta">{{ one.meta }}</span>
+        <kbd v-if="one.kbd" class="ink-kbd">{{ one.kbd }}</kbd>
       </button>
     </div>
   </Teleport>
@@ -104,35 +99,13 @@ useEventListener(window, "resize", () => emit("close"));
 
 <style scoped>
 .menu {
-  @apply fixed z-50 box-border flex flex-col rounded-xl border border-border bg-raised p-1.5 shadow-lg outline-none;
-  animation: rise var(--duration-fast) var(--ease-out);
+  @apply fixed outline-none;
+  animation: rise var(--duration-quick) var(--ease-out);
   transform-origin: top right;
 }
 
-.item {
-  @apply flex h-8 items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 text-left typo-body font-medium text-fg;
-}
-
-.icon {
-  @apply flex-none text-muted;
-}
-
-.label {
-  @apply min-w-0 flex-1 truncate;
-}
-
 .meta {
-  @apply flex-none typo-mono-micro text-subtle;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .item:hover {
-    @apply bg-sunken;
-  }
-}
-
-.item:focus-visible {
-  @apply bg-sunken;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 @keyframes rise {

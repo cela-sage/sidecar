@@ -29,28 +29,28 @@ const emit = defineEmits<{ open: [] }>();
 }
 
 .label {
-  @apply pb-1 text-subtle;
+  @apply pb-1 text-ink-tertiary;
 }
 
 .part {
-  @apply -mx-2 flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply -mx-2 flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .part:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .n {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 
 .name {
-  @apply w-20.5 flex-none typo-body font-bold;
+  @apply w-20.5 flex-none ink-text-body font-medium;
 }
 
 .lead {
-  @apply min-w-0 flex-1 truncate typo-body text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-body text-ink-secondary;
 }
 </style>

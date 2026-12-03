@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Search, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { SearchKind } from "~/utils/search-rows";
 
 const search = $search();
@@ -112,14 +112,14 @@ const onKey = (event: KeyboardEvent): void => {
     <div aria-hidden="true" class="scrim" @click="search.close()" />
     <div
       aria-label="Search"
-      class="panel surface-raised"
+      class="panel"
       data-region="search-panel"
       role="dialog"
       :style="{ left: `${left}px` }"
       @keydown="onKey"
     >
       <div class="input-row">
-        <UiIcon class="glass" :icon="Search" size="sm" />
+        <Icon class="glass" name="search" :size="14" />
         <span v-for="chip in search.chips" :key="chip.key" class="token">
           <span class="token-key">{{ chip.key }}:</span
           ><span class="token-value">{{ chip.key === "in" ? "#" : "@" }}{{ chip.value }}</span>
@@ -134,26 +134,25 @@ const onKey = (event: KeyboardEvent): void => {
           role="combobox"
           spellcheck="false"
         />
-        <UiIconButton
-          v-if="search.text || search.chips.length"
-          aria-label="Clear"
-          data-tip="Clear"
-          :icon="X"
-          size="xs"
-          @click="
-            search.text = '';
-            search.chips = [];
-          "
-        />
+        <Tooltip v-if="search.text || search.chips.length" label="Clear"
+          ><IconButton
+            icon="x"
+            label="Clear"
+            size="sm"
+            @click="
+              search.text = '';
+              search.chips = [];
+            "
+        /></Tooltip>
       </div>
 
       <div v-if="band" class="band" role="status">
-        <span v-if="!band.isRetry" aria-hidden="true" class="spin" />
+        <span v-if="!band.isRetry" aria-hidden="true" class="dot breathe" />
         <span class="band-text">
           <span class="band-title">{{ band.title }}</span
           >{{ band.meta }} {{ band.text }}
         </span>
-        <UiButton v-if="band.isRetry" size="xs" variant="outline" @click="search.retry()">Retry</UiButton>
+        <Button v-if="band.isRetry" size="sm" variant="secondary" @click="search.retry()">Retry</Button>
         <span
           v-if="!band.isRetry"
           aria-hidden="true"
@@ -189,10 +188,10 @@ const onKey = (event: KeyboardEvent): void => {
       </div>
 
       <div class="foot">
-        <UiKbd keys="up down" label="move" />
-        <UiKbd keys="enter" :label="search.offer ? 'take it' : 'open'" />
-        <UiKbd keys="tab" :label="search.offer ? 'take it' : 'kind'" />
-        <UiKbd keys="esc" label="close" />
+        <span class="key"><kbd class="ink-kbd">↑↓</kbd>move</span>
+        <span class="key"><kbd class="ink-kbd">↵</kbd>{{ search.offer ? "take it" : "open" }}</span>
+        <span class="key"><kbd class="ink-kbd">tab</kbd>{{ search.offer ? "take it" : "kind" }}</span>
+        <span class="key"><kbd class="ink-kbd">esc</kbd>close</span>
         <span class="spacer" />
         <span class="narrowers">in:#channel · from:@name</span>
       </div>
@@ -207,72 +206,72 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .panel {
-  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden;
+  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden bg-surface-raised shadow-float;
   max-height: min(45rem, calc(100vh - --spacing(7)));
 }
 
 .input-row {
-  @apply box-border flex h-11 flex-none items-center gap-2 border-b border-b-border pr-2.5 pl-3.5;
+  @apply box-border flex h-11 flex-none items-center gap-2 border-b border-b-line pr-2.5 pl-3.5;
 }
 
 .glass {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .token {
-  @apply flex h-5.5 flex-none items-center rounded-md bg-sunken px-1.75 typo-mono-meta whitespace-nowrap;
+  @apply flex h-5.5 flex-none items-center rounded-md bg-surface-raised px-1.75 ink-text-meta whitespace-nowrap;
 }
 
 .token-key {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .token-value {
-  @apply font-semibold text-fg;
+  @apply font-medium text-ink;
 }
 
 .input {
-  @apply h-full min-w-0 flex-1 border-0 bg-transparent typo-body outline-none;
+  @apply h-full min-w-0 flex-1 border-0 bg-transparent ink-text-body outline-none;
 }
 
 .band {
-  @apply relative box-border flex min-h-9 flex-none items-center gap-2.25 border-b border-b-border bg-sunken px-3.5 py-2;
+  @apply relative box-border flex min-h-9 flex-none items-center gap-2.25 border-b border-b-line bg-surface-raised px-3.5 py-2;
 }
 
 .band-text {
-  @apply min-w-0 flex-1 typo-caption leading-snug text-pretty text-muted;
+  @apply min-w-0 flex-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 
 .band-title {
-  @apply font-semibold text-fg;
+  @apply font-medium text-ink;
 }
 
-.spin {
-  @apply block size-2.75 flex-none animate-spin rounded-full border-2 border-border-strong border-t-primary;
+.dot {
+  @apply block size-1.5 flex-none rounded-full bg-ink-tertiary;
 }
 
 .progress {
-  @apply absolute right-0 -bottom-px left-0 h-0.5 origin-left bg-primary;
+  @apply absolute right-0 -bottom-px left-0 h-0.5 origin-left bg-invert;
 }
 
 .kinds {
-  @apply flex flex-none items-center gap-1.5 border-b border-b-border px-3 py-2;
+  @apply flex flex-none items-center gap-1.5 border-b border-b-line px-3 py-2;
 }
 
 .kind {
-  @apply inline-flex h-6 items-center gap-1.5 rounded-full border border-border bg-raised px-2.5 typo-caption-strong whitespace-nowrap text-muted;
+  @apply inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 ink-text-caption font-medium whitespace-nowrap text-ink-secondary;
 }
 
 .kind[data-selected="true"] {
-  @apply border-fg bg-fg text-canvas;
+  @apply border-ink bg-ink text-canvas;
 }
 
 .kind:not([data-selected="true"]):hover {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .kind-count {
-  @apply typo-mono-pico opacity-70;
+  @apply ink-text-meta opacity-70;
 }
 
 .rows {
@@ -284,11 +283,11 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .empty-text {
-  @apply typo-caption leading-normal text-pretty text-muted;
+  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .widen {
-  @apply bg-transparent typo-caption-strong text-fg;
+  @apply bg-transparent ink-text-caption font-medium text-ink;
 }
 
 .widen:hover {
@@ -296,14 +295,18 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .foot {
-  @apply flex flex-none items-center gap-3.5 border-t border-t-border px-3.5 py-2;
+  @apply flex flex-none items-center gap-3.5 border-t border-t-line px-3.5 py-2;
 }
 
 .spacer {
   @apply flex-1;
 }
 
+.key {
+  @apply inline-flex items-center gap-1.5 ink-text-meta text-ink-tertiary;
+}
+
 .narrowers {
-  @apply typo-mono-micro tracking-widest text-subtle;
+  @apply ink-text-meta tracking-widest text-ink-tertiary;
 }
 </style>

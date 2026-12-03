@@ -20,7 +20,7 @@ const { status, dot = false } = defineProps<{ status?: RunStatus; dot?: boolean 
 }
 
 .lost {
-  @apply size-1.75 flex-none rounded-full bg-error;
+  @apply size-1.75 flex-none rounded-full bg-danger;
 }
 
 .failed {
@@ -28,16 +28,16 @@ const { status, dot = false } = defineProps<{ status?: RunStatus; dot?: boolean 
 }
 
 .disc {
-  @apply fill-error;
+  @apply fill-danger;
 }
 
 .bang {
-  @apply fill-none stroke-primary-content;
+  @apply fill-none stroke-on-invert;
   stroke-linecap: round;
   stroke-width: 1.6;
 }
 
 .dot {
-  @apply fill-primary-content;
+  @apply fill-on-invert;
 }
 </style>

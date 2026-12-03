@@ -40,7 +40,7 @@ const onScrolled = (side: Side, at: PreviewScroll): void => {
       @engage="leader = 'before'"
       @scrolled="onScrolled('before', $event)"
     />
-    <UiStateMessage v-else align="center" class="gap">{{ before.empty }}</UiStateMessage>
+    <p v-else class="gap state">{{ before.empty }}</p>
     <PreviewStage
       v-if="'src' in after"
       ref="stageAfter"
@@ -50,7 +50,7 @@ const onScrolled = (side: Side, at: PreviewScroll): void => {
       @engage="leader = 'after'"
       @scrolled="onScrolled('after', $event)"
     />
-    <UiStateMessage v-else align="center" class="gap">{{ after.empty }}</UiStateMessage>
+    <p v-else class="gap state">{{ after.empty }}</p>
   </div>
 </template>
 
@@ -65,5 +65,9 @@ const onScrolled = (side: Side, at: PreviewScroll): void => {
   --ink: var(--ed-ink);
   --muted: var(--ed-muted);
   --subtle: var(--ed-muted);
+}
+
+.state {
+  @apply state-line text-center;
 }
 </style>

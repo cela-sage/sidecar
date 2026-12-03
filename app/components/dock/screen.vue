@@ -45,7 +45,7 @@ onBeforeUnmount(() => socket?.close());
 }
 
 .host {
-  @apply min-h-0 flex-1 bg-raised px-4 py-2.5 font-mono;
+  @apply min-h-0 flex-1 bg-surface px-4 py-2.5 font-mono;
 }
 
 .screen[data-link="closed"] .host {

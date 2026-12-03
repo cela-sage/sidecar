@@ -1,7 +1,15 @@
-<script lang="ts" setup>
-import { User } from "@lucide/vue";
+<script lang="ts">
+import { AgentAvatar, type Agent } from "@cela/design";
 import type { Speaker } from "~/utils/channel-cast";
 
+export const agentOf = (one: Speaker): Agent => ({
+  name: one.name,
+  rank: one.kind === "assistant" ? "chief" : rankOf(one.role),
+  state: one.presence === "online" ? "idle" : "blocked",
+});
+</script>
+
+<script lang="ts" setup>
 const {
   isBare = false,
   isOpenable = false,
@@ -57,39 +65,27 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     />
   </ChannelPeek>
   <span
-    v-else
-    class="tile"
+    v-else-if="speaker.kind === 'you'"
+    class="ink-person"
     role="img"
     :aria-label="speaker.name"
-    :data-kind="speaker.kind"
-    :data-presence="speaker.presence"
     :data-stacked="isStacked"
-    :style="{ '--size': `${size}px` }"
+    :style="{ '--s': `${size}px` }"
+    >{{ speaker.name.charAt(0).toUpperCase() }}</span
   >
-    <UiIcon v-if="speaker.kind === 'you'" :icon="User" size="sm" />
-    <ClaudeMascot v-else-if="speaker.kind === 'assistant'" state="idle" :size="Math.round(size * 0.7)" />
-    <template v-else>{{ speaker.name.charAt(0).toUpperCase() }}</template>
-  </span>
+  <AgentAvatar v-else v-bind="agentOf(speaker)" :animated="false" :size="size" />
 </template>
 
 <style scoped>
 .opens {
-  @apply inline-flex flex-none rounded-md border-0 bg-transparent p-0;
+  @apply inline-flex flex-none rounded-full border-0 bg-transparent p-0;
 }
 
-.tile {
-  @apply inline-flex size-(--size) flex-none items-center justify-center rounded-md bg-sunken typo-caption-strong text-muted;
+.ink-person {
+  @apply ink-text-caption;
 }
 
-.tile[data-kind="you"] {
-  @apply bg-fg text-canvas;
-}
-
-.tile[data-stacked="true"] {
-  @apply ring-2 ring-raised;
-}
-
-.tile[data-presence="removed"] {
-  @apply opacity-50 grayscale;
+.ink-person[data-stacked="true"] {
+  @apply ring-2 ring-surface;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Globe, LoaderCircle } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { WebPage } from "~~/lib/web/page/protocol";
 import { parseTarget } from "~~/lib/web/target";
 
@@ -12,7 +12,6 @@ const { address, page } = defineProps<{
 }>();
 
 const TYPING = 180;
-// A cached icon answers well inside this, so only a real lookup shows the spinner.
 const GRACE = 120;
 
 const shown = ref<Shown>({ kind: "globe" });
@@ -89,8 +88,8 @@ onBeforeUnmount(() => clearTimeout(typing));
       d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
     />
   </svg>
-  <UiIcon v-else-if="shown.kind === 'loading'" class="favicon" data-favicon="loading" :icon="LoaderCircle" size="sm" />
-  <UiIcon v-else class="favicon" data-favicon="globe" :icon="Globe" size="sm" />
+  <span v-else-if="shown.kind === 'loading'" class="dot breathe" data-favicon="loading" />
+  <Icon v-else class="favicon" data-favicon="globe" name="globe" :size="14" />
 </template>
 
 <style scoped>
@@ -98,7 +97,7 @@ onBeforeUnmount(() => clearTimeout(typing));
   @apply size-3.5 flex-none rounded-sm object-contain;
 }
 
-.favicon[data-favicon="loading"] {
-  @apply spinner;
+.dot {
+  @apply size-1.5 rounded-full bg-ink-tertiary;
 }
 </style>

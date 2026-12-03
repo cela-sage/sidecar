@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ExternalLink, Minus, Plus, X } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { Zoom } from "~~/shared/utils/zoom";
 
@@ -95,7 +95,7 @@ watch(glance, async (now, was) => {
             @escape="closeNow"
           />
           <div v-else-if="glance.kind === 'diagram'" class="diagram item" data-region="preview-diagram">
-            <div class="zoomed" :style="{ zoom }">
+            <div :style="{ zoom }">
               <ProseDiagram is-large :diagram="glance.diagram" />
             </div>
           </div>
@@ -108,51 +108,56 @@ watch(glance, async (now, was) => {
           </span>
           <span class="spacer" />
           <span class="control zoom-group" data-region="preview-zoom" role="group" aria-label="Zoom">
-            <button
-              class="step plain-button focusable"
-              aria-label="Zoom out"
-              data-tip="Zoom out · pinch zooms too"
-              :disabled="Zoom.step(zoom, -1) === zoom"
-              type="button"
-              @click="zoom = Zoom.step(zoom, -1)"
-            >
-              <UiIcon :icon="Minus" size="xs" />
-            </button>
-            <button class="level plain-button focusable" data-tip="Back to fit" type="button" @click="zoom = 1">
-              {{ Math.round(zoom * 100) }}%
-            </button>
-            <button
-              class="step plain-button focusable"
-              aria-label="Zoom in"
-              data-tip="Zoom in · pinch zooms too"
-              :disabled="Zoom.step(zoom, 1) === zoom"
-              type="button"
-              @click="zoom = Zoom.step(zoom, 1)"
-            >
-              <UiIcon :icon="Plus" size="xs" />
-            </button>
+            <Tooltip label="Zoom out, pinch zooms too">
+              <button
+                class="step plain-button focusable"
+                aria-label="Zoom out"
+                :disabled="Zoom.step(zoom, -1) === zoom"
+                type="button"
+                @click="zoom = Zoom.step(zoom, -1)"
+              >
+                <Icon name="minus" :size="12" />
+              </button>
+            </Tooltip>
+            <Tooltip label="Back to fit">
+              <button class="level plain-button focusable" type="button" @click="zoom = 1">
+                {{ Math.round(zoom * 100) }}%
+              </button>
+            </Tooltip>
+            <Tooltip label="Zoom in, pinch zooms too">
+              <button
+                class="step plain-button focusable"
+                aria-label="Zoom in"
+                :disabled="Zoom.step(zoom, 1) === zoom"
+                type="button"
+                @click="zoom = Zoom.step(zoom, 1)"
+              >
+                <Icon name="plus" :size="12" />
+              </button>
+            </Tooltip>
           </span>
-          <button
-            v-if="path"
-            class="control action plain-button focusable"
-            data-region="preview-open"
-            data-tip="Open in Files"
-            type="button"
-            @click="openInPane"
-          >
-            <UiIcon :icon="ExternalLink" size="xs" />Open
-          </button>
-          <button
-            ref="closeButton"
-            class="control icon plain-button focusable"
-            aria-label="Close"
-            data-region="preview-close"
-            data-tip="Close · {esc}"
-            type="button"
-            @click="close"
-          >
-            <UiIcon :icon="X" size="xs" />
-          </button>
+          <Tooltip v-if="path" label="Open in Files">
+            <button
+              class="control action plain-button focusable"
+              data-region="preview-open"
+              type="button"
+              @click="openInPane"
+            >
+              <Icon name="external" :size="12" />Open
+            </button>
+          </Tooltip>
+          <Tooltip label="Close" kbd="esc">
+            <button
+              ref="closeButton"
+              class="control icon plain-button focusable"
+              aria-label="Close"
+              data-region="preview-close"
+              type="button"
+              @click="close"
+            >
+              <Icon name="x" :size="12" />
+            </button>
+          </Tooltip>
         </header>
       </div>
     </Transition>
@@ -169,8 +174,8 @@ watch(glance, async (now, was) => {
 }
 
 .diagram {
-  --diagram-bg: var(--sunken);
-  @apply max-h-full max-w-full overflow-auto rounded-xl bg-sunken px-3.5 py-2.5 shadow-lg;
+  --diagram-bg: var(--surface-raised);
+  @apply max-h-full max-w-full overflow-auto rounded-xl bg-surface-raised px-3.5 py-2.5 shadow-float;
 }
 
 .bar {
@@ -186,19 +191,19 @@ watch(glance, async (now, was) => {
 }
 
 .chip {
-  @apply flex h-9 min-w-0 items-center gap-2 rounded-field bg-raised px-3 shadow-md;
+  @apply flex h-9 min-w-0 items-center gap-2 rounded-lg bg-surface px-3 shadow-float;
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption font-semibold text-fg;
+  @apply min-w-0 truncate ink-text-caption font-medium text-ink;
 }
 
 .by {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .control {
-  @apply inline-flex h-9 flex-none items-center gap-1.5 rounded-field border-0 bg-raised px-3 typo-caption font-semibold text-fg shadow-md;
+  @apply inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border-0 bg-surface px-3 ink-text-caption font-medium text-ink shadow-float;
 }
 
 .icon {
@@ -210,31 +215,31 @@ watch(glance, async (now, was) => {
 }
 
 .step {
-  @apply inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-fg disabled:opacity-40;
+  @apply inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink disabled:opacity-40;
 }
 
 .level {
-  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 font-mono typo-caption text-fg tabular-nums;
+  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 ink-text-caption font-mono text-ink tabular-nums;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .action:hover,
   .icon:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 
   .step:not(:disabled):hover,
   .level:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .preview-enter-active {
-  transition: opacity var(--duration-moderate) var(--ease-out);
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .preview-leave-active {
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out);
 }
 
 .preview-enter-from,
@@ -243,11 +248,11 @@ watch(glance, async (now, was) => {
 }
 
 .preview-enter-active :deep(.item) {
-  transition: scale var(--duration-moderate) var(--ease-out);
+  transition: scale var(--duration-base) var(--ease-out);
 }
 
 .preview-leave-active :deep(.item) {
-  transition: scale var(--duration-fast) var(--ease-out);
+  transition: scale var(--duration-quick) var(--ease-out);
 }
 
 .preview-enter-from :deep(.item),

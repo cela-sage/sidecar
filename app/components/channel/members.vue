@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Search, X } from "@lucide/vue";
+import { Button, IconButton, TextField, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import type { Speaker } from "~/utils/channel-cast";
 
@@ -39,15 +39,24 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
       <span class="title">Members</span>
       <span class="total">{{ list.total }}</span>
       <span class="spacer" />
-      <UiIconButton :icon="X" aria-label="Close" data-tip="Close · {esc}" size="xs" @click="close" />
+      <Tooltip kbd="esc" label="Close"><IconButton icon="x" label="Close" size="sm" @click="close" /></Tooltip>
     </header>
-    <UiTextInput v-model="query" class="find" aria-label="Find members" placeholder="Find members" type="search">
-      <template #leading><UiIcon :icon="Search" size="xs" /></template>
-    </UiTextInput>
+    <TextField
+      v-model="query"
+      class="find"
+      aria-label="Find members"
+      icon="search"
+      placeholder="Find members"
+      type="search"
+    />
     <div class="list" role="list">
       <template v-for="group in list.groups" :key="group.label">
         <div class="group mono-meta">
-          {{ group.label }}<span v-if="group.count" class="count" :data-tip="group.countTip">{{ group.count }}</span>
+          {{ group.label }}
+          <Tooltip v-if="group.count && group.countTip" :label="group.countTip"
+            ><span class="count">{{ group.count }}</span></Tooltip
+          >
+          <span v-else-if="group.count" class="count">{{ group.count }}</span>
         </div>
         <p v-if="group.note" class="note">{{ group.note }}</p>
         <div
@@ -70,9 +79,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
           </span>
           <span v-if="isForYou(speaker)" class="state" data-for-you="true">waits on you</span>
           <span v-else-if="isWorking(speaker)" class="state"><OrgMark mark="working" />working</span>
-          <UiButton class="go" data-tip="Opens its conversation" size="xs" variant="outline" @click.stop="open(speaker)"
-            >Open</UiButton
-          >
+          <Button class="go" size="sm" variant="secondary" @click.stop="open(speaker)">Open</Button>
         </div>
       </template>
     </div>
@@ -81,19 +88,19 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 
 <style scoped>
 .members {
-  @apply flex min-h-0 w-100 flex-none flex-col border-l border-l-border bg-raised settle;
+  @apply m-2 ml-0 flex min-h-0 w-100 flex-none flex-col rounded-lg bg-surface-raised settle;
 }
 
 .head {
-  @apply flex h-13 flex-none items-center gap-2.25 border-b border-b-border pr-2.5 pl-4;
+  @apply flex h-13 flex-none items-center gap-2.25 pr-2.5 pl-4;
 }
 
 .title {
-  @apply typo-body-strong font-extrabold tracking-tight;
+  @apply ink-text-body-strong font-medium tracking-tight;
 }
 
 .total {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .spacer {
@@ -109,15 +116,15 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 }
 
 .group {
-  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 text-subtle;
+  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 text-ink-tertiary;
 }
 
 .count {
-  @apply tracking-normal text-muted;
+  @apply tracking-normal text-ink-secondary;
 }
 
 .note {
-  @apply m-0 px-2.5 pb-1 typo-caption leading-snug text-pretty text-muted;
+  @apply m-0 px-2.5 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 
 .row {
@@ -126,7 +133,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-line;
   }
 }
 
@@ -139,27 +146,27 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 }
 
 .name {
-  @apply flex-none typo-body-strong text-fg;
+  @apply flex-none ink-text-body-strong text-ink;
 }
 
 .row[data-offline="true"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .chip {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-xs bg-surface px-1.25 py-px ink-text-meta text-ink-secondary;
 }
 
 .work {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .state {
-  @apply inline-flex flex-none items-center gap-1.25 typo-caption text-muted;
+  @apply inline-flex flex-none items-center gap-1.25 ink-text-caption text-ink-secondary;
 }
 
 .state[data-for-you="true"] {
-  @apply font-semibold text-error;
+  @apply rounded-xs bg-invert px-1.5 font-medium text-on-invert;
 }
 
 .go {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp, AtSign, Bell, BellOff } from "@lucide/vue";
+import { Icon, Switch, Tooltip } from "@cela/design";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Aim } from "~/utils/channel-cast";
 import type { Typed } from "~/utils/mentions";
@@ -37,14 +37,11 @@ const command = computed<CommandCall | undefined>(() => {
   return listed ? typed : undefined;
 });
 
-const hint = computed(() => (command.value ? "runs as a command" : ChannelPicker.reachOf(text.value, channel.cast)));
+const hint = computed(() => {
+  const words = command.value ? "runs as a command" : ChannelPicker.reachOf(text.value, channel.cast);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+});
 const isEmpty = computed(() => !text.value.trim() && !files.value.length);
-
-const mention = (): void =>
-  input.value?.edit(({ text: was, caret }) => {
-    const lead = caret && !/\s$/.test(was.slice(0, caret)) ? " @" : "@";
-    return { text: `${was.slice(0, caret)}${lead}${was.slice(caret)}`, caret: caret + lead.length };
-  });
 
 watchEffect(() => {
   const handle = channel.asked;
@@ -112,108 +109,63 @@ defineExpose({ focus: () => input.value?.focus() });
 
 <template>
   <div class="composer" :data-reply="!!thread">
-    <ComposerInput
-      ref="input"
-      v-model="text"
-      :candidates="candidates"
-      :commands="commands"
-      :label="placeholder"
-      :pieces="pieces"
-      :placeholder="placeholder"
-      :roster="channel.roster"
-      :tickets="tickets"
-      @files="attach"
-      @remove="remove"
-      @send="send"
-    />
-    <div class="bar">
-      <UiIconButton
-        v-if="!thread"
-        :icon="AtSign"
-        aria-label="Mention"
-        data-tip="Mention someone · @"
-        size="xs"
-        @click="mention"
-      />
+    <div class="ink-composer pill">
       <ComposerAttach @files="attach" />
-      <label
-        v-if="thread"
-        class="broadcast"
-        data-tip="The reply shows in the channel too, marked as a reply to this thread. It notifies once"
-      >
-        <input v-model="isBroadcast" class="check" type="checkbox" />
-        Also send to #{{ channel.room?.slug }}
-      </label>
-      <span class="spacer" />
-      <span
-        v-if="!thread"
-        class="hint"
-        data-tip="No @ notifies no one. @name notifies that agent and interrupts its turn; @all does it to everyone"
-        ><UiIcon :icon="hint === ChannelPicker.quiet || command ? BellOff : Bell" size="xs" />{{ hint }}</span
-      >
+      <ComposerInput
+        ref="input"
+        v-model="text"
+        class="input"
+        :candidates="candidates"
+        :commands="commands"
+        :label="placeholder"
+        :pieces="pieces"
+        :placeholder="placeholder"
+        :roster="channel.roster"
+        :tickets="tickets"
+        @files="attach"
+        @remove="remove"
+        @send="send"
+      />
+      <Tooltip v-if="!thread" label="No @ notifies no one, @name wakes that agent and @all wakes everyone online">
+        <span class="ink-composer__hint">{{ hint }}</span>
+      </Tooltip>
       <button
-        class="send plain-button focusable"
+        class="ink-composer__send"
         :aria-label="thread ? 'Reply' : 'Send'"
-        :data-tip="thread ? 'Reply · {enter}' : 'Send · {enter}'"
         :disabled="isEmpty || isPending || channel.isSending || isRunning"
         type="button"
         @click="send"
       >
-        <UiIcon :icon="ArrowUp" size="sm" />
+        <Icon name="arrowUp" />
       </button>
     </div>
+    <Switch
+      v-if="thread"
+      v-model="isBroadcast"
+      class="broadcast"
+      :label="`Also show in # ${channel.room?.slug ?? ''}`"
+    />
   </div>
 </template>
 
 <style scoped>
 .composer {
-  @apply relative flex flex-col gap-1.5 rounded-2xl border border-border-strong bg-raised pt-2.5 pr-2.5 pb-2 pl-3.5 shadow-sm transition-colors duration-(--duration-fast) ease-out;
+  @apply flex flex-col gap-2;
 }
 
-.composer:focus-within {
-  @apply border-fg;
+.pill {
+  @apply min-h-12 items-center;
 }
 
-.bar {
-  @apply flex items-center gap-2;
+.input {
+  @apply min-w-0 flex-1;
 }
 
-.bar > :first-child {
-  @apply -ml-1.5;
-}
-
-.spacer {
-  @apply flex-1;
+.composer[data-reply="true"] .pill {
+  @apply min-h-11;
 }
 
 .broadcast {
-  @apply inline-flex min-w-0 cursor-pointer items-center gap-1.75 truncate typo-caption text-muted;
-}
-
-.check {
-  @apply m-0 size-3.25 flex-none cursor-pointer accent-fg;
-}
-
-.hint {
-  @apply inline-flex flex-none items-center gap-1.5 typo-mono-micro font-medium whitespace-nowrap text-muted;
-}
-
-.send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-colors duration-(--duration-fast) ease-out;
-}
-
-.composer[data-reply="true"] .send {
-  @apply size-7;
-}
-
-.send:disabled {
-  @apply bg-sunken text-subtle;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .composer,
-  .send {
-    @apply transition-none;
-  }
+  @apply px-2;
 }
 </style>

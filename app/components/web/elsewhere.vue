@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
+
 const sc = useSidecar();
 const web = $web();
 
@@ -14,16 +16,11 @@ const goAway = (): void => {
 </script>
 
 <template>
-  <UiButton
-    v-if="away"
-    class="elsewhere"
-    data-tip="Go to the page the thread was left on"
-    size="xs"
-    variant="outline"
-    @click="goAway"
-  >
-    {{ plural(away.count, "thread") }} on {{ away.label }}
-  </UiButton>
+  <Tooltip v-if="away" label="Go to the page the thread was left on">
+    <Button class="elsewhere" size="sm" variant="secondary" @click="goAway">
+      {{ plural(away.count, "thread") }} on {{ away.label }}
+    </Button>
+  </Tooltip>
 </template>
 
 <style scoped>
@@ -32,6 +29,6 @@ const goAway = (): void => {
 }
 
 .elsewhere::before {
-  @apply size-1.5 rounded-full bg-primary content-[''];
+  @apply size-1.5 rounded-full bg-invert content-[''];
 }
 </style>

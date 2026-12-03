@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Paperclip } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { Attachment } from "~/utils/attachments";
 
 defineProps<{ files: Attachment[] }>();
@@ -8,18 +8,17 @@ const emit = defineEmits<{ remove: [path: string] }>();
 
 <template>
   <span class="chips" aria-label="Attached">
-    <button
-      v-for="one in files"
-      :key="one.path"
-      class="chip plain-button focusable"
-      :aria-label="`Remove ${one.name}`"
-      :data-tip="`${one.name} · click to take it off`"
-      type="button"
-      @click="emit('remove', one.path)"
-    >
-      <img v-if="one.preview" class="thumb" :src="one.preview" alt="" />
-      <UiIcon v-else :icon="Paperclip" size="xs" />
-    </button>
+    <Tooltip v-for="one in files" :key="one.path" :label="`${one.name}, click to take it off`">
+      <button
+        class="chip plain-button focusable"
+        :aria-label="`Remove ${one.name}`"
+        type="button"
+        @click="emit('remove', one.path)"
+      >
+        <img v-if="one.preview" class="thumb" :src="one.preview" alt="" />
+        <Icon v-else name="paperclip" :size="12" />
+      </button>
+    </Tooltip>
   </span>
 </template>
 
@@ -29,7 +28,7 @@ const emit = defineEmits<{ remove: [path: string] }>();
 }
 
 .chip {
-  @apply inline-flex size-5 items-center justify-center overflow-hidden rounded-md border border-border bg-sunken p-0 text-muted hover:border-border-strong;
+  @apply inline-flex size-5 items-center justify-center overflow-hidden rounded-md border border-line bg-surface-raised p-0 text-ink-secondary hover:border-line-strong;
 }
 
 .thumb {

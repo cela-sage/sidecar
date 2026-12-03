@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { onClickOutside, useEventListener } from "@vueuse/core";
-import { Clock, Coffee, Flag, Heart, Leaf, Lightbulb, Plane, Search, Smile } from "@lucide/vue";
-import type { Component } from "vue";
+import { Icon, Tooltip, type IconName } from "@cela/design";
 import type { Gemoji } from "gemoji";
 import { EmojiGroups } from "~/utils/emoji-groups";
 
@@ -15,15 +14,15 @@ const WIDTH = 328;
 const MARGIN = 8;
 const GAP = 6;
 
-const ICONS: Record<string, Component> = {
-  frequent: Clock,
-  people: Smile,
-  nature: Leaf,
-  food: Coffee,
-  travel: Plane,
-  objects: Lightbulb,
-  symbols: Heart,
-  flags: Flag,
+const ICONS: Record<string, IconName> = {
+  frequent: "clock",
+  people: "user",
+  nature: "leaf",
+  food: "coffee",
+  travel: "plane",
+  objects: "lightbulb",
+  symbols: "heart",
+  flags: "flag",
 };
 
 const { anchor } = defineProps<{ anchor: HTMLElement }>();
@@ -109,7 +108,7 @@ useEventListener(window, "resize", () => emit("close"));
     >
       <div class="search">
         <label class="field">
-          <UiIcon :icon="Search" size="sm" />
+          <Icon name="search" :size="14" />
           <input
             ref="input"
             v-model="query"
@@ -123,21 +122,18 @@ useEventListener(window, "resize", () => emit("close"));
         </label>
       </div>
       <div class="tabs" role="tablist" aria-label="Categories">
-        <button
-          v-for="one in strip"
-          :key="one.id"
-          class="tab focusable"
-          :aria-label="one.label"
-          :aria-selected="!query.trim() && active === one.id"
-          :data-tip="one.label"
-          data-tip-align="center"
-          data-tip-side="top"
-          role="tab"
-          type="button"
-          @click="jump(one.id)"
-        >
-          <UiIcon :icon="ICONS[one.id] ?? Smile" size="sm" />
-        </button>
+        <Tooltip v-for="one in strip" :key="one.id" :label="one.label">
+          <button
+            class="tab focusable"
+            :aria-label="one.label"
+            :aria-selected="!query.trim() && active === one.id"
+            role="tab"
+            type="button"
+            @click="jump(one.id)"
+          >
+            <Icon :name="ICONS[one.id] ?? 'user'" :size="14" />
+          </button>
+        </Tooltip>
       </div>
       <div ref="body" class="body" @scroll.passive="follow">
         <section v-for="one in sections" :key="one.id" class="section" :data-section="one.id">
@@ -173,7 +169,7 @@ useEventListener(window, "resize", () => emit("close"));
 
 <style scoped>
 .picker {
-  @apply fixed z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-raised shadow-lg;
+  @apply fixed z-50 flex flex-col overflow-hidden rounded-md border border-line bg-surface-raised shadow-float;
 }
 
 .search {
@@ -181,29 +177,29 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .field {
-  @apply flex h-8 items-center gap-2 rounded-box border border-primary bg-raised px-2.5 text-muted;
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 16%, transparent);
+  @apply flex h-8 items-center gap-2 rounded-full border-0 bg-surface px-2.5 text-ink-secondary;
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--invert) 16%, transparent);
 }
 
 .field input {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-body text-fg outline-none placeholder:text-subtle;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 
 .tabs {
-  @apply flex justify-between border-b border-border px-2.5 pb-1.5 text-muted;
+  @apply flex justify-between border-b border-line px-2.5 pb-1.5 text-ink-secondary;
 }
 
 .tab {
-  @apply flex h-7 w-7.5 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-inherit;
+  @apply flex h-7 w-7.5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-inherit;
 }
 
 .tab[aria-selected="true"] {
-  @apply bg-sunken text-fg;
+  @apply bg-line text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tab:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-line text-ink;
   }
 }
 
@@ -212,7 +208,7 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .title {
-  @apply m-0 px-1 pt-1.75 pb-1 typo-caption-strong text-muted;
+  @apply m-0 px-1 pt-1.75 pb-1 ink-text-caption font-medium text-ink-secondary;
 }
 
 .grid {
@@ -227,20 +223,20 @@ useEventListener(window, "resize", () => emit("close"));
 
 @media (hover: hover) and (pointer: fine) {
   .cell:hover {
-    @apply bg-sunken;
+    @apply bg-line;
   }
 }
 
 .cell:focus-visible {
-  @apply bg-sunken;
+  @apply bg-line;
 }
 
 .none {
-  @apply m-0 px-1 py-4 typo-caption text-muted;
+  @apply m-0 px-1 py-4 ink-text-caption text-ink-secondary;
 }
 
 .footer {
-  @apply flex h-12 items-center gap-2.5 border-t border-border bg-canvas px-3;
+  @apply flex h-12 items-center gap-2.5 border-t border-line bg-surface px-3;
 }
 
 .big {
@@ -248,10 +244,10 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .code {
-  @apply min-w-0 flex-1 truncate typo-body font-bold text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-body font-medium text-ink;
 }
 
 .hint {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 </style>

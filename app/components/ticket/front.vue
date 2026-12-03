@@ -1,24 +1,18 @@
 <script lang="ts" setup>
-import { Check, Pencil } from "@lucide/vue";
+import { AskCard, Button, StatusLine, Tabs } from "@cela/design";
 import type { TicketTab } from "~/stores/ticket";
+import { TicketBoard } from "~/utils/ticket/board";
 
 interface EditorHandle {
   finish: () => Promise<boolean>;
 }
-
-const TABS: { label: string; value: TicketTab }[] = [
-  { label: "Description", value: "description" },
-  { label: "Comments", value: "comments" },
-  { label: "Subtasks", value: "subtasks" },
-  { label: "Handoff", value: "handoff" },
-  { label: "Activity", value: "activity" },
-];
 
 const sc = useSidecar();
 const ticket = $ticket();
 const task = $task();
 const editor = useTemplateRef<EditorHandle>("editor");
 const isEditing = ref(false);
+const isFull = ref(false);
 
 const meta = computed(() => ticket.meta);
 const rail = computed(() => {
@@ -35,6 +29,49 @@ const canEdit = computed(() => ticket.tab === "description" && meta.value?.task.
 const isWriting = computed(() => isEditing.value && canEdit.value);
 const isReview = computed(() => meta.value?.task.state === "review" || meta.value?.task.state === "finished");
 
+const tabs = computed((): { id: TicketTab; label: string; count?: number }[] => {
+  const held = meta.value;
+  if (!held) return [];
+  const comments = ticket.comments.length;
+  const hasSubtasks = TicketBoard.childrenOf(sc.catalogue.value, held.slug).length > 0 || held.task.state === "running";
+  const hasHandoff = held.task.state === "review" || held.task.state === "finished";
+  return [
+    { id: "description", label: "Description" },
+    { id: "comments", label: "Comments", ...(comments ? { count: comments } : {}) },
+    ...(hasSubtasks ? [{ id: "subtasks" as const, label: "Subtasks" }] : []),
+    ...(hasHandoff ? [{ id: "handoff" as const, label: "Handoff" }] : []),
+    { id: "activity", label: "Activity" },
+  ];
+});
+
+const pickTab = (id?: string): void => {
+  const hit = tabs.value.find((one) => one.id === id);
+  if (hit) ticket.tab = hit.id;
+};
+
+const signs = computed(() => {
+  const held = meta.value;
+  if (!held) return undefined;
+  const { state, review } = held.task;
+  if (state === "finished") return { title: "Sign off?", action: "Sign off", note: "Moves it to Done" };
+  return state === "review" && review === "you"
+    ? { title: "Sign off?", action: "Accept", note: "Moves it on" }
+    : undefined;
+});
+
+const signOff = async (): Promise<void> => {
+  const held = meta.value;
+  if (!held) return;
+  if (held.task.state === "finished") await ticket.move({ slug: held.slug, state: "archived" });
+  else await ticket.judge({ slug: held.slug, verdict: "pass" });
+};
+
+const lead = computed(() => {
+  const key = conversation.value;
+  const session = key ? sc.sessions.value.find((one) => one.key === key) : undefined;
+  return session ? (session.agent?.name ?? nameOf(session)) : undefined;
+});
+
 const done = async (): Promise<void> => {
   if (!editor.value || (await editor.value.finish())) isEditing.value = false;
 };
@@ -48,65 +85,85 @@ void task.loadProjects();
 </script>
 
 <template>
-  <section class="ticket" data-region="ticket" :data-aside="!!meta" :data-beside="!!ticket.beside">
+  <section class="ticket" data-region="ticket" :data-full="isFull" :data-beside="!!ticket.beside">
     <template v-if="meta">
-      <TicketList :meta="meta" />
+      <TicketList v-if="isFull" :meta="meta" />
       <div class="main">
-        <TicketHead :is-refining="ticket.isLive" :meta="meta" />
-        <TicketFields :meta="meta" />
-        <div class="tabs">
-          <UiSegmented v-model="ticket.tab" :options="TABS" variant="track" />
-          <span class="grow" />
-          <UiButton v-if="isWriting" aria-pressed="true" :icon="Check" size="xs" variant="secondary" @click="done">
-            Done
-          </UiButton>
-          <UiButton v-else-if="canEdit" :icon="Pencil" size="xs" variant="ghost" @click="isEditing = true">
-            Edit
-          </UiButton>
+        <TicketHead :is-full="isFull" :is-refining="ticket.isLive" :meta="meta" @full="isFull = !isFull" />
+        <div class="body">
+          <StatusLine v-if="ticket.isLive && lead" :agent="{ name: lead, rank: 'lead', state: 'working' }" time="now">
+            {{ lead }} is refining it
+          </StatusLine>
+          <AskCard
+            v-if="signs"
+            :action="signs.action"
+            dismiss="Send back"
+            kbd="↵"
+            kicker="Needs you"
+            :reason="meta.description"
+            :title="signs.title"
+            @action="signOff"
+            @dismiss="isFull = true"
+          />
+          <div class="tabs">
+            <Tabs label="Ticket" :model-value="ticket.tab" :tabs="tabs" @update:model-value="pickTab" />
+            <span class="grow" />
+            <Button v-if="isWriting" aria-pressed="true" kbd="esc" size="sm" variant="secondary" @click="done">
+              Done
+            </Button>
+            <Button v-else-if="canEdit" size="sm" variant="ghost" @click="isEditing = true">Edit</Button>
+          </div>
+          <TicketDescriptionEditor v-if="isWriting" :key="meta.slug" ref="editor" :slug="meta.slug" />
+          <TicketTabComments v-else-if="ticket.tab === 'comments'" :meta="meta" />
+          <div v-else class="panel">
+            <template v-if="ticket.tab === 'description'">
+              <ArtifactReader v-if="conversation" :conversation="conversation" :slug="meta.slug" />
+              <ArtifactFrame v-else :slug="meta.slug" />
+            </template>
+            <TicketTabSubtasks v-else-if="ticket.tab === 'subtasks'" :meta="meta" />
+            <TicketTabHandoff v-else-if="ticket.tab === 'handoff'" :slug="meta.slug" />
+            <TicketTabActivity v-else />
+          </div>
         </div>
-        <TicketDescriptionEditor v-if="isWriting" :key="meta.slug" ref="editor" :slug="meta.slug" />
-        <TicketTabComments v-else-if="ticket.tab === 'comments'" :meta="meta" />
-        <div v-else class="panel">
-          <template v-if="ticket.tab === 'description'">
-            <ArtifactReader v-if="conversation" :conversation="conversation" :slug="meta.slug" />
-            <ArtifactFrame v-else :slug="meta.slug" />
-          </template>
-          <TicketTabSubtasks v-else-if="ticket.tab === 'subtasks'" :meta="meta" />
-          <TicketTabHandoff v-else-if="ticket.tab === 'handoff'" :slug="meta.slug" />
-          <TicketTabActivity v-else />
-        </div>
+        <TicketChat v-if="!isFull && !isReview" class="chat" is-compact :meta="meta" />
       </div>
-      <TicketBeside v-if="ticket.beside" :conversation="conversation" :slug="ticket.beside" />
-      <TicketReview v-else-if="isReview" :meta="meta" />
-      <TicketChat v-else :meta="meta" />
+      <template v-if="isFull">
+        <TicketBeside v-if="ticket.beside" :conversation="conversation" :slug="ticket.beside" />
+        <TicketReview v-else-if="isReview" :meta="meta" />
+        <TicketChat v-else :meta="meta" />
+      </template>
     </template>
-    <UiStateMessage v-else align="center" class="missing">This ticket is not on the board.</UiStateMessage>
+    <p v-else class="missing">This ticket is not on the board.</p>
   </section>
 </template>
 
 <style scoped>
 .ticket {
-  @apply absolute inset-0 grid grid-cols-1 gap-2;
+  @apply flex flex-col rounded-xl border-l border-l-line-strong bg-surface shadow-float;
 }
 
-.ticket[data-aside="true"] {
-  @apply grid-cols-[--spacing(66)_minmax(0,1fr)_--spacing(94)];
+.ticket[data-full="true"] {
+  @apply inset-0 grid w-auto grid-cols-[--spacing(66)_minmax(0,1fr)_--spacing(94)] gap-2 border-0 bg-canvas shadow-none;
 }
 
-.ticket[data-aside="true"][data-beside="true"] {
+.ticket[data-full="true"][data-beside="true"] {
   @apply grid-cols-[--spacing(66)_minmax(0,1fr)_minmax(0,1fr)];
 }
 
-.ticket[data-aside="true"] > * {
-  @apply overflow-hidden rounded-2xl border-0 bg-raised shadow-sm;
+.ticket[data-full="true"] > * {
+  @apply overflow-hidden rounded-xl bg-surface;
 }
 
 .main {
-  @apply flex min-h-0 min-w-0 flex-col;
+  @apply flex min-h-0 min-w-0 flex-1 flex-col;
+}
+
+.body {
+  @apply flex min-h-0 flex-1 flex-col gap-4 px-6 pt-1 pb-4;
 }
 
 .tabs {
-  @apply flex h-11 flex-none items-center gap-2 border-b border-b-border px-3;
+  @apply -mx-2.5 flex flex-none items-center gap-2;
 }
 
 .grow {
@@ -114,10 +171,14 @@ void task.loadProjects();
 }
 
 .panel {
-  @apply flex min-h-0 flex-1 flex-col overflow-y-auto pb-(--float-clear);
+  @apply -mx-6 flex min-h-0 flex-1 flex-col overflow-y-auto;
+}
+
+.chat {
+  @apply flex-none;
 }
 
 .missing {
-  @apply self-center;
+  @apply state-line self-center p-6;
 }
 </style>

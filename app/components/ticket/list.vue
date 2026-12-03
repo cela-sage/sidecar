@@ -1,6 +1,6 @@
 <script lang="ts" setup>
+import { Badge, IconButton, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import { ArrowLeft } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -14,14 +14,10 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 <template>
   <aside class="list" :aria-label="`Tickets in ${column?.title ?? 'this column'}`">
     <header class="top">
-      <UiIconButton
-        aria-label="Back to the board"
-        data-tip="Back to the board"
-        :icon="ArrowLeft"
-        size="sm"
-        @click="ticket.toBoard()"
-      />
-      <h2 class="typo-body font-semibold">{{ column?.title }}</h2>
+      <Tooltip label="Back to the board">
+        <IconButton icon="arrowLeft" label="Back to the board" size="sm" @click="ticket.toBoard()" />
+      </Tooltip>
+      <h2 class="ink-text-body font-medium">{{ column?.title }}</h2>
       <span class="mono-meta">{{ column?.tickets.length }}</span>
     </header>
     <nav class="rows scrollbar-none">
@@ -40,10 +36,10 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
           <span class="grow" />
           <TicketPriority v-if="row.task.priority" :level="row.task.priority" />
         </span>
-        <span class="name typo-body">{{ row.title }}</span>
-        <UiBadge v-if="row.task.state === 'backlog'" class="label" size="xs" :tone="TicketBoard.labelOf(row).tone">
+        <span class="name ink-text-body">{{ row.title }}</span>
+        <Badge v-if="row.task.state === 'backlog'" class="label">
           {{ TicketBoard.labelOf(row).name }}
-        </UiBadge>
+        </Badge>
         <TicketSteps v-else-if="row.task.state === 'review'" :steps="TicketBoard.reviewOf(row)" />
       </button>
     </nav>
@@ -52,15 +48,15 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 
 <style scoped>
 .list {
-  @apply flex min-h-0 min-w-0 flex-col border-r border-r-border bg-canvas;
+  @apply flex min-h-0 min-w-0 flex-col border-r border-r-line bg-canvas;
 }
 
 .top {
-  @apply flex h-11 flex-none items-center gap-2 border-b border-b-border px-2 text-muted;
+  @apply flex h-11 flex-none items-center gap-2 border-b border-b-line px-2 text-ink-secondary;
 }
 
 .top h2 {
-  @apply m-0 text-fg;
+  @apply m-0 text-ink;
 }
 
 .rows {
@@ -68,19 +64,19 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 }
 
 .row {
-  @apply flex min-w-0 flex-none flex-col items-start gap-1.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left hover:bg-sunken;
+  @apply flex min-w-0 flex-none flex-col items-start gap-1.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left hover:bg-surface-raised;
 }
 
 .row[data-needs="true"] {
-  @apply bg-error-soft;
+  @apply bg-surface-raised;
 }
 
 .row[data-front="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .row[data-front="true"][data-needs="true"] {
-  @apply bg-error-soft ring-1 ring-error ring-inset;
+  @apply bg-surface-raised ring-1 ring-danger ring-inset;
 }
 
 .line {
@@ -88,7 +84,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 }
 
 .team {
-  @apply min-w-0 truncate text-subtle;
+  @apply min-w-0 truncate text-ink-tertiary;
 }
 
 .grow {
@@ -96,7 +92,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 }
 
 .name {
-  @apply line-clamp-2 font-medium text-fg;
+  @apply line-clamp-2 font-medium text-ink;
 }
 
 .label {

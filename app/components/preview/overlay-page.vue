@@ -53,18 +53,18 @@ watch([zoom, look.theme], tell);
 </script>
 
 <template>
-  <div class="card item" data-region="preview-page" :data-loaded="isLoaded">
-    <iframe ref="frame" sandbox="allow-scripts" :src="framed" :title="title" @load="onLoad" />
+  <div class="card item" data-region="preview-page" data-theme="light" :data-loaded="isLoaded">
+    <iframe ref="frame" data-theme="light" sandbox="allow-scripts" :src="framed" :title="title" @load="onLoad" />
   </div>
 </template>
 
 <style scoped>
 .card {
-  @apply size-full max-w-280 overflow-hidden rounded-xl bg-white shadow-lg;
+  @apply size-full max-w-280 overflow-hidden rounded-xl bg-canvas shadow-float;
 }
 
 iframe {
-  @apply block size-full border-0 bg-white opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply block size-full border-0 bg-canvas opacity-0 transition-opacity duration-(--duration-base) ease-out;
 }
 
 .card[data-loaded="true"] iframe {

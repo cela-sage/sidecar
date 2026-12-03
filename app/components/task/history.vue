@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
+import { Chip, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -72,14 +73,9 @@ useShortcuts(
       <span class="title">{{ task.onlyDecisions ? "Your decisions" : "Every entry" }}</span>
       <span class="meta mono-meta">newest first</span>
       <span class="spacer" />
-      <UiChip
-        :data-tip="task.onlyDecisions ? 'Show every entry' : 'Show only what you decided'"
-        :selected="task.onlyDecisions"
-        size="xs"
-        @click="task.onlyDecisions = !task.onlyDecisions"
-      >
-        your decisions
-      </UiChip>
+      <Tooltip :label="task.onlyDecisions ? 'Show every entry' : 'Show only what you decided'">
+        <Chip :pressed="task.onlyDecisions" label="your decisions" @click="task.onlyDecisions = !task.onlyDecisions" />
+      </Tooltip>
     </header>
 
     <div ref="listEl" class="scroll">
@@ -98,13 +94,13 @@ useShortcuts(
         <span class="read mono-meta"><span class="read-dot dot" />{{ readLine }}</span>
       </div>
 
-      <UiStateMessage v-if="!rows.length" class="empty">
+      <p v-if="!rows.length" class="state empty">
         {{
           task.onlyDecisions
             ? "You haven't decided anything on this workstream yet."
             : `Nothing has happened on ${meta.title || "this workstream"} yet. Its lane, its Individual Contributor's turns and your messages land here.`
         }}
-      </UiStateMessage>
+      </p>
 
       <template v-for="(row, index) in rows" :key="row.key">
         <p v-if="row.key === dividerAt" class="divider mono-meta">new since the Domain Lead read it</p>
@@ -124,11 +120,11 @@ useShortcuts(
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 .meta {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .spacer {
@@ -144,27 +140,31 @@ useShortcuts(
 }
 
 .cold {
-  @apply mb-1.5 flex flex-col gap-1.5 rounded-xl bg-sunken p-3;
+  @apply mb-1.5 flex flex-col gap-1.5 rounded-xl bg-surface-raised p-3;
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .said {
-  @apply typo-body leading-normal text-pretty;
+  @apply ink-text-body leading-normal text-pretty;
 }
 
 .quiet {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .read {
-  @apply flex items-center gap-1.5 tracking-wider text-muted normal-case;
+  @apply flex items-center gap-1.5 tracking-wider text-ink-secondary normal-case;
 }
 
 .read-dot {
-  @apply size-1.5 bg-primary;
+  @apply size-1.5 bg-invert;
+}
+
+.state {
+  @apply state-line;
 }
 
 .empty {
@@ -172,11 +172,11 @@ useShortcuts(
 }
 
 .divider {
-  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-primary normal-case;
+  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink normal-case;
 }
 
 .divider::before,
 .divider::after {
-  @apply h-px flex-1 bg-primary content-[''];
+  @apply h-px flex-1 bg-invert content-[''];
 }
 </style>
