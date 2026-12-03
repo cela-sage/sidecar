@@ -52,7 +52,9 @@ const doing = computed(() => {
   const session = sc.sessions.value.find((one) => one.key === now.owner);
   const agent = session ? agentOf(session) : lead.value;
   const text =
-    agent && now.doing ? `${agent.name} is ${now.doing.charAt(0).toLowerCase()}${now.doing.slice(1)}` : now.subject;
+    agent && now.doing
+      ? `${agent.name} is ${now.doing.charAt(0).toLowerCase()}${now.doing.slice(1)}`
+      : `${now.subject.charAt(0).toUpperCase()}${now.subject.slice(1)}`;
   return { ...(agent ? { agent } : {}), text };
 });
 
