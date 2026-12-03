@@ -86,7 +86,14 @@ defineExpose({
     <template #trigger="{ open }">
       <slot name="trigger" :open="open">
         <Tooltip :label="tip">
-          <Chip :aria-expanded="open" aria-haspopup="menu" caret :data-waiting="isWaiting" :value="name" @click="opened" />
+          <Chip
+            :aria-expanded="open"
+            aria-haspopup="menu"
+            caret
+            :data-waiting="isWaiting"
+            :value="name"
+            @click="opened"
+          />
         </Tooltip>
       </slot>
     </template>
@@ -140,7 +147,7 @@ defineExpose({
             class="older-item plain-button focusable"
             :aria-checked="one.id === current"
             role="menuitemradio"
-                type="button"
+            type="button"
             @click="pick(one.id)"
           >
             {{ one.name }}
@@ -242,7 +249,7 @@ defineExpose({
 }
 
 .older-meta {
-  @apply flex-none font-mono ink-text-caption text-ink;
+  @apply flex-none ink-text-caption font-mono text-ink;
 }
 
 .rereads {

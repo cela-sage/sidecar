@@ -12,12 +12,11 @@ const presence = $presence();
 const rules = $rules();
 const blocked = $blocked();
 const forms = $commandForms();
-const popover = useTemplateRef<{ close: () => void }>("popover");
+const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
 const panel = useTemplateRef<{ open: () => void }>("panel");
 const asking = ref<string>();
 const opensOn = ref<RulesTab>();
 
-const name = computed(() => (current ? SessionModes.nameOf(current) : "Mode"));
 const ruleCount = computed(() => rules.of(sc.sessionKey.value ?? "").length);
 
 const opened = (): void => {
@@ -175,7 +174,7 @@ defineExpose({
 }
 
 .rules-count {
-  @apply font-mono ink-text-caption;
+  @apply ink-text-caption font-mono;
 }
 
 .menu {

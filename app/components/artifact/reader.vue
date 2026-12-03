@@ -260,7 +260,9 @@ onScopeDispose(() => {
     <PreviewStage v-if="shell && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
 
     <div v-else-if="sc.missing.value === slug && !held" class="blank">
-      <p class="state"><b>{{ slug }}</b> could not be read from the artifacts directory.</p>
+      <p class="state">
+        <b>{{ slug }}</b> could not be read from the artifacts directory.
+      </p>
       <slot name="blank" />
     </div>
 

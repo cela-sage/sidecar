@@ -13,6 +13,12 @@ const emit = defineEmits<{ flip: [] }>();
 
 <template>
   <Tooltip :label="tip ?? ''" :open="tip ? undefined : false">
-    <Switch :aria-label="label" :disabled="isLocked" :model-value="isOn" @click.stop @update:model-value="emit('flip')" />
+    <Switch
+      :aria-label="label"
+      :disabled="isLocked"
+      :model-value="isOn"
+      @click.stop
+      @update:model-value="emit('flip')"
+    />
   </Tooltip>
 </template>

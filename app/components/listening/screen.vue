@@ -99,7 +99,7 @@ const resume = (key: string): void => {
 }
 
 code {
-  @apply rounded-sm bg-surface-raised px-1.5 py-px font-mono ink-text-caption text-ink;
+  @apply rounded-sm bg-surface-raised px-1.5 py-px ink-text-caption font-mono text-ink;
 }
 
 .last {

@@ -111,7 +111,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .subject {
-  @apply ink-text-caption font-medium leading-normal text-ink-secondary;
+  @apply ink-text-caption leading-normal font-medium text-ink-secondary;
 }
 
 .item[data-status="in_progress"] .subject {

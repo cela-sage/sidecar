@@ -117,11 +117,7 @@ watch(
 </script>
 
 <template>
-  <div
-    class="dock"
-    data-region="conversation-prompt"
-    :data-docked="dock.isOpen && dock.isReady"
-  >
+  <div class="dock" data-region="conversation-prompt" :data-docked="dock.isOpen && dock.isReady">
     <Transition name="arrive">
       <ConversationTurnTeam v-if="turn.team" class="board" :board="turn.team" :is-running="isBusy" />
       <ConversationTurnBoard

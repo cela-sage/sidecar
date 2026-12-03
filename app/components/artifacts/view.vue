@@ -137,7 +137,11 @@ const openUrl = async (): Promise<void> => {
             <IconButton icon="x" label="Hide the list" size="sm" @click="artifact.isListed = false" />
           </Tooltip>
         </div>
-        <Tooltip class="open-tip" kbd="↵" label="An address, a search or a path like ~/notes.md opens as a tab of its own">
+        <Tooltip
+          class="open-tip"
+          kbd="↵"
+          label="An address, a search or a path like ~/notes.md opens as a tab of its own"
+        >
           <form
             class="open"
             data-region="open-url"

@@ -110,16 +110,16 @@ useResizeObserver(
       label="Click to type here"
       :open="isRunning && !terminal?.isFocused.value ? undefined : false"
     >
-    <div
-      class="pane"
-      :data-focused="!!terminal?.isFocused.value"
-      role="group"
-      aria-label="The command's terminal"
-      :style="{ '--shell-rows': terminal?.rows.value ?? 6, '--shell-cell': `${terminal?.cell.value ?? 18}px` }"
-      @click="terminal?.focus()"
-    >
-      <div ref="paneHost" class="pane-host" />
-    </div>
+      <div
+        class="pane"
+        :data-focused="!!terminal?.isFocused.value"
+        role="group"
+        aria-label="The command's terminal"
+        :style="{ '--shell-rows': terminal?.rows.value ?? 6, '--shell-cell': `${terminal?.cell.value ?? 18}px` }"
+        @click="terminal?.focus()"
+      >
+        <div ref="paneHost" class="pane-host" />
+      </div>
     </Tooltip>
     <div v-else-if="look && (look.lines.length || look.tail)" class="output">
       <div v-for="(line, at) in look.lines" :key="at" class="line" :data-error="line.isError">{{ line.text }}</div>
@@ -204,7 +204,7 @@ useResizeObserver(
 }
 
 .tail {
-  @apply font-sans ink-text-caption text-ink-secondary;
+  @apply ink-text-caption font-sans text-ink-secondary;
 }
 
 .more {

@@ -14,7 +14,7 @@ const onPicked = (): void => {
 <template>
   <span class="attach">
     <Tooltip label="Attach a file">
-      <IconButton icon="paperclip" size="sm" @click="picker?.click()" label="Attach a file" />
+      <IconButton icon="paperclip" size="sm" label="Attach a file" @click="picker?.click()" />
     </Tooltip>
     <input ref="picker" class="picker" multiple type="file" @change="onPicked" />
   </span>

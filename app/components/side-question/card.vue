@@ -306,7 +306,7 @@ onMounted(() => {
 }
 
 .folded-title {
-  @apply flex-none ink-text-small font-medium font-medium;
+  @apply flex-none ink-text-small font-medium;
 }
 
 .folded-question {

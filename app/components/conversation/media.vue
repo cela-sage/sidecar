@@ -1,4 +1,5 @@
 <script lang="ts">
+import { Icon, Tooltip, type IconName } from "@cela/design";
 
 export interface ChatMedia {
   path: string;
@@ -9,8 +10,6 @@ export interface ChatMedia {
 </script>
 
 <script lang="ts" setup>
-import { Icon, Tooltip, type IconName } from "@cela/design";
-
 const { media } = defineProps<{ media: ChatMedia }>();
 
 const BARS = 120;
@@ -235,7 +234,7 @@ onMounted(async () => {
 }
 
 .controls {
-  @apply absolute right-2 bottom-2 left-2 flex h-7 bg-surface-raised items-center gap-2.5 rounded-full px-2;
+  @apply absolute right-2 bottom-2 left-2 flex h-7 items-center gap-2.5 rounded-full bg-surface-raised px-2;
 }
 
 .small-play {

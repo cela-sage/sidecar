@@ -46,14 +46,14 @@ const workingMeta = computed(() =>
     : undefined,
 );
 const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
-const place = computed(() => Org.placeOf(tree.value, key.value)?.row);
-const name = computed(() => place.value?.name ?? (session.value ? nameOf(session.value) : ""));
-const face = computed(() => place.value?.agent ?? session.value?.agent);
+const orgRow = computed(() => Org.placeOf(tree.value, key.value)?.row);
+const name = computed(() => orgRow.value?.name ?? (session.value ? nameOf(session.value) : ""));
+const face = computed(() => orgRow.value?.agent ?? session.value?.agent);
 const role = computed(() => (session.value?.name ? Titles.parse(session.value.name)?.role : undefined));
 const agentAs = (state: Agent.State): Agent | undefined =>
   face.value ? { name: face.value.name, rank: rankOf(role.value), state } : undefined;
-const liveState = computed(
-  (): Agent.State => (isCompacting.value || isReading.value ? "thinking" : MASCOT_STATE[live.mascot.value]),
+const liveState = computed((): Agent.State =>
+  isCompacting.value || isReading.value ? "thinking" : MASCOT_STATE[live.mascot.value],
 );
 // A pick stands in until a turn lands after it, which names the model and the level the session really runs, switched, refused or lowered.
 const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
@@ -302,7 +302,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <div v-else class="you" :data-queued="one.isQueued">
             <p class="bubble">{{ one.text }}</p>
-            <span class="typed">{{ one.isQueued ? "queued behind the turn in flight" : TurnFigures.sentAt(one.at) }}</span>
+            <span class="typed">{{
+              one.isQueued ? "queued behind the turn in flight" : TurnFigures.sentAt(one.at)
+            }}</span>
           </div>
         </template>
         <StatusLine v-if="prompt.isWaking || presence.isResuming" :agent="agentAs('thinking')" time="now">

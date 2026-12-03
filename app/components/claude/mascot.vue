@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Agent } from "@cela/design";
+import { AgentAvatar, type Agent } from "@cela/design";
 
 export type MascotState = "idle" | "thinking" | "coding" | "investigating" | "running" | "waiting" | "asleep";
 
@@ -15,8 +15,6 @@ export const MASCOT_STATE: Record<MascotState, Agent.State> = {
 </script>
 
 <script lang="ts" setup>
-import { AgentAvatar } from "@cela/design";
-
 const { size = 44, state = "idle" } = defineProps<{ size?: number; state?: MascotState }>();
 </script>
 

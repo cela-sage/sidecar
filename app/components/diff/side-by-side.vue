@@ -1,4 +1,5 @@
 <script lang="ts">
+import { IconButton, Tooltip } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
@@ -22,7 +23,6 @@ let modelSeq = 0;
 </script>
 
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
 type Side = "old" | "new";
 
 interface HunkAt {
@@ -383,8 +383,8 @@ onBeforeUnmount(() => {
               :disabled="isBusy || isDirty"
               icon="check"
               size="sm"
-              @click="emit('hunk', hunk.change, true, $event)"
               label="Accept the hunk"
+              @click="emit('hunk', hunk.change, true, $event)"
             />
           </Tooltip>
           <Tooltip label="Reject the hunk, then say why">
@@ -392,8 +392,8 @@ onBeforeUnmount(() => {
               :disabled="isBusy || isDirty"
               icon="x"
               size="sm"
-              @click="emit('hunk', hunk.change, false, $event)"
               label="Reject the hunk"
+              @click="emit('hunk', hunk.change, false, $event)"
             />
           </Tooltip>
         </slot>

@@ -135,7 +135,7 @@ onMounted(() => void blocked.load());
 }
 
 .when {
-  @apply flex-none font-mono ink-text-caption text-ink-secondary;
+  @apply flex-none ink-text-caption font-mono text-ink-secondary;
 }
 
 .command-tip {
@@ -143,7 +143,7 @@ onMounted(() => void blocked.load());
 }
 
 .command {
-  @apply block font-mono ink-text-caption leading-4.5;
+  @apply block ink-text-caption font-mono leading-4.5;
 }
 
 .foot {
@@ -194,7 +194,6 @@ onMounted(() => void blocked.load());
     @apply inline-flex;
   }
 }
-
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {

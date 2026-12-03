@@ -33,12 +33,7 @@ const emit = defineEmits<{ fold: [] }>();
       <slot name="action" />
     </div>
     <Tooltip v-else :label="metaTip ?? (isFolded ? 'Opens the board' : 'Folds the board')">
-      <button
-        class="line toggle plain-button focusable"
-        type="button"
-        :aria-expanded="!isFolded"
-        @click="emit('fold')"
-      >
+      <button class="line toggle plain-button focusable" type="button" :aria-expanded="!isFolded" @click="emit('fold')">
         <span v-if="isMoving" class="doing" aria-hidden="true" />
         <span class="head" :data-quiet="isQuiet">{{ head }}</span>
         <span class="meta">{{ meta }}</span>

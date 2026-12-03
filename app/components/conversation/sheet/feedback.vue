@@ -84,6 +84,6 @@ const send = async (): Promise<void> => {
 }
 
 .sent-id {
-  @apply font-mono ink-text-caption text-ink-secondary;
+  @apply ink-text-caption font-mono text-ink-secondary;
 }
 </style>

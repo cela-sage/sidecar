@@ -80,11 +80,11 @@ onBeforeUnmount(withdraw);
 }
 
 .mark {
-  @apply text-center font-mono ink-text-caption font-medium leading-relaxed;
+  @apply text-center ink-text-caption font-mono leading-relaxed font-medium;
 }
 
 .code {
-  @apply min-w-0 font-mono ink-text-caption leading-relaxed break-normal wrap-anywhere whitespace-pre-wrap;
+  @apply min-w-0 ink-text-caption font-mono leading-relaxed break-normal wrap-anywhere whitespace-pre-wrap;
 }
 
 .row[data-kind="add"] {

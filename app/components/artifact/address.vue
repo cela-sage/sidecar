@@ -86,7 +86,13 @@ const track = (): void => {
         />
       </Tooltip>
       <Tooltip kbd="⌘G" label="Next match">
-        <IconButton :disabled="!find.result?.matches" icon="chevronDown" label="Next match" size="sm" @click="find.step(1)" />
+        <IconButton
+          :disabled="!find.result?.matches"
+          icon="chevronDown"
+          label="Next match"
+          size="sm"
+          @click="find.step(1)"
+        />
       </Tooltip>
       <Tooltip kbd="esc" label="Close">
         <IconButton icon="x" label="Close" size="sm" @click="find.leave()" />
@@ -202,7 +208,7 @@ const track = (): void => {
 }
 
 .host {
-  @apply ml-auto min-w-0 flex-initial truncate font-mono ink-text-caption font-medium text-ink-secondary;
+  @apply ml-auto min-w-0 flex-initial truncate ink-text-caption font-mono font-medium text-ink-secondary;
 }
 
 /* The icon sits where it does unedited, so the typed address starts where the title did. */
@@ -216,7 +222,7 @@ const track = (): void => {
 
 .field,
 .mirror {
-  @apply font-mono ink-text-small font-medium;
+  @apply ink-text-small font-mono font-medium;
 }
 
 /* Its text is drawn by the mirror above it, so only the caret and the selection show from here. */

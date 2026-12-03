@@ -9,7 +9,7 @@ defineEmits<{ pick: [level: string] }>();
 <template>
   <div class="head">
     <span class="title">Effort</span>
-    <span v-if="!SessionModels.takesEffort(current)" class="mono-meta note">not on this model</span>
+    <span v-if="!SessionModels.takesEffort(current)" class="note mono-meta">not on this model</span>
   </div>
   <div class="levels" role="radiogroup" aria-label="Effort">
     <Tooltip v-for="one in SessionModels.efforts" :key="one.id" :label="SessionModels.tipOf(one, current)">

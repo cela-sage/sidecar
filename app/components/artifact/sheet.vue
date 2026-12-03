@@ -92,7 +92,13 @@ const ACTIONS: Record<string, () => void> = {
           <ChromeCommentToggle v-if="hasBar" shape="inset" />
           <ChromeThemeToggle shape="inset" />
           <Tooltip kbd="esc" label="Exit fullscreen">
-            <IconButton data-region="artifact-shrink" icon="minimize" label="Exit fullscreen" size="sm" @click="artifact.isFull = false" />
+            <IconButton
+              data-region="artifact-shrink"
+              icon="minimize"
+              label="Exit fullscreen"
+              size="sm"
+              @click="artifact.isFull = false"
+            />
           </Tooltip>
         </span>
       </header>

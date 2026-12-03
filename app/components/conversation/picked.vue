@@ -9,13 +9,15 @@ const picture = computed(() => (element.picture ? UploadedFiles.srcOf(element.pi
 
 <template>
   <Tooltip :label="element.path ?? ''" :open="element.path ? undefined : false">
-  <span class="picked" :data-card="!!picture">
-    <img v-if="picture" alt="" class="picture" :src="picture" />
-    <span class="line">
-      <Icon class="icon" name="selectArea" :size="12" />
-      <span class="words" :data-mono="!!element.label">{{ element.label ?? element.text ?? `<${element.tag}>` }}</span>
+    <span class="picked" :data-card="!!picture">
+      <img v-if="picture" alt="" class="picture" :src="picture" />
+      <span class="line">
+        <Icon class="icon" name="selectArea" :size="12" />
+        <span class="words" :data-mono="!!element.label">{{
+          element.label ?? element.text ?? `<${element.tag}>`
+        }}</span>
+      </span>
     </span>
-  </span>
   </Tooltip>
 </template>
 

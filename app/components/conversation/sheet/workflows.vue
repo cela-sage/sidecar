@@ -68,7 +68,11 @@ const stop = async (taskId: string): Promise<void> => {
           :tag="liveTag(flow)"
         >
           <template #end>
-            <Tooltip v-if="!flow.isStopped" :label="flow.taskId ? undefined : 'You can stop it when this turn ends'">
+            <Tooltip
+              v-if="!flow.isStopped"
+              label="You can stop it when this turn ends"
+              :open="flow.taskId ? false : undefined"
+            >
               <Button
                 :aria-disabled="!flow.taskId"
                 :disabled="stopping === flow.taskId"

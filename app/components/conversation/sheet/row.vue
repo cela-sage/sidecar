@@ -118,11 +118,11 @@ const {
 }
 
 .name[data-mono="true"] {
-  @apply font-mono ink-text-caption;
+  @apply ink-text-caption font-mono;
 }
 
 .tag {
-  @apply min-w-0 flex-1 font-mono ink-text-caption text-ink-secondary;
+  @apply min-w-0 flex-1 ink-text-caption font-mono text-ink-secondary;
 }
 
 .sub {

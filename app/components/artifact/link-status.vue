@@ -119,7 +119,7 @@ onScopeDispose(() => clearTimeout(dwell));
 }
 
 .title {
-  @apply line-clamp-2 ink-text-small font-medium font-medium text-ink;
+  @apply line-clamp-2 ink-text-small font-medium text-ink;
 }
 
 .about {
@@ -128,7 +128,7 @@ onScopeDispose(() => clearTimeout(dwell));
 
 /* The head gives way first and the tail never does, so a long link is cut in the middle with its file name in view. */
 .address {
-  @apply flex min-w-0 px-2 py-1 font-mono ink-text-caption font-medium whitespace-pre text-ink-secondary;
+  @apply flex min-w-0 px-2 py-1 ink-text-caption font-mono font-medium whitespace-pre text-ink-secondary;
 }
 
 .status[data-card="true"] .address {

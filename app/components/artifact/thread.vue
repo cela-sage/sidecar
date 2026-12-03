@@ -71,9 +71,9 @@ const onKey = (event: KeyboardEvent): void => {
       <span class="meta mono-meta">note {{ thread.n }} · {{ relativeAge(thread.at) }} · {{ thread.status }}</span>
       <span class="spacer" />
       <span v-if="pin.threads.length > 1" class="pager">
-        <IconButton icon="chevronLeft" size="sm" @click="step(-1)" label="Previous note" />
+        <IconButton icon="chevronLeft" size="sm" label="Previous note" @click="step(-1)" />
         <span class="mono-meta">{{ at + 1 }}/{{ pin.threads.length }}</span>
-        <IconButton icon="chevronRight" size="sm" @click="step(1)" label="Next note" />
+        <IconButton icon="chevronRight" size="sm" label="Next note" @click="step(1)" />
       </span>
       <Button v-if="thread.status === 'open'" size="sm" @click="resolve">
         {{ resolveQueued ? "Resolve requested" : "Ask Claude to resolve" }}
@@ -84,7 +84,9 @@ const onKey = (event: KeyboardEvent): void => {
     <p v-if="pin.weak" class="warn mono-meta">this quote appears more than once — the pill sits on the first</p>
 
     <div v-for="message in messages" :key="message.id" class="message">
-      <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">{{ initialOf(message.by) }}</span>
+      <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">{{
+        initialOf(message.by)
+      }}</span>
       <AgentAvatar v-else :animated="false" class="who" :name="authorOf(message.by)" :size="20" state="idle" />
       <div class="said">
         <Prose class="body" :value="message.body" />
@@ -94,7 +96,14 @@ const onKey = (event: KeyboardEvent): void => {
 
     <p v-if="replyQueued || resolveQueued" class="queued mono-meta">in the prompt · waits for Send</p>
 
-    <textarea v-model="draft" aria-label="Reply to Claude" class="field" placeholder="Reply to Claude…" rows="2" @keydown="onKey" />
+    <textarea
+      v-model="draft"
+      aria-label="Reply to Claude"
+      class="field"
+      placeholder="Reply to Claude…"
+      rows="2"
+      @keydown="onKey"
+    />
 
     <footer>
       <Tooltip kbd="esc" label="Close">
@@ -126,7 +135,7 @@ header {
 }
 
 .title {
-  @apply ink-text-small font-medium font-medium;
+  @apply ink-text-small font-medium;
 }
 
 .meta {

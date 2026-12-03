@@ -236,7 +236,12 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
               />
             </Tooltip>
             <Tooltip v-if="tab === 'changed' && !isSearching && !row.isLocked" label="Back to its default">
-              <IconButton icon="x" label="Back to its default" size="sm" @click="change(row, SessionConfig.resetOf(row))" />
+              <IconButton
+                icon="x"
+                label="Back to its default"
+                size="sm"
+                @click="change(row, SessionConfig.resetOf(row))"
+              />
             </Tooltip>
           </div>
           <span v-if="refusal?.key === row.key" class="refused" role="status">
@@ -338,7 +343,6 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 .field {
   @apply w-50 flex-none;
 }
-
 
 .refused {
   @apply px-2 pb-2 ink-text-caption text-danger;

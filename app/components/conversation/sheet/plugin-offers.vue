@@ -96,7 +96,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 }
 
 .place-flag {
-  @apply font-mono ink-text-caption text-ink-secondary;
+  @apply ink-text-caption font-mono text-ink-secondary;
 }
 
 .cut {

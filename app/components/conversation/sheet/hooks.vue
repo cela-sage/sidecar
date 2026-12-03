@@ -90,6 +90,6 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
 }
 
 .block {
-  @apply mx-2 mb-2 max-h-52 overflow-auto rounded-md bg-canvas px-2.5 py-2 font-mono ink-text-caption wrap-anywhere whitespace-pre-wrap;
+  @apply mx-2 mb-2 max-h-52 overflow-auto rounded-md bg-canvas px-2.5 py-2 ink-text-caption font-mono wrap-anywhere whitespace-pre-wrap;
 }
 </style>

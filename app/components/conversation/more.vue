@@ -6,7 +6,12 @@ import type { RunningRow } from "~~/shared/types/turn";
 const { session } = defineProps<{ session: LiveSession }>();
 
 const LABEL = "Files, history, branch, cost and context";
-const FACE_NAMES: Record<Face, string> = { artifacts: "Artifacts", files: "Files", history: "History", review: "Review" };
+const FACE_NAMES: Record<Face, string> = {
+  artifacts: "Artifacts",
+  files: "Files",
+  history: "History",
+  review: "Review",
+};
 
 const chrome = useChrome();
 const dock = $dock();
@@ -95,14 +100,9 @@ watchEffect(() => {
         </span>
       </div>
       <div v-if="turn.running.length" class="group">
-        <span class="ink-label heading">In the background</span>
+        <span class="heading ink-label">In the background</span>
         <div v-for="row in turn.running" :key="row.id" class="run">
-          <button
-            v-if="row.kind === 'shell'"
-            class="words plain-button focusable"
-            type="button"
-            @click="openRun(row)"
-          >
+          <button v-if="row.kind === 'shell'" class="words plain-button focusable" type="button" @click="openRun(row)">
             <span class="name" :data-kind="row.kind">{{ row.name }}</span>
             <span class="detail">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
           </button>

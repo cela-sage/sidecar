@@ -1,4 +1,5 @@
 <script lang="ts">
+import { Button, Chip, Tooltip } from "@cela/design";
 import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
@@ -17,7 +18,6 @@ const unsaved = new Set<string>();
 </script>
 
 <script lang="ts" setup>
-import { Button, Chip, Tooltip } from "@cela/design";
 const { conversation, path, turn } = defineProps<{ conversation: string; path: string; turn?: number }>();
 
 const UNSHOWN: Record<FileUnshown, string> = {

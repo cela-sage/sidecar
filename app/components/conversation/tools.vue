@@ -143,7 +143,6 @@ const review = (path: string): void => {
   @apply max-w-none min-w-0 flex-1;
 }
 
-
 .meta {
   @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
