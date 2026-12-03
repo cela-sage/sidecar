@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Delivery } from "~~/shared/types/session";
 
@@ -64,14 +65,9 @@ onMounted(() => void prompt.load(conversation));
       placeholder="Message this Individual Contributor"
       @send="send"
     />
-    <UiButton
-      data-tip="Send · {↵}. It lands in the workstream's history"
-      :disabled="!words.trim() || isSending"
-      size="xs"
-      type="submit"
-      variant="secondary"
-      >Send</UiButton
-    >
+    <Tooltip label="It lands in the workstream's history" kbd="↵">
+      <Button :disabled="!words.trim() || isSending" size="sm" type="submit" variant="secondary">Send</Button>
+    </Tooltip>
   </form>
 </template>
 

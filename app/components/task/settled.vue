@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { ReviewThread } from "~~/shared/types/artifact";
 
 const { thread } = defineProps<{ thread: ReviewThread }>();
@@ -20,7 +20,7 @@ const at = computed(() =>
 
 <template>
   <div v-if="decision" class="row" role="status" data-region="task-settled">
-    <UiIcon class="check" :icon="Check" size="xs" />
+    <Icon class="check" name="check" :size="12" />
     <span class="who">{{ settledBy }}</span>
     <span class="when mono-meta">{{ at }}{{ isHistoric ? "" : " · within its reach" }}</span>
     <span class="said">{{ decision.text }}</span>

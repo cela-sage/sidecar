@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { TaskState } from "~~/shared/types/task";
 import type { TaskLook, TaskMeta, TaskStep } from "~/utils/tasks";
 import type { TaskStory } from "~/utils/timeline";
@@ -44,23 +44,25 @@ const move = async (state: TaskState, label: string): Promise<void> => {
     <template v-for="step in steps" :key="step.label">
       <li v-if="step.joint !== 'none'" class="joint" aria-hidden="true" :data-joint="step.joint" />
       <li class="slot" :aria-current="isLive(step.kind) ? 'step' : undefined">
-        <button
-          v-if="canMove(step)"
-          class="step plain-button focusable"
-          type="button"
-          :data-kind="step.kind"
-          :data-tip="tipOf(step)"
-          :disabled="!!moving"
-          @click="move(step.state, step.label)"
-        >
-          <UiIcon v-if="step.kind === 'past'" class="check" :icon="Check" size="xs" />
-          {{ step.label }}
-        </button>
-        <span v-else class="step" :data-kind="step.kind" :data-tip="tipOf(step)">
-          <UiIcon v-if="step.kind === 'past' || step.kind === 'decided'" class="check" :icon="Check" size="xs" />
-          <TaskDot v-else-if="isLive(step.kind)" :look="step.kind" size="sm" />
-          {{ step.label }}
-        </span>
+        <Tooltip v-if="canMove(step)" :label="tipOf(step)">
+          <button
+            class="step plain-button focusable"
+            type="button"
+            :data-kind="step.kind"
+            :disabled="!!moving"
+            @click="move(step.state, step.label)"
+          >
+            <Icon v-if="step.kind === 'past'" class="check" name="check" :size="12" />
+            {{ step.label }}
+          </button>
+        </Tooltip>
+        <Tooltip v-else :label="tipOf(step)">
+          <span class="step" :data-kind="step.kind">
+            <Icon v-if="step.kind === 'past' || step.kind === 'decided'" class="check" name="check" :size="12" />
+            <TaskDot v-else-if="isLive(step.kind)" :look="step.kind" size="sm" />
+            {{ step.label }}
+          </span>
+        </Tooltip>
       </li>
     </template>
   </ol>

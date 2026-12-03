@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 
 export type TunePhase = "typed" | "tuning" | "proposed" | "split";
 
@@ -66,7 +66,7 @@ defineExpose({ focus });
         <span class="scope mono-meta">Tune · {{ scopeLabel }}</span>
         <span class="only mono-meta">{{ phase === "split" ? "one paragraph at a time" : "this paragraph only" }}</span>
         <span class="spacer" />
-        <UiIconButton :icon="X" label="Cancel" data-tip="Cancel · {esc}" size="xs" @click="emit('cancel')" />
+        <IconButton icon="x" label="Cancel" size="sm" @click="emit('cancel')" />
       </header>
       <div class="body">
         <template v-if="phase === 'typed'">
@@ -99,35 +99,25 @@ defineExpose({ focus });
           </span>
         </template>
         <footer class="actions">
-          <UiButton
+          <Tooltip
             v-if="phase === 'typed' || phase === 'split'"
-            data-flow="tune-go"
-            :data-tip="phase === 'split' ? 'Select one paragraph to tune it' : 'Tune · {enter}'"
-            :disabled="phase === 'split' || !instruction.trim()"
-            size="xs"
-            @click="emit('tune')"
-            >Tune</UiButton
+            :label="phase === 'split' ? 'Select one paragraph to tune it' : 'Rewrites the selected paragraph'"
           >
-          <UiButton v-if="phase === 'tuning'" data-tip="Stop · {esc}" size="xs" variant="outline" @click="emit('stop')"
-            >Stop</UiButton
-          >
+            <Button
+              data-flow="tune-go"
+              kbd="↵"
+              :disabled="phase === 'split' || !instruction.trim()"
+              size="sm"
+              @click="emit('tune')"
+              >Tune</Button
+            >
+          </Tooltip>
+          <Button v-if="phase === 'tuning'" kbd="esc" size="sm" variant="secondary" @click="emit('stop')">Stop</Button>
           <template v-if="phase === 'proposed'">
-            <UiButton
-              data-flow="tune-discard"
-              data-tip="Discard · {esc}"
-              size="xs"
-              variant="outline"
-              @click="emit('discard')"
-              >Discard</UiButton
+            <Button data-flow="tune-discard" kbd="esc" size="sm" variant="secondary" @click="emit('discard')"
+              >Discard</Button
             >
-            <UiButton
-              data-flow="tune-keep"
-              data-tip="Keep · {enter}"
-              size="xs"
-              variant="secondary"
-              @click="emit('keep')"
-              >Keep</UiButton
-            >
+            <Button data-flow="tune-keep" kbd="↵" size="sm" @click="emit('keep')">Keep</Button>
           </template>
         </footer>
       </div>
@@ -185,7 +175,7 @@ defineExpose({ focus });
 }
 
 .working {
-  @apply shimmer ink-text-body;
+  @apply ink-text-body text-ink-secondary breathe;
 }
 
 .changed {

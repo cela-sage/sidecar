@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { LiveSession } from "~~/shared/types/session";
 import { Titles } from "~~/shared/utils/titles";
@@ -47,6 +48,12 @@ const selected = computed(() => {
     ?.key;
 });
 
+const footTip = computed(() =>
+  terminal.state.following
+    ? "sidecar terminal is following, so Attach detaches the current conversation and opens the one you pick"
+    : "sidecar terminal isn't running, so Attach copies the claude attach line instead",
+);
+
 const pick = (row: { key: string; isLead: boolean }): void => {
   if (row.isLead) picked.value = row.key;
 };
@@ -65,15 +72,9 @@ const turnAt = (ms?: number): string => {
     <header class="head">
       <span class="title">Conversations</span>
       <span class="meta mono-meta">{{ rows.length }}</span>
-      <span
-        class="foot-dot"
-        :data-following="terminal.state.following"
-        :data-tip="
-          terminal.state.following
-            ? 'sidecar terminal is following, so Attach detaches the current conversation and opens the one you pick'
-            : 'sidecar terminal isn\'t running, so Attach copies the claude attach line instead'
-        "
-      />
+      <Tooltip class="foot" :label="footTip">
+        <span class="foot-dot" :data-following="terminal.state.following" />
+      </Tooltip>
     </header>
     <div class="rows">
       <p v-if="!rows.length" class="empty">
@@ -148,8 +149,12 @@ const turnAt = (ms?: number): string => {
   @apply flex flex-none flex-col gap-1.5 rounded-xl border border-line py-2 pr-2 pl-2.5;
 }
 
+.foot {
+  @apply ml-auto flex-none;
+}
+
 .foot-dot {
-  @apply ml-auto dot size-1.5 flex-none bg-ink-tertiary;
+  @apply dot size-1.5 flex-none bg-ink-tertiary;
 }
 
 .foot-dot[data-following="true"] {

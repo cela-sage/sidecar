@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp, Check, History } from "@lucide/vue";
+import { Icon, IconButton } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import { Titles } from "~~/shared/utils/titles";
@@ -63,12 +63,12 @@ const sendWords = (): void => {
   >
     <header class="head">
       <span v-if="isAsking" class="needs-dot dot" />
-      <UiIcon v-else class="check" :icon="Check" size="xs" />
+      <Icon v-else class="check" name="check" :size="12" />
       <span class="what">{{ what }}</span>
       <span class="meta mono-meta">{{ clock(thread.at) }} · notified you</span>
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
-      <span v-else class="settled"><UiIcon :icon="Check" size="xs" />{{ settledBy }} · {{ clock(decision?.at) }}</span>
+      <span v-else class="settled"><Icon name="check" :size="12" />{{ settledBy }} · {{ clock(decision?.at) }}</span>
     </header>
 
     <div class="body">
@@ -129,15 +129,7 @@ const sendWords = (): void => {
             placeholder="Or answer in your own words…"
             @keydown.enter.prevent="sendWords"
           />
-          <UiIconButton
-            v-if="words.trim()"
-            :icon="ArrowUp"
-            label="Send"
-            data-tip="Send · {↵}. It goes to the Individual Contributor and into the history"
-            size="sm"
-            variant="filled"
-            @click="sendWords"
-          />
+          <IconButton v-if="words.trim()" icon="arrowUp" label="Send" size="sm" @click="sendWords" />
         </div>
       </div>
 
@@ -157,7 +149,7 @@ const sendWords = (): void => {
           </div>
         </div>
         <p class="kept">
-          <UiIcon :icon="History" size="xs" />
+          <Icon name="history" :size="12" />
           {{
             isTheUsers
               ? "Sent to the conversation that asked and kept in your decisions, so nobody asks it again."

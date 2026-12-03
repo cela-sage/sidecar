@@ -8,6 +8,7 @@ import { SideZones } from "~/utils/monaco/side-zones";
 import type { ArtifactEditReply, ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
 import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
+import { Button } from "@cela/design";
 
 const { slug } = defineProps<{ slug: string }>();
 
@@ -367,12 +368,10 @@ defineExpose({ finish });
     <div class="code">
       <div v-if="isStale" class="stale editor-tokens">
         <span class="mono-meta">changed on disk</span>
-        <UiButton size="xs" variant="ghost" @click="discard">Discard</UiButton>
+        <Button size="sm" variant="ghost" @click="discard">Discard</Button>
       </div>
       <div ref="host" class="host" data-region="task-markdown" />
-      <UiStateMessage v-if="unread" align="center" class="unread editor-tokens" kind="error">{{
-        unread
-      }}</UiStateMessage>
+      <p v-if="unread" class="state unread editor-tokens">{{ unread }}</p>
     </div>
     <TaskPreview :slug="slug" :text="pending ?? draft" />
     <Teleport v-if="tune" :to="zone">
@@ -413,7 +412,11 @@ defineExpose({ finish });
   @apply min-h-0 flex-1;
 }
 
+.state {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
 .unread {
-  @apply flex-1 p-4;
+  @apply flex-1 p-4 text-center text-danger;
 }
 </style>

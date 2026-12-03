@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, Maximize2, PanelRight, Pencil } from "@lucide/vue";
+import { Button, Tabs } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { isTyping } from "~~/lib/web/page/blocks";
 import type { ReviewThread } from "~~/shared/types/artifact";
@@ -102,31 +102,30 @@ onBeforeUnmount(() => (task.isEditing = false));
   <ArtifactSheet list-name="Workstreams" :slug="meta.slug">
     <div class="task" data-region="task-sheet" :data-editing="task.isEditing">
       <header class="bar">
-        <UiSegmented
+        <Tabs
           v-if="!task.isEditing"
           v-model="task.face"
           class="faces"
           data-region="task-face"
-          :options="faces"
-          variant="track"
+          label="The workstream"
+          :tabs="faces.map((one) => ({ id: one.value, label: one.label, count: one.count }))"
         />
         <span v-else class="saved mono-meta">{{ saved }}</span>
         <span class="spacer" />
-        <UiButton
+        <Button
           v-if="task.isEditing"
           aria-pressed="true"
           data-region="task-done"
-          data-tip="Done · {esc}"
-          :icon="Check"
-          size="xs"
+          kbd="esc"
+          size="sm"
           variant="secondary"
           @click="done"
-          >Done</UiButton
+          >Done</Button
         >
         <ChromeAction
           v-else
           data-region="task-edit"
-          :icon="Pencil"
+          icon="pencil"
           label="Edit"
           shape="pill"
           tip="Edit · {E}"
@@ -136,7 +135,7 @@ onBeforeUnmount(() => (task.isEditing = false));
         <ChromeAction
           v-if="!artifact.isFull"
           data-region="task-grow"
-          :icon="Maximize2"
+          icon="maximize"
           label="Fullscreen"
           shape="pill"
           tip="Grow the page over everything · {esc} shrinks it back"
@@ -144,7 +143,7 @@ onBeforeUnmount(() => (task.isEditing = false));
         />
         <ChromeAction
           data-region="task-rail-toggle"
-          :icon="PanelRight"
+          icon="panelRight"
           :is-pressed="task.hasRail"
           :label="String(rail.length)"
           shape="pill"

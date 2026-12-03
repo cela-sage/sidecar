@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
+import { Icon, type IconName } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import { onClickOutside } from "@vueuse/core";
-import type { Component } from "vue";
 
 type Place = "docked" | "folded" | "open" | "listed";
 
@@ -13,7 +13,7 @@ const {
   region,
 } = defineProps<{
   count?: number;
-  icon: Component;
+  icon: IconName;
   label: string;
   /** Floating over a grown sheet, so another entry opens without leaving fullscreen. */
   listed?: boolean;
@@ -61,10 +61,9 @@ useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.valu
       type="button"
       :aria-expanded="isOpen"
       :aria-label="`${isOpen ? 'Hide' : 'Show'} the ${label.toLowerCase()} list`"
-      :data-tip="`${label} · ${isOpen ? 'hide' : 'show'} the list`"
       @click="isOpen = !isOpen"
     >
-      <UiIcon :icon="icon" size="sm" />
+      <Icon :name="icon" :size="14" />
       <span class="name">{{ label }}</span>
       <span v-if="count" class="count">{{ count }}</span>
     </button>

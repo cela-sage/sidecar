@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
+import { Chip, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -72,14 +73,13 @@ useShortcuts(
       <span class="title">{{ task.onlyDecisions ? "Your decisions" : "Every entry" }}</span>
       <span class="meta mono-meta">newest first</span>
       <span class="spacer" />
-      <UiChip
-        :data-tip="task.onlyDecisions ? 'Show every entry' : 'Show only what you decided'"
-        :selected="task.onlyDecisions"
-        size="xs"
-        @click="task.onlyDecisions = !task.onlyDecisions"
-      >
-        your decisions
-      </UiChip>
+      <Tooltip :label="task.onlyDecisions ? 'Show every entry' : 'Show only what you decided'">
+        <Chip
+          :pressed="task.onlyDecisions"
+          label="your decisions"
+          @click="task.onlyDecisions = !task.onlyDecisions"
+        />
+      </Tooltip>
     </header>
 
     <div ref="listEl" class="scroll">
@@ -98,13 +98,13 @@ useShortcuts(
         <span class="read mono-meta"><span class="read-dot dot" />{{ readLine }}</span>
       </div>
 
-      <UiStateMessage v-if="!rows.length" class="empty">
+      <p v-if="!rows.length" class="state empty">
         {{
           task.onlyDecisions
             ? "You haven't decided anything on this workstream yet."
             : `Nothing has happened on ${meta.title || "this workstream"} yet. Its lane, its Individual Contributor's turns and your messages land here.`
         }}
-      </UiStateMessage>
+      </p>
 
       <template v-for="(row, index) in rows" :key="row.key">
         <p v-if="row.key === dividerAt" class="divider mono-meta">new since the Domain Lead read it</p>
@@ -165,6 +165,10 @@ useShortcuts(
 
 .read-dot {
   @apply size-1.5 bg-invert;
+}
+
+.state {
+  @apply m-0 ink-text-body text-ink-secondary;
 }
 
 .empty {
