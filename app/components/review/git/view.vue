@@ -261,7 +261,7 @@ useShortcuts(
           </Tooltip>
         </footer>
       </template>
-      <p v-else data-state="message" :data-loading="(git.view ? 'empty' : 'loading') === 'loading'" class="empty">
+      <p v-else :class="{ breathe: !git.view }" class="empty state-line">
         {{ emptyList }}
       </p>
     </template>
@@ -351,7 +351,7 @@ useShortcuts(
           </DiffSideBySide>
         </div>
       </template>
-      <p v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" data-state="message" class="pane-empty">
+      <p v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" class="pane-empty state-line">
         {{ paneEmpty }}
       </p>
 
@@ -361,18 +361,6 @@ useShortcuts(
 </template>
 
 <style scoped>
-[data-state="message"] {
-  @apply m-0 ink-text-body text-ink-secondary;
-}
-
-[data-state="message"][data-loading="true"] {
-  @apply breathe;
-}
-
-[data-state="error"] {
-  @apply m-0 ink-text-caption text-danger;
-}
-
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
 }

@@ -45,7 +45,7 @@ const ask = async (): Promise<void> => {
         <span v-for="one in answer.from" :key="one.n" class="chip">{{ one.n }} {{ one.name }}</span>
       </span>
     </div>
-    <p v-if="refusal" data-state="error" role="alert">{{ refusal }}</p>
+    <p v-if="refusal" class="field-error" role="alert">{{ refusal }}</p>
     <form class="field" @submit.prevent="ask">
       <input
         v-model="question"
@@ -61,18 +61,6 @@ const ask = async (): Promise<void> => {
 </template>
 
 <style scoped>
-[data-state="message"] {
-  @apply m-0 ink-text-body text-ink-secondary;
-}
-
-[data-state="message"][data-loading="true"] {
-  @apply breathe;
-}
-
-[data-state="error"] {
-  @apply m-0 ink-text-caption text-danger;
-}
-
 .ask {
   @apply flex flex-none flex-col gap-2 border-t border-t-line bg-surface-raised px-3.5 py-3;
 }

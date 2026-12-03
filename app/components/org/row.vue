@@ -54,7 +54,8 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
     :data-task="isTask"
   >
     <span v-if="isFront" class="bar" aria-hidden="true" />
-    <Tooltip class="fill"
+    <Tooltip
+      class="fill"
       :label="(card ? undefined : (tip ?? name)) ?? ''"
       :open="(card ? undefined : (tip ?? name)) ? undefined : false"
     >

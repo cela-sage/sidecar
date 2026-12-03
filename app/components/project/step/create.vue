@@ -140,23 +140,11 @@ const hasCreation = computed(() => !!made.value);
       <Button size="sm" @click="draft.ruleChoice = 'used'">Use the rule</Button>
     </div>
 
-    <p v-if="np.refusal" data-state="error" role="alert">{{ np.refusal }}</p>
+    <p v-if="np.refusal" class="field-error" role="alert">{{ np.refusal }}</p>
   </div>
 </template>
 
 <style scoped>
-[data-state="message"] {
-  @apply m-0 ink-text-body text-ink-secondary;
-}
-
-[data-state="message"][data-loading="true"] {
-  @apply breathe;
-}
-
-[data-state="error"] {
-  @apply m-0 ink-text-caption text-danger;
-}
-
 .review {
   @apply flex flex-col gap-3.5;
 }

@@ -94,7 +94,7 @@ const treeGroups = computed(() => {
     <template v-else>
       <ReviewGitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
       <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
-      <p v-if="!git.groups.length" data-state="message" class="empty">{{ empty }}</p>
+      <p v-if="!git.groups.length" class="empty state-line">{{ empty }}</p>
       <section v-for="group in git.groups" :key="group.id" class="group">
         <button
           class="group-head plain-button focusable"
@@ -122,18 +122,6 @@ const treeGroups = computed(() => {
 </template>
 
 <style scoped>
-[data-state="message"] {
-  @apply m-0 ink-text-body text-ink-secondary;
-}
-
-[data-state="message"][data-loading="true"] {
-  @apply breathe;
-}
-
-[data-state="error"] {
-  @apply m-0 ink-text-caption text-danger;
-}
-
 .scroll {
   @apply min-h-0 flex-1 overflow-auto px-2 pt-1.5 pb-2;
 }
