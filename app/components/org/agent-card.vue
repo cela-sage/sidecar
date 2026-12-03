@@ -4,7 +4,7 @@ import { MARK_LABEL } from "~/components/org/mark.vue";
 import type { AgentCardInfo } from "~/utils/agent-icons";
 import type { Role } from "~~/shared/types/task";
 
-export const ROLE_NAME: Record<Role, string> = {
+const ROLE_NAME: Record<Role, string> = {
   EA: "Chief of Staff",
   DL: "Domain Lead",
   SL: "Solution Lead",

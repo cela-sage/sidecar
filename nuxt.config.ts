@@ -59,13 +59,7 @@ export default defineNuxtConfig({
       ],
     },
   },
-  css: [
-    "@fontsource/geist/400.css",
-    "@fontsource/geist/500.css",
-    "@fontsource/geist-mono/400.css",
-    "@fontsource/geist-mono/500.css",
-    "~/assets/css/main.css",
-  ],
+  css: ["~/assets/css/main.css"],
   // Each scoped <style> compiles alone, so it needs an @reference to main.css to @apply the theme.
   vite: {
     plugins: [tailwindAutoReference(["./assets/css/main.css"]), tailwindcss()],
