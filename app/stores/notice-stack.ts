@@ -18,6 +18,8 @@ import type {
   StoppedLine,
 } from "~/utils/notice-cards";
 import type { Shape, Sight, Wake } from "~/utils/notice-geometry";
+import type { TaskMeta } from "~/utils/tasks";
+import { TicketBoard } from "~/utils/ticket/board";
 
 const Replied = z.object({ reach: z.object({ notified: z.array(z.string()) }) });
 const Delivered = z.object({ delivered: z.boolean() });
@@ -46,6 +48,7 @@ export const $noticeStack = defineStore(() => {
   const task = $task();
   const channel = $channel();
   const notices = $notices();
+  const changes = $changes();
   const questions = $questions();
   const logins = $logins();
   const preview = $previewOverlay();
@@ -114,6 +117,14 @@ export const $noticeStack = defineStore(() => {
     const answered = Object.values(kept.value).filter((one) => !shown.some((other) => other.id === one.id));
     return NoticeGeometry.ordered([...shown.map((one) => kept.value[one.id] ?? one), ...answered]);
   });
+
+  const signOffs = computed((): TaskMeta[] =>
+    changes.listed
+      .filter(TicketBoard.isTicket)
+      .filter(({ task: one }) => one.state === "finished" || (one.state === "review" && one.review === "you")),
+  );
+
+  const needs = computed(() => cards.value.length + signOffs.value.length);
 
   const confirmations = computed(() =>
     cards.value.filter((one) => NoticeGeometry.isConfirmation(one.kind)).map((one) => one.id),
@@ -478,6 +489,7 @@ export const $noticeStack = defineStore(() => {
     layout,
     left,
     measure,
+    needs,
     open,
     openLine,
     paste,
@@ -496,6 +508,7 @@ export const $noticeStack = defineStore(() => {
     shown,
     sight,
     signIn,
+    signOffs,
     sticky,
     stoppedCard,
     swiped,

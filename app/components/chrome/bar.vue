@@ -8,13 +8,11 @@ const nav = $nav();
 const search = $search();
 const bar = $frontProject();
 const door = $door();
-const notices = $notices();
 const stack = $noticeStack();
 const task = $task();
 const lights = useTemplateRef<HTMLElement>("lights");
 const projectsAt = ref<DOMRect>();
 
-const needs = computed(() => notices.open.length + (stack.stoppedCard ? 1 : 0));
 const backTip = computed(() => (nav.back ? `Back to ${nav.labelOf(nav.back.place)}` : "Back"));
 
 // The desktop shell draws macOS's buttons on this spacer, and only the page knows where the row puts it.
@@ -74,8 +72,8 @@ void task.loadProjects();
       type="button"
       @click="door.isOpen = !door.isOpen"
     >
-      <AgentAvatar name="Chief of Staff" rank="chief" :size="22" :state="needs ? 'needs' : 'idle'" />
-      <span v-if="needs">{{ needs === 1 ? "1 needs you" : `${needs} need you` }}</span>
+      <AgentAvatar name="Chief of Staff" rank="chief" :size="22" :state="stack.needs ? 'needs' : 'idle'" />
+      <span v-if="stack.needs">{{ stack.needs === 1 ? "1 needs you" : `${stack.needs} need you` }}</span>
     </button>
   </header>
 </template>
