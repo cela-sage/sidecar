@@ -59,6 +59,7 @@ const ACTIONS: Record<string, () => void> = {
       ref="preview"
       class="preview"
       data-region="artifact-sheet"
+      data-surface="raised"
       :data-expanded="isExpanded"
       :data-grown="isGrown"
     >
