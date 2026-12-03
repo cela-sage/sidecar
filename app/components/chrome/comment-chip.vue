@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import type { CommentOffer } from "~/composables/useChrome";
 
 const { offer } = defineProps<{ offer: CommentOffer }>();
@@ -19,20 +20,13 @@ const place = computed(() => ({
 
 <template>
   <!-- mousedown would collapse a selection in the app's own document before the click lands. -->
-  <UiButton
-    v-island-pop="isBelow ? 'top right' : 'bottom right'"
-    class="chip"
-    data-region="select-ask"
-    :data-below="isBelow"
-    :data-tip="offer.spot.ask ? 'Ask on the side · {cmd k}' : 'Note it for the session · {cmd k}'"
-    size="xs"
-    :style="place"
-    variant="secondary"
-    @mousedown.prevent
-    @click="chrome.comment.openOffer()"
-  >
-    {{ offer.spot.ask ? "Ask Claude" : "Note for Claude" }}
-  </UiButton>
+  <div class="chip" data-region="select-ask" :data-below="isBelow" :style="place">
+    <Tooltip kbd="⌘K" :label="offer.spot.ask ? 'Ask on the side' : 'Note it for the session'">
+      <Button size="sm" @mousedown.prevent @click="chrome.comment.openOffer()">
+        {{ offer.spot.ask ? "Ask Claude" : "Note for Claude" }}
+      </Button>
+    </Tooltip>
+  </div>
 </template>
 
 <style scoped>

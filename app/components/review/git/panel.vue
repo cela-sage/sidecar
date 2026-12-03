@@ -107,7 +107,7 @@ const send = (step: GitStep): void =>
 }
 
 .undo {
-  @apply ink-text-caption-strong flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 text-ink;
+  @apply ink-text-caption font-medium flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 text-ink;
 }
 
 .intro {

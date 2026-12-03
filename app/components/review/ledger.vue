@@ -395,7 +395,7 @@ const rejectFile = (): void => {
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption-strong text-ink;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium text-ink;
 }
 
 .action:hover:not(:disabled) {

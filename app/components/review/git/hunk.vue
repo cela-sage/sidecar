@@ -82,6 +82,6 @@ const toggleLines = (): void => {
 }
 
 .confirm {
-  @apply ink-text-caption-strong ml-0.5 cursor-pointer rounded-full bg-ed-ink px-2 whitespace-nowrap text-ed-bar;
+  @apply ink-text-caption font-medium ml-0.5 cursor-pointer rounded-full bg-ed-ink px-2 whitespace-nowrap text-ed-bar;
 }
 </style>

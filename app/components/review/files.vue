@@ -95,6 +95,6 @@ const reject = (event: MouseEvent, path: string): void => {
 }
 
 .ask {
-  @apply ink-text-meta-semibold py-0 pr-0.5 pl-1 whitespace-nowrap text-danger;
+  @apply ink-text-meta font-medium py-0 pr-0.5 pl-1 whitespace-nowrap text-danger;
 }
 </style>

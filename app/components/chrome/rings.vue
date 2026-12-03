@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
+
 const chrome = useChrome();
 const comment = $comment();
 </script>
@@ -43,16 +45,16 @@ const comment = $comment();
         :style="{ left: `${chrome.comment.hover.value.x}px`, top: `${chrome.comment.hover.value.y}px` }"
       >
         <span class="tag">{{ chrome.comment.hover.value.label }}</span>
-        <button
-          v-if="chrome.comment.canEdit.value"
-          class="edit plain-button focusable"
-          data-region="pick-edit"
-          data-tip="Change this block in place, not in a message · {cmd k}"
-          type="button"
-          @click="chrome.comment.edit()"
-        >
-          Edit
-        </button>
+        <Tooltip v-if="chrome.comment.canEdit.value" kbd="⌘K" label="Change this block in place, not in a message">
+          <button
+            class="edit plain-button focusable"
+            data-region="pick-edit"
+            type="button"
+            @click="chrome.comment.edit()"
+          >
+            Edit
+          </button>
+        </Tooltip>
       </span>
     </template>
   </div>
@@ -69,7 +71,7 @@ const comment = $comment();
 }
 
 .chip {
-  @apply ink-text-meta-strong absolute inline-flex h-6.5 max-w-85 items-center gap-2 rounded-lg bg-invert px-2.5 py-0 font-mono text-canvas;
+  @apply absolute inline-flex h-6.5 max-w-85 items-center gap-2 rounded-lg bg-invert px-2.5 py-0 ink-text-meta font-mono font-medium text-canvas;
 }
 
 .tag {
@@ -77,7 +79,7 @@ const comment = $comment();
 }
 
 .edit {
-  @apply ink-text-meta-strong pointer-events-auto flex-none cursor-pointer rounded-sm border-0 bg-canvas/20 px-1.5 py-0 font-sans text-canvas;
+  @apply pointer-events-auto flex-none cursor-pointer rounded-sm border-0 bg-canvas/20 px-1.5 py-0 ink-text-meta font-sans font-medium text-canvas;
 }
 
 .ring[data-selected="true"] {

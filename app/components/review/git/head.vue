@@ -65,7 +65,7 @@ const branches = $gitBranches();
 }
 
 .update {
-  @apply ink-text-caption-strong text-ink-content flex-none cursor-pointer rounded-full border border-line-strong bg-invert px-2 py-px whitespace-nowrap;
+  @apply ink-text-caption font-medium text-ink-content flex-none cursor-pointer rounded-full border border-line-strong bg-invert px-2 py-px whitespace-nowrap;
 }
 
 .line {

@@ -47,7 +47,7 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
 }
 
 .label {
-  @apply ink-text-caption-strong min-w-0 truncate font-medium;
+  @apply ink-text-caption font-medium min-w-0 truncate font-medium;
 }
 
 .count {

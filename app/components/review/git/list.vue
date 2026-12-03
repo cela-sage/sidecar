@@ -158,7 +158,7 @@ const treeGroups = computed(() => {
 }
 
 .label {
-  @apply ink-text-caption-strong font-medium;
+  @apply ink-text-caption font-medium font-medium;
 }
 
 .count {

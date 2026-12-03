@@ -67,11 +67,11 @@ const ownerRows = (key?: string): OrgConversation[] => {
 }
 
 .subject {
-  @apply ink-text-caption-medium min-w-0 flex-1 truncate text-ink-secondary;
+  @apply ink-text-caption font-medium min-w-0 flex-1 truncate text-ink-secondary;
 }
 
 .task[data-status="in_progress"] .subject {
-  @apply ink-text-caption-strong text-ink;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .task[data-status="completed"] .subject {

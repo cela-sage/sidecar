@@ -71,7 +71,13 @@ const stop = (): void => {
       >
         New workstream<kbd class="ink-kbd">N</kbd>
       </button>
-      <button class="ink-menu__item" data-region="theme-toggle" role="menuitem" type="button" @click="pick(look.toggle)">
+      <button
+        class="ink-menu__item"
+        data-region="theme-toggle"
+        role="menuitem"
+        type="button"
+        @click="pick(look.toggle)"
+      >
         {{ look.theme.value === "dark" ? "Light theme" : "Dark theme" }}
       </button>
       <hr class="ink-menu__sep" />
@@ -90,11 +96,7 @@ const stop = (): void => {
       <hr class="ink-menu__sep" />
       <ChromeDetailRows />
       <hr class="ink-menu__sep" />
-      <Tooltip
-        v-if="claude.pending"
-        :label="`${claude.state.installed?.version} to ${claude.pending}`"
-        side="top"
-      >
+      <Tooltip v-if="claude.pending" :label="`${claude.state.installed?.version} to ${claude.pending}`" side="top">
         <button
           class="ink-menu__item"
           role="menuitem"

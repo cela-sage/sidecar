@@ -24,7 +24,9 @@ const items = computed((): RailItem[] => [
   { current: !!ticket.project, icon: "board", id: "board", label: "Board" },
 ]);
 
-const bottom = computed((): RailItem[] => [{ icon: "terminal", id: "terminal", label: "Terminal", pressed: isTerminal.value }]);
+const bottom = computed((): RailItem[] => [
+  { icon: "terminal", id: "terminal", label: "Terminal", pressed: isTerminal.value },
+]);
 
 void task.loadProjects();
 </script>

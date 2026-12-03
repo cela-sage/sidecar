@@ -122,7 +122,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .work {
-  @apply ink-text-caption-strong text-ink;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .status {
@@ -130,7 +130,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .state {
-  @apply ink-text-caption-medium min-w-0 truncate text-ink;
+  @apply ink-text-caption font-medium min-w-0 truncate text-ink;
 }
 
 .state[data-working="true"] {
