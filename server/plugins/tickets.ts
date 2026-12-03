@@ -1,4 +1,4 @@
-import { sweepEvery } from "~~/lib/sidecar/paths.ts";
+import { isLiveRoot, sweepEvery } from "~~/lib/sidecar/paths.ts";
 import { TicketDispatch } from "~~/server/utils/ticket/dispatch";
 import { ParentSweep } from "~~/server/utils/ticket/parents";
 import { QaSweep } from "~~/server/utils/ticket/qa";
@@ -11,7 +11,7 @@ const SWEEP_MS = 2000;
 export default defineNitroPlugin((nitro) => {
   for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, TicketChat.stop);
   try {
-    TicketChat.resume();
+    if (isLiveRoot()) TicketChat.resume();
   } catch (error) {
     console.error("[ticket-chat] could not start the passes a restart cut short", error);
   }
