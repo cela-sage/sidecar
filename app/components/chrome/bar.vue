@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Chip, Icon, IconButton, Tooltip } from "@cela/design";
+import { TitleBar } from "@cela/design";
 import { useResizeObserver } from "@vueuse/core";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
@@ -10,16 +10,28 @@ const bar = $frontProject();
 const door = $door();
 const stack = $noticeStack();
 const task = $task();
-const lights = useTemplateRef<HTMLElement>("lights");
+const titlebar = useTemplateRef<{ $el: HTMLElement }>("titlebar");
 const projectsAt = ref<DOMRect>();
 
 const backTip = computed(() => (nav.back ? `Back to ${nav.labelOf(nav.back.place)}` : "Back"));
 
-// The desktop shell draws macOS's buttons on this spacer, and only the page knows where the row puts it.
-useResizeObserver(lights, ([entry]) => {
-  const rect = entry?.target.getBoundingClientRect();
-  if (rect?.width) sidecarShell().placeLights({ height: rect.height, width: rect.width, x: rect.x, y: rect.y });
-});
+const LIGHTS = { height: 12, inset: 12, width: 52 };
+
+// The desktop shell draws macOS's buttons in the bar's left padding, and only the page knows where the bar sits.
+useResizeObserver(
+  () => titlebar.value?.$el,
+  ([entry]) => {
+    const bar = entry?.target;
+    if (!(bar instanceof HTMLElement) || bar.closest<HTMLElement>(".shell")?.dataset.lights !== "true") return;
+    const rect = bar.getBoundingClientRect();
+    sidecarShell().placeLights({
+      height: LIGHTS.height,
+      width: LIGHTS.width,
+      x: rect.x + LIGHTS.inset,
+      y: rect.y + (rect.height - LIGHTS.height) / 2,
+    });
+  },
+);
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
 const isOwnedElsewhere = (): boolean =>
@@ -42,40 +54,30 @@ void task.loadProjects();
 </script>
 
 <template>
-  <header class="ink-titlebar bar" aria-label="Window" data-region="item-bar">
-    <span ref="lights" class="lights" aria-hidden="true" />
-    <Tooltip :label="backTip" kbd="⌘[" side="bottom">
-      <IconButton :disabled="!nav.back" icon="chevronLeft" label="Back" @click="nav.move(-1)" />
-    </Tooltip>
-    <Chip
-      aria-haspopup="menu"
-      :aria-expanded="!!projectsAt"
-      :aria-label="`Switch project, current project ${bar.project?.name ?? 'none'}`"
-      caret
-      class="project"
-      :dot="!!bar.project"
-      :value="bar.project?.name ?? 'No project'"
-      @click="openProjects"
-    />
-    <ChromeShellProject v-if="projectsAt" :at="projectsAt" @close="projectsAt = undefined" />
-    <button class="ink-titlebar__search" data-region="search-bar" type="button" @click="search.open()">
-      <Icon name="search" />
-      <span>Search agents, channels and threads</span>
-      <kbd class="ink-titlebar__key">⌘⇧F</kbd>
-    </button>
-    <slot />
-    <button
-      :aria-current="door.isOpen ? 'page' : undefined"
-      aria-label="Chief of Staff"
-      class="ink-titlebar__chief"
-      data-region="chief"
-      type="button"
-      @click="door.isOpen = !door.isOpen"
-    >
-      <AgentAvatar name="Chief of Staff" rank="chief" :size="22" :state="stack.needs ? 'needs' : 'idle'" />
-      <span v-if="stack.needs">{{ stack.needs === 1 ? "1 needs you" : `${stack.needs} need you` }}</span>
-    </button>
-  </header>
+  <TitleBar
+    ref="titlebar"
+    aria-label="Window"
+    back-kbd="⌘["
+    :back-disabled="!nav.back"
+    :back-tip="backTip"
+    :chief-open="door.isOpen"
+    class="bar"
+    data-region="item-bar"
+    :needs="stack.needs"
+    :project="bar.project?.name ?? 'No project'"
+    :project-open="!!projectsAt"
+    search="Search agents, channels and threads"
+    search-kbd="⌘⇧F"
+    @back="nav.move(-1)"
+    @chief="door.isOpen = !door.isOpen"
+    @project="openProjects"
+    @search="search.open()"
+  >
+    <template #run>
+      <slot />
+      <ChromeShellProject v-if="projectsAt" :at="projectsAt" @close="projectsAt = undefined" />
+    </template>
+  </TitleBar>
 </template>
 
 <style scoped>
@@ -83,16 +85,12 @@ void task.loadProjects();
   @apply col-span-full min-w-0;
 }
 
-.project {
+.bar > :deep(.ink-chip[aria-haspopup="menu"]) {
   --ink-fill: transparent;
 }
 
-.lights {
-  @apply hidden h-3 w-13 flex-none;
-}
-
-.shell[data-lights="true"] .lights {
-  @apply block;
+.shell[data-lights="true"] .bar {
+  @apply pl-[calc(--spacing(3)+--spacing(13)+--spacing(2))];
 }
 
 /* Never :global() here: Vue's scoped compiler keeps only what is inside it, which made the whole shell the drag region. */
@@ -100,7 +98,7 @@ void task.loadProjects();
   app-region: drag;
 }
 
-.shell[data-drags="true"] .bar > :not(.lights) {
+.shell[data-drags="true"] .bar > :deep(*) {
   app-region: no-drag;
 }
 </style>
