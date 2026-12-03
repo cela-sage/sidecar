@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CircleCheck, Power } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import type { OpenWork } from "~~/shared/types/channel";
 import type { PostItem } from "~/utils/channel-view";
 
@@ -58,25 +58,14 @@ watch(hasCheck, (on) => {
 <template>
   <div class="finished" data-region="channel-finished" :data-state="isOffline ? 'offline' : isGoing ? 'going' : 'rest'">
     <p class="line">
-      <UiIcon :icon="CircleCheck" size="xs" />
+      <Icon name="circleCheck" :size="12" />
       <span class="title">{{ title }}</span>
-      <UiButton
-        v-if="canPress"
-        data-tip="Takes it offline once nothing is open on it. It hears your confirmation as its last turn"
-        size="xs"
-        variant="outline"
-        @click="offline.press(slug, key)"
-      >
-        <UiIcon :icon="Power" size="xs" />Take offline
-      </UiButton>
-      <UiButton
-        v-if="isHeld"
-        data-tip="Leaves it online, and its terminal stays as it is"
-        size="xs"
-        variant="outline"
-        @click="offline.keepOnline(slug, key)"
-        >Keep online</UiButton
-      >
+      <Tooltip v-if="canPress" label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn">
+        <Button size="sm" variant="secondary" @click="offline.press(slug, key)">Take offline</Button>
+      </Tooltip>
+      <Tooltip v-if="isHeld" label="Leaves it online, and its terminal stays as it is">
+        <Button size="sm" variant="secondary" @click="offline.keepOnline(slug, key)">Keep online</Button>
+      </Tooltip>
     </p>
     <ul v-if="open.length" class="open" aria-label="What is still open">
       <li v-for="(one, at) in open" :key="at" class="one">
@@ -105,7 +94,7 @@ watch(hasCheck, (on) => {
 }
 
 .open {
-  @apply m-0 flex list-none flex-col gap-0.5 rounded-lg border border-line bg-surface px-2.5 py-1.5;
+  @apply m-0 flex list-none flex-col gap-0.5 rounded-md bg-surface px-2.5 py-1.5;
 }
 
 .one {
@@ -117,6 +106,6 @@ watch(hasCheck, (on) => {
 }
 
 .go {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:text-ink;
+  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:underline;
 }
 </style>

@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import type { RuleAddress } from "~~/lib/sidecar/rules";
-import type { RoomKind } from "~/utils/channel-members";
 import type { ChannelTab } from "~/utils/channel-view";
+import { Chip, Tabs } from "@cela/design";
+import { TicketBoard } from "~/utils/ticket/board";
 
 const sc = useSidecar();
 const task = $task();
 const channel = $channel();
+const ticket = $ticket();
 
 const meta = computed(() => Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug));
 const record = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
@@ -17,42 +19,53 @@ const scope = computed((): RuleAddress | undefined => {
   return channel.kind === "team" ? { project, team: record.value.slug } : undefined;
 });
 
-const SCOPE_TIPS: Record<RoomKind, string> = {
-  domain: "What this domain owns and leaves to others, and its rules",
-  team: "What this team owns and leaves to others, and its rules",
-  other: "The workstream's document and its history",
+const tabs = computed((): { id: ChannelTab; label: string; count?: number }[] => {
+  const dms = channel.room?.dms.length ?? 0;
+  const arts = channel.artifacts.total;
+  return [
+    { id: "messages", label: "Messages" },
+    { id: "dms", label: "DMs", ...(dms ? { count: dms } : {}) },
+    { id: "document", label: scope.value ? "Scope" : "Document" },
+    { id: "arts", label: "Artifacts", ...(arts ? { count: arts } : {}) },
+  ];
+});
+
+const pickTab = (id?: string): void => {
+  const hit = tabs.value.find((one) => one.id === id);
+  if (hit) channel.tab = hit.id;
 };
 
-const tabs = computed((): { value: ChannelTab; label: string; tip: string; count?: number }[] => [
-  { value: "messages", label: "Messages", tip: "The channel" },
-  { value: "dms", label: "DMs", tip: "DMs between the channel's agents", count: channel.room?.dms.length },
-  { value: "document", label: scope.value ? "Scope" : "Document", tip: SCOPE_TIPS[channel.kind] },
-  {
-    value: "arts",
-    label: "Artifacts",
-    tip: "What was posted in this channel",
-    count: channel.artifacts.total,
-  },
-]);
+const teamTickets = computed(() => {
+  const project = record.value?.task.project;
+  if (channel.kind !== "team" || !project || !task.slug) return undefined;
+  return TicketBoard.ticketsOf(sc.catalogue.value, project).filter((one) => one.task.team === task.slug);
+});
+const waiting = computed(() => teamTickets.value?.filter(TicketBoard.waitsOnYou).length ?? 0);
+
+const openBoard = (): void => {
+  const project = record.value?.task.project;
+  const team = task.slug;
+  if (!project || !team) return;
+  ticket.openBoard(project);
+  ticket.filter = { team };
+};
 </script>
 
 <template>
   <section class="front" :aria-label="`#${task.slug}`" data-region="channel-front">
-    <header class="top"><ChannelTitle /></header>
-    <div class="tabs" role="tablist" aria-label="Channel">
-      <button
-        v-for="one in tabs"
-        :key="one.value"
-        class="tab plain-button focusable"
-        role="tab"
-        type="button"
-        :aria-selected="channel.tab === one.value"
-        :data-tip="one.tip"
-        @click="channel.tab = one.value"
-      >
-        {{ one.label }}<span v-if="one.count" class="count">{{ one.count }}</span>
-      </button>
-    </div>
+    <header class="top">
+      <ChannelTitle />
+      <div class="views">
+        <Tabs label="Channel views" :model-value="channel.tab" :tabs="tabs" @update:model-value="pickTab" />
+        <span class="spacer" />
+        <Chip
+          v-if="teamTickets"
+          label="Board"
+          :value="waiting ? `${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : undefined"
+          @click="openBoard"
+        />
+      </div>
+    </header>
 
     <div class="body">
       <ChannelMessages v-if="channel.tab === 'messages'" :meta="meta" />
@@ -70,38 +83,18 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
 }
 
 .top {
-  @apply flex h-11 flex-none items-center px-2 pt-1;
+  @apply flex flex-none flex-col gap-1.5 pt-3 pr-4 pl-5;
 }
 
-.tabs {
-  @apply flex h-10 flex-none items-stretch gap-0.5 border-b border-b-line px-2.5;
+.views {
+  @apply -ml-2.5 flex items-center gap-0.5;
 }
 
-.tab {
-  @apply inline-flex items-center gap-1.5 border-0 bg-transparent px-2.5 ink-text-body-strong whitespace-nowrap text-ink-secondary transition-[color,box-shadow] duration-quick ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tab:hover {
-    @apply text-ink;
-  }
-}
-
-.tab[aria-selected="true"] {
-  @apply text-ink inset-shadow-[0_-2px_0_var(--ink)];
-}
-
-.count {
-  @apply ink-text-meta font-medium text-ink-secondary;
+.spacer {
+  @apply flex-1;
 }
 
 .body {
   @apply relative flex min-h-0 flex-1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab {
-    @apply transition-none;
-  }
 }
 </style>

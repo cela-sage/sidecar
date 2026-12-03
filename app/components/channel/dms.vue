@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Badge } from "@cela/design";
+
 const channel = $channel();
 
 const dms = computed(() => (channel.room ? ChannelView.dmsOf(channel.room, channel.cast) : []));
@@ -17,9 +19,7 @@ watch(
 
 <template>
   <div class="dms" data-region="channel-dms">
-    <UiStateMessage v-if="!dms.length" align="center" class="empty"
-      >No DMs yet. A relay between two of this workstream's agents shows here.</UiStateMessage
-    >
+    <p v-if="!dms.length" class="empty">No DMs yet. A relay between two of this workstream's agents shows here.</p>
     <template v-else>
       <nav class="list" aria-label="DMs between agents">
         <div class="list-head">
@@ -52,7 +52,7 @@ watch(
             <ChannelFace class="second" is-stacked :size="22" :speaker="open.pair[1]" />
           </span>
           <span class="read-names">{{ open.names }}</span>
-          <span class="chip">DM</span>
+          <Badge>DM</Badge>
           <span class="spacer" />
           <span class="note">Only they get notified. Neither sees that you read it.</span>
         </header>
@@ -69,9 +69,7 @@ watch(
               <div class="said-body">
                 <div class="said-head">
                   <ChannelPeek :speaker="one.from">
-                    <span class="said-name" :data-tip="one.from.face ? undefined : ChannelCast.tipOf(one.from)">{{
-                      one.from.name
-                    }}</span>
+                    <span class="said-name">{{ one.from.name }}</span>
                   </ChannelPeek>
                   <OrgRoleTag :role="one.from.role" />
                   <time class="at" :datetime="one.at">{{ clockOf(one.at) }}</time>
@@ -92,7 +90,7 @@ watch(
 }
 
 .empty {
-  @apply flex-1 py-10;
+  @apply m-0 flex-1 py-10 text-center ink-text-body text-ink-secondary;
 }
 
 .list {
@@ -112,11 +110,11 @@ watch(
 }
 
 .pair {
-  @apply flex items-center gap-2.5 rounded-lg border border-transparent bg-transparent p-2 text-left text-ink;
+  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent p-2 text-left text-ink;
 }
 
 .pair[aria-current="true"] {
-  @apply border-line-strong bg-surface-raised;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -165,9 +163,6 @@ watch(
   @apply ink-text-body-strong font-medium tracking-tight;
 }
 
-.chip {
-  @apply flex-none rounded-full bg-surface-raised px-1.75 py-0.5 ink-text-meta font-medium tracking-widest text-ink-secondary;
-}
 
 .spacer {
   @apply flex-1;

@@ -20,7 +20,7 @@ watch(look.theme, tell);
 
 <template>
   <span ref="root" class="thumb" aria-hidden="true" :data-loaded="isLoaded">
-    <iframe v-if="isSeen" ref="frame" sandbox="allow-scripts" tabindex="-1" title="" :src="src" @load="onLoad" />
+    <iframe v-if="isSeen" ref="frame" data-theme="light" sandbox="allow-scripts" tabindex="-1" title="" :src="src" @load="onLoad" />
   </span>
 </template>
 
@@ -30,7 +30,7 @@ watch(look.theme, tell);
 }
 
 iframe {
-  @apply pointer-events-none block h-100 w-160 origin-top-left scale-10 border-0 bg-white opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply pointer-events-none block h-100 w-160 origin-top-left scale-10 border-0 bg-canvas opacity-0 transition-opacity duration-base ease-out;
 }
 
 .thumb[data-loaded="true"] iframe {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CornerDownRight } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { PostedRow } from "~/utils/channel-artifacts";
 
 const channel = $channel();
@@ -39,7 +39,6 @@ const preview = (row: PostedRow): void => {
             :key="row.meta.slug"
             class="row focusable"
             data-region="channel-artifact"
-            data-tip="Open the preview"
             role="button"
             tabindex="0"
             :aria-label="titleOf(row)"
@@ -51,12 +50,11 @@ const preview = (row: PostedRow): void => {
             <span class="title">{{ titleOf(row) }}</span>
             <button
               class="go plain-button focusable"
-              data-tip="Go to the post in Messages"
               type="button"
               @click.stop="channel.jump(row.post)"
               @keydown.stop
             >
-              <UiIcon :icon="CornerDownRight" size="xs" />Go to post
+              <Icon name="cornerDownRight" :size="12" />Go to post
             </button>
             <span class="by">
               <ChannelFace :size="18" :speaker="row.speaker" />

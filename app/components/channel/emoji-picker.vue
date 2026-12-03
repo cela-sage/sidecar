@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { onClickOutside, useEventListener } from "@vueuse/core";
-import { Clock, Coffee, Flag, Heart, Leaf, Lightbulb, Plane, Search, Smile } from "@lucide/vue";
-import type { Component } from "vue";
+import { Icon, Tooltip, type IconName } from "@cela/design";
 import type { Gemoji } from "gemoji";
 import { EmojiGroups } from "~/utils/emoji-groups";
 
@@ -15,15 +14,15 @@ const WIDTH = 328;
 const MARGIN = 8;
 const GAP = 6;
 
-const ICONS: Record<string, Component> = {
-  frequent: Clock,
-  people: Smile,
-  nature: Leaf,
-  food: Coffee,
-  travel: Plane,
-  objects: Lightbulb,
-  symbols: Heart,
-  flags: Flag,
+const ICONS: Record<string, IconName> = {
+  frequent: "clock",
+  people: "user",
+  nature: "leaf",
+  food: "coffee",
+  travel: "plane",
+  objects: "lightbulb",
+  symbols: "heart",
+  flags: "flag",
 };
 
 const { anchor } = defineProps<{ anchor: HTMLElement }>();
@@ -109,7 +108,7 @@ useEventListener(window, "resize", () => emit("close"));
     >
       <div class="search">
         <label class="field">
-          <UiIcon :icon="Search" size="sm" />
+          <Icon name="search" :size="14" />
           <input
             ref="input"
             v-model="query"
@@ -123,21 +122,18 @@ useEventListener(window, "resize", () => emit("close"));
         </label>
       </div>
       <div class="tabs" role="tablist" aria-label="Categories">
-        <button
-          v-for="one in strip"
-          :key="one.id"
-          class="tab focusable"
-          :aria-label="one.label"
-          :aria-selected="!query.trim() && active === one.id"
-          :data-tip="one.label"
-          data-tip-align="center"
-          data-tip-side="top"
-          role="tab"
-          type="button"
-          @click="jump(one.id)"
-        >
-          <UiIcon :icon="ICONS[one.id] ?? Smile" size="sm" />
-        </button>
+        <Tooltip v-for="one in strip" :key="one.id" :label="one.label">
+          <button
+            class="tab focusable"
+            :aria-label="one.label"
+            :aria-selected="!query.trim() && active === one.id"
+            role="tab"
+            type="button"
+            @click="jump(one.id)"
+          >
+            <Icon :name="ICONS[one.id] ?? 'user'" :size="14" />
+          </button>
+        </Tooltip>
       </div>
       <div ref="body" class="body" @scroll.passive="follow">
         <section v-for="one in sections" :key="one.id" class="section" :data-section="one.id">
@@ -173,7 +169,7 @@ useEventListener(window, "resize", () => emit("close"));
 
 <style scoped>
 .picker {
-  @apply fixed z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float;
+  @apply fixed z-50 flex flex-col overflow-hidden rounded-md border border-line bg-surface-raised shadow-float;
 }
 
 .search {
@@ -181,7 +177,7 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .field {
-  @apply flex h-8 items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-ink-secondary;
+  @apply flex h-8 items-center gap-2 rounded-full border-0 bg-surface px-2.5 text-ink-secondary;
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--invert) 16%, transparent);
 }
 
@@ -194,16 +190,16 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .tab {
-  @apply flex h-7 w-7.5 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-inherit;
+  @apply flex h-7 w-7.5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-inherit;
 }
 
 .tab[aria-selected="true"] {
-  @apply bg-surface-raised text-ink;
+  @apply bg-line text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tab:hover {
-    @apply bg-surface-raised text-ink;
+    @apply bg-line text-ink;
   }
 }
 
@@ -227,12 +223,12 @@ useEventListener(window, "resize", () => emit("close"));
 
 @media (hover: hover) and (pointer: fine) {
   .cell:hover {
-    @apply bg-surface-raised;
+    @apply bg-line;
   }
 }
 
 .cell:focus-visible {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .none {
@@ -240,7 +236,7 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .footer {
-  @apply flex h-12 items-center gap-2.5 border-t border-line bg-canvas px-3;
+  @apply flex h-12 items-center gap-2.5 border-t border-line bg-surface px-3;
 }
 
 .big {

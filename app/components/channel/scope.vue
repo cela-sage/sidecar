@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 
@@ -117,23 +118,16 @@ events.on("rule.changed", ({ data }) => {
       :title="title"
     >
       <template #actions>
-        <button
-          class="quiet plain-button focusable"
-          type="button"
-          data-tip="This workstream's history"
-          @click="showHistory"
-        >
-          History
-        </button>
+        <button class="quiet plain-button focusable" type="button" @click="showHistory">History</button>
       </template>
       <template #band>
         <div v-if="refusal" class="band" role="alert">
-          <UiFieldMessage>{{ refusal }}</UiFieldMessage>
+          <p class="refusal">{{ refusal }}</p>
         </div>
         <div v-else-if="isDraft" class="band" role="status">
           <span class="band-text">This is a draft, and no agent loads it until you use it.</span>
-          <UiButton size="xs" @click="save">Use it</UiButton>
-          <UiButton v-if="drafts > 1" size="xs" variant="outline" @click="useAll">Use all {{ drafts }} drafts</UiButton>
+          <Button size="sm" variant="primary" @click="save">Use it</Button>
+          <Button v-if="drafts > 1" size="sm" variant="secondary" @click="useAll">Use all {{ drafts }} drafts</Button>
         </div>
         <div v-else-if="isBlank" class="band" role="status">
           <span class="band-text">No scope yet. Onboard this project again to have one written, or write it here.</span>
@@ -145,6 +139,10 @@ events.on("rule.changed", ({ data }) => {
 </template>
 
 <style scoped>
+.refusal {
+  @apply m-0 ink-text-caption text-danger;
+}
+
 .scope {
   @apply absolute inset-0 flex p-4;
 }

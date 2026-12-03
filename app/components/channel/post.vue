@@ -1,8 +1,11 @@
 <script lang="ts" setup>
-import { Bell, Check, CircleCheck, Copy, CornerDownRight, Link, MessageSquare } from "@lucide/vue";
+import { Button, Icon, Message, QuestionCard, Trace } from "@cela/design";
+import { Plain } from "~~/shared/utils/plain";
+import { agentOf } from "~/components/channel/face.vue";
 import type { MoreItem } from "~/components/channel/more-menu.vue";
-import { ROLE_NAME } from "~/components/org/agent-card.vue";
 import type { PostItem } from "~/utils/channel-view";
+
+const SENTENCE = /^(.+?[.?!])(\s|$)/;
 
 const {
   isFocused = false,
@@ -19,55 +22,58 @@ const channel = $channel();
 const nav = $nav();
 const notices = $notices();
 const copy = useCopy();
+const isOpen = ref(false);
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
-const chip = computed(() => channel.chipOf(item.speaker));
-const chipTip = computed(() =>
-  chip.value ? `${ROLE_NAME[chip.value.role]}${chip.value.isGuest ? ", a guest here" : ""}` : undefined,
+const agent = computed(() => agentOf(item.speaker));
+const time = computed(() => clockOf(item.at));
+const isYou = computed(() => item.speaker.kind === "you");
+const isAsking = computed(() => item.raise === "waiting");
+
+const summary = computed(() => {
+  const plain = Plain.of(item.text).trim();
+  if (!plain) return item.pictures.length ? "Shared a picture" : "Shared a page";
+  return plain.match(SENTENCE)?.[1] ?? plain;
+});
+const lead = computed(() => (item.raise === "none" ? item.speaker.name : `${item.speaker.name} asked you`));
+const answers = computed(() => [
+  { label: "Yes", reason: `Reacts ✅, and ${item.speaker.name} goes on` },
+  { label: "No", reason: `Reacts ❌, and ${item.speaker.name} stops` },
+]);
+const kicker = computed(() =>
+  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in #${channel.room?.slug ?? ""}`,
 );
-const picker = ref<HTMLElement>();
-const more = ref<HTMLElement>();
 
 provide(
   ProseKeys.byline,
-  computed(() => `${item.speaker.name} · ${clockOf(item.at)}`),
+  computed(() => `${item.speaker.name} · ${time.value}`),
 );
 
 const items = computed((): MoreItem[] => {
   const { name, presence } = item.speaker;
-  const canOpen = item.speaker.kind !== "you" && presence !== "removed";
+  const canOpen = !isYou.value && presence !== "removed";
   const canRead = item.raise === "waiting" && notices.hasRaise(item.id);
   return [
-    ...(canOpen
-      ? [
-          {
-            icon: MessageSquare,
-            key: "open" as const,
-            label: `Open ${name}'s conversation`,
-            tip: `Open ${name}'s conversation in the tree`,
-          },
-        ]
-      : []),
-    ...(canRead
-      ? [
-          {
-            icon: CircleCheck,
-            key: "read" as const,
-            label: "Mark read",
-            tip: "Mark read · clears it from your notifications",
-          },
-        ]
-      : []),
-    { icon: Link, key: "link", label: "Copy link", tip: "Copy link · {L}" },
-    { icon: Copy, key: "id", label: "Copy id", meta: item.id, tip: "For sidecar task … react, in the CLI" },
+    ...(canOpen ? [{ key: "open" as const, label: `Open ${name}'s conversation` }] : []),
+    ...(canRead ? [{ key: "read" as const, label: "Mark read" }] : []),
+    { key: "link", label: "Copy link", kbd: "L" },
+    { key: "id", label: "Copy id", meta: item.id },
   ];
 });
+
+const picker = ref<HTMLElement>();
+const more = ref<HTMLElement>();
 
 const react = (emoji: string): void => {
   picker.value = undefined;
   const own = item.reactions.find((one) => one.emoji === emoji)?.own ?? false;
   void channel.react({ post: item.id, emoji, remove: own });
+};
+
+const answer = (choice: number | "other"): void => {
+  if (choice === "other") return emit("thread", item.id);
+  react(choice === 0 ? "✅" : "❌");
 };
 
 const openPicker = (anchor: HTMLElement): void => {
@@ -99,80 +105,50 @@ const pick = (key: MoreItem["key"]): void => {
     :data-presence="item.speaker.presence"
     :data-raise="item.raise"
   >
-    <span class="avatar">
-      <ChannelFace is-openable look="plain" :size="isPane ? 32 : 36" :speaker="item.speaker" />
-      <span v-if="item.speaker.presence === 'removed'" class="gone" aria-hidden="true" />
-    </span>
-    <div class="body">
-      <div class="head">
-        <ChannelPeek :speaker="item.speaker">
-          <span class="name" :data-tip="item.speaker.face ? undefined : item.speaker.work">{{ item.speaker.name }}</span>
-        </ChannelPeek>
-        <OrgRoleTag v-if="chip" :data-tip="chipTip" :role="chip.role" />
-        <time class="at" :datetime="item.at">{{ clockOf(item.at) }}</time>
-      </div>
-      <button
-        v-if="item.replyTo && !isPane"
-        class="reply-to plain-button focusable"
-        data-tip="Open the thread"
-        type="button"
-        @click="emit('thread', item.replyTo.id)"
-      >
-        <UiIcon :icon="CornerDownRight" size="xs" /><span class="reply-to-lead">replied to a thread:</span
-        ><span class="reply-to-text">{{ item.replyTo.text }}</span>
-      </button>
-      <Prose v-if="item.text" class="text" :cast="channel.cast" :files-of="files" is-framed :value="item.text" />
-      <ProseMediaSet
-        v-if="item.pictures.length"
-        class="pictures"
-        :conversation="files"
-        :paths="item.pictures.join('\n')"
+    <div v-if="isAsking" class="ask">
+      <QuestionCard
+        :agent="agent"
+        :footer="`Your answer wakes ${item.speaker.name}.`"
+        :kicker="kicker"
+        :options="answers"
+        other="Something else"
+        :question="summary"
+        @pick="answer"
       />
-      <ProsePage v-for="path in item.pages" :key="path" class="pictures" :conversation="files" :path="path" />
-      <ChannelReactions
-        :is-locked="!canReact"
-        :reactions="item.reactions"
-        @add="openPicker"
-        @toggle="react($event.emoji)"
-      />
-      <ChannelFinished v-if="item.isFinished" :item="item" />
-      <p v-if="item.reach" class="reach"><UiIcon :icon="Bell" size="xs" />{{ item.reach }}</p>
-      <p v-if="item.isBroadcast && isPane" class="reach">
-        <UiIcon :icon="CornerDownRight" size="xs" />Also sent to the channel
-      </p>
-      <div v-for="one in item.outside" :key="one.key" class="token">
-        <span class="token-title">{{ one.name }} gets one read, and picks what to spend it on</span>
-        <div class="choices">
-          <span class="choice" :data-on="false">
-            <span class="choice-name">This message</span>
-            <span class="choice-meta">1 message</span>
-          </span>
-          <span class="choice" :data-on="!!one.read">
-            <span class="choice-name"><UiIcon v-if="one.read" :icon="Check" size="xs" />The channel up to here</span>
-            <span class="choice-meta">{{
-              one.read
-                ? `${plural(one.lines, "message")} · ${one.name} read it at ${clockOf(one.read)}`
-                : plural(one.lines, "message")
-            }}</span>
-          </span>
-        </div>
-      </div>
-      <button
-        v-if="item.thread && !isPane"
-        class="thread plain-button focusable"
-        data-tip="Open the thread"
-        type="button"
-        @click="emit('thread', item.id)"
-      >
-        <span class="stack">
-          <ChannelFace v-for="who in item.thread.who" :key="who.key" is-stacked look="plain" :size="20" :speaker="who" />
-        </span>
-        <span class="count" :data-waiting="item.thread.isWaiting">{{ replies }}</span>
-        <span class="last">Last reply {{ clockOf(item.thread.last) }}</span>
-      </button>
+      <Button v-if="!isPane" size="sm" variant="ghost" @click="emit('thread', item.id)">Open thread</Button>
     </div>
+
+    <Message
+      v-else-if="isPane || isYou"
+      :from="isYou ? 'person' : 'agent'"
+      :name="isYou ? 'You' : item.speaker.name"
+      :rank="agent.rank"
+      :state="agent.state"
+      :time="time"
+    >
+      <ChannelBody :files="files" :is-pane="isPane" :item="item" @add="openPicker" @react="react" @thread="emit('thread', $event)" />
+    </Message>
+
+    <Trace
+      v-else-if="item.thread"
+      :agent="agent"
+      :lead="lead"
+      :replies="replies"
+      :summary="summary"
+      :time="time"
+      @open="emit('thread', item.id)"
+    />
+
+    <Trace v-else v-model:open="isOpen" :agent="agent" :lead="lead" :summary="summary" :time="time">
+      <ChannelBody :files="files" :is-pane="isPane" :item="item" @add="openPicker" @react="react" @thread="emit('thread', $event)" />
+    </Trace>
+
+    <p v-if="item.reach && !isOpen && !isPane && !isAsking" class="reach">
+      <Icon name="atSign" :size="12" />{{ item.reach }}
+    </p>
+
     <ChannelPostBar
-      v-if="canReact"
+      v-if="canReact && !isAsking"
       :can-reply="!isPane"
       :is-more-open="!!more"
       :is-picking="!!picker"
@@ -189,16 +165,11 @@ const pick = (key: MoreItem["key"]): void => {
 
 <style scoped>
 .post {
-  @apply relative grid grid-cols-[--spacing(9)_minmax(0,1fr)] gap-x-2.5 px-5 py-2;
+  @apply relative rounded-lg px-2.5 py-1;
 }
 
-.post[data-focused="true"],
-.post[data-raise="waiting"] {
-  --pill-bg: var(--surface);
-}
-
-.post:hover :deep(.reactions .add) {
-  @apply opacity-100;
+.post[data-focused="true"] {
+  @apply bg-surface-raised;
 }
 
 .post:hover :deep(.bar),
@@ -207,164 +178,19 @@ const pick = (key: MoreItem["key"]): void => {
   pointer-events: auto;
 }
 
-.post[data-pane="true"] {
-  @apply grid-cols-[--spacing(8)_minmax(0,1fr)] px-4;
+.ask {
+  @apply flex flex-col items-end gap-1;
 }
 
-.post[data-focused="true"] {
-  @apply mx-2.5 rounded-lg bg-surface-raised px-2.5;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .post:hover {
-    --pill-bg: var(--surface);
-    @apply mx-2.5 rounded-lg bg-surface-raised px-2.5;
-  }
-
-  .post[data-pane="true"]:hover {
-    @apply mx-1.5;
-  }
-}
-
-.post[data-raise="waiting"] {
-  @apply mx-2.5 rounded-lg bg-surface-raised px-2.5;
-}
-
-.post[data-raise="waiting"][data-pane="true"] {
-  @apply mx-1.5;
-}
-
-.post[data-raise="waiting"][data-focused="true"] {
-  @apply ring-2 ring-danger/45 ring-inset;
-}
-
-.avatar {
-  @apply flex flex-col items-center gap-1.5 justify-self-end pt-0.5;
-}
-
-.gone {
-  @apply h-0.75 w-4 rounded-full bg-line-strong;
-}
-
-.body {
-  @apply flex min-w-0 flex-col gap-0.75;
-}
-
-.head {
-  @apply flex flex-wrap items-baseline gap-1.75;
-}
-
-.name {
-  @apply ink-text-body font-medium tracking-tight text-ink;
-}
-
-.post[data-presence="removed"] .name {
-  @apply text-ink-tertiary;
-}
-
-.post[data-presence="removed"] .text {
-  @apply text-ink-secondary;
-}
-
-.at {
-  @apply ink-text-meta text-ink-tertiary;
-}
-
-.text {
-  @apply ink-text-body leading-relaxed text-pretty text-ink;
-}
-
-.pictures {
+.ask > :first-child {
   @apply w-full;
 }
 
-.reply-to {
-  @apply flex min-w-0 items-center gap-1.5 self-start border-0 bg-transparent p-0 text-left ink-text-caption text-ink-secondary;
-}
-
-.reply-to-lead {
-  @apply flex-none;
-}
-
-.reply-to-text {
-  @apply min-w-0 truncate text-ink;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .reply-to:hover .reply-to-text {
-    @apply underline underline-offset-2;
-  }
-}
-
 .reach {
-  @apply m-0 flex items-center gap-1.5 ink-text-meta font-medium tracking-wide text-ink-secondary;
+  @apply m-0 mt-0.5 flex items-center gap-1.5 pl-9 ink-text-caption text-ink-tertiary;
 }
 
-.token {
-  @apply mt-1.5 flex max-w-130 flex-col gap-2 rounded-xl border border-line bg-canvas px-3 pt-2.5 pb-3;
-}
-
-.token-title {
-  @apply ink-text-caption font-medium text-ink;
-}
-
-.choices {
-  @apply grid grid-cols-2 gap-1.5;
-}
-
-.choice {
-  @apply flex flex-col gap-0.75 rounded-lg border border-line bg-surface px-2.5 py-2;
-}
-
-.choice[data-on="true"] {
-  @apply border-line-strong;
-}
-
-.choice-name {
-  @apply flex items-center gap-1.5 ink-text-caption font-medium text-ink-secondary;
-}
-
-.choice[data-on="true"] .choice-name {
-  @apply text-ink;
-}
-
-.choice-meta {
-  @apply ink-text-meta text-ink-secondary;
-}
-
-.thread {
-  @apply -ml-1.5 inline-flex h-7.5 items-center gap-2 self-start rounded-lg border border-transparent bg-transparent pr-2.5 pl-1.5 transition-colors duration-quick ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .thread:hover {
-    @apply border-line bg-surface;
-  }
-}
-
-.stack {
-  @apply inline-flex items-center;
-}
-
-.stack > :not(:first-child) {
-  @apply -ml-1.5;
-}
-
-.count {
-  @apply ink-text-caption font-medium whitespace-nowrap text-ink;
-}
-
-.count[data-waiting="true"] {
-  @apply text-danger;
-}
-
-.last {
-  @apply ink-text-caption whitespace-nowrap text-ink-secondary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .thread {
-    @apply transition-none;
-  }
+.post[data-presence="removed"] {
+  @apply opacity-60;
 }
 </style>
