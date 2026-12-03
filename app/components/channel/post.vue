@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, Icon, Message, QuestionCard, Trace } from "@cela/design";
+import { Handles } from "~~/shared/utils/handles";
 import { Plain } from "~~/shared/utils/plain";
 import { agentOf } from "~/components/channel/face.vue";
 import type { MoreItem } from "~/components/channel/more-menu.vue";
@@ -31,12 +32,41 @@ const time = computed(() => clockOf(item.at));
 const isYou = computed(() => item.speaker.kind === "you");
 const isAsking = computed(() => item.raise === "waiting");
 
-const summary = computed(() => {
+const aimed = computed(() => {
   const plain = Plain.of(item.text).trim();
+  const names: string[] = [];
+  let cursor = 0;
+  for (const { start, end, word } of Handles.of(plain)) {
+    if (plain.slice(cursor, start).trim()) break;
+    const mark = ChannelCast.markOf(word, channel.cast);
+    if (!mark || mark.tone === "boss") break;
+    names.push(mark.speaker?.name ?? "everyone");
+    cursor = end;
+  }
+  return { names, text: plain.slice(cursor).trim() };
+});
+
+const named = (text: string): string => {
+  let out = text;
+  for (const { start, end, word } of Handles.of(text).toReversed()) {
+    const label = ChannelCast.markOf(word, channel.cast)?.label;
+    if (label) out = `${out.slice(0, start)}${label}${out.slice(end)}`;
+  }
+  return out;
+};
+
+const summary = computed(() => {
+  const plain = named(aimed.value.text);
   if (!plain) return item.pictures.length ? "Shared a picture" : "Shared a page";
   return plain.match(SENTENCE)?.[1] ?? plain;
 });
-const lead = computed(() => (item.raise === "none" ? item.speaker.name : `${item.speaker.name} asked you`));
+const lead = computed(() => {
+  if (item.raise !== "none") return `${item.speaker.name} asked you`;
+  return aimed.value.names.length ? `${item.speaker.name} to ${andList(aimed.value.names)}` : item.speaker.name;
+});
+const reach = computed(() =>
+  item.reach && (item.reach.includes(" · ") || !aimed.value.names.length) ? item.reach : undefined,
+);
 const answers = computed(() => [
   { label: "Yes", reason: `Reacts ✅, and ${item.speaker.name} goes on` },
   { label: "No", reason: `Reacts ❌, and ${item.speaker.name} stops` },
@@ -58,7 +88,7 @@ const items = computed((): MoreItem[] => {
     ...(canOpen ? [{ key: "open" as const, label: `Open ${name}'s conversation` }] : []),
     ...(canRead ? [{ key: "read" as const, label: "Mark read" }] : []),
     { key: "link", label: "Copy link", kbd: "L" },
-    { key: "id", label: "Copy id", meta: item.id },
+    { key: "id", label: "Copy id" },
   ];
 });
 
@@ -143,8 +173,8 @@ const pick = (key: MoreItem["key"]): void => {
       <ChannelBody :files="files" :is-pane="isPane" :item="item" @add="openPicker" @react="react" @thread="emit('thread', $event)" />
     </Trace>
 
-    <p v-if="item.reach && !isOpen && !isPane && !isAsking" class="reach">
-      <Icon name="atSign" :size="12" />{{ item.reach }}
+    <p v-if="reach && !isOpen && !isPane && !isAsking" class="reach">
+      <Icon name="atSign" :size="12" />{{ reach }}
     </p>
 
     <ChannelPostBar
