@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { Icon, IconButton, Tooltip } from "@cela/design";
-import type { FunctionalComponent } from "vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { DoorContext } from "~/stores/door";
 import type { Typed } from "~/utils/mentions";
@@ -16,9 +15,6 @@ const field = useTemplateRef<{ edit: (change: (from: Typed) => Typed) => void; f
 
 const placeholder = "Hand something over, or ask";
 
-// A piece still takes a component for its icon, so Ink's paperclip goes in wrapped.
-const Paperclip: FunctionalComponent = () => h(Icon, { name: "paperclip", size: 12 });
-
 const commands = computed(() => prompt.commandsOf(door.key));
 
 const aboutOf = ({ kind }: DoorContext): string => (kind === "task" ? "this channel" : "this conversation");
@@ -26,7 +22,7 @@ const aboutOf = ({ kind }: DoorContext): string => (kind === "task" ? "this chan
 const pieces = computed<ComposerPieceItem[]>(() =>
   door.attached
     .filter((one) => one.preview && Attachments.of(door.draft, [one]).length)
-    .map((one) => ({ id: one.path, icon: Paperclip, label: one.name, preview: one.preview })),
+    .map((one) => ({ id: one.path, icon: "paperclip", label: one.name, preview: one.preview })),
 );
 
 const unpiece = (path: string): void => {
