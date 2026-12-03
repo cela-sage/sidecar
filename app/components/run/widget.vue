@@ -92,6 +92,29 @@ useShortcuts({
 
 <template>
   <div class="run" role="group" data-region="run" :aria-label="`Run configurations of ${project.name}`">
+    <Tooltip v-if="!isRunning" :kbd="config ? '⌃R' : undefined" :label="config ? goLabel : 'Nothing to run yet'">
+      <button
+        class="go act plain-button focusable"
+        :aria-label="goLabel"
+        :disabled="!config"
+        type="button"
+        @click="run()"
+      >
+        <Icon class="fill-current" name="play" :size="14" />
+      </button>
+    </Tooltip>
+    <template v-else>
+      <Tooltip :label="`Restart ${config?.name}`" kbd="⌘R">
+        <button class="restart act plain-button focusable" aria-label="Restart" type="button" @click="run()">
+          <Icon name="rotateCcw" :size="12" />
+        </button>
+      </Tooltip>
+      <Tooltip :label="`Stop ${config?.name}`" kbd="⌘F2">
+        <button class="halt act plain-button focusable" aria-label="Stop" type="button" @click="stop">
+          <Icon class="fill-current" name="stop" :size="12" />
+        </button>
+      </Tooltip>
+    </template>
     <Popover :estimated-height="420" placement="bottom" width="w-88">
       <template #trigger="{ open }">
         <Tooltip :label="pickTip">
@@ -105,7 +128,7 @@ useShortcuts({
           >
             <RunStatusMark dot :status="tab?.status" />
             <span class="name">{{ config?.name ?? "Run" }}</span>
-            <Icon class="chevron" name="chevronDown" :size="12" />
+            <Icon class="chevron" name="chevronDown" :size="14" />
           </button>
         </Tooltip>
       </template>
@@ -158,42 +181,16 @@ useShortcuts({
         </div>
       </template>
     </Popover>
-
-    <span class="hairline" aria-hidden="true" />
-
-    <Tooltip v-if="!isRunning" :kbd="config ? '⌃R' : undefined" :label="config ? goLabel : 'Nothing to run yet'">
-      <button
-        class="go act plain-button focusable"
-        :aria-label="goLabel"
-        :disabled="!config"
-        type="button"
-        @click="run()"
-      >
-        <Icon class="fill-current" name="play" :size="12" />
-      </button>
-    </Tooltip>
-    <template v-else>
-      <Tooltip :label="`Restart ${config?.name}`" kbd="⌘R">
-        <button class="restart act plain-button focusable" aria-label="Restart" type="button" @click="run()">
-          <Icon name="rotateCcw" :size="12" />
-        </button>
-      </Tooltip>
-      <Tooltip :label="`Stop ${config?.name}`" kbd="⌘F2">
-        <button class="halt act plain-button focusable" aria-label="Stop" type="button" @click="stop">
-          <Icon class="fill-current" name="stop" :size="12" />
-        </button>
-      </Tooltip>
-    </template>
   </div>
 </template>
 
 <style scoped>
 .run {
-  @apply inline-flex h-8 flex-none items-stretch rounded-full border border-line bg-surface;
+  @apply inline-flex h-7 flex-none items-stretch rounded-full bg-surface;
 }
 
 .pick {
-  @apply inline-flex max-w-56 min-w-0 items-center gap-1.75 rounded-l-full pr-2 pl-3 text-ink;
+  @apply inline-flex max-w-56 min-w-0 items-center gap-1.5 rounded-r-full pr-2.5 pl-1 text-ink;
 }
 
 .pick[data-open="true"] {
@@ -201,15 +198,11 @@ useShortcuts({
 }
 
 .name {
-  @apply min-w-0 truncate ink-text-caption font-medium;
+  @apply min-w-0 truncate ink-text-code;
 }
 
 .chevron {
   @apply flex-none text-ink-secondary;
-}
-
-.hairline {
-  @apply my-1.75 w-px flex-none bg-line;
 }
 
 .act {
@@ -217,15 +210,15 @@ useShortcuts({
 }
 
 .go {
-  @apply w-8.5 rounded-r-full text-success disabled:opacity-50;
+  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary disabled:opacity-50;
 }
 
 .restart {
-  @apply w-7.5 text-ink-secondary;
+  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary;
 }
 
 .halt {
-  @apply w-8 rounded-r-full pr-0.5 text-danger;
+  @apply w-6.5 text-danger;
 }
 
 @media (hover: hover) and (pointer: fine) {
