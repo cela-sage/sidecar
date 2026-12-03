@@ -37,7 +37,7 @@ const lead = computed(() => {
   const seat = team
     ? Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL")
     : undefined;
-  return seat ? { name: seat.agent?.name ?? nameOf(seat), rank: "lead" as const } : undefined;
+  return seat ? faceOf({ name: seat.agent?.name ?? nameOf(seat), role: "AL" }) : undefined;
 });
 
 const pick = (key: string): void => {
@@ -100,7 +100,7 @@ const move = async (testing: Tester[]): Promise<void> => {
     <div class="named">
       <h2 class="title">{{ meta.title }}</h2>
       <p class="meta">
-        <AgentAvatar v-if="lead" :animated="!isRefining" :name="lead.name" rank="lead" :size="18" />
+        <AgentAvatar v-if="lead" :animated="!isRefining" :size="18" v-bind="lead" />
         <span v-if="lead" class="lead">{{ lead.name }}</span>
         <span>{{ where }}</span>
       </p>

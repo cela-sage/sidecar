@@ -69,7 +69,13 @@ const signOff = async (): Promise<void> => {
 const lead = computed(() => {
   const key = conversation.value;
   const session = key ? sc.sessions.value.find((one) => one.key === key) : undefined;
-  return session ? (session.agent?.name ?? nameOf(session)) : undefined;
+  return session
+    ? faceOf({
+        name: session.agent?.name ?? nameOf(session),
+        role: Titles.parse(nameOf(session))?.role,
+        state: "working",
+      })
+    : undefined;
 });
 
 const done = async (): Promise<void> => {
@@ -91,8 +97,8 @@ void task.loadProjects();
       <div class="main">
         <TicketHead :is-full="isFull" :is-refining="ticket.isLive" :meta="meta" @full="isFull = !isFull" />
         <div class="body">
-          <StatusLine v-if="ticket.isLive && lead" :agent="{ name: lead, rank: 'lead', state: 'working' }" time="now">
-            {{ lead }} is refining it
+          <StatusLine v-if="ticket.isLive && lead" :agent="lead" time="now">
+            {{ lead.name }} is refining it
           </StatusLine>
           <AskCard
             v-if="signs"

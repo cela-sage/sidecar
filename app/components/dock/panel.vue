@@ -214,6 +214,7 @@ useShortcuts({
                 is-stacked
                 :icon="face.face.icon"
                 :name="face.face.name"
+                :role="face.role"
                 :size="14"
               />
             </span>

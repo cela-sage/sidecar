@@ -66,6 +66,7 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
               :icon="agent.icon"
               :name="agent.name"
               :presence="Org.presenceOf(mark)"
+              :role="role"
               :size="16"
             />
             <Icon v-else name="message" :size="12" />

@@ -1,5 +1,6 @@
 import type { TaskEnding, TaskRow } from "~~/shared/types/background";
 import type { AgentFace } from "~~/shared/types/session";
+import type { Role } from "~~/shared/types/task";
 import type { AgentShellOf } from "~/stores/agent-shells";
 
 const FACES = 3;
@@ -53,11 +54,12 @@ const pillTipOf = ({ terminals, shells, project }: PillTipOptions): string => {
 export interface PillFace {
   key: string;
   face: AgentFace;
+  role: Role | undefined;
 }
 
 const facesOf = (shells: AgentShellOf[]): PillFace[] => {
   const seen = new Map<string, PillFace>();
-  for (const { key, face } of shells) if (face && !seen.has(key)) seen.set(key, { key, face });
+  for (const { key, face, role } of shells) if (face && !seen.has(key)) seen.set(key, { key, face, role });
   return [...seen.values()].slice(0, FACES);
 };
 

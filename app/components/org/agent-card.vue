@@ -28,7 +28,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 <template>
   <div class="card" role="dialog" :aria-label="card.name">
     <div class="who">
-      <OrgAgentIcon :icon="icon" :name="card.name" :presence="Org.presenceOf(card.mark)" :size="44" />
+      <OrgAgentIcon :icon="icon" :name="card.name" :presence="Org.presenceOf(card.mark)" :role="card.role" :size="44" />
       <div class="names">
         <span class="top">
           <span class="name">{{ card.name }}</span>

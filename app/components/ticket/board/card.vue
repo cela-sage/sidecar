@@ -11,14 +11,12 @@ const emit = defineEmits<{ open: [] }>();
 const sc = useSidecar();
 const boards = $boards();
 
-const agentOf = (session: LiveSession): Agent => {
-  const role = Titles.parse(nameOf(session))?.role;
-  return {
+const agentOf = (session: LiveSession): Agent =>
+  faceOf({
     name: session.agent?.name ?? nameOf(session),
-    rank: rankOf(role),
+    role: Titles.parse(nameOf(session))?.role,
     state: session.presence === "online" ? "working" : "idle",
-  };
-};
+  });
 
 const lead = computed(() => {
   const { team } = meta.task;

@@ -2,6 +2,7 @@ import { useIntervalFn } from "@vueuse/core";
 import type { StopDone, TaskOutput, TaskRow } from "~~/shared/types/background";
 import type { DockTab } from "~~/shared/types/dock";
 import type { AgentFace } from "~~/shared/types/session";
+import type { Role } from "~~/shared/types/task";
 import type { ShellPin } from "~/utils/background-shell";
 
 const POLL_MS = 3000;
@@ -14,6 +15,7 @@ export interface AgentShellOf {
   task: TaskRow;
   agent: string;
   face?: AgentFace;
+  role: Role | undefined;
   isRunning: boolean;
 }
 
@@ -65,6 +67,7 @@ export const $agentShells = defineStore(() => {
         task,
         agent: row.agent?.name ?? row.name,
         ...(row.agent ? { face: row.agent } : {}),
+        role: row.role,
         isRunning: task.isRunning && !isGone(row.mark),
       })),
     ),

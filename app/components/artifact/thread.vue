@@ -87,7 +87,13 @@ const onKey = (event: KeyboardEvent): void => {
       <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">{{
         initialOf(message.by)
       }}</span>
-      <AgentAvatar v-else :animated="false" class="who" :name="authorOf(message.by)" :size="20" state="idle" />
+      <AgentAvatar
+        v-else
+        :animated="false"
+        class="who"
+        :size="20"
+        v-bind="faceOf({ name: authorOf(message.by), role: undefined })"
+      />
       <div class="said">
         <Prose class="body" :value="message.body" />
         <span class="meta mono-meta">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>

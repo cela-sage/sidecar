@@ -16,7 +16,7 @@ const state = computed(() => {
 
 <template>
   <header class="head">
-    <AgentAvatar name="Chief of Staff" rank="chief" :size="24" :state="state" />
+    <AgentAvatar :size="24" v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state })" />
     <Tooltip label="The one Chief of Staff, which keeps the whole history">
       <button
         class="pick plain-button focusable"

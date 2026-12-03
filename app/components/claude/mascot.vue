@@ -22,9 +22,7 @@ const { size = 44, state = "idle" } = defineProps<{ size?: number; state?: Masco
   <AgentAvatar
     :animated="state !== 'asleep'"
     :mono="state === 'asleep'"
-    name="Chief of Staff"
-    rank="chief"
     :size="size"
-    :state="MASCOT_STATE[state]"
+    v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state: MASCOT_STATE[state] })"
   />
 </template>
