@@ -53,7 +53,6 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
     :data-selected="isSelected"
     :data-task="isTask"
   >
-    <span v-if="isFront" class="bar" aria-hidden="true" />
     <Tooltip
       class="fill"
       :label="(card ? undefined : (tip ?? name)) ?? ''"
@@ -92,7 +91,7 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .row {
-  @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md border border-transparent px-2 transition-colors duration-instant ease-out;
+  @apply relative box-border flex h-7.5 flex-none items-center gap-2 rounded-md px-2 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .row[data-depth="1"] {
@@ -112,29 +111,22 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .row[data-front="true"] {
-  @apply bg-surface-raised;
+  @apply bg-surface-raised text-ink;
 }
 
-.row[data-selected="true"] {
-  @apply border-line-strong bg-surface-raised;
-}
-
+.row[data-selected="true"],
 .row[data-lit="true"] {
-  @apply border-line-strong bg-surface-raised;
+  @apply bg-surface-raised text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:not([data-selected="true"], [data-front="true"], [data-lit="true"]):hover {
-    @apply bg-surface-raised;
+    @apply bg-surface-raised text-ink;
   }
 }
 
-.bar {
-  @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-xs bg-invert;
-}
-
 .open {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-ink;
+  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-inherit;
 }
 
 .who {
@@ -142,11 +134,11 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .lead {
-  @apply grid size-4 flex-none place-items-center text-ink-secondary;
+  @apply grid size-4.5 flex-none place-items-center text-ink-tertiary;
 }
 
 .name {
-  @apply max-w-full flex-none truncate ink-text-body;
+  @apply max-w-full flex-none truncate ink-text-small;
 }
 
 .sub {
@@ -166,7 +158,7 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 }
 
 .row[data-mark="raised"] .name {
-  @apply text-danger;
+  @apply font-medium text-ink;
 }
 
 .end {

@@ -47,7 +47,6 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     :data-kind="kind"
     :data-mark="mark"
   >
-    <span v-if="isFront" class="bar" aria-hidden="true" />
     <span class="lead" :data-bare="!$slots.lead">
       <span class="glyph" aria-hidden="true"><slot name="lead" /></span>
       <button
@@ -79,7 +78,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .head {
-  @apply relative box-border flex h-7 flex-none items-center gap-2 rounded-md px-2 transition-colors duration-instant ease-out;
+  @apply relative box-border flex h-7.5 flex-none items-center gap-2 rounded-md px-2 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .head[data-depth="1"] {
@@ -99,11 +98,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .head[data-front="true"] {
-  @apply bg-surface-raised;
-}
-
-.bar {
-  @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-xs bg-invert;
+  @apply bg-surface-raised text-ink;
 }
 
 .lead {
@@ -133,7 +128,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 
 @media (hover: hover) and (pointer: fine) {
   .head:not([data-front="true"]):hover {
-    @apply bg-surface-raised;
+    @apply bg-surface-raised text-ink;
   }
 
   /* A hidden glyph still paints over the chevron, so it would take the chevron's click. */
@@ -147,11 +142,15 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .name {
-  @apply h-7 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-body text-ink;
+  @apply h-7.5 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-small text-inherit;
+}
+
+.head[data-kind="domain"] {
+  @apply mt-2.5 h-7 text-ink-tertiary;
 }
 
 .head[data-kind="domain"] .name {
-  @apply font-medium;
+  @apply h-7 ink-text-caption;
 }
 
 .head[data-kind="project"] .name,
@@ -160,7 +159,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .head[data-mark="raised"] .name {
-  @apply text-danger;
+  @apply font-medium text-ink;
 }
 
 .tag {
