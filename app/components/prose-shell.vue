@@ -92,6 +92,7 @@ useResizeObserver(body, measure);
     <figcaption class="bar">
       <span class="language">{{ isBang ? "" : language }}</span>
       <Tooltip
+        class="fill"
         label="It runs in this conversation's folder, which /cd moves"
         :open="where && !isOpen ? undefined : false"
       >
@@ -134,6 +135,10 @@ useResizeObserver(body, measure);
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .block {
   @apply mx-0 mt-0 mb-2 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface-raised;
 }

@@ -84,7 +84,7 @@ watch(
   </figure>
   <figure v-else-if="isFramed || diagram || visual" class="code">
     <figcaption class="bar">
-      <Tooltip v-if="caption" label="Open in Files">
+      <Tooltip v-if="caption" class="fill" label="Open in Files">
         <button class="file plain-button focusable" type="button" @click="open">
           <Icon class="file-icon" name="fileText" />
           <span class="file-path">{{ caption.path }}</span>
@@ -105,6 +105,10 @@ watch(
 </template>
 
 <style scoped>
+.fill {
+  @apply flex min-w-0 flex-1;
+}
+
 .drawn {
   @apply relative mx-0 mt-0 mb-2 min-w-0;
 }
