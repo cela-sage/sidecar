@@ -237,14 +237,14 @@ onMounted(() => {
 .door .surface {
   @apply relative overflow-hidden;
   --surface-structure:
-    height var(--duration-base) var(--ease-drawer), width var(--duration-base) var(--ease-drawer),
-    scale var(--duration-press) var(--ease-out);
+    height var(--duration-base) var(--ease-in-out), width var(--duration-base) var(--ease-in-out),
+    scale var(--duration-instant) var(--ease-out);
 
   &[data-open="false"] {
-    @apply shadow-md;
+    @apply shadow-float;
     --surface-structure:
-      height var(--duration-snappy) var(--ease-drawer), width var(--duration-snappy) var(--ease-drawer),
-      scale var(--duration-press) var(--ease-out);
+      height var(--duration-quick) var(--ease-in-out), width var(--duration-quick) var(--ease-in-out),
+      scale var(--duration-instant) var(--ease-out);
   }
 
   &[data-instant="true"],
@@ -254,7 +254,7 @@ onMounted(() => {
 }
 
 .layer {
-  @apply absolute right-0 bottom-0 transition-opacity duration-(--duration-snappy) ease-out;
+  @apply absolute right-0 bottom-0 transition-opacity duration-quick ease-out;
 
   &[data-on="false"] {
     @apply pointer-events-none opacity-0;

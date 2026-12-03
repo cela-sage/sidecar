@@ -167,11 +167,11 @@ defineExpose({ focus: () => input.value?.focus() });
 
 <style scoped>
 .composer {
-  @apply relative flex flex-col gap-1.5 rounded-2xl border border-border-strong bg-raised pt-2.5 pr-2.5 pb-2 pl-3.5 shadow-sm transition-colors duration-(--duration-fast) ease-out;
+  @apply relative flex flex-col gap-1.5 rounded-xl border border-line-strong bg-surface pt-2.5 pr-2.5 pb-2 pl-3.5 transition-colors duration-quick ease-out;
 }
 
 .composer:focus-within {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .bar {
@@ -187,19 +187,19 @@ defineExpose({ focus: () => input.value?.focus() });
 }
 
 .broadcast {
-  @apply inline-flex min-w-0 cursor-pointer items-center gap-1.75 truncate typo-caption text-muted;
+  @apply inline-flex min-w-0 cursor-pointer items-center gap-1.75 truncate ink-text-caption text-ink-secondary;
 }
 
 .check {
-  @apply m-0 size-3.25 flex-none cursor-pointer accent-fg;
+  @apply m-0 size-3.25 flex-none cursor-pointer accent-ink;
 }
 
 .hint {
-  @apply inline-flex flex-none items-center gap-1.5 typo-mono-micro font-medium whitespace-nowrap text-muted;
+  @apply inline-flex flex-none items-center gap-1.5 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
 }
 
 .send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-colors duration-(--duration-fast) ease-out;
+  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-ink text-canvas transition-colors duration-quick ease-out;
 }
 
 .composer[data-reply="true"] .send {
@@ -207,7 +207,7 @@ defineExpose({ focus: () => input.value?.focus() });
 }
 
 .send:disabled {
-  @apply bg-sunken text-subtle;
+  @apply bg-surface-raised text-ink-tertiary;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -38,7 +38,7 @@ watch(
 <template>
   <aside class="chat" aria-label="The board assistant on this ticket">
     <header class="top">
-      <h2 class="typo-body font-semibold">Assistant</h2>
+      <h2 class="ink-text-body font-medium">Assistant</h2>
     </header>
     <div ref="scroller" class="turns scrollbar-none">
       <div v-for="turn in turns" :key="turn.at" class="turn" :data-failed="!!turn.failed" :data-who="turn.who">
@@ -89,11 +89,11 @@ watch(
 
 <style scoped>
 .chat {
-  @apply flex min-h-0 min-w-0 flex-col border-l border-l-border bg-canvas;
+  @apply flex min-h-0 min-w-0 flex-col border-l border-l-line bg-canvas;
 }
 
 .top {
-  @apply flex h-11 flex-none items-center gap-2 border-b border-b-border px-4;
+  @apply flex h-11 flex-none items-center gap-2 border-b border-b-line px-4;
 }
 
 .top h2 {
@@ -105,23 +105,23 @@ watch(
 }
 
 .turn {
-  @apply flex min-w-0 flex-none flex-col gap-2 typo-body;
+  @apply flex min-w-0 flex-none flex-col gap-2 ink-text-body;
 }
 
 .turn[data-who="you"] {
-  @apply max-w-[85%] self-end rounded-box bg-sunken px-3 py-2;
+  @apply max-w-[85%] self-end rounded-lg bg-surface-raised px-3 py-2;
 }
 
 .turn[data-failed="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .proposal {
-  @apply flex flex-col items-start gap-3 rounded-box border border-border bg-raised p-3;
+  @apply flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-3;
 }
 
 .wrote {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .pending {
@@ -129,7 +129,7 @@ watch(
 }
 
 .bone {
-  @apply h-3 rounded-full bg-linear-90 from-sunken via-border-strong to-sunken;
+  @apply h-3 rounded-full bg-linear-90 from-surface-raised via-line-strong to-surface-raised;
   animation: cela-shimmer var(--duration-shimmer) linear infinite;
   background-size: 200% 100%;
 }
@@ -144,12 +144,12 @@ watch(
 
 @media (prefers-reduced-motion: reduce) {
   .bone {
-    @apply bg-sunken bg-none;
+    @apply bg-surface-raised bg-none;
     animation: none;
   }
 }
 
 .meter {
-  @apply inline-flex h-7 items-center rounded-full pr-2.25 pl-1.75 typo-mono-meta font-medium whitespace-nowrap text-muted;
+  @apply inline-flex h-7 items-center rounded-full pr-2.25 pl-1.75 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
 }
 </style>

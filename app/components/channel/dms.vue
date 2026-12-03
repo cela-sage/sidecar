@@ -96,7 +96,7 @@ watch(
 }
 
 .list {
-  @apply box-border flex w-75 flex-none flex-col gap-0.5 overflow-y-auto border-r border-r-border px-2 py-2.5;
+  @apply box-border flex w-75 flex-none flex-col gap-0.5 overflow-y-auto border-r border-r-line px-2 py-2.5;
 }
 
 .list-head {
@@ -104,24 +104,24 @@ watch(
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .sub {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .pair {
-  @apply flex items-center gap-2.5 rounded-lg border border-transparent bg-transparent p-2 text-left text-fg;
+  @apply flex items-center gap-2.5 rounded-lg border border-transparent bg-transparent p-2 text-left text-ink;
 }
 
 .pair[aria-current="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pair:not([aria-current="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -142,15 +142,15 @@ watch(
 }
 
 .pair-names {
-  @apply typo-caption-strong;
+  @apply ink-text-caption font-medium;
 }
 
 .pair-last {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .at {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 .read {
@@ -158,15 +158,15 @@ watch(
 }
 
 .read-head {
-  @apply flex h-13 flex-none items-center gap-2.5 border-b border-b-border px-5;
+  @apply flex h-13 flex-none items-center gap-2.5 border-b border-b-line px-5;
 }
 
 .read-names {
-  @apply typo-body-strong font-extrabold tracking-tight;
+  @apply ink-text-body-strong font-medium tracking-tight;
 }
 
 .chip {
-  @apply flex-none rounded-full bg-sunken px-1.75 py-0.5 typo-mono-pico font-semibold tracking-widest text-muted;
+  @apply flex-none rounded-full bg-surface-raised px-1.75 py-0.5 ink-text-meta font-medium tracking-widest text-ink-secondary;
 }
 
 .spacer {
@@ -174,7 +174,7 @@ watch(
 }
 
 .note {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .scroll {
@@ -190,7 +190,7 @@ watch(
 }
 
 .said[data-focused="true"] {
-  @apply -mx-2.5 rounded-box bg-sunken p-2.5;
+  @apply -mx-2.5 rounded-lg bg-surface-raised p-2.5;
 }
 
 .said-body {
@@ -202,10 +202,10 @@ watch(
 }
 
 .said-name {
-  @apply typo-body font-extrabold;
+  @apply ink-text-body font-medium;
 }
 
 .said-text {
-  @apply typo-body leading-relaxed text-pretty;
+  @apply ink-text-body leading-relaxed text-pretty;
 }
 </style>

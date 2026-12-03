@@ -49,7 +49,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 <template>
   <aside class="review" aria-label="Review of this ticket">
     <header class="top">
-      <h2 class="typo-body font-semibold">Review</h2>
+      <h2 class="ink-text-body font-medium">Review</h2>
     </header>
     <ol class="rail scrollbar-none">
       <li v-for="step in steps" :key="step.key" class="step" :data-state="step.state">
@@ -58,9 +58,9 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
           <span class="wire" />
         </span>
         <div class="body">
-          <span class="typo-body font-semibold">{{ step.tip }}</span>
+          <span class="ink-text-body font-medium">{{ step.tip }}</span>
           <span v-if="step.key === 'qa' && qaAgent" class="agent"><ProseConversation :conversation="qaAgent" /></span>
-          <p v-if="saidAt(step.key)" class="said typo-body">{{ saidAt(step.key) }}</p>
+          <p v-if="saidAt(step.key)" class="said ink-text-body">{{ saidAt(step.key) }}</p>
           <template v-if="step.state === 'now'">
             <UiTextarea v-model="note" placeholder="A note, needed if you send it back" />
             <span class="acts">
@@ -80,11 +80,11 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 
 <style scoped>
 .review {
-  @apply flex min-h-0 min-w-0 flex-col border-l border-l-border;
+  @apply flex min-h-0 min-w-0 flex-col border-l border-l-line;
 }
 
 .top {
-  @apply flex h-11 flex-none items-center border-b border-b-border px-4;
+  @apply flex h-11 flex-none items-center border-b border-b-line px-4;
 }
 
 .top h2 {
@@ -104,7 +104,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 }
 
 .node {
-  @apply grid size-5 flex-none place-items-center rounded-full border border-border-strong text-success-content;
+  @apply grid size-5 flex-none place-items-center rounded-full border border-line-strong text-canvas;
 }
 
 .step[data-state="done"] .node {
@@ -112,7 +112,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 }
 
 .step[data-state="now"] .node {
-  @apply border-secondary bg-secondary;
+  @apply border-line-strong bg-ink-secondary;
 }
 
 .step[data-state="todo"] .node {
@@ -120,7 +120,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 }
 
 .wire {
-  @apply w-px flex-1 bg-border-strong;
+  @apply w-px flex-1 bg-line-strong;
 }
 
 .step:last-child .wire {
@@ -132,11 +132,11 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 }
 
 .step[data-state="todo"] .body {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .said {
-  @apply m-0 text-muted;
+  @apply m-0 text-ink-secondary;
 }
 
 .agent {

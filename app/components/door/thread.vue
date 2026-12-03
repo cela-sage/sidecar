@@ -53,15 +53,15 @@ const ask = computed(() => questions.openIn(door.key));
 }
 
 .you {
-  @apply m-0 max-w-11/12 self-end rounded-box rounded-br-sm bg-sunken px-3 py-2 typo-body leading-normal text-pretty whitespace-pre-wrap;
+  @apply m-0 max-w-11/12 self-end rounded-lg rounded-br-sm bg-surface-raised px-3 py-2 ink-text-body leading-normal text-pretty whitespace-pre-wrap;
 }
 
 .receipts {
-  @apply flex flex-col overflow-hidden rounded-xl border border-border;
+  @apply flex flex-col overflow-hidden rounded-xl border border-line;
 }
 
 .busy {
-  @apply m-0 flex min-w-0 items-center gap-2 typo-body;
+  @apply m-0 flex min-w-0 items-center gap-2 ink-text-body;
 }
 
 .busy-line {
@@ -69,14 +69,14 @@ const ask = computed(() => questions.openIn(door.key));
 }
 
 .says {
-  @apply typo-body;
+  @apply ink-text-body;
 }
 
 .failure {
-  @apply m-0 rounded-field border border-error bg-error-soft px-3 py-2 typo-caption text-error;
+  @apply m-0 rounded-lg border border-danger bg-surface-raised px-3 py-2 ink-text-caption text-danger;
 }
 
 .foot {
-  @apply m-0 -mt-1 truncate text-subtle normal-case;
+  @apply m-0 -mt-1 truncate text-ink-tertiary normal-case;
 }
 </style>

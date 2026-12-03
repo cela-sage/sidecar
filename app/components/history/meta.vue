@@ -29,19 +29,19 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
 
 <style scoped>
 .meta {
-  @apply flex flex-wrap items-center gap-1.5 text-subtle normal-case;
+  @apply flex flex-wrap items-center gap-1.5 text-ink-tertiary normal-case;
 }
 
 .pulse {
-  @apply size-1.5 breathe bg-primary;
+  @apply size-1.5 breathe bg-invert;
 }
 
 [data-tone="live"] {
-  @apply text-primary;
+  @apply text-ink;
 }
 
 [data-tone="waiting"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 [data-tone="add"] {
@@ -49,6 +49,6 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
 }
 
 [data-tone="remove"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

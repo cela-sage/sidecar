@@ -194,7 +194,7 @@ const pick = (key: MoreItem["key"]): void => {
 
 .post[data-focused="true"],
 .post[data-raise="waiting"] {
-  --pill-bg: var(--raised);
+  --pill-bg: var(--surface);
 }
 
 .post:hover :deep(.reactions .add) {
@@ -212,13 +212,13 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .post[data-focused="true"] {
-  @apply mx-2.5 rounded-box bg-sunken px-2.5;
+  @apply mx-2.5 rounded-lg bg-surface-raised px-2.5;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .post:hover {
-    --pill-bg: var(--raised);
-    @apply mx-2.5 rounded-box bg-sunken px-2.5;
+    --pill-bg: var(--surface);
+    @apply mx-2.5 rounded-lg bg-surface-raised px-2.5;
   }
 
   .post[data-pane="true"]:hover {
@@ -227,7 +227,7 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .post[data-raise="waiting"] {
-  @apply mx-2.5 rounded-box bg-error-soft px-2.5;
+  @apply mx-2.5 rounded-lg bg-surface-raised px-2.5;
 }
 
 .post[data-raise="waiting"][data-pane="true"] {
@@ -235,7 +235,7 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .post[data-raise="waiting"][data-focused="true"] {
-  @apply ring-2 ring-error/45 ring-inset;
+  @apply ring-2 ring-danger/45 ring-inset;
 }
 
 .avatar {
@@ -243,7 +243,7 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .gone {
-  @apply h-0.75 w-4 rounded-full bg-border-strong;
+  @apply h-0.75 w-4 rounded-full bg-line-strong;
 }
 
 .body {
@@ -255,23 +255,23 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .name {
-  @apply typo-body font-extrabold tracking-tight text-fg;
+  @apply ink-text-body font-medium tracking-tight text-ink;
 }
 
 .post[data-presence="removed"] .name {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .post[data-presence="removed"] .text {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .at {
-  @apply typo-mono-micro text-subtle;
+  @apply ink-text-meta text-ink-tertiary;
 }
 
 .text {
-  @apply typo-body leading-relaxed text-pretty text-fg;
+  @apply ink-text-body leading-relaxed text-pretty text-ink;
 }
 
 .pictures {
@@ -279,7 +279,7 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .reply-to {
-  @apply flex min-w-0 items-center gap-1.5 self-start border-0 bg-transparent p-0 text-left typo-caption text-muted;
+  @apply flex min-w-0 items-center gap-1.5 self-start border-0 bg-transparent p-0 text-left ink-text-caption text-ink-secondary;
 }
 
 .reply-to-lead {
@@ -287,7 +287,7 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .reply-to-text {
-  @apply min-w-0 truncate text-primary-deep;
+  @apply min-w-0 truncate text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -297,15 +297,15 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .reach {
-  @apply m-0 flex items-center gap-1.5 typo-mono-micro font-medium tracking-wide text-muted;
+  @apply m-0 flex items-center gap-1.5 ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .token {
-  @apply mt-1.5 flex max-w-130 flex-col gap-2 rounded-xl border border-border bg-canvas px-3 pt-2.5 pb-3;
+  @apply mt-1.5 flex max-w-130 flex-col gap-2 rounded-xl border border-line bg-canvas px-3 pt-2.5 pb-3;
 }
 
 .token-title {
-  @apply typo-caption-strong text-fg;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .choices {
@@ -313,32 +313,32 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .choice {
-  @apply flex flex-col gap-0.75 rounded-lg border border-border bg-raised px-2.5 py-2;
+  @apply flex flex-col gap-0.75 rounded-lg border border-line bg-surface px-2.5 py-2;
 }
 
 .choice[data-on="true"] {
-  @apply border-border-strong;
+  @apply border-line-strong;
 }
 
 .choice-name {
-  @apply flex items-center gap-1.5 typo-caption-medium text-muted;
+  @apply flex items-center gap-1.5 ink-text-caption font-medium text-ink-secondary;
 }
 
 .choice[data-on="true"] .choice-name {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .choice-meta {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .thread {
-  @apply -ml-1.5 inline-flex h-7.5 items-center gap-2 self-start rounded-lg border border-transparent bg-transparent pr-2.5 pl-1.5 transition-colors duration-(--duration-fast) ease-out;
+  @apply -ml-1.5 inline-flex h-7.5 items-center gap-2 self-start rounded-lg border border-transparent bg-transparent pr-2.5 pl-1.5 transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .thread:hover {
-    @apply border-border bg-raised;
+    @apply border-line bg-surface;
   }
 }
 
@@ -351,15 +351,15 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .count {
-  @apply typo-caption-strong whitespace-nowrap text-primary-deep;
+  @apply ink-text-caption font-medium whitespace-nowrap text-ink;
 }
 
 .count[data-waiting="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .last {
-  @apply typo-caption whitespace-nowrap text-muted;
+  @apply ink-text-caption whitespace-nowrap text-ink-secondary;
 }
 
 @media (prefers-reduced-motion: reduce) {

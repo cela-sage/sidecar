@@ -18,6 +18,6 @@ const domain = computed(() => {
 
 <style scoped>
 .emoji {
-  @apply inline-flex size-4.5 flex-none items-center justify-center typo-body;
+  @apply inline-flex size-4.5 flex-none items-center justify-center ink-text-body;
 }
 </style>

@@ -58,32 +58,32 @@ const rows = computed(() =>
 
 <style scoped>
 .menu {
-  @apply flex w-75 flex-col gap-0.5 rounded-xl bg-raised p-1 shadow-lg ring-1 ring-border;
+  @apply flex w-75 flex-col gap-0.5 rounded-xl bg-surface p-1 shadow-float ring-1 ring-line;
 }
 
 .item {
-  @apply flex h-8.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply flex h-8.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 .item[data-on="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .item:hover {
-    @apply bg-primary-soft;
+    @apply bg-surface-raised;
   }
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate typo-caption font-medium;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium;
 }
 
 .item[data-on="true"] .name {
-  @apply font-bold;
+  @apply font-medium;
 }
 
 .id {
-  @apply max-w-30 flex-none truncate typo-mono-micro text-subtle;
+  @apply max-w-30 flex-none truncate ink-text-meta text-ink-tertiary;
 }
 </style>

@@ -26,7 +26,7 @@ watch(look.theme, tell);
 
 <style scoped>
 .thumb {
-  @apply relative block h-10 w-16 flex-none overflow-hidden rounded-md border border-border bg-raised;
+  @apply relative block h-10 w-16 flex-none overflow-hidden rounded-md border border-line bg-surface;
 }
 
 iframe {

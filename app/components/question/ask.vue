@@ -59,15 +59,15 @@ const canLeave = computed(() => !ask.questions.some((one) => one.tool));
 
 <style scoped>
 .asks {
-  @apply flex flex-col gap-2 rounded-xl bg-sunken p-3;
+  @apply flex flex-col gap-2 rounded-xl bg-surface-raised p-3;
 }
 
 .eyebrow {
-  @apply flex items-center gap-1.5 font-semibold text-warning;
+  @apply flex items-center gap-1.5 font-medium text-ink;
 }
 
 .eyebrow-dot {
-  @apply size-1.75 bg-warning;
+  @apply size-1.75 bg-ink-secondary;
 }
 
 .foot {
@@ -75,10 +75,10 @@ const canLeave = computed(() => !ask.questions.some((one) => one.tool));
 }
 
 .hint {
-  @apply min-w-0 flex-1 typo-caption text-muted;
+  @apply min-w-0 flex-1 ink-text-caption text-ink-secondary;
 }
 
 .link {
-  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold text-muted underline underline-offset-3 disabled:opacity-60;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium text-ink-secondary underline underline-offset-3 disabled:opacity-60;
 }
 </style>

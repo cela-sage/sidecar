@@ -80,13 +80,13 @@ const owners = computed(() =>
       <TicketPriority v-if="meta.task.priority" :level="meta.task.priority" />
     </header>
     <button class="open plain-button focusable" type="button" :data-tip="Tasks.tipOf(meta)" @click="emit('open')">
-      <span class="title typo-body-medium">{{ meta.title }}</span>
+      <span class="title ink-text-body-strong">{{ meta.title }}</span>
     </button>
     <div v-if="children.length" class="track">
       <span class="segments" role="img" :aria-label="childrenSay" :data-tip="childrenSay">
         <i v-for="one in children" :key="one.slug" :data-status="statusOf(one)" />
       </span>
-      <span class="count typo-caption">{{ signed }}/{{ children.length }}</span>
+      <span class="count ink-text-caption">{{ signed }}/{{ children.length }}</span>
     </div>
     <div v-else-if="subtasks.length" class="track">
       <span class="segments" role="img" :aria-label="subtasksSay" :data-tip="subtasksSay">
@@ -98,14 +98,14 @@ const owners = computed(() =>
     </div>
     <div v-else-if="waits" class="track" :data-tip="waits">
       <UiIcon :icon="Clock" size="xs" />
-      <span class="wait typo-caption">{{ waits }}</span>
+      <span class="wait ink-text-caption">{{ waits }}</span>
     </div>
     <div v-else-if="hasSteps" class="track">
       <TicketPills :steps="steps" />
     </div>
     <footer class="foot">
       <UiBadge v-if="isBacklog" size="xs" :tone="label.tone">{{ label.name }}</UiBadge>
-      <span v-if="meta.task.team" class="team typo-caption">#{{ meta.task.team }}</span>
+      <span v-if="meta.task.team" class="team ink-text-caption">#{{ meta.task.team }}</span>
       <span class="grow" />
       <ChannelFace v-if="lead" is-bare :size="16" :speaker="lead" />
       <UiButton
@@ -123,11 +123,11 @@ const owners = computed(() =>
 
 <style scoped>
 .card {
-  @apply flex min-w-0 flex-none flex-col gap-2 rounded-xl bg-raised p-3 shadow-sm transition-shadow duration-(--duration-press) ease-out hover:shadow-md;
+  @apply flex min-w-0 flex-none flex-col gap-2 rounded-xl bg-surface p-3 transition-shadow duration-instant ease-out hover:shadow-float;
 }
 
 .card[data-needs="true"] {
-  @apply bg-error-soft;
+  @apply bg-surface-raised;
 }
 
 .card[draggable="true"] {
@@ -141,7 +141,7 @@ const owners = computed(() =>
 .head,
 .foot,
 .track {
-  @apply flex min-w-0 items-center gap-1.5 text-muted;
+  @apply flex min-w-0 items-center gap-1.5 text-ink-secondary;
 }
 
 .head {
@@ -154,7 +154,7 @@ const owners = computed(() =>
 }
 
 .slug {
-  @apply min-w-0 truncate typo-mono-micro font-mono leading-4;
+  @apply min-w-0 truncate ink-text-meta font-mono leading-4;
 }
 
 .track {
@@ -170,7 +170,7 @@ const owners = computed(() =>
 }
 
 .title {
-  @apply line-clamp-2 text-fg;
+  @apply line-clamp-2 text-ink;
 }
 
 .open:hover .title {
@@ -182,11 +182,11 @@ const owners = computed(() =>
 }
 
 .segments i {
-  @apply h-1 flex-1 rounded-full bg-border-strong;
+  @apply h-1 flex-1 rounded-full bg-line-strong;
 }
 
 .segments i[data-status="in_progress"] {
-  @apply bg-primary;
+  @apply bg-invert;
 }
 
 .segments i[data-status="completed"] {

@@ -32,6 +32,6 @@ const goAway = (): void => {
 }
 
 .elsewhere::before {
-  @apply size-1.5 rounded-full bg-primary content-[''];
+  @apply size-1.5 rounded-full bg-invert content-[''];
 }
 </style>

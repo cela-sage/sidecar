@@ -44,16 +44,16 @@ const statusOf = ({ task }: TaskMeta): string => {
         <UiIcon v-if="statusOf(child) === 'completed'" :icon="Check" size="xs" />
         <span v-else-if="statusOf(child) === 'in_progress'" class="spinner" />
       </span>
-      <span class="subject typo-body">{{ child.title }}</span>
+      <span class="subject ink-text-body">{{ child.title }}</span>
       <span class="owner mono-meta">{{ child.task.team ? `#${child.task.team}` : "no team" }}</span>
-      <span class="owner typo-caption">{{ TicketBoard.stateNameOf(child.task.state) }}</span>
+      <span class="owner ink-text-caption">{{ TicketBoard.stateNameOf(child.task.state) }}</span>
     </button>
     <div v-for="task in tasks" :key="task.id" class="row" :data-status="task.status">
       <span class="node" aria-hidden="true">
         <UiIcon v-if="task.status === 'completed'" :icon="Check" size="xs" />
         <span v-else-if="task.status === 'in_progress'" class="spinner" />
       </span>
-      <span class="subject typo-body">{{ task.subject }}</span>
+      <span class="subject ink-text-body">{{ task.subject }}</span>
       <span v-if="task.owner" class="owner mono-meta">{{ ownerOf(task.owner) }}</span>
     </div>
   </section>
@@ -69,11 +69,11 @@ const statusOf = ({ task }: TaskMeta): string => {
 }
 
 .child {
-  @apply border-0 bg-transparent text-left hover:bg-sunken;
+  @apply border-0 bg-transparent text-left hover:bg-surface-raised;
 }
 
 .node {
-  @apply grid size-4 flex-none place-items-center rounded-full border border-dashed border-border-strong text-success-content;
+  @apply grid size-4 flex-none place-items-center rounded-full border border-dashed border-line-strong text-canvas;
 }
 
 .row[data-status="completed"] .node {
@@ -89,10 +89,10 @@ const statusOf = ({ task }: TaskMeta): string => {
 }
 
 .row[data-status="completed"] .subject {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .owner {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 </style>

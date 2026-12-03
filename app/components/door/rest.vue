@@ -24,7 +24,7 @@ defineEmits<{ open: [] }>();
 
 <style scoped>
 .rest {
-  @apply flex h-12 items-center gap-2 rounded-full border-0 bg-transparent py-0 pr-1.5 pl-1 text-left text-fg;
+  @apply flex h-12 items-center gap-2 rounded-full border-0 bg-transparent py-0 pr-1.5 pl-1 text-left text-ink;
 }
 
 .perch {
@@ -36,18 +36,18 @@ defineEmits<{ open: [] }>();
 }
 
 .who-name {
-  @apply typo-body leading-tight font-extrabold;
+  @apply ink-text-body leading-tight font-medium;
 }
 
 .who-line {
-  @apply truncate typo-caption leading-tight font-medium;
+  @apply truncate ink-text-caption leading-tight font-medium;
 }
 
 .who-line[data-quiet="true"] {
-  @apply font-normal text-muted;
+  @apply font-normal text-ink-secondary;
 }
 
 .ask {
-  @apply ml-1 inline-flex h-8.5 flex-none items-center rounded-full bg-fg px-3.5 typo-caption font-semibold text-canvas;
+  @apply ml-1 inline-flex h-8.5 flex-none items-center rounded-full bg-ink px-3.5 ink-text-caption font-medium text-canvas;
 }
 </style>

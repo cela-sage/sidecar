@@ -37,7 +37,7 @@ const size = computed(() => {
 
 <style scoped>
 .field {
-  @apply flex h-7.5 items-center gap-2 overflow-hidden rounded-full border border-border bg-sunken pr-3 pl-2.5 typo-caption whitespace-nowrap text-muted;
+  @apply flex h-7.5 items-center gap-2 overflow-hidden rounded-full border border-line bg-surface-raised pr-3 pl-2.5 ink-text-caption whitespace-nowrap text-ink-secondary;
   cursor: text;
 }
 
@@ -50,11 +50,11 @@ const size = computed(() => {
 }
 
 .field:hover {
-  @apply border-border-strong;
+  @apply border-line-strong;
 }
 
 .glass {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .placeholder {

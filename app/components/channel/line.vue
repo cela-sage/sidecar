@@ -30,14 +30,14 @@ const { item } = defineProps<{ item: SystemItem }>();
 }
 
 .words {
-  @apply min-w-0 truncate typo-caption text-muted;
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 
 .what {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .at {
-  @apply typo-mono-micro text-subtle;
+  @apply ink-text-meta text-ink-tertiary;
 }
 </style>

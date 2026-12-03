@@ -78,39 +78,39 @@ const send = (): void => {
 }
 
 .header {
-  @apply flex items-center gap-2 text-muted;
+  @apply flex items-center gap-2 text-ink-secondary;
 }
 
 .text {
-  @apply m-0 typo-body leading-normal text-pretty wrap-break-word whitespace-pre-wrap;
+  @apply m-0 ink-text-body leading-normal text-pretty wrap-break-word whitespace-pre-wrap;
 }
 
 .options {
-  @apply flex flex-col overflow-hidden rounded-xl border border-border;
+  @apply flex flex-col overflow-hidden rounded-xl border border-line;
 }
 
 .option {
-  @apply flex cursor-pointer flex-col gap-px border-t border-t-border px-2.5 py-1.5 text-left first:border-t-0 hover:bg-sunken disabled:cursor-default disabled:opacity-60;
+  @apply flex cursor-pointer flex-col gap-px border-t border-t-line px-2.5 py-1.5 text-left first:border-t-0 hover:bg-surface-raised disabled:cursor-default disabled:opacity-60;
 
   &[aria-pressed="true"] {
-    @apply bg-primary-soft;
+    @apply bg-surface-raised;
   }
 }
 
 .other {
-  @apply flex items-center gap-2 border-t border-t-border px-2.5 py-1;
+  @apply flex items-center gap-2 border-t border-t-line px-2.5 py-1;
 
   &[data-picked="true"] {
-    @apply bg-primary-soft;
+    @apply bg-surface-raised;
   }
 }
 
 .label {
-  @apply typo-caption-strong;
+  @apply ink-text-caption font-medium;
 }
 
 .description {
-  @apply typo-caption text-pretty text-muted;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .send {

@@ -295,7 +295,7 @@ useShortcuts(
 }
 
 .bar {
-  @apply flex flex-none items-center gap-2 border-b border-b-border py-2.5 pr-2.5 pl-3.5;
+  @apply flex flex-none items-center gap-2 border-b border-b-line py-2.5 pr-2.5 pl-3.5;
 }
 
 .bar[data-layout="stacked"] {
@@ -307,11 +307,11 @@ useShortcuts(
 }
 
 .title {
-  @apply typo-body-strong font-bold;
+  @apply ink-text-body-strong font-medium;
 }
 
 .meta {
-  @apply text-muted normal-case;
+  @apply text-ink-secondary normal-case;
 }
 
 .spacer {
@@ -323,7 +323,7 @@ useShortcuts(
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .step:disabled {
@@ -343,11 +343,11 @@ useShortcuts(
 }
 
 .ask {
-  @apply typo-heading-md text-fg;
+  @apply ink-text-heading text-ink;
 }
 
 p.ask {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .say {
@@ -359,7 +359,7 @@ p.ask {
 }
 
 .reply {
-  @apply typo-body text-muted;
+  @apply ink-text-body text-ink-secondary;
 }
 
 .scroll {
@@ -372,12 +372,12 @@ p.ask {
 }
 
 .divider {
-  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-primary normal-case;
+  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink normal-case;
 }
 
 .divider::before,
 .divider::after {
-  @apply h-px flex-1 bg-primary content-[''];
+  @apply h-px flex-1 bg-invert content-[''];
 }
 
 .empty {
@@ -385,7 +385,7 @@ p.ask {
 }
 
 .notice {
-  @apply m-2 flex-none typo-body;
+  @apply m-2 flex-none ink-text-body;
 }
 
 .heads {
@@ -397,7 +397,7 @@ p.ask {
 }
 
 .quiet {
-  @apply flex flex-1 items-center justify-center gap-2.5 p-6 typo-body text-pretty text-muted;
+  @apply flex flex-1 items-center justify-center gap-2.5 p-6 ink-text-body text-pretty text-ink-secondary;
 }
 
 .quiet p {
@@ -405,11 +405,11 @@ p.ask {
 }
 
 .pulse {
-  @apply breathe size-2 bg-primary;
+  @apply breathe size-2 bg-invert;
 }
 
 /* Waiting on a person is not work in progress, so it holds still. */
 .pulse[data-tone="waiting"] {
-  @apply animate-none bg-warning;
+  @apply animate-none bg-ink-secondary;
 }
 </style>

@@ -53,15 +53,15 @@ const left = computed(() => lines.length - SHOWN);
 }
 
 .name {
-  @apply flex-none typo-caption-strong font-semibold;
+  @apply flex-none ink-text-caption font-medium;
 }
 
 .where {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .end {
-  @apply flex max-w-40 flex-none items-center justify-end truncate typo-caption text-muted;
+  @apply flex max-w-40 flex-none items-center justify-end truncate ink-text-caption text-ink-secondary;
 }
 
 .cause {
@@ -73,7 +73,7 @@ const left = computed(() => lines.length - SHOWN);
 }
 
 .more {
-  @apply border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep hover:text-primary;
+  @apply border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:text-ink;
 }
 
 .spin {

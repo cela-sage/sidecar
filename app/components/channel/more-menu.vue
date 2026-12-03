@@ -104,17 +104,17 @@ useEventListener(window, "resize", () => emit("close"));
 
 <style scoped>
 .menu {
-  @apply fixed z-50 box-border flex flex-col rounded-xl border border-border bg-raised p-1.5 shadow-lg outline-none;
-  animation: rise var(--duration-fast) var(--ease-out);
+  @apply fixed z-50 box-border flex flex-col rounded-xl border border-line bg-surface p-1.5 shadow-float outline-none;
+  animation: rise var(--duration-quick) var(--ease-out);
   transform-origin: top right;
 }
 
 .item {
-  @apply flex h-8 items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 text-left typo-body font-medium text-fg;
+  @apply flex h-8 items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 text-left ink-text-body font-medium text-ink;
 }
 
 .icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .label {
@@ -122,17 +122,17 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .meta {
-  @apply flex-none typo-mono-micro text-subtle;
+  @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .item:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .item:focus-visible {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @keyframes rise {

@@ -102,7 +102,7 @@ watch(
 }
 
 .divider {
-  @apply flex items-center gap-3 px-5 py-2.5 typo-mono-micro font-medium tracking-widest text-error before:h-px before:flex-1 before:bg-error/40 before:content-[''] after:h-px after:flex-1 after:bg-error/40 after:content-[''];
+  @apply flex items-center gap-3 px-5 py-2.5 ink-text-meta font-medium tracking-widest text-danger before:h-px before:flex-1 before:bg-danger/40 before:content-[''] after:h-px after:flex-1 after:bg-danger/40 after:content-[''];
 }
 
 /* Clear of the door's pill, which floats over the panel's bottom right unless the thread pane takes that corner. */
@@ -115,14 +115,14 @@ watch(
 }
 
 .closed {
-  @apply mr-34 mb-(--float-clear) ml-5 flex flex-none items-center gap-3 rounded-2xl bg-sunken py-3 pr-3 pl-4;
+  @apply mr-34 mb-(--float-clear) ml-5 flex flex-none items-center gap-3 rounded-xl bg-surface-raised py-3 pr-3 pl-4;
 }
 
 .closed-icon {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .closed-text {
-  @apply min-w-0 flex-1 typo-body text-pretty;
+  @apply min-w-0 flex-1 ink-text-body text-pretty;
 }
 </style>

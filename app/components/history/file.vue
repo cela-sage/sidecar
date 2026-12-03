@@ -161,7 +161,7 @@ const tell = computed(() => {
 }
 
 .path {
-  @apply min-w-0 truncate font-mono typo-caption-strong text-ed-ink;
+  @apply min-w-0 truncate font-mono ink-text-caption font-medium text-ed-ink;
 }
 
 .churn {
@@ -181,7 +181,7 @@ const tell = computed(() => {
 }
 
 .notice {
-  @apply m-2 font-sans typo-body;
+  @apply m-2 font-sans ink-text-body;
 }
 
 .act {
@@ -189,7 +189,7 @@ const tell = computed(() => {
 }
 
 .note {
-  @apply m-0 px-3.5 py-2.5 typo-mono-meta leading-normal text-ed-muted;
+  @apply m-0 px-3.5 py-2.5 ink-text-meta leading-normal text-ed-muted;
 }
 
 .note[aria-busy="true"] {

@@ -78,29 +78,29 @@ const sub = computed<{ text: string; tone: Tone }>(() => {
 }
 
 .pick {
-  @apply -ml-1 inline-flex h-7.5 min-w-0 items-center gap-1.75 rounded-full border-0 bg-transparent py-0 pr-2 pl-1.5 text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply -ml-1 inline-flex h-7.5 min-w-0 items-center gap-1.75 rounded-full border-0 bg-transparent py-0 pr-2 pl-1.5 text-ink transition-colors duration-quick ease-out;
 }
 
 .pick[aria-expanded="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pick:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .pick-name {
-  @apply flex-none typo-body-strong font-extrabold;
+  @apply flex-none ink-text-body-strong font-medium;
 }
 
 .pick-id {
-  @apply min-w-0 truncate text-muted normal-case;
+  @apply min-w-0 truncate text-ink-secondary normal-case;
 }
 
 .pick-chevron {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .spacer {
@@ -108,7 +108,7 @@ const sub = computed<{ text: string; tone: Tone }>(() => {
 }
 
 .sub {
-  @apply m-0 flex flex-none items-center gap-1.5 px-4 pb-2 text-subtle normal-case;
+  @apply m-0 flex flex-none items-center gap-1.5 px-4 pb-2 text-ink-tertiary normal-case;
 }
 
 .sub-text {
@@ -116,14 +116,14 @@ const sub = computed<{ text: string; tone: Tone }>(() => {
 }
 
 .sub-dot {
-  @apply size-1.5 bg-subtle;
+  @apply size-1.5 bg-ink-tertiary;
 }
 
 .sub-dot[data-tone="live"] {
-  @apply breathe bg-primary;
+  @apply breathe bg-invert;
 }
 
 .sub-dot[data-tone="waits"] {
-  @apply bg-warning;
+  @apply bg-ink-secondary;
 }
 </style>

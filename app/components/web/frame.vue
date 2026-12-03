@@ -150,12 +150,12 @@ watch(
 
 <style scoped>
 .web {
-  @apply relative min-h-0 min-w-0 flex-1 overflow-hidden bg-raised;
+  @apply relative min-h-0 min-w-0 flex-1 overflow-hidden bg-surface;
 }
 
 /* Filled absolutely because an Electron <webview> does not take a percentage height the way an iframe does. */
 webview {
-  @apply absolute inset-0 border-0 transition-opacity duration-(--duration-fast) ease-out;
+  @apply absolute inset-0 border-0 transition-opacity duration-quick ease-out;
 }
 
 /* Held back until the agent is up, so a half-parsed page never shows under the loading line. */
@@ -174,10 +174,10 @@ webview[data-popup="true"] {
 
 /* Done, it runs to the end before it fades, so a quick page still reads as finished rather than cut off. */
 .progress {
-  @apply pointer-events-none absolute inset-x-0 top-0 bottom-auto z-1 h-0.5 origin-left bg-primary opacity-0;
+  @apply pointer-events-none absolute inset-x-0 top-0 bottom-auto z-1 h-0.5 origin-left bg-invert opacity-0;
   transition:
-    transform var(--duration-fast) var(--ease-out),
-    opacity var(--duration-base) var(--ease-out) var(--duration-fast);
+    transform var(--duration-quick) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out) var(--duration-quick);
 }
 
 .progress[data-busy="true"] {

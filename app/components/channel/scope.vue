@@ -154,7 +154,7 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .back {
-  @apply flex h-9 flex-none items-center border-b border-b-border px-3;
+  @apply flex h-9 flex-none items-center border-b border-b-line px-3;
 }
 
 .sheet {
@@ -162,14 +162,14 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .quiet {
-  @apply flex-none border-0 bg-transparent px-1 typo-caption font-semibold whitespace-nowrap text-muted hover:text-fg;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink;
 }
 
 .band {
-  @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-border bg-sunken py-1.75 pr-2 pl-3.5;
+  @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-line bg-surface-raised py-1.75 pr-2 pl-3.5;
 }
 
 .band-text {
-  @apply min-w-0 flex-1 typo-caption text-pretty text-fg;
+  @apply min-w-0 flex-1 ink-text-caption text-pretty text-ink;
 }
 </style>

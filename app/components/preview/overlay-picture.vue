@@ -159,11 +159,11 @@ watch(zoom, (now, was) => {
 }
 
 .picture {
-  @apply absolute -translate-1/2 overflow-hidden rounded-field opacity-0 shadow-lg;
+  @apply absolute -translate-1/2 overflow-hidden rounded-lg opacity-0 shadow-float;
   transition:
-    opacity var(--duration-moderate) var(--ease-out),
-    border-radius var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    opacity var(--duration-base) var(--ease-out),
+    border-radius var(--duration-quick) var(--ease-out),
+    box-shadow var(--duration-quick) var(--ease-out);
 }
 
 .picture[data-loaded="true"] {
@@ -183,12 +183,12 @@ watch(zoom, (now, was) => {
 }
 
 .broken {
-  @apply absolute top-1/2 left-1/2 m-0 -translate-1/2 rounded-field bg-raised px-4 py-2.5 typo-caption shadow-md;
+  @apply absolute top-1/2 left-1/2 m-0 -translate-1/2 rounded-lg bg-surface px-4 py-2.5 ink-text-caption shadow-float;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .picture {
-    transition: opacity var(--duration-moderate) var(--ease-out);
+    transition: opacity var(--duration-base) var(--ease-out);
   }
 }
 </style>

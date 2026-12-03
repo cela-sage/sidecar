@@ -252,7 +252,7 @@ useShortcuts({
 }
 
 .dock {
-  @apply flex flex-none flex-col overflow-hidden rounded-2xl bg-raised text-fg shadow-sm;
+  @apply flex flex-none flex-col overflow-hidden rounded-xl bg-surface text-ink;
 }
 
 .bar {
@@ -264,15 +264,15 @@ useShortcuts({
 }
 
 .tab {
-  @apply relative inline-flex h-7 flex-none items-center rounded-lg typo-mono-meta text-muted transition-colors duration-(--duration-press) ease-out;
+  @apply relative inline-flex h-7 flex-none items-center rounded-lg ink-text-meta text-ink-secondary transition-colors duration-instant ease-out;
 }
 
 .tab:hover {
-  @apply bg-fg/5 text-fg;
+  @apply bg-ink/5 text-ink;
 }
 
 .tab[data-selected="true"] {
-  @apply bg-fg/10 text-fg;
+  @apply bg-ink/10 text-ink;
 }
 
 .tab[data-agent="true"] {
@@ -286,7 +286,7 @@ useShortcuts({
 .tab[data-drop="before"]::before,
 .tab[data-drop="after"]::after {
   content: "";
-  @apply absolute inset-y-1 w-0.5 rounded-full bg-primary;
+  @apply absolute inset-y-1 w-0.5 rounded-full bg-invert;
 }
 
 .tab[data-drop="before"]::before {
@@ -320,7 +320,7 @@ useShortcuts({
 }
 
 .role {
-  @apply rounded-sm bg-canvas px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+  @apply rounded-sm bg-canvas px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .spacer {
@@ -328,7 +328,7 @@ useShortcuts({
 }
 
 .kept {
-  @apply inline-flex h-6 flex-none items-center gap-1.5 rounded-full bg-sunken px-2.25 typo-mono-pico tracking-wider text-muted;
+  @apply inline-flex h-6 flex-none items-center gap-1.5 rounded-full bg-surface-raised px-2.25 ink-text-meta tracking-wider text-ink-secondary;
 }
 
 .faces {

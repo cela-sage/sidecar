@@ -166,7 +166,7 @@ defineExpose({ finish: save });
 }
 
 .tools {
-  @apply flex h-10 flex-none items-center gap-1 border-b border-b-border px-3;
+  @apply flex h-10 flex-none items-center gap-1 border-b border-b-line px-3;
 }
 
 .grow {
@@ -186,19 +186,19 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap) {
-  @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 typo-body leading-relaxed outline-none;
+  @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 ink-text-body leading-relaxed outline-none;
 }
 
 .page :deep(.tiptap h1) {
-  @apply m-0 typo-display font-extrabold;
+  @apply m-0 ink-text-title font-medium;
 }
 
 .page :deep(.tiptap h2) {
-  @apply m-0 mt-3 typo-heading;
+  @apply m-0 mt-3 ink-text-subheading;
 }
 
 .page :deep(.tiptap h3) {
-  @apply m-0 mt-2 typo-body-strong;
+  @apply m-0 mt-2 ink-text-body-strong;
 }
 
 .page :deep(.tiptap p) {
@@ -211,15 +211,15 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap blockquote) {
-  @apply m-0 border-l-2 border-l-border-strong pl-3.5 text-muted;
+  @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
 }
 
 .page :deep(.tiptap pre) {
-  @apply m-0 overflow-x-auto rounded-xl bg-sunken p-3 typo-mono-meta font-mono;
+  @apply m-0 overflow-x-auto rounded-xl bg-surface-raised p-3 ink-text-meta font-mono;
 }
 
 .page :deep(.tiptap :not(pre) > code) {
-  @apply rounded-sm bg-sunken px-1 font-mono;
+  @apply rounded-sm bg-surface-raised px-1 font-mono;
 }
 
 .page :deep(.tiptap img) {
@@ -227,7 +227,7 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap a) {
-  @apply text-secondary underline;
+  @apply text-ink-secondary underline;
 }
 
 .page :deep(.tiptap [data-columns]) {
@@ -235,17 +235,17 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap [data-column]) {
-  @apply flex min-w-0 flex-col gap-3 rounded-lg outline-1 outline-border outline-dashed;
+  @apply flex min-w-0 flex-col gap-3 rounded-lg outline-1 outline-line outline-dashed;
 }
 
 .page :deep([data-tone="error"]),
 .swatch[data-tone="error"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .page :deep([data-tone="warning"]),
 .swatch[data-tone="warning"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 .page :deep([data-tone="success"]),
@@ -255,11 +255,11 @@ defineExpose({ finish: save });
 
 .page :deep([data-tone="info"]),
 .swatch[data-tone="info"] {
-  @apply text-info;
+  @apply text-ink-secondary;
 }
 
 .page :deep([data-tone="accent"]),
 .swatch[data-tone="accent"] {
-  @apply text-secondary;
+  @apply text-ink-secondary;
 }
 </style>

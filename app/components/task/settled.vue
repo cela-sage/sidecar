@@ -32,26 +32,26 @@ const at = computed(() =>
 
 <style scoped>
 .row {
-  @apply box-border flex min-h-11 items-center gap-2.5 rounded-xl border border-border-strong bg-sunken px-3.5;
+  @apply box-border flex min-h-11 items-center gap-2.5 rounded-xl border border-line-strong bg-surface-raised px-3.5;
 }
 
 .check {
-  @apply flex-none text-fg;
+  @apply flex-none text-ink;
 }
 
 .who {
-  @apply flex-none typo-body font-bold;
+  @apply flex-none ink-text-body font-medium;
 }
 
 .when {
-  @apply flex-none text-muted normal-case;
+  @apply flex-none text-ink-secondary normal-case;
 }
 
 .said {
-  @apply min-w-0 flex-1 truncate typo-body text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-body text-ink-secondary;
 }
 
 .link {
-  @apply flex-none typo-caption-strong text-fg underline underline-offset-3;
+  @apply flex-none ink-text-caption font-medium text-ink underline underline-offset-3;
 }
 </style>

@@ -254,11 +254,11 @@ onScopeDispose(() => {
 }
 
 .unread {
-  @apply absolute inset-x-0 top-0 z-10 m-0 bg-error-soft px-4 py-2 typo-body text-error;
+  @apply absolute inset-x-0 top-0 z-10 m-0 bg-surface-raised px-4 py-2 ink-text-body text-danger;
 }
 
 .changed {
-  @apply pointer-events-none absolute rounded-md border-2 border-success ring-4 ring-success-soft;
+  @apply pointer-events-none absolute rounded-md border-2 border-success ring-4 ring-line;
 }
 
 .tag {
@@ -271,7 +271,7 @@ onScopeDispose(() => {
 }
 
 .why {
-  @apply m-0 max-w-90 typo-body text-pretty text-muted;
+  @apply m-0 max-w-90 ink-text-body text-pretty text-ink-secondary;
 }
 
 .actions {

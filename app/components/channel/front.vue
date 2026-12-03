@@ -66,7 +66,7 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
 
 <style scoped>
 .front {
-  @apply absolute inset-0 flex flex-col bg-raised;
+  @apply absolute inset-0 flex flex-col bg-surface;
 }
 
 .top {
@@ -74,25 +74,25 @@ const tabs = computed((): { value: ChannelTab; label: string; tip: string; count
 }
 
 .tabs {
-  @apply flex h-10 flex-none items-stretch gap-0.5 border-b border-b-border px-2.5;
+  @apply flex h-10 flex-none items-stretch gap-0.5 border-b border-b-line px-2.5;
 }
 
 .tab {
-  @apply inline-flex items-center gap-1.5 border-0 bg-transparent px-2.5 typo-body-strong whitespace-nowrap text-muted transition-[color,box-shadow] duration-(--duration-fast) ease-out;
+  @apply inline-flex items-center gap-1.5 border-0 bg-transparent px-2.5 ink-text-body-strong whitespace-nowrap text-ink-secondary transition-[color,box-shadow] duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tab:hover {
-    @apply text-fg;
+    @apply text-ink;
   }
 }
 
 .tab[aria-selected="true"] {
-  @apply text-fg inset-shadow-[0_-2px_0_var(--ink)];
+  @apply text-ink inset-shadow-[0_-2px_0_var(--ink)];
 }
 
 .count {
-  @apply typo-mono-micro font-medium text-muted;
+  @apply ink-text-meta font-medium text-ink-secondary;
 }
 
 .body {

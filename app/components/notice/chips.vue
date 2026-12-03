@@ -29,7 +29,7 @@ const emit = defineEmits<{ remove: [path: string] }>();
 }
 
 .chip {
-  @apply inline-flex size-5 items-center justify-center overflow-hidden rounded-md border border-border bg-sunken p-0 text-muted hover:border-border-strong;
+  @apply inline-flex size-5 items-center justify-center overflow-hidden rounded-md border border-line bg-surface-raised p-0 text-ink-secondary hover:border-line-strong;
 }
 
 .thumb {

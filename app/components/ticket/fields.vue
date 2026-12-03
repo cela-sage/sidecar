@@ -78,10 +78,10 @@ const set = (fields: TicketSet, close: () => void): void => {
         <UiStateMessage v-if="!teams.length" align="center">This project has no team yet.</UiStateMessage>
       </template>
     </UiPopover>
-    <span class="lead typo-caption" data-tip="The domain whose lead splits it, which follows the team"
+    <span class="lead ink-text-caption" data-tip="The domain whose lead splits it, which follows the team"
       >Domain <strong>{{ domain ?? "none" }}</strong></span
     >
-    <span v-if="lead" class="lead typo-caption"
+    <span v-if="lead" class="lead ink-text-caption"
       >Planned by <strong>{{ lead }}</strong></span
     >
     <UiChip
@@ -98,15 +98,15 @@ const set = (fields: TicketSet, close: () => void): void => {
 
 <style scoped>
 .fields {
-  @apply flex flex-none flex-wrap items-center gap-1 border-b border-b-border px-3 py-1.5;
+  @apply flex flex-none flex-wrap items-center gap-1 border-b border-b-line px-3 py-1.5;
 }
 
 .fields strong {
-  @apply font-semibold text-fg;
+  @apply font-medium text-ink;
 }
 
 .lead {
-  @apply pl-2 text-muted;
+  @apply pl-2 text-ink-secondary;
 }
 
 .parent {

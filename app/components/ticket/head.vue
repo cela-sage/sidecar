@@ -65,7 +65,7 @@ const move = async (testing: Tester[]): Promise<void> => {
       <TicketKind :bug="!!meta.task.bug" size="sm" />
     </button>
     <TicketKind v-else :bug="!!meta.task.bug" size="sm" />
-    <h1 class="title typo-heading">{{ meta.title }}</h1>
+    <h1 class="title ink-text-subheading">{{ meta.title }}</h1>
     <button
       class="slug plain-button focusable"
       type="button"
@@ -91,11 +91,11 @@ const move = async (testing: Tester[]): Promise<void> => {
 
 <style scoped>
 .head {
-  @apply flex h-11 flex-none items-center gap-3 border-b border-b-border pr-3 pl-4;
+  @apply flex h-11 flex-none items-center gap-3 border-b border-b-line pr-3 pl-4;
 }
 
 .kind {
-  @apply -mx-1.5 grid size-7 flex-none place-items-center rounded-lg border-0 bg-transparent hover:bg-sunken;
+  @apply -mx-1.5 grid size-7 flex-none place-items-center rounded-lg border-0 bg-transparent hover:bg-surface-raised;
 }
 
 .title {
@@ -103,7 +103,7 @@ const move = async (testing: Tester[]): Promise<void> => {
 }
 
 .slug {
-  @apply inline-flex h-5.5 flex-none items-center gap-1.5 rounded-full border border-border bg-raised px-1.75 typo-mono-micro font-mono text-muted hover:border-border-strong hover:text-fg;
+  @apply inline-flex h-5.5 flex-none items-center gap-1.5 rounded-full border border-line bg-surface px-1.75 ink-text-meta font-mono text-ink-secondary hover:border-line-strong hover:text-ink;
 }
 
 .done {

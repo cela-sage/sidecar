@@ -27,7 +27,7 @@ const move = (): void =>
 
 <template>
   <form class="testers" @submit.prevent="move">
-    <span class="typo-body font-semibold">Who tests it?</span>
+    <span class="ink-text-body font-medium">Who tests it?</span>
     <label v-for="one in Tester" :key="one" class="tester" :data-off="isOff(one)">
       <input
         class="box"
@@ -37,8 +37,8 @@ const move = (): void =>
         @change="toggle(one)"
       />
       <span class="says">
-        <span class="typo-body font-medium">{{ TESTER_SAYS[one].name }}</span>
-        <span v-if="TESTER_SAYS[one].says" class="typo-caption">{{ TESTER_SAYS[one].says }}</span>
+        <span class="ink-text-body font-medium">{{ TESTER_SAYS[one].name }}</span>
+        <span v-if="TESTER_SAYS[one].says" class="ink-text-caption">{{ TESTER_SAYS[one].says }}</span>
       </span>
     </label>
     <span class="row">
@@ -54,27 +54,27 @@ const move = (): void =>
 }
 
 .tester {
-  @apply flex cursor-pointer items-start gap-3 rounded-lg px-1 py-2 hover:bg-sunken;
+  @apply flex cursor-pointer items-start gap-3 rounded-lg px-1 py-2 hover:bg-surface-raised;
 }
 
 .tester[data-off="true"] {
-  @apply cursor-default text-subtle hover:bg-transparent;
+  @apply cursor-default text-ink-tertiary hover:bg-transparent;
 }
 
 .box {
-  @apply mt-0.5 size-4 flex-none accent-secondary;
+  @apply mt-0.5 size-4 flex-none accent-ink;
 }
 
 .says {
-  @apply flex min-w-0 flex-col text-muted;
+  @apply flex min-w-0 flex-col text-ink-secondary;
 }
 
 .says > :first-child {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .tester[data-off="true"] .says > :first-child {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .row {

@@ -63,19 +63,19 @@ watch(
 
 <style scoped>
 .thread {
-  @apply flex min-h-0 w-100 flex-none flex-col border-l border-l-border bg-raised settle;
+  @apply flex min-h-0 w-100 flex-none flex-col border-l border-l-line bg-surface settle;
 }
 
 .head {
-  @apply flex h-13 flex-none items-center gap-2.25 border-b border-b-border pr-2.5 pl-4;
+  @apply flex h-13 flex-none items-center gap-2.25 border-b border-b-line pr-2.5 pl-4;
 }
 
 .title {
-  @apply typo-body-strong font-extrabold tracking-tight;
+  @apply ink-text-body-strong font-medium tracking-tight;
 }
 
 .where {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .spacer {
@@ -91,7 +91,7 @@ watch(
 }
 
 .divider {
-  @apply flex items-center gap-3 px-4 py-2 typo-mono-micro font-medium tracking-widest text-muted after:h-px after:flex-1 after:bg-border after:content-[''];
+  @apply flex items-center gap-3 px-4 py-2 ink-text-meta font-medium tracking-widest text-ink-secondary after:h-px after:flex-1 after:bg-line after:content-[''];
 }
 
 .reply {

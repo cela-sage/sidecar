@@ -10,10 +10,10 @@ const { bug = false, size = "xs" } = defineProps<{ bug?: boolean; size?: "xs" | 
 
 <style scoped>
 .kind {
-  @apply flex-none text-subtle;
+  @apply flex-none text-ink-tertiary;
 }
 
 .kind[data-bug="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 </style>

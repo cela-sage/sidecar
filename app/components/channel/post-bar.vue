@@ -98,7 +98,7 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 
 <style scoped>
 .bar {
-  @apply absolute -top-4 right-3 z-10 inline-flex h-9.5 items-center gap-0.5 rounded-xl border border-border bg-raised p-0.75 opacity-0 shadow-md transition-opacity duration-(--duration-fast) ease-out;
+  @apply absolute -top-4 right-3 z-10 inline-flex h-9.5 items-center gap-0.5 rounded-xl border border-line bg-surface p-0.75 opacity-0 shadow-float transition-opacity duration-quick ease-out;
   pointer-events: none;
 }
 
@@ -108,11 +108,11 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 }
 
 .action {
-  @apply inline-flex h-7.5 w-8 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted;
+  @apply inline-flex h-7.5 w-8 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-ink-secondary;
 }
 
 .action[data-on="true"] {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .quick {
@@ -120,16 +120,16 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 }
 
 .action[aria-pressed="true"] {
-  @apply bg-primary-soft;
+  @apply bg-surface-raised;
 }
 
 .sep {
-  @apply mx-0.75 h-5 w-px flex-none bg-border;
+  @apply mx-0.75 h-5 w-px flex-none bg-line;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .action:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-surface-raised text-ink;
   }
 }
 

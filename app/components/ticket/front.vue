@@ -98,7 +98,7 @@ void task.loadProjects();
 }
 
 .ticket[data-aside="true"] > * {
-  @apply overflow-hidden rounded-2xl border-0 bg-raised shadow-sm;
+  @apply overflow-hidden rounded-xl border-0 bg-surface;
 }
 
 .main {
@@ -106,7 +106,7 @@ void task.loadProjects();
 }
 
 .tabs {
-  @apply flex h-11 flex-none items-center gap-2 border-b border-b-border px-3;
+  @apply flex h-11 flex-none items-center gap-2 border-b border-b-line px-3;
 }
 
 .grow {

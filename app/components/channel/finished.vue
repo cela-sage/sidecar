@@ -93,7 +93,7 @@ watch(hasCheck, (on) => {
 }
 
 .line {
-  @apply m-0 flex items-center gap-1.5 typo-caption text-muted;
+  @apply m-0 flex items-center gap-1.5 ink-text-caption text-ink-secondary;
 }
 
 .title {
@@ -101,22 +101,22 @@ watch(hasCheck, (on) => {
 }
 
 .finished[data-state="going"] .title {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .open {
-  @apply m-0 flex list-none flex-col gap-0.5 rounded-lg border border-border bg-raised px-2.5 py-1.5;
+  @apply m-0 flex list-none flex-col gap-0.5 rounded-lg border border-line bg-surface px-2.5 py-1.5;
 }
 
 .one {
-  @apply flex items-center gap-2 typo-caption;
+  @apply flex items-center gap-2 ink-text-caption;
 }
 
 .what {
-  @apply min-w-0 flex-1 wrap-anywhere text-fg;
+  @apply min-w-0 flex-1 wrap-anywhere text-ink;
 }
 
 .go {
-  @apply flex-none border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep hover:text-primary;
+  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:text-ink;
 }
 </style>

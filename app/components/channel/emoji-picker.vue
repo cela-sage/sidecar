@@ -173,7 +173,7 @@ useEventListener(window, "resize", () => emit("close"));
 
 <style scoped>
 .picker {
-  @apply fixed z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-raised shadow-lg;
+  @apply fixed z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float;
 }
 
 .search {
@@ -181,16 +181,16 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .field {
-  @apply flex h-8 items-center gap-2 rounded-box border border-primary bg-raised px-2.5 text-muted;
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 16%, transparent);
+  @apply flex h-8 items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-ink-secondary;
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--invert) 16%, transparent);
 }
 
 .field input {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 typo-body text-fg outline-none placeholder:text-subtle;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 
 .tabs {
-  @apply flex justify-between border-b border-border px-2.5 pb-1.5 text-muted;
+  @apply flex justify-between border-b border-line px-2.5 pb-1.5 text-ink-secondary;
 }
 
 .tab {
@@ -198,12 +198,12 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .tab[aria-selected="true"] {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tab:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-surface-raised text-ink;
   }
 }
 
@@ -212,7 +212,7 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .title {
-  @apply m-0 px-1 pt-1.75 pb-1 typo-caption-strong text-muted;
+  @apply m-0 px-1 pt-1.75 pb-1 ink-text-caption font-medium text-ink-secondary;
 }
 
 .grid {
@@ -227,20 +227,20 @@ useEventListener(window, "resize", () => emit("close"));
 
 @media (hover: hover) and (pointer: fine) {
   .cell:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .cell:focus-visible {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .none {
-  @apply m-0 px-1 py-4 typo-caption text-muted;
+  @apply m-0 px-1 py-4 ink-text-caption text-ink-secondary;
 }
 
 .footer {
-  @apply flex h-12 items-center gap-2.5 border-t border-border bg-canvas px-3;
+  @apply flex h-12 items-center gap-2.5 border-t border-line bg-canvas px-3;
 }
 
 .big {
@@ -248,10 +248,10 @@ useEventListener(window, "resize", () => emit("close"));
 }
 
 .code {
-  @apply min-w-0 flex-1 truncate typo-body font-bold text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-body font-medium text-ink;
 }
 
 .hint {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 </style>

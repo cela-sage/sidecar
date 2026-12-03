@@ -141,11 +141,11 @@ defineExpose({ focus });
 }
 
 .proposal {
-  @apply -mx-1 rounded-sm bg-primary-soft px-1 py-0.5 font-mono typo-caption leading-relaxed whitespace-pre-wrap text-fg;
+  @apply -mx-1 rounded-sm bg-surface-raised px-1 py-0.5 font-mono ink-text-caption leading-relaxed whitespace-pre-wrap text-ink;
 }
 
 .card {
-  @apply flex flex-col overflow-hidden rounded-2xl bg-raised shadow-lg ring-1 ring-border outline-none;
+  @apply flex flex-col overflow-hidden rounded-xl bg-surface shadow-float ring-1 ring-line outline-none;
 }
 
 .head {
@@ -153,11 +153,11 @@ defineExpose({ focus });
 }
 
 .scope {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .only {
-  @apply rounded-full bg-sunken px-1.75 py-px text-muted normal-case;
+  @apply rounded-full bg-surface-raised px-1.75 py-px text-ink-secondary normal-case;
 }
 
 .spacer {
@@ -169,31 +169,31 @@ defineExpose({ focus });
 }
 
 .field {
-  @apply box-border min-h-16 w-full resize-none rounded-xl border border-primary bg-sunken px-3 py-2.5 font-sans typo-body leading-normal text-fg outline-none;
+  @apply box-border min-h-16 w-full resize-none rounded-xl border border-line-strong bg-surface-raised px-3 py-2.5 font-sans ink-text-body leading-normal text-ink outline-none;
 }
 
 .help {
-  @apply typo-caption leading-normal text-pretty text-muted;
+  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
 .said {
-  @apply typo-body leading-normal text-pretty;
+  @apply ink-text-body leading-normal text-pretty;
 }
 
 .asked {
-  @apply border-l-2 border-l-border-strong pl-2 typo-caption leading-normal text-muted;
+  @apply border-l-2 border-l-line-strong pl-2 ink-text-caption leading-normal text-ink-secondary;
 }
 
 .working {
-  @apply shimmer typo-body;
+  @apply shimmer ink-text-body;
 }
 
 .changed {
-  @apply flex items-center gap-2 text-muted;
+  @apply flex items-center gap-2 text-ink-secondary;
 }
 
 .changed .dot {
-  @apply size-1.5 bg-primary;
+  @apply size-1.5 bg-invert;
 }
 
 .actions {

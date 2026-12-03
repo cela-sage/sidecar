@@ -47,7 +47,7 @@ useNoticeZone();
   --slide: 0px;
   transform: translateX(var(--slide));
   transition:
-    transform var(--duration-moderate) var(--ease-drawer),
+    transform var(--duration-base) var(--ease-in-out),
     visibility 0s linear;
 }
 
@@ -59,13 +59,13 @@ useNoticeZone();
   --slide: 396px;
   visibility: hidden;
   transition:
-    transform var(--duration-moderate) var(--ease-drawer),
-    visibility 0s linear var(--duration-moderate);
+    transform var(--duration-base) var(--ease-in-out),
+    visibility 0s linear var(--duration-base);
 }
 
 .cards {
   @apply relative;
-  transition: height var(--duration-moderate) var(--ease-drawer);
+  transition: height var(--duration-base) var(--ease-in-out);
 }
 
 .track {
@@ -77,7 +77,7 @@ useNoticeZone();
 }
 
 .pill {
-  @apply pointer-events-auto h-7 rounded-full border-0 bg-raised px-3 typo-caption-strong text-fg shadow-md hover:bg-sunken;
+  @apply pointer-events-auto h-7 rounded-full border-0 bg-surface px-3 ink-text-caption font-medium text-ink shadow-float hover:bg-surface-raised;
 }
 
 @media (prefers-reduced-motion: reduce) {

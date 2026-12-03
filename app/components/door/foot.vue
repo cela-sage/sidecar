@@ -104,20 +104,20 @@ defineExpose({ focus: (): void => field.value?.focus() });
 
 <style scoped>
 .foot {
-  @apply flex flex-none flex-col gap-1.5 border-t border-t-border py-2 pr-2 pl-3;
+  @apply flex flex-none flex-col gap-1.5 border-t border-t-line py-2 pr-2 pl-3;
 }
 
 .context {
-  @apply inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-full border border-border bg-sunken pr-1.5 pl-2.25 typo-caption font-semibold;
+  @apply inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-full border border-line bg-surface-raised pr-1.5 pl-2.25 ink-text-caption font-medium;
 }
 
 .context[data-suggested="true"] {
-  @apply border-dashed border-border-strong bg-transparent pr-2.25 pl-1.75 text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply border-dashed border-line-strong bg-transparent pr-2.25 pl-1.75 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .context[data-suggested="true"]:hover {
-    @apply bg-sunken text-fg;
+    @apply bg-surface-raised text-ink;
   }
 }
 
@@ -126,7 +126,7 @@ defineExpose({ focus: (): void => field.value?.focus() });
 }
 
 .about {
-  @apply flex-none text-subtle normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 
 .context-name {
@@ -134,7 +134,7 @@ defineExpose({ focus: (): void => field.value?.focus() });
 }
 
 .remove {
-  @apply inline-flex flex-none border-0 bg-transparent p-0 text-muted;
+  @apply inline-flex flex-none border-0 bg-transparent p-0 text-ink-secondary;
 }
 
 .compose {
@@ -146,7 +146,7 @@ defineExpose({ focus: (): void => field.value?.focus() });
 }
 
 .send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-opacity duration-(--duration-fast) ease-out;
+  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-ink text-canvas transition-opacity duration-quick ease-out;
 }
 
 .send:disabled {

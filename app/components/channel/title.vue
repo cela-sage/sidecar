@@ -54,32 +54,32 @@ const topicTip = computed(() =>
 }
 
 .hash {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .name {
-  @apply flex-none typo-heading font-extrabold tracking-tight;
+  @apply flex-none ink-text-subheading font-medium tracking-tight;
 }
 
 .chip {
-  @apply flex-none rounded-full bg-sunken px-1.75 py-0.5 typo-mono-pico font-semibold tracking-widest text-muted uppercase;
+  @apply flex-none rounded-full bg-surface-raised px-1.75 py-0.5 ink-text-meta font-medium tracking-widest text-ink-secondary uppercase;
 }
 
 .topic {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .crew {
-  @apply inline-flex h-7.5 flex-none items-center gap-2 rounded-full border border-border bg-raised pr-2.5 pl-2;
+  @apply inline-flex h-7.5 flex-none items-center gap-2 rounded-full border border-line bg-surface pr-2.5 pl-2;
 }
 
 .crew[data-open="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .crew:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -88,6 +88,6 @@ const topicTip = computed(() =>
 }
 
 .crew-count {
-  @apply typo-mono-micro font-semibold text-fg;
+  @apply ink-text-meta font-medium text-ink;
 }
 </style>

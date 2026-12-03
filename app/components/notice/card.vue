@@ -460,7 +460,7 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 <style scoped>
 .card {
-  @apply pointer-events-auto absolute top-0 left-0 box-border w-95 cursor-default rounded-2xl border border-border bg-raised shadow-md;
+  @apply pointer-events-auto absolute top-0 left-0 box-border w-95 cursor-default rounded-xl border border-line bg-surface shadow-float;
   height: var(--height);
   z-index: var(--z);
   opacity: var(--fade, 1);
@@ -468,20 +468,20 @@ onBeforeUnmount(() => clearTimeout(wake));
   transform: translate(var(--x, 0), var(--y)) scale(var(--scale));
   transform-origin: 50% 100%;
   transition:
-    transform var(--duration-moderate) var(--ease-drawer),
-    opacity var(--duration-fast) ease-out,
-    height var(--duration-moderate) var(--ease-drawer);
+    transform var(--duration-base) var(--ease-in-out),
+    opacity var(--duration-quick) ease-out,
+    height var(--duration-base) var(--ease-in-out);
 }
 
 .card[data-held="true"] {
-  transition: height var(--duration-moderate) var(--ease-drawer);
+  transition: height var(--duration-base) var(--ease-in-out);
 }
 
 .card[data-leaving="true"] {
   transition:
-    transform var(--duration-fast) ease-out,
-    opacity var(--duration-fast) ease-out,
-    height var(--duration-moderate) var(--ease-drawer);
+    transform var(--duration-quick) ease-out,
+    opacity var(--duration-quick) ease-out,
+    height var(--duration-base) var(--ease-in-out);
 }
 
 .card[data-open="false"] .top {
@@ -495,13 +495,13 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 .card[data-front="true"],
 .card[data-apart="true"] {
-  @apply shadow-lg;
+  @apply shadow-float;
 }
 
 .inner {
   @apply box-border flex h-full flex-col justify-between gap-3 p-3;
   opacity: var(--content);
-  transition: opacity var(--duration-fast) ease-out;
+  transition: opacity var(--duration-quick) ease-out;
 }
 
 .top {
@@ -509,7 +509,7 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .tile {
-  @apply inline-flex size-10 flex-none items-center justify-center rounded-xl bg-sunken text-muted;
+  @apply inline-flex size-10 flex-none items-center justify-center rounded-xl bg-surface-raised text-ink-secondary;
 }
 
 .words {
@@ -525,11 +525,11 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .name {
-  @apply flex-none typo-caption-strong font-extrabold;
+  @apply flex-none ink-text-caption font-medium;
 }
 
 .where {
-  @apply min-w-0 flex-1 overflow-hidden typo-caption whitespace-nowrap text-muted;
+  @apply min-w-0 flex-1 overflow-hidden ink-text-caption whitespace-nowrap text-ink-secondary;
 }
 
 .where[data-clipped="true"] {
@@ -537,11 +537,11 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .at {
-  @apply ml-auto flex-none typo-mono-micro text-muted;
+  @apply ml-auto flex-none ink-text-meta text-ink-secondary;
 }
 
 .text {
-  @apply m-0 typo-caption-medium text-pretty wrap-anywhere text-fg;
+  @apply m-0 ink-text-caption font-medium text-pretty wrap-anywhere text-ink;
   line-height: 19px;
   max-height: calc(var(--lines) * 19px);
   overflow: hidden;
@@ -562,24 +562,24 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .text[data-mono="true"] {
-  @apply typo-mono-micro;
+  @apply ink-text-meta;
   line-height: 19px;
 }
 
 .boss {
-  @apply mr-1 rounded-sm bg-error-soft px-0.75 font-semibold text-error;
+  @apply mr-1 rounded-sm bg-surface-raised px-0.75 font-medium text-danger;
 }
 
 .tag {
-  @apply mr-1.5 rounded-sm bg-sunken px-1.25 typo-mono-micro font-semibold text-muted;
+  @apply mr-1.5 rounded-sm bg-surface-raised px-1.25 ink-text-meta font-medium text-ink-secondary;
 }
 
 .read {
-  @apply self-start border-0 bg-transparent p-0 typo-caption font-semibold text-primary-deep hover:text-primary;
+  @apply self-start border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:text-ink;
 }
 
 .full {
-  @apply min-h-0 flex-1 overflow-auto rounded-lg bg-sunken px-2.5 py-2 typo-mono-micro wrap-anywhere whitespace-pre-wrap;
+  @apply min-h-0 flex-1 overflow-auto rounded-lg bg-surface-raised px-2.5 py-2 ink-text-meta wrap-anywhere whitespace-pre-wrap;
 }
 
 .acts {
@@ -599,7 +599,7 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .field {
-  @apply flex h-9 items-center gap-2 rounded-field border border-primary bg-raised pr-1 pl-3 ring-3 ring-primary/18;
+  @apply flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface pr-1 pl-3 ring-3 ring-line-strong/18;
 }
 
 .field > :first-child {
@@ -615,7 +615,7 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .goes {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .kept {
@@ -623,7 +623,7 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .corner {
-  @apply absolute top-2 inline-flex size-6 items-center justify-center rounded-lg border-0 bg-raised p-0 text-muted hover:bg-sunken hover:text-fg;
+  @apply absolute top-2 inline-flex size-6 items-center justify-center rounded-lg border-0 bg-surface p-0 text-ink-secondary hover:bg-surface-raised hover:text-ink;
 }
 
 .corner[data-corner="close"] {
@@ -640,12 +640,12 @@ onBeforeUnmount(() => clearTimeout(wake));
 }
 
 .drain {
-  @apply absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary;
+  @apply absolute inset-x-0 bottom-0 h-0.5 origin-left bg-invert;
   animation: drain var(--span) linear forwards;
 }
 
 .drain[data-running="false"] {
-  @apply bg-border-strong;
+  @apply bg-line-strong;
   animation-play-state: paused;
 }
 
@@ -661,15 +661,15 @@ onBeforeUnmount(() => clearTimeout(wake));
 
 .notice-enter-active {
   transition:
-    opacity var(--duration-moderate) ease-out,
-    transform var(--duration-moderate) var(--ease-drawer);
+    opacity var(--duration-base) ease-out,
+    transform var(--duration-base) var(--ease-in-out);
 }
 
 .notice-leave-active {
   @apply pointer-events-none;
   transition:
-    opacity var(--duration-fast) ease-out,
-    transform var(--duration-fast) ease-out;
+    opacity var(--duration-quick) ease-out,
+    transform var(--duration-quick) ease-out;
 }
 
 .notice-enter-from {

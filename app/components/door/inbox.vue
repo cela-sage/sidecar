@@ -64,23 +64,23 @@ const routeAll = (): void => {
 }
 
 .inbox-head {
-  @apply flex items-center gap-2 text-muted;
+  @apply flex items-center gap-2 text-ink-secondary;
 }
 
 .inbox-title {
-  @apply typo-body font-bold text-fg;
+  @apply ink-text-body font-medium text-ink;
 }
 
 .inbox-rows {
-  @apply flex flex-col overflow-hidden rounded-xl border border-border;
+  @apply flex flex-col overflow-hidden rounded-xl border border-line;
 }
 
 .inbox-row {
-  @apply box-border flex min-h-9.5 items-center gap-2 border-t border-t-border py-1.5 pr-2 pl-2.5 first:border-t-0;
+  @apply box-border flex min-h-9.5 items-center gap-2 border-t border-t-line py-1.5 pr-2 pl-2.5 first:border-t-0;
 }
 
 .inbox-name {
-  @apply min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left typo-caption text-fg;
+  @apply min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-caption text-ink;
 }
 
 .square {

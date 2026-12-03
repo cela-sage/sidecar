@@ -21,11 +21,11 @@ const send = (): void => prompt.attach({ label: `${tab.title} failed`, text: lin
 <style scoped>
 /* Above the screen, because the door's pill floats over the dock's bottom right. */
 .failure {
-  @apply relative mx-2 mt-2 max-h-2/5 flex-none overflow-auto rounded-lg bg-error-soft px-2 py-1;
+  @apply relative mx-2 mt-2 max-h-2/5 flex-none overflow-auto rounded-lg bg-surface-raised px-2 py-1;
 }
 
 .lines {
-  @apply m-0 pr-32 typo-mono-meta whitespace-pre text-fg;
+  @apply m-0 pr-32 ink-text-meta whitespace-pre text-ink;
 }
 
 .send {

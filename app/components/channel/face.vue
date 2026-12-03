@@ -78,15 +78,15 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
 }
 
 .tile {
-  @apply inline-flex size-(--size) flex-none items-center justify-center rounded-md bg-sunken typo-caption-strong text-muted;
+  @apply inline-flex size-(--size) flex-none items-center justify-center rounded-md bg-surface-raised ink-text-caption font-medium text-ink-secondary;
 }
 
 .tile[data-kind="you"] {
-  @apply bg-fg text-canvas;
+  @apply bg-ink text-canvas;
 }
 
 .tile[data-stacked="true"] {
-  @apply ring-2 ring-raised;
+  @apply ring-2 ring-surface;
 }
 
 .tile[data-presence="removed"] {

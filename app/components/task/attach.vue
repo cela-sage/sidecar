@@ -34,10 +34,10 @@ const press = (): void => {
 
 <style scoped>
 .attach {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .attach[aria-pressed="true"] {
-  @apply cursor-default border-border-strong bg-sunken text-fg;
+  @apply cursor-default border-line-strong bg-surface-raised text-ink;
 }
 </style>

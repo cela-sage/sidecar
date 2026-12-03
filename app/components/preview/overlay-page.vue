@@ -60,7 +60,7 @@ watch([zoom, look.theme], tell);
 
 <style scoped>
 .card {
-  @apply size-full max-w-280 overflow-hidden rounded-xl bg-white shadow-lg;
+  @apply size-full max-w-280 overflow-hidden rounded-xl bg-white shadow-float;
 }
 
 iframe {

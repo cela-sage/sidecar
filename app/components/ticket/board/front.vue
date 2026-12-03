@@ -100,12 +100,12 @@ void task.loadProjects();
 <template>
   <section class="board" data-region="board" :aria-label="`Board of ${project?.name ?? ticket.project}`">
     <header class="bar">
-      <h1 class="name typo-heading-md">Board</h1>
+      <h1 class="name ink-text-heading">Board</h1>
       <UiPopover placement="bottom" width="w-56">
         <template #trigger>
           <button class="chip plain-button focusable" type="button" data-tip="Shows the tickets of one team">
-            <span class="typo-caption">Team</span>
-            <strong class="typo-caption-strong">{{ ticket.filter.team ? `#${ticket.filter.team}` : "All" }}</strong>
+            <span class="ink-text-caption">Team</span>
+            <strong class="ink-text-caption font-medium">{{ ticket.filter.team ? `#${ticket.filter.team}` : "All" }}</strong>
             <UiIcon :icon="ChevronDown" size="xs" />
           </button>
         </template>
@@ -124,8 +124,8 @@ void task.loadProjects();
       <UiPopover placement="bottom" width="w-56">
         <template #trigger>
           <button class="chip plain-button focusable" type="button" data-tip="Shows the tickets of one domain">
-            <span class="typo-caption">Domain</span>
-            <strong class="typo-caption-strong">{{ ticket.filter.domain ?? "All" }}</strong>
+            <span class="ink-text-caption">Domain</span>
+            <strong class="ink-text-caption font-medium">{{ ticket.filter.domain ?? "All" }}</strong>
             <UiIcon :icon="ChevronDown" size="xs" />
           </button>
         </template>
@@ -142,7 +142,7 @@ void task.loadProjects();
         </template>
       </UiPopover>
       <span class="grow" />
-      <span class="count typo-mono-micro">{{ count }} tickets</span>
+      <span class="count ink-text-meta">{{ count }} tickets</span>
       <UiPopover placement="bottom" width="w-80">
         <template #trigger>
           <UiButton
@@ -181,8 +181,8 @@ void task.loadProjects();
         @drop="land($event, column.key)"
       >
         <header class="column-head">
-          <h2 class="typo-caption-strong">{{ column.title }}</h2>
-          <span class="typo-mono-micro">{{ column.tickets.length }}</span>
+          <h2 class="ink-text-caption font-medium">{{ column.title }}</h2>
+          <span class="ink-text-meta">{{ column.tickets.length }}</span>
           <UiPopover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
             <template #trigger><span class="anchor" /></template>
             <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
@@ -220,11 +220,11 @@ void task.loadProjects();
 }
 
 .chip {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-muted transition-colors duration-(--duration-press) ease-out hover:bg-sunken;
+  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-ink-secondary transition-colors duration-instant ease-out hover:bg-surface-raised;
 }
 
 .chip strong {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .grow {
@@ -232,7 +232,7 @@ void task.loadProjects();
 }
 
 .count {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .columns {
@@ -240,7 +240,7 @@ void task.loadProjects();
 }
 
 .column {
-  @apply flex min-h-0 min-w-55 flex-1 flex-col gap-2 rounded-xl outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-(--duration-press) ease-out;
+  @apply flex min-h-0 min-w-55 flex-1 flex-col gap-2 rounded-xl outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
@@ -248,11 +248,11 @@ void task.loadProjects();
 }
 
 .column[data-takes="true"] {
-  @apply outline-border-strong outline-dashed;
+  @apply outline-line-strong outline-dashed;
 }
 
 .column[data-hot="true"] {
-  @apply bg-fg/5 outline-fg;
+  @apply bg-ink/5 outline-ink;
 }
 
 .anchor {
@@ -260,11 +260,11 @@ void task.loadProjects();
 }
 
 .column-head {
-  @apply flex h-6 flex-none items-center gap-2 px-2 text-muted;
+  @apply flex h-6 flex-none items-center gap-2 px-2 text-ink-secondary;
 }
 
 .column-head h2 {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .cards {

@@ -52,27 +52,27 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .said {
-  @apply m-0 typo-body leading-relaxed text-fg;
+  @apply m-0 ink-text-body leading-relaxed text-ink;
 }
 
 .rows {
-  @apply flex flex-col overflow-hidden rounded-xl border border-border;
+  @apply flex flex-col overflow-hidden rounded-xl border border-line;
 }
 
 .row {
-  @apply flex min-h-9.5 items-center gap-2 border-t border-border px-2.5 py-1.5 first:border-t-0;
+  @apply flex min-h-9.5 items-center gap-2 border-t border-line px-2.5 py-1.5 first:border-t-0;
 }
 
 .name {
-  @apply flex-none typo-caption font-semibold text-fg;
+  @apply flex-none ink-text-caption font-medium text-ink;
 }
 
 .text {
-  @apply min-w-0 flex-1 truncate typo-caption text-muted;
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .chips {
@@ -80,6 +80,6 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
 }
 
 .chip {
-  @apply flex h-7.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left typo-caption text-muted hover:bg-sunken hover:text-fg;
+  @apply flex h-7.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left ink-text-caption text-ink-secondary hover:bg-surface-raised hover:text-ink;
 }
 </style>

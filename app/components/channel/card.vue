@@ -86,7 +86,7 @@ const where = computed(() => {
 
 <style scoped>
 .card {
-  @apply flex w-75 flex-col items-start gap-2 rounded-xl border border-border bg-raised px-3.5 py-3 text-left shadow-lg;
+  @apply flex w-75 flex-col items-start gap-2 rounded-xl border border-line bg-surface px-3.5 py-3 text-left shadow-float;
 }
 
 .head,
@@ -95,15 +95,15 @@ const where = computed(() => {
 }
 
 .tile {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-md bg-sunken typo-mono-meta font-bold text-muted;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-md bg-surface-raised ink-text-meta font-medium text-ink-secondary;
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate typo-caption font-bold text-fg;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
 }
 
 .about {
-  @apply line-clamp-2 typo-caption leading-snug text-fg;
+  @apply line-clamp-2 ink-text-caption leading-snug text-ink;
 }
 
 .faces {
@@ -115,11 +115,11 @@ const where = computed(() => {
 }
 
 .count {
-  @apply typo-mono-meta text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .post {
-  @apply flex w-full flex-col gap-px rounded-lg bg-sunken px-2.25 py-1.75 typo-caption leading-snug;
+  @apply flex w-full flex-col gap-px rounded-lg bg-surface-raised px-2.25 py-1.75 ink-text-caption leading-snug;
 }
 
 .who {
@@ -127,18 +127,18 @@ const where = computed(() => {
 }
 
 .author {
-  @apply font-semibold text-fg;
+  @apply font-medium text-ink;
 }
 
 .when {
-  @apply typo-mono-micro text-subtle;
+  @apply ink-text-meta text-ink-tertiary;
 }
 
 .said {
-  @apply line-clamp-2 text-muted;
+  @apply line-clamp-2 text-ink-secondary;
 }
 
 .meta {
-  @apply w-full truncate text-muted normal-case;
+  @apply w-full truncate text-ink-secondary normal-case;
 }
 </style>

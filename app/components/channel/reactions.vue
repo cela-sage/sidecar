@@ -85,8 +85,8 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 }
 
 .pill {
-  @apply inline-flex h-6 items-center gap-1 rounded-full border border-transparent pr-2 pl-1.5 transition-colors duration-(--duration-press) ease-out;
-  background: var(--pill-bg, var(--sunken));
+  @apply inline-flex h-6 items-center gap-1 rounded-full border border-transparent pr-2 pl-1.5 transition-colors duration-instant ease-out;
+  background: var(--pill-bg, var(--surface-raised));
 }
 
 .pill:disabled {
@@ -94,7 +94,7 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 }
 
 .pill[data-own="true"] {
-  @apply border-primary bg-primary-soft;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .emoji {
@@ -102,11 +102,11 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 }
 
 .count {
-  @apply typo-caption font-medium text-fg tabular-nums;
+  @apply ink-text-caption font-medium text-ink tabular-nums;
 }
 
 .pill[data-own="true"] .count {
-  @apply font-bold text-primary-deep;
+  @apply font-medium text-ink;
 }
 
 .pill[data-gone="true"] .emoji {
@@ -114,22 +114,22 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 }
 
 .pill[data-gone="true"] .count {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pill:not(:disabled):hover {
-    @apply border-border-strong bg-raised;
+    @apply border-line-strong bg-surface;
   }
 
   .pill[data-own="true"]:hover {
-    @apply border-primary;
-    background: color-mix(in oklch, var(--primary) 20%, var(--raised));
+    @apply border-line-strong;
+    background: color-mix(in oklch, var(--invert) 20%, var(--surface));
   }
 }
 
 .tip {
-  @apply pointer-events-none invisible fixed z-40 flex w-49 translate-y-0.5 flex-col items-center gap-2 rounded-xl bg-fg px-3 pt-3 pb-2.75 text-center text-canvas opacity-0 shadow-lg transition-[opacity,translate] duration-(--duration-press) ease-out;
+  @apply pointer-events-none invisible fixed z-40 flex w-49 translate-y-0.5 flex-col items-center gap-2 rounded-xl bg-ink px-3 pt-3 pb-2.75 text-center text-canvas opacity-0 shadow-float transition-[opacity,translate] duration-instant ease-out;
 }
 
 .pill-wrap:hover .tip,
@@ -138,15 +138,15 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 }
 
 .tip-emoji {
-  @apply flex size-11 items-center justify-center rounded-lg bg-raised text-3xl leading-none;
+  @apply flex size-11 items-center justify-center rounded-lg bg-surface text-3xl leading-none;
 }
 
 .tip-text {
-  @apply typo-caption leading-snug text-pretty;
+  @apply ink-text-caption leading-snug text-pretty;
 }
 
 .tip-text b {
-  @apply font-bold;
+  @apply font-medium;
 }
 
 .tip-code {
@@ -154,8 +154,8 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 }
 
 .add {
-  @apply inline-flex h-6 w-8 items-center justify-center rounded-full border border-transparent text-muted opacity-0 transition-[opacity,background-color,color] duration-(--duration-press) ease-out;
-  background: var(--pill-bg, var(--sunken));
+  @apply inline-flex h-6 w-8 items-center justify-center rounded-full border border-transparent text-ink-secondary opacity-0 transition-[opacity,background-color,color] duration-instant ease-out;
+  background: var(--pill-bg, var(--surface-raised));
 }
 
 .reactions:hover .add,
@@ -165,7 +165,7 @@ const labelOf = ({ code, count, emoji, names, own }: ReactionItem): string =>
 
 @media (hover: hover) and (pointer: fine) {
   .add:hover {
-    @apply border-border-strong bg-raised text-fg;
+    @apply border-line-strong bg-surface text-ink;
   }
 }
 

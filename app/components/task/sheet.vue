@@ -197,7 +197,7 @@ onBeforeUnmount(() => (task.isEditing = false));
 }
 
 .bar {
-  @apply flex flex-none items-center gap-2 border-b border-b-border py-2 pr-3 pl-2 whitespace-nowrap;
+  @apply flex flex-none items-center gap-2 border-b border-b-line py-2 pr-3 pl-2 whitespace-nowrap;
 }
 
 .faces {
@@ -209,7 +209,7 @@ onBeforeUnmount(() => (task.isEditing = false));
 }
 
 .saved {
-  @apply flex-none pl-1 text-muted;
+  @apply flex-none pl-1 text-ink-secondary;
 }
 
 .body {
@@ -233,10 +233,10 @@ onBeforeUnmount(() => (task.isEditing = false));
 }
 
 .eyebrow {
-  @apply text-subtle;
+  @apply text-ink-tertiary;
 }
 
 .title {
-  @apply m-0 typo-display font-extrabold;
+  @apply m-0 ink-text-title font-medium;
 }
 </style>

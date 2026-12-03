@@ -138,15 +138,15 @@ const send = (): void => {
 }
 
 .status {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .status[data-error="true"] {
-  @apply text-error;
+  @apply text-danger;
 }
 
 .status[data-warning="true"] {
-  @apply text-warning;
+  @apply text-ink;
 }
 
 .choices {
@@ -167,15 +167,15 @@ const send = (): void => {
 }
 
 .choice[aria-pressed="true"] {
-  @apply border-primary bg-primary-soft;
+  @apply border-line-strong bg-surface-raised;
 }
 
 .other {
-  @apply flex h-7.5 items-center gap-1.5 rounded-field border border-border-strong bg-raised pr-0.75 pl-2.5;
+  @apply flex h-7.5 items-center gap-1.5 rounded-lg border border-line-strong bg-surface pr-0.75 pl-2.5;
 }
 
 .other[data-typing="true"] {
-  @apply border-primary;
+  @apply border-line-strong;
 }
 
 .other > :first-child {

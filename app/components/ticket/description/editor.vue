@@ -63,6 +63,6 @@ defineExpose({ finish });
 }
 
 .bar {
-  @apply flex h-10 flex-none items-center justify-end border-b border-b-border px-3;
+  @apply flex h-10 flex-none items-center justify-end border-b border-b-line px-3;
 }
 </style>

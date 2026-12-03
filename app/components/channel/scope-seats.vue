@@ -39,7 +39,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 
 <style scoped>
 .seats {
-  @apply flex min-h-9 flex-none flex-wrap items-center gap-x-3 gap-y-1 border-b border-b-border px-3.5 py-1.5;
+  @apply flex min-h-9 flex-none flex-wrap items-center gap-x-3 gap-y-1 border-b border-b-line px-3.5 py-1.5;
 }
 
 .row {
@@ -47,7 +47,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 }
 
 .seat {
-  @apply inline-flex min-w-0 items-center rounded-md border-0 bg-transparent p-0 text-left text-fg;
+  @apply inline-flex min-w-0 items-center rounded-md border-0 bg-transparent p-0 text-left text-ink;
 }
 
 .who {
@@ -55,10 +55,10 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption font-medium;
+  @apply min-w-0 truncate ink-text-caption font-medium;
 }
 
 .nobody {
-  @apply typo-caption text-muted;
+  @apply ink-text-caption text-ink-secondary;
 }
 </style>

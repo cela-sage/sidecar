@@ -169,8 +169,8 @@ watch(glance, async (now, was) => {
 }
 
 .diagram {
-  --diagram-bg: var(--sunken);
-  @apply max-h-full max-w-full overflow-auto rounded-xl bg-sunken px-3.5 py-2.5 shadow-lg;
+  --diagram-bg: var(--surface-raised);
+  @apply max-h-full max-w-full overflow-auto rounded-xl bg-surface-raised px-3.5 py-2.5 shadow-float;
 }
 
 .bar {
@@ -186,19 +186,19 @@ watch(glance, async (now, was) => {
 }
 
 .chip {
-  @apply flex h-9 min-w-0 items-center gap-2 rounded-field bg-raised px-3 shadow-md;
+  @apply flex h-9 min-w-0 items-center gap-2 rounded-lg bg-surface px-3 shadow-float;
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption font-semibold text-fg;
+  @apply min-w-0 truncate ink-text-caption font-medium text-ink;
 }
 
 .by {
-  @apply flex-none typo-caption text-muted;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .control {
-  @apply inline-flex h-9 flex-none items-center gap-1.5 rounded-field border-0 bg-raised px-3 typo-caption font-semibold text-fg shadow-md;
+  @apply inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border-0 bg-surface px-3 ink-text-caption font-medium text-ink shadow-float;
 }
 
 .icon {
@@ -210,31 +210,31 @@ watch(glance, async (now, was) => {
 }
 
 .step {
-  @apply inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-fg disabled:opacity-40;
+  @apply inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink disabled:opacity-40;
 }
 
 .level {
-  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 font-mono typo-caption text-fg tabular-nums;
+  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 font-mono ink-text-caption text-ink tabular-nums;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .action:hover,
   .icon:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 
   .step:not(:disabled):hover,
   .level:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .preview-enter-active {
-  transition: opacity var(--duration-moderate) var(--ease-out);
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .preview-leave-active {
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition: opacity var(--duration-quick) var(--ease-out);
 }
 
 .preview-enter-from,
@@ -243,11 +243,11 @@ watch(glance, async (now, was) => {
 }
 
 .preview-enter-active :deep(.item) {
-  transition: scale var(--duration-moderate) var(--ease-out);
+  transition: scale var(--duration-base) var(--ease-out);
 }
 
 .preview-leave-active :deep(.item) {
-  transition: scale var(--duration-fast) var(--ease-out);
+  transition: scale var(--duration-quick) var(--ease-out);
 }
 
 .preview-enter-from :deep(.item),

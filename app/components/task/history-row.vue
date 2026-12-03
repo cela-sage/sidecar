@@ -58,33 +58,33 @@ const at = computed(() => {
 
 <style scoped>
 .row {
-  @apply box-border grid w-full grid-cols-[--spacing(9)_--spacing(6)_minmax(0,1fr)] items-start gap-x-2 rounded-field border border-transparent px-2 py-2.25 text-left text-fg transition-colors duration-(--duration-fast) ease-out;
+  @apply box-border grid w-full grid-cols-[--spacing(9)_--spacing(6)_minmax(0,1fr)] items-start gap-x-2 rounded-lg border border-transparent px-2 py-2.25 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 .row[data-picked="true"] {
-  @apply border-border-strong bg-sunken;
+  @apply border-line-strong bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .row:not([data-picked="true"]):hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
 .at {
-  @apply pt-1.25 text-muted normal-case;
+  @apply pt-1.25 text-ink-secondary normal-case;
 }
 
 .row[data-picked="true"] .at {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .who {
-  @apply box-border inline-flex size-6 items-center justify-center rounded-full bg-primary-soft typo-mono-pico font-semibold text-primary-deep;
+  @apply box-border inline-flex size-6 items-center justify-center rounded-full bg-surface-raised ink-text-meta font-medium text-ink;
 }
 
 .who[data-you="true"] {
-  @apply border border-border-strong bg-raised text-fg;
+  @apply border border-line-strong bg-surface text-ink;
 }
 
 .body {
@@ -92,12 +92,12 @@ const at = computed(() => {
 }
 
 .text {
-  @apply line-clamp-3 typo-caption leading-snug wrap-anywhere text-muted;
+  @apply line-clamp-3 ink-text-caption leading-snug wrap-anywhere text-ink-secondary;
 }
 
 .row[data-you="true"] .text,
 .row[data-picked="true"] .text {
-  @apply text-fg;
+  @apply text-ink;
 }
 
 .row[data-picked="true"] .text {
@@ -109,14 +109,14 @@ const at = computed(() => {
 }
 
 .chip {
-  @apply rounded-full bg-sunken px-1.75 py-px tracking-normal text-muted normal-case;
+  @apply rounded-full bg-surface-raised px-1.75 py-px tracking-normal text-ink-secondary normal-case;
 }
 
 .row[data-picked="true"] .chip {
-  @apply bg-raised;
+  @apply bg-surface;
 }
 
 .link {
-  @apply cursor-pointer text-primary underline underline-offset-2;
+  @apply cursor-pointer text-ink underline underline-offset-2;
 }
 </style>

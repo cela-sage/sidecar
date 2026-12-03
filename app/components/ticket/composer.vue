@@ -53,11 +53,11 @@ const tickets = computed(() => {
 }
 
 .box {
-  @apply relative flex flex-col gap-1.5 rounded-2xl border border-border-strong bg-raised pt-2.5 pr-2.5 pb-2 pl-3.5 shadow-sm transition-colors duration-(--duration-fast) ease-out;
+  @apply relative flex flex-col gap-1.5 rounded-xl border border-line-strong bg-surface pt-2.5 pr-2.5 pb-2 pl-3.5 transition-colors duration-quick ease-out;
 }
 
 .box:focus-within {
-  @apply border-fg;
+  @apply border-ink;
 }
 
 .bar {
@@ -73,10 +73,10 @@ const tickets = computed(() => {
 }
 
 .send {
-  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-fg text-canvas transition-colors duration-(--duration-fast) ease-out;
+  @apply inline-flex size-7.5 flex-none items-center justify-center rounded-full border-0 bg-ink text-canvas transition-colors duration-quick ease-out;
 }
 
 .send:disabled {
-  @apply bg-sunken text-subtle;
+  @apply bg-surface-raised text-ink-tertiary;
 }
 </style>

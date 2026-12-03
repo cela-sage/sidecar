@@ -196,27 +196,27 @@ useShortcuts({
 
 <style scoped>
 .run {
-  @apply inline-flex h-8 flex-none items-stretch rounded-full border border-border bg-raised shadow-sm;
+  @apply inline-flex h-8 flex-none items-stretch rounded-full border border-line bg-surface;
 }
 
 .pick {
-  @apply inline-flex max-w-56 min-w-0 items-center gap-1.75 rounded-l-full pr-2 pl-3 text-fg;
+  @apply inline-flex max-w-56 min-w-0 items-center gap-1.75 rounded-l-full pr-2 pl-3 text-ink;
 }
 
 .pick[data-open="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .name {
-  @apply min-w-0 truncate typo-caption font-semibold;
+  @apply min-w-0 truncate ink-text-caption font-medium;
 }
 
 .chevron {
-  @apply flex-none text-muted;
+  @apply flex-none text-ink-secondary;
 }
 
 .hairline {
-  @apply my-1.75 w-px flex-none bg-border;
+  @apply my-1.75 w-px flex-none bg-line;
 }
 
 .act {
@@ -228,21 +228,21 @@ useShortcuts({
 }
 
 .restart {
-  @apply w-7.5 text-muted;
+  @apply w-7.5 text-ink-secondary;
 }
 
 .halt {
-  @apply w-8 rounded-r-full pr-0.5 text-error;
+  @apply w-8 rounded-r-full pr-0.5 text-danger;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pick:hover,
   .act:enabled:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 
   .restart:hover {
-    @apply text-fg;
+    @apply text-ink;
   }
 }
 
@@ -255,7 +255,7 @@ useShortcuts({
 }
 
 .title {
-  @apply typo-caption-strong font-bold;
+  @apply ink-text-caption font-medium;
 }
 
 .filter {
@@ -271,19 +271,19 @@ useShortcuts({
 }
 
 .eyebrow {
-  @apply m-0 px-2 pt-2 pb-0.75 tracking-widest text-subtle uppercase;
+  @apply m-0 px-2 pt-2 pb-0.75 tracking-widest text-ink-tertiary uppercase;
 }
 
 .row[aria-pressed="true"] {
-  @apply bg-sunken;
+  @apply bg-surface-raised;
 }
 
 .row-name {
-  @apply flex-none typo-caption-strong text-fg;
+  @apply flex-none ink-text-caption font-medium text-ink;
 }
 
 .row-command {
-  @apply min-w-0 flex-1 truncate typo-mono-pico text-subtle;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-tertiary;
 }
 
 .none {
@@ -291,6 +291,6 @@ useShortcuts({
 }
 
 .divider {
-  @apply mx-1.5 my-1 h-px bg-border;
+  @apply mx-1.5 my-1 h-px bg-line;
 }
 </style>

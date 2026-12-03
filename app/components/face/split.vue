@@ -96,12 +96,12 @@ useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.valu
 }
 
 .tool[data-place="docked"] {
-  @apply w-(--tool-w) max-w-1/2 flex-none border-l border-l-border;
+  @apply w-(--tool-w) max-w-1/2 flex-none border-l border-l-line;
 }
 
 .tool[data-place="open"],
 .tool[data-place="listed"] {
-  @apply z-28 w-80 rounded-box border border-border bg-raised shadow-lg;
+  @apply z-28 w-80 rounded-lg border border-line bg-surface shadow-float;
 }
 
 .tool[data-place="open"] {
@@ -113,26 +113,26 @@ useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.valu
 }
 
 .stripe {
-  @apply flex w-9 flex-none flex-col items-center gap-2 border-0 border-l border-l-border bg-canvas py-3.5 text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply flex w-9 flex-none flex-col items-center gap-2 border-0 border-l border-l-line bg-canvas py-3.5 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .stripe:hover {
-    @apply text-fg;
+    @apply text-ink;
   }
 }
 
 .stripe[aria-expanded="true"] {
-  @apply bg-sunken text-fg;
+  @apply bg-surface-raised text-ink;
 }
 
 .name {
-  @apply typo-caption-strong;
+  @apply ink-text-caption font-medium;
   writing-mode: vertical-rl;
 }
 
 .count {
-  @apply typo-mono-micro;
+  @apply ink-text-meta;
 }
 
 @media (prefers-reduced-motion: reduce) {

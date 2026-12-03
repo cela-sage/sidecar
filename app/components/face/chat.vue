@@ -33,17 +33,17 @@ const dot = computed(() => {
 
 <style scoped>
 .stripe {
-  @apply flex w-9 flex-none flex-col items-center gap-2 border-0 border-r border-r-border bg-canvas py-3.5 text-muted transition-colors duration-(--duration-fast) ease-out;
+  @apply flex w-9 flex-none flex-col items-center gap-2 border-0 border-r border-r-line bg-canvas py-3.5 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .stripe:hover {
-    @apply text-fg;
+    @apply text-ink;
   }
 }
 
 .name {
-  @apply typo-caption-strong;
+  @apply ink-text-caption font-medium;
   writing-mode: vertical-rl;
 }
 
@@ -52,11 +52,11 @@ const dot = computed(() => {
 }
 
 .dot[data-tone="working"] {
-  @apply bg-primary;
+  @apply bg-invert;
 }
 
 .dot[data-tone="needs"] {
-  @apply bg-error;
+  @apply bg-danger;
 }
 
 @media (prefers-reduced-motion: reduce) {

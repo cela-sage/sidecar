@@ -81,19 +81,19 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 
 <style scoped>
 .members {
-  @apply flex min-h-0 w-100 flex-none flex-col border-l border-l-border bg-raised settle;
+  @apply flex min-h-0 w-100 flex-none flex-col border-l border-l-line bg-surface settle;
 }
 
 .head {
-  @apply flex h-13 flex-none items-center gap-2.25 border-b border-b-border pr-2.5 pl-4;
+  @apply flex h-13 flex-none items-center gap-2.25 border-b border-b-line pr-2.5 pl-4;
 }
 
 .title {
-  @apply typo-body-strong font-extrabold tracking-tight;
+  @apply ink-text-body-strong font-medium tracking-tight;
 }
 
 .total {
-  @apply typo-mono-micro text-muted;
+  @apply ink-text-meta text-ink-secondary;
 }
 
 .spacer {
@@ -109,15 +109,15 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 }
 
 .group {
-  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 text-subtle;
+  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 text-ink-tertiary;
 }
 
 .count {
-  @apply tracking-normal text-muted;
+  @apply tracking-normal text-ink-secondary;
 }
 
 .note {
-  @apply m-0 px-2.5 pb-1 typo-caption leading-snug text-pretty text-muted;
+  @apply m-0 px-2.5 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 
 .row {
@@ -126,7 +126,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-sunken;
+    @apply bg-surface-raised;
   }
 }
 
@@ -139,27 +139,27 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 }
 
 .name {
-  @apply flex-none typo-body-strong text-fg;
+  @apply flex-none ink-text-body-strong text-ink;
 }
 
 .row[data-offline="true"] .name {
-  @apply text-muted;
+  @apply text-ink-secondary;
 }
 
 .chip {
-  @apply flex-none rounded-sm bg-sunken px-1.25 py-px typo-mono-pico font-semibold tracking-wide text-muted;
+  @apply flex-none rounded-sm bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .work {
-  @apply truncate typo-caption text-muted;
+  @apply truncate ink-text-caption text-ink-secondary;
 }
 
 .state {
-  @apply inline-flex flex-none items-center gap-1.25 typo-caption text-muted;
+  @apply inline-flex flex-none items-center gap-1.25 ink-text-caption text-ink-secondary;
 }
 
 .state[data-for-you="true"] {
-  @apply font-semibold text-error;
+  @apply font-medium text-danger;
 }
 
 .go {
