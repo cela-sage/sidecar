@@ -147,6 +147,7 @@ defineExpose({ close, open: show, toggle });
 
 .card {
   @apply rounded-md border border-line bg-surface-raised shadow-float;
+  --ink-fill: var(--surface);
 }
 
 [data-placement="bottom"] {
