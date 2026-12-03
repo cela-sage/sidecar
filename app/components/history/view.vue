@@ -379,7 +379,7 @@ p.ask {
 }
 
 .centred {
-  @apply text-center;
+  @apply grid flex-1 place-content-center px-6 text-center text-balance;
 }
 
 .error {

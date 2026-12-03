@@ -167,7 +167,7 @@ webview[data-popup="true"] {
 }
 
 .pending {
-  @apply absolute inset-0 m-0 text-center ink-text-body text-ink-secondary;
+  @apply absolute inset-0 m-0 grid place-content-center text-center ink-text-body text-ink-secondary;
 }
 
 /* Done, it runs to the end before it fades, so a quick page still reads as finished rather than cut off. */
