@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.215.1
+
+### Fixed
+
+- **The live `~/.claude` has one server.** A server that starts on it while another one listens on the sidecar's port exits before any plugin starts a sweep, with one line that names the README's throwaway section. Before, a second build started on the live root ran every sweep beside the live server on the same `sidecar.db`.
+- **A throwaway server runs no sweep.** Every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, which runs it only on the live root, so a server on a copy of the config dispatches nothing, starts no QA agent, restarts no conversation, takes up no ticket chat pass a restart cut short and runs no git on a ticket's worktree in a real repo. A sweep added later gets the same check.
+
+### Changed
+
+- **The README's throwaway server is its own section, and it says how to get a real board.** A copy of `sidecar.db` made with `sqlite3 .backup` and of the artifacts folder gives a throwaway the live board's tickets, channels and history, frozen at the copy.
+
 ## 0.215.0
 
 ### Added

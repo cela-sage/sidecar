@@ -62,15 +62,10 @@ const release = (): void => rmSync(HELD, { force: true });
 
 const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isReachable();
 
-const { isUp } = SidecarServer;
+const { isUp, listeners } = SidecarServer;
 
 const waitUntilUp = (): Promise<boolean> => {
   return until(isUp, { every: 500, within: 30_000 });
-};
-
-const listeners = (): number[] => {
-  const { stdout } = spawnSync("lsof", ["-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" });
-  return stdout.split("\n").filter(Boolean).map(Number);
 };
 
 const processes = (): Proc[] => {

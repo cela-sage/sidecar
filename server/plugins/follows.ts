@@ -1,12 +1,13 @@
+import { sweepEvery } from "~~/lib/sidecar/paths.ts";
 import { Follows } from "~~/server/utils/sessions/follows";
 
 export default defineNitroPlugin((nitro) => {
-  const timer = setInterval(() => {
+  const stop = sweepEvery(250, () => {
     try {
       Follows.notice();
     } catch (error) {
       console.error("[move] could not read the processes", error);
     }
-  }, 250);
-  nitro.hooks.hook("close", () => clearInterval(timer));
+  });
+  nitro.hooks.hook("close", stop);
 });

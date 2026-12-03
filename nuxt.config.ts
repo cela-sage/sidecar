@@ -32,6 +32,8 @@ export default defineNuxtConfig({
   modules: ["@comark/nuxt", "@nuxt/eslint", "@pinia/nuxt", "./app/utils/define-store/module", "./tools/icons/module"],
   nitro: {
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
+    // Listed before the scanned plugins, so a second server on the live root exits before any of them starts a sweep.
+    plugins: ["~~/server/plugins/server.ts"],
     experimental: { websocket: true },
     hooks: {
       // The CLI calls these with its own client, and TypeScript gives up on the app's typed $fetch past about 230 routes.
