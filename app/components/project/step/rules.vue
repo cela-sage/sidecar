@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown } from "@lucide/vue";
+import { Icon } from "@cela/design";
 
 const np = $newProject();
 const flow = $projectFlow();
@@ -66,7 +66,7 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
       >
         <span class="fold-label">Domain rules</span>
         <span class="count">{{ np.draft.domains.length }}</span>
-        <UiIcon :icon="ChevronDown" size="xs" />
+        <Icon name="chevronDown" :size="12" />
       </button>
       <div v-if="showDomains" class="side">
         <span class="eye mono-meta">Domain rules</span>

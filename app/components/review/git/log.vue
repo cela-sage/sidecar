@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, Search } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import type { GitMaker } from "~~/shared/types/git";
 
@@ -59,53 +59,60 @@ defineExpose({ focus: () => searchField.value?.focus() });
   <div class="log" :data-short="isShort" data-region="review-git-log">
     <div class="filters">
       <label class="search">
-        <UiIcon class="glass" :icon="Search" size="xs" />
-        <input
-          ref="searchField"
-          v-model="log.text"
-          class="search-field"
-          placeholder="Text or hash"
-          aria-label="Filter by text or hash"
-          data-tip="Filter by text or hash · /"
-          @keydown.esc.stop="searchField?.blur()"
-        />
+        <Icon class="glass" name="search" :size="12" />
+        <Tooltip label="Filter by text or hash · /">
+          <input
+            ref="searchField"
+            v-model="log.text"
+            class="search-field"
+            placeholder="Text or hash"
+            aria-label="Filter by text or hash"
+            @keydown.esc.stop="searchField?.blur()"
+          />
+        </Tooltip>
       </label>
 
-      <UiPopover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
+      <Popover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
         <template #trigger>
-          <UiChip data-tip="Filter by branch" :selected="!!log.branch" size="xs">
-            {{ branchLabel }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <Tooltip label="Filter by branch">
+            <UiChip :selected="!!log.branch" size="xs">
+              {{ branchLabel }}<Icon name="chevronDown" :size="12" />
+            </UiChip>
+          </Tooltip>
         </template>
         <template #default="{ close }">
           <div class="menu">
-            <UiMenuItem @click="((log.branch = undefined), close())">This branch and its base</UiMenuItem>
-            <UiMenuItem v-for="one in branches.list.local" :key="one.name" @click="((log.branch = one.name), close())">
+            <MenuRow @click="((log.branch = undefined), close())">This branch and its base</MenuRow>
+            <MenuRow v-for="one in branches.list.local" :key="one.name" @click="((log.branch = one.name), close())">
               {{ one.name }}
-            </UiMenuItem>
+            </MenuRow>
           </div>
         </template>
-      </UiPopover>
+      </Popover>
 
-      <UiPopover placement="bottom" width="w-56" :estimated-height="240">
+      <Popover placement="bottom" width="w-56" :estimated-height="240">
         <template #trigger>
-          <UiChip data-tip="Filter by author" :selected="!!log.author" size="xs">
-            {{ log.author ? `Author: ${log.author}` : "Author" }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <Tooltip label="Filter by author">
+            <UiChip :selected="!!log.author" size="xs">
+              {{ log.author ? `Author: ${log.author}` : "Author" }}<Icon name="chevronDown" :size="12" />
+            </UiChip>
+          </Tooltip>
         </template>
         <template #default="{ close }">
           <div class="menu">
-            <UiMenuItem @click="((log.author = undefined), close())">Anyone</UiMenuItem>
-            <UiMenuItem v-for="one in authors" :key="one" @click="((log.author = one), close())">{{ one }}</UiMenuItem>
+            <MenuRow @click="((log.author = undefined), close())">Anyone</MenuRow>
+            <MenuRow v-for="one in authors" :key="one" @click="((log.author = one), close())">{{ one }}</MenuRow>
           </div>
         </template>
-      </UiPopover>
+      </Popover>
 
-      <UiPopover placement="bottom" width="w-72" :estimated-height="80">
+      <Popover placement="bottom" width="w-72" :estimated-height="80">
         <template #trigger>
-          <UiChip data-tip="Filter by path" :selected="!!log.path" size="xs">
-            {{ log.path ? `Path: ${log.path}` : "Path" }}<UiIcon :icon="ChevronDown" size="xs" />
-          </UiChip>
+          <Tooltip label="Filter by path">
+            <UiChip :selected="!!log.path" size="xs">
+              {{ log.path ? `Path: ${log.path}` : "Path" }}<Icon name="chevronDown" :size="12" />
+            </UiChip>
+          </Tooltip>
         </template>
         <template #default="{ close }">
           <input
@@ -116,7 +123,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
             @keydown.enter="applyPath(close)"
           />
         </template>
-      </UiPopover>
+      </Popover>
 
       <span class="spacer" />
       <span v-if="hasRemote" class="legend mono-meta">
@@ -161,16 +168,12 @@ defineExpose({ focus: () => searchField.value?.focus() });
           <span class="subject" :title="row.subject">{{ row.subject }}</span>
           <span v-for="ref_ in row.refs" :key="ref_.name" class="ref" :data-head="!!ref_.isHead">{{ ref_.name }}</span>
         </span>
-        <button
-          v-if="row.maker"
-          class="maker plain-button focusable"
-          type="button"
-          :data-tip="makerTip(row.maker)"
-          @click.stop="log.openMaker(row.maker)"
-        >
-          <OrgAgentIcon v-if="typeof row.maker.icon === 'number'" :icon="row.maker.icon" :size="16" />
-          <span class="maker-name">{{ row.maker.name ?? row.author }}</span>
-        </button>
+        <Tooltip v-if="row.maker" :label="makerTip(row.maker)">
+          <button class="maker plain-button focusable" type="button" @click.stop="log.openMaker(row.maker)">
+            <OrgAgentIcon v-if="typeof row.maker.icon === 'number'" :icon="row.maker.icon" :size="16" />
+            <span class="maker-name">{{ row.maker.name ?? row.author }}</span>
+          </button>
+        </Tooltip>
         <span v-else class="who">{{ row.author }}</span>
         <span class="when mono-meta">{{ whenOf(row.at) }}</span>
       </div>

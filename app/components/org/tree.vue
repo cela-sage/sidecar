@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { Lock, Plus } from "@lucide/vue";
+import { Icon, Tooltip, useShortcuts } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
@@ -78,7 +77,7 @@ watch(
       tip="You and your assistants"
       @name="openConversation(room)"
     >
-      <template #lead><UiIcon :icon="Lock" size="xs" /></template>
+      <template #lead><Icon name="lock" :size="12" /></template>
     </OrgHead>
 
     <OrgBacklog :inbox="tree.inbox" :projects="tree.projects" @menu="(event, meta) => menu?.openFor(event, meta)" />
@@ -92,15 +91,11 @@ watch(
     />
 
     <ProjectTreeDraft v-if="newProject.hasDraft" />
-    <button
-      v-else-if="!tree.projects.length"
-      class="door plain-button focusable"
-      type="button"
-      data-tip="Folders in, an organisation out"
-      @click="flow.openNew()"
-    >
-      <span class="door-lead" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span>New project
-    </button>
+    <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organisation out">
+      <button class="door plain-button focusable" type="button" @click="flow.openNew()">
+        <span class="door-lead" aria-hidden="true"><Icon name="plus" :size="12" /></span>New project
+      </button>
+    </Tooltip>
 
     <template v-if="tree.unplaced.length">
       <span class="section mono-meta" data-gap="true">No project</span>

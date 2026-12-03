@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { Check, Search } from "@lucide/vue";
+import { Icon, Tooltip, useShortcuts } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitPopRow } from "~/stores/git-branches";
@@ -86,7 +85,7 @@ useShortcuts(
       :style="{ left: `${place.left}px`, top: `${place.top}px` }"
     >
       <label class="search">
-        <UiIcon class="glass" :icon="Search" size="xs" />
+        <Icon class="glass" name="search" :size="12" />
         <input
           ref="searchField"
           v-model="branches.search"
@@ -109,39 +108,39 @@ useShortcuts(
             />
             <div class="field-sub">{{ fieldSub }}</div>
           </div>
-          <div
-            v-else-if="row.kind === 'action'"
-            class="item"
-            role="menuitem"
-            :aria-disabled="row.isOff"
-            :data-off="row.isOff"
-            :data-on="isSel(row)"
-            :data-tip="row.tip"
-            @click="pressAction(row)"
-          >
-            <span class="label">{{ row.label }}</span>
-            <span class="sub">{{ row.sub }}</span>
-          </div>
-          <div
-            v-else-if="row.kind === 'branch'"
-            class="item"
-            role="menuitem"
-            :data-on="isSel(row)"
-            :data-tip="rowTip(row)"
-            @click="branches.pickRow(row.row)"
-            @contextmenu.prevent="branches.openMenu(row.row)"
-          >
-            <span class="tick"><UiIcon v-if="row.row.isCurrent" :icon="Check" size="xs" /></span>
-            <span class="name" :data-current="row.row.isCurrent" :title="row.row.name">{{ row.row.name }}</span>
-            <OrgAgentIcon
-              v-if="typeof row.row.holder?.person?.icon === 'number'"
-              :icon="row.row.holder.person.icon"
-              :presence="row.row.holder.person.isOnline ? 'online' : 'offline'"
-              :size="16"
-            />
-            <span class="spacer" />
-            <span class="meta">{{ row.row.meta }}</span>
-          </div>
+          <Tooltip v-else-if="row.kind === 'action'" :label="row.tip">
+            <div
+              class="item"
+              role="menuitem"
+              :aria-disabled="row.isOff"
+              :data-off="row.isOff"
+              :data-on="isSel(row)"
+              @click="pressAction(row)"
+            >
+              <span class="label">{{ row.label }}</span>
+              <span class="sub">{{ row.sub }}</span>
+            </div>
+          </Tooltip>
+          <Tooltip v-else-if="row.kind === 'branch'" :label="rowTip(row)">
+            <div
+              class="item"
+              role="menuitem"
+              :data-on="isSel(row)"
+              @click="branches.pickRow(row.row)"
+              @contextmenu.prevent="branches.openMenu(row.row)"
+            >
+              <span class="tick"><Icon v-if="row.row.isCurrent" name="check" :size="12" /></span>
+              <span class="name" :data-current="row.row.isCurrent" :title="row.row.name">{{ row.row.name }}</span>
+              <OrgAgentIcon
+                v-if="typeof row.row.holder?.person?.icon === 'number'"
+                :icon="row.row.holder.person.icon"
+                :presence="row.row.holder.person.isOnline ? 'online' : 'offline'"
+                :size="16"
+              />
+              <span class="spacer" />
+              <span class="meta">{{ row.row.meta }}</span>
+            </div>
+          </Tooltip>
         </template>
       </div>
       <div
@@ -151,17 +150,16 @@ useShortcuts(
         :aria-label="branches.menuFor.name"
         :data-side="hasRoomLeft ? 'left' : 'right'"
       >
-        <div
+        <Tooltip
           v-for="(one, index) in branches.menu"
           :key="one.label"
-          class="item"
-          role="menuitem"
-          :data-on="index === branches.menuAt"
-          :data-tip="one.tip || undefined"
-          @click="one.run()"
+          :label="(one.tip || undefined) ?? ''"
+          :open="one.tip || undefined ? undefined : false"
         >
-          <span class="label">{{ one.label }}</span>
-        </div>
+          <div class="item" role="menuitem" :data-on="index === branches.menuAt" @click="one.run()">
+            <span class="label">{{ one.label }}</span>
+          </div>
+        </Tooltip>
       </div>
     </div>
   </Teleport>

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -23,16 +24,17 @@ const pick = async (emoji: string): Promise<void> => {
 </script>
 
 <template>
-  <button
-    ref="button"
-    class="emoji plain-button focusable"
-    type="button"
-    data-tip="Change the domain's emoji"
-    :aria-label="`Change the emoji of ${meta.title}`"
-    @click.stop="toggle"
-  >
-    {{ Workstreams.emojiOf(meta.task) }}
-  </button>
+  <Tooltip label="Change the domain's emoji">
+    <button
+      ref="button"
+      class="emoji plain-button focusable"
+      type="button"
+      :aria-label="`Change the emoji of ${meta.title}`"
+      @click.stop="toggle"
+    >
+      {{ Workstreams.emojiOf(meta.task) }}
+    </button>
+  </Tooltip>
   <LazyChannelEmojiPicker
     v-if="isPicking && button"
     :anchor="button"

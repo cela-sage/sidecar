@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Archive, ArchiveRestore, BookText, Pencil, Power, TextAlignStart } from "@lucide/vue";
+import { Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 
 const desk = $desk();
@@ -38,55 +38,42 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <UiContextMenu ref="menu" data-region="org-task-menu" label="Workstream" width="w-48">
+  <ContextMenu ref="menu" data-region="org-task-menu" label="Workstream" width="w-48">
     <template #default="{ close }">
-      <UiMenuItem
-        v-if="teamProject"
-        data-tip="This team's rule, and what its agents load"
-        :icon="BookText"
-        @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
-        >Rules</UiMenuItem
-      >
-      <UiMenuItem :icon="Pencil" @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</UiMenuItem>
-      <UiMenuItem :icon="TextAlignStart" @click="act(close, (meta) => (task.describing = meta.slug))"
-        >Describe</UiMenuItem
-      >
+      <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">
+        <MenuRow @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
+          >Rules</MenuRow
+        >
+      </Tooltip>
+      <MenuRow @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuRow>
+      <MenuRow @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuRow>
       <template v-if="one">
         <span class="rule" aria-hidden="true" />
-        <UiMenuItem
-          v-if="isArchived"
-          data-tip="Brings it back with its channel. Its agents stay offline · Undo ⌘Z"
-          :icon="ArchiveRestore"
-          @click="act(close, (meta) => desk.restore(meta))"
-          >Restore</UiMenuItem
-        >
+        <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
+          <MenuRow @click="act(close, (meta) => desk.restore(meta))">Restore</MenuRow>
+        </Tooltip>
         <template v-else>
-          <UiMenuItem
-            v-if="online.length"
-            :data-tip="offlineTip"
-            :icon="Power"
-            tone="destructive"
-            @click="act(close, (meta) => desk.takeOffline(meta))"
-            >Take its {{ plural(online.length, "agent") }} offline</UiMenuItem
-          >
-          <span
+          <Tooltip v-if="online.length" :label="offlineTip">
+            <MenuRow danger @click="act(close, (meta) => desk.takeOffline(meta))"
+              >Take its {{ plural(online.length, "agent") }} offline</MenuRow
+            >
+          </Tooltip>
+          <Tooltip
             v-if="!isPermanent"
-            class="archive"
-            :data-off="!!online.length"
-            :data-tip="
+            :label="
               online.length
                 ? 'Take its agents offline first'
                 : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
             "
           >
-            <UiMenuItem :disabled="!!online.length" :icon="Archive" @click="act(close, (meta) => desk.archive(meta))"
-              >Archive</UiMenuItem
-            >
-          </span>
+            <span class="archive" :data-off="!!online.length">
+              <MenuRow :disabled="!!online.length" @click="act(close, (meta) => desk.archive(meta))">"archive"</MenuRow>
+            </span>
+          </Tooltip>
         </template>
       </template>
     </template>
-  </UiContextMenu>
+  </ContextMenu>
 </template>
 
 <style scoped>

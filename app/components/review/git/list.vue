@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, ChevronRight } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitGroup } from "~/stores/git";
 
@@ -51,20 +51,15 @@ const treeGroups = computed(() => {
     <template v-if="git.chip === 'work' && repo.work.length">
       <section class="group">
         <div class="group-head" :aria-expanded="!closed.has('work')" role="button" @click="toggle('work')">
-          <UiIcon class="chevron" :icon="closed.has('work') ? ChevronRight : ChevronDown" size="xs" />
+          <Icon class="chevron" :name="closed.has('work') ? 'chevronRight' : 'chevronDown'" :size="12" />
           <ReviewGitBox :state="allBox" tip="Include every change · A" @toggle="git.toggleFiles(repo.work, allBox)" />
           <span class="label">Changes</span>
           <span class="count mono-meta">{{ repo.work.length }}</span>
           <span v-if="git.stagedCount" class="sub mono-meta">· {{ git.stagedCount }} staged</span>
           <span class="spacer" />
-          <UiChip
-            data-tip="Group the changes by the turn that made them"
-            :selected="git.isByTurn"
-            size="xs"
-            @click.stop="git.setByTurn(!git.isByTurn)"
-          >
-            By turn
-          </UiChip>
+          <Tooltip label="Group the changes by the turn that made them">
+            <UiChip :selected="git.isByTurn" size="xs" @click.stop="git.setByTurn(!git.isByTurn)"> By turn </UiChip>
+          </Tooltip>
         </div>
         <template v-if="!closed.has('work')">
           <ReviewGitTurns v-if="git.isByTurn" />
@@ -80,7 +75,7 @@ const treeGroups = computed(() => {
           :aria-expanded="!closed.has(group.id)"
           @click="toggle(group.id)"
         >
-          <UiIcon class="chevron" :icon="closed.has(group.id) ? ChevronRight : ChevronDown" size="xs" />
+          <Icon class="chevron" :name="closed.has(group.id) ? 'chevronRight' : 'chevronDown'" :size="12" />
           <span class="label">{{ group.label }}</span>
           <span class="count mono-meta">{{ group.count }}</span>
         </button>
@@ -107,7 +102,7 @@ const treeGroups = computed(() => {
           :aria-expanded="!closed.has(group.id)"
           @click="toggle(group.id)"
         >
-          <UiIcon class="chevron" :icon="closed.has(group.id) ? ChevronRight : ChevronDown" size="xs" />
+          <Icon class="chevron" :name="closed.has(group.id) ? 'chevronRight' : 'chevronDown'" :size="12" />
           <span class="label">{{ group.label }}</span>
           <span class="count mono-meta">{{ countOf(group) }}</span>
         </button>
@@ -158,7 +153,7 @@ const treeGroups = computed(() => {
 }
 
 .label {
-  @apply ink-text-caption font-medium font-medium;
+  @apply ink-text-caption font-medium;
 }
 
 .count {

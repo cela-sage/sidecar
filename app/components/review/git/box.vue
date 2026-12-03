@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { GitBox } from "~~/shared/types/git";
 
 const {
@@ -16,19 +16,20 @@ defineEmits<{ toggle: [] }>();
 </script>
 
 <template>
-  <span
-    class="box"
-    role="checkbox"
-    :aria-checked="state === 'mix' ? 'mixed' : state === 'on'"
-    :aria-label="tip"
-    :data-state="state"
-    :data-tip="tip"
-    :data-tone="tone"
-    @click.stop="$emit('toggle')"
-  >
-    <UiIcon v-if="state === 'on'" class="tick" :icon="Check" size="xs" />
-    <span v-else-if="state === 'mix'" class="dash" />
-  </span>
+  <Tooltip :label="tip">
+    <span
+      class="box"
+      role="checkbox"
+      :aria-checked="state === 'mix' ? 'mixed' : state === 'on'"
+      :aria-label="tip"
+      :data-state="state"
+      :data-tone="tone"
+      @click.stop="$emit('toggle')"
+    >
+      <Icon v-if="state === 'on'" class="tick" name="check" :size="12" />
+      <span v-else-if="state === 'mix'" class="dash" />
+    </span>
+  </Tooltip>
 </template>
 
 <style scoped>

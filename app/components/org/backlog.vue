@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowRight, Trash2 } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import type { OrgProject } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -62,33 +62,20 @@ const start = (event: DragEvent, meta: TaskMeta): void => {
         @dragend="desk.dragging = undefined"
         @dragstart="start($event, meta)"
       >
-        <button
-          class="inbox-open plain-button focusable"
-          type="button"
-          :data-tip="Tasks.tipOf(meta)"
-          @click="task.show({ slug: meta.slug })"
-        >
-          <OrgMark mark="queued" />
-          <span class="inbox-name">{{ meta.title || deslug(meta.slug) }}</span>
-        </button>
-        <UiButton
-          v-if="to"
-          class="route"
-          :data-tip="`Route to ${to.project.name}'s Domain Lead`"
-          :icon="ArrowRight"
-          size="xs"
-          variant="outline"
-          @click="desk.place(meta, to.project)"
-          ><OrgAvatar :project="to.project" :tint="to.tint" />{{ to.project.name }}</UiButton
-        >
-        <UiIconButton
-          class="delete"
-          :icon="Trash2"
-          aria-label="Remove"
-          data-tip="Remove it. Undo, or ⌘Z, brings it back"
-          size="xs"
-          @click="desk.remove(meta)"
-        />
+        <Tooltip :label="Tasks.tipOf(meta)">
+          <button class="inbox-open plain-button focusable" type="button" @click="task.show({ slug: meta.slug })">
+            <OrgMark mark="queued" />
+            <span class="inbox-name">{{ meta.title || deslug(meta.slug) }}</span>
+          </button>
+        </Tooltip>
+        <Tooltip v-if="to" :label="`Route to ${to.project.name}'s Domain Lead`">
+          <Button class="route" size="sm" @click="desk.place(meta, to.project)"
+            ><OrgAvatar :project="to.project" :tint="to.tint" />{{ to.project.name }}</Button
+          >
+        </Tooltip>
+        <Tooltip label="Remove it. Undo, or ⌘Z, brings it back">
+          <IconButton class="delete" icon="trash" label="Remove" size="sm" @click="desk.remove(meta)" />
+        </Tooltip>
       </div>
     </template>
   </template>

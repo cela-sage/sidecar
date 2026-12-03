@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MessageSquare } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { AgentFace } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { Mark } from "~/utils/org";
@@ -54,30 +54,30 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
     :data-task="isTask"
   >
     <span v-if="isFront" class="bar" aria-hidden="true" />
-    <button
-      class="open plain-button focusable"
-      type="button"
-      :data-tip="card ? undefined : (tip ?? name)"
-      @click="emit('open')"
+    <Tooltip
+      :label="(card ? undefined : (tip ?? name)) ?? ''"
+      :open="(card ? undefined : (tip ?? name)) ? undefined : false"
     >
-      <OrgCardPeek class="who" :card="card" :icon="agent?.icon" is-home side="right" @open="emit('open')">
-        <span class="lead" aria-hidden="true">
-          <OrgAgentIcon
-            v-if="agent"
-            :icon="agent.icon"
-            :name="agent.name"
-            :presence="Org.presenceOf(mark)"
-            :size="16"
-          />
-          <UiIcon v-else :icon="MessageSquare" size="xs" />
-        </span>
-        <span class="name">{{ agent?.name ?? name }}</span>
-        <OrgRoleTag :role="role" />
-        <span v-if="sub" class="sub">{{ sub }}</span>
-      </OrgCardPeek>
-      <slot />
-      <span v-if="id" class="id">{{ id }}</span>
-    </button>
+      <button class="open plain-button focusable" type="button" @click="emit('open')">
+        <OrgCardPeek class="who" :card="card" :icon="agent?.icon" is-home side="right" @open="emit('open')">
+          <span class="lead" aria-hidden="true">
+            <OrgAgentIcon
+              v-if="agent"
+              :icon="agent.icon"
+              :name="agent.name"
+              :presence="Org.presenceOf(mark)"
+              :size="16"
+            />
+            <Icon v-else name="message" :size="12" />
+          </span>
+          <span class="name">{{ agent?.name ?? name }}</span>
+          <OrgRoleTag :role="role" />
+          <span v-if="sub" class="sub">{{ sub }}</span>
+        </OrgCardPeek>
+        <slot />
+        <span v-if="id" class="id">{{ id }}</span>
+      </button>
+    </Tooltip>
     <slot name="after" />
     <span class="end">
       <OrgMarkPress :aim="conversation ? { keys: [conversation] } : {}" :mark="mark" />

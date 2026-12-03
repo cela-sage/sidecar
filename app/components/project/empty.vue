@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 const { dropping } = defineProps<{ dropping: number }>();
 const emit = defineEmits<{ choose: [] }>();
 
@@ -21,9 +22,9 @@ const canPick = ShellPicks.canPick();
         </template>
         <template v-else>
           <ProjectPickGate is-labelled tip="Opens your system's folder picker · ⌘O">
-            <UiButton :disabled="!canPick" size="sm" @click="emit('choose')">{{
+            <Button :disabled="!canPick" size="sm" @click="emit('choose')">{{
               canPick ? "Choose folders" : ShellPicks.staleFor("folders")
-            }}</UiButton>
+            }}</Button>
           </ProjectPickGate>
           <span v-if="canPick" class="or">or drop them anywhere in this window</span>
         </template>

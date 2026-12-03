@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 const {
   action = "Add",
   canBeEmpty = false,
@@ -53,9 +54,9 @@ onMounted(() => {
       @blur="leave"
       @keydown.esc.stop.prevent="emit('cancel')"
     />
-    <UiButton :data-tip="tip" :disabled="!title.trim() && !canBeEmpty" size="xs" type="submit" variant="primary">{{
-      action
-    }}</UiButton>
+    <Tooltip :label="tip">
+      <Button :disabled="!title.trim() && !canBeEmpty" size="sm" type="submit" variant="primary">{{ action }}</Button>
+    </Tooltip>
   </form>
 </template>
 

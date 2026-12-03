@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronRight } from "@lucide/vue";
+import { Icon } from "@cela/design";
 
 const {
   depth,
@@ -20,7 +20,7 @@ const isOpen = computed(() => folds.isOpen(fold, opens));
     :data-depth="depth"
     @click="folds.toggle(fold, isOpen)"
   >
-    <span class="lead"><UiIcon :icon="ChevronRight" size="xs" /></span>
+    <span class="lead"><Icon name="chevronRight" :size="12" /></span>
     <span class="ink-text-caption">{{ label }}</span>
   </button>
 </template>

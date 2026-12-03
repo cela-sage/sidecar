@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { History, Pencil } from "@lucide/vue";
+import { Icon, Tooltip, useShortcuts } from "@cela/design";
 
 const git = $git();
 const shown = useFaceShown();
@@ -103,36 +102,37 @@ useShortcuts(
           aria-label="Commit subject"
           @keydown="onSubjectKey"
         />
-        <button
-          v-if="git.isDrafting"
-          class="tool plain-button focusable"
-          type="button"
-          aria-label="Stop the draft"
-          data-tip="Stop the draft · esc"
-          @click="git.stopDraft()"
-        >
-          <span class="stop" />
-        </button>
-        <button
-          v-else
-          class="tool plain-button focusable"
-          type="button"
-          aria-label="Draft from the staged diff"
-          data-tip="Draft from the staged diff · ⌘I"
-          @click="draft"
-        >
-          <UiIcon :icon="Pencil" size="xs" />
-        </button>
-        <button
-          class="tool plain-button focusable"
-          type="button"
-          aria-label="Recent messages"
-          data-tip="Recent messages · ↑ in an empty subject"
-          :data-on="git.isRecentOpen"
-          @click="git.isRecentOpen = !git.isRecentOpen"
-        >
-          <UiIcon :icon="History" size="xs" />
-        </button>
+        <Tooltip v-if="git.isDrafting" label="Stop the draft · esc">
+          <button
+            class="tool plain-button focusable"
+            type="button"
+            aria-label="Stop the draft"
+            @click="git.stopDraft()"
+          >
+            <span class="stop" />
+          </button>
+        </Tooltip>
+        <Tooltip v-else label="Draft from the staged diff · ⌘I">
+          <button
+            class="tool plain-button focusable"
+            type="button"
+            aria-label="Draft from the staged diff"
+            @click="draft"
+          >
+            <Icon name="pencil" :size="12" />
+          </button>
+        </Tooltip>
+        <Tooltip label="Recent messages · ↑ in an empty subject">
+          <button
+            class="tool plain-button focusable"
+            type="button"
+            aria-label="Recent messages"
+            :data-on="git.isRecentOpen"
+            @click="git.isRecentOpen = !git.isRecentOpen"
+          >
+            <Icon name="history" :size="12" />
+          </button>
+        </Tooltip>
       </div>
       <textarea
         ref="bodyField"
@@ -149,40 +149,40 @@ useShortcuts(
     </p>
 
     <div class="actions">
-      <UiChip
-        v-if="!git.isPushArmed && !git.isDrafting"
-        :data-tip="git.amendTip"
-        :selected="git.isAmend"
-        size="xs"
-        @click="git.toggleAmend()"
-      >
-        Amend
-      </UiChip>
+      <Tooltip v-if="!git.isPushArmed && !git.isDrafting" :label="git.amendTip">
+        <UiChip :selected="git.isAmend" size="xs" @click="git.toggleAmend()"> Amend </UiChip>
+      </Tooltip>
       <span class="spacer" />
-      <button
+      <Tooltip
         v-if="git.secondButton"
-        v-press
-        class="action focusable"
-        type="button"
-        :data-tone="git.secondButton.isPrimary ? 'primary' : undefined"
-        :data-tip="git.secondButton.tip || undefined"
-        :disabled="git.secondButton.isOff"
-        @click="git.secondButton.run()"
+        :label="(git.secondButton.tip || undefined) ?? ''"
+        :open="git.secondButton.tip || undefined ? undefined : false"
       >
-        {{ git.secondButton.label }}
-      </button>
-      <button
+        <button
+          class="action focusable"
+          type="button"
+          :data-tone="git.secondButton.isPrimary ? 'primary' : undefined"
+          :disabled="git.secondButton.isOff"
+          @click="git.secondButton.run()"
+        >
+          {{ git.secondButton.label }}
+        </button>
+      </Tooltip>
+      <Tooltip
         v-if="!git.isPushArmed"
-        v-press
-        class="action focusable"
-        type="button"
-        data-tone="primary"
-        :data-tip="git.commitButton.tip || undefined"
-        :disabled="git.commitButton.isOff"
-        @click="git.commit(false)"
+        :label="(git.commitButton.tip || undefined) ?? ''"
+        :open="git.commitButton.tip || undefined ? undefined : false"
       >
-        {{ git.commitButton.label }}
-      </button>
+        <button
+          class="action focusable"
+          type="button"
+          data-tone="primary"
+          :disabled="git.commitButton.isOff"
+          @click="git.commit(false)"
+        >
+          {{ git.commitButton.label }}
+        </button>
+      </Tooltip>
     </div>
   </footer>
 </template>
@@ -283,7 +283,7 @@ useShortcuts(
 }
 
 .action {
-  @apply ink-text-caption font-medium flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 whitespace-nowrap text-ink;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium whitespace-nowrap text-ink;
 }
 
 .action:hover:not(:disabled) {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, CircleAlert } from "@lucide/vue";
+import { Button, Icon } from "@cela/design";
 import type { LeadStart } from "~/stores/new-project";
 
 const np = $newProject();
@@ -88,7 +88,7 @@ const hasCreation = computed(() => !!made.value);
       <div class="list">
         <div v-for="row in rows" :key="row.key" class="row">
           <span class="dot" aria-hidden="true">
-            <UiIcon v-if="hasCreation" :icon="Check" size="xs" />
+            <Icon v-if="hasCreation" name="check" :size="12" />
             <span v-else class="circle" />
           </span>
           <span class="what">
@@ -105,8 +105,8 @@ const hasCreation = computed(() => !!made.value);
       <div class="list">
         <div v-for="lead in leads" :key="lead.key" class="row">
           <span class="dot" aria-hidden="true">
-            <UiIcon v-if="lead.state === 'done'" :icon="Check" size="xs" />
-            <UiIcon v-else-if="lead.state === 'fail'" class="alert" :icon="CircleAlert" size="xs" />
+            <Icon v-if="lead.state === 'done'" name="check" :size="12" />
+            <Icon v-else-if="lead.state === 'fail'" class="alert" name="circleAlert" :size="12" />
             <svg v-else-if="lead.state === 'run'" class="spin spinner" viewBox="0 0 12 12">
               <circle
                 cx="6"
@@ -126,9 +126,7 @@ const hasCreation = computed(() => !!made.value);
             <span v-if="lead.meta" class="meta">{{ lead.meta }}</span>
           </span>
           <span v-if="lead.right" class="right">{{ lead.right }}</span>
-          <UiButton v-if="lead.retry" size="xs" variant="outline" @click="lead.retry && np.retryLead(lead.retry)"
-            >Retry</UiButton
-          >
+          <Button v-if="lead.retry" size="sm" @click="lead.retry && np.retryLead(lead.retry)">Retry</Button>
         </div>
       </div>
     </div>
@@ -149,7 +147,7 @@ const hasCreation = computed(() => !!made.value);
 
     <div v-if="isDraftLeft && !hasCreation" class="draft-note">
       <span class="draft-text">The project rule is still a draft, so these Domain Leads start without it.</span>
-      <UiButton size="xs" variant="outline" @click="draft.ruleChoice = 'used'">Use the rule</UiButton>
+      <Button size="sm" @click="draft.ruleChoice = 'used'">Use the rule</Button>
     </div>
 
     <UiFieldMessage v-if="np.refusal">{{ np.refusal }}</UiFieldMessage>

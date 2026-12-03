@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { FoldVertical, GitBranch, RefreshCw, TextWrap, Undo2, Users } from "@lucide/vue";
+import { IconButton, Tooltip, useShortcuts } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 import type { PickMarks } from "~/utils/monaco/picks";
@@ -207,64 +206,59 @@ useShortcuts(
 </script>
 
 <template>
-  <FaceSplit data-region="review" :count="git.workCount" :icon="GitBranch" label="Git" region="review-git">
+  <FaceSplit data-region="review" :count="git.workCount" icon="gitBranch" label="Git" region="review-git">
     <template #list>
       <header class="bar">
         <ReviewTabs />
         <span class="spacer" />
-        <UiIconButton
-          v-if="repo?.rolled"
-          :aria-label="`Undo the roll back of ${repo.rolled.label}`"
-          :data-tip="`Undo the roll back of ${repo.rolled.label} · ⌘Z`"
-          :icon="Undo2"
-          icon-size="xs"
-          size="xs"
-          @click="git.undoRollback()"
-        />
-        <UiIconButton
-          v-if="repo?.hasRemote"
-          aria-label="Fetch from origin"
-          :data-tip="fetchedTip"
-          :disabled="git.isFetching"
-          :icon="RefreshCw"
-          icon-size="xs"
-          size="xs"
-          @click="git.fetchOrigin()"
-        />
+        <Tooltip v-if="repo?.rolled" :label="`Undo the roll back of ${repo.rolled.label} · ⌘Z`">
+          <IconButton
+            :label="`Undo the roll back of ${repo.rolled.label}`"
+            icon="undo"
+            size="sm"
+            @click="git.undoRollback()"
+          />
+        </Tooltip>
+        <Tooltip v-if="repo?.hasRemote" :label="fetchedTip">
+          <IconButton
+            label="Fetch from origin"
+            :disabled="git.isFetching"
+            icon="refresh"
+            size="sm"
+            @click="git.fetchOrigin()"
+          />
+        </Tooltip>
       </header>
 
       <template v-if="repo">
         <ReviewGitHead :repo="repo" />
         <div class="chips">
-          <UiChip
-            v-for="one in chips"
-            :key="one.value"
-            :count="one.count"
-            :data-tip="one.tip"
-            :selected="git.chip === one.value"
-            size="xs"
-            @click="git.chip = one.value"
-          >
-            {{ one.label }}
-          </UiChip>
+          <Tooltip v-for="one in chips" :key="one.value" :label="one.tip">
+            <UiChip :count="one.count" :selected="git.chip === one.value" size="xs" @click="git.chip = one.value">
+              {{ one.label }}
+            </UiChip>
+          </Tooltip>
         </div>
         <ReviewGitList :repo="repo" />
         <ReviewGitCommit v-if="hasBox" />
         <footer v-else-if="repo.foot || git.button" class="foot">
           <p v-if="repo.foot" class="foot-note">{{ repo.foot }}</p>
-          <button
+          <Tooltip
             v-if="git.button"
-            v-press
-            class="action focusable"
-            type="button"
-            data-tone="primary"
-            data-region="review-git-push"
-            :data-tip="git.button.tip || undefined"
-            :disabled="git.button.isOff"
-            @click="git.press()"
+            :label="(git.button.tip || undefined) ?? ''"
+            :open="git.button.tip || undefined ? undefined : false"
           >
-            {{ git.button.label }}
-          </button>
+            <button
+              class="action focusable"
+              type="button"
+              data-tone="primary"
+              data-region="review-git-push"
+              :disabled="git.button.isOff"
+              @click="git.press()"
+            >
+              {{ git.button.label }}
+            </button>
+          </Tooltip>
         </footer>
       </template>
       <UiStateMessage v-else class="empty" :kind="git.view ? 'empty' : 'loading'">{{ emptyList }}</UiStateMessage>
@@ -293,21 +287,21 @@ useShortcuts(
           <div class="line" data-split>
             <span class="group">
               <ChromeAction
-                :icon="FoldVertical"
+                icon="foldVertical"
                 :is-on="review.isCompact.value"
                 shape="pill"
                 tip="Hide unchanged lines"
                 @click="review.isCompact.value = !review.isCompact.value"
               />
               <ChromeAction
-                :icon="TextWrap"
+                icon="textWrap"
                 :is-on="review.isWrapped.value"
                 shape="pill"
                 tip="Wrap long lines"
                 @click="review.isWrapped.value = !review.isWrapped.value"
               />
               <ChromeAction
-                :icon="Users"
+                icon="users"
                 :is-on="log.isBlame"
                 shape="pill"
                 tip="Blame, who last touched each line · ⌥B"
@@ -315,18 +309,17 @@ useShortcuts(
               />
             </span>
             <span class="group">
-              <button v-press class="action focusable" type="button" @click="comment()">Comment</button>
-              <button
-                v-if="canRoll"
-                v-press
-                class="action focusable"
-                type="button"
-                :data-armed="git.rollArm?.kind === 'file'"
-                :data-tip="rollTip"
-                @click="git.pressRollFile()"
-              >
-                {{ rollLabel }}
-              </button>
+              <button class="action focusable" type="button" @click="comment()">Comment</button>
+              <Tooltip v-if="canRoll" :label="rollTip">
+                <button
+                  class="action focusable"
+                  type="button"
+                  :data-armed="git.rollArm?.kind === 'file'"
+                  @click="git.pressRollFile()"
+                >
+                  {{ rollLabel }}
+                </button>
+              </Tooltip>
             </span>
           </div>
         </header>
@@ -447,7 +440,7 @@ useShortcuts(
 }
 
 .action {
-  @apply ink-text-caption font-medium flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 text-ink;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium text-ink;
 }
 
 .action:hover:not(:disabled) {

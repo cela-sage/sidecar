@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Plus } from "@lucide/vue";
+import { Button, Icon } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 import type { Project } from "~~/shared/types/task";
 import type { EditTab } from "~/stores/project-flow";
@@ -137,7 +137,7 @@ watch(() => project.value?.folders.join(), rescan);
             />
             <ProjectPickGate is-labelled>
               <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
-                <UiIcon :icon="Plus" size="xs" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+                <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
               </button>
             </ProjectPickGate>
           </div>
@@ -166,12 +166,7 @@ watch(() => project.value?.folders.join(), rescan);
                 <span class="domain-name">{{ domain.title }}</span>
                 <span v-if="domain.description" class="domain-note">{{ domain.description }}</span>
               </span>
-              <UiButton
-                size="xs"
-                variant="outline"
-                @click="flow.openRules({ project: key, domain: domain.task.domain })"
-                >Rules</UiButton
-              >
+              <Button size="sm" @click="flow.openRules({ project: key, domain: domain.task.domain })">Rules</Button>
             </div>
             <input
               v-if="isAdding"
@@ -185,7 +180,7 @@ watch(() => project.value?.folders.join(), rescan);
               @keydown.esc.stop="isAdding = false"
             />
             <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
-              <UiIcon :icon="Plus" size="xs" />Add a domain
+              <Icon name="plus" :size="12" />Add a domain
             </button>
           </div>
         </template>
@@ -195,7 +190,7 @@ watch(() => project.value?.folders.join(), rescan);
     <template #foot>
       <span v-if="isSaved" class="saved">Saved</span>
       <span class="grow" />
-      <UiButton @click="flow.close()">Done</UiButton>
+      <Button @click="flow.close()">Done</Button>
     </template>
   </ProjectFrame>
 </template>

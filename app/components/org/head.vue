@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronRight } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { NoticeAim } from "~/stores/notices";
 import type { Mark, OrgConversation } from "~/utils/org";
 
@@ -58,12 +58,16 @@ const emit = defineEmits<{ fold: []; name: [] }>();
         :data-open="isOpen"
         @click.stop="emit('fold')"
       >
-        <UiIcon :icon="ChevronRight" size="xs" />
+        <Icon name="chevronRight" :size="12" />
       </button>
     </span>
-    <button class="name plain-button focusable" type="button" :data-tip="tip" @click="emit('name')">{{ name }}</button>
+    <Tooltip :label="tip">
+      <button class="name plain-button focusable" type="button" @click="emit('name')">{{ name }}</button>
+    </Tooltip>
     <slot />
-    <span v-if="tag" class="tag" :data-tip="tagTip">{{ tag }}</span>
+    <Tooltip v-if="tag" :label="tagTip">
+      <span class="tag">{{ tag }}</span>
+    </Tooltip>
     <OrgFaces v-if="faces.length" :rows="faces" />
     <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :mark="mark" /></span>
   </div>

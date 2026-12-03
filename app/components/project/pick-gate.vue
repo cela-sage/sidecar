@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 const {
   isLabelled = false,
   tip,
@@ -15,7 +16,9 @@ const shownTip = computed(() => {
 </script>
 
 <template>
-  <span class="gate" :data-off="!canPick" :data-tip="shownTip"><slot /></span>
+  <Tooltip :label="shownTip">
+    <span class="gate" :data-off="!canPick"><slot /></span>
+  </Tooltip>
 </template>
 
 <style scoped>

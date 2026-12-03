@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Undo2 } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 import type { GitBox, GitChange, GitScope, GitWorkChange } from "~~/shared/types/git";
 import type { TreeEntry } from "~~/shared/types/tree";
 
@@ -71,24 +71,18 @@ const roll = (entry: TreeEntry): void => {
     </template>
     <template #trailing="{ entry }">
       <template v-if="changeOf(entry)">
-        <span v-if="changeOf(entry)?.from" class="from mono-meta" :data-tip="`Renamed from ${changeOf(entry)?.from}`">
-          ← {{ basename(changeOf(entry)?.from ?? "") }}
-        </span>
-        <span class="kind" :data-kind="changeOf(entry)?.kind" :data-tip="GitKinds.WORD[changeOf(entry)?.kind ?? 'M']">{{
-          changeOf(entry)?.kind
-        }}</span>
+        <Tooltip v-if="changeOf(entry)?.from" :label="`Renamed from ${changeOf(entry)?.from}`">
+          <span class="from mono-meta"> ← {{ basename(changeOf(entry)?.from ?? "") }} </span>
+        </Tooltip>
+        <Tooltip :label="GitKinds.WORD[changeOf(entry)?.kind ?? 'M']">
+          <span class="kind" :data-kind="changeOf(entry)?.kind">{{ changeOf(entry)?.kind }}</span>
+        </Tooltip>
       </template>
     </template>
     <template v-if="isWork" #actions="{ entry }">
-      <UiIconButton
-        v-if="entry.kind === 'file'"
-        aria-label="Roll back this file"
-        data-tip="Roll back this file · ⌥⌘Z"
-        :icon="Undo2"
-        icon-size="xs"
-        size="xs"
-        @click="roll(entry)"
-      />
+      <Tooltip v-if="entry.kind === 'file'" label="Roll back this file · ⌥⌘Z">
+        <IconButton label="Roll back this file" icon="undo" size="sm" @click="roll(entry)" />
+      </Tooltip>
     </template>
   </FileTree>
 </template>

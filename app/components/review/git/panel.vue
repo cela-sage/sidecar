@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp, Check, CircleAlert, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { GitPanel, GitStep } from "~~/shared/types/git";
 
 const { panel } = defineProps<{ panel: GitPanel }>();
@@ -22,42 +22,40 @@ const send = (step: GitStep): void =>
 <template>
   <section class="panel" data-region="review-git-panel" :aria-label="panel.title">
     <div class="top">
-      <UiIcon v-if="panel.isBad" class="bad" :icon="CircleAlert" size="sm" />
+      <Icon v-if="panel.isBad" class="bad" name="circleAlert" :size="14" />
       <span class="title" :data-bad="!!panel.isBad">{{ panel.title }}</span>
       <span class="meta">{{ panel.meta }}</span>
       <span class="spacer" />
-      <button v-if="undoLabel" v-press class="undo focusable" type="button" :data-tip="undoTip" @click="git.undoLast()">
-        {{ undoLabel }}
-      </button>
-      <UiIconButton
-        v-if="closeTip"
-        :aria-label="closeTip"
-        :data-tip="closeTip"
-        :icon="X"
-        icon-size="xs"
-        size="xs"
-        @click="git.closePanel()"
-      />
+      <Tooltip v-if="undoLabel" :label="undoTip">
+        <button class="undo focusable" type="button" @click="git.undoLast()">
+          {{ undoLabel }}
+        </button>
+      </Tooltip>
+      <Tooltip v-if="closeTip" :label="closeTip">
+        <IconButton :label="closeTip" icon="x" size="sm" @click="git.closePanel()" />
+      </Tooltip>
     </div>
     <p v-if="panel.intro" class="intro">{{ panel.intro }}</p>
     <div v-if="panel.stand" class="stand">
       <span class="faces">
-        <span v-for="person in panel.stand.people" :key="person.key" :data-tip="person.tip">
-          <OrgAgentIcon
-            v-if="typeof person.icon === 'number'"
-            :icon="person.icon"
-            :presence="person.isOnline ? 'online' : 'offline'"
-            :size="20"
-          />
-        </span>
+        <Tooltip v-for="person in panel.stand.people" :key="person.key" :label="person.tip">
+          <span>
+            <OrgAgentIcon
+              v-if="typeof person.icon === 'number'"
+              :icon="person.icon"
+              :presence="person.isOnline ? 'online' : 'offline'"
+              :size="20"
+            />
+          </span>
+        </Tooltip>
       </span>
       <span class="stand-text">{{ panel.stand.text }}</span>
     </div>
     <ol class="steps">
       <li v-for="step in panel.steps" :key="step.command" class="step" :data-mark="step.mark">
         <span class="mark" aria-hidden="true">
-          <UiIcon v-if="step.mark === 'done'" :icon="Check" size="sm" />
-          <UiIcon v-else-if="step.mark === 'bad'" class="bad" :icon="CircleAlert" size="sm" />
+          <Icon v-if="step.mark === 'done'" name="check" :size="14" />
+          <Icon v-else-if="step.mark === 'bad'" class="bad" name="circleAlert" :size="14" />
           <span v-else class="dot" :data-mark="step.mark" />
         </span>
         <div class="what">
@@ -69,9 +67,11 @@ const send = (step: GitStep): void =>
           <pre v-if="step.answer" class="answer" :data-live="!!step.isLive">{{ step.answer }}</pre>
           <div v-if="step.mark === 'bad'" class="refusal">
             <pre class="refused">{{ step.refusal }}</pre>
-            <UiButton class="send" data-tip="Adds these lines to the prompt" size="xs" @click="send(step)">
-              <UiIcon :icon="ArrowUp" size="xs" />Send to Claude
-            </UiButton>
+            <Tooltip label="Adds these lines to the prompt">
+              <Button class="send" size="sm" @click="send(step)">
+                <Icon name="arrowUp" :size="12" />Send to Claude
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </li>
@@ -107,7 +107,7 @@ const send = (step: GitStep): void =>
 }
 
 .undo {
-  @apply ink-text-caption font-medium flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 text-ink;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium text-ink;
 }
 
 .intro {

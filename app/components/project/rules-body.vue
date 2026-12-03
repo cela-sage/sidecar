@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Lock } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleStack, RuleStackRow } from "~~/shared/types/project-proposal";
@@ -139,7 +139,7 @@ events.on("rule.changed", ({ data }) => {
             <span class="who">{{ row.who }}</span>
           </span>
           <span v-if="row.isDraft" class="draft">draft</span>
-          <UiIcon v-if="row.isLocked" class="lock" :icon="Lock" label="Read only" size="xs" />
+          <Icon v-if="row.isLocked" class="lock" name="lock" label="Read only" :size="12" />
           <span class="lines">{{ lineCount(row) }}</span>
         </button>
       </div>
@@ -161,12 +161,16 @@ events.on("rule.changed", ({ data }) => {
       :title="open.name"
     >
       <template #actions>
-        <button v-if="isProjectRow && !isAsking" class="quiet plain-button" type="button" :disabled="isDrafting" data-tip="Reads the folders again and writes a new draft" @click="askDraftAgain">
-          Draft again
-        </button>
-        <button v-if="isRepo" class="quiet plain-button" type="button" data-tip="Opens it in Files" @click="open?.path && links.open(open.path)">
-          Open in Files
-        </button>
+        <Tooltip v-if="isProjectRow && !isAsking" label="Reads the folders again and writes a new draft">
+          <button class="quiet plain-button" type="button" :disabled="isDrafting" @click="askDraftAgain">
+            Draft again
+          </button>
+        </Tooltip>
+        <Tooltip v-if="isRepo" label="Opens it in Files">
+          <button class="quiet plain-button" type="button" @click="open?.path && links.open(open.path)">
+            Open in Files
+          </button>
+        </Tooltip>
       </template>
       <template #band>
         <div v-if="refusal" class="band" role="alert"><UiFieldMessage>{{ refusal }}</UiFieldMessage></div>
@@ -175,12 +179,12 @@ events.on("rule.changed", ({ data }) => {
         </div>
         <div v-else-if="isAsking" class="band" role="status">
           <span class="band-text">A new draft replaces the saved rule, and agents load no project rule until you accept it.</span>
-          <UiButton size="xs" @click="draftAgain(true)">Replace it</UiButton>
-          <UiButton size="xs" variant="outline" @click="isAsking = false">Keep it</UiButton>
+          <Button size="sm" @click="draftAgain(true)">Replace it</Button>
+          <Button size="sm" @click="isAsking = false">Keep it</Button>
         </div>
         <div v-else-if="hasDraftBand" class="band" role="status">
           <span class="band-text">This is a draft, and agents load no project rule until you accept it.</span>
-          <UiButton size="xs" @click="save">Accept</UiButton>
+          <Button size="sm" @click="save">Accept</Button>
         </div>
       </template>
       <template #foot>

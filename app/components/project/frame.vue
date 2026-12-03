@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 
 const { closeTip = "Close · esc", title = "" } = defineProps<{ closeTip?: string; title?: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -14,7 +14,9 @@ const emit = defineEmits<{ close: [] }>();
       <span class="grow" />
       <slot name="steps" />
       <span class="grow" />
-      <UiIconButton :data-tip="closeTip" :icon="X" label="Close" size="sm" @click="emit('close')" />
+      <Tooltip :label="closeTip">
+        <IconButton icon="x" label="Close" size="sm" @click="emit('close')" />
+      </Tooltip>
     </header>
     <div class="body"><slot /></div>
     <footer v-if="$slots.foot" class="foot"><slot name="foot" /></footer>

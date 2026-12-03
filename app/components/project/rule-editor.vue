@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Lock } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 
 const model = defineModel<string>({ required: true });
 
@@ -28,8 +28,10 @@ const {
   <section class="editor" :aria-label="title">
     <header class="head">
       <span class="title">{{ title }}</span>
-      <span v-if="isDraft" class="draft" :data-tip="draftTip">Draft</span>
-      <span v-if="isLocked" class="lock"><UiIcon :icon="Lock" size="xs" />Read only</span>
+      <Tooltip v-if="isDraft" :label="draftTip">
+        <span class="draft">Draft</span>
+      </Tooltip>
+      <span v-if="isLocked" class="lock"><Icon name="lock" :size="12" />Read only</span>
       <span class="meta">{{ meta }}</span>
       <span v-if="isSaved" class="saved" role="status">Saved</span>
       <slot name="actions" />

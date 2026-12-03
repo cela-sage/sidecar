@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { Eye, FileDiff, FoldVertical, Link2, Redo2, TextWrap, Undo2 } from "@lucide/vue";
 import { useEventListener } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
@@ -118,7 +117,7 @@ const rejectFile = (): void => {
 </script>
 
 <template>
-  <FaceSplit data-region="review" :count="files.length" :icon="FileDiff" label="To review" region="review-files">
+  <FaceSplit data-region="review" :count="files.length" icon="fileDiff" label="To review" region="review-files">
     <template #list>
       <header class="bar">
         <ReviewTabs />
@@ -135,7 +134,7 @@ const rejectFile = (): void => {
         </UiChip>
       </header>
 
-      <div v-fade="isReading" class="scroll" data-scroll="files">
+      <div class="scroll" data-scroll="files">
         <UiStateMessage v-if="!files.length" class="empty" :kind="isReading ? 'loading' : 'empty'">{{
           empty
         }}</UiStateMessage>
@@ -146,7 +145,7 @@ const rejectFile = (): void => {
         <ChromeAction
           v-if="review.snapshot.value?.undo"
           data-region="review-undo"
-          :icon="Undo2"
+          icon="undo"
           shape="pill"
           :tip="`Undo ${review.snapshot.value.undo} · {cmd Z}`"
           @click="review.travel('undo')"
@@ -154,7 +153,7 @@ const rejectFile = (): void => {
         <ChromeAction
           v-if="review.snapshot.value?.redo"
           data-region="review-redo"
-          :icon="Redo2"
+          icon="redo"
           shape="pill"
           :tip="`Redo ${review.snapshot.value.redo} · {cmd shift Z}`"
           @click="review.travel('redo')"
@@ -162,7 +161,7 @@ const rejectFile = (): void => {
         <span class="spacer" />
         <button
           v-if="files.length"
-          v-press
+         
           class="action focusable"
           type="button"
           data-tone="danger"
@@ -173,7 +172,7 @@ const rejectFile = (): void => {
         </button>
         <button
           v-if="files.length"
-          v-press
+         
           class="action focusable"
           type="button"
           data-tone="primary"
@@ -185,7 +184,7 @@ const rejectFile = (): void => {
       </footer>
     </template>
 
-    <UiSurface v-fade="isReading" class="pane" data-region="review-changes" pad="none" variant="raised">
+    <UiSurface class="pane" data-region="review-changes" pad="none" variant="raised">
       <template v-if="file">
         <header
           class="bar"
@@ -210,7 +209,7 @@ const rejectFile = (): void => {
               <ChromeAction
                 v-if="kind"
                 data-region="review-preview"
-                :icon="Eye"
+                icon="eye"
                 :is-on="preview.inReview"
                 label="Preview"
                 shape="pill"
@@ -219,7 +218,7 @@ const rejectFile = (): void => {
               />
               <ChromeAction
                 v-if="isPreviewing && kind && Preview.isZoomable(kind)"
-                :icon="Link2"
+                icon="link"
                 :is-on="preview.isSynced"
                 shape="pill"
                 tip="Scroll both sides together · pinch zooms both"
@@ -227,14 +226,14 @@ const rejectFile = (): void => {
               />
               <template v-if="!isPreviewing">
                 <ChromeAction
-                  :icon="FoldVertical"
+                  icon="foldVertical"
                   :is-on="review.isCompact.value"
                   shape="pill"
                   tip="Hide unchanged lines"
                   @click="review.isCompact.value = !review.isCompact.value"
                 />
                 <ChromeAction
-                  :icon="TextWrap"
+                  icon="textWrap"
                   :is-on="review.isWrapped.value"
                   shape="pill"
                   tip="Wrap long lines"
@@ -243,9 +242,9 @@ const rejectFile = (): void => {
               </template>
             </span>
             <span class="group">
-              <button v-press class="action focusable" type="button" @click="comment({})">Comment</button>
+              <button class="action focusable" type="button" @click="comment({})">Comment</button>
               <button
-                v-press
+               
                 class="action focusable"
                 type="button"
                 data-tone="danger"
@@ -255,7 +254,7 @@ const rejectFile = (): void => {
                 {{ review.confirming.value === file.path ? "Reject? Press again" : "Reject file" }}
               </button>
               <button
-                v-press
+               
                 class="action focusable"
                 type="button"
                 data-tone="primary"

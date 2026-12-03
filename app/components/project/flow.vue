@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, Folder, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { FlowStep } from "~/stores/project-flow";
 
 const STEPS: { id: FlowStep; label: string }[] = [
@@ -119,7 +119,7 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
             @click="goTo(one.id)"
           >
             <span class="step-n">
-              <UiIcon v-if="at < stepAt" :icon="Check" size="xs" />
+              <Icon v-if="at < stepAt" name="check" :size="12" />
               <template v-else>{{ at + 1 }}</template>
             </span>
             {{ one.label }}
@@ -150,23 +150,24 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
       <div v-for="scan in np.scanned" :key="scan.path" class="tray-row">
         <span class="tray-name">{{ scan.name }}</span>
         <span class="tray-path">{{ homePath(scan.path) }}</span>
-        <UiIconButton :icon="X" label="Leave it out" size="xs" @click="np.removeFolder(scan.path)" />
+        <IconButton icon="x" label="Leave it out" size="sm" @click="np.removeFolder(scan.path)" />
       </div>
       <ProjectPickGate is-labelled>
-        <UiMenuItem :disabled="!canPick" @click="np.pick()">{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}</UiMenuItem>
+        <MenuRow :disabled="!canPick" @click="np.pick()">{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}</MenuRow>
       </ProjectPickGate>
     </div>
 
     <template #foot>
-      <UiButton
-        v-if="!isCreating"
-        data-tip="Add or remove a folder at any step"
-        :icon="Folder"
-        size="xs"
-        variant="outline"
-        @click="isTrayOpen = !isTrayOpen"
-        >{{ plural(np.draft.folders.length, "folder") }}</UiButton
-      >
+      <Tooltip v-if="!isCreating" label="Add or remove a folder at any step">
+        <Button
+         
+         
+         
+          size="sm"
+         
+          @click="isTrayOpen = !isTrayOpen"
+          >{{ plural(np.draft.folders.length, "folder") }}</Button>
+      </Tooltip>
       <span v-if="step !== 'domains' && isRunning && !isCreating" class="run">
         <svg class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
           <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
@@ -176,12 +177,16 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
         </span>
       </span>
       <span class="grow" />
-      <button v-if="hasLeft" class="quiet plain-button focusable" type="button" data-tip="The Domain Leads then start without it" @click="leaveDraft">
-        Leave it as a draft
-      </button>
-      <UiButton v-if="stepAt > 0 && !isCreating" variant="outline" @click="goBack">Back</UiButton>
-      <UiButton v-if="missing.length && !allStarted" @click="np.land()">Continue without {{ missing[0]?.title }}</UiButton>
-      <UiButton v-else :data-tip="nextTip" :disabled="!canContinue" @click="goNext">{{ nextLabel }}</UiButton>
+      <Tooltip v-if="hasLeft" label="The Domain Leads then start without it">
+        <button class="quiet plain-button focusable" type="button" @click="leaveDraft">
+          Leave it as a draft
+        </button>
+      </Tooltip>
+      <Button v-if="stepAt > 0 && !isCreating" @click="goBack">Back</Button>
+      <Button v-if="missing.length && !allStarted" @click="np.land()">Continue without {{ missing[0]?.title }}</Button>
+      <Tooltip v-else :label="nextTip">
+        <Button :disabled="!canContinue" @click="goNext">{{ nextLabel }}</Button>
+      </Tooltip>
     </template>
   </ProjectFrame>
 </template>

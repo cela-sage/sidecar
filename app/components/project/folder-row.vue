@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CircleAlert, Folder, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 
 const { scan } = defineProps<{ scan: FolderScan }>();
@@ -14,7 +14,7 @@ const canPick = ShellPicks.canPick();
 
 <template>
   <div class="row" role="listitem" :data-issue="issue">
-    <span class="mark" aria-hidden="true"><UiIcon :icon="Folder" size="xs" /></span>
+    <span class="mark" aria-hidden="true"><Icon name="folder" :size="12" /></span>
     <span class="what">
       <span class="head">
         <span class="name">{{ scan.name }}</span>
@@ -23,18 +23,19 @@ const canPick = ShellPicks.canPick();
       <span class="path">{{ shown }}</span>
       <span v-if="note" class="note">{{ note }}</span>
     </span>
-    <UiIcon v-if="issue" class="alert" :icon="CircleAlert" label="Waits on you" size="xs" />
+    <Icon v-if="issue" class="alert" name="circleAlert" label="Waits on you" :size="12" />
     <ProjectPickGate v-if="issue === 'gone'">
-      <UiButton :disabled="!canPick" size="xs" variant="outline" @click="emit('locate')">Locate</UiButton>
+      <Button :disabled="!canPick" size="sm" @click="emit('locate')">Locate</Button>
     </ProjectPickGate>
-    <UiButton
+    <Button
       v-if="issue === 'taken' && scan.heldBy"
-      size="xs"
-      variant="outline"
+      size="sm"
       @click="scan.heldBy && emit('openProject', scan.heldBy.key)"
-      >Open {{ scan.heldBy.name }}</UiButton
+      >Open {{ scan.heldBy.name }}</Button
     >
-    <UiIconButton data-tip="Leave it out" :icon="X" label="Leave it out" size="xs" @click="emit('leave')" />
+    <Tooltip label="Leave it out">
+      <IconButton icon="x" label="Leave it out" size="sm" @click="emit('leave')" />
+    </Tooltip>
   </div>
 </template>
 

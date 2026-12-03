@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { GitTreeRow } from "~~/shared/types/git";
 
 const git = $git();
@@ -44,23 +44,22 @@ const isOnly = computed(() => trees.rows.length === 1);
       </span>
       <span class="stack">
         <span class="state" :data-landed="row.isLanded">
-          <UiIcon v-if="row.isLanded" :icon="Check" size="xs" />{{ row.state }}
+          <Icon v-if="row.isLanded" name="check" :size="12" />{{ row.state }}
         </span>
         <span class="changes mono-meta">{{ row.changes }}</span>
       </span>
       <span class="end">
-        <button
-          v-if="row.removal"
-          v-press
-          class="remove focusable"
-          type="button"
-          :data-armed="isArmed(row)"
-          :data-can="row.removal.canRemove"
-          :data-tip="removeTip(row)"
-          @click.stop="trees.press(row)"
-        >
-          {{ removeLabel(row) }}
-        </button>
+        <Tooltip v-if="row.removal" :label="removeTip(row)">
+          <button
+            class="remove focusable"
+            type="button"
+            :data-armed="isArmed(row)"
+            :data-can="row.removal.canRemove"
+            @click.stop="trees.press(row)"
+          >
+            {{ removeLabel(row) }}
+          </button>
+        </Tooltip>
       </span>
     </div>
     <p v-if="isOnly" class="note">
@@ -134,7 +133,7 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .remove {
-  @apply ink-text-caption font-medium cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 whitespace-nowrap text-ink opacity-50;
+  @apply cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium whitespace-nowrap text-ink opacity-50;
 }
 
 .remove[data-can="true"] {

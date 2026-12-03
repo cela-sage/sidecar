@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { FolderRead, FolderReadState, ProjectProposal, ProposalPhase } from "~~/shared/types/project-proposal";
 
 const { phase, proposal } = defineProps<{ phase: ProposalPhase; proposal?: ProjectProposal }>();
@@ -57,7 +57,7 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
           <svg v-if="one.state === 'run'" class="spin spinner" viewBox="0 0 12 12" aria-hidden="true">
             <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
           </svg>
-          <UiIcon v-else-if="one.state === 'done'" :icon="Check" size="xs" />
+          <Icon v-else-if="one.state === 'done'" name="check" :size="12" />
           {{ one.label }}
         </span>
       </template>
@@ -67,7 +67,7 @@ const TEXTS: Record<FolderReadState, (read: FolderRead) => string> = {
     <div v-if="phase === 'reading'" class="list" role="list">
       <div v-for="read in reads" :key="read.path" class="read" role="listitem">
         <span class="dot" aria-hidden="true">
-          <UiIcon v-if="read.state === 'read'" :icon="Check" size="xs" />
+          <Icon v-if="read.state === 'read'" name="check" :size="12" />
           <svg v-else-if="read.state === 'reading'" class="spin spinner" viewBox="0 0 12 12">
             <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="14 28" />
           </svg>

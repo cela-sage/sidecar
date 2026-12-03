@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { TeamBoard } from "~~/shared/types/turn";
 import type { OrgConversation } from "~/utils/org";
 
@@ -23,7 +24,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
     </div>
     <div v-if="!board.lead" class="no-lead">
       <span class="no-lead-text">{{ Boards.NO_LEAD }}</span>
-      <UiButton v-if="board.runBy" size="xs" variant="outline" @click="boards.show(board.runBy)">Domain board</UiButton>
+      <Button v-if="board.runBy" size="sm" @click="boards.show(board.runBy)">Domain board</Button>
     </div>
     <div v-for="task in board.tasks" :key="task.id" class="task" :data-status="task.status">
       <OrgFaces v-if="ownerRows(task.owner).length" :rows="ownerRows(task.owner)" />
@@ -67,7 +68,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
 }
 
 .subject {
-  @apply ink-text-caption font-medium min-w-0 flex-1 truncate text-ink-secondary;
+  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink-secondary;
 }
 
 .task[data-status="in_progress"] .subject {

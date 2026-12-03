@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { File } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { GitTurnFile } from "~~/shared/types/git";
 
 const git = $git();
@@ -29,9 +29,11 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
         @click="git.pickRow(file, 'work')"
       >
         <ReviewGitBox :state="file.box" tip="Include this file · space" @toggle="git.toggleTurn(group, file)" />
-        <UiIcon class="icon" :icon="File" size="sm" />
+        <Icon class="icon" name="file" :size="14" />
         <span class="name">{{ file.path }}</span>
-        <span class="kind" :data-kind="file.kind" :data-tip="GitKinds.WORD[file.kind]">{{ file.kind }}</span>
+        <Tooltip :label="GitKinds.WORD[file.kind]">
+          <span class="kind" :data-kind="file.kind">{{ file.kind }}</span>
+        </Tooltip>
       </button>
     </section>
   </div>
@@ -47,7 +49,7 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
 }
 
 .label {
-  @apply ink-text-caption font-medium min-w-0 truncate font-medium;
+  @apply min-w-0 truncate ink-text-caption font-medium;
 }
 
 .count {

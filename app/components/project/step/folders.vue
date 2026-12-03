@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Plus } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 
 const np = $newProject();
@@ -24,7 +24,7 @@ const locate = async (scan: FolderScan): Promise<void> => {
     />
     <ProjectPickGate is-labelled tip="Opens your system's folder picker">
       <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="np.pick()">
-        <span class="plus" aria-hidden="true"><UiIcon :icon="Plus" size="xs" /></span
+        <span class="plus" aria-hidden="true"><Icon name="plus" :size="12" /></span
         >{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
       </button>
     </ProjectPickGate>

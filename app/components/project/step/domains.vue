@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CircleAlert, EllipsisVertical, GripVertical, Plus } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import type { DraftDomain } from "~/utils/project-drafts";
 
 const np = $newProject();
@@ -91,20 +91,20 @@ onMounted(() => {
       <span class="stale-text">
         {{ np.added.length ? "You added a folder after the proposal, so it does not count it yet." : "You changed the folders after the proposal, so it does not count that yet." }}
       </span>
-      <UiButton size="xs" variant="outline" @click="np.readAgain()">Read again</UiButton>
+      <Button size="sm" @click="np.readAgain()">Read again</Button>
     </div>
 
     <div v-if="phase === 'failed'" class="fail" role="alert">
       <div class="fail-head">
-        <UiIcon class="alert" :icon="CircleAlert" label="Waits on you" size="sm" />
+        <Icon class="alert" name="circleAlert" label="Waits on you" :size="14" />
         <span class="fail-copy">
           <span class="fail-title">The proposal did not finish</span>
           <span class="fail-text">{{ np.proposal?.failure }}. The reading is kept, so a retry only runs the proposal.</span>
         </span>
       </div>
       <div class="fail-acts">
-        <UiButton size="xs" @click="np.retry()">Retry</UiButton>
-        <UiButton size="xs" variant="outline" @click="np.writeOwn()">Write the domains yourself</UiButton>
+        <Button size="sm" @click="np.retry()">Retry</Button>
+        <Button size="sm" @click="np.writeOwn()">Write the domains yourself</Button>
       </div>
     </div>
 
@@ -123,17 +123,21 @@ onMounted(() => {
           @dragstart="lift($event, domain.id)"
           @drop.prevent="land(domain.id)"
         >
-          <UiIcon v-if="isReady" class="grip" data-tip="Drag onto another domain to merge them" :icon="GripVertical" size="xs" />
-          <button
-            class="emoji plain-button focusable"
-            type="button"
-            :aria-label="`The emoji of ${domain.name}`"
-            data-tip="Change its emoji"
-            :disabled="!isReady"
-            @click="openPicker($event, domain)"
-          >
-            {{ domain.emoji }}
-          </button>
+          <Tooltip v-if="isReady" label="Drag onto another domain to merge them">
+            <Icon class="grip" name="grip" :size="12" />
+          </Tooltip>
+          <Tooltip label="Change its emoji">
+            <button
+              class="emoji plain-button focusable"
+              type="button"
+              :aria-label="`The emoji of ${domain.name}`"
+             
+              :disabled="!isReady"
+              @click="openPicker($event, domain)"
+            >
+              {{ domain.emoji }}
+            </button>
+          </Tooltip>
           <span class="domain-body">
             <span class="domain-head">
               <input
@@ -154,8 +158,12 @@ onMounted(() => {
               <span v-for="folder in domain.folders" :key="folder" class="chip">{{ folder }}</span>
             </span>
           </span>
-          <span class="lead-tile" aria-hidden="true" data-tip="A Domain Lead starts here when you press Create" />
-          <UiIconButton v-if="isReady" data-tip="Rename, merge or remove" :icon="EllipsisVertical" label="More" size="sm" @click="openMenu($event, domain)" />
+          <Tooltip label="A Domain Lead starts here when you press Create">
+            <span class="lead-tile" aria-hidden="true" />
+          </Tooltip>
+          <Tooltip v-if="isReady" label="Rename, merge or remove">
+            <IconButton icon="moreVertical" label="More" size="sm" @click="openMenu($event, domain)" />
+          </Tooltip>
         </div>
       </TransitionGroup>
       <div v-if="phase === 'proposing'" class="shim" role="status">
@@ -181,7 +189,7 @@ onMounted(() => {
           @keydown.esc.stop="isAdding = false"
         />
         <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
-          <UiIcon :icon="Plus" size="xs" />Add a domain
+          <Icon name="plus" :size="12" />Add a domain
         </button>
       </template>
     </div>
@@ -193,13 +201,13 @@ onMounted(() => {
 
     <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
-    <UiContextMenu ref="menu" label="Domain" width="w-48">
+    <ContextMenu ref="menu" label="Domain" width="w-48">
       <template #default="{ close }">
-        <UiMenuItem @click="startRename(close)">Rename</UiMenuItem>
-        <UiMenuItem v-for="other in others" :key="other.id" @click="mergeInto(close, other)">Merge with {{ other.name }}</UiMenuItem>
-        <UiMenuItem tone="destructive" @click="remove(close)">Remove</UiMenuItem>
+        <MenuRow @click="startRename(close)">Rename</MenuRow>
+        <MenuRow v-for="other in others" :key="other.id" @click="mergeInto(close, other)">Merge with {{ other.name }}</MenuRow>
+        <MenuRow danger @click="remove(close)">Remove</MenuRow>
       </template>
-    </UiContextMenu>
+    </ContextMenu>
   </div>
 </template>
 

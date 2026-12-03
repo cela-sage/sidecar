@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleAnswer } from "~~/shared/types/project-proposal";
 
@@ -54,7 +55,7 @@ const ask = async (): Promise<void> => {
         :disabled="isAsking"
         placeholder="Ask this seat, against exactly the layers on screen"
       />
-      <UiButton :disabled="!question.trim() || isAsking" size="xs" type="submit" variant="outline">Ask</UiButton>
+      <Button :disabled="!question.trim() || isAsking" size="sm" type="submit">Ask</Button>
     </form>
   </div>
 </template>

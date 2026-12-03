@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronDown, CircleDot, GitBranch } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
@@ -10,38 +10,30 @@ const branches = $gitBranches();
 <template>
   <div class="head" data-region="review-git-head">
     <div class="line">
-      <button
-        class="name plain-button focusable"
-        type="button"
-        aria-haspopup="menu"
-        data-branch-toggle
-        data-tip="Branches · B"
-        :aria-expanded="branches.isOpen"
-        @click="branches.toggle()"
-      >
-        <UiIcon class="mark" :icon="repo.isDetached ? CircleDot : GitBranch" size="sm" />
-        <span class="branch" :title="repo.label">{{ repo.label }}</span>
-        <UiIcon class="mark" :icon="ChevronDown" size="xs" />
-      </button>
+      <Tooltip label="Branches · B">
+        <button
+          class="name plain-button focusable"
+          type="button"
+          aria-haspopup="menu"
+          data-branch-toggle
+          :aria-expanded="branches.isOpen"
+          @click="branches.toggle()"
+        >
+          <Icon class="mark" :name="repo.isDetached ? 'circleDot' : 'gitBranch'" :size="14" />
+          <span class="branch" :title="repo.label">{{ repo.label }}</span>
+          <Icon class="mark" name="chevronDown" :size="12" />
+        </button>
+      </Tooltip>
       <span class="spacer" />
-      <span
-        v-if="repo.isDiverged"
-        class="diverged"
-        data-tip="Both sides moved, so a fast-forward can't work either way"
-      >
-        diverged
-      </span>
-      <span v-if="repo.ahead" class="ahead" :data-tip="repo.aheadTip">{{ repo.ahead }}</span>
-      <button
-        v-if="repo.hasUpdate"
-        v-press
-        class="update focusable"
-        type="button"
-        data-tip="Fetch, then fast-forward · U"
-        @click="branches.update()"
-      >
-        Update
-      </button>
+      <Tooltip v-if="repo.isDiverged" label="Both sides moved, so a fast-forward can't work either way">
+        <span class="diverged"> diverged </span>
+      </Tooltip>
+      <Tooltip v-if="repo.ahead" :label="repo.aheadTip">
+        <span class="ahead">{{ repo.ahead }}</span>
+      </Tooltip>
+      <Tooltip v-if="repo.hasUpdate" label="Fetch, then fast-forward · U">
+        <button class="update focusable" type="button" @click="branches.update()">Update</button>
+      </Tooltip>
     </div>
     <div v-for="fact in repo.facts" :key="fact.k" class="fact">
       <span class="k mono-meta">{{ fact.k }}</span>
@@ -65,7 +57,7 @@ const branches = $gitBranches();
 }
 
 .update {
-  @apply ink-text-caption font-medium text-ink-content flex-none cursor-pointer rounded-full border border-line-strong bg-invert px-2 py-px whitespace-nowrap;
+  @apply text-ink-content flex-none cursor-pointer rounded-full border border-line-strong bg-invert px-2 py-px ink-text-caption font-medium whitespace-nowrap;
 }
 
 .line {

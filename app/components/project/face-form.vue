@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 const {
   icon,
   image,
@@ -63,22 +64,23 @@ const drop = (event: DragEvent): void => {
 <template>
   <div class="form">
     <div class="side">
-      <button
-        ref="tile"
-        class="tile plain-button focusable"
-        type="button"
-        aria-label="The project's face"
-        :data-filled="!!(image || icon)"
-        :data-over="isOver"
-        :data-tip="canPick ? 'Drop an image or an SVG here, or pick an emoji' : `Pick an emoji. ${stale}`"
-        @click="openEmoji"
-        @dragleave="isOver = false"
-        @dragover.prevent="isOver = true"
-        @drop.prevent.stop="drop"
-      >
-        <ProjectFace :icon="icon" :image="image" :letter="letter" size="lg" />
-        <span v-if="isOver" class="hint">Drop to use it</span>
-      </button>
+      <Tooltip :label="canPick ? 'Drop an image or an SVG here, or pick an emoji' : `Pick an emoji. ${stale}`">
+        <button
+          ref="tile"
+          class="tile plain-button focusable"
+          type="button"
+          aria-label="The project's face"
+          :data-filled="!!(image || icon)"
+          :data-over="isOver"
+          @click="openEmoji"
+          @dragleave="isOver = false"
+          @dragover.prevent="isOver = true"
+          @drop.prevent.stop="drop"
+        >
+          <ProjectFace :icon="icon" :image="image" :letter="letter" size="lg" />
+          <span v-if="isOver" class="hint">Drop to use it</span>
+        </button>
+      </Tooltip>
       <UiSegmented
         v-model="kind"
         :options="[

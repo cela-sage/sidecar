@@ -13,6 +13,7 @@ export const ROLE_NAME: Record<Role, string> = {
 </script>
 
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 const { card, icon } = defineProps<{ card: AgentCardInfo; icon: number }>();
 const emit = defineEmits<{ open: [] }>();
 
@@ -31,7 +32,9 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
       <div class="names">
         <span class="top">
           <span class="name">{{ card.name }}</span>
-          <OrgRoleTag :data-tip="roleTip" :role="card.role" />
+          <Tooltip :label="roleTip">
+            <OrgRoleTag :role="card.role" />
+          </Tooltip>
         </span>
         <span class="line">{{ line }}</span>
       </div>
@@ -56,27 +59,20 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
           <span class="state" :data-working="card.mark === 'working'">{{ status }}</span>
         </dd>
       </div>
-      <div
-        v-if="restartsOn"
-        class="fact"
-        data-tip="Runs the old Claude Code until it restarts, which it does when idle"
-      >
-        <dt class="mono-meta">Restarts</dt>
-        <dd class="joined">on {{ restartsOn }}</dd>
-      </div>
+      <Tooltip v-if="restartsOn" label="Runs the old Claude Code until it restarts, which it does when idle">
+        <div class="fact">
+          <dt class="mono-meta">Restarts</dt>
+          <dd class="joined">on {{ restartsOn }}</dd>
+        </div>
+      </Tooltip>
       <div v-if="card.joined" class="fact">
         <dt class="mono-meta">Joined</dt>
         <dd class="joined">{{ card.joined }}</dd>
       </div>
     </dl>
-    <UiButton
-      class="open"
-      data-tip="Its conversation, with Artifacts, Review, Files and History"
-      size="xs"
-      variant="secondary"
-      @click="emit('open')"
-      >Open conversation</UiButton
-    >
+    <Tooltip label="Its conversation, with Artifacts, Review, Files and History">
+      <Button class="open" size="sm" @click="emit('open')">Open conversation</Button>
+    </Tooltip>
   </div>
 </template>
 
@@ -130,7 +126,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .state {
-  @apply ink-text-caption font-medium min-w-0 truncate text-ink;
+  @apply min-w-0 truncate ink-text-caption font-medium text-ink;
 }
 
 .state[data-working="true"] {

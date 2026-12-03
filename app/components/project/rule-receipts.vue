@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import type { RuleReceipt } from "~~/shared/types/project-proposal";
 
 const { receipts, text } = defineProps<{ receipts: RuleReceipt[]; text: string }>();
@@ -25,15 +26,15 @@ const chipOf = ({ path, line }: RuleReceipt): string => `${path.split("/").slice
   >
     <div v-for="line in lines" :key="line.at" class="line" :data-heading="line.isHeading">
       <span class="body">{{ line.body }}</span>
-      <button
-        v-if="line.receipt"
-        class="chip plain-button focusable"
-        type="button"
-        data-tip="Open it in Files"
-        @click.stop="line.receipt && links.open(line.receipt.path)"
-      >
-        {{ chipOf(line.receipt) }}
-      </button>
+      <Tooltip v-if="line.receipt" label="Open it in Files">
+        <button
+          class="chip plain-button focusable"
+          type="button"
+          @click.stop="line.receipt && links.open(line.receipt.path)"
+        >
+          {{ chipOf(line.receipt) }}
+        </button>
+      </Tooltip>
     </div>
   </div>
 </template>

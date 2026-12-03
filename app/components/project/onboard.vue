@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { useThrottleFn } from "@vueuse/core";
 import type { OnboardReport, ProjectProposal, ProposedDomain } from "~~/shared/types/project-proposal";
 
@@ -159,22 +160,23 @@ onMounted(start);
           </div>
           <ProjectReading v-if="!isReady" :phase="phase" :proposal="proposal" />
           <UiFieldMessage v-if="proposal?.failure">{{ proposal.failure }}</UiFieldMessage>
-          <div v-if="phase === 'failed'" class="acts"><UiButton size="xs" @click="retry">Retry</UiButton></div>
+          <div v-if="phase === 'failed'" class="acts"><Button size="sm" @click="retry">Retry</Button></div>
 
           <template v-if="isReady">
             <div class="group">
               <span class="eye mono-meta">Domains</span>
               <div class="list" role="list">
                 <div v-for="domain in domains" :key="domain.name" class="row" role="listitem">
-                  <button
-                    class="emoji plain-button focusable"
-                    type="button"
-                    :aria-label="`The emoji of ${domain.name}`"
-                    data-tip="Change its emoji"
-                    @click="openPicker($event, domain)"
-                  >
-                    {{ emojiOf(domain) }}
-                  </button>
+                  <Tooltip label="Change its emoji">
+                    <button
+                      class="emoji plain-button focusable"
+                      type="button"
+                      :aria-label="`The emoji of ${domain.name}`"
+                      @click="openPicker($event, domain)"
+                    >
+                      {{ emojiOf(domain) }}
+                    </button>
+                  </Tooltip>
                   <span class="what">
                     <span class="title">{{ domain.name }}</span>
                     <span class="note">{{ domain.note }}</span>
@@ -218,10 +220,10 @@ onMounted(start);
     <template #foot>
       <span class="grow" />
       <template v-if="report">
-        <UiButton v-if="drafts && used === undefined" variant="outline" @click="useAll">Use every draft</UiButton>
-        <UiButton @click="flow.close()">Done</UiButton>
+        <Button v-if="drafts && used === undefined" @click="useAll">Use every draft</Button>
+        <Button @click="flow.close()">Done</Button>
       </template>
-      <UiButton v-else :disabled="!isReady || isApplying" @click="apply">Onboard {{ name }}</UiButton>
+      <Button v-else :disabled="!isReady || isApplying" @click="apply">Onboard {{ name }}</Button>
     </template>
   </ProjectFrame>
 </template>
