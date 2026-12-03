@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, ChevronDown, ChevronRight } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import type { RulesTab } from "~/components/conversation/rules.vue";
 import type { SessionMode } from "~/utils/session-modes";
 
@@ -59,23 +59,19 @@ const attach = (): void => {
   close();
   if (key) void terminal.attach(key);
 };
+
+defineExpose({
+  open: (): void => {
+    opened();
+    popover.value?.open();
+  },
+});
 </script>
 
 <template>
   <div class="anchored">
-    <UiPopover ref="popover" :estimated-height="320" placement="top" width="w-74">
-      <template #trigger="{ open }">
-        <button
-          class="pick plain-button focusable"
-          aria-haspopup="menu"
-          :aria-expanded="open"
-          data-tip="Permission mode for this session"
-          type="button"
-          @click="opened"
-        >
-          {{ name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
-        </button>
-      </template>
+    <Popover ref="popover" :estimated-height="320" placement="top" width="w-74">
+      <template #trigger><span class="anchor" aria-hidden="true" /></template>
       <ConversationOffline v-if="presence.isOffline" reason="Offline, so it can't change mode" />
       <div
         v-else-if="asking"
@@ -92,10 +88,10 @@ const attach = (): void => {
           Bypass permissions skips every check, and Claude Code offers it only to a session started with it.
         </span>
         <span class="actions">
-          <UiButton size="xs" variant="ghost" @click="asking = undefined">Back</UiButton>
-          <UiButton data-tip="Opens this conversation in your terminal" size="xs" variant="primary" @click="attach"
-            >Attach</UiButton
-          >
+          <Button size="sm" variant="ghost" @click="asking = undefined">Back</Button>
+          <Tooltip label="Opens this conversation in your terminal">
+            <Button size="sm" variant="primary" @click="attach">Attach</Button>
+          </Tooltip>
         </span>
       </div>
       <div v-else class="menu" role="menu" aria-label="Permission mode">
@@ -103,46 +99,49 @@ const attach = (): void => {
           <span class="title">Mode</span>
           <span class="mono-meta">this session</span>
         </div>
-        <button
+        <Tooltip
           v-for="one in SessionModes.listed"
           :key="one.id"
-          class="item plain-button focusable"
-          :aria-checked="one.id === current"
-          :data-tip="one.command ? `Runs /${one.command} in the session` : undefined"
-          role="menuitemradio"
-          type="button"
-          @click="pick(one)"
+          :label="`Runs /${one.command} in the session`"
+          :open="one.command ? undefined : false"
         >
-          <span class="words">
-            <span class="name">{{ one.name }}</span>
-            <span class="about">{{ one.about }}</span>
-          </span>
-          <UiIcon v-if="one.id === current" class="check" :icon="Check" size="xs" />
-        </button>
+          <button
+            class="item plain-button focusable"
+            :aria-checked="one.id === current"
+            role="menuitemradio"
+            type="button"
+            @click="pick(one)"
+          >
+            <span class="words">
+              <span class="name">{{ one.name }}</span>
+              <span class="about">{{ one.about }}</span>
+            </span>
+            <Icon v-if="one.id === current" class="check" name="check" :size="14" />
+          </button>
+        </Tooltip>
       </div>
       <div v-if="!asking" class="foot">
         <span class="rule" aria-hidden="true" />
-        <button
-          class="rules-row plain-button focusable"
-          data-tip="What auto mode refused, in every session"
-          type="button"
-          @click="openOn('blocked')"
-        >
-          <span class="rules-label">Recently blocked</span>
-          <span class="rules-count">{{ blocked.rows.length }}</span>
-          <UiIcon :icon="ChevronRight" size="xs" />
-        </button>
-        <button class="rules-row plain-button focusable" data-tip="/permissions" type="button" @click="openOn('allow')">
-          <span class="rules-label">Rules</span>
-          <span class="rules-count">{{ ruleCount }}</span>
-          <UiIcon :icon="ChevronRight" size="xs" />
-        </button>
+        <Tooltip label="What auto mode refused, in every session">
+          <button class="rules-row plain-button focusable" type="button" @click="openOn('blocked')">
+            <span class="rules-label">Recently blocked</span>
+            <span class="rules-count">{{ blocked.rows.length }}</span>
+            <Icon name="chevronRight" :size="14" />
+          </button>
+        </Tooltip>
+        <Tooltip label="/permissions">
+          <button class="rules-row plain-button focusable" type="button" @click="openOn('allow')">
+            <span class="rules-label">Rules</span>
+            <span class="rules-count">{{ ruleCount }}</span>
+            <Icon name="chevronRight" :size="14" />
+          </button>
+        </Tooltip>
       </div>
-    </UiPopover>
-    <UiPopover ref="panel" :estimated-height="480" placement="top" width="w-115">
+    </Popover>
+    <Popover ref="panel" :estimated-height="480" placement="top" width="w-115">
       <template #trigger><span class="anchor" aria-hidden="true" /></template>
       <ConversationRules :mode="current" :opens-on="opensOn" />
-    </UiPopover>
+    </Popover>
   </div>
 </template>
 
@@ -164,11 +163,11 @@ const attach = (): void => {
 }
 
 .rules-row {
-  @apply flex h-8 items-center gap-2.25 rounded-md border-0 bg-transparent px-2 text-left ink-text-caption font-medium text-ink-secondary;
+  @apply flex h-8 w-full items-center gap-2.25 rounded-md border-0 bg-transparent px-2 text-left ink-text-caption font-medium text-ink-secondary;
 }
 
 .rules-row:hover {
-  @apply bg-surface-raised text-ink;
+  @apply bg-line text-ink;
 }
 
 .rules-label {
@@ -177,24 +176,6 @@ const attach = (): void => {
 
 .rules-count {
   @apply font-mono ink-text-caption;
-}
-
-.pick {
-  @apply inline-flex h-7 items-center gap-1.25 rounded-full border border-transparent bg-transparent pr-2 pl-2.5 ink-text-caption font-medium text-ink transition-colors duration-quick ease-out;
-}
-
-.pick[aria-expanded="true"] {
-  @apply border-line-strong bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pick:hover {
-    @apply bg-surface-raised;
-  }
-}
-
-.chevron {
-  @apply text-ink-secondary;
 }
 
 .menu {
@@ -218,15 +199,12 @@ const attach = (): void => {
 }
 
 .item {
-  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left transition-colors duration-quick ease-out;
+  @apply flex w-full items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left transition-colors duration-quick ease-out;
 }
 
-.item[aria-checked="true"] {
-  @apply bg-surface-raised;
-}
-
+.item[aria-checked="true"],
 .item:hover {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .words {

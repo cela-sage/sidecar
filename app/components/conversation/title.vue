@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { AgentAvatar, Button, Tooltip } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
 import type { AgentCardInfo } from "~/utils/agent-icons";
 
@@ -6,71 +7,90 @@ const { session } = defineProps<{ session: LiveSession }>();
 
 const tree = useOrgTree();
 const claude = $claude();
+const busy = $busy();
 const restartsOn = computed(() => claude.restartsOn(session.key));
 
 const row = computed(() => Org.placeOf(tree.value, session.key)?.row);
 const agent = computed(() => row.value?.agent ?? session.agent);
 const subject = computed(() => row.value?.name ?? nameOf(session));
+const role = computed(() => (session.name ? Titles.parse(session.name)?.role : undefined));
 const card = computed((): AgentCardInfo =>
   Org.cardFor(tree.value, {
     key: session.key,
     name: agent.value?.name ?? subject.value,
     work: subject.value,
     presence: session.presence,
-    role: session.name ? Titles.parse(session.name)?.role : undefined,
+    role: role.value,
   }),
 );
-const seat = computed(() =>
-  agent.value ? [agent.value.name, card.value.team ?? card.value.domain].filter(Boolean).join(" · ") : undefined,
-);
+const isOffline = computed(() => session.presence === "offline");
+const state = computed(() => {
+  if (isOffline.value) return "idle";
+  if (busy.keys[session.key]?.doing) return "working";
+  return session.status === "waiting" ? "needs" : "idle";
+});
+const place = computed(() => card.value.team ?? card.value.domain);
 </script>
 
 <template>
   <div class="conversation-title">
     <OrgCardPeek class="who" :card="card" :icon="agent?.icon">
-      <OrgAgentIcon
-        v-if="agent"
-        :icon="agent.icon"
-        :is-faded="session.presence === 'offline'"
-        :name="agent.name"
-        :size="20"
-      />
-      <span class="subject" :data-tip="agent ? undefined : subject">{{ subject }}</span>
-      <OrgRoleTag :role="card.role" />
+      <span v-if="agent" class="face" :data-offline="isOffline">
+        <AgentAvatar
+          :animated="!isOffline"
+          :mono="isOffline"
+          :name="agent.name"
+          :rank="rankOf(role)"
+          :size="28"
+          :state="state"
+        />
+      </span>
+      <span class="words">
+        <span class="subject">{{ subject }}</span>
+        <span v-if="agent && place" class="seat">{{ agent.name }} in # {{ place }}</span>
+      </span>
     </OrgCardPeek>
-    <span v-if="seat" class="seat">{{ seat }}</span>
     <span v-if="restartsOn" class="restarts">
       Restarts on {{ restartsOn }}
-      <UiButton
-        data-tip="Restarts it now on the new Claude Code, and stops a turn that is running"
-        :disabled="claude.isRestarting(session.key)"
-        size="xs"
-        variant="outline"
-        @click="claude.restart(session.key)"
-        >Restart</UiButton
-      >
+      <Tooltip label="Restarts it now on the new Claude Code, and stops a turn that is running">
+        <Button :disabled="claude.isRestarting(session.key)" size="sm" @click="claude.restart(session.key)"
+          >Restart</Button
+        >
+      </Tooltip>
     </span>
   </div>
 </template>
 
 <style scoped>
 .conversation-title {
-  @apply flex min-w-0 flex-1 items-center gap-2.5 pr-1 pl-3;
+  @apply flex min-w-0 flex-1 items-center gap-3;
 }
 
 .who {
-  @apply gap-2.5;
+  @apply min-w-0 gap-3;
+}
+
+.face {
+  @apply grid flex-none;
+}
+
+.face[data-offline="true"] {
+  @apply opacity-50;
+}
+
+.words {
+  @apply flex min-w-0 flex-col;
 }
 
 .subject {
-  @apply min-w-0 truncate ink-text-subheading font-medium tracking-tight;
+  @apply min-w-0 truncate ink-text-subheading tracking-tight;
 }
 
 .seat {
-  @apply min-w-0 flex-none truncate ink-text-small text-ink-secondary;
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 
 .restarts {
-  @apply flex flex-none items-center gap-1.5 ink-text-caption text-ink-secondary;
+  @apply flex flex-none items-center gap-2 ink-text-caption text-ink-secondary;
 }
 </style>

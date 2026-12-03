@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
+
 const { isBusy } = defineProps<{ isBusy: boolean }>();
 const emit = defineEmits<{ done: [] }>();
 
@@ -79,33 +81,22 @@ watch(
     </template>
     <label class="focus">
       <span class="focus-label mono-meta">Focus the summary on</span>
-      <UiTextarea
+      <textarea
         v-model="focus"
-        auto-fit
+        class="field"
         :disabled="usage.isCompacting"
-        :max-rows="3"
         placeholder="What the summary should keep"
-        :rows="1"
+        rows="1"
       />
     </label>
     <div class="foot">
       <span class="note">{{ note }}</span>
-      <button
+      <Tooltip
         v-if="!usage.isCompacting"
-        class="compact plain-button focusable"
-        :aria-disabled="isBusy"
-        :data-tip="
-          isBusy
-            ? 'Compact · /compact, once Claude stops'
-            : focus.trim()
-              ? 'Compact · /compact with your focus'
-              : 'Compact · /compact'
-        "
-        type="button"
-        @click="compact"
+        :label="isBusy ? '/compact, once Claude stops' : focus.trim() ? '/compact with your focus' : '/compact'"
       >
-        Compact
-      </button>
+        <Button :disabled="isBusy" size="sm" variant="primary" @click="compact">Compact</Button>
+      </Tooltip>
     </div>
   </div>
 </template>
@@ -203,11 +194,8 @@ watch(
   @apply min-w-0 flex-1 ink-text-caption leading-snug text-balance text-ink-secondary;
 }
 
-.compact {
-  @apply h-7 flex-none cursor-pointer rounded-full border-0 bg-invert px-3.25 ink-text-caption font-medium text-on-invert transition-opacity duration-quick ease-out;
-}
-
-.compact[aria-disabled="true"] {
-  @apply cursor-not-allowed border border-line bg-surface-raised text-ink-tertiary;
+.field {
+  @apply m-0 box-border max-h-19 min-h-8 w-full resize-none rounded-lg border-0 bg-surface px-3 py-1.5 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:text-ink-disabled;
+  field-sizing: content;
 }
 </style>

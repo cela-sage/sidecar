@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
+
 const { isStacked = false, reason } = defineProps<{ isStacked?: boolean; reason: string }>();
 
 const sc = useSidecar();
@@ -8,14 +10,14 @@ const presence = $presence();
 <template>
   <div class="offline" :data-stacked="isStacked" role="status">
     <span class="reason">{{ reason }}</span>
-    <UiButton
+    <Button
       :disabled="presence.isResuming"
-      size="xs"
+      size="sm"
       variant="primary"
       @click="sc.sessionKey.value && presence.resume(sc.sessionKey.value)"
     >
       {{ presence.isResuming ? "Resuming" : "Resume" }}
-    </UiButton>
+    </Button>
   </div>
 </template>
 

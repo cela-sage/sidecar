@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, ChevronDown, ChevronRight } from "@lucide/vue";
+import { Button, Chip, Icon, Tooltip } from "@cela/design";
 
 const {
   current,
@@ -72,31 +72,31 @@ const pickLevel = (level: string): void => {
   emit("level", level);
 };
 
-defineExpose({ open: () => popover.value?.open(), running });
+defineExpose({
+  open: (): void => {
+    opened();
+    popover.value?.open();
+  },
+  running,
+});
 </script>
 
 <template>
-  <UiPopover ref="popover" :estimated-height="420" placement="top" width="w-74">
+  <Popover ref="popover" :estimated-height="420" placement="top" width="w-74">
     <template #trigger="{ open }">
-      <button
-        class="pick plain-button focusable"
-        aria-haspopup="menu"
-        :aria-expanded="open"
-        :data-tip="tip"
-        :data-waiting="isWaiting"
-        type="button"
-        @click="opened"
-      >
-        {{ name }}<UiIcon class="chevron" :icon="ChevronDown" size="xs" />
-      </button>
+      <slot name="trigger" :open="open">
+        <Tooltip :label="tip">
+          <Chip :aria-expanded="open" aria-haspopup="menu" caret :data-waiting="isWaiting" :value="name" @click="opened" />
+        </Tooltip>
+      </slot>
     </template>
     <ConversationOffline v-if="offline" :reason="offline" />
     <div v-else-if="asking" class="confirm" role="alertdialog" :aria-label="`Switch to ${models.nameOf(asking)}?`">
       <span class="title">Switch to {{ models.nameOf(asking) }}?</span>
       <span class="about">The next reply re-reads the whole history, so it is slower and uses more tokens.</span>
       <span class="actions">
-        <UiButton size="xs" variant="ghost" @click="asking = undefined">Back</UiButton>
-        <UiButton size="xs" variant="primary" @click="confirm">Switch</UiButton>
+        <Button size="sm" variant="ghost" @click="asking = undefined">Back</Button>
+        <Button size="sm" variant="primary" @click="confirm">Switch</Button>
       </span>
     </div>
     <div v-else class="menu" role="menu" aria-label="Model and effort">
@@ -109,7 +109,6 @@ defineExpose({ open: () => popover.value?.open(), running });
         :key="one.id"
         class="item plain-button focusable"
         :aria-checked="one.id === current"
-        :data-tip="one.id"
         role="menuitemradio"
         type="button"
         @click="pick(one.id)"
@@ -118,7 +117,7 @@ defineExpose({ open: () => popover.value?.open(), running });
           <span class="name">{{ one.name }}</span>
           <span class="about">{{ one.about }}</span>
         </span>
-        <UiIcon v-if="one.id === current" class="check" :icon="Check" size="xs" />
+        <Icon v-if="one.id === current" class="check" name="check" :size="14" />
       </button>
       <button
         class="older plain-button focusable"
@@ -130,7 +129,7 @@ defineExpose({ open: () => popover.value?.open(), running });
       >
         <span class="older-label">Older models</span>
         <span v-if="olderName" class="older-meta">{{ olderName }}</span>
-        <UiIcon :icon="ChevronRight" size="xs" />
+        <Icon name="chevronRight" :size="14" />
       </button>
       <div v-if="isOlder" class="submenu" role="menu" aria-label="Older models">
         <div v-for="group in models.list.older" :key="group.family" class="group">
@@ -140,13 +139,12 @@ defineExpose({ open: () => popover.value?.open(), running });
             :key="one.id"
             class="older-item plain-button focusable"
             :aria-checked="one.id === current"
-            :data-tip="one.id"
             role="menuitemradio"
-            type="button"
+                type="button"
             @click="pick(one.id)"
           >
             {{ one.name }}
-            <UiIcon v-if="one.id === current" class="check" :icon="Check" size="xs" />
+            <Icon v-if="one.id === current" class="check" name="check" :size="14" />
           </button>
         </div>
       </div>
@@ -156,29 +154,11 @@ defineExpose({ open: () => popover.value?.open(), running });
         On this model the next reply re-reads the history, so it is slower and uses more tokens.
       </span>
     </div>
-  </UiPopover>
+  </Popover>
 </template>
 
 <style scoped>
-.pick {
-  @apply inline-flex h-7 items-center gap-1.25 rounded-full border border-transparent bg-transparent pr-2 pl-2.5 ink-text-caption font-medium text-ink transition-colors duration-quick ease-out;
-}
-
-.pick[data-waiting="true"] {
-  @apply text-ink-secondary;
-}
-
-.pick[aria-expanded="true"] {
-  @apply border-line-strong bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pick:hover {
-    @apply bg-surface-raised;
-  }
-}
-
-.chevron {
+.ink-chip[data-waiting="true"] :deep(.ink-chip__value) {
   @apply text-ink-secondary;
 }
 
@@ -206,14 +186,11 @@ defineExpose({ open: () => popover.value?.open(), running });
   @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left transition-colors duration-quick ease-out;
 }
 
-.item[aria-checked="true"] {
-  @apply bg-surface-raised;
-}
-
+.item[aria-checked="true"],
 .item:hover,
 .older:hover,
 .older-item:hover {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .words {
@@ -241,7 +218,7 @@ defineExpose({ open: () => popover.value?.open(), running });
 }
 
 .older[aria-expanded="true"] {
-  @apply bg-surface-raised text-ink;
+  @apply bg-line text-ink;
 }
 
 .older-label {
@@ -249,7 +226,7 @@ defineExpose({ open: () => popover.value?.open(), running });
 }
 
 .submenu {
-  @apply absolute bottom-0 left-[calc(100%_+_--spacing(1.5))] flex w-52 flex-col gap-px rounded-lg border border-line bg-surface p-1 shadow-float;
+  @apply absolute bottom-0 left-[calc(100%_+_--spacing(1.5))] flex w-52 flex-col gap-px rounded-md border border-line bg-surface-raised p-1 shadow-float;
 }
 
 .group {
@@ -257,7 +234,7 @@ defineExpose({ open: () => popover.value?.open(), running });
 }
 
 .family {
-  @apply px-2 pt-2 pb-0.75 ink-text-meta font-mono font-medium tracking-widest text-ink-tertiary uppercase;
+  @apply px-2 pt-2 pb-0.75 ink-label text-ink-tertiary;
 }
 
 .older-item {

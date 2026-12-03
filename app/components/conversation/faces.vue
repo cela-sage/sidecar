@@ -1,54 +1,26 @@
 <script lang="ts" setup>
-import { Ellipsis } from "@lucide/vue";
+import { Button, Tooltip } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
 
 const { session } = defineProps<{ session: LiveSession }>();
 
 const presence = $presence();
-const conversationMenu = $conversationMenu();
-
-const openMenu = (event: MouseEvent): void =>
-  conversationMenu.openFor(event, { key: session.key, title: session.name ?? "" });
 </script>
 
 <template>
   <nav class="faces" aria-label="This conversation">
-    <ConversationTitle class="title" :session="session" />
-    <ConversationTurnRepo :cwd="session.cwd" />
-    <ConversationTurnBar />
-    <div class="presence">
-      <template v-if="session.presence === 'offline'">
-        <UiButton
-          data-tip="Offline. Starts it again with what it knew"
-          :disabled="presence.isResuming"
-          size="xs"
-          variant="outline"
-          @click="presence.resume(session.key)"
-        >
-          {{ presence.isResuming ? "Resuming" : "Resume" }}
-        </UiButton>
-      </template>
-      <UiIconButton
-        :icon="Ellipsis"
-        aria-label="Conversation menu"
-        data-tip="Conversation menu"
-        size="xs"
-        @click="openMenu"
-      />
-    </div>
+    <ConversationTitle :session="session" />
+    <Tooltip v-if="session.presence === 'offline'" label="Offline. Starts it again with what it knew">
+      <Button :disabled="presence.isResuming" @click="presence.resume(session.key)">
+        {{ presence.isResuming ? "Resuming" : "Resume" }}
+      </Button>
+    </Tooltip>
+    <ConversationMore :session="session" />
   </nav>
 </template>
 
 <style scoped>
 .faces {
-  @apply flex h-10 flex-none items-stretch border-b border-b-line px-3.5;
-}
-
-.title {
-  @apply min-w-0 self-center;
-}
-
-.presence {
-  @apply ml-2 flex items-center gap-2;
+  @apply flex h-15 flex-none items-center gap-3 pr-4 pl-5;
 }
 </style>
