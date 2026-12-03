@@ -1,4 +1,5 @@
 import z from "zod";
+import { sweepEvery } from "~~/lib/sidecar/paths.ts";
 import { ClaudeRestarts } from "~~/server/utils/claude/restart";
 import { ClaudeUpdate } from "~~/server/utils/claude/update";
 
@@ -14,11 +15,11 @@ export default defineNitroPlugin((nitro) => {
   };
 
   check();
-  const timers = [
-    setInterval(check, interval("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000)),
-    setInterval(sweep, interval("SIDECAR_CLAUDE_SWEEP_MS", 5000)),
+  const stops = [
+    sweepEvery(interval("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000), check),
+    sweepEvery(interval("SIDECAR_CLAUDE_SWEEP_MS", 5000), sweep),
   ];
   nitro.hooks.hook("close", () => {
-    for (const timer of timers) clearInterval(timer);
+    for (const stop of stops) stop();
   });
 });

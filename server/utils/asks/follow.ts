@@ -88,7 +88,7 @@ interface Pending {
   bySlug: Map<SourceName, Set<string>>;
 }
 
-const start = (sweepMs: number): (() => void) => {
+const start = (): (() => void) => {
   Asks.prune();
   runAll(Object.keys(SOURCES).filter(isSource));
   const topics = Object.keys(FOLLOWED).filter(Events.isTopic);
@@ -114,13 +114,13 @@ const start = (sweepMs: number): (() => void) => {
     }
     if (pending.whole.size || pending.bySlug.size) timer ??= setTimeout(flush, FLUSH_MS);
   });
-  const sweep = setInterval(() => runAll(SWEPT), sweepMs);
   return () => {
     stop();
-    clearInterval(sweep);
     clearTimeout(timer);
   };
 };
+
+const sweep = (): void => runAll(SWEPT);
 
 const LIVE: SourceName[] = ["question", "prompt", "block", "stopped", "login", "update"];
 
@@ -132,4 +132,4 @@ const find = (id: string): Ask | undefined => {
   return Asks.get(id);
 };
 
-export const AskFollow = { find, start };
+export const AskFollow = { find, start, sweep };

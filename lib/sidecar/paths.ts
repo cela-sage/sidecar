@@ -7,6 +7,13 @@ export const configRoot = (): string => process.env.CLAUDE_CONFIG_DIR || join(ho
 
 export const isLiveRoot = (): boolean => resolve(configRoot()) === join(homedir(), ".claude");
 
+// A copy of the config still names the real repos and conversations, so only the live root's server sweeps them.
+export const sweepEvery = (ms: number, sweep: () => void): (() => void) => {
+  if (!isLiveRoot()) return () => undefined;
+  const timer = setInterval(sweep, ms);
+  return () => clearInterval(timer);
+};
+
 export const plansHome = (): string => join(configRoot(), "plans");
 
 export const expandHome = (path: string): string =>
