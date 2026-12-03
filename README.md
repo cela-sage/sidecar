@@ -1897,39 +1897,6 @@ setup, because Chrome, curl and Node resolve any `*.localhost` to this machine a
 those names; the port is `devServer.port` in `nuxt.config.ts`. Typing's point goes to `localhost` on the
 same port, and the CLI gets the option as `SIDECAR_URL`.
 
-A throwaway server tries a ticket without touching your board. It runs `pnpm build`'s `.output-check` with its own
-`CLAUDE_CONFIG_DIR`, whose `sidecar/` holds copies of `config.json`, `projects/` and the artifacts it needs,
-and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. A server whose
-config root is not the default `~/.claude` starts no conversation, so a lead for a todo ticket, a QA agent, a Domain
-Lead, the assistant or a `sidecar relay --new` each logs `[launch] <title> not started: a test server starts no conversation`, and the ticket
-stays where it is. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model and effort
-it would start as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
-assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
-points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Listing conversations, MCP servers
-and plugins stays on the throwaway's own config, and every other call, such as starting, waking or stopping a
-conversation, fails. The server passes its own `CLAUDE_CONFIG_DIR` to every call, so even without the wrapper
-nothing reaches your conversations.
-
-`SIDECAR_HOLD_WRITES_MS=3000` makes a throwaway server wait that long before it answers any request that is not a
-read, which is how a click's speed is tried against a slow server. The live server ignores it.
-
-```sh
-T=/tmp/try; mkdir -p $T/claude/sidecar/artifacts
-cp ~/.claude/sidecar/config.json $T/claude/sidecar/; cp -R ~/.claude/sidecar/projects $T/claude/sidecar/
-cp ~/.claude/sidecar/artifacts/{<team>,<project>-<domain>}.md $T/claude/sidecar/artifacts/
-cat > $T/claude-bin <<'EOF'
-#!/bin/sh
-case "$1" in
-  -p) exec env -u CLAUDE_CONFIG_DIR -u CLAUDE_BIN ~/.local/bin/claude "$@" ;;
-  agents|--version|mcp|plugin) exec ~/.local/bin/claude "$@" ;;
-  *) echo "a throwaway server starts no conversation: claude $1" >&2; exit 1 ;;
-esac
-EOF
-chmod +x $T/claude-bin
-env -i HOME="$HOME" USER="$USER" PATH="$PATH" CLAUDE_CONFIG_DIR=$T/claude CLAUDE_BIN=$T/claude-bin NITRO_PORT=4848 SIDECAR_ROOT="$PWD" node .output-check/server/index.mjs
-env CLAUDE_CODE_SESSION_ID= SIDECAR_URL=http://localhost:4848 CLAUDE_CONFIG_DIR=$T/claude sidecar task new "<title>"
-```
-
 ```
 POST /api/follow  {"key":"<8-hex session key>","source":"claude"|"prompt","face"?:"files"|"history"|"review","slug"?:"<artifact>"}  ->  {"listeners": <open pages>}
 ```
@@ -1973,6 +1940,58 @@ so a reload of the mod keeps them:
 {"do":"command","name":"compact","args":"keep the plan"}
 {"do":"commands"}
 {"do":"breakdown"}
+```
+
+## A throwaway server
+
+The live `~/.claude` has one server. A server that starts on it while another one listens on the sidecar's port exits
+before any plugin starts a sweep, printing `[server] the sidecar already runs on ~/.claude at
+http://sidecar.localhost:4747, so this server exits before it sweeps beside it`, with a pointer to this section. That
+check is `server/plugins/server.ts`, which `nuxt.config.ts` lists before the scanned plugins.
+
+A throwaway server tries a ticket without touching your board. It runs `pnpm build`'s `.output-check` with its own
+`CLAUDE_CONFIG_DIR`, whose `sidecar/` holds copies of `config.json`, `projects/` and the artifacts it needs,
+and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. A server whose
+config root is not the default `~/.claude` runs no sweep, because a copy of the config still names your repos and
+conversations, so it dispatches no todo ticket, starts no QA agent, restarts no conversation and runs no git on a ticket's
+worktree, and every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, so a sweep added later
+skips a copy too. It starts no conversation either, so a Domain Lead, the assistant or a `sidecar relay --new` each logs
+`[launch] <title> not started: a test server starts no conversation`. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model and effort
+it would start as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
+assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
+points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Listing conversations, MCP servers
+and plugins stays on the throwaway's own config, and every other call, such as starting, waking or stopping a
+conversation, fails. The server passes its own `CLAUDE_CONFIG_DIR` to every call, so even without the wrapper
+nothing reaches your conversations.
+
+`SIDECAR_HOLD_WRITES_MS=3000` makes a throwaway server wait that long before it answers any request that is not a
+read, which is how a click's speed is tried against a slow server. The live server ignores it.
+
+```sh
+T=/tmp/try; mkdir -p $T/claude/sidecar/artifacts
+cp ~/.claude/sidecar/config.json $T/claude/sidecar/; cp -R ~/.claude/sidecar/projects $T/claude/sidecar/
+cp ~/.claude/sidecar/artifacts/{<team>,<project>-<domain>}.md $T/claude/sidecar/artifacts/
+cat > $T/claude-bin <<'EOF'
+#!/bin/sh
+case "$1" in
+  -p) exec env -u CLAUDE_CONFIG_DIR -u CLAUDE_BIN ~/.local/bin/claude "$@" ;;
+  agents|--version|mcp|plugin) exec ~/.local/bin/claude "$@" ;;
+  *) echo "a throwaway server starts no conversation: claude $1" >&2; exit 1 ;;
+esac
+EOF
+chmod +x $T/claude-bin
+env -i HOME="$HOME" USER="$USER" PATH="$PATH" CLAUDE_CONFIG_DIR=$T/claude CLAUDE_BIN=$T/claude-bin NITRO_PORT=4848 SIDECAR_ROOT="$PWD" node .output-check/server/index.mjs
+env CLAUDE_CODE_SESSION_ID= SIDECAR_URL=http://localhost:4848 CLAUDE_CONFIG_DIR=$T/claude sidecar task new "<title>"
+```
+
+A screenshot that needs a real board, with its tickets, channels and history, takes a copy of `sidecar.db` and the
+artifacts. `.backup` copies the database whole while the live server writes to it, which a plain `cp` of the file
+without its `-wal` does not. The copy shows the board as it was at the copy and moves nothing on it, because no
+sweep runs there.
+
+```sh
+sqlite3 ~/.claude/sidecar/sidecar.db ".backup $T/claude/sidecar/sidecar.db"
+cp -R ~/.claude/sidecar/artifacts $T/claude/sidecar/
 ```
 
 ## Who reaches the API
