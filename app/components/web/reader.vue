@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { RotateCw, Trash2 } from "@lucide/vue";
+import { Badge, Button, Tooltip } from "@cela/design";
 import { until, useDebounceFn } from "@vueuse/core";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { WebArrival } from "~~/shared/types/web";
@@ -171,30 +171,22 @@ onScopeDispose(() => {
 <template>
   <div class="web-page" data-region="artifact-view">
     <div v-if="!shell" class="blank">
-      <UiStateMessage v-if="!sc.ready.value" align="center" kind="loading">Reading the page…</UiStateMessage>
-      <UiStateMessage v-else align="center" kind="error">
+      <p v-if="!sc.ready.value" class="state breathe">Reading the page…</p>
+      <p v-else class="state error">
         <b>{{ slug }}</b> could not be read from the sidecar's web entries.
-      </UiStateMessage>
+      </p>
     </div>
 
     <template v-else>
       <div v-if="isDown" class="down" role="status">
         <p class="why">{{ downLine }}</p>
         <div class="actions">
-          <UiButton data-tip="Reload · {cmd R}" :icon="RotateCw" size="xs" variant="outline" @click="web.reload()">
-            Reload
-          </UiButton>
-          <UiButton
-            data-region="remove-entry"
-            data-tip="Remove from Artifacts. The app isn't touched"
-            :icon="Trash2"
-            size="xs"
-            tone="destructive"
-            variant="ghost"
-            @click="removeEntry"
-          >
-            Remove entry
-          </UiButton>
+          <Tooltip label="Reload" kbd="⌘R">
+            <Button size="sm" variant="secondary" @click="web.reload()">Reload</Button>
+          </Tooltip>
+          <Tooltip label="Remove from Artifacts, the app isn't touched">
+            <Button data-region="remove-entry" size="sm" variant="danger" @click="removeEntry">Remove entry</Button>
+          </Tooltip>
         </div>
       </div>
 
@@ -236,7 +228,7 @@ onScopeDispose(() => {
               width: `${mark.width + 12}px`,
             }"
           >
-            <UiBadge class="tag" size="xs" tone="success">Changed</UiBadge>
+            <Badge class="tag">Changed</Badge>
           </span>
         </div>
       </CommentLayer>
@@ -268,6 +260,14 @@ onScopeDispose(() => {
 .down,
 .blank {
   @apply flex flex-1 flex-col items-center justify-center gap-3.5 px-10 py-0 text-center;
+}
+
+.state {
+  @apply m-0 text-center ink-text-body text-ink-secondary;
+}
+
+.error {
+  @apply text-danger;
 }
 
 .why {

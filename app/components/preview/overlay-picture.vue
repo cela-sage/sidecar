@@ -134,6 +134,7 @@ watch(zoom, (now, was) => {
       v-show="!isBroken"
       class="picture item"
       data-region="preview-picture"
+      data-theme="light"
       :data-loaded="isLoaded"
       :data-svg="isSvg"
       :data-zoomed="zoom > 1"
@@ -171,7 +172,7 @@ watch(zoom, (now, was) => {
 }
 
 .picture[data-svg="true"] {
-  @apply rounded-xl bg-white;
+  @apply rounded-xl bg-canvas;
 }
 
 .picture[data-zoomed="true"] {

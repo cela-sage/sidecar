@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ExternalLink, Minus, Plus, X } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { Zoom } from "~~/shared/utils/zoom";
 
@@ -95,7 +95,7 @@ watch(glance, async (now, was) => {
             @escape="closeNow"
           />
           <div v-else-if="glance.kind === 'diagram'" class="diagram item" data-region="preview-diagram">
-            <div class="zoomed" :style="{ zoom }">
+            <div :style="{ zoom }">
               <ProseDiagram is-large :diagram="glance.diagram" />
             </div>
           </div>
@@ -108,51 +108,56 @@ watch(glance, async (now, was) => {
           </span>
           <span class="spacer" />
           <span class="control zoom-group" data-region="preview-zoom" role="group" aria-label="Zoom">
-            <button
-              class="step plain-button focusable"
-              aria-label="Zoom out"
-              data-tip="Zoom out · pinch zooms too"
-              :disabled="Zoom.step(zoom, -1) === zoom"
-              type="button"
-              @click="zoom = Zoom.step(zoom, -1)"
-            >
-              <UiIcon :icon="Minus" size="xs" />
-            </button>
-            <button class="level plain-button focusable" data-tip="Back to fit" type="button" @click="zoom = 1">
-              {{ Math.round(zoom * 100) }}%
-            </button>
-            <button
-              class="step plain-button focusable"
-              aria-label="Zoom in"
-              data-tip="Zoom in · pinch zooms too"
-              :disabled="Zoom.step(zoom, 1) === zoom"
-              type="button"
-              @click="zoom = Zoom.step(zoom, 1)"
-            >
-              <UiIcon :icon="Plus" size="xs" />
-            </button>
+            <Tooltip label="Zoom out, pinch zooms too">
+              <button
+                class="step plain-button focusable"
+                aria-label="Zoom out"
+                :disabled="Zoom.step(zoom, -1) === zoom"
+                type="button"
+                @click="zoom = Zoom.step(zoom, -1)"
+              >
+                <Icon name="minus" :size="12" />
+              </button>
+            </Tooltip>
+            <Tooltip label="Back to fit">
+              <button class="level plain-button focusable" type="button" @click="zoom = 1">
+                {{ Math.round(zoom * 100) }}%
+              </button>
+            </Tooltip>
+            <Tooltip label="Zoom in, pinch zooms too">
+              <button
+                class="step plain-button focusable"
+                aria-label="Zoom in"
+                :disabled="Zoom.step(zoom, 1) === zoom"
+                type="button"
+                @click="zoom = Zoom.step(zoom, 1)"
+              >
+                <Icon name="plus" :size="12" />
+              </button>
+            </Tooltip>
           </span>
-          <button
-            v-if="path"
-            class="control action plain-button focusable"
-            data-region="preview-open"
-            data-tip="Open in Files"
-            type="button"
-            @click="openInPane"
-          >
-            <UiIcon :icon="ExternalLink" size="xs" />Open
-          </button>
-          <button
-            ref="closeButton"
-            class="control icon plain-button focusable"
-            aria-label="Close"
-            data-region="preview-close"
-            data-tip="Close · {esc}"
-            type="button"
-            @click="close"
-          >
-            <UiIcon :icon="X" size="xs" />
-          </button>
+          <Tooltip v-if="path" label="Open in Files">
+            <button
+              class="control action plain-button focusable"
+              data-region="preview-open"
+              type="button"
+              @click="openInPane"
+            >
+              <Icon name="external" :size="12" />Open
+            </button>
+          </Tooltip>
+          <Tooltip label="Close" kbd="esc">
+            <button
+              ref="closeButton"
+              class="control icon plain-button focusable"
+              aria-label="Close"
+              data-region="preview-close"
+              type="button"
+              @click="close"
+            >
+              <Icon name="x" :size="12" />
+            </button>
+          </Tooltip>
         </header>
       </div>
     </Transition>

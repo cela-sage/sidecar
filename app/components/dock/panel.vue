@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { useShortcuts } from "@cela/design";
-import { ChevronDown, Plus, Terminal, X } from "@lucide/vue";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
 import type { PillFace } from "~/utils/background-shell";
@@ -145,7 +145,7 @@ useShortcuts({
             @drop="drop($event, tab)"
           >
             <button
-              class="label"
+              class="label focusable"
               draggable="true"
               role="tab"
               type="button"
@@ -156,7 +156,7 @@ useShortcuts({
               @dragstart="carry($event, tab)"
             >
               <template v-if="tab.kind === 'shell'">
-                <UiIcon :icon="Terminal" size="xs" />
+                <Icon name="terminal" :size="12" />
                 {{ tab.title }}
               </template>
               <DockAgentTab v-else-if="tab.task" :tab="tab" />
@@ -169,68 +169,57 @@ useShortcuts({
                 {{ dock.sessionOf(tab)?.name ?? tab.key }}
               </template>
             </button>
-            <UiIconButton
+            <IconButton
               class="close"
               :data-empty="!!tab.task && tab.status === 'running'"
-              icon-size="xs"
-              :icon="X"
+              icon="x"
               :label="`Close ${dock.labelOf(tab)}`"
-              size="xs"
-              tip="Close"
+              size="sm"
               @click="dock.close(tab)"
             />
           </div>
-          <UiButton
-            v-if="agent?.isRunning"
-            size="xs"
-            variant="outline"
-            :data-tip="`Stops ${agent.agent}'s shell`"
-            :disabled="agents.stopping.includes(agent.id)"
-            @click="agents.stop(agent)"
-          >
-            Stop
-          </UiButton>
-          <UiIconButton
+          <Tooltip v-if="agent?.isRunning" :label="`Stops ${agent.agent}'s shell`">
+            <Button
+              :disabled="agents.stopping.includes(agent.id)"
+              size="sm"
+              variant="secondary"
+              @click="agents.stop(agent)"
+            >
+              Stop
+            </Button>
+          </Tooltip>
+          <IconButton
             v-if="isTerminal"
             :disabled="isOpening"
-            :icon="Plus"
+            icon="plus"
             label="New terminal"
-            size="xs"
-            tip="New terminal · ⌘T"
+            size="sm"
             @click="openShell"
           />
         </div>
-        <UiButton
-          v-if="dock.tool === 'claude' && offer"
-          size="xs"
-          variant="ghost"
-          :data-tip="OFFERS[offer].tip"
-          :disabled="isAttaching"
-          @click="accept"
-        >
-          {{ OFFERS[offer].label }}
-        </UiButton>
+        <Tooltip v-if="dock.tool === 'claude' && offer" :label="OFFERS[offer].tip">
+          <Button :disabled="isAttaching" size="sm" variant="ghost" @click="accept">
+            {{ OFFERS[offer].label }}
+          </Button>
+        </Tooltip>
         <span class="spacer" />
-        <span
-          v-for="one in kept"
-          :key="one.where.key"
-          class="kept"
-          :data-tip="one.tip"
-        >
-          <OrgAvatar v-if="one.where.project && one.where.tint" :project="one.where.project" :tint="one.where.tint" />
-          {{ one.where.name }} · {{ one.count }} {{ one.count === 1 ? "shell" : "shells" }} still running
-          <span v-if="one.faces.length" class="faces">
-            <OrgAgentIcon
-              v-for="face in one.faces"
-              :key="face.key"
-              is-stacked
-              :icon="face.face.icon"
-              :name="face.face.name"
-              :size="14"
-            />
+        <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
+          <span class="kept">
+            <OrgAvatar v-if="one.where.project && one.where.tint" :project="one.where.project" :tint="one.where.tint" />
+            {{ one.where.name }} · {{ one.count }} {{ one.count === 1 ? "shell" : "shells" }} still running
+            <span v-if="one.faces.length" class="faces">
+              <OrgAgentIcon
+                v-for="face in one.faces"
+                :key="face.key"
+                is-stacked
+                :icon="face.face.icon"
+                :name="face.face.name"
+                :size="14"
+              />
+            </span>
           </span>
-        </span>
-        <UiIconButton :icon="ChevronDown" label="Hide" size="xs" tip="Hide · ⌥F12" @click="dock.isOpen = false" />
+        </Tooltip>
+        <IconButton icon="chevronDown" label="Hide" size="sm" @click="dock.isOpen = false" />
       </header>
 
       <div class="body">
@@ -238,7 +227,7 @@ useShortcuts({
         <div class="screens">
           <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
           <DockAgentScreen v-if="agent" :key="`${agent.id}:${agent.task.id}`" :shell="agent" />
-          <UiStateMessage v-if="!shown" class="empty" align="center">{{ EMPTY[dock.tool]() }}</UiStateMessage>
+          <p v-if="!shown" class="state empty">{{ EMPTY[dock.tool]() }}</p>
         </div>
       </div>
       </section>
@@ -301,10 +290,6 @@ useShortcuts({
   @apply inline-flex h-full cursor-pointer items-center gap-1.5 rounded-lg bg-transparent pr-1 pl-2.5;
 }
 
-.label:focus-visible {
-  @apply focus-ring;
-}
-
 .close {
   @apply opacity-0;
 }
@@ -347,8 +332,12 @@ useShortcuts({
   @apply relative min-h-0 flex-1;
 }
 
+.state {
+  @apply m-0 ink-text-body text-ink-secondary;
+}
+
 .empty {
-  @apply absolute inset-0;
+  @apply absolute inset-0 text-center;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { File as FileIcon } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { Turn } from "~/utils/turns";
 
 const {
@@ -22,7 +22,6 @@ const tell = computed(() => {
 <template>
   <div class="row" :data-picked="isPicked" :data-open="turn.isOpen">
     <button
-      v-press
       class="turn plain-button focusable"
       type="button"
       :aria-current="isPicked"
@@ -41,23 +40,22 @@ const tell = computed(() => {
     </button>
 
     <div v-if="isPicked && turn.files.length" class="files">
-      <button
-        v-for="file in turn.files"
-        :key="file.path"
-        class="file plain-button focusable"
-        type="button"
-        :data-kind="file.kind"
-        :data-in-view="file.path === inView"
-        :data-tip="homePath(file.path)"
-        @click="emit('file', file.path)"
-      >
-        <UiIcon class="icon" :icon="FileIcon" size="xs" />
-        <span class="name">{{ file.name }}</span>
-        <span v-if="file.churn" class="churn mono-meta">
-          <span data-tone="add">+{{ file.churn.added }}</span>
-          <span data-tone="remove">−{{ file.churn.removed }}</span>
-        </span>
-      </button>
+      <Tooltip v-for="file in turn.files" :key="file.path" :label="homePath(file.path)">
+        <button
+          class="file plain-button focusable"
+          type="button"
+          :data-kind="file.kind"
+          :data-in-view="file.path === inView"
+          @click="emit('file', file.path)"
+        >
+          <Icon class="icon" name="file" :size="12" />
+          <span class="name">{{ file.name }}</span>
+          <span v-if="file.churn" class="churn mono-meta">
+            <span data-tone="add">+{{ file.churn.added }}</span>
+            <span data-tone="remove">−{{ file.churn.removed }}</span>
+          </span>
+        </button>
+      </Tooltip>
     </div>
   </div>
 </template>

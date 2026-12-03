@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Search } from "@lucide/vue";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 
 const search = $search();
 const layout = $layout();
@@ -11,28 +11,20 @@ const size = computed(() => {
 </script>
 
 <template>
-  <button
-    v-if="size !== 'icon'"
-    aria-label="Search agents, channels and threads"
-    class="field"
-    :data-size="size"
-    data-region="search-bar"
-    data-tip="Search everything · {cmd shift f}"
-    type="button"
-    @click="search.open()"
-  >
-    <UiIcon class="glass" :icon="Search" size="sm" />
-    <span class="placeholder">Search agents, channels and threads</span>
-  </button>
-  <UiIconButton
-    v-else
-    aria-label="Search"
-    data-region="search-bar"
-    data-tip="Search everything · {cmd shift f}"
-    :icon="Search"
-    size="sm"
-    @click="search.open()"
-  />
+  <Tooltip v-if="size !== 'icon'" label="Search everything" kbd="⌘⇧F">
+    <button
+      aria-label="Search agents, channels and threads"
+      class="field"
+      :data-size="size"
+      data-region="search-bar"
+      type="button"
+      @click="search.open()"
+    >
+      <Icon class="glass" name="search" :size="14" />
+      <span class="placeholder">Search agents, channels and threads</span>
+    </button>
+  </Tooltip>
+  <IconButton v-else data-region="search-bar" icon="search" label="Search" size="sm" @click="search.open()" />
 </template>
 
 <style scoped>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { File as FileIcon } from "@lucide/vue";
+import { Badge, Button, Icon, Tooltip } from "@cela/design";
 import type { FileBody, RestoreNotice } from "~/composables/useHistory";
 import type { RestorePlan, Turn, TurnFile } from "~/utils/turns";
 
@@ -69,63 +69,60 @@ const tell = computed(() => {
       :data-cmt-tell="tell"
       :data-cmt-excerpt="homePath(file.path)"
     >
-      <UiIcon class="icon" :icon="FileIcon" size="xs" />
-      <span class="path" :data-tip="homePath(file.path)">{{ shown }}</span>
+      <Icon class="icon" name="file" :size="12" />
+      <Tooltip :label="homePath(file.path)">
+        <span class="path">{{ shown }}</span>
+      </Tooltip>
       <span v-if="file.churn" class="churn mono-meta">
         <span data-tone="add">+{{ file.churn.added }}</span>
         <span data-tone="remove">−{{ file.churn.removed }}</span>
       </span>
-      <UiBadge
-        v-if="file.kind === 'created' || file.kind === 'deleted'"
-        size="xs"
-        :tone="file.kind === 'deleted' ? 'error' : 'neutral'"
-      >
+      <Badge v-if="file.kind === 'created' || file.kind === 'deleted'">
         {{ file.kind === "created" ? "new" : "deleted" }} in {{ turn.isOpen ? "this work" : "this turn" }}
-      </UiBadge>
+      </Badge>
       <span class="spacer" />
-      <UiButton
-        :aria-disabled="!plan.isEnabled"
-        :data-tip="plan.tip"
-        :disabled="isRestoring"
-        size="xs"
-        variant="outline"
-        @click="plan.isEnabled && emit('restore', false)"
-      >
-        {{ isRestoring ? "Restoring…" : "Restore" }}
-      </UiButton>
+      <Tooltip :label="plan.tip">
+        <Button
+          :aria-disabled="!plan.isEnabled"
+          :disabled="isRestoring"
+          size="sm"
+          variant="secondary"
+          @click="plan.isEnabled && emit('restore', false)"
+        >
+          {{ isRestoring ? "Restoring…" : "Restore" }}
+        </Button>
+      </Tooltip>
     </header>
 
-    <UiSurface
+    <div
       v-if="notice"
       class="notice"
-      pad="xs"
       role="status"
-      :tone="notice.kind === 'restored' || notice.kind === 'undone' ? 'success' : 'warning'"
-      variant="banner"
+      :data-tone="notice.kind === 'restored' || notice.kind === 'undone' ? 'success' : 'warning'"
     >
       <span>{{ said }}</span>
-      <UiButton
+      <Button
         v-if="notice.kind === 'restored' && typeof notice.was === 'number'"
         class="act"
         :disabled="isRestoring"
-        size="xs"
-        variant="outline"
+        size="sm"
+        variant="secondary"
         @click="emit('undo')"
       >
         Undo
-      </UiButton>
+      </Button>
       <!-- Overwriting work we never wrote is a second, deliberate act, never a retry of the first. -->
-      <UiButton
+      <Button
         v-else-if="notice.kind === 'conflict'"
         class="act"
         :disabled="isRestoring"
-        size="xs"
-        variant="destructive"
+        size="sm"
+        variant="danger"
         @click="emit('restore', true)"
       >
         Overwrite anyway
-      </UiButton>
-    </UiSurface>
+      </Button>
+    </div>
 
     <DiffSideBySide
       v-if="paired"
@@ -140,9 +137,9 @@ const tell = computed(() => {
     <p v-else-if="body.kind === 'pending'" class="note">
       Not in the version store yet. It shows up once the store catches up.
     </p>
-    <UiSurface v-else-if="note?.tone === 'loud'" class="notice" pad="xs" tone="warning" variant="banner">
+    <div v-else-if="note?.tone === 'loud'" class="notice" data-tone="warning">
       {{ note.text }}
-    </UiSurface>
+    </div>
     <p v-else-if="note" class="note">{{ note.text }}</p>
   </section>
 </template>
@@ -181,7 +178,11 @@ const tell = computed(() => {
 }
 
 .notice {
-  @apply m-2 font-sans ink-text-body;
+  @apply m-2 flex items-center gap-2 rounded-xl bg-surface font-sans ink-text-body;
+}
+
+.notice[data-tone="success"] {
+  @apply text-success;
 }
 
 .act {

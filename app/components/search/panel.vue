@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Search, X } from "@lucide/vue";
+import { Button, Icon, IconButton } from "@cela/design";
 import type { SearchKind } from "~/utils/search-rows";
 
 const search = $search();
@@ -112,14 +112,14 @@ const onKey = (event: KeyboardEvent): void => {
     <div aria-hidden="true" class="scrim" @click="search.close()" />
     <div
       aria-label="Search"
-      class="panel surface-raised"
+      class="panel"
       data-region="search-panel"
       role="dialog"
       :style="{ left: `${left}px` }"
       @keydown="onKey"
     >
       <div class="input-row">
-        <UiIcon class="glass" :icon="Search" size="sm" />
+        <Icon class="glass" name="search" :size="14" />
         <span v-for="chip in search.chips" :key="chip.key" class="token">
           <span class="token-key">{{ chip.key }}:</span
           ><span class="token-value">{{ chip.key === "in" ? "#" : "@" }}{{ chip.value }}</span>
@@ -134,12 +134,11 @@ const onKey = (event: KeyboardEvent): void => {
           role="combobox"
           spellcheck="false"
         />
-        <UiIconButton
+        <IconButton
           v-if="search.text || search.chips.length"
-          aria-label="Clear"
-          data-tip="Clear"
-          :icon="X"
-          size="xs"
+          icon="x"
+          label="Clear"
+          size="sm"
           @click="
             search.text = '';
             search.chips = [];
@@ -148,12 +147,12 @@ const onKey = (event: KeyboardEvent): void => {
       </div>
 
       <div v-if="band" class="band" role="status">
-        <span v-if="!band.isRetry" aria-hidden="true" class="spin" />
+        <span v-if="!band.isRetry" aria-hidden="true" class="dot breathe" />
         <span class="band-text">
           <span class="band-title">{{ band.title }}</span
           >{{ band.meta }} {{ band.text }}
         </span>
-        <UiButton v-if="band.isRetry" size="xs" variant="outline" @click="search.retry()">Retry</UiButton>
+        <Button v-if="band.isRetry" size="sm" variant="secondary" @click="search.retry()">Retry</Button>
         <span
           v-if="!band.isRetry"
           aria-hidden="true"
@@ -189,10 +188,10 @@ const onKey = (event: KeyboardEvent): void => {
       </div>
 
       <div class="foot">
-        <UiKbd keys="up down" label="move" />
-        <UiKbd keys="enter" :label="search.offer ? 'take it' : 'open'" />
-        <UiKbd keys="tab" :label="search.offer ? 'take it' : 'kind'" />
-        <UiKbd keys="esc" label="close" />
+        <span class="key"><kbd class="ink-kbd">↑↓</kbd>move</span>
+        <span class="key"><kbd class="ink-kbd">↵</kbd>{{ search.offer ? "take it" : "open" }}</span>
+        <span class="key"><kbd class="ink-kbd">tab</kbd>{{ search.offer ? "take it" : "kind" }}</span>
+        <span class="key"><kbd class="ink-kbd">esc</kbd>close</span>
         <span class="spacer" />
         <span class="narrowers">in:#channel · from:@name</span>
       </div>
@@ -207,7 +206,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .panel {
-  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden;
+  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden bg-surface-raised shadow-float;
   max-height: min(45rem, calc(100vh - --spacing(7)));
 }
 
@@ -247,8 +246,8 @@ const onKey = (event: KeyboardEvent): void => {
   @apply font-medium text-ink;
 }
 
-.spin {
-  @apply block size-2.75 flex-none animate-spin rounded-full border-2 border-line-strong border-t-line-strong;
+.dot {
+  @apply block size-1.5 flex-none rounded-full bg-ink-tertiary;
 }
 
 .progress {
@@ -301,6 +300,10 @@ const onKey = (event: KeyboardEvent): void => {
 
 .spacer {
   @apply flex-1;
+}
+
+.key {
+  @apply inline-flex items-center gap-1.5 ink-text-meta text-ink-tertiary;
 }
 
 .narrowers {

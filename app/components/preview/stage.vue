@@ -198,7 +198,7 @@ defineExpose({ follow, scrollerOf });
     @pointerdown="emit('engage')"
     @pointerenter="emit('engage')"
   >
-    <iframe v-if="isFramed" ref="frame" class="frame" :src="src" :title="title" @load="onFrameLoad" />
+    <iframe v-if="isFramed" ref="frame" class="frame" data-theme="light" :src="src" :title="title" @load="onFrameLoad" />
     <div v-else ref="scroller" class="scroller" @scroll.passive="onScroll" @wheel="onWheel">
       <div class="sizer" :style="{ height: `${tall * zoom}px`, width: `${width * zoom}px` }">
         <div ref="content" class="content" :style="{ transform: `scale(${zoom})`, width: `${width}px` }">
@@ -215,8 +215,8 @@ defineExpose({ follow, scrollerOf });
         </div>
       </div>
     </div>
-    <UiStateMessage v-if="isBroken" align="center" class="state">This file can't be drawn here.</UiStateMessage>
-    <UiStateMessage v-else-if="!isLoaded" align="center" class="state" kind="loading">Rendering…</UiStateMessage>
+    <p v-if="isBroken" class="state">This file can't be drawn here.</p>
+    <p v-else-if="!isLoaded" class="state breathe">Rendering…</p>
   </div>
 </template>
 
@@ -227,7 +227,7 @@ defineExpose({ follow, scrollerOf });
 
 /* A page that paints no background of its own would show the editor's dark through it. */
 .frame {
-  @apply min-w-0 flex-1 border-0 bg-white opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply min-w-0 flex-1 border-0 bg-canvas opacity-0 transition-opacity duration-(--duration-base) ease-out;
 }
 
 .scroller {
@@ -261,7 +261,7 @@ audio {
 }
 
 .state {
-  @apply pointer-events-none absolute inset-0;
+  @apply pointer-events-none absolute inset-0 m-0 text-center ink-text-body text-ink-secondary;
   --ink: var(--ed-ink);
   --muted: var(--ed-muted);
   --subtle: var(--ed-muted);

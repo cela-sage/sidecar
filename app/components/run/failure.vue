@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp } from "@lucide/vue";
+import { Button, Tooltip } from "@cela/design";
 import type { DockTab } from "~~/shared/types/dock";
 
 const { lines, tab } = defineProps<{ lines: string[]; tab: DockTab }>();
@@ -12,9 +12,9 @@ const send = (): void => prompt.attach({ label: `${tab.title} failed`, text: lin
 <template>
   <section class="failure" data-region="run-failure" :aria-label="`Where ${tab.title} failed`">
     <pre class="lines">{{ lines.join("\n") }}</pre>
-    <UiButton class="send" data-tip="Adds these lines to the prompt" size="xs" @click="send">
-      <UiIcon :icon="ArrowUp" size="xs" />Send to Claude
-    </UiButton>
+    <Tooltip label="Adds these lines to the prompt">
+      <Button class="send" size="sm" variant="secondary" @click="send">Send to Claude</Button>
+    </Tooltip>
   </section>
 </template>
 

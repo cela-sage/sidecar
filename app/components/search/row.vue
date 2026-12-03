@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ListFilter, User } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
 import type { AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Speaker } from "~/utils/channel-cast";
@@ -72,7 +72,7 @@ const pick = (): void => search.pick(row);
   </div>
 
   <div v-else-if="row.type === 'hint'" class="hint">
-    <UiIcon class="hint-icon" :icon="ListFilter" size="sm" />
+    <Icon class="hint-icon" name="listFilter" :size="14" />
     <span class="token">{{ row.token }}</span>
     <span class="note">{{ row.note }}</span>
   </div>
@@ -97,18 +97,13 @@ const pick = (): void => search.pick(row);
       >
     </span>
     <template v-if="!row.result.knows">
-      <span v-if="agentParts.status === 'busy'" class="status"><span class="spin" />working</span>
+      <span v-if="agentParts.status === 'busy'" class="status"><span class="dot breathe" />working</span>
       <span v-else-if="agentParts.status === 'waiting'" class="needs">waits on you</span>
       <span v-if="agentParts.where" class="where">{{ agentParts.where }}</span>
     </template>
-    <UiButton
-      v-else-if="wentOff"
-      data-tip="Opens the channel with its name in the prompt. An @ wakes it"
-      size="xs"
-      variant="outline"
-      @click.stop="search.askAgent(row.result)"
-      >Ask</UiButton
-    >
+    <Tooltip v-else-if="wentOff" label="Opens the channel with its name in the prompt, and an @ wakes it">
+      <Button size="sm" variant="secondary" @click.stop="search.askAgent(row.result)">Ask</Button>
+    </Tooltip>
   </div>
 
   <div
@@ -145,9 +140,10 @@ const pick = (): void => search.pick(row);
         <span class="in-slug">#{{ SearchRows.slugOf(row.result, search.here) }}</span>
         <time class="at">{{ clockOf(row.result.at) }}</time>
         <span class="spacer" />
-        <span v-if="metaOf(row.result)" class="meta" :data-tip="metaOf(row.result)?.tip">{{
-          metaOf(row.result)?.label
-        }}</span>
+        <Tooltip v-if="metaOf(row.result)?.tip" :label="metaOf(row.result)?.tip ?? ''">
+          <span class="meta">{{ metaOf(row.result)?.label }}</span>
+        </Tooltip>
+        <span v-else-if="metaOf(row.result)" class="meta">{{ metaOf(row.result)?.label }}</span>
       </span>
       <span class="said-line">
         <span v-for="(one, at) in row.result.line" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
@@ -163,7 +159,7 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <UiIcon v-if="row.isYou" class="you" :icon="User" size="sm" />
+    <Icon v-if="row.isYou" class="you" name="user" :size="14" />
     <ChannelHash v-else-if="row.chip.key === 'in'" class="hash" :slug="row.chip.value" />
     <span class="name">{{ row.label }}</span>
     <span class="line">{{ row.note }}</span>
@@ -269,8 +265,8 @@ const pick = (): void => search.pick(row);
   @apply flex flex-none items-center gap-1.25 ink-text-caption text-ink-secondary;
 }
 
-.spin {
-  @apply block size-2.5 animate-spin rounded-full border-2 border-line-strong border-t-line-strong;
+.dot {
+  @apply block size-1.5 flex-none rounded-full bg-ink-tertiary;
 }
 
 .needs {

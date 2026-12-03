@@ -141,9 +141,7 @@ watch(
       @ipc-message="onIpc"
       @update-target-url="onTarget"
     />
-    <UiStateMessage v-if="web.state === 'starting'" align="center" class="pending" kind="loading">
-      Opening the page…
-    </UiStateMessage>
+    <p v-if="web.state === 'starting'" class="pending breathe">Opening the page…</p>
     <WebPopupSheet v-if="popup" :opener="popup.opener" :origin="popup.origin" @close="closePopup" @place="placePopup" />
   </div>
 </template>
@@ -169,7 +167,7 @@ webview[data-popup="true"] {
 }
 
 .pending {
-  @apply absolute inset-0;
+  @apply absolute inset-0 m-0 text-center ink-text-body text-ink-secondary;
 }
 
 /* Done, it runs to the end before it fades, so a quick page still reads as finished rather than cut off. */

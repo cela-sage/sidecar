@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Badge } from "@cela/design";
 import type { Turn } from "~/utils/turns";
 
 const { turn, hasAgents = false } = defineProps<{ turn: Turn; hasAgents?: boolean }>();
@@ -22,7 +23,7 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
     </template>
     <span v-else-if="turn.state === 'done'">no changes</span>
     <template v-if="hasAgents">
-      <UiBadge v-for="agent in turn.agents" :key="agent" size="xs" tone="primary">{{ authorOf(agent) }}</UiBadge>
+      <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
     </template>
   </span>
 </template>
