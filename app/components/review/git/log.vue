@@ -247,7 +247,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .none {
-  @apply h-full;
+  @apply grid h-full place-content-center px-6 text-center text-balance;
 }
 
 .row {

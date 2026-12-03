@@ -366,7 +366,7 @@ useShortcuts(
 }
 
 .pane-empty {
-  @apply flex-1;
+  @apply grid flex-1 place-content-center px-6 text-center text-balance;
 }
 
 .bar {

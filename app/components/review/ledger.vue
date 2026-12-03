@@ -300,7 +300,7 @@ const rejectFile = (): void => {
         </div>
       </template>
 
-      <p v-else class="state-line" :class="{ breathe: isReading }">{{ empty }}</p>
+      <p v-else class="clean state-line" :class="{ breathe: isReading }">{{ empty }}</p>
     </div>
   </FaceSplit>
 </template>
@@ -420,5 +420,9 @@ const rejectFile = (): void => {
 
 .empty {
   @apply p-2;
+}
+
+.clean {
+  @apply grid flex-1 place-content-center px-6 text-center text-balance;
 }
 </style>
