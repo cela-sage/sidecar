@@ -7,6 +7,7 @@ import { Titles } from "~~/shared/utils/titles";
 const stack = $noticeStack();
 const notices = $notices();
 const isEarlierOpen = ref(false);
+const blocking = computed(() => stack.cards.length + stack.hiddenCards.length);
 const sc = useSidecar();
 const nav = $nav();
 
@@ -22,11 +23,12 @@ const isPassed = (meta: TaskMeta): boolean =>
 
 <template>
   <div class="needs" data-region="notice-list">
-    <template v-if="stack.cards.length">
+    <template v-if="blocking">
       <h2 class="section">
-        Blocking an agent<span class="count">{{ stack.cards.length }}</span>
+        Blocking an agent<span class="count">{{ blocking }}</span>
       </h2>
       <NoticeCard v-for="one in stack.cards" :key="one.id" :card="one" />
+      <NoticeHiddenRow v-for="one in stack.hiddenCards" :key="one.id" :card="one" />
     </template>
     <template v-if="stack.signOffs.length">
       <h2 class="section">
