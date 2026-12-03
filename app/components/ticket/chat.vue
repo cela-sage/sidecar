@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 
-const { meta } = defineProps<{ meta: TaskMeta }>();
+const { meta, isCompact = false } = defineProps<{ meta: TaskMeta; isCompact?: boolean }>();
 
 const ticket = $ticket();
 const draft = ref("");
@@ -36,28 +37,28 @@ watch(
 </script>
 
 <template>
-  <aside class="chat" aria-label="The board assistant on this ticket">
-    <header class="top">
+  <aside class="chat" aria-label="The board assistant on this ticket" :data-compact="isCompact">
+    <header v-if="!isCompact" class="top">
       <h2 class="ink-text-body font-medium">Assistant</h2>
     </header>
-    <div ref="scroller" class="turns scrollbar-none">
+    <div v-if="!isCompact || turns.length || ticket.isLive" ref="scroller" class="turns scrollbar-none">
       <div v-for="turn in turns" :key="turn.at" class="turn" :data-failed="!!turn.failed" :data-who="turn.who">
         <Prose v-if="turn.text" :value="turn.text" />
         <div v-if="turn.proposal" class="proposal">
           <Prose :value="turn.proposal" />
           <span v-if="turn.wrote" class="wrote">Written to the description</span>
-          <UiButton v-else size="xs" variant="secondary" @click="ticket.take(turn.proposal)">
+          <Button v-else size="sm" variant="secondary" @click="ticket.take(turn.proposal)">
             Use this description
-          </UiButton>
+          </Button>
         </div>
-        <UiButton v-if="turn === stopped" class="self-start" size="xs" variant="secondary" @click="ticket.again()">
+        <Button v-if="turn === stopped" class="self-start" size="sm" variant="secondary" @click="ticket.again()">
           Run it again
-        </UiButton>
+        </Button>
       </div>
-      <div v-if="ticket.isLive" v-reveal class="pending" role="status" aria-label="The assistant is answering">
-        <span class="bone" />
-        <span class="bone" />
-        <span class="bone" />
+      <div v-if="ticket.isLive" class="pending" role="status" aria-label="The assistant is answering">
+        <span class="bone breathe" />
+        <span class="bone breathe" />
+        <span class="bone breathe" />
       </div>
     </div>
     <TicketComposer v-model="draft" :is-busy="ticket.isLive" label="Ask about this ticket" :meta="meta" @send="send">
@@ -72,22 +73,25 @@ watch(
         @pick="(model) => ticket.pick({ model })"
       />
       <template #end>
-        <span
-          v-if="ticket.chat?.used"
-          class="meter focusable"
-          :aria-label="`Context, ${percent}% used`"
-          :data-tip="meterTip"
-          role="img"
-          tabindex="0"
-        >
-          <UsageContextDial :label="`${percent}%`" :percent="percent" />
-        </span>
+        <Tooltip v-if="ticket.chat?.used" :label="meterTip">
+          <span class="meter focusable" :aria-label="`Context, ${percent}% used`" role="img" tabindex="0">
+            <UsageContextDial :label="`${percent}%`" :percent="percent" />
+          </span>
+        </Tooltip>
       </template>
     </TicketComposer>
   </aside>
 </template>
 
 <style scoped>
+.chat[data-compact="true"] {
+  @apply px-4 pb-4;
+}
+
+.chat[data-compact="true"] .turns {
+  @apply max-h-48 flex-none;
+}
+
 .chat {
   @apply flex min-h-0 min-w-0 flex-col border-l border-l-line bg-canvas;
 }
@@ -129,9 +133,7 @@ watch(
 }
 
 .bone {
-  @apply h-3 rounded-full bg-linear-90 from-surface-raised via-line-strong to-surface-raised;
-  animation: cela-shimmer var(--duration-shimmer) linear infinite;
-  background-size: 200% 100%;
+  @apply h-3 rounded-full bg-surface-raised;
 }
 
 .bone:nth-child(2) {
@@ -140,13 +142,6 @@ watch(
 
 .bone:nth-child(3) {
   @apply w-3/5;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bone {
-    @apply bg-surface-raised bg-none;
-    animation: none;
-  }
 }
 
 .meter {

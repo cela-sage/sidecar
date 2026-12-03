@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { TicketStep } from "~/utils/ticket/board";
 
 const { steps } = defineProps<{ steps: TicketStep[] }>();
@@ -10,7 +10,7 @@ const says = computed(() => steps.map((step) => `${step.label}, ${step.says}`).j
 <template>
   <span class="pills" role="img" :aria-label="says">
     <span v-for="step in steps" :key="step.key" class="pill ink-text-meta" :data-state="step.state">
-      <UiIcon v-if="step.state === 'done'" class="tick" :icon="Check" size="xs" />{{ step.label }}
+      <Icon v-if="step.state === 'done'" class="tick" name="check" :size="12" />{{ step.label }}
     </span>
   </span>
 </template>

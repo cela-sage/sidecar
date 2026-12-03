@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Columns2, ImagePlus, Palette } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 import CodeBlock from "@tiptap/extension-code-block";
 import { EditorContent, VueNodeViewRenderer, useEditor } from "@tiptap/vue-3";
 import { useDebounceFn } from "@vueuse/core";
@@ -126,36 +126,35 @@ defineExpose({ finish: save });
 <template>
   <div class="blocks" data-region="ticket-blocks">
     <div class="tools">
-      <UiIconButton
-        aria-label="Add an image"
-        data-tip="Add an image"
-        :icon="ImagePlus"
-        size="sm"
-        @click="picker?.click()"
-      />
-      <UiIconButton
-        aria-label="Add two columns"
-        data-tip="Add two columns"
-        :icon="Columns2"
-        size="sm"
-        @click="editor?.chain().focus().insertContent(TicketBlocks.columnsOf(2)).run()"
-      />
-      <UiPopover placement="bottom" width="w-40">
+      <Tooltip label="Add an image">
+        <IconButton icon="imagePlus" label="Add an image" size="sm" @click="picker?.click()" />
+      </Tooltip>
+      <Tooltip label="Add two columns">
+        <IconButton
+          icon="columns"
+          label="Add two columns"
+          size="sm"
+          @click="editor?.chain().focus().insertContent(TicketBlocks.columnsOf(2)).run()"
+        />
+      </Tooltip>
+      <Popover placement="bottom" width="w-40">
         <template #trigger>
-          <UiIconButton aria-label="Colour the selection" data-tip="Colour the selection" :icon="Palette" size="sm" />
+          <Tooltip label="Colour the selection">
+            <IconButton icon="palette" label="Colour the selection" size="sm" />
+          </Tooltip>
         </template>
         <template #default="{ close }">
-          <UiMenuItem v-for="one in BlockTone" :key="one" @click="tone(one, close)">
+          <MenuRow v-for="one in BlockTone" :key="one" @click="tone(one, close)">
             <i class="swatch" :data-tone="one" />{{ one }}
-          </UiMenuItem>
-          <UiMenuItem @click="tone(undefined, close)">none</UiMenuItem>
+          </MenuRow>
+          <MenuRow @click="tone(undefined, close)">none</MenuRow>
         </template>
-      </UiPopover>
+      </Popover>
       <span class="grow" />
       <slot />
       <input ref="picker" accept="image/*" class="picker" multiple type="file" @change="pick" />
     </div>
-    <UiStateMessage v-if="unread" align="center" kind="error">{{ unread }}</UiStateMessage>
+    <p v-if="unread" class="state error">{{ unread }}</p>
     <EditorContent v-else class="page scrollbar-none" :editor="editor" />
   </div>
 </template>
@@ -175,6 +174,14 @@ defineExpose({ finish: save });
 
 .picker {
   @apply hidden;
+}
+
+.state {
+  @apply m-0 text-center ink-text-body text-ink-secondary;
+}
+
+.state.error {
+  @apply text-danger;
 }
 
 .swatch {

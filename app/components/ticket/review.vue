@@ -1,6 +1,6 @@
 <script lang="ts" setup>
+import { Button, Icon } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import { Check } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
 import { QaTitles } from "~~/shared/utils/qa";
 
@@ -54,7 +54,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
     <ol class="rail scrollbar-none">
       <li v-for="step in steps" :key="step.key" class="step" :data-state="step.state">
         <span class="spine" aria-hidden="true">
-          <span class="node"><UiIcon v-if="step.state === 'done'" :icon="Check" size="xs" /></span>
+          <span class="node"><Icon v-if="step.state === 'done'" name="check" :size="12" /></span>
           <span class="wire" />
         </span>
         <div class="body">
@@ -62,14 +62,12 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
           <span v-if="step.key === 'qa' && qaAgent" class="agent"><ProseConversation :conversation="qaAgent" /></span>
           <p v-if="saidAt(step.key)" class="said ink-text-body">{{ saidAt(step.key) }}</p>
           <template v-if="step.state === 'now'">
-            <UiTextarea v-model="note" placeholder="A note, needed if you send it back" />
+            <textarea v-model="note" class="note" placeholder="A note, needed if you send it back" />
             <span class="acts">
-              <UiButton :disabled="isSending" size="sm" variant="secondary" @click="judge('pass')">{{
-                accept
-              }}</UiButton>
-              <UiButton :disabled="isSending || !note.trim()" size="sm" variant="outline" @click="judge('back')">
+              <Button :disabled="isSending" size="sm" variant="primary" @click="judge('pass')">{{ accept }}</Button>
+              <Button :disabled="isSending || !note.trim()" size="sm" variant="ghost" @click="judge('back')">
                 Send back
-              </UiButton>
+              </Button>
             </span>
           </template>
         </div>
@@ -145,5 +143,9 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 
 .acts {
   @apply flex flex-wrap gap-2;
+}
+
+.note {
+  @apply w-full resize-none rounded-lg bg-surface-raised px-3 py-2 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

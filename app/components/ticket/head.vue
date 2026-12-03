@@ -1,11 +1,16 @@
 <script lang="ts" setup>
-import { Check } from "@lucide/vue";
-import { useTimeoutFn } from "@vueuse/core";
+import { AgentAvatar, Badge, IconButton, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { Tester } from "~~/shared/types/task";
 import type { TaskMeta } from "~/utils/tasks";
+import { Titles } from "~~/shared/utils/titles";
 
-const { meta, isRefining = false } = defineProps<{ meta: TaskMeta; isRefining?: boolean }>();
+const {
+  meta,
+  isFull = false,
+  isRefining = false,
+} = defineProps<{ meta: TaskMeta; isFull?: boolean; isRefining?: boolean }>();
+const emit = defineEmits<{ full: [] }>();
 
 interface PopoverHandle {
   close: () => void;
@@ -15,33 +20,30 @@ interface PopoverHandle {
 const ticket = $ticket();
 const task = $task();
 const todo = useTemplateRef<PopoverHandle>("todo");
-const copy = useCopy();
-const isCopied = ref(false);
-const forgetting = useTimeoutFn(
-  () => {
-    isCopied.value = false;
-  },
-  1500,
-  { immediate: false },
-);
+const sc = useSidecar();
 
 const isBacklog = computed(() => meta.task.state === "backlog");
 const path = computed(() => TicketBoard.pathOf(meta, isRefining));
 const review = computed(() => TicketBoard.reviewOf(meta));
 const column = computed(() => TicketBoard.columnOf(meta.task.state)?.title ?? meta.task.state);
 const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
-const kindTip = computed(() => (meta.task.bug ? "Bug · press to make it a ticket" : "Ticket · press to mark it a bug"));
+const where = computed(() => {
+  if (meta.task.team) return `# ${meta.task.team}`;
+  const home = meta.task.domain ? deslug(meta.task.domain) : "No team yet";
+  return `${home}, in ${column.value}`;
+});
+const lead = computed(() => {
+  const { team } = meta.task;
+  const seat = team
+    ? Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL")
+    : undefined;
+  return seat ? { name: seat.agent?.name ?? nameOf(seat), rank: "lead" as const } : undefined;
+});
 
 const pick = (key: string): void => {
   if (key === "todo") return todo.value?.open();
   const label = TicketBoard.LABELS.find((one) => one === key);
   if (label) void ticket.set(meta.slug, { label });
-};
-
-const copySlug = async (): Promise<void> => {
-  await copy(meta.slug, `Copied ${meta.slug}`);
-  isCopied.value = true;
-  forgetting.start();
 };
 
 const move = async (testing: Tester[]): Promise<void> => {
@@ -53,61 +55,66 @@ const move = async (testing: Tester[]): Promise<void> => {
 
 <template>
   <header class="head">
-    <button
-      v-if="isBacklog"
-      class="kind plain-button focusable"
-      type="button"
-      :aria-label="meta.task.bug ? 'Bug' : 'Ticket'"
-      :aria-pressed="!!meta.task.bug"
-      :data-tip="kindTip"
-      @click="ticket.set(meta.slug, { bug: !meta.task.bug })"
-    >
-      <TicketKind :bug="!!meta.task.bug" size="sm" />
-    </button>
-    <TicketKind v-else :bug="!!meta.task.bug" size="sm" />
-    <h1 class="title ink-text-subheading">{{ meta.title }}</h1>
-    <button
-      class="slug plain-button focusable"
-      type="button"
-      :aria-label="`Copy the ticket's id, ${meta.slug}`"
-      data-tip="Copy the ticket's id"
-      @click="copySlug"
-    >
-      {{ meta.slug }}
-      <UiIcon v-if="isCopied" class="done" :icon="Check" size="xs" />
-    </button>
-    <span class="grow" />
-    <template v-if="isBacklog">
-      <TicketSteps pressable :steps="path" @pick="pick" />
-      <UiPopover ref="todo" placement="bottom" width="w-80">
-        <template #trigger><span class="anchor" /></template>
-        <TicketTesters :needs-pr="needsPr" @cancel="todo?.close()" @move="move" />
-      </UiPopover>
-    </template>
-    <TicketSteps v-else-if="meta.task.state === 'review'" :steps="review" />
-    <UiBadge v-else size="xs" tone="neutral">{{ column }}</UiBadge>
+    <div class="row">
+      <template v-if="isBacklog">
+        <TicketSteps pressable :steps="path" @pick="pick" />
+        <Popover ref="todo" placement="bottom" width="w-80">
+          <template #trigger><span class="anchor" /></template>
+          <TicketTesters :needs-pr="needsPr" @cancel="todo?.close()" @move="move" />
+        </Popover>
+      </template>
+      <TicketSteps v-else-if="meta.task.state === 'review'" :steps="review" />
+      <Badge v-else>{{ column }}</Badge>
+      <span class="grow" />
+      <Popover placement="bottom" width="w-80">
+        <template #trigger>
+          <Tooltip label="Bug, priority, team, testers, parent and archive">
+            <IconButton icon="more" label="Ticket settings" size="sm" />
+          </Tooltip>
+        </template>
+        <div class="settings">
+          <button
+            class="bug plain-button focusable"
+            :aria-pressed="!!meta.task.bug"
+            :disabled="!isBacklog"
+            type="button"
+            @click="ticket.set(meta.slug, { bug: !meta.task.bug })"
+          >
+            <TicketKind :bug="!!meta.task.bug" size="sm" />{{ meta.task.bug ? "Bug" : "Not a bug" }}
+          </button>
+          <TicketFields :meta="meta" />
+        </div>
+      </Popover>
+      <Tooltip :label="isFull ? 'Back to the panel' : 'Open as a full page'">
+        <IconButton
+          :icon="isFull ? 'minimize' : 'maximize'"
+          :label="isFull ? 'Back to the panel' : 'Open as a full page'"
+          size="sm"
+          @click="emit('full')"
+        />
+      </Tooltip>
+      <Tooltip kbd="esc" label="Close ticket">
+        <IconButton icon="x" label="Close ticket" size="sm" @click="ticket.toBoard()" />
+      </Tooltip>
+    </div>
+    <div class="named">
+      <h2 class="title">{{ meta.title }}</h2>
+      <p class="meta">
+        <AgentAvatar v-if="lead" :animated="!isRefining" :name="lead.name" rank="lead" :size="18" />
+        <span v-if="lead" class="lead">{{ lead.name }}</span>
+        <span>{{ where }}</span>
+      </p>
+    </div>
   </header>
 </template>
 
 <style scoped>
 .head {
-  @apply flex h-11 flex-none items-center gap-3 border-b border-b-line pr-3 pl-4;
+  @apply flex flex-none flex-col gap-1 pr-3 pl-6;
 }
 
-.kind {
-  @apply -mx-1.5 grid size-7 flex-none place-items-center rounded-lg border-0 bg-transparent hover:bg-surface-raised;
-}
-
-.title {
-  @apply m-0 min-w-0 truncate;
-}
-
-.slug {
-  @apply inline-flex h-5.5 flex-none items-center gap-1.5 rounded-full border border-line bg-surface px-1.75 ink-text-meta font-mono text-ink-secondary hover:border-line-strong hover:text-ink;
-}
-
-.done {
-  @apply text-success;
+.row {
+  @apply flex h-13 items-center gap-2;
 }
 
 .grow {
@@ -116,5 +123,29 @@ const move = async (testing: Tester[]): Promise<void> => {
 
 .anchor {
   @apply block size-0;
+}
+
+.settings {
+  @apply flex flex-col gap-2 p-3;
+}
+
+.bug {
+  @apply inline-flex h-7 items-center gap-1.5 self-start rounded-full border-0 bg-surface px-2.5 ink-text-small text-ink-secondary hover:text-ink disabled:cursor-default;
+}
+
+.named {
+  @apply flex flex-col gap-2 pr-3 pb-3;
+}
+
+.title {
+  @apply m-0 ink-text-heading tracking-tight text-pretty;
+}
+
+.meta {
+  @apply m-0 flex items-center gap-2 ink-text-small text-ink-secondary;
+}
+
+.lead {
+  @apply text-ink;
 }
 </style>

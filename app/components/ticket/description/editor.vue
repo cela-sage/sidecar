@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { TicketBlocks } from "~/utils/ticket/blocks";
 import type { FileContent } from "~~/shared/types/files";
 import { TicketSource } from "~~/shared/utils/ticket";
@@ -39,18 +40,13 @@ defineExpose({ finish });
 <template>
   <div class="write" :data-mode="mode">
     <TicketDescriptionBlocks v-if="mode === 'blocks'" ref="held" :slug="slug">
-      <UiButton
-        data-tip="Edit the Markdown source, where ⌘K tunes a paragraph"
-        size="xs"
-        variant="ghost"
-        @click="turn('markdown')"
-      >
-        Markdown
-      </UiButton>
+      <Tooltip label="Edit the Markdown source, where ⌘K tunes a paragraph">
+        <Button size="sm" variant="ghost" @click="turn('markdown')">Markdown</Button>
+      </Tooltip>
     </TicketDescriptionBlocks>
     <template v-else-if="mode === 'markdown'">
       <div v-if="canBlock" class="bar">
-        <UiButton size="xs" variant="ghost" @click="turn('blocks')">Blocks</UiButton>
+        <Button size="sm" variant="ghost" @click="turn('blocks')">Blocks</Button>
       </div>
       <TaskEditor ref="held" :slug="slug" />
     </template>

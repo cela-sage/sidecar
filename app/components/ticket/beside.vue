@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { IconButton, Tooltip } from "@cela/design";
 
 const { conversation, slug } = defineProps<{ conversation?: string; slug: string }>();
 
@@ -13,7 +13,9 @@ const meta = computed(() => sc.catalogue.value.find((one) => one.slug === slug))
   <aside class="beside" :aria-label="meta?.title || deslug(slug)">
     <header class="top">
       <h2 class="name ink-text-body font-medium">{{ meta?.title || deslug(slug) }}</h2>
-      <UiIconButton aria-label="Close" data-tip="Close" :icon="X" size="sm" @click="ticket.beside = undefined" />
+      <Tooltip label="Close">
+        <IconButton icon="x" label="Close" size="sm" @click="ticket.beside = undefined" />
+      </Tooltip>
     </header>
     <div class="read" :data-kind="meta?.kind">
       <WebReader v-if="meta?.kind === 'web' && conversation" :conversation="conversation" :slug="slug" />

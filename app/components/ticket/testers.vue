@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import { Tester } from "~~/shared/types/task";
 
 const { needsPr = false } = defineProps<{ needsPr?: boolean }>();
@@ -42,8 +43,8 @@ const move = (): void =>
       </span>
     </label>
     <span class="row">
-      <UiButton size="sm" variant="ghost" @click="emit('cancel')">Cancel</UiButton>
-      <UiButton size="sm" type="submit" variant="secondary">Move to todo</UiButton>
+      <Button size="sm" variant="ghost" @click="emit('cancel')">Cancel</Button>
+      <Button size="sm" type="submit" variant="secondary">Move to todo</Button>
     </span>
   </form>
 </template>

@@ -1,11 +1,13 @@
 <script lang="ts" setup>
-import { Bug, Ticket } from "@lucide/vue";
+import { Icon } from "@cela/design";
 
 const { bug = false, size = "xs" } = defineProps<{ bug?: boolean; size?: "xs" | "sm" }>();
 </script>
 
 <template>
-  <UiIcon class="kind" :aria-label="bug ? 'Bug' : 'Ticket'" :data-bug="bug" :icon="bug ? Bug : Ticket" :size="size" />
+  <span class="kind" :aria-label="bug ? 'Bug' : 'Ticket'" :data-bug="bug" role="img">
+    <Icon :name="bug ? 'bug' : 'ticket'" :size="size === 'sm' ? 14 : 12" />
+  </span>
 </template>
 
 <style scoped>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp } from "@lucide/vue";
+import { Icon, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -33,15 +33,16 @@ const tickets = computed(() => {
         <slot />
         <span class="spacer" />
         <slot name="end" />
-        <button
-          class="send plain-button focusable"
-          aria-label="Send"
-          data-tip="Send · {enter}"
-          :disabled="!draft.trim() || isBusy"
-          type="submit"
-        >
-          <UiIcon :icon="ArrowUp" size="sm" />
-        </button>
+        <Tooltip kbd="↵" label="Send">
+          <button
+            class="send plain-button focusable"
+            aria-label="Send"
+            :disabled="!draft.trim() || isBusy"
+            type="submit"
+          >
+            <Icon name="arrowUp" :size="14" />
+          </button>
+        </Tooltip>
       </div>
     </div>
   </form>

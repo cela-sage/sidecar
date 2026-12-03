@@ -1,6 +1,6 @@
 <script lang="ts" setup>
+import { Badge, IconButton, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import { ArrowLeft } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -14,13 +14,9 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 <template>
   <aside class="list" :aria-label="`Tickets in ${column?.title ?? 'this column'}`">
     <header class="top">
-      <UiIconButton
-        aria-label="Back to the board"
-        data-tip="Back to the board"
-        :icon="ArrowLeft"
-        size="sm"
-        @click="ticket.toBoard()"
-      />
+      <Tooltip label="Back to the board">
+        <IconButton icon="arrowLeft" label="Back to the board" size="sm" @click="ticket.toBoard()" />
+      </Tooltip>
       <h2 class="ink-text-body font-medium">{{ column?.title }}</h2>
       <span class="mono-meta">{{ column?.tickets.length }}</span>
     </header>
@@ -41,9 +37,9 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
           <TicketPriority v-if="row.task.priority" :level="row.task.priority" />
         </span>
         <span class="name ink-text-body">{{ row.title }}</span>
-        <UiBadge v-if="row.task.state === 'backlog'" class="label" size="xs" :tone="TicketBoard.labelOf(row).tone">
+        <Badge v-if="row.task.state === 'backlog'" class="label">
           {{ TicketBoard.labelOf(row).name }}
-        </UiBadge>
+        </Badge>
         <TicketSteps v-else-if="row.task.state === 'review'" :steps="TicketBoard.reviewOf(row)" />
       </button>
     </nav>

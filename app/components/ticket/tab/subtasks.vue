@@ -1,6 +1,6 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import { Check } from "@lucide/vue";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -25,13 +25,13 @@ const statusOf = ({ task }: TaskMeta): string => {
 
 <template>
   <section class="subtasks" aria-label="Subtasks of this ticket">
-    <UiStateMessage v-if="!children.length && !tasks.length" align="center">
+    <p v-if="!children.length && !tasks.length" class="state">
       {{
         meta.task.team
           ? "The lead splits the ticket into subtasks when it takes it."
           : "The Domain Lead splits it into one ticket per team."
       }}
-    </UiStateMessage>
+    </p>
     <button
       v-for="child in children"
       :key="child.slug"
@@ -41,8 +41,8 @@ const statusOf = ({ task }: TaskMeta): string => {
       @click="nav.go({ kind: 'ticket', slug: child.slug })"
     >
       <span class="node" aria-hidden="true">
-        <UiIcon v-if="statusOf(child) === 'completed'" :icon="Check" size="xs" />
-        <span v-else-if="statusOf(child) === 'in_progress'" class="spinner" />
+        <Icon v-if="statusOf(child) === 'completed'" name="check" :size="12" />
+        <span v-else-if="statusOf(child) === 'in_progress'" class="dot breathe" />
       </span>
       <span class="subject ink-text-body">{{ child.title }}</span>
       <span class="owner mono-meta">{{ child.task.team ? `#${child.task.team}` : "no team" }}</span>
@@ -50,8 +50,8 @@ const statusOf = ({ task }: TaskMeta): string => {
     </button>
     <div v-for="task in tasks" :key="task.id" class="row" :data-status="task.status">
       <span class="node" aria-hidden="true">
-        <UiIcon v-if="task.status === 'completed'" :icon="Check" size="xs" />
-        <span v-else-if="task.status === 'in_progress'" class="spinner" />
+        <Icon v-if="task.status === 'completed'" name="check" :size="12" />
+        <span v-else-if="task.status === 'in_progress'" class="dot breathe" />
       </span>
       <span class="subject ink-text-body">{{ task.subject }}</span>
       <span v-if="task.owner" class="owner mono-meta">{{ ownerOf(task.owner) }}</span>
@@ -94,5 +94,13 @@ const statusOf = ({ task }: TaskMeta): string => {
 
 .owner {
   @apply flex-none text-ink-tertiary;
+}
+
+.state {
+  @apply m-0 text-center ink-text-body text-ink-secondary;
+}
+
+.dot {
+  @apply size-1.5 rounded-full bg-ink-tertiary;
 }
 </style>
