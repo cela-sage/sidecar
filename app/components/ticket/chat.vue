@@ -47,7 +47,7 @@ watch(
         <div v-if="turn.proposal" class="proposal">
           <Prose :value="turn.proposal" />
           <span v-if="turn.wrote" class="wrote">Written to the description</span>
-          <Button v-else size="sm" variant="secondary" @click="ticket.take(turn.proposal)">
+          <Button v-else class="self-start" size="sm" variant="secondary" @click="ticket.take(turn.proposal)">
             Use this description
           </Button>
         </div>
@@ -121,11 +121,11 @@ watch(
 }
 
 .proposal {
-  @apply flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-3;
+  @apply flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3;
 }
 
 .wrote {
-  @apply ink-text-caption text-ink-secondary;
+  @apply self-start ink-text-caption text-ink-secondary;
 }
 
 .pending {
