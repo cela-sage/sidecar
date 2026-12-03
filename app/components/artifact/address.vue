@@ -1,16 +1,14 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
-import type { SurfaceVariant } from "@cela/design";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, RotateCw, Search, X } from "@lucide/vue";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 
-const { slug, variant } = defineProps<{ slug: string; variant: SurfaceVariant }>();
+const { slug } = defineProps<{ slug: string }>();
 
 const web = $web();
 const find = $find();
 const field = useTemplateRef<HTMLInputElement>("field");
 const seek = useTemplateRef<HTMLElement>("seek");
 const scrolled = ref(0);
-const { address, cancel, commit, draft, edit, host, isEditing, isWeb, meta, openOut, title } = useArtifactAddress({
+const { address, cancel, commit, draft, edit, host, isEditing, isWeb, meta, title } = useArtifactAddress({
   focus: () => {
     field.value?.focus();
     field.value?.select();
@@ -63,73 +61,62 @@ const track = (): void => {
 </script>
 
 <template>
-  <UiSurface
-    class="island"
-    data-region="title-island"
-    :data-editing="isEditing"
-    :data-finding="find.isOpen"
-    pad="none"
-    shape="pill"
-    :variant="variant"
-  >
+  <div class="island" data-region="title-island" :data-editing="isEditing" :data-finding="find.isOpen">
     <div v-if="find.isOpen" ref="seek" class="seek" data-region="web-find" role="search">
-      <UiTextInput
+      <Icon class="icon" name="search" :size="14" />
+      <input
         v-model="find.query"
         aria-label="Find in page"
         autocomplete="off"
+        class="ink-input__el seek-field"
         placeholder="Find in page"
         spellcheck="false"
         type="search"
-        variant="bare"
         @keydown="onSeekKey"
-      >
-        <template #leading>
-          <Icon class="icon" name="search" :size="14" />
-        </template>
-      </UiTextInput>
+      />
       <span v-if="count" class="count" aria-live="polite">{{ count }}</span>
       <span class="rule" />
-      <ChromeAction
-        :icon="ChevronUp"
-        :is-disabled="!find.result?.matches"
-        shape="inset"
-        tip="Previous match · {cmd shift G}"
-        @click="find.step(-1)"
-      />
-      <ChromeAction
-        :icon="ChevronDown"
-        :is-disabled="!find.result?.matches"
-        shape="inset"
-        tip="Next match · {cmd G}"
-        @click="find.step(1)"
-      />
-      <ChromeAction :icon="X" shape="inset" tip="Close · {esc}" @click="find.leave()" />
+      <Tooltip kbd="⇧⌘G" label="Previous match">
+        <IconButton
+          :disabled="!find.result?.matches"
+          icon="chevronUp"
+          label="Previous match"
+          size="sm"
+          @click="find.step(-1)"
+        />
+      </Tooltip>
+      <Tooltip kbd="⌘G" label="Next match">
+        <IconButton :disabled="!find.result?.matches" icon="chevronDown" label="Next match" size="sm" @click="find.step(1)" />
+      </Tooltip>
+      <Tooltip kbd="esc" label="Close">
+        <IconButton icon="x" label="Close" size="sm" @click="find.leave()" />
+      </Tooltip>
     </div>
     <template v-else>
       <template v-if="isWeb">
-        <ChromeAction
-          data-region="web-back"
-          :icon="ChevronLeft"
-          :is-disabled="!web.history.back"
-          shape="inset"
-          tip="Back · {cmd [}"
-          @click="web.step(-1)"
-        />
-        <ChromeAction
-          data-region="web-forward"
-          :icon="ChevronRight"
-          :is-disabled="!web.history.forward"
-          shape="inset"
-          tip="Forward · {cmd ]}"
-          @click="web.step(1)"
-        />
-        <ChromeAction
-          data-region="web-reload"
-          :icon="RotateCw"
-          shape="inset"
-          tip="Reload · {cmd R}"
-          @click="web.reload()"
-        />
+        <Tooltip kbd="⌘[" label="Back">
+          <IconButton
+            data-region="web-back"
+            :disabled="!web.history.back"
+            icon="chevronLeft"
+            label="Back"
+            size="sm"
+            @click="web.step(-1)"
+          />
+        </Tooltip>
+        <Tooltip kbd="⌘]" label="Forward">
+          <IconButton
+            data-region="web-forward"
+            :disabled="!web.history.forward"
+            icon="chevronRight"
+            label="Forward"
+            size="sm"
+            @click="web.step(1)"
+          />
+        </Tooltip>
+        <Tooltip kbd="⌘R" label="Reload">
+          <IconButton data-region="web-reload" icon="rotateCw" label="Reload" size="sm" @click="web.reload()" />
+        </Tooltip>
         <span class="rule" />
       </template>
       <form v-if="isEditing" class="edit" data-region="web-address" @submit.prevent="commit">
@@ -160,40 +147,34 @@ const track = (): void => {
           </span>
         </span>
       </form>
-      <button
-        v-else
-        v-press
-        class="named focusable"
-        type="button"
-        data-region="web-address"
-        :data-tip="isWeb ? 'Show the URL · {cmd L}' : 'Show the path · {cmd L}'"
-        @click="edit"
-      >
-        <WebFavicon v-if="isWeb" class="icon" :address="address" :page="web.page" />
-        <ArtifactsKindIcon v-else-if="meta" :meta="meta" />
-        <span class="title">{{ title }}</span>
-        <span class="host">{{ host }}</span>
-      </button>
-      <ChromeAction
-        :icon="ExternalLink"
-        is-quiet
-        shape="inset"
-        :tip="isWeb ? 'Open in your browser' : 'Open in its own app'"
-        @click="openOut"
-      />
+      <Tooltip v-else class="named-tip" kbd="⌘L" :label="isWeb ? 'Show the URL' : 'Show the path'">
+        <button class="named focusable" type="button" data-region="web-address" @click="edit">
+          <WebFavicon v-if="isWeb" class="icon" :address="address" :page="web.page" />
+          <ArtifactsKindIcon v-else-if="meta" :meta="meta" />
+          <span class="title">{{ title }}</span>
+          <span class="host">{{ host }}</span>
+        </button>
+      </Tooltip>
     </template>
-  </UiSurface>
+  </div>
 </template>
 
 <style scoped>
-/* Named in full, since the surface's own transition gives way to this rule and the flat fill would snap into glass. */
 .island {
-  @apply flex h-(--island-row-h) w-full items-center gap-0.5 px-1 py-0 transition-[background-color,box-shadow,backdrop-filter] duration-base ease-in-out;
+  @apply flex h-8 w-full items-center gap-0.5 rounded-full bg-surface-raised px-1 py-0;
 }
 
 .island[data-editing="true"],
 .island[data-finding="true"]:focus-within {
-  @apply ring-3 ring-line-strong ring-offset-1 ring-offset-canvas duration-quick ease-out;
+  @apply inset-ring inset-ring-line-strong;
+}
+
+.seek-field {
+  @apply h-full;
+}
+
+.named-tip {
+  @apply min-w-0 flex-1;
 }
 
 .seek {
@@ -209,7 +190,7 @@ const track = (): void => {
 }
 
 .named {
-  @apply flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-full border-0 bg-transparent px-1 py-0 text-left text-ink;
+  @apply flex h-8 w-full min-w-0 cursor-text items-center gap-2 rounded-full border-0 bg-transparent px-1 py-0 text-left text-ink;
 }
 
 .icon {
@@ -217,7 +198,7 @@ const track = (): void => {
 }
 
 .title {
-  @apply min-w-0 flex-initial truncate ink-text-small font-medium font-medium;
+  @apply min-w-0 flex-initial truncate ink-text-small font-medium;
 }
 
 .host {
@@ -254,11 +235,5 @@ const track = (): void => {
 /* Same weight as the field, or its glyphs would drift off the caret it draws. */
 .lead {
   @apply text-ink-secondary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .island {
-    @apply transition-none;
-  }
 }
 </style>

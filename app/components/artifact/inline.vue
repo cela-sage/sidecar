@@ -17,7 +17,7 @@ const chrome = useChrome();
 const sc = useSidecar();
 const instruction = ref("");
 const pending = ref(false);
-const field = ref<{ $el: HTMLInputElement }>();
+const field = ref<HTMLInputElement>();
 const panel = ref<HTMLElement>();
 
 const left = computed(() => Math.max(0, props.selection.left - PANEL_W / 2));
@@ -92,7 +92,7 @@ const outside = (node: EventTarget | undefined): boolean => {
 };
 
 onMounted(() => {
-  void nextTick(() => field.value?.$el.focus());
+  void nextTick(() => field.value?.focus());
   const onWin = (event: KeyboardEvent): void => {
     if (event.key === "Escape") dismiss();
   };
@@ -114,25 +114,23 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    ref="panel"
-    class="wrap"
-    data-region="inline-panel"
-    data-tip="Edit · {enter}, {esc} closes"
-    :style="{ left: `${left}px`, top: `${top}px` }"
-  >
-    <UiSurface class="panel" pad="none" variant="glass" :data-pending="pending">
-      <UiTextInput
-        ref="field"
-        v-model="instruction"
-        :disabled="pending"
-        placeholder="Change this to…"
-        @keydown="onFieldKey"
-      />
-      <footer v-if="pending">
-        <span class="hint working mono-meta">working…</span>
+  <div ref="panel" class="wrap" data-region="inline-panel" :style="{ left: `${left}px`, top: `${top}px` }">
+    <div class="panel" :data-pending="pending">
+      <div class="ink-input">
+        <input
+          ref="field"
+          v-model="instruction"
+          aria-label="Change this to"
+          class="ink-input__el"
+          :disabled="pending"
+          placeholder="Change this to…"
+          @keydown="onFieldKey"
+        />
+      </div>
+      <footer>
+        <span class="hint">{{ pending ? "working…" : "↵ edits it, esc closes" }}</span>
       </footer>
-    </UiSurface>
+    </div>
   </div>
 </template>
 
@@ -142,7 +140,7 @@ onMounted(() => {
 }
 
 .panel {
-  @apply flex flex-col gap-2 px-3 py-2.5;
+  @apply flex flex-col gap-2 rounded-lg border border-line bg-surface-raised px-3 py-2.5 shadow-float [--ink-fill:var(--surface)];
 }
 
 .panel[data-pending="true"] {
@@ -154,11 +152,7 @@ footer {
 }
 
 .hint {
-  @apply ml-auto;
-}
-
-.working {
-  @apply text-ink-tertiary;
+  @apply ml-auto ink-text-meta text-ink-tertiary;
 }
 
 @media (prefers-reduced-motion: reduce) {

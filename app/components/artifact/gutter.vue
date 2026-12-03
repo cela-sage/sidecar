@@ -124,7 +124,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
     </div>
 
     <div v-if="adrift" key="adrift" class="perch perch-foot">
-      <UiPopover :estimated-height="320" :placement="away" width="w-95">
+      <Popover :estimated-height="320" :placement="away" width="w-95">
         <template #trigger="{ open }">
           <button
             class="loose plain-button mono-meta focusable"
@@ -139,7 +139,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
         <template #default="{ close }">
           <ArtifactThread adrift :pin="adrift" :slug="slug ?? ''" @close="close" />
         </template>
-      </UiPopover>
+      </Popover>
     </div>
 
     <div v-for="row in asked" :key="`ask:${row.thread.id}`" class="perch perch-ask" :style="perchOf(row)">

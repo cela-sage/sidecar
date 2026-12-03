@@ -148,8 +148,8 @@ defineExpose({ clearPick: pick.clearPick, docs, element: (): HTMLIFrameElement |
       loading="eager"
       @load="onLoad"
     />
-    <UiStateMessage v-if="failure" class="pending" kind="error">{{ failure }}</UiStateMessage>
-    <UiStateMessage v-else-if="!loaded" class="pending" kind="loading">Rendering the page…</UiStateMessage>
+    <p v-if="failure" class="pending" role="alert">{{ failure }}</p>
+    <p v-else-if="!loaded" class="pending" role="status">Rendering the page…</p>
   </div>
 </template>
 
@@ -176,7 +176,7 @@ iframe {
 }
 
 .pending {
-  @apply absolute top-6 left-6;
+  @apply absolute top-6 left-6 m-0 ink-text-small text-ink-secondary;
 }
 
 @media (prefers-reduced-motion: reduce) {

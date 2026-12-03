@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Button, IconButton, Tooltip } from "@cela/design";
 import type { ReviewThread, ThreadReply } from "~~/shared/types/artifact";
 import type { Pin } from "~/utils/anchors";
 
@@ -84,12 +84,8 @@ const onKey = (event: KeyboardEvent): void => {
     <p v-if="pin.weak" class="warn mono-meta">this quote appears more than once — the pill sits on the first</p>
 
     <div v-for="message in messages" :key="message.id" class="message">
-      <UiAvatar
-        class="who"
-        :initials="initialOf(message.by)"
-        size="xs"
-        :variant="authorOf(message.by) === 'you' ? 'neutral' : 'soft'"
-      />
+      <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">{{ initialOf(message.by) }}</span>
+      <AgentAvatar v-else :animated="false" class="who" :name="authorOf(message.by)" :size="20" state="idle" />
       <div class="said">
         <Prose class="body" :value="message.body" />
         <span class="meta mono-meta">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>
@@ -98,7 +94,7 @@ const onKey = (event: KeyboardEvent): void => {
 
     <p v-if="replyQueued || resolveQueued" class="queued mono-meta">in the prompt · waits for Send</p>
 
-    <UiTextarea v-model="draft" auto-fit placeholder="Reply to Claude…" :rows="2" @keydown="onKey" />
+    <textarea v-model="draft" aria-label="Reply to Claude" class="field" placeholder="Reply to Claude…" rows="2" @keydown="onKey" />
 
     <footer>
       <Tooltip label="Close · {esc}">
@@ -112,6 +108,11 @@ const onKey = (event: KeyboardEvent): void => {
 </template>
 
 <style scoped>
+.field {
+  @apply m-0 box-border max-h-40 min-h-13 w-full resize-none rounded-lg border-0 bg-[var(--ink-fill,var(--surface-raised))] px-3 py-2 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring;
+  field-sizing: content;
+}
+
 .thread {
   @apply flex flex-col gap-2.5 px-3.5 py-3;
 }
@@ -153,7 +154,7 @@ header {
 }
 
 .who {
-  @apply mt-0.5 flex-none;
+  @apply mt-0.5 flex-none [--s:20px];
 }
 
 .said {

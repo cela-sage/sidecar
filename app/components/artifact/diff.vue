@@ -61,9 +61,7 @@ onBeforeUnmount(withdraw);
       </p>
     </div>
 
-    <UiSurface v-if="note?.tone === 'loud'" class="loud" pad="xs" tone="warning" variant="banner">
-      {{ note.text }}
-    </UiSurface>
+    <p v-if="note?.tone === 'loud'" class="loud">{{ note.text }}</p>
     <p v-else-if="note" class="note">{{ note.text }}</p>
   </div>
 </template>
@@ -126,7 +124,7 @@ onBeforeUnmount(withdraw);
 }
 
 .loud {
-  @apply m-2 ink-text-small font-medium;
+  @apply m-2 rounded-md bg-surface-raised px-3 py-2 ink-text-small font-medium text-ink;
 }
 
 .note {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Badge, Button, Chip, Tooltip } from "@cela/design";
 import type { BaselineOrigin, FileVersion } from "~~/shared/types/versions";
 
 const {
@@ -56,7 +56,7 @@ const ageOf = (version: FileVersion): string => {
 const titleOf = (version: FileVersion, index: number): string => {
   const age = ageOf(version);
   const head = `${version.by} · t${version.turn}${age ? ` · ${age} ago` : ""} · +${version.added} −${version.removed}`;
-  return index === 0 && note.value ? `${head}\n${note.value.text}` : head;
+  return index === 0 && note.value ? `${head} · ${note.value.text}` : head;
 };
 
 const tellOf = (version: FileVersion, index: number): string => {
@@ -67,34 +67,33 @@ const tellOf = (version: FileVersion, index: number): string => {
 <template>
   <div class="strip" data-region="version-tabs">
     <div class="tabs" aria-label="Versions of this artifact">
-      <UiChip
-        v-for="(version, index) in list"
-        :key="version.turn"
-        class="tab focusable"
-        data-cmt="version"
-        :data-cmt-label="`v${index + 1}`"
-        :data-cmt-tell="tellOf(version, index)"
-        :data-tip="titleOf(version, index)"
-        :selected="version.turn === (at ?? head?.turn)"
-        @click="pick(version)"
-      >
-        v{{ index + 1 }}
-        <span class="turn mono-meta">t{{ version.turn }}</span>
-        <span v-if="version.created" class="turn mono-meta">new</span>
-      </UiChip>
+      <Tooltip v-for="(version, index) in list" :key="version.turn" :label="titleOf(version, index)" side="bottom">
+        <Chip
+          class="tab"
+          data-cmt="version"
+          :data-cmt-label="`v${index + 1}`"
+          :data-cmt-tell="tellOf(version, index)"
+          :pressed="version.turn === (at ?? head?.turn)"
+          @click="pick(version)"
+        >
+          v{{ index + 1 }}
+          <span class="turn">t{{ version.turn }}</span>
+          <span v-if="version.created" class="turn">new</span>
+        </Chip>
+      </Tooltip>
 
-      <span v-if="unreachable" class="note mono-meta" data-tone="loud">the version store could not be read</span>
-      <span v-else-if="skipped" class="note mono-meta">not versioned — {{ skipped }}</span>
-      <span v-else-if="!list.length && listed" class="note mono-meta">no turn has written this file yet</span>
-      <span v-else-if="short" class="note mono-meta" :data-tip="note?.text" :data-tone="note?.tone">{{ short }}</span>
+      <span v-if="unreachable" class="note" data-tone="loud">the version store could not be read</span>
+      <span v-else-if="skipped" class="note">not versioned, {{ skipped }}</span>
+      <span v-else-if="!list.length && listed" class="note">no turn has written this file yet</span>
+      <Tooltip v-else-if="short" :label="note?.text ?? ''" :open="note?.text ? undefined : false">
+        <span class="note" :data-tone="note?.tone" tabindex="0">{{ short }}</span>
+      </Tooltip>
     </div>
 
     <span class="spacer" />
 
-    <span v-if="reading" class="note reading mono-meta">reading…</span>
-    <UiBadge v-if="list.length" data-region="version-badge" size="xs" :tone="onHead ? 'primary' : 'ink'">
-      {{ tag }}
-    </UiBadge>
+    <span v-if="reading" class="note reading">reading…</span>
+    <Badge v-if="list.length" data-region="version-badge">{{ tag }}</Badge>
     <Button v-if="!onHead" size="sm" @click="at = undefined">Latest</Button>
   </div>
 </template>
@@ -114,7 +113,7 @@ const tellOf = (version: FileVersion, index: number): string => {
 }
 
 .turn {
-  @apply opacity-75;
+  @apply ink-text-meta text-ink-tertiary;
 }
 
 .spacer {
@@ -122,12 +121,11 @@ const tellOf = (version: FileVersion, index: number): string => {
 }
 
 .note {
-  @apply flex-none whitespace-nowrap text-ink-tertiary;
+  @apply flex-none ink-text-meta whitespace-nowrap text-ink-tertiary;
 }
 
 /* Loud is a warning, never an error: an honest gap is not a failure. */
 .note[data-tone="loud"] {
   @apply text-ink;
 }
-
 </style>

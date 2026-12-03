@@ -1,7 +1,5 @@
 <script lang="ts" setup>
-import type { SurfaceVariant } from "@cela/design";
-import { Maximize2, Minimize2, PanelLeft } from "@lucide/vue";
-import type { ComponentPublicInstance } from "vue";
+import { IconButton, Menu, Tooltip, type MenuEntry } from "@cela/design";
 import type { ArtifactKind } from "~~/shared/types/artifact";
 
 const { conversation, kind, listName, path, slug } = defineProps<{
@@ -17,17 +15,19 @@ const LIST: Partial<Record<Face, string>> = { artifacts: "Artifacts", files: "Fi
 const sc = useSidecar();
 const chrome = useChrome();
 const artifact = $artifact();
+const find = $find();
+const copy = useCopy();
 const slot = useTemplateRef<HTMLElement>("slot");
-const preview = useTemplateRef<ComponentPublicInstance>("preview");
+const preview = useTemplateRef<HTMLElement>("preview");
 const { isExpanded, isGrown } = useSheetFullscreen({
   conversation: () => conversation,
   path: () => path,
   preview,
   slot,
 });
+const outside = useArtifactAddress({ focus: () => undefined, slug: () => slug ?? "" });
 const hasBar = computed(() => !!(path && slug && conversation));
-// Glass only when grown, since a raised pill in the sheet's header reads as one more of the app's islands.
-const pill = computed<SurfaceVariant>(() => (isGrown.value ? "glass-liquid" : "sunken"));
+const isWeb = computed(() => kind === "web");
 const list = computed(() => listName ?? LIST[chrome.view.current.value ?? "artifacts"] ?? "Artifacts");
 const meta = computed(() => (slug ? sc.catalogue.value.find((one) => one.slug === slug) : undefined));
 const title = computed(() => {
@@ -36,20 +36,32 @@ const title = computed(() => {
   return path ? basename(path) : "";
 });
 const format = computed(() => meta.value?.format);
+
+const more = computed((): MenuEntry[] => [
+  { id: "out", label: isWeb.value ? "Open in the browser" : "Open in its own app" },
+  { id: "copy", label: isWeb.value ? "Copy its link" : "Copy its path" },
+  { id: "list", label: `${artifact.isListed ? "Hide" : "Show"} ${list.value}` },
+  { separator: true },
+  { id: "full", kbd: "F", label: "Fullscreen" },
+]);
+
+const ACTIONS: Record<string, () => void> = {
+  copy: () => void copy(isWeb.value ? outside.address.value : (path ?? "")),
+  full: () => (artifact.isFull = true),
+  list: () => (artifact.isListed = !artifact.isListed),
+  out: () => void outside.openOut(),
+};
 </script>
 
 <template>
   <div ref="slot" class="slot">
-    <UiSurface
+    <section
       ref="preview"
       class="preview"
       data-region="artifact-sheet"
       :data-expanded="isExpanded"
       :data-grown="isGrown"
-      pad="none"
-      variant="raised"
     >
-      <!-- One header grown or not, so the title island and an address being typed in it survive the switch. -->
       <header
         v-if="isExpanded || hasBar"
         class="head"
@@ -57,62 +69,43 @@ const format = computed(() => meta.value?.format);
         :data-grown="isGrown"
         :data-region="isGrown ? 'full-island' : 'sheet-bar'"
       >
-        <UiSurface class="island nav" data-region="nav-island" pad="none" shape="pill" variant="glass-liquid">
-          <ChromeAction
-            data-region="open-list"
-            :icon="PanelLeft"
-            :is-pressed="artifact.isListed"
-            shape="inset"
-            :tip="`${artifact.isListed ? 'Hide' : 'Show'} ${list}`"
-            @click="artifact.isListed = !artifact.isListed"
-          />
-        </UiSurface>
-        <div class="middle">
-          <ArtifactAddress v-if="slug && conversation" :slug="slug" :variant="pill" />
-          <UiSurface v-else class="island named" data-region="title-island" pad="none" shape="pill" :variant="pill">
+        <div class="lead">
+          <slot name="lead">
             <span class="name">{{ title }}</span>
-          </UiSurface>
+          </slot>
         </div>
-        <span class="spacer" />
-        <span class="ends">
-          <span v-if="hasBar" class="face">
-            <WebElsewhere v-if="kind === 'web'" />
-            <span class="actions">
-              <ChromeCommentToggle shape="inset" />
-              <ChromeAction
-                data-region="artifact-grow"
-                :icon="Maximize2"
-                shape="inset"
-                tip="Fullscreen · {F}"
-                @click="artifact.isFull = true"
-              />
-            </span>
-          </span>
-          <UiSurface class="island grown" pad="none" shape="pill" variant="glass-liquid">
-            <ChromeCommentToggle v-if="hasBar" shape="inset" />
-            <ChromeThemeToggle shape="inset" />
-            <ChromeAction
-              data-region="artifact-shrink"
-              :icon="Minimize2"
-              shape="inset"
-              tip="Exit fullscreen · {esc}"
-              @click="artifact.isFull = false"
-            />
-          </UiSurface>
+        <ArtifactAddress v-if="slug && conversation && (isWeb || find.isOpen)" class="address" :slug="slug" />
+        <span v-if="hasBar && !isGrown" class="actions">
+          <WebElsewhere v-if="isWeb" />
+          <ChromeCommentToggle shape="inset" />
+          <Menu
+            align="end"
+            aria-label="Open, copy and fullscreen"
+            :items="more"
+            size="sm"
+            variant="ghost"
+            @select="(id) => ACTIONS[id]?.()"
+          />
+          <slot name="end" />
+        </span>
+        <span v-if="isGrown" class="actions grown">
+          <ChromeCommentToggle v-if="hasBar" shape="inset" />
+          <ChromeThemeToggle shape="inset" />
+          <Tooltip kbd="esc" label="Exit fullscreen">
+            <IconButton data-region="artifact-shrink" icon="minimize" label="Exit fullscreen" size="sm" @click="artifact.isFull = false" />
+          </Tooltip>
         </span>
       </header>
-      <template v-if="path && slug && conversation">
-        <div class="read" :data-format="format" :data-kind="kind">
-          <WebReader v-if="kind === 'web'" :conversation="conversation" :slug="slug" />
-          <ArtifactReader v-else :conversation="conversation" :slug="slug" />
-        </div>
-      </template>
+      <div v-if="path && slug && conversation" class="read" :data-format="format" :data-kind="kind">
+        <WebReader v-if="kind === 'web'" :conversation="conversation" :slug="slug" />
+        <ArtifactReader v-else :conversation="conversation" :slug="slug" />
+      </div>
       <div v-else class="read" data-kind="files">
         <slot />
       </div>
       <ArtifactLinkStatus />
       <ComposerIsland v-if="isGrown" />
-    </UiSurface>
+    </section>
   </div>
 </template>
 
@@ -123,100 +116,54 @@ const format = computed(() => meta.value?.format);
 }
 
 .preview {
-  @apply relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden;
+  @apply relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 /* Fixed, so it fills the window past the shell's max width; the header sits above the page, never over it. */
 .preview[data-expanded="true"] {
-  @apply fixed inset-0 z-10 rounded-none shadow-float;
+  @apply fixed inset-0 z-10 rounded-none border-0 shadow-float;
 }
 
 /* On the grown flag, not the fixed one, so a shrink turns the sheet back into a card while it travels. */
 .preview[data-grown="true"] {
-  @apply border-transparent bg-canvas;
-}
-
-.preview[data-expanded="true"] .read {
-  @apply bg-surface;
+  @apply bg-canvas;
 }
 
 .head {
-  @apply relative flex h-14 flex-none items-center gap-2 border-b border-b-line px-2 whitespace-nowrap;
+  @apply relative flex h-15 flex-none items-center gap-1 pr-3 pl-3.5 whitespace-nowrap;
 }
 
 .preview[data-expanded="true"] .head {
   @apply z-30;
 }
 
-.island {
-  @apply flex h-(--island-row-h) flex-none items-center gap-0.5 px-1;
-}
-
-/* Centred on the sheet rather than between its neighbours, and narrowed before it reaches them. */
-.middle {
-  @apply absolute top-2 left-1/2 w-150 max-w-[calc(100%_-_300px)] -translate-x-1/2 transition-[opacity,visibility] duration-quick ease-out;
-}
-
-/* The design measures the grown one inside an 8px inset, so its 320px is 336px of the window. */
-.head[data-grown="true"] .middle {
-  @apply max-w-[calc(100%_-_336px)];
-}
-
-.spacer {
-  @apply flex-1;
-}
-
-/* One cell, so the face's buttons and the grown island trade places at the same right edge. */
-.ends {
-  @apply grid items-center justify-items-end;
-}
-
-.ends > * {
-  @apply col-start-1 row-start-1;
-}
-
-.face {
-  @apply flex items-center gap-1.5;
-}
-
-.actions {
-  @apply flex items-center gap-0.5;
-}
-
-/* Mounted in both states and crossfaded, since a v-if swap lands in a single frame. */
-.nav,
-.face,
-.grown {
-  @apply transition-[opacity,scale,visibility] duration-quick ease-out;
-}
-
-.nav {
-  @apply origin-top-left;
-}
-
-.face,
-.grown {
-  @apply origin-top-right;
-}
-
-.head[data-grown="false"] .nav,
-.head[data-grown="false"] .grown,
-.head[data-grown="true"] .face,
-.head[data-grown="false"][data-bare="true"] .middle {
-  @apply invisible scale-95 opacity-0 duration-instant;
-}
-
-.named {
-  @apply w-full justify-center px-4 py-0 transition-[background-color,box-shadow,backdrop-filter] duration-base ease-in-out;
+.lead {
+  @apply flex min-w-0 flex-1 items-center;
 }
 
 .name {
-  @apply min-w-0 truncate ink-text-small font-medium font-medium;
+  @apply min-w-0 truncate px-2.5 ink-text-small font-medium;
+}
+
+.address {
+  @apply max-w-120 min-w-0 flex-1;
+}
+
+.actions {
+  @apply flex flex-none items-center gap-1;
+}
+
+.grown {
+  @apply rounded-full bg-surface-raised p-1 shadow-float;
 }
 
 /* The reader sizes its frame to the page, so this pane owns the scroll. */
 .read {
-  @apply min-h-0 flex-1 overflow-y-auto px-0 pt-4 pb-(--float-clear);
+  @apply mx-3 mb-3 min-h-0 flex-1 overflow-y-auto rounded-lg bg-canvas px-0 pt-4 pb-(--float-clear);
+}
+
+.preview[data-expanded="true"] .read {
+  @apply m-0 rounded-none;
 }
 
 /* A live page scrolls itself and runs to the sheet's edges, with its notes over it. */
@@ -230,13 +177,7 @@ const format = computed(() => meta.value?.format);
   @apply flex flex-col overflow-hidden p-0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .middle,
-  .nav,
-  .face,
-  .grown,
-  .named {
-    @apply transition-none;
-  }
+.read[data-kind="files"] {
+  @apply m-0 rounded-none bg-transparent;
 }
 </style>
