@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { BaselineOrigin, FileVersion } from "~~/shared/types/versions";
 
 const {
@@ -94,7 +95,7 @@ const tellOf = (version: FileVersion, index: number): string => {
     <UiBadge v-if="list.length" data-region="version-badge" size="xs" :tone="onHead ? 'primary' : 'ink'">
       {{ tag }}
     </UiBadge>
-    <UiButton v-if="!onHead" size="xs" variant="outline" @click="at = undefined">Latest</UiButton>
+    <Button v-if="!onHead" size="sm" @click="at = undefined">Latest</Button>
   </div>
 </template>
 

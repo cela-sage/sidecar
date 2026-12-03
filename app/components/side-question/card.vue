@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Icon, Tooltip } from "@cela/design";
 import { Check, RotateCcw, Send, Square } from "@lucide/vue";
 import { revealLines } from "~/components/prose-line.vue";
 import type { SideThread } from "~/utils/ask-claude";
@@ -131,10 +132,12 @@ onMounted(() => {
     role="status"
     @keydown="onFoldedKey"
   >
-    <UiIcon class="tick" :icon="Check" size="xs" />
+    <Icon class="tick" name="check" :size="12" />
     <span class="folded-title">Resolved</span>
     <span class="folded-question">{{ thread.turns[0]?.question ?? thread.draft }}</span>
-    <UiButton ref="undoButton" data-tip="Undo · {cmd Z}" size="xs" variant="ghost" @click="undo">Undo</UiButton>
+    <Tooltip label="Undo · {cmd Z}">
+      <Button ref="undoButton" size="sm" variant="ghost" @click="undo">Undo</Button>
+    </Tooltip>
   </div>
 
   <UiSurface
@@ -194,44 +197,24 @@ onMounted(() => {
       </div>
 
       <footer class="actions">
-        <UiButton
-          v-if="isBusy"
-          data-tip="Stop · {esc}"
-          :icon="Square"
-          size="xs"
-          variant="ghost"
-          @click="sides.stop(thread.id)"
-        >
-          Stop
-        </UiButton>
+        <Tooltip v-if="isBusy" label="Stop · {esc}">
+          <Button size="sm" variant="ghost" @click="sides.stop(thread.id)">Stop</Button>
+        </Tooltip>
         <template v-else>
-          <UiButton
-            v-if="state === 'failed'"
-            :icon="RotateCcw"
-            size="xs"
-            variant="ghost"
-            @click="sides.retry(thread.id)"
-          >
-            Ask again
-          </UiButton>
-          <UiButton data-tip="Done with it · {cmd backspace}" :icon="Check" size="xs" variant="ghost" @click="resolve">
-            Resolve
-          </UiButton>
-          <UiButton
+          <Button v-if="state === 'failed'" size="sm" variant="ghost" @click="sides.retry(thread.id)">Ask again</Button>
+          <Tooltip label="Done with it · {cmd backspace}">
+            <Button size="sm" variant="ghost" @click="resolve">Resolve</Button>
+          </Tooltip>
+          <Tooltip
             v-if="answered"
-            :aria-disabled="!canSend"
-            :data-tip="
+            :label="
               sessionState === 'gone'
                 ? 'The session is gone, so nothing can be sent to it'
                 : 'Send the thread to the session so Claude acts on it · {cmd enter}'
             "
-            :icon="Send"
-            size="xs"
-            variant="ghost"
-            @click="send"
           >
-            Send to conversation
-          </UiButton>
+            <Button :aria-disabled="!canSend" size="sm" variant="ghost" @click="send">Send to conversation</Button>
+          </Tooltip>
         </template>
       </footer>
     </template>

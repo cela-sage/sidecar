@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Lock } from "@lucide/vue";
+import { Button, Icon, Tooltip } from "@cela/design";
 import type { InstalledPlugin, PluginAdds } from "~~/shared/types/plugins";
 
 export interface PluginTold {
@@ -58,34 +58,28 @@ const uninstall = (): void => {
     @click="toggle"
   >
     <template #lead>
-      <UiIcon v-if="plugin.isLocked" aria-label="Locked" class="lock" :icon="Lock" size="xs" />
+      <span v-if="plugin.isLocked" class="lock" role="img" aria-label="Locked"><Icon name="lock" :size="12" /></span>
     </template>
     <template #end>
       <template v-if="isAsking">
-        <UiButton size="xs" variant="outline" @click.stop="isAsking = false">Back</UiButton>
-        <UiButton size="xs" variant="destructive" @click.stop="uninstall">Uninstall</UiButton>
+        <Button size="sm" @click.stop="isAsking = false">Back</Button>
+        <Button size="sm" variant="danger" @click.stop="uninstall">Uninstall</Button>
       </template>
-      <UiButton
-        v-else-if="told?.isGone"
-        data-tip="/reload-plugins"
-        size="xs"
-        variant="outline"
-        @click.stop="emit('reload')"
-      >
-        Reload
-      </UiButton>
+      <Tooltip v-else-if="told?.isGone" label="/reload-plugins">
+        <Button size="sm" @click.stop="emit('reload')">Reload</Button>
+      </Tooltip>
       <template v-else>
         <span v-if="working" class="working" role="status">{{ working }}</span>
         <template v-else>
           <div v-if="!plugin.folder" class="actions">
-            <UiButton data-tip="claude plugin update" size="xs" variant="outline" @click.stop="emit('update')">
-              Update
-            </UiButton>
-            <UiButton size="xs" variant="outline" @click.stop="isAsking = true">Uninstall</UiButton>
+            <Tooltip label="claude plugin update">
+              <Button size="sm" @click.stop="emit('update')">Update</Button>
+            </Tooltip>
+            <Button size="sm" @click.stop="isAsking = true">Uninstall</Button>
           </div>
-          <UiButton v-if="told" data-tip="/reload-plugins" size="xs" variant="outline" @click.stop="emit('reload')">
-            Reload
-          </UiButton>
+          <Tooltip v-if="told" label="/reload-plugins">
+            <Button size="sm" @click.stop="emit('reload')">Reload</Button>
+          </Tooltip>
           <div v-else-if="plugin.folder && !plugin.isLocked" class="actions">
             <UiButton data-tip="/reload-plugins" size="xs" variant="outline" @click.stop="emit('reload')"
               >Reload</UiButton

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import type { ResumableRow } from "~~/shared/types/resumable";
 
 const { row, showsFolder = false } = defineProps<{ row: ResumableRow; showsFolder?: boolean }>();
@@ -55,25 +56,16 @@ const onSpace = (): void => {
   >
     <template #end>
       <div v-if="row.presence !== 'here'" class="actions">
-        <UiButton
-          v-if="row.presence === 'online'"
-          data-tip="It is online, so this goes to it"
-          size="xs"
-          variant="outline"
-          @click.stop="emit('open')"
-        >
-          Open
-        </UiButton>
+        <Tooltip v-if="row.presence === 'online'" label="It is online, so this goes to it">
+          <Button size="sm" @click.stop="emit('open')">Open</Button>
+        </Tooltip>
         <template v-else>
-          <UiButton
-            data-tip="Opens it and leaves it asleep · space"
-            size="xs"
-            variant="outline"
-            @click.stop="emit('read')"
-          >
-            Read
-          </UiButton>
-          <UiButton data-tip="Opens it and wakes it · enter" size="xs" @click.stop="emit('resume')">Resume</UiButton>
+          <Tooltip label="Opens it and leaves it asleep · space">
+            <Button size="sm" @click.stop="emit('read')">Read</Button>
+          </Tooltip>
+          <Tooltip label="Opens it and wakes it · enter">
+            <Button size="sm" @click.stop="emit('resume')">Resume</Button>
+          </Tooltip>
         </template>
       </div>
     </template>

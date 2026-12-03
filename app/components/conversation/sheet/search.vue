@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Search } from "@lucide/vue";
+import { Icon } from "@cela/design";
 
 const { placeholder } = defineProps<{ placeholder: string }>();
 const query = defineModel<string>({ required: true });
@@ -16,7 +16,7 @@ defineExpose({ focus });
 <template>
   <div ref="box" class="search">
     <UiTextInput v-model="query" :aria-label="placeholder" :placeholder="placeholder" spellcheck="false" type="search">
-      <template #leading><UiIcon class="icon" :icon="Search" size="xs" /></template>
+      <template #leading><Icon class="icon" name="search" :size="12" /></template>
     </UiTextInput>
     <span v-if="$slots.default" class="count"><slot /></span>
   </div>

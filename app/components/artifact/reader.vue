@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 // Armed from the button, comment mode is sticky and global, so a new document disarms it.
 import { Check, RotateCcw } from "@lucide/vue";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
@@ -323,7 +324,7 @@ onScopeDispose(() => {
           <UiStateMessage v-else align="center" kind="error">
             This version could not be read back. {{ gap }}.
             <template #action>
-              <UiButton size="xs" variant="outline" @click="versions.at.value = undefined">Back to latest</UiButton>
+              <Button size="sm" @click="versions.at.value = undefined">Back to latest</Button>
             </template>
           </UiStateMessage>
         </div>

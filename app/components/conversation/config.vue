@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Check, ChevronDown, Lock, X } from "@lucide/vue";
+import { Button, Icon } from "@cela/design";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { ConfigChange, ConfigList, ConfigRow, ConfigValue } from "~~/shared/types/config";
 import type { SheetTab } from "./sheet/tabs.vue";
@@ -144,7 +144,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
     />
     <ConversationSheetNote v-else-if="list?.state === 'older'">
       <span>This conversation started before this screen, so its config opens in the terminal.</span>
-      <UiButton size="xs" variant="primary" @click="openTerminal">Open /config</UiButton>
+      <Button size="sm" variant="primary" @click="openTerminal">Open /config</Button>
     </ConversationSheetNote>
     <ConversationSheetNote v-else-if="!list">Reading your config</ConversationSheetNote>
     <ConversationSheetNote v-else-if="isEmpty">
@@ -171,7 +171,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
         <ConversationSheetGroup v-if="group.title" :title="group.title" />
         <div v-for="row in group.rows" :key="row.key" class="row">
           <div class="row-main">
-            <UiIcon v-if="row.isLocked" aria-label="Locked" class="lock" :icon="Lock" size="xs" />
+            <span v-if="row.isLocked" class="lock" role="img" aria-label="Locked"><Icon name="lock" :size="12" /></span>
             <span class="label" :data-locked="row.isLocked" :data-tip="row.description ?? row.key">{{
               row.label
             }}</span>
@@ -199,7 +199,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
                   type="button"
                 >
                   <span class="choice-value">{{ row.value }}</span>
-                  <UiIcon class="chevron" :icon="ChevronDown" size="xs" />
+                  <Icon class="chevron" name="chevronDown" :size="12" />
                 </button>
               </template>
               <template #default="{ close: done }">
@@ -217,7 +217,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
                     "
                   >
                     <span class="option-name">{{ option }}</span>
-                    <UiIcon v-if="option === row.value" :icon="Check" size="xs" />
+                    <Icon v-if="option === row.value" name="check" :size="12" />
                   </button>
                 </div>
               </template>
@@ -242,7 +242,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
               type="button"
               @click="change(row, SessionConfig.resetOf(row))"
             >
-              <UiIcon :icon="X" size="xs" />
+              <Icon name="x" :size="12" />
             </button>
           </div>
           <span v-if="refusal?.key === row.key" class="refused" role="status">

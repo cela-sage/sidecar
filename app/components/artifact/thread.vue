@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import type { ReviewThread, ThreadReply } from "~~/shared/types/artifact";
 import type { Pin } from "~/utils/anchors";
 
@@ -71,13 +71,13 @@ const onKey = (event: KeyboardEvent): void => {
       <span class="meta mono-meta">note {{ thread.n }} · {{ relativeAge(thread.at) }} · {{ thread.status }}</span>
       <span class="spacer" />
       <span v-if="pin.threads.length > 1" class="pager">
-        <UiIconButton :icon="ChevronLeft" icon-size="xs" label="Previous note" size="xs" @click="step(-1)" />
+        <IconButton icon="chevronLeft" size="sm" @click="step(-1)" label="Previous note" />
         <span class="mono-meta">{{ at + 1 }}/{{ pin.threads.length }}</span>
-        <UiIconButton :icon="ChevronRight" icon-size="xs" label="Next note" size="xs" @click="step(1)" />
+        <IconButton icon="chevronRight" size="sm" @click="step(1)" label="Next note" />
       </span>
-      <UiButton v-if="thread.status === 'open'" size="xs" variant="outline" @click="resolve">
+      <Button v-if="thread.status === 'open'" size="sm" @click="resolve">
         {{ resolveQueued ? "Resolve requested" : "Ask Claude to resolve" }}
-      </UiButton>
+      </Button>
     </header>
 
     <blockquote v-if="thread.anchor?.quote" class="quote">{{ thread.anchor.quote }}</blockquote>
@@ -101,16 +101,12 @@ const onKey = (event: KeyboardEvent): void => {
     <UiTextarea v-model="draft" auto-fit placeholder="Reply to Claude…" :rows="2" @keydown="onKey" />
 
     <footer>
-      <UiButton data-tip="Close · {esc}" size="xs" variant="ghost" @click="emit('close')">Close</UiButton>
-      <UiButton
-        data-tip="Add to the prompt · {enter}"
-        :disabled="!draft.trim()"
-        size="xs"
-        variant="secondary"
-        @click="reply"
-      >
-        Reply
-      </UiButton>
+      <Tooltip label="Close · {esc}">
+        <Button size="sm" variant="ghost" @click="emit('close')">Close</Button>
+      </Tooltip>
+      <Tooltip label="Add to the prompt · {enter}">
+        <Button :disabled="!draft.trim()" size="sm" @click="reply">Reply</Button>
+      </Tooltip>
     </footer>
   </div>
 </template>

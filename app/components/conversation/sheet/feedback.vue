@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import type { FeedbackDone } from "~~/shared/types/feedback";
 
 const { text = "" } = defineProps<{ text?: string }>();
@@ -45,15 +46,11 @@ const send = async (): Promise<void> => {
               : "This goes to Anthropic, so leave out anything private."
           }}
         </span>
-        <UiButton
-          data-tip="Send · ⌘ enter"
-          :disabled="isSending || !draft.trim()"
-          size="sm"
-          type="submit"
-          variant="primary"
-        >
-          {{ isSending ? "Sending" : "Send" }}
-        </UiButton>
+        <Tooltip label="Send · ⌘ enter">
+          <Button :disabled="isSending || !draft.trim()" type="submit" variant="primary">
+            {{ isSending ? "Sending" : "Send" }}
+          </Button>
+        </Tooltip>
       </div>
     </form>
   </ConversationSheetFrame>

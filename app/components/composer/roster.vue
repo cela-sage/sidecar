@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Users } from "@lucide/vue";
+import { Icon } from "@cela/design";
 import type { ChannelPick } from "~/utils/channel-picker";
 
 const { cursor, rows } = defineProps<{ cursor: number; rows: ChannelPick[] }>();
@@ -30,7 +30,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
         @click="emit('pick', row)"
       >
         <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
-        <span v-else class="everyone" aria-hidden="true"><UiIcon :icon="Users" size="xs" /></span>
+        <span v-else class="everyone" aria-hidden="true"><Icon name="users" :size="12" /></span>
         <span class="name">{{ row.name }}</span>
         <span v-if="row.speaker?.role" class="role">{{ row.speaker.role }}</span>
         <span class="work">{{ row.work }}</span>

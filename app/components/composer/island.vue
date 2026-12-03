@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ArrowUp } from "@lucide/vue";
+import { Icon } from "@cela/design";
 
 const prompt = $prompt();
 const sc = useSidecar();
@@ -52,7 +52,7 @@ watch(
         type="button"
         @click="send"
       >
-        <UiIcon :icon="ArrowUp" size="sm" />
+        <Icon name="arrowUp" :size="14" />
       </button>
     </UiSurface>
   </Transition>

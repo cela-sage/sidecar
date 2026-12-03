@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { X } from "@lucide/vue";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import { type BlockedRow, type BlockedState, isApproving } from "~~/shared/types/blocked";
 
 const RECENT_MS = 60_000;
@@ -50,31 +50,24 @@ onMounted(() => void blocked.load());
         <span class="what fades">{{ row.what }}</span>
         <span class="when">{{ whenOf(row) }}</span>
       </div>
-      <span class="command fades" :data-tip="row.command">{{ row.command }}</span>
+      <Tooltip class="command-tip" :label="row.command">
+        <span class="command fades" tabindex="0">{{ row.command }}</span>
+      </Tooltip>
       <div class="foot">
         <span class="why fades">
           <span class="reason">{{ whyOf(row) }}</span>
           <span class="where"> · {{ whereOf(row) }}</span>
         </span>
-        <UiButton
+        <Tooltip
           v-if="!row.isGone && !isApproving(row.state) && !blocked.pressed.includes(row.id)"
           class="act"
-          :data-tip="TIP"
-          size="xs"
-          variant="primary"
-          @click="blocked.approve(row)"
+          :label="TIP"
         >
-          Approve
-        </UiButton>
-        <button
-          aria-label="Dismiss"
-          class="x plain-button focusable"
-          data-tip="Dismiss"
-          type="button"
-          @click="blocked.dismiss(row)"
-        >
-          <UiIcon :icon="X" size="xs" />
-        </button>
+          <Button size="sm" variant="primary" @click="blocked.approve(row)">Approve</Button>
+        </Tooltip>
+        <Tooltip class="x" label="Dismiss">
+          <IconButton icon="x" label="Dismiss" size="sm" @click="blocked.dismiss(row)" />
+        </Tooltip>
       </div>
       <span v-if="noteOf(row)" class="note" role="status">{{ noteOf(row) }}</span>
     </div>
@@ -100,13 +93,13 @@ onMounted(() => void blocked.load());
 }
 
 .row[data-state="approved"] {
-  @apply bg-surface-raised;
+  @apply bg-surface;
 }
 
 .row[data-state="refused"],
 .row[data-state="letgo"],
 .row[data-gone="true"] {
-  @apply bg-surface-raised;
+  @apply bg-surface;
 }
 
 .row-move {
@@ -145,8 +138,12 @@ onMounted(() => void blocked.load());
   @apply flex-none font-mono ink-text-caption text-ink-secondary;
 }
 
+.command-tip {
+  @apply min-w-0;
+}
+
 .command {
-  @apply font-mono ink-text-caption leading-4.5;
+  @apply block font-mono ink-text-caption leading-4.5;
 }
 
 .foot {
@@ -198,21 +195,14 @@ onMounted(() => void blocked.load());
   }
 }
 
-.x {
-  @apply size-5.5 flex-none items-center justify-center rounded-sm border-0 bg-transparent text-ink-secondary;
-}
-
-.x:hover {
-  @apply bg-surface text-ink;
-}
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    @apply bg-surface-raised;
+    @apply bg-line;
   }
 
   .row[data-state="approved"]:hover {
-    @apply bg-surface-raised;
+    @apply bg-line;
   }
 }
 

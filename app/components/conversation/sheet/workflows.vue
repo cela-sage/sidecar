@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { LiveWorkflow, RunLook, StopDone, WorkflowList, WorkflowRun } from "~~/shared/types/background";
 
@@ -67,17 +68,16 @@ const stop = async (taskId: string): Promise<void> => {
           :tag="liveTag(flow)"
         >
           <template #end>
-            <UiButton
-              v-if="!flow.isStopped"
-              :aria-disabled="!flow.taskId"
-              :data-tip="flow.taskId ? undefined : 'You can stop it when this turn ends'"
-              :disabled="stopping === flow.taskId"
-              size="xs"
-              variant="outline"
-              @click="flow.taskId && stop(flow.taskId)"
-            >
-              Stop
-            </UiButton>
+            <Tooltip v-if="!flow.isStopped" :label="flow.taskId ? undefined : 'You can stop it when this turn ends'">
+              <Button
+                :aria-disabled="!flow.taskId"
+                :disabled="stopping === flow.taskId"
+                size="sm"
+                @click="flow.taskId && stop(flow.taskId)"
+              >
+                Stop
+              </Button>
+            </Tooltip>
           </template>
           <span v-if="!flow.taskId" class="said" role="status">Its name and Stop come when this turn ends.</span>
           <ConversationSheetPhases v-if="flow.phases.length" is-live :phases="flow.phases" />

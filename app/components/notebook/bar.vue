@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Play, RotateCcw, Square } from "@lucide/vue";
+import { Button, Tooltip } from "@cela/design";
 import type { NotebookView } from "~/composables/useNotebook";
 import type { KernelState } from "~~/shared/types/notebook";
 
@@ -27,36 +27,15 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
     </span>
     <span v-if="view.note.value" class="note" :data-tip="view.note.value">{{ view.note.value }}</span>
     <span class="spacer" />
-    <UiButton
-      data-tip="Run every code cell from the top"
-      :disabled="!canRun"
-      :icon="Play"
-      size="xs"
-      variant="outline"
-      @click="view.runAll"
-    >
-      Run all
-    </UiButton>
-    <UiButton
-      data-tip="Stop the running cell and drop the queue"
-      :disabled="!view.isRunning.value"
-      :icon="Square"
-      size="xs"
-      variant="ghost"
-      @click="view.interrupt"
-    >
-      Interrupt
-    </UiButton>
-    <UiButton
-      data-tip="Start the kernel over, losing every variable"
-      :disabled="!hasKernel"
-      :icon="RotateCcw"
-      size="xs"
-      variant="ghost"
-      @click="view.restart"
-    >
-      Restart
-    </UiButton>
+    <Tooltip label="Run every code cell from the top">
+      <Button :disabled="!canRun" size="sm" @click="view.runAll">Run all</Button>
+    </Tooltip>
+    <Tooltip label="Stop the running cell and drop the queue">
+      <Button :disabled="!view.isRunning.value" size="sm" variant="ghost" @click="view.interrupt">Interrupt</Button>
+    </Tooltip>
+    <Tooltip label="Start the kernel over, losing every variable">
+      <Button :disabled="!hasKernel" size="sm" variant="ghost" @click="view.restart">Restart</Button>
+    </Tooltip>
   </div>
 </template>
 

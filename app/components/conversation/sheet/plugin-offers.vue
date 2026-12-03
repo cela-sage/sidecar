@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { PluginOffer, PluginScope } from "~~/shared/types/plugins";
 
 const { offers, refused, working, workingWord } = defineProps<{
@@ -35,7 +36,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
       <span v-if="working === offer.id" class="working" role="status">{{ workingWord }}</span>
       <UiPopover v-else :estimated-height="170" placement="bottom" width="w-74">
         <template #trigger="{ open: isPicking }">
-          <UiButton :aria-expanded="isPicking" aria-haspopup="menu" size="xs" variant="outline">Install</UiButton>
+          <Button :aria-expanded="isPicking" aria-haspopup="menu" size="sm">Install</Button>
         </template>
         <template #default="{ close: done }">
           <div class="where" role="menu" aria-label="Where it installs">

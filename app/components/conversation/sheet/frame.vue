@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { Layer, useShortcuts } from "@cela/design";
-import { X } from "@lucide/vue";
+import { Icon, Layer, useShortcuts } from "@cela/design";
 
 const {
   isOpen = true,
@@ -51,7 +50,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
                 type="button"
                 @click="isShown = false"
               >
-                <UiIcon :icon="X" size="sm" />
+                <Icon name="x" :size="14" />
               </button>
             </div>
             <slot name="head" />

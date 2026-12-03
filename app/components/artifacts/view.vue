@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import { Layers, Trash2 } from "@lucide/vue";
 import { isLocalPath } from "~~/lib/web/target";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
@@ -193,7 +194,7 @@ const openUrl = async (): Promise<void> => {
                 :data-tip="removeTip(meta)"
                 @click="web.remove(meta)"
               >
-                <UiIcon :icon="Trash2" size="xs" />
+                <Icon name="trash" :size="12" />
               </button>
             </span>
           </span>

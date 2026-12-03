@@ -19,6 +19,7 @@ const unsaved = new Set<string>();
 </script>
 
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 const { conversation, path, turn } = defineProps<{ conversation: string; path: string; turn?: number }>();
 
 const UNSHOWN: Record<FileUnshown, string> = {
@@ -288,10 +289,10 @@ onBeforeUnmount(() => {
         @click="noteFile"
       />
       <template v-if="!isPreviewing">
-        <UiButton v-if="isDirty || isStale" size="xs" variant="ghost" @click="discard">Discard</UiButton>
-        <UiButton data-tip="Save · {cmd S}" :disabled="!isDirty || isSaving" size="xs" @click="save">
-          {{ isSaving ? "Saving…" : "Save" }}
-        </UiButton>
+        <Button v-if="isDirty || isStale" size="sm" variant="ghost" @click="discard">Discard</Button>
+        <Tooltip label="Save · {cmd S}">
+          <Button :disabled="!isDirty || isSaving" size="sm" @click="save">{{ isSaving ? "Saving…" : "Save" }}</Button>
+        </Tooltip>
       </template>
     </header>
     <div class="body">

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { HookList, HookPlace, SettingsHook } from "~~/shared/types/hooks";
 
 const { conversation } = defineProps<{ conversation: string }>();
@@ -66,9 +67,7 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
           :tone="opened === hook.id ? 'open' : undefined"
         >
           <template #end>
-            <UiButton v-if="opened !== hook.id && isLong(hook)" size="xs" variant="outline" @click="opened = hook.id">
-              Read all
-            </UiButton>
+            <Button v-if="opened !== hook.id && isLong(hook)" size="sm" @click="opened = hook.id">Read all</Button>
           </template>
           <div v-if="opened === hook.id" class="block" tabindex="0">{{ hook.command }}</div>
         </ConversationSheetRow>

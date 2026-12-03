@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import { AppWindow, ArrowRight, Keyboard, ListTree, Terminal } from "@lucide/vue";
 import type { ListeningState } from "~/components/listening/tag.vue";
 
@@ -46,7 +47,7 @@ const resume = (key: string): void => {
           </div>
           <button v-press class="resume focusable" type="button" @click="resume(last.key)">
             Resume
-            <UiIcon :icon="ArrowRight" size="xs" />
+            <Icon name="arrowRight" :size="12" />
           </button>
         </UiSurface>
 
@@ -55,19 +56,19 @@ const resume = (key: string): void => {
             {{ last ? "Or point it from Claude Code" : "Point it from Claude Code" }}
           </span>
           <div class="way">
-            <span class="way-icon"><UiIcon :icon="Terminal" size="xs" /></span>
+            <span class="way-icon"><Icon name="terminal" :size="12" /></span>
             <span>Run <code>sidecar open</code> in a conversation</span>
           </div>
           <div class="way">
-            <span class="way-icon"><UiIcon :icon="Keyboard" size="xs" /></span>
+            <span class="way-icon"><Icon name="keyboard" :size="12" /></span>
             <span>Type in a conversation's prompt</span>
           </div>
           <div class="way">
-            <span class="way-icon"><UiIcon :icon="AppWindow" size="xs" /></span>
+            <span class="way-icon"><Icon name="appWindow" :size="12" /></span>
             <span>Bring a conversation to the front in Terminal</span>
           </div>
           <div class="way">
-            <span class="way-icon"><UiIcon :icon="ListTree" size="xs" /></span>
+            <span class="way-icon"><Icon name="listTree" :size="12" /></span>
             <span>Pick one in the tree on the left</span>
           </div>
         </div>

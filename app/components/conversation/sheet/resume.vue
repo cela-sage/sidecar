@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { useIntervalFn, watchDebounced } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import { ResumableRow, type ResumableList, type ResumeScope } from "~~/shared/types/resumable";
@@ -183,24 +184,12 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
 
     <div v-if="deepNote" class="deep">
       <span class="deep-note" role="status">{{ deepNote }}</span>
-      <UiButton
-        v-if="isReading"
-        data-tip="Stops reading, and the rows so far stay"
-        size="xs"
-        variant="outline"
-        @click="stop"
-      >
-        Stop
-      </UiButton>
-      <UiButton
-        v-else-if="!deep"
-        data-tip="Reads every transcript here, on this machine"
-        size="xs"
-        variant="outline"
-        @click="readEveryWord"
-      >
-        Search every word
-      </UiButton>
+      <Tooltip v-if="isReading" label="Stops reading, and the rows so far stay">
+        <Button size="sm" @click="stop">Stop</Button>
+      </Tooltip>
+      <Tooltip v-else-if="!deep" label="Reads every transcript here, on this machine">
+        <Button size="sm" @click="readEveryWord">Search every word</Button>
+      </Tooltip>
     </div>
   </ConversationSheetFrame>
 </template>

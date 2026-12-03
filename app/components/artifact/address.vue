@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import type { SurfaceVariant } from "@cela/design";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, RotateCw, Search, X } from "@lucide/vue";
 
@@ -83,7 +84,7 @@ const track = (): void => {
         @keydown="onSeekKey"
       >
         <template #leading>
-          <UiIcon class="icon" :icon="Search" size="sm" />
+          <Icon class="icon" name="search" :size="14" />
         </template>
       </UiTextInput>
       <span v-if="count" class="count" aria-live="polite">{{ count }}</span>

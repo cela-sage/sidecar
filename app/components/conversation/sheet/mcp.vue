@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { McpAct, McpDone, McpList, McpServer } from "~~/shared/types/mcp";
 
@@ -154,7 +155,7 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
     />
     <ConversationSheetNote v-else-if="list?.state === 'older'">
       <span>This conversation started before this screen, so its servers open in the terminal.</span>
-      <UiButton size="xs" variant="primary" @click="openTerminal">Open /mcp</UiButton>
+      <Button size="sm" variant="primary" @click="openTerminal">Open /mcp</Button>
     </ConversationSheetNote>
     <ConversationSheetNote v-else-if="!list">Reading your servers</ConversationSheetNote>
     <ConversationSheetNote v-else-if="!servers.length">
@@ -173,33 +174,18 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
         :tone="toneOf(server)"
       >
         <template #end>
-          <UiButton
-            v-if="waiting[server.name]"
-            data-tip="The same page in your browser"
-            size="xs"
-            variant="outline"
-            @click="openLogin(server)"
-          >
-            Open again
-          </UiButton>
-          <UiButton
+          <Tooltip v-if="waiting[server.name]" label="The same page in your browser">
+            <Button size="sm" @click="openLogin(server)">Open again</Button>
+          </Tooltip>
+          <Tooltip
             v-else-if="server.state === 'failed' && working !== server.name"
-            :data-tip="`/mcp reconnect ${server.name}`"
-            size="xs"
-            variant="outline"
-            @click="reconnect(server)"
+            :label="`/mcp reconnect ${server.name}`"
           >
-            Reconnect
-          </UiButton>
-          <UiButton
-            v-else-if="server.state === 'auth' && working !== server.name"
-            data-tip="Opens your browser"
-            size="xs"
-            variant="outline"
-            @click="logIn(server)"
-          >
-            Log in
-          </UiButton>
+            <Button size="sm" @click="reconnect(server)">Reconnect</Button>
+          </Tooltip>
+          <Tooltip v-else-if="server.state === 'auth' && working !== server.name" label="Opens your browser">
+            <Button size="sm" @click="logIn(server)">Log in</Button>
+          </Tooltip>
           <ConversationSheetSwitch
             v-if="server.state !== 'notin'"
             :is-on="server.state !== 'off'"
