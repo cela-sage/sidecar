@@ -152,7 +152,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(11)_minmax(0,1fr)_--spacing(11)] grid-rows-[--spacing(11)_minmax(0,1fr)_--spacing(7)] overflow-hidden bg-canvas;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(10)_minmax(0,1fr)_--spacing(10)] grid-rows-[--spacing(11.5)_minmax(0,1fr)_--spacing(7.5)] overflow-hidden bg-canvas;
 }
 
 .panes {
@@ -160,7 +160,7 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .side {
-  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-lg bg-surface;
+  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
 .low {
@@ -189,7 +189,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg bg-surface;
+  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
 }
 
