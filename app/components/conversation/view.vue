@@ -23,7 +23,7 @@ const live = useConversation(() => sc.sessionKey.value);
 const turnNow = $turn();
 const now = useNow({ interval: 1000 });
 const chrome = useChrome();
-const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const answerAt = (at: number): string => `your answer at ${clock.format(at)}`;
 
 const key = computed(() => sc.sessionKey.value ?? "");

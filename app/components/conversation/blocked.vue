@@ -14,7 +14,7 @@ const NOTE: Partial<Record<BlockedState, string>> = {
 const blocked = $blocked();
 const sc = useSidecar();
 const tree = useOrgTree();
-const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 const whenOf = ({ at }: BlockedRow): string => {
