@@ -97,10 +97,10 @@ const onKey = (event: KeyboardEvent): void => {
     <textarea v-model="draft" aria-label="Reply to Claude" class="field" placeholder="Reply to Claude…" rows="2" @keydown="onKey" />
 
     <footer>
-      <Tooltip label="Close · {esc}">
+      <Tooltip kbd="esc" label="Close">
         <Button size="sm" variant="ghost" @click="emit('close')">Close</Button>
       </Tooltip>
-      <Tooltip label="Add to the prompt · {enter}">
+      <Tooltip kbd="↵" label="Add to the prompt">
         <Button :disabled="!draft.trim()" size="sm" @click="reply">Reply</Button>
       </Tooltip>
     </footer>
