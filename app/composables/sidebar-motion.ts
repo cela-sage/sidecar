@@ -1,8 +1,3 @@
-import { MOTION_DURATION, resizeX } from "@cela/design/utils/motion";
-
-// resizeX takes its ease as text, so this is --ease-drawer in anime's spelling.
-const DRAWER = "cubicBezier(0.32, 0.72, 0, 1)";
-
 interface Shape {
   isFolded: boolean;
   isOpen: boolean;
@@ -10,7 +5,7 @@ interface Shape {
 
 export const useSidebarMotion = (el: ReturnType<typeof useTemplateRef<HTMLElement>>): void => {
   const stage = $face();
-  let motion: ReturnType<typeof resizeX>;
+  let motion: Animation | undefined;
   let was: Shape | undefined;
 
   watch(
@@ -25,7 +20,7 @@ export const useSidebarMotion = (el: ReturnType<typeof useTemplateRef<HTMLElemen
         node.style.width = `${width}px`;
         return;
       }
-      motion = resizeX(node, width, { duration: MOTION_DURATION.fast, ease: DRAWER });
+      motion = Motion.resizeX(node, width, { duration: Motion.duration("quick") });
     },
     { flush: "post", immediate: true },
   );

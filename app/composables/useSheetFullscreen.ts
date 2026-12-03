@@ -1,4 +1,3 @@
-import { EASE_CSS, MOTION_DURATION, prefersReducedMotion } from "@cela/design/utils/motion";
 import { useEventListener } from "@vueuse/core";
 import type { ComponentPublicInstance, Ref } from "vue";
 import { isTyping } from "~~/lib/web/page/blocks";
@@ -25,8 +24,8 @@ export interface SheetFullscreen {
 }
 
 // The sheet itself grows, so the frame inside it never reloads.
-const GROW = { duration: MOTION_DURATION.slow, easing: EASE_CSS.drawer } satisfies KeyframeAnimationOptions;
-const SHRINK = { duration: MOTION_DURATION.base, easing: EASE_CSS.drawer } satisfies KeyframeAnimationOptions;
+const grow = (): KeyframeAnimationOptions => ({ duration: Motion.duration("slow"), easing: Motion.ease("out") });
+const shrink = (): KeyframeAnimationOptions => ({ duration: Motion.duration("base"), easing: Motion.ease("out") });
 
 // In viewport terms, since that is what a fixed sheet's left and top mean.
 const boxOf = (el: Element): Box => {
@@ -36,15 +35,14 @@ const boxOf = (el: Element): Box => {
 
 export interface FrameOptions {
   box: Box;
-  depth: "lg" | "sm";
+  depth: "float" | "rest";
   radius: string;
 }
 
 const frameOf = ({ box: { height, left, top, width }, depth, radius }: FrameOptions): Keyframe => {
-  const shadow = getComputedStyle(document.documentElement).getPropertyValue(`--shadow-${depth}`).trim();
   return {
     borderRadius: radius,
-    boxShadow: shadow,
+    boxShadow: depth === "float" ? "var(--shadow-float)" : "none",
     height: `${height}px`,
     left: `${left}px`,
     top: `${top}px`,
@@ -70,14 +68,14 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
     isExpanded.value = true;
     isGrown.value = true;
     await nextTick();
-    if (prefersReducedMotion()) return;
+    if (Motion.isReduced()) return;
     growth?.cancel();
     growth = pane.animate(
       [
-        frameOf({ box: from, depth: "sm", radius: restRadius }),
-        frameOf({ box: boxOf(pane), depth: "lg", radius: "0px" }),
+        frameOf({ box: from, depth: "rest", radius: restRadius }),
+        frameOf({ box: boxOf(pane), depth: "float", radius: "0px" }),
       ],
-      GROW,
+      grow(),
     );
   };
 
@@ -85,22 +83,22 @@ export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetF
   const collapse = async (): Promise<void> => {
     isGrown.value = false;
     const pane = preview.value?.$el;
-    if (!(pane instanceof HTMLElement) || !slot.value || !isExpanded.value || prefersReducedMotion()) {
+    if (!(pane instanceof HTMLElement) || !slot.value || !isExpanded.value || Motion.isReduced()) {
       isExpanded.value = false;
       return;
     }
     growth?.cancel();
     const frames = [
-      frameOf({ box: boxOf(pane), depth: "lg", radius: "0px" }),
-      frameOf({ box: boxOf(slot.value), depth: "sm", radius: restRadius }),
+      frameOf({ box: boxOf(pane), depth: "float", radius: "0px" }),
+      frameOf({ box: boxOf(slot.value), depth: "rest", radius: restRadius }),
     ];
-    const shrink = pane.animate(frames, { ...SHRINK, fill: "forwards" });
-    growth = shrink;
-    await shrink.finished.catch(() => undefined);
-    if (growth !== shrink) return;
+    const shrinking = pane.animate(frames, { ...shrink(), fill: "forwards" });
+    growth = shrinking;
+    await shrinking.finished.catch(() => undefined);
+    if (growth !== shrinking) return;
     isExpanded.value = false;
     await nextTick();
-    shrink.cancel();
+    shrinking.cancel();
   };
 
   watch(
