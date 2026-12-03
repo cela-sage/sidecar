@@ -41,7 +41,12 @@ const isPassed = (meta: TaskMeta): boolean =>
         type="button"
         @click="nav.go({ kind: 'ticket', slug: meta.slug })"
       >
-        <AgentAvatar v-if="leadOf(meta)" :animated="false" :name="leadOf(meta)" rank="lead" :size="18" />
+        <AgentAvatar
+          v-if="leadOf(meta)"
+          :animated="false"
+          :size="18"
+          v-bind="faceOf({ name: leadOf(meta) ?? '', role: 'AL' })"
+        />
         <span class="sign-words">
           <span class="sign-title">{{ meta.title }}</span>
           <span class="sign-where">

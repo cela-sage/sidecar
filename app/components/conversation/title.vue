@@ -39,10 +39,8 @@ const place = computed(() => card.value.team ?? card.value.domain);
         <AgentAvatar
           :animated="!isOffline"
           :mono="isOffline"
-          :name="agent.name"
-          :rank="rankOf(role)"
           :size="28"
-          :state="state"
+          v-bind="faceOf({ name: agent.name, role, state })"
         />
       </span>
       <span class="words">

@@ -51,7 +51,7 @@ const name = computed(() => orgRow.value?.name ?? (session.value ? nameOf(sessio
 const face = computed(() => orgRow.value?.agent ?? session.value?.agent);
 const role = computed(() => (session.value?.name ? Titles.parse(session.value.name)?.role : undefined));
 const agentAs = (state: Agent.State): Agent | undefined =>
-  face.value ? { name: face.value.name, rank: rankOf(role.value), state } : undefined;
+  face.value ? faceOf({ name: face.value.name, role: role.value, state }) : undefined;
 const liveState = computed((): Agent.State =>
   isCompacting.value || isReading.value ? "thinking" : MASCOT_STATE[live.mascot.value],
 );
@@ -262,10 +262,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
               <AgentAvatar
                 v-if="blocks[place - 1]?.kind !== 'said'"
                 :animated="false"
-                :name="face.name"
-                :rank="rankOf(role)"
                 :size="24"
-                state="idle"
+                v-bind="faceOf({ name: face.name, role })"
               />
             </span>
             <div class="said-main">

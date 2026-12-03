@@ -21,7 +21,14 @@ const listEl = useTemplateRef<HTMLElement>("listEl");
 const bodyEl = useTemplateRef<HTMLElement>("bodyEl");
 
 const turn = computed(() => history.picked.value);
-const cwd = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.cwd);
+const session = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value));
+const cwd = computed(() => session.value?.cwd);
+const face = computed(() =>
+  faceOf({
+    name: session.value?.agent?.name ?? "Claude",
+    role: session.value?.name ? Titles.parse(session.value.name)?.role : undefined,
+  }),
+);
 const asked = computed(() => history.turns.value.filter((one) => !one.isOpen).length);
 
 const visible = computed(() =>
@@ -207,7 +214,7 @@ useShortcuts(
           </button>
           <p v-else class="ask" data-open="true">Agents kept working after turn {{ turn.turn - 1 }}</p>
           <div v-if="turn.reply" class="say">
-            <AgentAvatar aria-hidden="true" class="mark" name="Claude" :size="20" />
+            <AgentAvatar aria-hidden="true" class="mark" :size="20" v-bind="face" />
             <button
               class="reply plain-button"
               type="button"

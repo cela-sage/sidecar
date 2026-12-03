@@ -1,12 +1,12 @@
 <script lang="ts">
 import { AgentAvatar, type Agent } from "@cela/design";
+import type { Role } from "~~/shared/types/task";
 import type { Speaker } from "~/utils/channel-cast";
 
-export const agentOf = (one: Speaker): Agent => ({
-  name: one.name,
-  rank: one.kind === "assistant" ? "chief" : rankOf(one.role),
-  state: one.presence === "online" ? "idle" : "blocked",
-});
+export const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
+
+export const agentOf = (one: Speaker): Agent =>
+  faceOf({ name: one.name, role: roleOf(one), state: one.presence === "online" ? "idle" : "blocked" });
 </script>
 
 <script lang="ts" setup>
@@ -50,6 +50,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
         :is-stacked="isStacked"
         :name="speaker.name"
         :presence="presence"
+        :role="roleOf(speaker)"
         :size="size"
       />
     </ChannelPeek>
@@ -61,6 +62,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
       :is-stacked="isStacked"
       :name="speaker.name"
       :presence="presence"
+      :role="roleOf(speaker)"
       :size="size"
     />
   </ChannelPeek>

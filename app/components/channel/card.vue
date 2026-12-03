@@ -1,4 +1,5 @@
 <script lang="ts">
+import { roleOf } from "~/components/channel/face.vue";
 import type { TaskMeta } from "~/utils/tasks";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 
@@ -30,7 +31,7 @@ const crew = computed(() => {
   return room.value.members.map((one) => ChannelCast.speaker(all, one.key)).sort(ChannelCast.byName);
 });
 const faces = computed(() =>
-  crew.value.flatMap(({ key, name, face }) => (face ? [{ key, name, icon: face.icon }] : [])).slice(0, FACES_MAX),
+  crew.value.flatMap((one) => (one.face ? [{ ...one, icon: one.face.icon }] : [])).slice(0, FACES_MAX),
 );
 const newest = computed((): ChannelPost | undefined => {
   if (!room.value) return undefined;
@@ -68,6 +69,7 @@ const where = computed(() => {
           :icon="one.icon"
           is-stacked
           :name="one.name"
+          :role="roleOf(one)"
           :size="18"
         />
       </span>

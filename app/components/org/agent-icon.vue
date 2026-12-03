@@ -42,10 +42,8 @@ const isAway = computed(() => isFaded || presence === "offline" || presence === 
       aria-hidden="true"
       :animated="state === 'needs'"
       :mono="isAway"
-      :name="name"
-      :rank="rankOf(role)"
+      v-bind="faceOf({ name, role, state })"
       :size="size"
-      :state="state"
     />
   </span>
 </template>

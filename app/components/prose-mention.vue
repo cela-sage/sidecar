@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
+import { roleOf } from "~/components/channel/face.vue";
 import { peekBelow } from "~/components/conversation/peek.vue";
 
 const { word } = defineProps<{ word: string }>();
@@ -29,6 +30,7 @@ const { at, enter, hold, leave } = useHoverCard({ place: peekBelow, lights: () =
         :icon="mark.speaker.face.icon"
         :name="mark.speaker.name"
         :presence="mark.speaker.presence"
+        :role="roleOf(mark.speaker)"
         :size="14"
       />
       <template v-if="mark.label">{{ mark.label }}</template>
