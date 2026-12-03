@@ -27,7 +27,8 @@ const openNew = (): void => {
 };
 
 useShortcuts({}, { dismiss: () => emit("close"), layer: Layer.Overlay });
-onClickOutside(list, () => emit("close"), { ignore: [".project"] });
+// The chip toggles the menu itself, so its own press must not count as outside.
+onClickOutside(list, () => emit("close"), { ignore: ['.ink-titlebar .ink-chip[aria-haspopup="menu"]'] });
 </script>
 
 <template>
