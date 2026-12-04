@@ -1054,7 +1054,9 @@ board back.
 ### Running a command from the chat
 
 A press of Run on a shell block in an answer, or a `!` at the start of the prompt, opens a live terminal at the end of the
-chat, with a real pty in the conversation's current folder. It starts at 6 rows, grows to 24 and then scrolls inside. Your keys
+chat, with a real pty in the conversation's current folder. It stays at the point where it started, so later answers draw
+below it and it scrolls away with them, running or ended, even when it lands after a turn that was running and Claude Code
+appends its rows below that turn's answer, because the `Ran <id> for <ms> ms from <start>` row carries when it started. It starts at 6 rows, grows to 24 and then scrolls inside. Your keys
 stay in the prompt until you click it, a click outside gives them back, and until that click a mouse move or the wheel sends
 nothing while the terminal's automatic replies still pass. When it ends its text and exit code reach the conversation in the
 rows Claude Code's own `!` writes, and the model answers at once, or at its next turn when `respondToBashCommands` is off. A

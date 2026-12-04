@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.215.2
+
+### Fixed
+
+- **A shell run from the prompt stays where it ran.** A running, waiting or landing shell was drawn after the whole transcript, so it sat at the foot of the chat under every later answer for as long as it lived. Every shell now draws at the point it started and scrolls away with the answers below it, and one that lands after a running turn keeps that place, because the ran row now carries its start.
+- **A landed shell shows its command again.** Claude Code writes a row the mod appends as a held `plugin_note` attachment, which the transcript reader skipped, so a landed shell showed `!` with no command, and one stopped or run with `respondToBashCommands` off lost its output too. The reader takes the held copy and skips the one sent beside the next request.
+
 ## 0.215.1
 
 ### Fixed
