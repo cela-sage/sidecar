@@ -191,6 +191,16 @@ const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): Con
   return said ? spoke({ text: said.text, at, id: Json.text(uuid), joined: true, via: viaOf(attachment) }) : [];
 };
 
+// Claude Code writes a row the mod appends as a held plugin note, and the copy sent beside the next request repeats it.
+const heldOf = ({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] => {
+  const at = atOf(timestamp);
+  if (!at || !isObject(attachment) || attachment.type !== "plugin_note" || attachment.plugin !== "sidecar") return [];
+  const held = Array.isArray(attachment.heldContent) ? attachment.heldContent : [];
+  return held
+    .flatMap((text) => (typeof text === "string" ? spoke({ text, at }) : []))
+    .filter((turn) => turn.kind === "shell-input" || turn.kind === "shell-output");
+};
+
 const ranIn = (content: unknown, at: number): ConversationTurn[] => {
   if (typeof content !== "string") return [];
   const ran = ShellRow.ranOf(content);
@@ -238,7 +248,7 @@ const turnOf = (line: string): ConversationTurn[] => {
 // The 28KB summary body stays on disk for `summaryOf`, and a tool result is read before `saidOf`, which would drop a result-only entry.
 export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (entry.type === "queue-operation") return queuedOf(entry);
-  if (entry.type === "attachment") return joinedOf(entry);
+  if (entry.type === "attachment") return [...joinedOf(entry), ...heldOf(entry)];
   if (entry.isSidechain) return [];
   const at = atOf(entry.timestamp);
   if (!at) return [];
