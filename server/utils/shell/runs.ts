@@ -97,6 +97,7 @@ const ended = async ({ run, holding, ending }: RunsEndedOptions): Promise<void> 
     id: run.id,
     input: ShellRow.input(run.command),
     ms,
+    startedAt: run.startedAt,
     output: printedRow({ run, printed, holding, exit }),
     isStopped: !!holding.isStopping,
   };

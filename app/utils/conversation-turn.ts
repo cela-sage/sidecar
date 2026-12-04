@@ -79,6 +79,7 @@ const Turn = z.object({
       saved: z.object({ path: z.string(), size: z.string() }).optional().catch(undefined),
       ms: z.number().optional().catch(undefined),
       isQuiet: z.boolean().optional().catch(undefined),
+      startedAt: z.number().optional().catch(undefined),
     })
     .optional()
     .catch(undefined),

@@ -36,7 +36,8 @@ async function landOne($: EngineInterface, api: string, landing: ShellLanding): 
   const startsTurn = !landing.isStopped && (await $.settings.read({ key: "respondToBashCommands" })) !== false;
   if (!startsTurn) await $.session.append(said("user", CAVEAT));
   await $.session.append(said("user", landing.input));
-  const ran = `Ran ${landing.id} for ${landing.ms} ms${startsTurn ? "" : " and started no turn"}`;
+  const from = typeof landing.startedAt === "number" ? ` from ${landing.startedAt}` : "";
+  const ran = `Ran ${landing.id} for ${landing.ms} ms${from}${startsTurn ? "" : " and started no turn"}`;
   await $.session.append(said("system", ran));
   if (startsTurn) void $.prompt.submit({ text: landing.output, asUser: true });
   else await $.session.append(said("user", landing.output));

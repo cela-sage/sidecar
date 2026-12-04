@@ -19,6 +19,7 @@ export interface ShellLanding {
   id: string;
   input: string;
   ms: number;
+  startedAt: number;
   output: string;
   isStopped: boolean;
 }

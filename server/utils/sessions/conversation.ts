@@ -42,6 +42,7 @@ export interface ShellDetail {
   saved?: ShellSaved;
   ms?: number;
   isQuiet?: boolean;
+  startedAt?: number;
 }
 
 export interface ConversationTurn {
@@ -204,8 +205,10 @@ const heldOf = ({ attachment, timestamp }: Record<string, unknown>): Conversatio
 const ranIn = (content: unknown, at: number): ConversationTurn[] => {
   if (typeof content !== "string") return [];
   const ran = ShellRow.ranOf(content);
-  if (ran)
-    return [{ role: "system", text: ran.id, at, kind: "shell-ran", shell: { ms: ran.ms, isQuiet: ran.isQuiet } }];
+  if (ran) {
+    const { id, ...shell } = ran;
+    return [{ role: "system", text: id, at, kind: "shell-ran", shell }];
+  }
   return spoke({ text: content, at }).filter((turn) => turn.kind === "command" || turn.kind === "printed");
 };
 

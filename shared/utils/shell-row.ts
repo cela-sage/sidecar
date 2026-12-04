@@ -14,6 +14,7 @@ export interface ShellRan {
   id: string;
   ms: number;
   isQuiet: boolean;
+  startedAt?: number;
 }
 
 export type ShellPiece = { kind: "input"; command: string } | ({ kind: "output" } & ShellOutput);
@@ -33,7 +34,7 @@ const OUTPUT =
 const PERSISTED =
   /^<persisted-output>\nOutput too large \(([^)]+)\)\. Full output saved to: (.+)\n\nPreview \(first [^)]+\):\n([\s\S]*?)\n\.\.\.\n<\/persisted-output>\n?([\s\S]*)$/;
 const NO_OUTPUT = "(Bash completed with no output)";
-const RAN = /^Ran (\S+) for (\d+) ms( and started no turn)?$/;
+const RAN = /^Ran (\S+) for (\d+) ms(?: from (\d+))?( and started no turn)?$/;
 const PREVIEW_CHARS = 2000;
 
 const HELD = "[The user typed into this command, so the rest of its output is held back.]";
@@ -83,8 +84,9 @@ const parse = (row: string): ShellPiece[] => {
 };
 
 const ranOf = (row: string): ShellRan | undefined => {
-  const [, id, ms, quiet] = RAN.exec(row.trim()) ?? [];
-  return id && ms ? { id, ms: Number(ms), isQuiet: !!quiet } : undefined;
+  const [, id, ms, startedAt, quiet] = RAN.exec(row.trim()) ?? [];
+  if (!id || !ms) return undefined;
+  return { id, ms: Number(ms), isQuiet: !!quiet, ...(startedAt ? { startedAt: Number(startedAt) } : {}) };
 };
 
 export const ShellRow = { FULL, HELD, INTERRUPTED, STOPPED_EXIT, input, output, parse, ranOf };

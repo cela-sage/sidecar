@@ -28,7 +28,36 @@ export interface BlocksOf {
   worked?: WorkedTurn[];
 }
 
-const isOver = ({ state }: ShellRun): boolean => state === "missed" || state === "restarted";
+type Placed = { startedAt: number; run: ShellRun } | { startedAt: number; id: string; turns: ConversationTurn[] };
+
+const landingsOf = (stream: ConversationTurn[]): Extract<Placed, { turns: unknown }>[] => {
+  const landings: Extract<Placed, { turns: unknown }>[] = [];
+  let input: ConversationTurn | undefined;
+  let open: Extract<Placed, { turns: unknown }> | undefined;
+  for (const turn of stream) {
+    if (turn.kind === "shell-input") input = turn;
+    const startedAt = turn.kind === "shell-ran" ? turn.shell?.startedAt : undefined;
+    if (input && startedAt) {
+      open = { startedAt, id: turn.text, turns: [input, turn] };
+      landings.push(open);
+    }
+    if (turn.kind !== "shell-output" || !open) continue;
+    open.turns.push(turn);
+    open = undefined;
+    input = undefined;
+  }
+  return landings;
+};
+
+// A shell draws where it started, since a landing waits out a running turn and Claude Code then appends its rows below that turn's answer.
+const placedOf = ({ stream, runs, inBlocks }: Pick<BlocksOf, "stream" | "runs" | "inBlocks">): Placed[] => {
+  const landed = new Set(stream.flatMap((turn) => (turn.kind === "shell-ran" ? [turn.text] : [])));
+  const isDrawnInItsBlock = ({ id, state }: ShellRun): boolean => state === "waiting" && inBlocks.includes(id);
+  const unlanded = runs.filter((run) => !landed.has(run.id) && !isDrawnInItsBlock(run));
+  return [...unlanded.map((run) => ({ startedAt: run.startedAt, run })), ...landingsOf(stream)].toSorted(
+    (one, other) => one.startedAt - other.startedAt,
+  );
+};
 
 const openShell = (out: ConversationBlock[]): ShellShown | undefined => {
   const block = out.findLast((one) => one.kind === "shell" && !!one.shown && !one.shown.output);
@@ -57,6 +86,14 @@ const shellOf = ({ out, turn, id }: ConversationBlocksShellOptions): void => {
   else out.push({ kind: "shell", key: id, shown: { output } });
 };
 
+const place = (out: ConversationBlock[], one: Placed): void => {
+  if ("run" in one) {
+    out.push({ kind: "shell", key: one.run.id, run: one.run });
+    return;
+  }
+  for (const turn of one.turns) shellOf({ out, turn, id: `ran-${one.id}` });
+};
+
 const workedBlock = (one: WorkedTurn): ConversationBlock => ({ kind: "worked", key: `worked-${one.at}`, worked: one });
 
 const spokenOf = (turn: ConversationTurn, key: string): ConversationBlock =>
@@ -64,7 +101,8 @@ const spokenOf = (turn: ConversationTurn, key: string): ConversationBlock =>
 
 const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
-  const over = runs.filter(isOver);
+  const placed = placedOf({ stream, runs, inBlocks });
+  const moved = new Set(placed.flatMap((one) => ("turns" in one ? one.turns : [])));
   const untold = [...worked];
   let between: [ConversationTurn, string][] = [];
   const endGroup = (): void => {
@@ -77,12 +115,12 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf
     between = [];
   };
   for (const [at, turn] of stream.entries()) {
-    if (detail === "answers" && isRun(turn)) continue;
+    if (moved.has(turn) || (detail === "answers" && isRun(turn))) continue;
     const id = `${turn.at}-${at}`;
-    while (over[0] && over[0].startedAt < turn.at) {
-      const run = over.shift();
+    while (placed[0] && placed[0].startedAt < turn.at) {
+      const one = placed.shift();
       endGroup();
-      if (run) out.push({ kind: "shell", key: run.id, run });
+      if (one) place(out, one);
     }
     while (untold[0] && untold[0].until < turn.at) {
       const one = untold.shift();
@@ -136,11 +174,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf
   for (const ask of Object.values(open)) {
     if (ask?.key === key && !claimed.has(ask.ref)) out.push({ kind: "asking", key: ask.ref, ask });
   }
-  const landed = new Set(out.flatMap((block) => (block.kind === "shell" && block.shown?.id ? [block.shown.id] : [])));
-  for (const run of [...over, ...runs.filter((one) => !isOver(one))]) {
-    const isDrawnInItsBlock = run.state === "waiting" && inBlocks.includes(run.id);
-    if (!landed.has(run.id) && !isDrawnInItsBlock) out.push({ kind: "shell", key: run.id, run });
-  }
+  for (const one of placed) place(out, one);
   return out;
 };
 
