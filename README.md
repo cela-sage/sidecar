@@ -1684,7 +1684,9 @@ release, keeps the old rule in `BusyRules.next` until it restarts: a prompt open
 interruption or 2.5 seconds of quiet after a narration closes it, which is why a row nothing answers, such as a
 `/clear`'s note, leaves it Working until the next turn ends. Each flip is
 published as `conversation.changed`, and `GET /api/sessions/busy` returns the conversations with a turn open,
-which the app reads each time its event stream opens, since a restarted server knows none until they grow. A turn
+which the app reads each time its event stream opens. A turn the mod opened before the server restarted was posted to
+the last server, so at start the server reopens the turn of every live process whose mod has posted and whose own
+status in `~/.claude/sessions` is busy or waiting, timed at that status, and the mod's next edge settles it. A turn
 that ends also publishes `conversation.unseen` ahead of that change, and `GET /api/sessions/unseen` returns the
 conversations whose last turn nobody opened, each with its end time. `POST /api/sessions/<key>/seen` with the
 `endedAt` the window saw clears that turn and no newer one, so a click that races a turn ending leaves its dot.
