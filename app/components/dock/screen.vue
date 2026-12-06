@@ -41,11 +41,11 @@ onBeforeUnmount(() => socket?.close());
 
 <style scoped>
 .screen {
-  @apply flex h-full min-h-0 flex-col overflow-hidden;
+  @apply flex h-full min-h-0 flex-col overflow-hidden bg-surface px-4 py-2.5;
 }
 
 .host {
-  @apply min-h-0 flex-1 bg-surface px-4 py-2.5 font-mono;
+  @apply flex min-h-0 flex-1 flex-col justify-end font-mono;
 }
 
 .screen[data-link="closed"] .host {
