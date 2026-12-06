@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.215.3
+
+### Fixed
+
+- **The docked terminal no longer cuts its last line.** The terminal's host carried the gutter as padding, and xterm's fit takes the padding off the terminal element and never off its host, so it counted rows and columns for a box 20px taller and 32px wider than the one it had. The prompt line sat half below the dock's edge and long lines ran past the right one. The screens of Terminal, Run and agent shells now hold the gutter themselves and the host sits at the bottom of it, so the last line shows whole and the pixels short of a row sit above the first one.
+
 ## 0.215.2
 
 ### Fixed
