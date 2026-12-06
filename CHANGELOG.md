@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.215.4
+
+### Fixed
+
+- **An agent mid-turn across a server restart keeps its working mark.** The mod posts a turn's start once, and the server held it only in memory, so a restart during a turn lost it. The mod's next edge, such as a compaction's, then started that key from no turn open, and the sidebar, the conversation page and every member list read the agent as idle until the turn ended, with Claude Code's own status saying busy. At start the server now reopens the turn of each live process whose mod has posted and whose status in `~/.claude/sessions` is busy or waiting, timed at that status, so the mod's turn end still closes it.
+
 ## 0.215.3
 
 ### Fixed
