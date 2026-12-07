@@ -183,11 +183,6 @@ watch(
   @apply decoration-2;
 }
 
-/* A cell grows to fit what it holds, so a link such as a ticket key stays whole instead of breaking at its hyphen. */
-.prose :deep(.ink-table a) {
-  @apply whitespace-nowrap;
-}
-
 .prose :deep(code) {
   @apply ink-text-caption font-mono text-ink;
 }
