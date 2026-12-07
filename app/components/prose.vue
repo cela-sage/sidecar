@@ -1,4 +1,5 @@
 <script lang="ts">
+import { Table } from "@cela/design";
 import type { MarkdownDocument as Tree } from "comark";
 import type { Cast } from "~/utils/channel-cast";
 import ProseChannel from "./prose-channel.vue";
@@ -26,6 +27,7 @@ const COMPONENTS = {
   "mention-ref": ProseMention,
   "page-frame": ProsePage,
   pre: ProseCode,
+  table: Table,
   "ticket-ref": MentionTicket,
 };
 </script>
@@ -118,7 +120,7 @@ watch(
 .prose :deep(ol),
 .prose :deep(pre),
 .prose :deep(blockquote),
-.prose :deep(table) {
+.prose :deep(.ink-table) {
   @apply mx-0 mt-0 mb-[1lh];
 }
 
@@ -204,19 +206,6 @@ watch(
 
 .prose :deep(hr) {
   @apply mx-0 my-3 border-0 border-t border-t-line;
-}
-
-.prose :deep(table) {
-  @apply block w-max max-w-full border-collapse overflow-x-auto;
-}
-
-.prose :deep(th),
-.prose :deep(td) {
-  @apply border border-line-strong px-2.5 py-1 text-left align-top;
-}
-
-.prose :deep(th) {
-  @apply text-center font-normal whitespace-nowrap;
 }
 
 .prose :deep(img) {
