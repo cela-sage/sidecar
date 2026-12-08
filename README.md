@@ -1956,6 +1956,14 @@ sqlite3 ~/.claude/sidecar/sidecar.db ".backup $T/claude/sidecar/sidecar.db"
 cp -R ~/.claude/sidecar/artifacts $T/claude/sidecar/
 ```
 
+`tools/shoot.ts` takes that screenshot, of a page served on this Mac only, in a headless Chrome at twice the size given.
+Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the theme is stored
+where the app's boot script reads it, so one run per theme compares light and dark at the same size.
+
+```sh
+node tools/shoot.ts http://localhost:4848/c/<key> --size 1100x1300 --theme dark --out /tmp/try/dark.png
+```
+
 ## Who reaches the API
 
 Every `/api/` route answers the sidecar's own hosts and nothing else, which `server/middleware/cors.ts` decides through
