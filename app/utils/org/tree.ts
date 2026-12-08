@@ -50,7 +50,7 @@ const teamOf = (meta: TaskMeta, { seats, heard, boards }: Seating): OrgTask => {
     })
     .sort(byCrew);
   const online = onlineOf(leads);
-  const isRunning = online.some((one) => one.mark === "working");
+  const isRunning = online.some((one) => one.mark === "working" || one.mark === "thinking");
   const status = isRunning ? "running" : meta.task.state;
   const raised: Mark[] = heard.raised.has(meta.slug) ? ["raised"] : [];
   const own = isRunning ? [] : [TASK_MARK[status], ...raised];
