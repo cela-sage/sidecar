@@ -58,10 +58,18 @@ export const plural = (count: number, noun: string): string => {
 export const isToday = (at: Date | string | number, now: Date | number = new Date()): boolean =>
   new Date(at).toDateString() === new Date(now).toDateString();
 
-export const clockOf = (stamp: string | undefined, now: Date = new Date()): string => {
+const dateOf = (stamp: string | undefined): Date | undefined => {
   const at = stamp ? new Date(stamp) : undefined;
-  if (!at || Number.isNaN(at.getTime())) return "";
-  const time = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return at && !Number.isNaN(at.getTime()) ? at : undefined;
+};
+
+export const hourOf = (stamp: string | undefined): string =>
+  dateOf(stamp)?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) ?? "";
+
+export const clockOf = (stamp: string | undefined, now: Date = new Date()): string => {
+  const at = dateOf(stamp);
+  if (!at) return "";
+  const time = hourOf(stamp);
   if (isToday(at, now)) return time;
   return `${at.toLocaleDateString([], { day: "numeric", month: "short" })} · ${time}`;
 };
