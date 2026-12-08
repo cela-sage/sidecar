@@ -9,8 +9,10 @@ import type { ChannelPick } from "~/utils/channel-picker";
 import type { MentionRow, Typed } from "~/utils/mentions";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
+import type { ViewBox } from "~/types/frame";
 
 export interface ComposerPieceItem {
+  canOpen?: boolean;
   id: string;
   icon: IconName;
   isMono?: boolean;
@@ -51,7 +53,14 @@ const {
   roster?: ComposerRoster;
   tickets?: TaskMeta[];
 }>();
-const emit = defineEmits<{ escape: []; files: [files: File[]]; fill: []; remove: [id: string]; send: [] }>();
+const emit = defineEmits<{
+  escape: [];
+  files: [files: File[]];
+  fill: [];
+  open: [id: string, at: ViewBox];
+  remove: [id: string];
+  send: [];
+}>();
 
 interface Segment {
   text: string;
@@ -248,12 +257,14 @@ defineExpose({ edit, focus, focusEnd });
       <ComposerPiece
         v-for="one in pieces"
         :key="one.id"
+        :can-open="one.canOpen"
         :icon="one.icon"
         :is-mono="one.isMono"
         :label="one.label"
         :pick="one.pick"
         :preview="one.preview"
         :tip="one.tip"
+        @open="emit('open', one.id, $event)"
         @remove="emit('remove', one.id)"
       />
     </TransitionGroup>

@@ -179,6 +179,7 @@ watch(
         :tickets="tickets"
         @escape="onEscape"
         @files="uploadAll"
+        @open="prompt.reopen"
         @remove="prompt.unattach"
         @send="send"
       />

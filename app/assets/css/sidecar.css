@@ -181,6 +181,11 @@ body {
   @apply flex h-(--island-row-h) flex-none items-center;
 }
 
+/* A note waiting to go marks its passage in the answer, neutral so it reads in both themes. */
+::highlight(sidecar-passage) {
+  background-color: color-mix(in oklch, var(--ink) 16%, transparent);
+}
+
 @utility quote {
   @apply m-0 rounded-l-none rounded-r-md border-l-2 border-l-line-strong bg-surface-raised px-2.5 py-1.5 ink-text-body text-ink-secondary;
 }

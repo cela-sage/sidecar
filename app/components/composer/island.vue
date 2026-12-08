@@ -34,6 +34,7 @@ watch(
         :pieces="pieces"
         placeholder="Message this conversation"
         @files="uploadAll"
+        @open="prompt.reopen"
         @remove="prompt.unattach"
         @send="send"
       />

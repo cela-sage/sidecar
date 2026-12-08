@@ -29,6 +29,7 @@ interface Pointer {
 
 const route = useRoute();
 const chrome = useChrome();
+const prompt = $prompt();
 
 let lit: Element | undefined;
 let seen: CommentTarget | undefined;
@@ -129,14 +130,24 @@ const isShown = (box: Element, end: PageBox): boolean => {
   return true;
 };
 
+// The note keeps the passage's lines, which selectionIn flattens for a one-line excerpt.
+const passageOf = (text: string): string =>
+  text
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
 const offerSelection = (): void => {
   withdraw();
   const selection = selectionIn(document);
   const box = selection?.block?.closest<HTMLElement>("[data-cmt-blocks]");
   const found = box && describe(box);
   if (!selection || !box || !found || !isShown(box, selection.end)) return;
-  const { quote } = selection;
-  offered = { end: selection.end, spot: { ...found, excerpt: quote, kind: "selection", quote } };
+  const quote = passageOf(document.getSelection()?.toString() ?? "") || selection.quote;
+  const spot = { ...found, answer: box.dataset.cmtLabel, excerpt: selection.quote, kind: "selection", quote };
+  offered = { end: selection.end, spot };
   chrome.comment.offer(offered);
 };
 
@@ -223,4 +234,9 @@ onMounted(() => {
 <template>
   <ChromeRings />
   <ChromeCommentChip v-if="chrome.comment.offered.value" :offer="chrome.comment.offered.value" />
+  <ChromeNoteBox
+    v-if="prompt.remarking"
+    :key="prompt.remarking.id ?? prompt.remarking.remark.quote"
+    :remarking="prompt.remarking"
+  />
 </template>

@@ -3,6 +3,7 @@ import type { Topics } from "~~/shared/types/events";
 import type { ElementPick, PickAnchor } from "~~/shared/types/pick";
 import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { Delivery, DeliveryRefusal } from "~~/shared/types/session";
+import type { ViewBox } from "~/types/frame";
 import type { Attachment } from "~/utils/attachments";
 import type { PickThreadRef } from "~~/shared/utils/pick-block";
 import type { CommandCall } from "~~/shared/utils/slash-command";
@@ -20,13 +21,28 @@ export interface PromptNote {
   top?: number;
 }
 
+/** A note on a passage of an agent's answer, which goes as the passage quoted with the note under it. */
+export interface PromptRemark {
+  answer: string;
+  note: string;
+  quote: string;
+  source: string;
+}
+
 export interface PromptBlock {
   id: string;
   label: string;
   note?: PromptNote;
   pick?: ElementPick;
+  remark?: PromptRemark;
   text: string;
   thread?: PickThreadRef;
+}
+
+export interface PromptRemarking {
+  at: ViewBox;
+  id?: string;
+  remark: PromptRemark;
 }
 
 export interface PromptAttach {
@@ -138,8 +154,11 @@ const compose = ({ text, files, blocks }: Draft, threads: Map<string, PickThread
   return AttachedFiles.append(
     [
       PickBlock.of(picks, threads),
-      text.trim(),
-      ...blocks.filter((one) => !one.pick).map((one) => quoteOf(one, threads.get(one.id))),
+      QuoteNotes.textOf(
+        blocks.flatMap((one) => (one.remark ? [one.remark] : [])),
+        text.trim(),
+      ),
+      ...blocks.filter((one) => !one.pick && !one.remark).map((one) => quoteOf(one, threads.get(one.id))),
     ]
       .filter(Boolean)
       .join("\n\n"),
@@ -154,6 +173,8 @@ const anchorsOf = (blocks: PromptBlock[]): Map<string, PickAnchor> =>
       return anchor && !one.thread ? [[one.id, anchor] as const] : [];
     }),
   );
+
+const nameOf = (text: string): string => shorten(text.split(/\s+/).filter(Boolean).slice(0, 4).join(" "), 28);
 
 const bangOf = ({ text, files, blocks }: Draft): string | undefined =>
   files.length || blocks.length ? undefined : ShellBlock.bangOf(text);
@@ -194,6 +215,7 @@ export const $prompt = defineStore(() => {
   const leveled = ref<Partial<Record<string, PromptLevel>>>({});
   const moved = ref<Partial<Record<string, PromptMove>>>({});
   const listed = ref<Partial<Record<string, Listed>>>({});
+  const remarking = ref<PromptRemarking>();
   const focusAsked = ref(0);
   const endAsked = ref(0);
   const isSending = ref(false);
@@ -247,6 +269,37 @@ export const $prompt = defineStore(() => {
     if (!draft) return;
     draft.blocks = [...draft.blocks.filter((one) => one.id !== id), { id, label, note, pick: element, text: body }];
     focusAsked.value += 1;
+  };
+
+  const remark = (next: PromptRemarking): void => {
+    remarking.value = next;
+  };
+
+  const reopen = (id: string, at: ViewBox): void => {
+    const kept = blocks.value.find((one) => one.id === id)?.remark;
+    if (kept) remarking.value = { at, id, remark: kept };
+  };
+
+  const keepRemark = (note: string): void => {
+    const open = remarking.value;
+    const draft = front();
+    remarking.value = undefined;
+    if (!open || !draft) return;
+    const kept = { ...open.remark, note: note.trim() };
+    const block: PromptBlock = {
+      id: open.id ?? crypto.randomUUID(),
+      label: nameOf(kept.note || kept.quote),
+      remark: kept,
+      text: kept.quote,
+    };
+    draft.blocks = draft.blocks.some((one) => one.id === block.id)
+      ? draft.blocks.map((one) => (one.id === block.id ? block : one))
+      : [...draft.blocks, block];
+    focusAsked.value += 1;
+  };
+
+  const dropRemark = (): void => {
+    remarking.value = undefined;
   };
 
   const picture = (id: string, coming: Promise<string | undefined>): void => {
@@ -449,6 +502,7 @@ export const $prompt = defineStore(() => {
   watch(
     () => sc.sessionKey.value,
     (key) => {
+      remarking.value = undefined;
       if (key) void loadCommands(key);
     },
     { immediate: true },
@@ -509,6 +563,7 @@ export const $prompt = defineStore(() => {
     commands,
     holding,
     commandsOf,
+    dropRemark,
     files,
     focus,
     focusAsked,
@@ -519,6 +574,7 @@ export const $prompt = defineStore(() => {
     isReading,
     isSending,
     isWaking,
+    keepRemark,
     landed,
     leveled,
     load: loadCommands,
@@ -526,6 +582,9 @@ export const $prompt = defineStore(() => {
     moved,
     pick,
     picture,
+    remark,
+    remarking,
+    reopen,
     resend,
     run,
     say,

@@ -1,9 +1,11 @@
 <script lang="ts" setup>
 import { Icon, IconButton, Tooltip, type IconName } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
+import type { ViewBox } from "~/types/frame";
 import type { ElementPick } from "~~/shared/types/pick";
 
 const {
+  canOpen = false,
   icon,
   isMono = false,
   label,
@@ -11,6 +13,7 @@ const {
   preview,
   tip,
 } = defineProps<{
+  canOpen?: boolean;
   icon: IconName;
   isMono?: boolean;
   label: string;
@@ -18,7 +21,7 @@ const {
   preview?: string;
   tip?: string;
 }>();
-const emit = defineEmits<{ remove: [] }>();
+const emit = defineEmits<{ open: [at: ViewBox]; remove: [] }>();
 
 const root = useTemplateRef<HTMLElement>("root");
 const isOpen = ref(false);
@@ -26,6 +29,16 @@ const isOpen = ref(false);
 onClickOutside(root, () => {
   isOpen.value = false;
 });
+
+const press = (): void => {
+  if (pick) {
+    isOpen.value = !isOpen.value;
+    return;
+  }
+  if (!canOpen || !root.value) return;
+  const { bottom, left, right, top } = root.value.getBoundingClientRect();
+  emit("open", { bottom, left, right, top });
+};
 </script>
 
 <template>
@@ -35,11 +48,11 @@ onClickOutside(root, () => {
       :open="(pick && !isOpen) || (!pick && !preview && tip) ? undefined : false"
     >
       <component
-        :is="pick ? 'button' : 'span'"
+        :is="pick || canOpen ? 'button' : 'span'"
         class="face"
         :aria-expanded="pick ? isOpen : undefined"
-        :type="pick ? 'button' : undefined"
-        @click="pick && (isOpen = !isOpen)"
+        :type="pick || canOpen ? 'button' : undefined"
+        @click="press"
       >
         <img v-if="preview" alt="" class="thumb" :src="preview" />
         <Icon v-else class="piece-icon" :name="icon" :size="12" />

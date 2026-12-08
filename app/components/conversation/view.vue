@@ -111,6 +111,7 @@ provide(
 
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
+usePassageMarks(column);
 
 watch(
   key,
