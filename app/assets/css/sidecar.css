@@ -253,9 +253,9 @@ body {
   @apply m-0 ink-text-caption text-danger;
 }
 
-/* Ink's breath for something still running, on the keyframes ink.css already ships for StatePill and ToolCall. */
+/* Ink's breath for something still running: a fade out and back every 2s, on the keyframes ink.css ships. */
 @utility breathe {
-  animation: ink-breathe 1.6s var(--ease-in-out) infinite;
+  animation: ink-breathe 2s var(--ease-in-out) infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

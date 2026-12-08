@@ -34,7 +34,7 @@ const holdsInView = computed(
 );
 
 const isOpen = computed(
-  () => isBare || folds.isOpen(group.project.key, Org.isForYou(group.mark) || holdsInView.value),
+  () => isBare || folds.isOpen(group.project.key, Org.isActNow(group.mark) || holdsInView.value),
 );
 const base = computed(() => (isBare ? 0 : 1));
 
@@ -44,7 +44,7 @@ const isDomainFront = (one: OrgDomain): boolean => one.meta.slug === task.slug;
 const isDomainOpen = (one: OrgDomain): boolean =>
   folds.isOpen(
     domainFold(one),
-    Org.isForYou(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
+    Org.isActNow(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
   );
 
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
@@ -165,6 +165,7 @@ const drop = (event: DragEvent): void => {
             :depth="base + 1"
             :is-front="front(row)"
             :mark="row.mark"
+            :presence="row.presence"
             :name="row.name"
             :role="row.role"
             :tip="row.title"
@@ -194,6 +195,7 @@ const drop = (event: DragEvent): void => {
         draggable="true"
         :is-front="front(row)"
         :mark="row.mark"
+        :presence="row.presence"
         :name="row.name"
         :role="row.role"
         :tip="row.title"

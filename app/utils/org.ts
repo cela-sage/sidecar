@@ -26,7 +26,7 @@ export interface CardSeat {
   project?: string;
 }
 
-const { isForYou, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
+const { isActNow, isForYou, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
 
 const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
   const is = (row: OrgConversation): boolean => row.key === key;
@@ -79,6 +79,7 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
     name: row.agent?.name ?? row.name,
     work: row.work ?? row.name,
     mark: row.mark,
+    presence: row.presence,
     ...(row.role ? { role: row.role } : {}),
     ...(group ? { project: group.project.name } : {}),
     ...(domain ? { domain } : {}),
@@ -112,6 +113,7 @@ export const Org = {
   cardOf,
   domainsOf,
   everyone,
+  isActNow,
   isForYou,
   mentionable,
   onlineOf,

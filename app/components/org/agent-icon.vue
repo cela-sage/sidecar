@@ -26,7 +26,9 @@ const {
 }>();
 
 const label = computed(() => [name, presence].filter(Boolean).join(", "));
-const isAway = computed(() => isFaded || presence === "offline" || presence === "removed");
+// Offline is asleep: Ink draws it grey with its eyes shut. Faded and removed only step back.
+const isAsleep = computed(() => presence === "offline");
+const isAway = computed(() => !isAsleep.value && (isFaded || presence === "removed"));
 </script>
 
 <template>
@@ -41,6 +43,7 @@ const isAway = computed(() => isFaded || presence === "offline" || presence === 
     <AgentAvatar
       aria-hidden="true"
       :animated="state === 'needs'"
+      :asleep="isAsleep"
       :mono="isAway"
       v-bind="faceOf({ name, role, state })"
       :size="size"
