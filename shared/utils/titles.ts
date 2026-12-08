@@ -12,6 +12,11 @@ export interface ProjectTitle {
   token: string;
 }
 
+export interface Ticketed {
+  slug: string;
+  task: { id?: string; was?: readonly string[] };
+}
+
 export interface LeadTitle extends ProjectTitle {
   slug: string;
   role?: LeadRole;
@@ -41,10 +46,17 @@ const parse = (name: string): RoleTitle | undefined => {
 };
 
 // The ticket before the role token, or the slug after it, names the task, the way the title rule writes it.
-const belongsTo = (title: RoleTitle, slug: string): boolean => {
+const namesOf = (ticket: string | Ticketed): string[] => {
+  if (typeof ticket === "string") return [ticket.toLowerCase()];
+  const { slug, task } = ticket;
+  return [slug, task.id, ...(task.was ?? [])].flatMap((one) => (one ? one.toLowerCase() : []));
+};
+
+const belongsTo = (title: RoleTitle, ticket: string | Ticketed): boolean => {
   if (!title.role) return false;
+  const names = namesOf(ticket);
   const at = title.words.indexOf(title.role);
-  return title.words.slice(0, at + 2).some((word) => word.toLowerCase() === slug.toLowerCase());
+  return title.words.slice(0, at + 2).some((word) => names.includes(word.toLowerCase()));
 };
 
 const partsOf = ({ was, token }: ProjectTitle): Parts => {

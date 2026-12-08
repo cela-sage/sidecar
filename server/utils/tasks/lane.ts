@@ -17,7 +17,7 @@ import type {
 } from "../../../shared/types/task.ts";
 import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import { Titles, type Ticketed } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { deliver, type DeliverOptions } from "../sessions/inbox.ts";
@@ -217,10 +217,10 @@ const create = ({ title, description = "", kind, bug = false, parent, caller }: 
   return file;
 };
 
-const leadsOf = (sessions: LiveSession[], slug: string): LiveSession[] =>
+const leadsOf = (sessions: LiveSession[], ticket: string | Ticketed): LiveSession[] =>
   sessions.filter((one) => {
     const title = (!one.archived || one.presence === "online") && one.name ? Titles.parse(one.name) : undefined;
-    return title?.role === "IC" && Titles.belongsTo(title, slug);
+    return title?.role === "IC" && Titles.belongsTo(title, ticket);
   });
 
 // An Individual Contributor goes the way a conversation's delete takes it, so its process ends while its transcript stays on disk.
@@ -228,7 +228,7 @@ const remove = async ({ given, caller }: { given: string; caller: Caller }): Pro
   const file = TaskFiles.open(given);
   if (!TaskTrash.holds(file)) throw new Refusal(`${file.slug} lives outside the artifacts, so it stays`, 2);
   const stopped: string[] = [];
-  for (const lead of leadsOf(liveSessions(), file.slug)) {
+  for (const lead of leadsOf(liveSessions(), file)) {
     const outcome = await removeSession(lead.key);
     const done = stopped.length ? `, after stopping ${stopped.join(", ")}` : "";
     if (outcome.refused)
@@ -605,7 +605,7 @@ const hearersOf = ({ caller, kind, slug }: Heard): TaskFile[] => {
   if (slug && kind === "message") return TaskFiles.all().filter((one) => one.slug === slug);
   const title = caller.from ? Titles.parse(caller.from) : undefined;
   if (title?.role !== "IC") return [];
-  return TaskFiles.all().filter((one) => Titles.belongsTo(title, one.slug));
+  return TaskFiles.all().filter((one) => Titles.belongsTo(title, one));
 };
 
 const noLead = ({ slug, why }: { slug: string; why: string }): void => {

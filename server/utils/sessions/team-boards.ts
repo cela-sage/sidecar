@@ -12,7 +12,7 @@ import type {
   TeamTask,
 } from "../../../shared/types/turn.ts";
 import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import { Titles, type Ticketed } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
 import { Channels } from "../channels/index.ts";
@@ -42,10 +42,10 @@ const DENIED: Record<Extract<Claimed, { deny: string }>["deny"], string> = {
 const titleOf = ({ name }: Pick<LiveSession, "name">): ReturnType<typeof Titles.parse> =>
   name ? Titles.parse(name) : undefined;
 
-const crewOf = (slug: string, sessions: LiveSession[]): LiveSession[] =>
+const crewOf = (ticket: string | Ticketed, sessions: LiveSession[]): LiveSession[] =>
   sessions.filter((one) => {
     const title = titleOf(one);
-    return !!title && Titles.belongsTo(title, slug);
+    return !!title && Titles.belongsTo(title, ticket);
   });
 
 const byLive = (a: LiveSession, b: LiveSession): number =>
@@ -202,7 +202,7 @@ const domainOf = (slug: string): DomainBoard => all().domains[slug] ?? { slug, l
 const claim = async ({ given, session, id }: Claim): Promise<{ slug: string; item: BoardItem }> => {
   const file = TaskFiles.open(given, session || undefined);
   const { key } = TaskCaller.of(session);
-  const crew = crewOf(file.slug, liveSessions());
+  const crew = crewOf(file, liveSessions());
   if (!key || !crew.some((one) => one.key === key))
     throw new Refusal(`you are not on ${file.slug}'s team, so its board is not yours to claim from`, 2);
   const lead = leadOf(crew);

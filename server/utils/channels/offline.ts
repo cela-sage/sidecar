@@ -226,7 +226,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
     author.who === "YOU" ||
     author.who === "EA" ||
     (author.who === "DL" && !!token(lead?.name) && token(lead?.name) === token(target.name)) ||
-    (author.who === "AL" && !!leadTitle && Titles.belongsTo(leadTitle, file.slug));
+    (author.who === "AL" && !!leadTitle && Titles.belongsTo(leadTitle, file));
   if (!mayConfirm)
     throw new Refusal(
       `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or the Assistant confirms it, and you are none of them`,

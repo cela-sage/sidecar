@@ -59,7 +59,7 @@ export interface TreeTaskOptions {
 const taskOf = ({ meta, placed, heard, board }: TreeTaskOptions): OrgTask => {
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
   const leads = placed
-    .filter((one) => isTeamSeat(one.title.role) && Titles.belongsTo(one.title, meta.slug))
+    .filter((one) => isTeamSeat(one.title.role) && Titles.belongsTo(one.title, meta))
     .map((one) => {
       const row = conversationOf(one, placing);
       const work = workOf(row, board);

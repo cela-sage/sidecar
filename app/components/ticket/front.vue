@@ -18,7 +18,7 @@ const meta = computed(() => ticket.meta);
 const rail = computed(() => {
   const held = meta.value;
   if (!held) return [];
-  const own = Tasks.railOf(sc.sessions.value, held.slug);
+  const own = Tasks.railOf(sc.sessions.value, held);
   return own.length || !held.task.team ? own : Tasks.railOf(sc.sessions.value, held.task.team);
 });
 const conversation = useHolder(

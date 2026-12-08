@@ -4,7 +4,7 @@ const task = $task();
 
 const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
 const project = computed(() => task.projects.find((one) => one.key === meta.value?.task.project));
-const rail = computed(() => (meta.value ? Tasks.railOf(sc.sessions.value, meta.value.slug) : []));
+const rail = computed(() => (meta.value ? Tasks.railOf(sc.sessions.value, meta.value) : []));
 const conversation = useHolder(
   () => rail.value,
   () => meta.value?.task.lead,

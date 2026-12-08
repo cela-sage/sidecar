@@ -17,7 +17,7 @@ export interface ResumeInput extends KillInput {
 // Only the workstream's own Individual Contributors, never its Domain Lead, its Solution Lead or the Assistant.
 const kill = async ({ given, by }: KillInput): Promise<Killed> => {
   const { file, sessions } = ChannelSync.sync(given);
-  const keys = TaskLane.leadsOf(sessions, file.slug)
+  const keys = TaskLane.leadsOf(sessions, file)
     .filter((one) => one.presence === "online")
     .map((one) => one.key);
   if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is online`, 2);
@@ -36,7 +36,7 @@ const kill = async ({ given, by }: KillInput): Promise<Killed> => {
 
 const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
   const { file, sessions } = ChannelSync.sync(given);
-  const crew = new Map(TaskLane.leadsOf(sessions, file.slug).map((one) => [one.key, one]));
+  const crew = new Map(TaskLane.leadsOf(sessions, file).map((one) => [one.key, one]));
   const asked = [...new Set(keys)];
   if (!asked.length) throw new Refusal("resume needs the keys the kill took", 2);
   const able = asked.filter((key) => crew.get(key)?.presence === "offline");
