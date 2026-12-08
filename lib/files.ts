@@ -76,6 +76,16 @@ export const readTextSafe = (path?: string): string | undefined => {
   }
 };
 
+export const readHead = (path: string, bytes = 4000): string => {
+  const fd = openSync(path, "r");
+  try {
+    const buffer = Buffer.alloc(bytes);
+    return buffer.subarray(0, readSync(fd, buffer, 0, bytes, 0)).toString("utf8");
+  } finally {
+    closeSync(fd);
+  }
+};
+
 export const readJsonRecord = (path: string): Record<string, unknown> | undefined => {
   const value = Json.of(readTextSafe(path));
   return isObject(value) ? value : undefined;

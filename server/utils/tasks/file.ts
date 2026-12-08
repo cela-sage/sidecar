@@ -1,6 +1,6 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { listDir } from "../../../lib/files.ts";
+import { listDir, readHead } from "../../../lib/files.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Resolve } from "../resolve.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
@@ -31,21 +31,10 @@ export interface NewSpinoff {
   thread: string;
 }
 
-const HEAD_BYTES = 4000;
 const H1 = /^#[ \t]+(.+?)[ \t#]*$/m;
 const COMMENTS = /<!--[\s\S]*?-->/g;
 const PARTS = ["Problem", "Pain point", "Solution", "Impact"];
 const SLUG_WORDS = 5;
-
-const head = (path: string): string => {
-  const fd = openSync(path, "r");
-  try {
-    const buffer = Buffer.alloc(HEAD_BYTES);
-    return buffer.subarray(0, readSync(fd, buffer, 0, HEAD_BYTES, 0)).toString("utf8");
-  } finally {
-    closeSync(fd);
-  }
-};
 
 interface Described {
   path: string;
@@ -82,7 +71,7 @@ const all = (): TaskFile[] => {
   const pages = Resolve.ranked(dir, names);
   return names
     .filter((name) => name.endsWith(".md"))
-    .flatMap((name) => describe({ path: join(dir, name), text: head(join(dir, name)), pages }) ?? []);
+    .flatMap((name) => describe({ path: join(dir, name), text: readHead(join(dir, name)), pages }) ?? []);
 };
 
 const localDate = (at: Date): string =>
