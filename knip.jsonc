@@ -13,7 +13,7 @@
         "hooks/register.tsx",
         "lib/sidecar/assets/*.css",
         "lib/web/page/{agent,framed}.ts",
-        "server/scripts/versions.ts",
+        "server/scripts/*.ts",
         "tools/*.ts",
         "tools/icons/*.ts",
         "tools/mod/*.ts"
