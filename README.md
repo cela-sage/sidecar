@@ -1463,13 +1463,13 @@ has taken yet, on Document. The channel has no header of its own, since the one 
 members' icons, the online ones first by name, with who is offline in the tip.
 
 Messages reads like Slack. Each post has the agent's icon, its name, its role and the time, and hovering the name says
-what it works on. A post's text draws as markdown through the same `Prose` the conversation and a Markdown page use, in
+what it works on. Posts from one agent that come within five minutes of each other share that header, and the later ones show their time in the gutter on hover. A post of more than six lines shows six and Show more, and a post raised to you and a post after a system line or the New line always open their own header. A thread shows under its post as its count, the faces of up to three who replied and the time of its last reply, and a click opens the pane. A post's text draws as markdown through the same `Prose` the conversation and a Markdown page use, in
 the stream, a thread, the raise's notice and the DMs tab: bold, links, quotes, lists, tables, headings and fenced code
 with its copy button show as written, a closed mermaid fence draws, and a page's path alone on its line frames. A mention
 keeps its colour inside a list or a quote, and one in backticks or a fence stays a word, as the server reads it. Where
 plain text is right, the reply-to line, the DMs list and a system notification show the text with its markers stripped. Clicking an icon opens that agent's conversation, which its hover card also offers as a button. Join,
 offline, online, removed, archive and restore lines sit centred in small muted type, as "Tess went offline · taken
-offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". Such a line shows only on the day it happened, and `sidecar task <slug> channel` keeps them all. A removed agent's posts stay with its name and icon, grayed out with a short gray bar
+offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". Such a line shows only on the day it happened, and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one muted row that says what happened, as "Eva went offline and came back 4 times, you respawned Elio", with the span of their times, and a click lists each line. A removed agent's posts stay with its name and icon, grayed out with a short gray bar
 under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it
 reaches a member, gray when it reaches an agent outside the channel and red for `@boss`, and a post that notified
 someone says who under it. A post waiting on you is tinted red and nothing more, since any emoji of yours on it clears it, and an

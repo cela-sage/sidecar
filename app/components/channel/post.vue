@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Message, QuestionCard, Trace } from "@cela/design";
+import { Button, Icon, Message, QuestionCard } from "@cela/design";
 import { Handles } from "~~/shared/utils/handles";
 import { Plain } from "~~/shared/utils/plain";
 import { agentOf } from "~/components/channel/face.vue";
@@ -25,10 +25,10 @@ const notices = $notices();
 const copy = useCopy();
 const isOpen = ref(false);
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
-const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
 const agent = computed(() => agentOf(item.speaker));
 const time = computed(() => clockOf(item.at));
+const isFollow = computed(() => !isPane && !item.opensGroup);
 const isYou = computed(() => item.speaker.kind === "you");
 const isAsking = computed(() => item.raise === "waiting");
 
@@ -60,12 +60,11 @@ const summary = computed(() => {
   if (!plain) return item.pictures.length ? "Shared a picture" : "Shared a page";
   return plain.match(SENTENCE)?.[1] ?? plain;
 });
-const lead = computed(() => {
-  if (item.raise !== "none") return `${item.speaker.name} asked you`;
-  return aimed.value.names.length ? `${item.speaker.name} to ${andList(aimed.value.names)}` : item.speaker.name;
-});
 const reach = computed(() =>
   item.reach && (item.reach.includes(" · ") || !aimed.value.names.length) ? item.reach : undefined,
+);
+const hasFoot = computed(
+  () => !!(reach.value || item.reactions.length || item.isFinished || item.outside.length || item.thread),
 );
 const answers = computed(() => [
   { label: "Yes", reason: `Reacts with a check, and ${item.speaker.name} goes on` },
@@ -130,6 +129,7 @@ const pick = (key: MoreItem["key"]): void => {
   <article
     class="post"
     :data-focused="isFocused"
+    :data-follow="isFollow"
     :data-post="item.id"
     :data-pane="isPane"
     :data-presence="item.speaker.presence"
@@ -149,33 +149,29 @@ const pick = (key: MoreItem["key"]): void => {
     </div>
 
     <Message
-      v-else-if="isPane || isYou"
+      v-else
+      v-model:open="isOpen"
+      :clamp="!isPane"
+      :follow="isFollow"
       :from="isYou ? 'person' : 'agent'"
       :name="isYou ? 'You' : item.speaker.name"
       :rank="agent.rank"
       :state="agent.state"
-      :time="time"
+      :time="isFollow ? hourOf(item.at) : time"
     >
-      <ChannelBody :files="files" :is-pane="isPane" :item="item" @add="openPicker" @react="react" @thread="emit('thread', $event)" />
+      <template v-if="!isPane && !isYou" #face>
+        <span class="face"><ChannelFace is-openable look="plain" :size="32" :speaker="item.speaker" /></span>
+      </template>
+      <div v-if="isPane" class="stack">
+        <ChannelBody :files="files" is-pane :item="item" />
+        <ChannelFoot is-pane :item="item" @add="openPicker" @react="react" />
+      </div>
+      <ChannelBody v-else :files="files" :is-pane="false" :item="item" @thread="emit('thread', $event)" />
+      <template v-if="!isPane && hasFoot" #foot>
+        <ChannelFoot :is-pane="false" :item="item" @add="openPicker" @react="react" @thread="emit('thread', $event)" />
+        <p v-if="reach" class="reach"><Icon name="atSign" :size="12" />{{ reach }}</p>
+      </template>
     </Message>
-
-    <Trace
-      v-else-if="item.thread"
-      :agent="agent"
-      :lead="lead"
-      :replies="replies"
-      :summary="summary"
-      :time="time"
-      @open="emit('thread', item.id)"
-    />
-
-    <Trace v-else v-model:open="isOpen" :agent="agent" :lead="lead" :summary="summary" :time="time">
-      <ChannelBody :files="files" :is-pane="isPane" :item="item" @add="openPicker" @react="react" @thread="emit('thread', $event)" />
-    </Trace>
-
-    <p v-if="reach && !isOpen && !isPane && !isAsking" class="reach">
-      <Icon name="atSign" :size="12" />{{ reach }}
-    </p>
 
     <ChannelPostBar
       v-if="canReact && !isAsking"
@@ -202,6 +198,10 @@ const pick = (key: MoreItem["key"]): void => {
   @apply bg-surface-raised;
 }
 
+.post[data-follow="true"] {
+  @apply -mt-6;
+}
+
 .post:hover :deep(.bar),
 .post:has(:focus-visible) :deep(.bar) {
   @apply opacity-100;
@@ -217,7 +217,15 @@ const pick = (key: MoreItem["key"]): void => {
 }
 
 .reach {
-  @apply m-0 mt-0.5 flex items-center gap-1.5 pl-9 ink-text-caption text-ink-tertiary;
+  @apply m-0 flex items-center gap-1.5 ink-text-caption text-ink-tertiary;
+}
+
+.face {
+  @apply flex-none self-start;
+}
+
+.stack {
+  @apply flex min-w-0 flex-col gap-1;
 }
 
 .post[data-presence="removed"] {

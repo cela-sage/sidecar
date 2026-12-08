@@ -55,6 +55,7 @@ watch(
               @thread="open"
             />
             <ChannelLine v-else-if="item.kind === 'system'" :item="item" />
+            <ChannelFold v-else-if="item.kind === 'fold'" :item="item" />
             <div v-else class="divider" role="separator">{{ item.text }}</div>
           </template>
         </div>

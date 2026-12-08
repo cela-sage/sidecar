@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.219.0
+
+### Added
+
+- **A channel reads like Slack.** Every agent post draws as Ink's `Message` with its face, name, time and whole body, where an agent's post was one line cut at the window's edge, opened by a click, and a post with replies could not be read in the channel at all. A body of more than six lines shows six and Show more. Posts from one agent within five minutes of each other share one header, and the later ones show their time in the gutter on hover. A raised post, a system line and the New line each start a new header. A thread shows under its post as its count, the faces of up to three who replied and the time of the last reply. The "Eva to Elio and Sam" lead is gone, and the @ names in the body carry it.
+- **Two or more system lines in a row fold into one quiet row.** The row says what happened, such as "Eva went offline and came back 4 times, you respawned Elio", with the span of their times, and a click lists each line. A single system line looks as before. The thread pane and the conversation view are unchanged.
+- **Ink's `Message` takes a face, a follow-on row, a clamp and a foot.** The `face` slot swaps the avatar, `follow` draws a row with no header, `clamp` folds a long body at six lines behind Show more, and the `foot` slot draws below the fold so reactions and replies stay in view. Each has a story. `@cela/design` is at 0c0735a.
+
 ## 0.218.0
 
 ### Added

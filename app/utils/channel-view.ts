@@ -53,15 +53,26 @@ export interface PostItem {
   isBroadcast: boolean;
   isFinished: boolean;
   isLastReport: boolean;
+  opensGroup: boolean;
 }
 
 export interface SystemItem {
   kind: "system";
   id: string;
   at: string;
+  act: Kind | "picked";
   who: Speaker[];
   text: string;
   meta: string;
+}
+
+export interface FoldItem {
+  kind: "fold";
+  id: string;
+  at: string;
+  until: string;
+  text: string;
+  lines: SystemItem[];
 }
 
 export interface DividerItem {
@@ -71,6 +82,7 @@ export interface DividerItem {
 }
 
 export type ChannelItem = PostItem | SystemItem | DividerItem;
+export type StreamItem = ChannelItem | FoldItem;
 
 export interface DmItem {
   id: string;
@@ -202,6 +214,7 @@ const postOf = ({ post, context, picked = [] }: ChannelViewPostOptions): PostIte
     isBroadcast: !!post.broadcast,
     isFinished: !!post.finished,
     isLastReport: !!post.finished && lastPostOf(channel, post.by) === post.id,
+    opensGroup: true,
     ...(post.answered ? { answered: post.answered } : {}),
     ...(reach ? { reach } : {}),
     ...(replies.length ? { thread: summaryOf(replies, context) } : {}),
@@ -299,7 +312,15 @@ const say = <K extends Kind>(kind: K, options: ChannelViewSayOptions<K>): Said =
 
 const systemOf = (line: SystemLine, { channel, cast }: Context): SystemItem => {
   const { keys, text, meta } = say(line.kind, { line, cast, title: channel.title });
-  return { kind: "system", id: line.id, at: line.at, who: keys.map((key) => speaker(cast, key)), text, meta };
+  return {
+    kind: "system",
+    id: line.id,
+    at: line.at,
+    act: line.kind,
+    who: keys.map((key) => speaker(cast, key)),
+    text,
+    meta,
+  };
 };
 
 const contextOf = (channel: Channel, cast: Cast): Context => ({ channel, cast, raised: new Set(channel.raised) });
@@ -307,15 +328,87 @@ const contextOf = (channel: Channel, cast: Cast): Context => ({ channel, cast, r
 const firstNewOf = (lines: ChannelLine[], since?: string): string | undefined =>
   since ? lines.find((line) => line.at > since && !(line.kind === "post" && line.by === you.key))?.id : undefined;
 
+const GROUP_MS = 5 * 60_000;
+
+// A raised post draws as an answer card with no header of its own, so it never shares one.
+const followsOn = (previous: StreamItem | undefined, post: PostItem): boolean =>
+  previous?.kind === "post" &&
+  previous.speaker.key === post.speaker.key &&
+  previous.raise !== "waiting" &&
+  post.raise !== "waiting" &&
+  Date.parse(post.at) - Date.parse(previous.at) <= GROUP_MS;
+
+interface Tally {
+  name?: string;
+  text: string;
+  count: number;
+  went: number;
+  back: number;
+}
+
+const timesOf = (count: number): string => (count === 1 ? "" : ` ${count} times`);
+
+const tallyPhrase = ({ name, text, count, went, back }: Tally): string => {
+  if (!name) return `${text}${timesOf(count)}`;
+  if (!back) return `${name} went offline${timesOf(went)}`;
+  if (!went) return `${name} came back online${timesOf(back)}`;
+  return `${name} went offline and came back${timesOf(went)}`;
+};
+
+const foldTextOf = (lines: SystemItem[]): string => {
+  const tallies = new Map<string, Tally>();
+  for (const { act, who, text } of lines) {
+    const isPresence = act === "offline" || act === "online";
+    for (const one of isPresence ? who : [undefined]) {
+      const key = one ? `presence:${one.key}` : `line:${text}`;
+      const tally = tallies.get(key) ?? { name: one?.name, text, count: 0, went: 0, back: 0 };
+      tally.count += 1;
+      if (act === "offline") tally.went += 1;
+      if (act === "online") tally.back += 1;
+      tallies.set(key, tally);
+    }
+  }
+  return [...tallies.values()]
+    .map((tally, at) => {
+      const phrase = tallyPhrase(tally);
+      return at && phrase.startsWith("You ") ? `you${phrase.slice(3)}` : phrase;
+    })
+    .join(", ");
+};
+
+const foldOf = (lines: SystemItem[]): FoldItem => ({
+  kind: "fold",
+  id: `fold:${lines[0]?.id ?? ""}`,
+  at: lines[0]?.at ?? "",
+  until: lines.at(-1)?.at ?? "",
+  text: foldTextOf(lines),
+  lines,
+});
+
 // Who went offline only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
-const streamOf = ({ channel, cast, since, now = new Date() }: StreamOptions): ChannelItem[] => {
+const streamOf = ({ channel, cast, since, now = new Date() }: StreamOptions): StreamItem[] => {
   const context = contextOf(channel, cast);
   const shown = channel.lines.filter((line) => line.kind === "post" || isToday(line.at, now));
   const first = firstNewOf(shown, since);
-  return shown.flatMap((line): ChannelItem[] => [
-    ...(line.id === first ? [{ kind: "divider" as const, id: `new:${line.id}`, text: "New" }] : []),
-    line.kind === "post" ? postOf({ post: line, context }) : systemOf(line, context),
-  ]);
+  const items: StreamItem[] = [];
+  let run: SystemItem[] = [];
+  const settle = (): void => {
+    items.push(...(run.length > 1 ? [foldOf(run)] : run));
+    run = [];
+  };
+  for (const line of shown) {
+    if (line.id === first) {
+      settle();
+      items.push({ kind: "divider", id: `new:${line.id}`, text: "New" });
+    }
+    if (line.kind === "post") {
+      settle();
+      const post = postOf({ post: line, context });
+      items.push({ ...post, opensGroup: !followsOn(items.at(-1), post) });
+    } else run.push(systemOf(line, context));
+  }
+  settle();
+  return items;
 };
 
 export interface ChannelViewPaneOptions {
@@ -344,6 +437,7 @@ const paneOf = ({ channel, cast, root }: ChannelViewPaneOptions): ChannelItem[] 
         kind: "system",
         id: `picked:${reply.id}`,
         at: reply.at,
+        act: "picked",
         who: picked.map((key) => speaker(cast, key)),
         text: `${namesOf(cast, picked)} picked it up`,
         meta: "· it was waiting on you",
