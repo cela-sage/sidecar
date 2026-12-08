@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.221.0
+
+### Fixed
+
+- **A channel post shows its whole body.** A body of more than six lines was cut at six with its bottom fading out and a Show more under it, so a long post could not be read where it sat. The fold, its fade and Show more are gone, and Ink's `Message` loses `clamp` and `open` with them, keeping `face`, `follow` and `foot`. `@cela/design` is at 91587e1.
+
 ## 0.220.0
 
 ### Added

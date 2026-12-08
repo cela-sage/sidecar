@@ -1463,7 +1463,7 @@ has taken yet, on Document. The channel has no header of its own, since the one 
 members' icons, the online ones first by name, with who is offline in the tip.
 
 Messages reads like Slack. Each post has the agent's icon, its name, its role and the time, and hovering the name says
-what it works on. Posts from one agent that come within five minutes of each other share that header, and the later ones show their time in the gutter on hover. A post of more than six lines shows six and Show more, and a post raised to you and a post after a system line or the New line always open their own header. A thread shows under its post as its count, the faces of up to three who replied and the time of its last reply, and a click opens the pane. A post's text draws as markdown through the same `Prose` the conversation and a Markdown page use, in
+what it works on. Posts from one agent that come within five minutes of each other share that header, and the later ones show their time in the gutter on hover. A post always shows its whole body, and a post raised to you and a post after a system line or the New line always open their own header. A thread shows under its post as its count, the faces of up to three who replied and the time of its last reply, and a click opens the pane. A post's text draws as markdown through the same `Prose` the conversation and a Markdown page use, in
 the stream, a thread, the raise's notice and the DMs tab: bold, links, quotes, lists, tables, headings and fenced code
 with its copy button show as written, a closed mermaid fence draws, and a page's path alone on its line frames. A mention
 keeps its colour inside a list or a quote, and one in backticks or a fence stays a word, as the server reads it. Where

@@ -23,7 +23,6 @@ const channel = $channel();
 const nav = $nav();
 const notices = $notices();
 const copy = useCopy();
-const isOpen = ref(false);
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
 const agent = computed(() => agentOf(item.speaker));
@@ -150,8 +149,6 @@ const pick = (key: MoreItem["key"]): void => {
 
     <Message
       v-else
-      v-model:open="isOpen"
-      :clamp="!isPane"
       :follow="isFollow"
       :from="isYou ? 'person' : 'agent'"
       :name="isYou ? 'You' : item.speaker.name"
