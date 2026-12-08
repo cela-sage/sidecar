@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.217.0
+
+### Added
+
+- **Several notes in one message.** Selecting a passage of an agent's answer and pressing Note for Claude or ⌘K opens a small box with the passage and a note field, where Enter keeps the note and Esc adds nothing. Each kept note waits in the composer as a chip named by its first words, which opens its box again to edit it and drops with its cross, and its passage stays highlighted in the answer until the message goes, after leaving the conversation and coming back too. On send, every passage goes whole, quoted under its answer's time with its note below it, in the order added, then a `---` line and the composer text, through `QuoteNotes` in `app/utils/composer.ts`. A send that fails brings the chips and their highlights back.
+
 ## 0.216.0
 
 ### Added
