@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.216.0
+
+### Added
+
+- **A message of notes draws each quote above its note.** A message that quotes several passages of an answer, each with its note, showed as raw text in its bubble, so its `> ` lines and source lines read as noise. The sent bubble and its queued copy now draw each quote as muted words on a bar with its note under it, show the first two pairs with Show more for the rest, and keep the composer text after the last `---` line below them, never folded. `QuoteNotes` in `app/utils/composer.ts` writes that format for the composer and reads it back for the bubble, so the two cannot drift.
+
+### Fixed
+
+- **A queued copy gives way to its landed row when the sent text ends in spaces.** The transcript keeps a message trimmed, while the queued copy compared its text as sent, so a sent text with spaces at either end never matched its row and stayed drawn beside it. Both sides compare trimmed now.
+
 ## 0.215.4
 
 ### Fixed
