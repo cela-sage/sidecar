@@ -11,7 +11,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **A note can quote your own message.** A selection in a message you sent offers Note for Claude and ⌘K like one in an answer, and opens the same note box with its chip, highlight and send. Inside a sent message that already holds quotes and notes, the selection quotes the words you selected. The pair goes out under `About your message at 17:20:`, which the sent bubble reads back as a quote above its note.
+- **A note can quote your own message.** A selection in a message you sent offers Note for Claude and ⌘K like one in an answer, and opens the same note box with its chip, highlight and send. Inside a sent message that already holds quotes and notes, the selection quotes the words you selected. The pair goes out under `About my message at 17:20:`, since the agent reads it and an answer stays `About your answer at 17:21:`, and the sent bubble reads back as a quote above its note.
 
 ## 0.221.0
 

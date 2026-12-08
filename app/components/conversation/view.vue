@@ -23,7 +23,11 @@ const turnNow = $turn();
 const now = useNow({ interval: 1000 });
 const chrome = useChrome();
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const saidAt = (said: "answer" | "message", at: number): string => `your ${said} at ${clock.format(at)}`;
+// The line goes to the agent, so its answer is "your" and the user's own message is "my".
+const saidAt = (said: "answer" | "message", at: number): string => {
+  const whose = { answer: "your answer", message: "my message" } as const;
+  return `${whose[said]} at ${clock.format(at)}`;
+};
 
 const key = computed(() => sc.sessionKey.value ?? "");
 // The turn bus knows a turn is open before its first block lands, which is when Stop matters most.
