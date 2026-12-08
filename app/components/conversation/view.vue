@@ -163,7 +163,9 @@ const youIds = computed(() =>
 const landedOf = (one: PromptSent): boolean =>
   live.stream.value.some(
     (turn) =>
-      (turn.role === "user" || turn.kind === "command") && turn.at >= one.at - 5000 && turn.text.trim() === one.text,
+      (turn.role === "user" || turn.kind === "command") &&
+      turn.at >= one.at - 5000 &&
+      turn.text.trim() === one.text.trim(),
   );
 const pending = computed(() => prompt.sent.filter((one) => one.key === key.value && !landedOf(one)));
 
