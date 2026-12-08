@@ -1,26 +1,26 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { type Agent, Tooltip } from "@cela/design";
 import { MARK_LABEL } from "~/components/org/mark.vue";
 import type { NoticeAim } from "~/stores/notices";
 import type { Mark } from "~/utils/org";
 
-const { aim, mark } = defineProps<{ aim?: NoticeAim; mark: Mark }>();
+const { aim, color, mark } = defineProps<{ aim?: NoticeAim; color?: Agent.Color; mark: Mark }>();
 
 const notices = $notices();
 </script>
 
 <template>
-  <Tooltip v-if="Org.isForYou(mark)" label="Opens the bell on this">
+  <Tooltip v-if="Org.isActNow(mark)" label="Opens the bell on this">
     <button
       class="press plain-button focusable"
       type="button"
       :aria-label="`${MARK_LABEL[mark]}. Opens the bell on this`"
       @click.stop="notices.showBell(aim)"
     >
-      <OrgMark :mark="mark" />
+      <OrgMark :color="color" :mark="mark" />
     </button>
   </Tooltip>
-  <OrgMark v-else :mark="mark" />
+  <OrgMark v-else :color="color" :mark="mark" />
 </template>
 
 <style scoped>

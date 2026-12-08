@@ -1,4 +1,5 @@
 <script lang="ts">
+import { type Agent, StateMark } from "@cela/design";
 import type { Mark } from "~/utils/org";
 
 export const MARK_LABEL: Record<Mark, string> = {
@@ -6,6 +7,7 @@ export const MARK_LABEL: Record<Mark, string> = {
   working: "Working",
   needs: "Needs you",
   waits: "Waits on your input",
+  failed: "Lost its connection",
   third: "Waits on someone else",
   queued: "Not started",
   unseen: "Finished, not opened yet",
@@ -13,36 +15,28 @@ export const MARK_LABEL: Record<Mark, string> = {
   offline: "Offline",
   archived: "Archived",
 };
+
+// An agent's state draws Ink's own mark. Not started, offline, archived and a finished receipt are not states.
+const STATE: Partial<Record<Mark, Agent.Mark>> = {
+  raised: "needs",
+  needs: "needs",
+  waits: "needs",
+  failed: "error",
+  working: "working",
+  unseen: "unread",
+  third: "blocked",
+};
 </script>
 
 <script lang="ts" setup>
-const { mark } = defineProps<{ mark: Mark }>();
+const { color, mark } = defineProps<{ color?: Agent.Color; mark: Mark }>();
 </script>
 
 <template>
-  <span class="mark" role="img" :aria-label="MARK_LABEL[mark]" :data-mark="mark">
-    <svg v-if="mark === 'raised'" class="at" viewBox="0 0 12 12" aria-hidden="true">
-      <circle cx="6" cy="6" r="6" />
-      <g transform="translate(2.2 2.2) scale(0.317)">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
-      </g>
-    </svg>
-    <span v-else-if="mark === 'working'" aria-hidden="true" class="spin breathe" />
-    <svg v-else-if="mark === 'needs' || mark === 'waits'" class="alert" viewBox="0 0 12 12" aria-hidden="true">
-      <circle cx="6" cy="6" r="6" />
-      <path d="M6 3.1v3.4" />
-      <circle class="point" cx="6" cy="8.7" r="0.95" />
-    </svg>
-    <svg v-else-if="mark === 'third'" class="clock" viewBox="0 0 12 12" aria-hidden="true">
-      <circle cx="6" cy="6" r="4.9" />
-      <path d="M6 3.6V6l1.6 1.1" />
-    </svg>
-    <svg v-else-if="mark === 'queued'" class="hollow" viewBox="0 0 12 12" aria-hidden="true">
+  <StateMark v-if="STATE[mark]" :color="color" :data-mark="mark" :label="MARK_LABEL[mark]" :state="STATE[mark]" />
+  <span v-else class="mark" role="img" :aria-label="MARK_LABEL[mark]" :data-mark="mark">
+    <svg v-if="mark === 'queued'" class="hollow" viewBox="0 0 12 12" aria-hidden="true">
       <circle cx="6" cy="6" r="2.75" />
-    </svg>
-    <svg v-else-if="mark === 'unseen'" class="dot" viewBox="0 0 12 12" aria-hidden="true">
-      <circle cx="6" cy="6" r="2.5" />
     </svg>
     <svg v-else-if="mark === 'offline'" class="offline" viewBox="0 0 12 12" aria-hidden="true">
       <circle cx="6" cy="6" r="3" />
@@ -67,53 +61,9 @@ svg {
   @apply size-3 fill-none;
 }
 
-.at > circle {
-  @apply fill-danger;
-}
-
-.at g {
-  @apply stroke-on-invert;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.spin {
-  @apply inline-block size-1.5 flex-none rounded-full bg-current;
-}
-
-.alert circle {
-  @apply fill-danger;
-}
-
-.mark[data-mark="waits"] .alert circle {
-  @apply fill-ink-secondary;
-}
-
-.alert path {
-  @apply stroke-on-invert;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-
-.alert .point {
-  @apply fill-on-invert;
-}
-
-.clock {
-  @apply stroke-ink;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .hollow {
   @apply stroke-ink-secondary;
   stroke-width: 1.5;
-}
-
-.dot circle {
-  @apply fill-ink;
 }
 
 .offline {

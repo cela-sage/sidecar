@@ -1,13 +1,14 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
-import type { AgentFace, LiveSession, SessionAgent } from "~~/shared/types/session";
+import type { AgentFace, LiveSession, Presence, SessionAgent } from "~~/shared/types/session";
 import type { Project, Role, TaskState } from "~~/shared/types/task";
 import type { TeamBoard } from "~~/shared/types/turn";
 import type { Busy } from "../../../shared/utils/busy.ts";
 import type { TaskMeta } from "../tasks.ts";
 
-// Amber is a conversation outside a task waiting on you, red a task or its Individual Contributor waiting on you.
+// Colour means alive: a mark is black and white at rest, takes the agent's colour while it works or has news,
+// and turns red only for a lost connection.
 export type Mark =
-  "raised" | "working" | "needs" | "waits" | "third" | "queued" | "unseen" | "idle" | "offline" | "archived";
+  "raised" | "working" | "needs" | "waits" | "failed" | "third" | "queued" | "unseen" | "idle" | "offline" | "archived";
 
 export interface OrgConversation {
   key: string;
@@ -15,6 +16,7 @@ export interface OrgConversation {
   name: string;
   role?: Role;
   mark: Mark;
+  presence: Presence;
   slug?: string;
   agent?: AgentFace;
   agents?: SessionAgent[];
@@ -63,6 +65,7 @@ export interface OrgInput {
   busy?: Record<string, Busy>;
   unseen?: string[];
   raised?: string[];
+  failed?: string[];
   order?: OrgOrder;
   boards?: Record<string, TeamBoard>;
 }

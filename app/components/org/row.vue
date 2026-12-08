@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
-import type { AgentFace } from "~~/shared/types/session";
+import { Agent, Icon, Tooltip } from "@cela/design";
+import type { AgentFace, Presence } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { Mark } from "~/utils/org";
 
@@ -14,8 +14,8 @@ const {
   isTask = false,
   mark,
   name,
+  presence,
   role,
-  sub,
   tip,
 } = defineProps<{
   agent?: AgentFace;
@@ -27,8 +27,8 @@ const {
   isTask?: boolean;
   mark: Mark;
   name: string;
+  presence?: Presence;
   role?: Role;
-  sub?: string;
   tip?: string;
 }>();
 const emit = defineEmits<{ open: [] }>();
@@ -37,6 +37,14 @@ const conversationMenu = $conversationMenu();
 const tree = useOrgTree();
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
 const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conversation) : undefined));
+const away = computed(() => Org.presenceOf({ mark, presence }));
+// A live mark takes the colour of the face beside it.
+const color = computed(() => (agent ? Agent.colorOf(faceOf({ name: agent.name, role })) : undefined));
+// The face acts out what the mark says only where it needs you or failed; anything else stays a calm face.
+const state = computed((): Agent.State => {
+  if (Org.isForYou(mark)) return "needs";
+  return mark === "failed" ? "error" : "idle";
+});
 </script>
 
 <template>
@@ -49,6 +57,8 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
     :data-front="isFront"
     :data-icon="!!agent"
     :data-mark="mark"
+    :data-act-now="Org.isActNow(mark)"
+    :data-presence="away"
     :data-lit="isLit"
     :data-selected="isSelected"
     :data-task="isTask"
@@ -65,15 +75,15 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
               v-if="agent"
               :icon="agent.icon"
               :name="agent.name"
-              :presence="Org.presenceOf(mark)"
+              :presence="away"
               :role="role"
+              :state="state"
               :size="16"
             />
             <Icon v-else name="message" :size="12" />
           </span>
+          <span v-if="agent" class="tag"><OrgRoleTag :role="role" /></span>
           <span class="name">{{ agent?.name ?? name }}</span>
-          <OrgRoleTag :role="role" />
-          <span v-if="sub" class="sub">{{ sub }}</span>
         </OrgCardPeek>
         <slot />
         <span v-if="id" class="id">{{ id }}</span>
@@ -81,7 +91,7 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
     </Tooltip>
     <slot name="after" />
     <span class="end">
-      <OrgMarkPress :aim="conversation ? { keys: [conversation] } : {}" :mark="mark" />
+      <OrgMarkPress :aim="conversation ? { keys: [conversation] } : {}" :color="color" :mark="mark" />
     </span>
   </div>
 </template>
@@ -138,12 +148,13 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
   @apply grid size-4.5 flex-none place-items-center text-ink-tertiary;
 }
 
-.name {
-  @apply max-w-full flex-none truncate ink-text-small;
+/* The tag sits in a fixed column before the name, so rank reads from the indent and every name starts in line. */
+.tag {
+  @apply flex w-6 flex-none;
 }
 
-.sub {
-  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
+.name {
+  @apply max-w-full flex-none truncate ink-text-small;
 }
 
 .row[data-task="true"] .name {
@@ -158,8 +169,22 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
   @apply text-ink-secondary;
 }
 
-.row[data-mark="raised"] .name {
+/* Act now raises the row and its name: what needs you, and an agent that lost its connection. */
+.row[data-act-now="true"] {
+  @apply bg-surface-raised text-ink;
+}
+
+.row[data-act-now="true"] .name,
+.row[data-mark="unseen"] .name {
   @apply font-medium text-ink;
+}
+
+.row[data-mark="working"] .name {
+  @apply text-ink;
+}
+
+.row[data-icon="true"][data-presence="offline"]:not([data-act-now="true"], [data-mark="unseen"]) .name {
+  @apply text-ink-tertiary;
 }
 
 .end {

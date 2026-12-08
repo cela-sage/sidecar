@@ -6,6 +6,7 @@ import { tintOf as agentTint } from "~/utils/tint";
 
 const SOFT_CAP = 3;
 const PEEK_GAP = 8;
+const SLEEPERS_SHOWN = 3;
 
 const {
   depth,
@@ -32,10 +33,24 @@ const conversationMenu = $conversationMenu();
 
 const isArchived = computed(() => Workstreams.isArchived(one.status));
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
-const holdsInView = computed(() => one.meta.slug === task.slug || one.leads.some(front));
-const isOpen = computed(() => folds.isOpen(`team:${one.meta.slug}`, Org.isForYou(one.mark) || holdsInView.value));
-const rows = computed(() => (isArchived.value || !isOpen.value ? [] : one.leads));
-const seats = computed(() => (isArchived.value ? [] : one.leads.filter((row) => row.role === "AL")));
+
+// A channel never folds. Its offline contributors step behind its row as sleeping faces, unless one needs you, has
+// news you have not read, or is the conversation open now: those stay in their place.
+const asleepKey = computed(() => `asleep:${one.meta.slug}`);
+const isAsleepOpen = computed(() => folds.isOpen(asleepKey.value));
+const isTucked = (row: OrgConversation): boolean =>
+  row.role === "IC" &&
+  Org.presenceOf(row) === "offline" &&
+  !Org.isActNow(row.mark) &&
+  row.mark !== "unseen" &&
+  !front(row);
+const sleepers = computed(() => (isArchived.value ? [] : one.leads.filter(isTucked)));
+const rows = computed(() => (isArchived.value ? [] : one.leads.filter((row) => isAsleepOpen.value || !isTucked(row))));
+const sleepTip = computed(() => {
+  const names = sleepers.value.map((row) => row.agent?.name ?? row.name);
+  const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
+  return isAsleepOpen.value ? `Hides ${names.length} offline` : `${listed}, offline. Shows them here`;
+});
 const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
 const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
 const rowDepth = computed(() => depth + 1);
@@ -75,11 +90,9 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     :data-movable="isMovable"
     :depth="depth"
     :draggable="isMovable"
-    :faces="seats"
     :aim="{ slugs: [one.meta.slug], keys: one.leads.map((row) => row.key) }"
-    :has-chevron="!isArchived && !!one.leads.length"
+    :has-chevron="false"
     :is-front="one.meta.slug === task.slug"
-    :is-open="isOpen"
     :mark="one.mark"
     :name="one.meta.title || deslug(one.meta.slug)"
     :tag="tag"
@@ -91,13 +104,32 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @dragover="emit('over', $event)"
     @dragstart="lift"
     @drop="emit('drop', $event)"
-    @fold="folds.toggle(`team:${one.meta.slug}`, isOpen)"
     @mouseenter="hasBoard && enter($event)"
     @mouseleave="hasBoard && leave()"
     @name="task.show({ slug: one.meta.slug })"
   >
     <template #lead><Icon name="hash" :size="12" /></template>
     <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
+    <Tooltip v-if="sleepers.length" :label="sleepTip">
+      <button
+        class="sleepers plain-button focusable"
+        type="button"
+        :aria-expanded="isAsleepOpen"
+        :aria-label="sleepTip"
+        :data-open="isAsleepOpen"
+        @click.stop="folds.toggle(asleepKey, isAsleepOpen)"
+      >
+        <OrgAgentIcon
+          v-for="row in sleepers.slice(0, SLEEPERS_SHOWN)"
+          :key="row.key"
+          :icon="row.agent?.icon ?? 0"
+          :name="row.agent?.name ?? row.name"
+          presence="offline"
+          :role="row.role"
+          :size="12"
+        />
+      </button>
+    </Tooltip>
     <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline">
       <Button class="restore" size="sm" @click.stop="desk.restore(one.meta)">Restore</Button>
     </Tooltip>
@@ -113,8 +145,8 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       :is-front="front(row)"
       :mark="row.mark"
       :name="row.name"
+      :presence="row.presence"
       :role="row.role"
-      :sub="row.work"
       :tip="row.title"
       @contextmenu.prevent="
         conversationMenu.openFor($event, {
@@ -157,6 +189,16 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 
 .restore {
   @apply mr-0.5 flex-none;
+}
+
+/* Up to three sleeping faces in a pill on the channel row: a quiet step up from the row, a step more while open. */
+.sleepers {
+  @apply inline-flex h-5.5 flex-none items-center gap-0.5 rounded-full border-0 bg-surface-raised px-1.5 transition-colors duration-quick ease-out;
+}
+
+.sleepers[data-open="true"],
+.landing:hover .sleepers {
+  @apply bg-line;
 }
 
 .hired {
