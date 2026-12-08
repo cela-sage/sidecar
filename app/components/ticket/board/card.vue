@@ -78,6 +78,7 @@ const agents = computed(() => (lead.value && !doing.value ? [lead.value] : []));
 
 <template>
   <BoardCard
+    :id="meta.task.id"
     class="card focusable"
     :agents="agents"
     :badge="badge"

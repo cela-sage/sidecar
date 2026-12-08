@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.218.0
+
+### Added
+
+- **Every ticket on a project has an id, such as CELA-173.** A counter per project that only goes up gives a ticket the next number as it lands on the project, written into its stamp as `id:` in the same step, so an archived or deleted ticket's number never comes back. A ticket moved to another project gets that project's next id and keeps its old ones on `was:`. `server/scripts/ticket-ids.ts` numbers the tickets filed before ids once, per project in filing order, and a second run changes nothing.
+- **`sidecar task CELA-173` works.** Every verb that takes a slug takes an id or an old id, ignoring case, and Mode's `artifact stamp` keeps the id.
+- **A card and a ticket's head show the ticket's id.** A board card draws the id, such as CELA-173, at its top left in Ink's mono label above the title, which makes each card 22px taller, and a ticket with no id draws no line. The ticket's head shows it before the title as a pill, a real button that Tab reaches and Enter presses, and a press copies the id with the toast `Copied CELA-173`. The card's slug and the head's slug pill went with the move onto Ink, so the id is the ticket's short name there.
+
 ## 0.217.0
 
 ### Added

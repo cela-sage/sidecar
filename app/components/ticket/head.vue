@@ -21,6 +21,7 @@ const ticket = $ticket();
 const task = $task();
 const todo = useTemplateRef<PopoverHandle>("todo");
 const sc = useSidecar();
+const copy = useCopy();
 
 const isBacklog = computed(() => meta.task.state === "backlog");
 const path = computed(() => TicketBoard.pathOf(meta, isRefining));
@@ -98,7 +99,14 @@ const move = async (testing: Tester[]): Promise<void> => {
       </Tooltip>
     </div>
     <div class="named">
-      <h2 class="title">{{ meta.title }}</h2>
+      <div class="heading">
+        <Tooltip v-if="meta.task.id" label="Copy the id">
+          <button class="id plain-button focusable" type="button" @click="copy(meta.task.id, `Copied ${meta.task.id}`)">
+            {{ meta.task.id }}
+          </button>
+        </Tooltip>
+        <h2 class="title">{{ meta.title }}</h2>
+      </div>
       <p class="meta">
         <AgentAvatar v-if="lead" :animated="!isRefining" :size="18" v-bind="lead" />
         <span v-if="lead" class="lead">{{ lead.name }}</span>
@@ -137,8 +145,16 @@ const move = async (testing: Tester[]): Promise<void> => {
   @apply flex flex-col gap-2 pr-3 pb-3;
 }
 
+.heading {
+  @apply flex items-baseline gap-2;
+}
+
+.id {
+  @apply inline-flex h-6 flex-none items-center rounded-full border-0 bg-surface-raised px-2 ink-label text-ink-secondary hover:text-ink;
+}
+
 .title {
-  @apply m-0 ink-text-heading tracking-tight text-pretty;
+  @apply m-0 min-w-0 ink-text-heading tracking-tight text-pretty;
 }
 
 .meta {
