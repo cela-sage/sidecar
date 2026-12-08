@@ -146,7 +146,7 @@ const offerSelection = (): void => {
   const found = box && describe(box);
   if (!selection || !box || !found || !isShown(box, selection.end)) return;
   const quote = passageOf(document.getSelection()?.toString() ?? "") || selection.quote;
-  const spot = { ...found, answer: box.dataset.cmtLabel, excerpt: selection.quote, kind: "selection", quote };
+  const spot = { ...found, excerpt: selection.quote, kind: "selection", message: box.dataset.cmtLabel, quote };
   offered = { end: selection.end, spot };
   chrome.comment.offer(offered);
 };

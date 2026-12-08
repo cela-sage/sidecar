@@ -21,9 +21,9 @@ export interface PromptNote {
   top?: number;
 }
 
-/** A note on a passage of an agent's answer, which goes as the passage quoted with the note under it. */
+/** A note on a passage of a message, the user's or an agent's, which goes as the passage quoted with the note under it. */
 export interface PromptRemark {
-  answer: string;
+  message: string;
   note: string;
   quote: string;
   source: string;

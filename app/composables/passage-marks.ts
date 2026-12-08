@@ -39,9 +39,9 @@ const rangeIn = (root: Element, quote: string): Range | undefined => {
   return range;
 };
 
-const rangeOf = (column: Element, { answer, quote }: PromptRemark): Range | undefined => {
+const rangeOf = (column: Element, { message, quote }: PromptRemark): Range | undefined => {
   for (const one of column.querySelectorAll<HTMLElement>("[data-cmt-blocks]")) {
-    if (one.dataset.cmtLabel !== answer) continue;
+    if (one.dataset.cmtLabel !== message) continue;
     const range = rangeIn(one, quote);
     if (range) return range;
   }

@@ -27,8 +27,8 @@ export interface CommentHover {
 }
 
 export interface CommentSpot extends CommentTarget {
-  /** Set only for a selection in an agent's answer, which opens the note box instead of becoming a piece at once. */
-  answer?: string;
+  /** Set only for a selection in a message of the conversation, which opens the note box instead of becoming a piece at once. */
+  message?: string;
   /** Set only by a surface that has somewhere to show the answer. */
   ask?: SideAnchor;
   canEdit?: boolean;
