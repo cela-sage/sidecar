@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.222.0
+
+### Added
+
+- **A note can quote your own message.** A selection in a message you sent offers Note for Claude and ⌘K like one in an answer, and opens the same note box with its chip, highlight and send. Inside a sent message that already holds quotes and notes, the selection quotes the words you selected. The pair goes out under `About your message at 17:20:`, which the sent bubble reads back as a quote above its note.
+
 ## 0.221.0
 
 ### Fixed

@@ -23,7 +23,7 @@ const turnNow = $turn();
 const now = useNow({ interval: 1000 });
 const chrome = useChrome();
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const answerAt = (at: number): string => `your answer at ${clock.format(at)}`;
+const saidAt = (said: "answer" | "message", at: number): string => `your ${said} at ${clock.format(at)}`;
 
 const key = computed(() => sc.sessionKey.value ?? "");
 // The turn bus knows a turn is open before its first block lands, which is when Stop matters most.
@@ -183,7 +183,14 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <template v-for="(block, place) in blocks" :key="block.key">
           <div v-if="block.kind === 'you'" class="you">
             <ConversationPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
-            <ConversationSent :images="block.images" :text="block.text" />
+            <ConversationSent
+              data-cmt="message"
+              data-cmt-blocks
+              :data-cmt-label="saidAt('message', block.turn.at)"
+              :data-cmt-tell="`About ${saidAt('message', block.turn.at)}:`"
+              :images="block.images"
+              :text="block.text"
+            />
             <div class="foot">
               <ConversationRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
               <ConversationCopy class="copy" :text="block.text" />
@@ -245,8 +252,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             data-cmt="answer"
             data-cmt-blocks
             :data-armed="chrome.comment.armed.value"
-            :data-cmt-label="answerAt(block.turn.at)"
-            :data-cmt-tell="`About ${answerAt(block.turn.at)}:`"
+            :data-cmt-label="saidAt('answer', block.turn.at)"
+            :data-cmt-tell="`About ${saidAt('answer', block.turn.at)}:`"
           >
             <span v-if="face" class="face">
               <AgentAvatar
