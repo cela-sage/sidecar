@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { listDir, readHead } from "../../../lib/files.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Resolve } from "../resolve.ts";
+import { TicketIds } from "./ids.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Stamp, type StampFields } from "../../../lib/sidecar/stamp.ts";
 import type { ArtifactTask, TaskFile, TicketFields, WorkstreamKind } from "../../../shared/types/task.ts";
@@ -79,14 +80,19 @@ const localDate = (at: Date): string =>
 
 // Read again at the write, since a thread may have landed in the same file a moment before.
 const restamp = (file: TaskFile, task: ArtifactTask): TaskFile => {
+  const text = readFileSync(file.path, "utf8");
   const patch = {
     ...Stamp.ticketFields(task),
     project: task.project ?? "",
     state: task.state,
     updated: localDate(new Date()),
   };
-  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), patch));
-  return { ...file, task };
+  const numbered = TicketIds.land({
+    task,
+    stamped: Stamp.fields(text),
+    write: (ids) => writeFileSync(file.path, Stamp.write(text, { ...patch, ...ids })),
+  });
+  return { ...file, task: { ...task, ...numbered } };
 };
 
 // The file name is the slug every link holds, so a new title rewrites the stamp and the heading and never the name.
