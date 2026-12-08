@@ -35,7 +35,7 @@ const holdsInView = computed(
 );
 
 const isOpen = computed(
-  () => isBare || folds.isOpen(group.project.key, Org.isForYou(group.mark) || holdsInView.value),
+  () => isBare || folds.isOpen(group.project.key, Org.isActNow(group.mark) || holdsInView.value),
 );
 const base = computed(() => (isBare ? 0 : 1));
 
@@ -45,11 +45,11 @@ const isDomainFront = (one: OrgDomain): boolean => one.meta.slug === task.slug;
 const isDomainOpen = (one: OrgDomain): boolean =>
   folds.isOpen(
     domainFold(one),
-    Org.isForYou(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
+    Org.isActNow(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
   );
 
 const noDomainOpens = computed(
-  () => group.noDomain.some((one) => Org.isForYou(one.mark) || holdsTask(one)) || group.adrift.some(front),
+  () => group.noDomain.some((one) => Org.isActNow(one.mark) || holdsTask(one)) || group.adrift.some(front),
 );
 
 const faces = computed(() => (group.domains.length ? [] : group.leads));
@@ -157,6 +157,7 @@ const drop = (event: DragEvent): void => {
       :conversation="group.alone.key"
       :is-front="front(group.alone)"
       :mark="group.alone.mark"
+      :presence="group.alone.presence"
       :name="group.alone.name"
       :role="group.alone.role"
       :tip="group.alone.title"
@@ -227,6 +228,7 @@ const drop = (event: DragEvent): void => {
             :depth="base + 1"
             :is-front="front(row)"
             :mark="row.mark"
+            :presence="row.presence"
             :name="row.name"
             :role="row.role"
             :tip="row.title"
@@ -263,6 +265,7 @@ const drop = (event: DragEvent): void => {
         :depth="base"
         :is-front="front(row)"
         :mark="row.mark"
+        :presence="row.presence"
         :name="row.name"
         :role="row.role"
         :tip="row.title"
@@ -281,6 +284,7 @@ const drop = (event: DragEvent): void => {
         draggable="true"
         :is-front="front(row)"
         :mark="row.mark"
+        :presence="row.presence"
         :name="row.name"
         :role="row.role"
         :tip="row.title"
@@ -306,6 +310,7 @@ const drop = (event: DragEvent): void => {
             :depth="base + 1"
             :is-front="front(row)"
             :mark="row.mark"
+            :presence="row.presence"
             :name="row.name"
             :role="row.role"
             :tip="row.title"

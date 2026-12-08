@@ -130,10 +130,17 @@ const treeOf = ({
   busy = {},
   unseen = [],
   raised = [],
+  failed = [],
   order = { projects: [], streams: {} },
   boards = {},
 }: OrgInput): OrgTree => {
-  const heard: Heard = { asking: new Set(asking), busy, unseen: new Set(unseen), raised: new Set(raised) };
+  const heard: Heard = {
+    asking: new Set(asking),
+    busy,
+    unseen: new Set(unseen),
+    raised: new Set(raised),
+    failed: new Set(failed),
+  };
   const inView = sessions.some((session) => typeof session.inView === "boolean");
   const listed = sessions.filter((session) =>
     inView ? session.inView : !session.archived || session.presence === "online",

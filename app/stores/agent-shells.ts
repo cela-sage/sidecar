@@ -4,6 +4,7 @@ import type { DockTab } from "~~/shared/types/dock";
 import type { AgentFace } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { ShellPin } from "~/utils/background-shell";
+import type { OrgConversation } from "~/utils/org";
 
 const POLL_MS = 3000;
 const PAST_THE_END = Number.MAX_SAFE_INTEGER;
@@ -33,8 +34,8 @@ export const $agentShells = defineStore(() => {
   const seats = computed(() =>
     tree.value.projects.flatMap((group) => Org.rowsOf(group).map((row) => ({ row, project: group.project.key }))),
   );
-  const isGone = (mark: string): boolean => mark === "offline" || mark === "archived";
-  const polled = computed(() => seats.value.filter(({ row }) => !isGone(row.mark)).map(({ row }) => row.key));
+  const isGone = (row: OrgConversation): boolean => Org.presenceOf(row) === "offline" || row.mark === "archived";
+  const polled = computed(() => seats.value.filter(({ row }) => !isGone(row)).map(({ row }) => row.key));
 
   const rowsOf = (key: string): TaskRow[] => {
     const listed = rows.value[key] ?? [];
@@ -68,7 +69,7 @@ export const $agentShells = defineStore(() => {
         agent: row.agent?.name ?? row.name,
         ...(row.agent ? { face: row.agent } : {}),
         role: row.role,
-        isRunning: task.isRunning && !isGone(row.mark),
+        isRunning: task.isRunning && !isGone(row),
       })),
     ),
   );

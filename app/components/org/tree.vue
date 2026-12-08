@@ -110,6 +110,7 @@ watch(
         draggable="true"
         :is-front="front(row)"
         :mark="row.mark"
+        :presence="row.presence"
         :name="row.name"
         :role="row.role"
         :tip="row.title"

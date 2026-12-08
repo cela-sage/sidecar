@@ -20,6 +20,7 @@ export interface Heard {
   busy: Record<string, Busy>;
   unseen: Set<string>;
   raised: Set<string>;
+  failed: Set<string>;
 }
 
 export interface Placing extends Heard {
@@ -28,9 +29,10 @@ export interface Placing extends Heard {
 }
 
 const RANK: Record<Mark, number> = {
-  raised: 8,
-  needs: 7,
-  waits: 6,
+  raised: 9,
+  needs: 8,
+  waits: 7,
+  failed: 6,
   working: 5,
   unseen: 4,
   third: 3,
@@ -44,6 +46,9 @@ const FOR_YOU: Mark[] = ["raised", "needs", "waits"];
 const isTeamSeat = (role?: Role): boolean => role === "IC" || role === "AL";
 
 const isForYou = (mark?: Mark): boolean => !!mark && FOR_YOU.includes(mark);
+
+// Act now is what waits on you plus a lost connection: both raise their row, and neither ever hides.
+const isActNow = (mark?: Mark): boolean => isForYou(mark) || mark === "failed";
 
 const worst = (marks: Mark[]): Mark | undefined => {
   let was: Mark | undefined;
@@ -99,9 +104,16 @@ export interface ConversationMarkOptions {
   marks: Record<AgentState, Mark>;
 }
 
-// A process that is gone has no turn to be working or waiting, whatever the bus last heard.
-const markOf = ({ session, heard, marks }: ConversationMarkOptions): Mark =>
-  session.presence === "offline" ? "offline" : marks[stateOf(session, heard)];
+// A process that is gone has no turn to be working, whatever the bus last heard, but it can still wait on you or
+// have news you have not read. Presence is its own axis, so an asleep face can carry either.
+const markOf = ({ session, heard, marks }: ConversationMarkOptions): Mark => {
+  if (session.presence === "offline") {
+    if (heard.asking.has(session.name ?? "")) return marks["needs input"];
+    return heard.unseen.has(session.key) ? "unseen" : "offline";
+  }
+  const mark = marks[stateOf(session, heard)];
+  return !isForYou(mark) && heard.failed.has(session.key) ? "failed" : mark;
+};
 
 export interface ConversationLooseOptions {
   session: LiveSession;
@@ -122,6 +134,7 @@ const looseOf = ({ session, heard, name }: ConversationLooseOptions): OrgConvers
     title,
     name: name ?? title,
     mark: markOf({ session, heard, marks }),
+    presence: session.presence,
     ...(session.agent ? { agent: session.agent } : {}),
     ...(doing ? { doing } : {}),
   };
@@ -148,6 +161,7 @@ const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Pla
     name: nameOf(placed, slug),
     role: title.role,
     mark: markOf({ session, heard, marks }),
+    presence: session.presence,
     ...(slug ? { slug } : {}),
     ...(session.agent ? { agent: session.agent } : {}),
     ...(isLead && session.agents?.length ? { agents: agentsOf(session) } : {}),
@@ -158,9 +172,10 @@ const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Pla
 const byLead = (a: Placed, b: Placed): number =>
   LEAD_ORDER.indexOf(a.title.role) - LEAD_ORDER.indexOf(b.title.role) || Tasks.agentOrder(a.session, b.session);
 
-const presenceOf = (mark: Mark): Presence => (mark === "offline" ? "offline" : "online");
+const presenceOf = ({ mark, presence }: { mark: Mark; presence?: Presence }): Presence =>
+  presence ?? (mark === "offline" ? "offline" : "online");
 
-const isOffline = ({ mark }: OrgConversation): boolean => mark === "offline";
+const isOffline = (row: OrgConversation): boolean => presenceOf(row) === "offline";
 
 const onlineOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((row) => !isOffline(row));
 
@@ -188,6 +203,7 @@ export const Rows = {
   byLead,
   byName,
   conversationOf,
+  isActNow,
   isForYou,
   isTeamSeat,
   looseOf,
