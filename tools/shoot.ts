@@ -1,10 +1,13 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import z from "zod";
 import { openTab } from "../lib/browser/tab.ts";
 
-const USAGE = "usage: node tools/shoot.ts <loopback url> [--size 1280x800] [--theme light|dark] [--out shot.png]";
+const USAGE =
+  "usage: node tools/shoot.ts <loopback url> [--size 1280x800] [--theme light|dark] [--out shot.png], saved in the shoot folder of the temp dir";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const LOAD_MS = 20_000;
 const SETTLE_MS = 2_500;
@@ -16,7 +19,10 @@ const Args = z.object({
     .regex(/^\d+x\d+$/)
     .default("1280x800"),
   theme: z.enum(["light", "dark"]).default("light"),
-  out: z.string().default("shot.png"),
+  out: z
+    .string()
+    .regex(/^[\w.-]+\.png$/, "a file name ending in .png, never a path")
+    .default("shot.png"),
 });
 const Shot = z.object({ data: z.string() });
 
@@ -53,8 +59,10 @@ try {
   await Promise.race([loaded, sleep(LOAD_MS)]);
   await sleep(SETTLE_MS);
   const { data } = Shot.parse(await send("Page.captureScreenshot", { format: "png" }));
-  writeFileSync(out, Buffer.from(data, "base64"));
-  console.log(out);
+  const folder = join(tmpdir(), "shoot");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, out), Buffer.from(data, "base64"));
+  console.log(join(folder, out));
 } finally {
   stop();
 }
