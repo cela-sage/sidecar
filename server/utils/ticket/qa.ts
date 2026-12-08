@@ -4,6 +4,7 @@ import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
+import { Homes } from "../../../shared/utils/homes.ts";
 import { QaTitles } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Agent } from "../models/agent.ts";
@@ -98,6 +99,8 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
   tried.set(ticket.slug, Date.now());
   const ran = await Roles.launch({
     agent: Roles.flagOf(QaTitles.AGENT),
+    seat: "IC",
+    place: { ...Homes.placeOf(team), ticket: ticket.slug },
     cwd: project.folder,
     prompt: briefOf(ticket),
     by: "YOU",

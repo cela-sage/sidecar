@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Spawned, SpawnRequest } from "../../../shared/types/spawn.ts";
 import type { LeadRole, Project, TaskFile } from "../../../shared/types/task.ts";
+import { Homes } from "../../../shared/utils/homes.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Channels } from "../channels/index.ts";
@@ -97,6 +98,7 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
   await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const ran = await Roles.launch({
     seat: "DL",
+    place: Homes.placeOf(file),
     cwd: home.folder,
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
@@ -141,6 +143,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
       : undefined;
   const ran = await Roles.launch({
     ...(file ? { agent: Roles.agentOf(role) } : {}),
+    place: file ? Homes.placeOf(file) : { project: home.key },
     cwd: home.folder,
     prompt: told ? `${asked}\n\n${told}` : asked,
     by: "YOU",

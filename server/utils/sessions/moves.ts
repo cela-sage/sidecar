@@ -32,6 +32,16 @@ const latest = (key: string): string => {
   return now;
 };
 
+// One read of the moves for a reader that follows many keys, such as every seat at once.
+const follower = (): ((key: string) => string) => {
+  const moves = recorded();
+  return (key) => {
+    let now = key;
+    for (const { from, to } of moves) if (from === now) now = to;
+    return now;
+  };
+};
+
 const before = (key: string): string[] => {
   const keys = [key];
   for (const { from, to } of recorded().toReversed()) if (keys.includes(to) && !keys.includes(from)) keys.push(from);
@@ -47,4 +57,4 @@ const left = (): Set<string> => {
   return keys;
 };
 
-export const Moves = { before, hold, holding, holds, latest, left, record, release };
+export const Moves = { before, follower, hold, holding, holds, latest, left, record, release };

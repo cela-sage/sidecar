@@ -1,3 +1,5 @@
+import type { Role } from "./task.ts";
+
 export const SessionAgentState = ["working", "idle", "offline"] as const;
 export type SessionAgentState = (typeof SessionAgentState)[number];
 
@@ -60,6 +62,21 @@ export interface SessionLane {
   derived?: boolean;
 }
 
+// Where the sidecar seated a conversation it started: the role it holds and the project, domain and team it works in.
+// The title is the agent's own and says none of this, so a conversation the sidecar did not start has no seat.
+export interface Seat {
+  role: Role;
+  project?: string;
+  domain?: string;
+  team?: string;
+  ticket?: string;
+  agent?: string;
+  by: string;
+}
+
+// Where a seat works, without the role that sits there.
+export type Place = Pick<Seat, "project" | "domain" | "team" | "ticket">;
+
 export interface LiveSession {
   id: string;
   key: string;
@@ -86,6 +103,7 @@ export interface LiveSession {
   agent?: AgentFace;
   restartsOn?: string;
   canRewind?: true;
+  seat?: Seat;
 }
 
 export interface Retitled {

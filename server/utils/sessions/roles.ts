@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
+import type { Place } from "../../../shared/types/session.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
 import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { QaTitles } from "../../../shared/utils/qa.ts";
@@ -13,6 +14,7 @@ import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
 import { bySidecar, signed } from "./relay.ts";
+import { Seating } from "./seating.ts";
 import { Seats } from "./seats.ts";
 import { Spawns } from "./spawns.ts";
 import { Host } from "../../../lib/host/index.ts";
@@ -21,6 +23,8 @@ import { failureText } from "../../../lib/text.ts";
 export interface Launch {
   seat?: Role;
   agent?: string;
+  // Where a new conversation works, which the sidecar keeps beside its role as its seat. A respawn gives none and keeps its seat.
+  place?: Place;
   cwd: string;
   prompt: string;
   by: string;
@@ -91,6 +95,18 @@ const leadOf = (project: Project, domain?: string): { key: string; name: string 
   return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
 };
 
+interface Sitting extends Pick<Launch, "seat" | "agent" | "by"> {
+  key: string;
+  place: Place;
+}
+
+// A conversation with no agent of its own is a contributor, the seat /spawn and relay --new give it.
+const sitDown = ({ key, seat, agent, place, by }: Sitting): void => {
+  const bare = agent?.replace(/^[^:]+:/, "");
+  const role = seat ?? (agent ? seatOf(agent) : undefined) ?? "IC";
+  Seating.sit(key, { role, ...place, ...(bare ? { agent: bare } : {}), by });
+};
+
 const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "from">): string => {
   if (from) return signed({ text: prompt, from });
   return isHis ? prompt : bySidecar(prompt);
@@ -100,6 +116,7 @@ const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "fro
 const launch = async ({
   seat,
   agent = seat && agentOf(seat),
+  place,
   cwd,
   prompt,
   by,
@@ -113,7 +130,8 @@ const launch = async ({
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   if (process.env.SIDECAR_LAUNCH === "echo") {
     const key = keyOf(sessionId ?? randomUUID());
-    console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key })}`);
+    console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key, place })}`);
+    if (place) sitDown({ key, seat, agent, place, by });
     return { key };
   }
   if (!isLiveRoot()) {
@@ -138,6 +156,7 @@ const launch = async ({
   const [key] = ran.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
   if (!key) return {};
   Spawns.record({ key, by });
+  if (place) sitDown({ key, seat, agent, place, by });
   return { key };
 };
 

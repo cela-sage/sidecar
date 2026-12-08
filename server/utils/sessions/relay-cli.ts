@@ -5,8 +5,9 @@ import { readTextSafe } from "../../../lib/files.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Json } from "../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
-import type { Delivery } from "../../../shared/types/session.ts";
+import type { Delivery, Place } from "../../../shared/types/session.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
+import { Homes } from "../../../shared/utils/homes.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
@@ -21,6 +22,7 @@ import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { Roles } from "./roles.ts";
+import { Seating } from "./seating.ts";
 import { Seats, type SeatTerms } from "./seats.ts";
 
 export interface RelaySend {
@@ -189,6 +191,28 @@ const raisedFor = ({ me, model, effort }: RelayStart, seat?: Seated): Raised => 
   return { team: seat.team, caller };
 };
 
+const isInside = (cwd: string, folder: string): boolean => cwd === folder || cwd.startsWith(`${folder}/`);
+
+interface Placing {
+  me: string;
+  by: string;
+  name?: string;
+  cwd: string;
+  seat?: Seated;
+}
+
+// A team seats its contributor in itself. Anyone else works in the project of the one who started it, or of the folder it starts in.
+const placeOf = ({ me, by, name, cwd, seat }: Placing): Place => {
+  if (seat) return Homes.placeOf(seat.team);
+  const titled =
+    name && Titles.parse(name)?.role ? Seating.fromTitle({ name, by, workstreams: TaskFiles.all() }) : undefined;
+  if (titled) return { project: titled.project, domain: titled.domain, team: titled.team, ticket: titled.ticket };
+  const project =
+    (me ? Seating.of(me)?.project : undefined) ??
+    Projects.list().find((one) => one.folders.some((folder) => isInside(cwd, folder)))?.key;
+  return project ? { project } : {};
+};
+
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { me, text, team, isRaised } = asked;
   demandBuilder(me, team ? (asked.agent ?? Roles.agentOf("IC")) : asked.agent);
@@ -201,16 +225,18 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { model, effort } = raised ? Seats.raised(teamSlug) : asked;
   const onTerms = held === "IC" && !model && !effort;
   const told = onTerms ? Seats.toldAtStart(teamSlug) : raised && Seats.toldRaised(Seats.raised(teamSlug));
+  const by = me || "YOU";
   const ran = await Roles.launch({
     ...(held ? { seat: held } : {}),
     ...(agent ? { agent } : {}),
+    place: placeOf({ me, by, cwd, ...(name ? { name } : {}), ...(seat ? { seat } : {}) }),
     ...(name ? { name } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
     ...(me ? { from: me } : { isHis: true }),
     cwd,
     prompt: told ? `${text}\n\n${told}` : text,
-    by: me || "YOU",
+    by,
   });
   if ("failed" in ran) throw new Refusal(ran.failed, 2);
   if (!ran.key) throw new Refusal("claude started no conversation the sidecar could name", 2);

@@ -59,6 +59,7 @@ const launch = async ({ text, slug }: StartInput): Promise<Started> => {
   const ran = await Roles.launch({
     seat: "EA",
     agent,
+    place: where ? { project: where.key } : {},
     cwd: where?.folder ?? homedir(),
     prompt,
     by: "YOU",

@@ -3,6 +3,7 @@ import * as Events from "../../db/events.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import { Priority, type Project, type TaskFile } from "../../../shared/types/task.ts";
+import { Homes } from "../../../shared/utils/homes.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { failureText } from "../../../lib/text.ts";
@@ -88,6 +89,7 @@ const startLead = async (team: TaskFile): Promise<void> => {
     const { model, effort, line } = Seats.termsOf("AL", team.slug);
     const ran = await Roles.launch({
       seat: "AL",
+      place: Homes.placeOf(team),
       model,
       effort,
       cwd: project.folder,

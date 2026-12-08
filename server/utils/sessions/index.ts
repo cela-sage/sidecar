@@ -13,6 +13,7 @@ import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
 import { liveEntries, type RegistryEntry } from "./registry.ts";
 import { Rewindable } from "./rewindable.ts";
+import { Seating } from "./seating.ts";
 import { cwdFromSlug } from "./slug.ts";
 import { listDir } from "../../../lib/files.ts";
 import {
@@ -106,6 +107,7 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
   const view = agentView();
   const transcripts = transcriptIndex();
   const faces = Faces.all();
+  const seats = Seating.all();
   const keys = new Set<string>([...running.keys(), ...entries.keys()]);
   if (key) keys.add(key);
   if (scope === "all") for (const one of [...keysWithArtifacts(), ...seenKeys()]) keys.add(one);
@@ -116,7 +118,8 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
     const job = running.get(one) ?? (entries.has(one) ? jobOnDisk(one) : undefined);
     const sources = { entry: entries.get(one), job, ref: transcripts.get(one), view };
     const session = build(one, { ...sources, agent: faces.get(one) });
-    if (session) out.push(withFace(session));
+    const seat = seats.get(one);
+    if (session) out.push(withFace(seat ? { ...session, seat } : session));
   }
   return out.sort(sessionOrder);
 };
