@@ -537,7 +537,10 @@ turn marked `joined` that leaves the running turn open, so it stays in the chat 
 it only when the turn next reads its inbox, so the mod also tells the sidecar the moment it takes the message
 (`POST /api/sessions/:key/landed`, published as `message.landed`) and the chat draws it from then on, with its
 picture cards and chips, instead of captioning it queued, and the transcript's row keeps that place. A queued copy
-never hides the row that delivers it. The chat is Simple unless you switch it, and Simple shows only words: your
+never hides the row that delivers it, and the two compare trimmed, as the transcript keeps it. A message of notes, read
+by `QuoteNotes.parse` in `app/utils/composer.ts`, draws each quote as muted words on a bar with its note under it, the
+first two pairs with Show more for the rest, and the words after its last `---` line below them, never folded, in the
+sent bubble and its queued copy alike. The chat is Simple unless you switch it, and Simple shows only words: your
 messages, your commands with what they printed, the Compacted note with its summary and Claude's answer. The answer is
 the last text of a turn, and the chat tells it from the narration before it only once the turn has ended, on its `end`
 turn or when the registry stops calling the session busy, so a reply lands whole. Narration, tool calls and their

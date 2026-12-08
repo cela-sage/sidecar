@@ -2,7 +2,6 @@
 import { AgentAvatar, Icon, Message, StatusLine, Tooltip, type Agent } from "@cela/design";
 import { useNow, useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
-import type { ConversationBlock } from "~/utils/conversation-blocks";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import { MASCOT_STATE } from "~/components/claude/mascot.vue";
 
@@ -160,11 +159,6 @@ const youIds = computed(() =>
   blocks.value.flatMap((block) => (block.kind === "you" && block.turn.id ? [block.turn.id] : [])),
 );
 
-const partsOf = ({ images, text }: Extract<ConversationBlock, { kind: "you" }>) =>
-  PastedImages.partsOf(text).map((part) =>
-    part.kind === "text" ? part : { ...part, path: images.find((path) => PastedImages.numberOf(path) === part.number) },
-  );
-
 // A message queued behind a running turn reaches the stream only once delivered, so the sent copy stands in until then.
 const landedOf = (one: PromptSent): boolean =>
   live.stream.value.some(
@@ -186,14 +180,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <template v-for="(block, place) in blocks" :key="block.key">
           <div v-if="block.kind === 'you'" class="you">
             <ConversationPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
-            <p class="bubble">
-              <template v-for="(part, at) in partsOf(block)" :key="at"
-                ><ConversationImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" /><template
-                  v-else
-                  >{{ part.text }}</template
-                ></template
-              >
-            </p>
+            <ConversationSent :images="block.images" :text="block.text" />
             <div class="foot">
               <ConversationRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
               <ConversationCopy class="copy" :text="block.text" />
@@ -308,7 +295,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <span class="queued">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
           <div v-else class="you" :data-queued="one.isQueued">
-            <p class="bubble">{{ one.text }}</p>
+            <ConversationSent class="sent" :text="one.text" />
             <span class="typed">{{
               one.isQueued ? "queued behind the turn in flight" : TurnFigures.sentAt(one.at)
             }}</span>
@@ -366,10 +353,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply flex flex-col items-end gap-1.25;
 }
 
-.bubble {
-  @apply m-0 max-w-[min(--spacing(130),100%)] rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-body text-pretty wrap-anywhere whitespace-pre-wrap;
-}
-
 .heard {
   @apply max-w-[min(--spacing(130),100%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
 }
@@ -394,7 +377,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply w-full;
 }
 
-.you[data-queued="true"] .bubble {
+.you[data-queued="true"] .sent {
   @apply opacity-60;
 }
 
