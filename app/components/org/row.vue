@@ -179,7 +179,8 @@ const state = computed((): Agent.State => {
   @apply font-medium text-ink;
 }
 
-.row[data-mark="working"] .name {
+.row[data-mark="working"] .name,
+.row[data-mark="thinking"] .name {
   @apply text-ink;
 }
 

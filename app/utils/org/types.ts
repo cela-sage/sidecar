@@ -5,10 +5,21 @@ import type { TeamBoard } from "~~/shared/types/turn";
 import type { Busy } from "../../../shared/utils/busy.ts";
 import type { TaskMeta } from "../tasks.ts";
 
-// Colour means alive: a mark is black and white at rest, takes the agent's colour while it works or has news,
+// Colour means alive: a mark is black and white at rest, takes the agent's colour while it works, thinks or has news,
 // and turns red only for a lost connection.
 export type Mark =
-  "raised" | "working" | "needs" | "waits" | "failed" | "third" | "queued" | "unseen" | "idle" | "offline" | "archived";
+  | "raised"
+  | "working"
+  | "thinking"
+  | "needs"
+  | "waits"
+  | "failed"
+  | "third"
+  | "queued"
+  | "unseen"
+  | "idle"
+  | "offline"
+  | "archived";
 
 export interface OrgConversation {
   key: string;

@@ -5,6 +5,7 @@ import type { Mark } from "~/utils/org";
 export const MARK_LABEL: Record<Mark, string> = {
   raised: "Raised to you",
   working: "Working",
+  thinking: "Thinking",
   needs: "Needs you",
   waits: "Waits on your input",
   failed: "Lost its connection",
@@ -23,6 +24,7 @@ const STATE: Partial<Record<Mark, Agent.Mark>> = {
   waits: "needs",
   failed: "error",
   working: "working",
+  thinking: "thinking",
   unseen: "unread",
   third: "blocked",
 };

@@ -20,7 +20,8 @@ const emit = defineEmits<{ open: [] }>();
 const claude = $claude();
 
 const line = computed(() => card.project ?? (card.role ? ROLE_NAME[card.role] : "Conversation"));
-const status = computed(() => (card.mark === "working" && card.step ? card.step : MARK_LABEL[card.mark]));
+const isLive = computed(() => card.mark === "working" || card.mark === "thinking");
+const status = computed(() => (isLive.value && card.step ? card.step : MARK_LABEL[card.mark]));
 const restartsOn = computed(() => (card.key ? claude.restartsOn(card.key) : undefined));
 const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 </script>
@@ -56,7 +57,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
         <dt class="mono-meta">Status</dt>
         <dd class="status">
           <OrgMark :mark="card.mark" />
-          <span class="state" :data-working="card.mark === 'working'">{{ status }}</span>
+          <span class="state" :data-live="isLive">{{ status }}</span>
         </dd>
       </div>
       <Tooltip v-if="restartsOn" label="Runs the old Claude Code until it restarts, which it does when idle">
@@ -129,7 +130,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
   @apply min-w-0 truncate ink-text-caption font-medium text-ink;
 }
 
-.state[data-working="true"] {
+.state[data-live="true"] {
   @apply breathe text-ink-secondary;
 }
 
