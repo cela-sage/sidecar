@@ -10,8 +10,11 @@ export const $busy = defineStore(() => {
     isLoaded.value = true;
   };
 
-  const heard = ({ key, doing, asking, compacting }: Topics["conversation.changed"]): void => {
-    keys.value = { ...keys.value, [key]: { doing, asking, ...(compacting ? { compacting } : {}) } };
+  const heard = ({ key, doing, asking, compacting, acting }: Topics["conversation.changed"]): void => {
+    keys.value = {
+      ...keys.value,
+      [key]: { doing, asking, ...(compacting ? { compacting } : {}), ...(acting ? { acting } : {}) },
+    };
   };
 
   return { heard, isLoaded, keys, load };

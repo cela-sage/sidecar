@@ -23,11 +23,12 @@ export interface Placing extends Heard {
 }
 
 const RANK: Record<Mark, number> = {
-  raised: 9,
-  needs: 8,
-  waits: 7,
-  failed: 6,
-  working: 5,
+  raised: 10,
+  needs: 9,
+  waits: 8,
+  failed: 7,
+  working: 6,
+  thinking: 5,
   unseen: 4,
   third: 3,
   queued: 2,
@@ -67,15 +68,20 @@ const stateOf = (session: LiveSession, { asking, busy }: Heard): AgentState => {
   return session.agents?.some(isWorking) ? "working" : "idle";
 };
 
-// One working mark stands for the row's own turn, its specialists or both, so the tip says which.
-const doingOf = (session: LiveSession, { busy }: Heard): string | undefined => {
+// A turn with a tool open is Working and one without is Thinking, while a running specialist is always work.
+const liveOf = (session: LiveSession, { busy }: Heard): Mark =>
+  busy[session.key]?.acting || session.agents?.some(isWorking) ? "working" : "thinking";
+
+// One live mark stands for the row's own turn, its specialists or both, so the tip says which.
+const doingOf = (session: LiveSession, heard: Heard): string | undefined => {
   const agents = session.agents ?? [];
   const working = agents.filter(isWorking).length;
   const parts = [
-    ...(busy[session.key]?.doing ? ["its own turn"] : []),
+    ...(heard.busy[session.key]?.doing ? ["its own turn"] : []),
     ...(working ? [`${working} of ${agents.length} specialists`] : []),
   ];
-  return agents.length && parts.length && session.presence === "online" ? `Working: ${parts.join(" and ")}` : undefined;
+  const word = liveOf(session, heard) === "working" ? "Working" : "Thinking";
+  return agents.length && parts.length && session.presence === "online" ? `${word}: ${parts.join(" and ")}` : undefined;
 };
 
 // A specialist runs inside its lead's process, so a lead that is gone took every one of them with it.
@@ -106,7 +112,7 @@ const titleOf = ({ name, cwd, key }: LiveSession): string => name || cwd.split("
 const looseOf = (session: LiveSession, heard: Heard): OrgConversation => {
   const title = titleOf(session);
   const marks: Record<AgentState, Mark> = {
-    working: "working",
+    working: liveOf(session, heard),
     "needs input": "waits",
     idle: finishedOf(session, heard),
   };
@@ -127,7 +133,7 @@ const conversationOf = ({ session, seat }: Placed, { slug, waiting = false, ...h
   const isLead = isTeamSeat(seat.role);
   const home = slug ?? (seat.role === "SL" ? seat.ticket : undefined);
   const marks: Record<AgentState, Mark> = {
-    working: "working",
+    working: liveOf(session, heard),
     "needs input": isLead ? "needs" : "waits",
     idle: waiting && isLead ? "third" : finishedOf(session, heard),
   };
