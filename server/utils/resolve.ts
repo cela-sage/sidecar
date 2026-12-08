@@ -1,12 +1,13 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, extname, join, resolve as resolvePath } from "node:path";
-import { isDir, isFile, readTextSafe } from "../../lib/files.ts";
+import { isDir, isFile, listDir, readHead, readTextSafe } from "../../lib/files.ts";
 import { lines, strip } from "../../lib/text.ts";
 import { isWebRecord, listRecords, recordPath } from "./web/records.ts";
 import { documentSlug } from "../../lib/sidecar/comments.ts";
 import { ArtifactLists } from "../../lib/sidecar/lists.ts";
 import { Sidecar, expandHome } from "../../lib/sidecar/paths.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Stamp } from "../../lib/sidecar/stamp.ts";
 import { Tracked } from "./tracked.ts";
 
 const stem = (file: string): string => basename(file, extname(file));
@@ -38,10 +39,23 @@ const recordedDocuments = (): Map<string, string> => {
   return new Map(documents.map((entry) => [documentSlug(entry), entry]));
 };
 
+const ticketOf = (token: string): string | undefined => {
+  if (!/^[a-z][a-z0-9]*-\d+$/i.test(token)) return undefined;
+  const wanted = token.toUpperCase();
+  const dir = Sidecar.artifacts();
+  const stamped = listDir(dir)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => ({ path: join(dir, name), ...Stamp.ids(Stamp.fields(readHead(join(dir, name)))) }));
+  const held = stamped.find(({ id }) => id?.toUpperCase() === wanted);
+  return (held ?? stamped.find(({ was = [] }) => was.some((one) => one.toUpperCase() === wanted)))?.path;
+};
+
 const path = (given: string, sid?: string): string => {
   if (given.includes("/") && /\.(ipynb|md)$/.test(given) && isFile(expandHome(given)))
     return resolvePath(expandHome(given));
   const token = given.replace(/\.(html|ipynb|md)$/, "");
+  const ticket = ticketOf(token);
+  if (ticket) return ticket;
   const document = recordedDocuments().get(token) ?? Tracked.paths().get(token);
   if (document) return document;
   const files = [...pages(), ...listRecords().map((site) => recordPath(site.slug))];
