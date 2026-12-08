@@ -20,11 +20,16 @@ const digest = (text: string): string => createHash("sha256").update(text).diges
 const sourceOf = (where: MentionWhere, id: string): string =>
   `${where.kind}:${where.kind === "conversation" ? where.key : where.slug}:${id}`;
 
-const ticketsOf = (slugs: Set<string>): TaskFile[] =>
-  slugs.size ? TaskFiles.all().filter((file) => slugs.has(file.slug) && Workstreams.isTicket(file.task)) : [];
+const namesOf = ({ slug, task }: TaskFile): string[] =>
+  [slug, task.id, ...(task.was ?? [])].flatMap((one) => (one ? one.toLowerCase() : []));
+
+const ticketsOf = (names: Set<string>): TaskFile[] =>
+  names.size
+    ? TaskFiles.all().filter((file) => Workstreams.isTicket(file.task) && namesOf(file).some((one) => names.has(one)))
+    : [];
 
 const ticketsIn = (text: string): TaskFile[] =>
-  ticketsOf(new Set(Handles.refs(text).flatMap((one) => (one.kind === "ticket" ? one.id : []))));
+  ticketsOf(new Set(Handles.refs(text).flatMap((one) => (one.kind === "ticket" ? one.id.toLowerCase() : []))));
 
 // A lead writes the slug bare or as #slug from the CLI, and a handle holds its slug as a word too, so every word is read.
 const ticketsNamed = (text: string): TaskFile[] => ticketsOf(new Set(text.toLowerCase().split(/[^a-z0-9-]+/)));

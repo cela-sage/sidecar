@@ -42,7 +42,7 @@ const header = (file: TaskFile, description?: string): string => {
   const options = TicketPlacement.optionsOf(file);
   return [
     `Now: ${at} (${zone})`,
-    `Ticket: ${title} (${slug}) · ${fields.join(" · ")}`,
+    `Ticket: ${title} (${[slug, task.id].filter(Boolean).join(", ")}) · ${fields.join(" · ")}`,
     ...(options ? [options] : []),
     ...(uploads ? [`Its pasted images: ${uploads}, where the description's ../uploads/${slug}/ links point`] : []),
     ...(description ? [`Its description now:\n"""\n${description}\n"""`] : []),

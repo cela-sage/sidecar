@@ -22,7 +22,7 @@ const CODE = /```[\s\S]*?(?:```|$)|`[^`\n]*`/g;
 const REFS: { kind: RefKind; pattern: RegExp }[] = [
   { kind: "conversation", pattern: /(?<![\p{L}\p{N}_&/#])#(\[[^\]\n]+\][^()\n]*?) \(([0-9a-f]{8})\)/gu },
   { kind: "conversation", pattern: /(?<![\p{L}\p{N}_@])@(\[[^\]\n]+\][^@()\n]*?) \(([0-9a-f]{8})\)/gu },
-  { kind: "ticket", pattern: /(?<![\p{L}\p{N}_&/!])!\[([^\]\n]+)\] \(([a-z0-9][a-z0-9-]*)\)/gu },
+  { kind: "ticket", pattern: /(?<![\p{L}\p{N}_&/!])!\[([^\]\n]+)\] \(([A-Za-z0-9][A-Za-z0-9-]*)\)/gu },
 ];
 
 // Backticks keep a mention as the word itself, the way Slack leaves code alone, and blanking keeps every offset.

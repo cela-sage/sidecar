@@ -97,7 +97,7 @@ const rowsOf = ({ symbol, query, candidates, tickets }: MentionOffer): MentionRo
   const fits = (...words: string[]): boolean => words.some((one) => one.toLowerCase().includes(needle));
   if (symbol === "!")
     return tickets
-      .filter((one) => fits(one.title))
+      .filter((one) => fits(one.title, one.task.id ?? "", ...(one.task.was ?? [])))
       .toSorted(byUpdate)
       .slice(0, PICKS_MAX)
       .map(ticketRowOf);

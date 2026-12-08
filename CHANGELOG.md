@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.220.0
+
+### Added
+
+- **A ticket's id finds the ticket in search, mentions, titles and the board assistant's header.** Search indexes the id and the old ids with the slug and title, so typing `CELA-173` lists the ticket first. The `!` picker matches the id, and a ticket mention written as `![Title] (CELA-173)` reads as that ticket, while the picker still inserts `![Title] (slug)`. A conversation whose ticket slot holds the id, such as `[Cela] CELA-173 AL board subject`, lists on that ticket in the org tree and its rail, and the board assistant's ticket line carries the id beside the slug.
+
 ## 0.219.0
 
 ### Added

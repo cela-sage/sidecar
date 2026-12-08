@@ -74,7 +74,7 @@ const workstreams = (): SearchDoc[] =>
     id: `channel:${file.slug}`,
     kind: "channel",
     slug: file.slug,
-    title: `${file.slug} ${file.title}`,
+    title: `${[file.slug, file.task.id, ...(file.task.was ?? [])].filter(Boolean).join(" ")} ${file.title}`,
     names: file.task.project ?? "",
     body: file.description ?? "",
   }));
