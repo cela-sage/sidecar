@@ -65,13 +65,12 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
   @apply flex max-w-[min(--spacing(130),100%)] flex-col rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-body text-pretty wrap-anywhere whitespace-pre-wrap;
 }
 
-.words,
-.quote {
+.words {
   @apply m-0;
 }
 
 .quote {
-  @apply border-l-3 border-l-line-strong pl-3 text-ink-secondary;
+  @apply quote;
 }
 
 .quote:not(:first-child),
@@ -80,7 +79,7 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
 }
 
 .words[data-kind="note"] {
-  @apply mt-1.5;
+  @apply mt-1;
 }
 
 .more {
