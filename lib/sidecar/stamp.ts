@@ -11,6 +11,8 @@ import { pad } from "../text.ts";
 
 const StampField = [
   "slug",
+  "id",
+  "was",
   "title",
   "description",
   "kind",
@@ -98,6 +100,11 @@ const ticketFields = ({ label, bug, priority, team, testing, review, parent }: T
   parent: parent ?? "",
 });
 
+const ids = ({ id, was }: StampFields): Pick<ArtifactTask, "id" | "was"> => ({
+  ...(id ? { id } : {}),
+  ...(was ? { was: was.split(",").map((one) => one.trim()) } : {}),
+});
+
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.
 const task = (stamped: StampFields): ArtifactTask | undefined => {
   const { domain, emoji, kind, lead, project, state } = stamped;
@@ -110,8 +117,9 @@ const task = (stamped: StampFields): ArtifactTask | undefined => {
     ...(kind === "permanent" || kind === "domain" ? { kind } : {}),
     ...(domain ? { domain } : {}),
     ...(emoji ? { emoji } : {}),
+    ...ids(stamped),
     ...ticket(stamped),
   };
 };
 
-export const Stamp = { fields, task, ticketFields, write };
+export const Stamp = { fields, ids, task, ticketFields, write };
