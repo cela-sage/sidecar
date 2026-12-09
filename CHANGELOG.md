@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.223.3
+
+### Fixed
+
+- **Onboarding tells Product from Engineering.** The proposal read every app folder as build work, so a made-up company's board and channels landed in Engineering with no Product proposed. The prompt now says what people see and do in the product, its features, UI and UX, is Product, and infrastructure, tooling and code health are Engineering, so a project with users splits its app between the two and a library with none has no Product.
+
 ## 0.223.2
 
 ### Changed
