@@ -15,6 +15,7 @@ import { Lifecycle } from "../sessions/lifecycle.ts";
 import { BRIEF_CLOSING } from "../sessions/relay.ts";
 import { removeSession } from "../sessions/removal.ts";
 import { Roles } from "../sessions/roles.ts";
+import { Seating } from "../sessions/seating.ts";
 import { Seats } from "../sessions/seats.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
@@ -97,6 +98,7 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
   if (!project || !isDue(ticket.slug)) return;
   tried.set(ticket.slug, Date.now());
   const ran = await Roles.launch({
+    seat: { role: "IC", ...Seating.placeOf(team, "IC"), ticket: ticket.slug },
     agent: Roles.flagOf(QaTitles.AGENT),
     cwd: project.folder,
     prompt: briefOf(ticket),

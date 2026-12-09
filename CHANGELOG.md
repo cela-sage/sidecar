@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.223.0
+
+### Added
+
+- **The sidecar keeps each conversation's seat.** Every conversation it starts gets a seat in its database, written when `claude --bg` names it: the role and the agent, the project, the domain a lead sits on or the team anyone else works in, and the ticket it was started for. `/spawn`, `relay --new`, the Assistant, a domain's and a team's lead, a QA agent and a conversation dropped on a workstream all write one, a respawn keeps the one it had, and a seat follows clears, rewinds and respawns through the moves. A launch now takes its model and effort from its seat's team instead of its title, and the sessions list carries the seat. Nothing else reads it yet. `tools/migrations/seats-from-titles.ts` seats the conversations started before this, once, from their titles.
+
 ## 0.222.0
 
 ### Added

@@ -12,6 +12,7 @@ import { deliver } from "../sessions/inbox.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { BRIEF_CLOSING } from "../sessions/relay.ts";
 import { Roles } from "../sessions/roles.ts";
+import { Seating } from "../sessions/seating.ts";
 import { Seats } from "../sessions/seats.ts";
 import { TeamBoards } from "../sessions/team-boards.ts";
 import { TaskFiles } from "../tasks/file.ts";
@@ -87,7 +88,7 @@ const startLead = async (team: TaskFile): Promise<void> => {
     if (!project?.folder) throw new Error(`${team.slug} has no project folder to start in`);
     const { model, effort, line } = Seats.termsOf("AL", team.slug);
     const ran = await Roles.launch({
-      seat: "AL",
+      seat: { role: "AL", ...Seating.placeOf(team, "AL") },
       model,
       effort,
       cwd: project.folder,

@@ -58,6 +58,9 @@ const named = (given: string): Project | undefined =>
 const byToken = (token?: string): Project | undefined =>
   token ? list().find((one) => one.token === token) : undefined;
 
+const holding = (path: string): Project | undefined =>
+  list().find((one) => one.folders.some((folder) => path === folder || path.startsWith(`${folder}/`)));
+
 const keyOf = (name: string): string =>
   name
     .toLowerCase()
@@ -79,4 +82,4 @@ const adoptFolders = (): void => {
     SidecarConfig.write({ projects: before.data.map(({ folder, ...one }) => ({ ...one, folders: [folder] })) });
 };
 
-export const Projects = { adoptFolders, byToken, find, keyOf, list, named, problem, save };
+export const Projects = { adoptFolders, byToken, find, holding, keyOf, list, named, problem, save };

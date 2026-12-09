@@ -1,3 +1,5 @@
+import type { Role } from "./task.ts";
+
 export const SessionAgentState = ["working", "idle", "offline"] as const;
 export type SessionAgentState = (typeof SessionAgentState)[number];
 
@@ -60,6 +62,18 @@ export interface SessionLane {
   derived?: boolean;
 }
 
+// A team seat keeps no domain, since its team names one and moves with it. No role means a conversation of yours.
+export interface Seat {
+  role?: Role;
+  agent?: string;
+  project?: string;
+  domain?: string;
+  team?: string;
+  ticket?: string;
+}
+
+export type Place = Pick<Seat, "project" | "domain" | "team" | "ticket">;
+
 export interface LiveSession {
   id: string;
   key: string;
@@ -86,6 +100,7 @@ export interface LiveSession {
   agent?: AgentFace;
   restartsOn?: string;
   canRewind?: true;
+  seat?: Seat;
 }
 
 export interface Retitled {

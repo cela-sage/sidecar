@@ -1081,7 +1081,9 @@ output and anything an agent relayed get no Run.
 
 ### Context by seat
 
-The title decides the seat, and the seat decides a line, a model and an effort:
+Every conversation the sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or Solution Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, the Assistant, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`.
+
+A launch takes its model and effort from its seat's role and team, and a running conversation's line still reads its title, which decides the seat there:
 
 | Seat                    | Line  | Spawn         |
 | ----------------------- | ----- | ------------- |

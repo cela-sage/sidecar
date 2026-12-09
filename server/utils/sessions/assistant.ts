@@ -57,7 +57,7 @@ const launch = async ({ text, slug }: StartInput): Promise<Started> => {
   const name = AssistantTitle.of(where?.token ?? "sidecar");
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
   const ran = await Roles.launch({
-    seat: "EA",
+    seat: { role: "EA", ...(where ? { project: where.key } : {}) },
     agent,
     cwd: where?.folder ?? homedir(),
     prompt,

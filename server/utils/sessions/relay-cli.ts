@@ -5,8 +5,8 @@ import { readTextSafe } from "../../../lib/files.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Json } from "../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
-import type { Delivery } from "../../../shared/types/session.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import type { Delivery, Seat } from "../../../shared/types/session.ts";
+import type { Role, TaskFile } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
@@ -21,6 +21,7 @@ import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { Roles } from "./roles.ts";
+import { Seating } from "./seating.ts";
 import { Seats, type SeatTerms } from "./seats.ts";
 
 export interface RelaySend {
@@ -176,8 +177,8 @@ const demandBuilder = (me: string, agent?: string): void => {
   );
 };
 
-const raisedFor = ({ me, model, effort }: RelayStart, seat?: Seated): Raised => {
-  if (!seat || Roles.seatOf(seat.agent) !== "IC")
+const raisedFor = ({ me, model, effort }: RelayStart, onTeam?: Seated): Raised => {
+  if (!onTeam || Roles.seatOf(onTeam.agent) !== "IC")
     throw new Refusal(
       "--raised starts an Individual Contributor in a team, so it takes --team and no other --agent",
       2,
@@ -186,23 +187,36 @@ const raisedFor = ({ me, model, effort }: RelayStart, seat?: Seated): Raised => 
     throw new Refusal("--raised sets the model and the effort, so it takes no --model or --effort", 2);
   const caller = TaskCaller.of(me);
   Allocations.demand(caller);
-  return { team: seat.team, caller };
+  return { team: onTeam.team, caller };
+};
+
+interface Placing {
+  cwd: string;
+  onTeam?: Seated;
+  role?: Role;
+}
+
+const seatOf = ({ cwd, onTeam, role }: Placing): Seat => {
+  const held = role ? { role } : {};
+  if (onTeam) return { ...held, ...Seating.placeOf(onTeam.team, role) };
+  const project = Projects.holding(cwd);
+  return project ? { ...held, project: project.key } : held;
 };
 
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { me, text, team, isRaised } = asked;
   demandBuilder(me, team ? (asked.agent ?? Roles.agentOf("IC")) : asked.agent);
-  const seat = team ? seated(asked) : undefined;
-  const raised = isRaised ? raisedFor(asked, seat) : undefined;
-  const { cwd, name, agent } = seat ?? asked;
+  const onTeam = team ? seated(asked) : undefined;
+  const raised = isRaised ? raisedFor(asked, onTeam) : undefined;
+  const { cwd, name, agent } = onTeam ?? asked;
   if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
   const held = agent ? Roles.seatOf(agent) : undefined;
-  const teamSlug = seat?.team.slug;
+  const teamSlug = onTeam?.team.slug;
   const { model, effort } = raised ? Seats.raised(teamSlug) : asked;
   const onTerms = held === "IC" && !model && !effort;
   const told = onTerms ? Seats.toldAtStart(teamSlug) : raised && Seats.toldRaised(Seats.raised(teamSlug));
   const ran = await Roles.launch({
-    ...(held ? { seat: held } : {}),
+    seat: seatOf({ cwd, onTeam, role: held }),
     ...(agent ? { agent } : {}),
     ...(name ? { name } : {}),
     ...(model ? { model } : {}),
@@ -217,7 +231,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key, team: teamSlug });
   return {
     key: ran.key,
-    ...(seat?.note ? { note: seat.note } : {}),
+    ...(onTeam?.note ? { note: onTeam.note } : {}),
     ...(raised ? { raised: Seats.raised(teamSlug) } : {}),
   };
 };

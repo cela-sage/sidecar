@@ -16,6 +16,7 @@ import { Assistant } from "./assistant.ts";
 import { liveSessions } from "./index.ts";
 import { deliver } from "./inbox.ts";
 import { Roles } from "./roles.ts";
+import { Seating } from "./seating.ts";
 import { Seats } from "./seats.ts";
 
 type Tier = "sonnet" | "opus" | "sl" | "al";
@@ -96,7 +97,7 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
   }
   await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const ran = await Roles.launch({
-    seat: "DL",
+    seat: { role: "DL", ...Seating.placeOf(file, "DL") },
     cwd: home.folder,
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
@@ -128,19 +129,24 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const name = file
     ? Titles.asLead({ was, token: home.token, slug: file.slug, role })
     : Titles.inProject({ was, token: home.token });
-  const team = Seats.teamOf(name);
+  const place = file ? Seating.placeOf(file, role) : { project: home.key };
+  const { team } = place;
   const raised = isRaised ? Seats.raised(team) : undefined;
   const { model, effort } = raised ?? Seats.termsOf(role, team);
   const told = raised ? Seats.toldRaised(raised) : role === "IC" && Seats.toldAtStart(team);
   const asked = file ? handover({ role, file, project: home, prompt }) : prompt;
   if (file) await Channels.post({ given: file.slug, author: YOU, text: prompt });
-  const seat = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
+  const capped = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
   const note =
-    file && seat
-      ? Teams.noteOf({ team: file, seat, held: Teams.heldBy({ team: file, sessions: liveSessions(), seat }) + 1 })
+    file && capped
+      ? Teams.noteOf({
+          team: file,
+          seat: capped,
+          held: Teams.heldBy({ team: file, sessions: liveSessions(), seat: capped }) + 1,
+        })
       : undefined;
   const ran = await Roles.launch({
-    ...(file ? { agent: Roles.agentOf(role) } : {}),
+    seat: file ? { role, ...place } : place,
     cwd: home.folder,
     prompt: told ? `${asked}\n\n${told}` : asked,
     by: "YOU",

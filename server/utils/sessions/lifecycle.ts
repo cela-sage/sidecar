@@ -16,7 +16,7 @@ import { isKey, keyOf } from "./paths.ts";
 import { Faces } from "./faces.ts";
 import { entryOf } from "./registry.ts";
 import { stopSession } from "./removal.ts";
-import { Roles, type Launch } from "./roles.ts";
+import { Roles, type Relaunch } from "./roles.ts";
 import { Seats } from "./seats.ts";
 import { transcriptIndex } from "./transcripts.ts";
 import { canWake, wake } from "./wake.ts";
@@ -31,7 +31,7 @@ interface Switching extends FollowInput {
   args?: string;
 }
 
-export type Tier = Pick<Launch, "model" | "effort">;
+export type Tier = Pick<Relaunch, "model" | "effort">;
 
 export interface Respawning {
   key: string;
@@ -39,7 +39,7 @@ export interface Respawning {
   tier?: Tier;
 }
 
-interface Fresh extends Pick<Launch, "agent" | "model" | "effort" | "cwd"> {
+interface Fresh extends Pick<Relaunch, "agent" | "model" | "effort" | "cwd"> {
   job: JobEntry;
   name: string;
   told?: string;
@@ -178,7 +178,7 @@ const fresh = async ({ key, by = "YOU", tier = {} }: Respawning): Promise<Moved>
   await stopped(key);
   const id = randomUUID();
   Board.carry({ from: job.id, to: id });
-  const ran = await Roles.launch({ ...launch, prompt, by, sessionId: id });
+  const ran = await Roles.relaunch({ ...launch, prompt, by, sessionId: id });
   if ("failed" in ran) {
     Board.drop(id);
     throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);

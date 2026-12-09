@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
+import type { Seat } from "../../../shared/types/session.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
 import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { QaTitles } from "../../../shared/utils/qa.ts";
@@ -13,13 +14,13 @@ import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
 import { bySidecar, signed } from "./relay.ts";
+import { Seating } from "./seating.ts";
 import { Seats } from "./seats.ts";
 import { Spawns } from "./spawns.ts";
 import { Host } from "../../../lib/host/index.ts";
 import { failureText } from "../../../lib/text.ts";
 
-export interface Launch {
-  seat?: Role;
+interface Start {
   agent?: string;
   cwd: string;
   prompt: string;
@@ -29,7 +30,14 @@ export interface Launch {
   name?: string;
   model?: string;
   effort?: string;
-  sessionId?: string;
+}
+
+export interface Launch extends Start {
+  seat: Seat;
+}
+
+export interface Relaunch extends Start {
+  sessionId: string;
 }
 
 export type Launched = { key?: string } | { failed: string };
@@ -74,10 +82,9 @@ const roleOf = (agent?: string): LeadRole => {
   return seats.find((seat) => agentOf(seat) === agent) ?? "IC";
 };
 
-const seatOf = (agent: string): Role | undefined => {
-  const name = agent.replace(/^[^:]+:/, "");
-  return Role.find((seat) => agentOf(seat) === name);
-};
+const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
+
+const seatOf = (agent: string): Role | undefined => Role.find((seat) => agentOf(seat) === bareOf(agent));
 
 const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
   const places = Domains.placesOf(project.key);
@@ -97,19 +104,18 @@ const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "fro
 };
 
 // The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
-const launch = async ({
-  seat,
-  agent = seat && agentOf(seat),
+const background = async ({
+  agent,
   cwd,
   prompt,
   by,
   isHis = false,
   from,
   name,
-  model = seat && Seats.termsOf(seat, Seats.teamOf(name)).model,
-  effort = seat && Seats.termsOf(seat, Seats.teamOf(name)).effort,
+  model,
+  effort,
   sessionId,
-}: Launch): Promise<Launched> => {
+}: Start & { sessionId?: string }): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   if (process.env.SIDECAR_LAUNCH === "echo") {
     const key = keyOf(sessionId ?? randomUUID());
@@ -141,4 +147,23 @@ const launch = async ({
   return { key };
 };
 
-export const Roles = { agentFor, agentOf, fileOf, flagOf, launch, leadOf, roleOf, seatOf };
+// claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints.
+const launch = async ({ seat, ...start }: Launch): Promise<Launched> => {
+  const { role, team } = seat;
+  const terms = role ? Seats.termsOf(role, team) : undefined;
+  const agent = start.agent ?? (role && agentOf(role));
+  const model = start.model ?? terms?.model;
+  const effort = start.effort ?? terms?.effort;
+  const ran = await background({
+    ...start,
+    ...(agent ? { agent } : {}),
+    ...(model ? { model } : {}),
+    ...(effort ? { effort } : {}),
+  });
+  if ("key" in ran && ran.key) Seating.sit(ran.key, { ...seat, ...(agent ? { agent: bareOf(agent) } : {}) });
+  return ran;
+};
+
+const relaunch = (given: Relaunch): Promise<Launched> => background(given);
+
+export const Roles = { agentFor, agentOf, fileOf, flagOf, launch, leadOf, relaunch, roleOf, seatOf };
