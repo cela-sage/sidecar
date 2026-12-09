@@ -16,7 +16,8 @@
         "server/scripts/*.ts",
         "tools/*.ts",
         "tools/icons/*.ts",
-        "tools/mod/*.ts"
+        "tools/mod/*.ts",
+        "tools/migrations/*.ts"
       ],
       // Used by name where knip does not look: the mod loader, <MarkdownDocument> and nuxi typecheck.
       "ignoreDependencies": ["claude-code", "@comark/vue", "vue-tsc"],
