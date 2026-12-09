@@ -46,7 +46,7 @@ sidecar open [key]  # point it at the conversation, and open the desktop app or 
 sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
-sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router behind the Route button picks, unassigned only when it cannot tell
+sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router behind the Route button picks among the domains of the project whose folder holds the shell, or of every project from a folder none holds, unassigned only when it cannot tell
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
 sidecar domain new "<name>" --project <key> --scope <file|-> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>, with its scope as its rule; rename and emoji too, all yours alone
 sidecar domain list --project <key>  # each domain and team with its seats and the Owns line of its saved scope, or no scope yet while it has none or only a draft
@@ -301,9 +301,10 @@ Finished step before Archived, and clicking Archived there is your mark, filed i
 the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online, as the row's menu does. The conversations on
 the workstream sit in a rail on the right that the toggle hides, remembered as `sc:task-rail`.
 Agents move the same states through the lane's verbs. Pressing a backlog row's Route to in the door, Haiku's suggestion through
-`Agent.haiku`, a `claude -p` in safe mode at low effort with no tools on your Claude Code login, given the
-assistant's home `CLAUDE.md` as the map of what goes where, cached until the workstream changes and left out when
-it says too little to tell, assigns it through the lane
+`Agent.haikuShaped`, a `claude -p` in safe mode at medium effort with no tools on your Claude Code login, given each
+domain with what its rule says it owns and its teams, and the assistant's home `CLAUDE.md` as the map of which project
+owns what, answers through `--json-schema` with one home per task out of the listed domains and `none`, which zod parses
+again, cached until the workstream changes and left out when it says too little to tell, assigns it through the lane
 with `PATCH /api/tasks/:slug`, so it lands in the history and on the bus, and the toast's Undo, or ⌘Z, puts it
 back. Eight seconds after it is routed, unless undone, the project's Domain Lead, its newest live conversation
 seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no

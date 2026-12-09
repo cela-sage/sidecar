@@ -37,6 +37,7 @@ const created = async ({
     ...(bug ? { bug } : {}),
     ...(parent ? { parent } : {}),
     ...(domain ? { domain } : {}),
+    cwd: process.cwd(),
   };
   const { slug, team, thread, backlog, routed, assign } = await ServerCall.post({
     address,

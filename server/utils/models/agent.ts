@@ -27,13 +27,17 @@ export interface AgentTalk extends AgentRun {
   resume?: string;
 }
 
+export interface AgentShaped<T> extends AgentRun {
+  shape: z.ZodType<T>;
+}
+
 export interface AgentReply {
   text: string;
   session?: string;
   used?: number;
 }
 
-type Asked = AgentTalk & { model: string; keeps?: boolean };
+type Asked = AgentTalk & { model: string; keeps?: boolean; schema?: string };
 
 const Usage = z.object({
   input_tokens: z.number().optional(),
@@ -48,6 +52,7 @@ const Result = z.object({
   subtype: z.string().optional(),
   is_error: z.boolean().optional(),
   result: z.unknown().optional(),
+  structured_output: z.unknown().optional(),
   session_id: z.string().optional(),
   usage: Usage.extend({ iterations: z.array(Usage).optional() }).optional(),
 });
@@ -77,6 +82,7 @@ const flagsOf = ({
   tools = [],
   keeps = false,
   resume,
+  schema,
 }: Asked): string[] => [
   "-p",
   "--safe-mode",
@@ -92,6 +98,7 @@ const flagsOf = ({
   "--disable-slash-commands",
   ...(keeps ? [] : ["--no-session-persistence"]),
   ...(resume ? ["--resume", resume] : []),
+  ...(schema ? ["--json-schema", schema] : []),
   "--strict-mcp-config",
   "--settings",
   JSON.stringify({ disableAllHooks: true }),
@@ -126,6 +133,14 @@ const print = async (input: Asked): Promise<Result & { result: string }> => {
 };
 
 const run = async (input: AgentRun & { model: string }): Promise<string> => (await print(input)).result;
+
+// Claude Code validates the schema against draft-07 and refuses zod's default 2020-12.
+const shaped = async <T>({ shape, ...input }: AgentShaped<T> & { model: string }): Promise<T> => {
+  const reply = await print({ ...input, schema: JSON.stringify(z.toJSONSchema(shape, { target: "draft-07" })) });
+  const parsed = shape.safeParse(reply.structured_output);
+  if (!parsed.success) throw new Error(`Claude answered outside the shape asked: ${z.prettifyError(parsed.error)}`);
+  return parsed.data;
+};
 
 // A run sums its requests in usage, so the context it holds is what its last request read and wrote.
 const usedOf = ({ usage }: Result): number => {
@@ -199,6 +214,10 @@ export const Agent = {
   haiku: (input: AgentRun): Promise<string> => {
     FreeWork.add(FreeWork.JOBS);
     return run({ effort: "medium", ...input, model: "haiku" });
+  },
+  haikuShaped: <T>(input: AgentShaped<T>): Promise<T> => {
+    FreeWork.add(FreeWork.JOBS);
+    return shaped({ effort: "medium", ...input, model: "haiku" });
   },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
   talk: (input: AgentTalk & { model: string }): Promise<AgentReply> => talk(input),

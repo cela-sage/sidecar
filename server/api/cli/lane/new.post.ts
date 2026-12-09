@@ -12,6 +12,7 @@ const Body = LaneCli.Asked.extend({
   bug: z.boolean().optional(),
   parent: z.string().min(1).optional(),
   domain: z.string().min(1).optional(),
+  cwd: z.string().min(1).optional(),
 });
 
 export default defineEventHandler(async (event): Promise<LaneCreated> => {

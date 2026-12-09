@@ -20,6 +20,7 @@ export interface CreateAsked extends Asked {
   bug?: boolean;
   parent?: string;
   domain?: string;
+  cwd?: string;
 }
 
 interface Filed {
@@ -30,6 +31,7 @@ interface Filed {
 
 interface BugAsked extends Filed {
   team?: TaskFile;
+  cwd?: string;
 }
 
 interface SubtaskAsked extends Filed {
@@ -41,28 +43,31 @@ interface Landing {
   slug: string;
   caller: Caller;
   domain?: string;
+  cwd?: string;
 }
 
-const landed = ({ slug, caller, domain }: Required<Landing>): LaneCreated => {
+const landed = ({ slug, caller, domain }: Required<Omit<Landing, "cwd">>): LaneCreated => {
   TaskLane.assign({ given: slug, caller, project: domain });
   return { slug, backlog: domain };
 };
 
 // The router behind the Route button places a ticket that names no domain, so a new one waits in the inbox only when it cannot tell.
-const intoBacklog = async ({ slug, caller, domain }: Landing): Promise<LaneCreated> => {
+const intoBacklog = async ({ slug, caller, domain, cwd }: Landing): Promise<LaneCreated> => {
   if (domain) return landed({ slug, caller, domain: Domains.bySlug(domain).slug });
   const home = Domains.leadHomeOf(caller.seat);
   if (home?.domain) return landed({ slug, caller, domain: home.domain });
-  const routed = await DeskRoutes.domainOf(TaskFiles.open(slug)).catch((error: unknown) => {
-    console.error(`[filing] ${slug} was not routed: ${errorText(error)}`);
-    return undefined;
-  });
+  const routed = await DeskRoutes.domainOf({ file: TaskFiles.open(slug), ...(cwd ? { cwd } : {}) }).catch(
+    (error: unknown) => {
+      console.error(`[filing] ${slug} was not routed: ${errorText(error)}`);
+      return undefined;
+    },
+  );
   if (routed) return { ...landed({ slug, caller, domain: routed }), routed: true };
   return home ? { slug, assign: home.choices } : { slug };
 };
 
 // A bug filed from inside a team is a ticket of that team at once, where any other new one is still a spinoff.
-const createBug = async ({ title, description, caller, team }: BugAsked): Promise<LaneCreated> => {
+const createBug = async ({ title, description, caller, team, cwd }: BugAsked): Promise<LaneCreated> => {
   const filed = TaskLane.create({
     title,
     kind: "temporary",
@@ -70,7 +75,7 @@ const createBug = async ({ title, description, caller, team }: BugAsked): Promis
     caller,
     ...(description ? { description } : {}),
   });
-  if (!team?.task.project) return await intoBacklog({ slug: filed.slug, caller });
+  if (!team?.task.project) return await intoBacklog({ slug: filed.slug, caller, ...(cwd ? { cwd } : {}) });
   TaskLane.assign({ given: filed.slug, caller, project: team.task.project });
   return { slug: Tickets.set({ given: filed.slug, caller, set: { team: team.slug } }).slug };
 };
@@ -109,8 +114,10 @@ const create = async ({
   parent,
   domain,
   session,
+  cwd,
 }: CreateAsked): Promise<LaneCreated> => {
   const caller = TaskCaller.of(session);
+  const where = cwd ? { cwd } : {};
   const more = description ? { description } : {};
   if (domain && (parent || asked === "permanent"))
     throw new Refusal("--domain files a ticket into that domain's backlog, so it takes no --parent or --permanent", 2);
@@ -123,7 +130,8 @@ const create = async ({
     return createSubtask({ title, caller, parent, ...(bug ? { bug } : {}), ...more });
   }
   const team = asked === "temporary" ? Teams.inside(caller.seat) : undefined;
-  if (bug && asked === "temporary") return await createBug({ title, caller, ...more, ...(team ? { team } : {}) });
+  if (bug && asked === "temporary")
+    return await createBug({ title, caller, ...more, ...where, ...(team ? { team } : {}) });
   if (team) {
     const line = TaskLane.descriptionOf(description ?? "");
     return Spinoff.open({
@@ -134,7 +142,7 @@ const create = async ({
     });
   }
   const { slug } = TaskLane.create({ title, kind: asked, caller, ...more });
-  return asked === "temporary" ? await intoBacklog({ slug, caller }) : { slug };
+  return asked === "temporary" ? await intoBacklog({ slug, caller, ...where }) : { slug };
 };
 
 export const TaskFiling = { create };
