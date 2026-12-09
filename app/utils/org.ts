@@ -1,9 +1,10 @@
+import type { Agent } from "@cela/design";
 import type { AgentPresence } from "~~/shared/types/session";
 import type { Role, TaskState } from "~~/shared/types/task";
 import type { AgentCardInfo } from "./agent-icons.ts";
 import { Rows } from "./org/conversation.ts";
 import { treeOf } from "./org/tree.ts";
-import type { OrgConversation, OrgPlace, OrgProject, OrgTask, OrgTree } from "./org/types.ts";
+import type { Mark, OrgConversation, OrgPlace, OrgProject, OrgTask, OrgTree } from "./org/types.ts";
 
 export type {
   Mark,
@@ -27,6 +28,12 @@ export interface CardSeat {
 }
 
 const { isActNow, isForYou, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
+
+// A face acts out its mark only where it needs you or failed, so everything else stays a calm face.
+const faceStateOf = (mark: Mark): Agent.State => {
+  if (isForYou(mark)) return "needs";
+  return mark === "failed" ? "error" : "idle";
+};
 
 const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
   const is = (row: OrgConversation): boolean => row.key === key;
@@ -113,6 +120,7 @@ export const Org = {
   cardOf,
   domainsOf,
   everyone,
+  faceStateOf,
   isActNow,
   isForYou,
   mentionable,

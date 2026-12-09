@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { type Agent, Icon, Tooltip } from "@cela/design";
+import { Icon, Tooltip } from "@cela/design";
 import type { AgentFace, Presence } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { Mark } from "~/utils/org";
@@ -40,11 +40,6 @@ const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conv
 const away = computed(() => Org.presenceOf({ mark, presence }));
 // A live mark takes the colour of the face beside it.
 const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : undefined));
-// The face acts out what the mark says only where it needs you or failed; anything else stays a calm face.
-const state = computed((): Agent.State => {
-  if (Org.isForYou(mark)) return "needs";
-  return mark === "failed" ? "error" : "idle";
-});
 </script>
 
 <template>
@@ -77,7 +72,7 @@ const state = computed((): Agent.State => {
               :name="agent.name"
               :presence="away"
               :role="role"
-              :state="state"
+              :state="Org.faceStateOf(mark)"
               :size="16"
             />
             <Icon v-else name="message" :size="12" />

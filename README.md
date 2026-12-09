@@ -1189,7 +1189,9 @@ The tree shows one project at a time, the one in the bar's chip. Opening a conve
 picks its project, the chip's menu picks another, and leaving a board for Org keeps the project the bar names. The pick
 is remembered as `sc:project`. A domain row holds its emoji and its Domain
 Lead's face, a team row a hash and its Accountable Lead's face, and a person's row the face, the name, the role and
-what the person works on. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
+what the person works on. A team lists its people only while you are in it, with its channel open or one of its
+conversations in front, and then its row drops the lead's face. Otherwise it shows one more line for each of its agents
+that needs you or lost its connection, such as `Leif is waiting on you`, which opens that conversation. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
 while the pointer is on it. Your room, at the top, opens your assistant.
 
 A temporary workstream on a project is a ticket, and Board, in the left stripe, shows the tickets of the project in

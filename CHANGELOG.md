@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.231.0
+
+### Changed
+
+- **Colour means alive in the sidebar.** At rest it is black and white, and a live mark takes its agent's colour: Working ripples while a tool is open, Thinking pulses while the agent reads, reasons or writes, and Unread is a still dot in the last writer's colour, on a channel row too. Needs you is a black and white ringed dot with a bold name and the face's ring, Failed is a red x for a lost connection, Blocked a hollow caution dot, and an offline agent is a grey face with its eyes shut that can still carry Needs you or Unread. Every row is its face, its AL or IC tag in a fixed column, its name and one mark from Ink's `StateMark`, and the description line under a row is gone.
+- **A channel opens only while you are in it.** A team is one row with its name and its Accountable Lead's face at the end, and lists its people only with its channel open or one of its conversations in front. Otherwise it shows one more line for each agent that needs you or lost its connection, such as `Leif is waiting on you`, which opens that conversation. The team's fold and chevron are gone.
+
 ## 0.230.1
 
 ### Fixed

@@ -37,6 +37,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
             :presence="Org.presenceOf(row)"
             :role="row.role"
             :size="16"
+            :state="Org.faceStateOf(row.mark)"
           />
         </OrgCardPeek>
       </button>
