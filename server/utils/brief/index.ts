@@ -43,15 +43,14 @@ const cardOf = (project: Project, { files, sessions, prompts, digests, windows, 
   const own = files.filter((one) => (one.task.project ?? "") === project.key);
   const open = own.filter((one) => !Workstreams.isArchived(one.task.state));
   const purpose = project.key ? ProjectPurpose.of(project) : undefined;
-  const token = project.token || undefined;
   const channels = windows.filter((one) => open.some((file) => file.slug === one.slug));
   return {
     ...(project.key ? { key: project.key, token: project.token } : {}),
     name: project.name,
     ...(purpose ? { purpose: purpose.text, purposeSource: purpose.source } : {}),
     accountable: project.key ? BriefCards.accountableOf(project, sessions) : [],
-    ...BriefCards.groupedOf({ files: open, sessions, token }),
-    waiting: [...open.flatMap(BriefWaits.ofWorkstream), ...(prompts.get(project.token) ?? [])],
+    ...BriefCards.groupedOf({ files: open, sessions, project: project.key }),
+    waiting: [...open.flatMap(BriefWaits.ofWorkstream), ...(prompts.get(project.key) ?? [])],
     decisions: own.flatMap((file) => BriefWaits.decisionsOf(file, sinceIso)).sort((a, b) => b.at.localeCompare(a.at)),
     digests: channels.flatMap((one) => (one.posts.length ? (digests.get(one.slug) ?? []) : [])),
     quiet: channels.filter((one) => !one.posts.length && one.lastLine).map((one) => one.slug),

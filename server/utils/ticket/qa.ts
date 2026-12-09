@@ -5,6 +5,7 @@ import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
 import { QaTitles } from "../../../shared/utils/qa.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Agent } from "../models/agent.ts";
 import { Projects } from "../projects.ts";
@@ -160,8 +161,8 @@ const tend = async (agent: LiveSession, ticket: TaskFile | undefined): Promise<v
 
 const tendAll = async (): Promise<void> => {
   const files = TaskFiles.all();
-  const agents = liveSessions().filter((one) => !!one.name && !!QaTitles.slugOf(one.name));
-  const slugOf = (agent: LiveSession): string | undefined => (agent.name ? QaTitles.slugOf(agent.name) : undefined);
+  const agents = liveSessions().filter((one) => !!Seated.testsOf(one.seat));
+  const slugOf = (agent: LiveSession): string | undefined => Seated.testsOf(agent.seat);
   for (const agent of agents)
     await tend(
       agent,

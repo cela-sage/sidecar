@@ -8,6 +8,7 @@ import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/re
 import type { Delivery, Seat } from "../../../shared/types/session.ts";
 import type { Role, TaskFile } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
+import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { Allocations } from "../tasks/allocations.ts";
@@ -169,8 +170,7 @@ const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated
 };
 
 const demandBuilder = (me: string, agent?: string): void => {
-  const title = me ? Titles.parse(TaskCaller.titleByKey(me) ?? "") : undefined;
-  if (title?.role !== "DL" || !agent || Roles.seatOf(agent) !== "IC") return;
+  if (!me || Seating.of(me)?.role !== "DL" || !agent || Roles.seatOf(agent) !== "IC") return;
   throw new Refusal(
     "a Domain Lead starts no Individual Contributor: a ticket reaches its team through todo, and the team's Accountable Lead starts its own",
     2,
@@ -199,7 +199,7 @@ interface Placing {
 const seatOf = ({ cwd, onTeam, role }: Placing): Seat => {
   const held = role ? { role } : {};
   if (onTeam) return { ...held, ...Seating.placeOf(onTeam.team, role) };
-  const project = Projects.holding(cwd);
+  const project = ProjectFolders.holding(Projects.list(), cwd);
   return project ? { ...held, project: project.key } : held;
 };
 

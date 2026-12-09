@@ -25,7 +25,7 @@ export interface TodoAsked {
 // The lead's domain comes from its title as the server knows it, so a Domain Lead of another domain stays refused.
 const isOwnLead = ({ task }: TaskFile, caller: Caller): boolean => {
   if (caller.who !== "DL" || !task.project || !task.domain) return false;
-  const home = Domains.leadHomeOf(caller.from)?.domain;
+  const home = Domains.leadHomeOf(caller.seat)?.domain;
   return !!home && home === Domains.named(task.project, task.domain)?.slug;
 };
 

@@ -8,6 +8,7 @@ import type { Answer } from "~/stores/task";
 const { thread, isSending = false } = defineProps<{ thread: ReviewThread; isSending?: boolean }>();
 const emit = defineEmits<{ decide: [answer: Answer] }>();
 
+const sc = useSidecar();
 const now = useNow({ interval: 30_000 });
 const words = ref("");
 
@@ -27,13 +28,11 @@ const pick = computed(() => ask.value?.verdict?.pick);
 const clock = (at?: string): string =>
   at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
+// An ask names its speaker by title, and that conversation's seat says the role.
 const speaker = (title?: string): { badge: string; token?: string; rest: string } => {
-  const parsed = title ? Titles.parse(title) : undefined;
-  return {
-    badge: parsed?.role ?? "IC",
-    token: parsed?.token,
-    rest: parsed?.rest ?? title ?? "The Individual Contributor",
-  };
+  const seat = title ? sc.sessions.value.find((one) => one.name === title)?.seat : undefined;
+  const { token, rest } = title ? Titles.split(title) : { rest: "The Individual Contributor" };
+  return { badge: seat?.role ?? "IC", ...(token ? { token } : {}), rest };
 };
 
 const asker = computed(() => speaker(ask.value?.from));

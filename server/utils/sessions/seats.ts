@@ -1,15 +1,10 @@
-import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
 import { SidecarConfig, type TeamSeat } from "../../../lib/sidecar/config.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { Stamp } from "../../../lib/sidecar/stamp.ts";
 import type { Role } from "../../../shared/types/task.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { liveSessions } from "./index.ts";
 import { Moves } from "./moves.ts";
+import { Seating } from "./seating.ts";
 
 export interface SeatTerms {
   line?: number;
@@ -103,27 +98,9 @@ const toldRaised = ({ model, effort, line }: SeatTerms = raised()): string =>
 const toldAtStart = (team?: string): string | undefined =>
   startsRaised(team) ? toldRaised(termsOf("IC", team)) : undefined;
 
-const ticketTeamOf = (slug: string): string | undefined =>
-  Stamp.fields(readTextSafe(join(Sidecar.artifacts(), `${slug}.md`)) ?? "").team;
+const teamOf = (given: string): string | undefined => Seating.of(given)?.team;
 
-// A seat's title names its team, or one of the team's tickets, right after the role.
-const teamOf = (name = ""): string | undefined => {
-  const title = Titles.parse(name);
-  const slug = title && Titles.isSlugged(title.role) ? Titles.wordAfterRole(title) : undefined;
-  const teams = SidecarConfig.read().teamSeats ?? {};
-  if (!slug || teams[slug] || !Object.keys(teams).length) return slug;
-  return ticketTeamOf(slug) ?? slug;
-};
-
-const nameOf = (given: string): string | undefined => {
-  const key = Moves.latest(given);
-  return liveSessions({ scope: "live", key }).find((one) => one.key === key)?.name;
-};
-
-const of = (given: string): Role | undefined => {
-  const name = nameOf(given);
-  return name ? Titles.parse(name)?.role : undefined;
-};
+const of = (given: string): Role | undefined => Seating.of(given)?.role;
 
 const heldFor = (key: string): { key: string; tokens: number; isRaised?: boolean } | undefined => {
   const hit = Documents.all(KIND, Held).find((one) => Moves.latest(one.key) === key);
@@ -136,7 +113,7 @@ const lineOf = (given: string): number | undefined => {
   const key = Moves.latest(given);
   const seat = of(key);
   if (!seat) return undefined;
-  return (seat === "IC" ? heldFor(key)?.tokens : undefined) ?? termsOf(seat, teamOf(nameOf(key))).line;
+  return (seat === "IC" ? heldFor(key)?.tokens : undefined) ?? termsOf(seat, teamOf(key)).line;
 };
 
 const sizeOf = (line: number): string => (line % 1_000_000 ? `${Math.round(line / 1000)}k` : `${line / 1_000_000}m`);
@@ -174,7 +151,6 @@ export const Seats = {
   describe,
   isRaised,
   lineOf,
-  nameOf,
   of,
   raised,
   release,

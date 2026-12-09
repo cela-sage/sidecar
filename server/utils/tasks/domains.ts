@@ -1,8 +1,8 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { RuleStore, type RuleWrite } from "../../../lib/sidecar/rules.ts";
+import type { Seat } from "../../../shared/types/session.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
-import { DomainSeats, type DomainPlaces } from "../../../shared/utils/domain-seats.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { TaskFiles } from "./file.ts";
@@ -19,9 +19,15 @@ export interface DomainEmoji {
   emoji: string;
 }
 
+// The domains that are open in a project, and the domain each of its teams sits in.
+export interface DomainPlaces {
+  words: Set<string>;
+  teams: Map<string, string>;
+}
+
 export interface DomainRoom {
   word: string;
-  places: DomainPlaces;
+  teams: ReadonlyMap<string, string>;
 }
 
 const all = (project?: string): TaskFile[] =>
@@ -123,7 +129,7 @@ const demand = ({ slug, task }: TaskFile): void => {
 
 const roomOf = ({ task }: TaskFile): DomainRoom | undefined => {
   const word = task.domain?.toLowerCase();
-  return word && task.project ? { word, places: placesOf(task.project) } : undefined;
+  return word && task.project ? { word, teams: placesOf(task.project).teams } : undefined;
 };
 
 const demandEmpty = (file: TaskFile): void => {
@@ -142,22 +148,18 @@ export interface LeadHome {
 
 const slugOf = (project: string, word: string): string => named(project, word)?.slug ?? `${project}-${word}`;
 
-const leadHomeOf = (from = ""): LeadHome | undefined => {
-  const title = Titles.parse(from);
-  const project = Projects.byToken(title?.token);
-  if (title?.role !== "DL" || !project) return undefined;
-  const word = DomainSeats.homeOf(title, placesOf(project.key));
-  const choices = all(project.key).map((one) => one.slug);
-  const domain = word ? slugOf(project.key, word) : undefined;
-  return { ...(domain ? { domain } : {}), choices: choices.length ? choices : [project.key] };
+const leadHomeOf = (seat?: Seat): LeadHome | undefined => {
+  const project = seat?.project;
+  if (seat?.role !== "DL" || !project) return undefined;
+  const choices = all(project).map((one) => one.slug);
+  const domain = seat.domain ? slugOf(project, seat.domain) : undefined;
+  return { ...(domain ? { domain } : {}), choices: choices.length ? choices : [project] };
 };
 
-const seatOf = (from = ""): string | undefined => {
-  const title = Titles.parse(from);
-  const project = Projects.byToken(title?.token);
-  if (!title || !project) return undefined;
-  const word = DomainSeats.seatOf(title, placesOf(project.key));
-  return word ? slugOf(project.key, word) : undefined;
+// The domain workstream a lead sits on.
+const seatOf = (seat?: Seat): string | undefined => {
+  const word = Seated.leadDomainOf(seat);
+  return word && seat?.project ? slugOf(seat.project, word) : undefined;
 };
 
 export const Domains = {

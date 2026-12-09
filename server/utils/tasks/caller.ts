@@ -1,8 +1,7 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { SaidBy } from "../../../shared/types/history.ts";
 import type { Who } from "../../../shared/types/task.ts";
-import type { LiveSession } from "../../../shared/types/session.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import type { LiveSession, Seat } from "../../../shared/types/session.ts";
 import type { Author } from "../channels/reach.ts";
 import { Projects } from "../projects.ts";
 import { liveSessions } from "../sessions/index.ts";
@@ -15,6 +14,7 @@ export interface Caller {
   who: Who;
   from?: string;
   key?: string;
+  seat?: Seat;
   by?: SaidBy;
 }
 
@@ -37,7 +37,7 @@ const heldKey = (key: string): string => {
   return held ? keyOf(held) : key;
 };
 
-// The user is only no session at all or a conversation with no role, so a session nothing knows is refused and never lands as their.
+// The user is only no session at all or a conversation whose seat holds no role, so a session nothing knows is refused and never lands as theirs.
 const of = (session: string): Caller => {
   if (!session) return { who: "YOU" };
   const key = heldKey(Moves.latest(keyOf(session)));
@@ -47,8 +47,8 @@ const of = (session: string): Caller => {
       `the sidecar knows no conversation ${key}, so it did nothing rather than act as ${SidecarConfig.user()}`,
       2,
     );
-  const role = found.name ? Titles.parse(found.name)?.role : undefined;
-  return { who: role ?? "YOU", ...(found.name ? { from: found.name } : {}), key };
+  const { seat } = found;
+  return { who: seat?.role ?? "YOU", ...(found.name ? { from: found.name } : {}), key, ...(seat ? { seat } : {}) };
 };
 
 const author = (session: string): Author => {
@@ -65,11 +65,10 @@ const projectNamed = (given: string): string => {
   throw new Refusal(`no project '${given}'. One of: ${known}`, 2);
 };
 
-const titledOf = ({ from }: Pick<Caller, "from">): string | undefined =>
-  Projects.byToken(from ? Titles.parse(from)?.token : undefined)?.key;
+const seatedOf = ({ seat }: Pick<Caller, "seat">): string | undefined => seat?.project;
 
 export interface CallerProjectOptions {
-  caller: Pick<Caller, "who" | "from">;
+  caller: Pick<Caller, "who" | "seat">;
   asked?: string;
 }
 
@@ -78,10 +77,10 @@ const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined 
   if (caller.who === "EA" && !named)
     throw new Refusal("the Assistant names the project it acts in: --project <key>", 2);
   if (caller.who === "EA" || caller.who === "YOU") return named;
-  const titled = titledOf(caller);
-  if (named && titled && named !== titled)
-    throw new Refusal(`you act inside ${titled} only, so --project ${asked} is refused`, 2);
-  return titled;
+  const seated = seatedOf(caller);
+  if (named && seated && named !== seated)
+    throw new Refusal(`you act inside ${seated} only, so --project ${asked} is refused`, 2);
+  return seated;
 };
 
-export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, projectOf, titleByKey, titledOf };
+export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, projectOf, seatedOf, titleByKey };

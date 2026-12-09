@@ -14,7 +14,7 @@ export interface Speaker {
   work: string;
   role?: Role;
   face?: AgentFace;
-  token?: string;
+  project?: string;
   isMember: boolean;
   presence: AgentPresence;
 }
@@ -38,6 +38,7 @@ interface Face {
   key: string;
   title: string;
   role?: Role;
+  project?: string;
   agent?: AgentFace;
   presence: AgentPresence;
   isMember: boolean;
@@ -47,21 +48,9 @@ const YOU: Speaker = { key: "YOU", kind: "you", name: "You", work: "", isMember:
 const RANK: Record<AgentPresence, number> = { online: 0, offline: 1, removed: 2 };
 const KEY = /^[0-9a-f]{8}$/;
 
-// The slug after an SL or IC role names the workstream, so what the agent works on starts after it.
-const workOf = (title: string, slug: string): string => {
-  const parsed = Titles.parse(title);
-  if (!parsed) return title;
-  const { role, words, rest } = parsed;
-  const after = role ? words.slice(words.indexOf(role) + 1) : words;
-  const [first = ""] = after;
-  const isSlug = first.toLowerCase() === slug.toLowerCase() || (!!role && role !== "DL" && first.includes("-"));
-  return (isSlug ? after.slice(1) : after).join(" ") || rest;
-};
-
-const speakerOf = ({ key, title, role, agent, presence, isMember }: Face, slug: string): Speaker => {
-  const work = workOf(title, slug);
+const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Face): Speaker => {
+  const work = Titles.shown(title);
   const kind = role === "EA" ? "assistant" : "agent";
-  const token = Titles.parse(title)?.token;
   return {
     key,
     kind,
@@ -71,24 +60,27 @@ const speakerOf = ({ key, title, role, agent, presence, isMember }: Face, slug: 
     name: agent?.name ?? (kind === "assistant" ? "Assistant" : work || key),
     ...(role ? { role } : {}),
     ...(agent ? { face: agent } : {}),
-    ...(token ? { token } : {}),
+    ...(project ? { project } : {}),
   };
 };
 
-const castOf = (channel: Pick<Channel, "slug" | "members" | "removed">, sessions: LiveSession[]): Cast => {
+const castOf = (channel: Pick<Channel, "members" | "removed">, sessions: LiveSession[]): Cast => {
   const cast: Cast = new Map([[YOU.key, YOU]]);
-  for (const { key, name = "", agent, presence } of sessions) {
-    const role = Titles.parse(name)?.role;
-    const face = { key, title: name, presence, isMember: false };
-    cast.set(key, speakerOf({ ...face, ...(role ? { role } : {}), ...(agent ? { agent } : {}) }, channel.slug));
+  const projectOf = (key: string): { project?: string } => {
+    const project = sessions.find((one) => one.key === key)?.seat?.project;
+    return project ? { project } : {};
+  };
+  for (const { key, name = "", agent, presence, seat } of sessions) {
+    const face = { key, title: name, presence, isMember: false, ...projectOf(key) };
+    cast.set(key, speakerOf({ ...face, ...(seat?.role ? { role: seat.role } : {}), ...(agent ? { agent } : {}) }));
   }
   for (const { key, title, role, agent } of channel.removed) {
-    const face = { key, title, role, presence: "removed" as const, isMember: false };
-    cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }, channel.slug));
+    const face = { key, title, role, presence: "removed" as const, isMember: false, ...projectOf(key) };
+    cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }));
   }
   for (const { key, title, role, agent, presence } of channel.members) {
-    const face = { key, title, role, presence, isMember: true };
-    cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }, channel.slug));
+    const face = { key, title, role, presence, isMember: true, ...projectOf(key) };
+    cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }));
   }
   return cast;
 };

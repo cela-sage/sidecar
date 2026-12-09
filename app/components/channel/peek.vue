@@ -10,8 +10,8 @@ const tree = useOrgTree();
 
 const card = computed((): AgentCardInfo | undefined => {
   if (isBare || !speaker.face || speaker.presence === "removed") return undefined;
-  const { key, name, work, presence, role, token } = speaker;
-  const project = task.projects.find((one) => one.token === token)?.name ?? token;
+  const { key, name, work, presence, role } = speaker;
+  const project = task.projects.find((one) => one.key === speaker.project)?.name ?? speaker.project;
   return Org.cardFor(tree.value, { key, name, work, presence, role, project });
 });
 </script>

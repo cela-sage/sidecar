@@ -4,7 +4,6 @@ import { errorText } from "../../../lib/text.ts";
 import type { Refused } from "../../../shared/types/channel.ts";
 import type { SidecarEvent } from "../../../shared/types/events.ts";
 import type { Presence, LiveSession } from "../../../shared/types/session.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Asks } from "../asks/store.ts";
 import { Projects } from "../projects.ts";
@@ -33,9 +32,13 @@ export interface Settled {
 }
 
 interface Seating {
-  token?: string;
+  project?: string;
   room?: DomainRoom;
 }
+
+// A face is dealt per project, so a member's is drawn from the project its seat is in.
+const tokenOf = (sessions: LiveSession[], key: string): string =>
+  Projects.find(sessions.find((one) => one.key === key)?.seat?.project)?.token ?? "";
 
 interface RelaysInput {
   folded: Folded;
@@ -57,14 +60,14 @@ const moverOf = (slug: string): string | undefined => {
   return last?.from ? TaskCaller.keyByTitle(last.from) : undefined;
 };
 
-const joinsOf = ({ file, folded, sessions }: Synced, { token, room }: Seating): NewEntry[] => {
+const joinsOf = ({ file, folded, sessions }: Synced, { project, room }: Seating): NewEntry[] => {
   const since = Date.parse(folded.lines.at(-1)?.at ?? "") || 0;
   const isTeam = Workstreams.isTeam(file.task);
   const isDomain = Workstreams.isDomain(file.task);
   const fresh = Members.derive({
     sessions,
     slug: file.slug,
-    token,
+    project,
     isTeam,
     isDomain,
     ...(room ? { room } : {}),
@@ -111,10 +114,10 @@ const missing = (synced: Synced): NewEntry[] => {
   const archived = Workstreams.isArchived(file.task.state);
   const mover = archived === folded.archived ? undefined : moverOf(file.slug);
   const room = Domains.roomOf(file);
-  const seating: Seating = { token: Projects.find(file.task.project)?.token, ...(room ? { room } : {}) };
+  const seating: Seating = { project: file.task.project, ...(room ? { room } : {}) };
   const leads =
     room && !Workstreams.isDomain(file.task)
-      ? Members.leadsOf({ sessions, room, ...(seating.token ? { token: seating.token } : {}) })
+      ? Members.leadsOf({ sessions, room, ...(seating.project ? { project: seating.project } : {}) })
       : new Set<string>();
   const told = (from: Presence): string[] => moved(from).filter((key) => !leads.has(key));
   const [offline, online] = [told("online"), told("offline")];
@@ -171,7 +174,7 @@ const sync = (given: string): Synced => {
   if (log.offset !== since) ChannelStore.advance(file.slug, log.offset);
   if (!lines.length) return { file, folded, sessions };
   for (const one of lines) {
-    if (one.kind === "join") Faces.draw({ key: one.key, project: Titles.parse(one.title)?.token ?? "" });
+    if (one.kind === "join") Faces.draw({ key: one.key, project: tokenOf(sessions, one.key) });
     ChannelStore.append(file.slug, one);
   }
   const faces = Faces.all();

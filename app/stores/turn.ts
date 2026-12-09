@@ -33,10 +33,9 @@ export const $turn = defineStore(() => {
   });
   const board = computed<BoardItem[]>(() => state.value.board.map((item) => marked(item, key.value)));
   const teamSlug = computed(() => {
-    const title = session.value?.name ? Titles.parse(session.value.name) : undefined;
-    if (title?.role !== "AL" && title?.role !== "IC") return undefined;
-    const slug = Titles.wordAfterRole(title);
-    const meta = Tasks.of(sc.catalogue.value).find((one) => one.slug === slug);
+    const seat = session.value?.seat;
+    if (!Seated.isTeamRole(seat) || !seat?.team) return undefined;
+    const meta = Tasks.of(sc.catalogue.value).find((one) => one.slug.toLowerCase() === seat.team);
     return meta && Workstreams.isTeam(meta.task) ? meta.slug : undefined;
   });
   const team = computed<TeamBoard | undefined>(() => {

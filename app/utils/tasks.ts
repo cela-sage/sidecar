@@ -2,7 +2,7 @@ import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { HistoryEntry } from "~~/shared/types/history";
 import type { LiveSession } from "~~/shared/types/session";
 import type { ArtifactTask, TaskState } from "~~/shared/types/task";
-import { Titles, type Ticketed } from "../../shared/utils/titles.ts";
+import { Seated, type NamedWork } from "../../shared/utils/seated.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 import type { TaskStory } from "./timeline";
 
@@ -158,13 +158,10 @@ const agentOrder = (a: LiveSession, b: LiveSession): number =>
   AGENT_ORDER.indexOf(agentStateOf(a)) - AGENT_ORDER.indexOf(agentStateOf(b)) ||
   (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
-const railOf = (sessions: LiveSession[], ticket: string | Ticketed): LiveSession[] =>
+// The seats in a team or on a ticket, as the sidecar seated them.
+const railOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSession[] =>
   sessions
-    .filter((session) => {
-      const title =
-        (!session.archived || session.presence === "online") && session.name ? Titles.parse(session.name) : undefined;
-      return !!title && Titles.belongsTo(title, ticket);
-    })
+    .filter((session) => (!session.archived || session.presence === "online") && Seated.worksOn(session.seat, ticket))
     .sort(agentOrder);
 
 export const Tasks = {

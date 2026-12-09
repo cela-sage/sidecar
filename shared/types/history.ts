@@ -1,5 +1,5 @@
 import type { Verdict } from "../utils/emoji.ts";
-import type { AskKind, Priority, TaskState, Tester, TicketLabel, Who, WorkstreamKind } from "./task.ts";
+import type { AskKind, Priority, Role, TaskState, Tester, TicketLabel, Who, WorkstreamKind } from "./task.ts";
 
 export const SaidBy = ["assistant", "sidecar"] as const;
 export type SaidBy = (typeof SaidBy)[number];
@@ -29,7 +29,7 @@ export type MentionWhere = ChannelWhere | { kind: "conversation"; key: string } 
 
 export type HistoryEntry =
   | (Said & { kind: "turn"; text: string })
-  | (Said & { kind: "message"; text: string; to: string })
+  | (Said & { kind: "message"; text: string; to: string; role?: Role })
   | (Said & { kind: "no-lead"; why: string })
   | (Said & { kind: "onboard"; project: string; told?: string })
   | (Said & { kind: "state"; move: Move; reason?: string; on?: string; testing?: Tester[] })

@@ -3,7 +3,6 @@ import type { AttachedFile } from "~~/shared/types/files";
 import type { Delivery, LiveSession } from "~~/shared/types/session";
 import type { SpawnWhere } from "~~/shared/types/spawn";
 import type { TaskState } from "~~/shared/types/task";
-import { AssistantTitle } from "~~/shared/utils/assistant-title";
 import type { Attachment } from "~/utils/attachments";
 import type { DoorFollower, DoorFollowOptions, DoorRunCommandOptions, DoorStep } from "~/utils/door-turns";
 
@@ -91,7 +90,7 @@ export const $door = defineStore(() => {
     if (!open) firstStatus.value = undefined;
   });
 
-  const isAssistant = (session: LiveSession): boolean => AssistantTitle.is(session.name);
+  const isAssistant = (session: LiveSession): boolean => session.seat?.role === "EA";
 
   const assistants = computed(() =>
     sc.sessions.value

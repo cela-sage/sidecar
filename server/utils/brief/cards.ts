@@ -1,14 +1,10 @@
 import type { BriefDomain, BriefPerson, BriefWorkstream } from "../../../shared/types/brief.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
-import type { Project, TaskFile } from "../../../shared/types/task.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import type { Project, Role, TaskFile } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Members } from "../channels/members.ts";
 
-const SEATS = ["EA", "DL", "AL", "SL", "IC"];
-const ACCOUNTABLE = new Set(["DL", "AL"]);
-
-const seatOf = (name = ""): string | undefined => Titles.parse(name)?.words.find((word) => SEATS.includes(word));
+const ACCOUNTABLE = new Set<Role>(["DL", "AL"]);
 
 const isKept = ({ archived, presence }: LiveSession): boolean => !archived || presence === "online";
 
@@ -21,12 +17,12 @@ const personOf = (session: LiveSession, seat: string): BriefPerson => ({
   ...(session.status ? { status: session.status } : {}),
 });
 
-const accountableOf = ({ token }: Project, sessions: LiveSession[]): BriefPerson[] =>
+const accountableOf = ({ key }: Project, sessions: LiveSession[]): BriefPerson[] =>
   sessions
-    .filter((one) => isKept(one) && one.name && Titles.parse(one.name)?.token.toLowerCase() === token.toLowerCase())
+    .filter((one) => isKept(one) && one.seat?.project === key)
     .flatMap((session) => {
-      const seat = seatOf(session.name);
-      return seat && ACCOUNTABLE.has(seat) ? [personOf(session, seat)] : [];
+      const role = session.seat?.role;
+      return role && ACCOUNTABLE.has(role) ? [personOf(session, role)] : [];
     })
     .sort(
       (a, b) =>
@@ -37,15 +33,15 @@ const accountableOf = ({ token }: Project, sessions: LiveSession[]): BriefPerson
 export interface CardsWorkstreamOptions {
   file: TaskFile;
   sessions: LiveSession[];
-  token?: string;
+  project?: string;
 }
 
-const workstreamOf = ({ file, sessions, token }: CardsWorkstreamOptions): BriefWorkstream => ({
+const workstreamOf = ({ file, sessions, project }: CardsWorkstreamOptions): BriefWorkstream => ({
   slug: file.slug,
   title: file.title,
   state: file.task.state,
   isPermanent: Workstreams.isPermanent(file.task),
-  crew: Members.derive({ sessions, slug: file.slug, token })
+  crew: Members.derive({ sessions, slug: file.slug, ...(project ? { project } : {}) })
     .filter(({ role, session }) => role !== "DL" && session.presence === "online")
     .map(({ session, role }) => personOf(session, role)),
 });
@@ -53,18 +49,18 @@ const workstreamOf = ({ file, sessions, token }: CardsWorkstreamOptions): BriefW
 export interface CardsGroupedOptions {
   files: TaskFile[];
   sessions: LiveSession[];
-  token?: string;
+  project?: string;
 }
 
 const groupedOf = ({
   files,
   sessions,
-  token,
+  project,
 }: CardsGroupedOptions): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
   const domains = new Map<string, BriefWorkstream[]>();
   const workstreams: BriefWorkstream[] = [];
   for (const file of files.filter(({ task }) => !Workstreams.isDomain(task))) {
-    const row = workstreamOf({ file, sessions, token });
+    const row = workstreamOf({ file, sessions, ...(project ? { project } : {}) });
     const { domain } = file.task;
     if (!domain) workstreams.push(row);
     else domains.set(domain, [...(domains.get(domain) ?? []), row]);

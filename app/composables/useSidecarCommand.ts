@@ -39,7 +39,7 @@ export const useSidecarCommand = (): SidecarCommand => {
   const castOf = (slug?: string): Cast =>
     slug && channel.room?.slug === slug
       ? channel.cast
-      : ChannelCast.castOf({ slug: "", members: [], removed: [] }, sc.sessions.value);
+      : ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value);
 
   const spawn: Runner = async ({ args }, where) => {
     const made = await $fetch<Spawned>("/api/spawn", { method: "POST", body: { text: args, ...where } }).catch(

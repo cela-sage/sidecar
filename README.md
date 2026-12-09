@@ -34,7 +34,7 @@ pnpm app:install
 
 While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rules/sidecar.md` to the start of every conversation, because a hook on the system prompt never reaches a session started with `--agent` and a Team or Enterprise login skips it. A start, a `/clear` and a `/compact` each add one copy, and a resume adds one only when the transcript holds none. The rule stays under 9,500 characters, because past 10,000 Claude Code gives the model a path and the first 2,000, so a line added there may need another taken out, and `pnpm build` fails past it. It says: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen, sent only after `sidecar check` runs it clean), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, a reaction with `react <id> :emoji:` says it without a post, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
 
-Beside it, one `SessionStart` hook per level, `sidecar claude plugin layer project|domain|team`, adds the rules on the conversation's path, which the store in *Projects and their rules* keeps, so each has Claude Code's limit to itself, and they land in the order the hooks finish. The title says the path: every seat of a project gets its project rule, a DL, SL, AL or IC of a domain its domain rule, an AL or IC of a team its team rule, and the Assistant one card per project instead. A conversation with no bracketed title belongs to the project holding its folder. An empty rule or a draft adds nothing. A start, a `/clear` and a `/compact` each add them, a resume only when the transcript holds none, and a conversation titled after it started gets them at its next `/clear` or `/compact`. With your own rules, the seat's file and the repo's `CLAUDE.md`, which Claude Code loads itself, an IC of a team reads six layers, and no repo file is ever touched.
+Beside it, one `SessionStart` hook per level, `sidecar claude plugin layer project|domain|team`, adds the rules on the conversation's path, which the store in *Projects and their rules* keeps, so each has Claude Code's limit to itself, and they land in the order the hooks finish. The hook asks the server, `POST /api/cli/layer`, because the seat says the path: every seat of a project gets its project rule, a DL, SL, AL or IC of a domain its domain rule, an AL or IC of a team its team rule, and the Assistant one card per project instead. A conversation with no seat belongs to the project holding its folder. A new conversation's hooks run before `claude --bg` prints its key, so the server waits out the launches in flight before it reads a seat it does not have yet. An empty rule or a draft adds nothing. A start, a `/clear` and a `/compact` each add them, a resume only when the transcript holds none, and a conversation seated after it started gets them at its next `/clear` or `/compact`. With your own rules, the seat's file and the repo's `CLAUDE.md`, which Claude Code loads itself, an IC of a team reads six layers, and no repo file is ever touched.
 
 ## The CLI
 
@@ -304,7 +304,7 @@ assistant's home `CLAUDE.md` as the map of what goes where, cached until the wor
 it says too little to tell, assigns it through the lane
 with `PATCH /api/tasks/:slug`, so it lands in the history and on the bus, and the toast's Undo, or ⌘Z, puts it
 back. Eight seconds after the drop, unless undone, the project's Domain Lead, its newest live conversation
-titled with DL and the project's token, gets the workstream to assess, told it is that project's Domain Lead. With no
+seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no
 Domain Lead running, the sidecar starts one, `claude --bg --agent domain-lead --name "[<token>] DL <project>"` in
 the project's folder, with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
 for any role. New workstream, or N, drafts a row in the backlog,
@@ -1085,7 +1085,7 @@ output and anything an agent relayed get no Run.
 
 Every conversation the sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or Solution Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, the Assistant, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`.
 
-A launch takes its model and effort from its seat's role and team, and a running conversation's line still reads its title, which decides the seat there:
+A launch takes its model and effort from its seat's role and team, and a running conversation's line, a raise and an allocation read the same seat:
 
 | Seat                    | Line  | Spawn         |
 | ----------------------- | ----- | ------------- |
@@ -1309,7 +1309,7 @@ event bus, so an open workstream updates as it happens. An escalation is a threa
 holding its options, the Domain Lead's verdict and pick, and in the end the decision; it blocks the workstream, and
 deciding it puts the workstream back to running and tells the conversation that asked, under the `[[sidecar]]`
 marker. A hire is the same thread with Approve and Refuse, and blocks nothing. Who called is read off the
-conversation's title: a role token makes it that role, and no token makes it you. A decide is yours alone, so an agent, the
+conversation's seat: a role makes it that role, and a seat with no role makes it you. A decide is yours alone, so an agent, the
 Assistant included, is refused and the question stays open, while your terminal, a conversation with no role and the page
 decide. An agent you told your answer files it with `decide --told "<your words>"`, which settles the thread the
 way a decide does and is kept in your decisions, but is filed under the agent's own name as `Sol, on your word` in the
@@ -1396,9 +1396,9 @@ page and a 200, so only JSON counts as an answer, and that same wait covers the 
 post that reached the server is never sent twice: when the connection drops mid-way, the CLI says it may have landed.
 
 Each call carries `session`, the CLI's `CLAUDE_CODE_SESSION_ID`, and the route refuses a call with no such field. The server turns
-it into the author. An empty session is your own terminal and a conversation with no role token is your own conversation, and both
-are you. A role in the title is that agent, whether it is online or a leftover of one that stopped. A key a move left answers as
-where it went, and a process on a new id the server is still following acts under the id it held, since that id has no title yet.
+it into the author. An empty session is your own terminal and a conversation whose seat holds no role is your own conversation, and both
+are you. A role in the seat is that agent, whether it is online or a leftover of one that stopped. A key a move left answers as
+where it went, and a process on a new id the server is still following acts under the id it held, since that id has no seat yet.
 A session nothing on disk knows is refused, so it can never land as you.
 
 A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and, when the
@@ -1583,7 +1583,7 @@ waiting workstream says what it waits on, nothing for you to do, and a resumed o
 The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 `{ key, name, token, folders, image?, icon? }`, where `token` is the bracketed prefix its conversations' titles
 carry, `folders` one or more paths, the first of which is the `folder` everything reads for one place to start, `image` a path to a PNG, an SVG or any picture the tree shows for it through `GET /api/projects/:key/image`, and `icon` an
-emoji shown when there is no image. A conversation belongs to a project by its title's token, and by the deepest project folder holding it when the title has none. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `pnpm server:status` and any command that reads the list say which, and a write refuses to replace a broken file.
+emoji shown when there is no image. A conversation belongs to the project its seat names, and to the deepest project folder holding it when it has no seat. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `pnpm server:status` and any command that reads the list say which, and a write refuses to replace a broken file.
 
 `POST /api/projects` with `{ name, token?, folders, icon?, image?, rule?: { text, isDraft } }` creates one, deriving the key from the name, and answers with the whole project. `PUT /api/projects/:key` replaces the row with `{ name, token, folders, icon?, image? }`, so a folder is added or removed by sending the new list, and a face left out is cleared. Both answer 409 with a `message` for a folder that is gone, the exact folder of another project, a key or token that is taken, or an image that is not one. A folder nested inside another project's is allowed.
 

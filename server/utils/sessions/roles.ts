@@ -7,10 +7,6 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../shared/types/session.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
-import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
-import { QaTitles } from "../../../shared/utils/qa.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
-import { Domains } from "../tasks/domains.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
 import { bySidecar, signed } from "./relay.ts";
@@ -67,14 +63,12 @@ const fileOf = (role: Role): string | undefined => pathOf(agentOf(role));
 const flagOf = (agent: string): string =>
   existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `sidecar:${agent}`;
 
-const agentFor = (name: string): { agent: string; file?: string } | undefined => {
-  if (QaTitles.slugOf(name)) {
-    const file = pathOf(QaTitles.AGENT);
-    return { agent: flagOf(QaTitles.AGENT), ...(file ? { file } : {}) };
-  }
-  const seat = Titles.parse(name)?.role;
-  const file = seat && fileOf(seat);
-  return seat ? { agent: agentOf(seat), ...(file ? { file } : {}) } : undefined;
+// A seat names the agent it started as, and one that was given a role later, such as by a drop, runs its role's.
+const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => {
+  const agent = seat?.agent ?? (seat?.role && agentOf(seat.role));
+  if (!agent) return undefined;
+  const file = pathOf(agent);
+  return { agent: flagOf(agent), ...(file ? { file } : {}) };
 };
 
 const roleOf = (agent?: string): LeadRole => {
@@ -86,16 +80,16 @@ const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
 
 const seatOf = (agent: string): Role | undefined => Role.find((seat) => agentOf(seat) === bareOf(agent));
 
+// The Domain Lead running on a project's domain, or on any of its domains when none is named.
 const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
-  const places = Domains.placesOf(project.key);
+  const seats = Seating.all();
   const [entry] = liveEntries()
     .filter((one) => {
-      const title = one.name ? Titles.parse(one.name) : undefined;
-      if (title?.role !== "DL" || title.token !== project.token) return false;
-      return !domain || DomainSeats.homeOf(title, places) === domain.toLowerCase();
+      const seat = seats.get(keyOf(one.id));
+      return seat?.role === "DL" && seat.project === project.key && (!domain || seat.domain === domain);
     })
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
+  return entry ? { key: keyOf(entry.id), name: entry.name ?? keyOf(entry.id) } : undefined;
 };
 
 const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "from">): string => {
@@ -148,7 +142,7 @@ const background = async ({
 };
 
 // claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints.
-const launch = async ({ seat, ...start }: Launch): Promise<Launched> => {
+const seated = async ({ seat, ...start }: Launch): Promise<Launched> => {
   const { role, team } = seat;
   const terms = role ? Seats.termsOf(role, team) : undefined;
   const agent = start.agent ?? (role && agentOf(role));
@@ -164,6 +158,20 @@ const launch = async ({ seat, ...start }: Launch): Promise<Launched> => {
   return ran;
 };
 
+const starting = new Set<Promise<Launched>>();
+
+const launch = (asked: Launch): Promise<Launched> => {
+  const running = seated(asked);
+  starting.add(running);
+  void running.finally(() => starting.delete(running));
+  return running;
+};
+
+// A new conversation's first hooks run before claude --bg prints its key, so a reader of its seat waits these out.
+const started = async (): Promise<void> => {
+  await Promise.allSettled(starting);
+};
+
 const relaunch = (given: Relaunch): Promise<Launched> => background(given);
 
-export const Roles = { agentFor, agentOf, fileOf, flagOf, launch, leadOf, relaunch, roleOf, seatOf };
+export const Roles = { agentFor, agentOf, fileOf, flagOf, launch, leadOf, relaunch, roleOf, seatOf, started };

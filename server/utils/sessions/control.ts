@@ -2,11 +2,10 @@ import { createError } from "h3";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { AgentAct, type Presence } from "../../../shared/types/session.ts";
+import { AgentAct, type Presence, type Seat } from "../../../shared/types/session.ts";
 import type { Role } from "../../../shared/types/task.ts";
 import { AgentActs } from "../../../shared/utils/agent-acts.ts";
 import { OwnerAsks } from "../../../shared/utils/owner-asks.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Channels } from "../channels/index.ts";
 import { ChannelStore } from "../channels/store.ts";
 import { ChannelSync } from "../channels/sync.ts";
@@ -148,11 +147,12 @@ const ACTS: { [A in AgentAct]: Act } = {
   },
 };
 
-const seatOf = (from = ""): string | undefined => {
-  const role = Titles.parse(from)?.role;
+// The asker's seat in words, such as "Checkout Individual Contributor".
+const seatOf = (seat?: Seat): string | undefined => {
+  const role = seat?.role;
   if (!role || role === "EA") return undefined;
-  const domain = Domains.seatOf(from);
-  const place = Teams.inside(from)?.title ?? Domains.all().find((one) => one.slug === domain)?.title;
+  const domain = Domains.seatOf(seat);
+  const place = Teams.inside(seat)?.title ?? Domains.all().find((one) => one.slug === domain)?.title;
   return place ? `${place} ${SEAT_NAMES[role]}` : SEAT_NAMES[role];
 };
 
@@ -161,9 +161,13 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   const asker = DismissTargets.askerOf(session);
   if (session && (!asker.key || asker.who === "YOU"))
     throw createError({ statusCode: 403, statusMessage: "Only the sidecar's own page or a seated agent can do this" });
-  const within = TaskCaller.projectOf({ caller: { who: asker.who, from: asker.title }, asked: project });
+  const seated = DismissTargets.seatOf(asker);
+  const within = TaskCaller.projectOf({
+    caller: { who: asker.who, ...(seated.seat ? { seat: seated.seat } : {}) },
+    asked: project,
+  });
   const aimed = {
-    caller: { ...DismissTargets.seatOf(asker), project: within },
+    caller: { ...seated, project: within },
     target: DismissTargets.resolve.agent(target, within),
     ...(reason ? { reason } : {}),
   };
@@ -182,7 +186,7 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   const by = asker.key;
   const user = SidecarConfig.user();
   const actor = DismissTargets.actorOf(asker);
-  const seat = seatOf(asker.title);
+  const seat = seatOf(seated.seat);
   const asked = OwnerAsks.acted({
     actor,
     ...(seat ? { seat } : {}),

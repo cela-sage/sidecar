@@ -1,14 +1,13 @@
 import { join } from "node:path";
 import { readTextSafe } from "../files.ts";
-import { ConversationTitle } from "./conversation-title.ts";
 import { Sidecar } from "./paths.ts";
 import { Projects } from "./projects.ts";
 import { ProjectPurpose } from "./purpose.ts";
 import { RuleStore, type RuleAddress } from "./rules.ts";
 import { Stamp } from "./stamp.ts";
+import type { Seat } from "../../shared/types/session.ts";
 import type { ArtifactTask, Project, Role } from "../../shared/types/task.ts";
 import { ProjectFolders } from "../../shared/utils/project-folders.ts";
-import { Titles, type RoleTitle } from "../../shared/utils/titles.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 
 export const LayerLevel = ["project", "domain", "team"] as const;
@@ -22,12 +21,13 @@ export interface Layer {
 }
 
 export interface LayerAsk {
-  title?: string;
+  seat?: Seat;
   cwd?: string;
 }
 
 export interface HookAsk {
   level: LayerLevel;
+  seat?: Seat;
   transcript: string;
   cwd: string;
   source: string;
@@ -47,13 +47,11 @@ const stampOf = (slug: string): ArtifactTask | undefined => {
   return text ? Stamp.task(Stamp.fields(text)) : undefined;
 };
 
-const placeOf = (title: RoleTitle, { key }: Project): Place => {
-  const word = Titles.wordAfterRole(title);
-  if (!word) return {};
-  const team = stampOf(word);
-  if (team?.project === key && Workstreams.isTeam(team)) return { domain: team.domain, team: word };
-  const domain = stampOf(`${key}-${word}`);
-  return domain?.project === key && Workstreams.isDomain(domain) ? { domain: domain.domain } : {};
+const placeOf = ({ domain, team }: Seat, { key }: Project): Place => {
+  const crew = team ? stampOf(team) : undefined;
+  if (team && crew?.project === key && Workstreams.isTeam(crew)) return { domain: crew.domain, team };
+  const home = domain ? stampOf(`${key}-${domain}`) : undefined;
+  return home?.project === key && Workstreams.isDomain(home) ? { domain: home.domain } : {};
 };
 
 const scopeOf = ({ domain, team }: RuleAddress): string => {
@@ -81,16 +79,16 @@ const cardOf = (project: Project): string => {
 const cardsOf = (projects: Project[]): Layer[] =>
   projects.length ? [{ level: "project", of: "every project", text: projects.map(cardOf).join("\n") }] : [];
 
-const onPath = ({ title, cwd = "" }: LayerAsk): Layer[] => {
-  const parsed = title ? Titles.parse(title) : undefined;
+// A conversation the sidecar seated loads the rules of its project, domain and team. Any other loads its folder's project rule.
+const onPath = ({ seat, cwd = "" }: LayerAsk): Layer[] => {
   const projects = Projects.list();
-  if (parsed?.role === "EA") return cardsOf(projects);
-  const project = parsed
-    ? projects.find((one) => one.token.toLowerCase() === parsed.token.toLowerCase())
+  if (seat?.role === "EA") return cardsOf(projects);
+  const project = seat?.project
+    ? projects.find((one) => one.key === seat.project)
     : ProjectFolders.holding(projects, cwd);
   if (!project) return [];
-  const { role } = parsed ?? {};
-  const { domain, team } = parsed && role ? placeOf(parsed, project) : {};
+  const role = seat?.role;
+  const { domain, team } = seat && role ? placeOf(seat, project) : {};
   const address = { project: project.key };
   return [
     ...ruleOf({ level: "project", address, of: project.name }),
@@ -114,10 +112,9 @@ const isHeld = ({ transcript, level }: Pick<HookAsk, "transcript" | "level">): b
     .split("\n")
     .some((line) => line.includes('"SessionStart') && line.includes(`<${tagOf(level)} `));
 
-const hookText = ({ level, transcript, cwd, source }: HookAsk): string | undefined => {
+const hookText = ({ level, seat, transcript, cwd, source }: HookAsk): string | undefined => {
   if (source === "resume" && isHeld({ transcript, level })) return undefined;
-  const title = ConversationTitle.ofHook(transcript);
-  const layer = onPath({ title, cwd }).find((one) => one.level === level);
+  const layer = onPath({ seat, cwd }).find((one) => one.level === level);
   return layer && blockOf(layer);
 };
 

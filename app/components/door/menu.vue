@@ -20,17 +20,11 @@ const markOf = (session: LiveSession): Mark => {
   return seen.keys[session.key] ? "unseen" : "idle";
 };
 
-const nameAfterRole = (title: string): string => {
-  const parsed = Titles.parse(title);
-  const after = parsed?.role ? parsed.words.slice(parsed.words.indexOf(parsed.role) + 1) : [];
-  return after.join(" ") || title;
-};
-
 const rows = computed(() =>
   door.assistants.map((session) => ({
     key: session.key,
     title: nameOf(session),
-    name: nameAfterRole(nameOf(session)),
+    name: Titles.shown(nameOf(session)),
     mark: markOf(session),
     isOn: door.mode === "assistant" && door.key === session.key,
   })),

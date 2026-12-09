@@ -46,7 +46,7 @@ const raise = async ({ given, caller, target }: RaiseInput): Promise<LaneRaised>
   const { key } = DismissTargets.agentOf(target, file.task.project);
   if (Seats.of(key) !== "IC")
     throw new Refusal(`${key} is not an Individual Contributor, so it has no seat to raise`, 2);
-  const team = Seats.teamOf(Seats.nameOf(key));
+  const team = Seats.teamOf(key);
   const terms = Seats.raised(team);
   const raised = { file, key, ...terms };
   if (Seats.isRaised(key)) return { ...raised, outcome: "already" };

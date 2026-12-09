@@ -21,7 +21,7 @@ const picked = ref<string>();
 const rows = computed(() =>
   sessions.map((session) => {
     const name = nameOf(session);
-    const title = Titles.parse(name);
+    const { token, rest } = Titles.split(name);
     const asked = asking.find((thread) => thread.ask?.from === name);
     const state: AgentState = asked ? "needs input" : Tasks.agentStateOf(session);
     const at = turnAt(asked ? Date.parse(asked.at) : session.lastActive);
@@ -29,9 +29,9 @@ const rows = computed(() =>
     return {
       key: session.key,
       name,
-      token: title?.token,
-      rest: title?.rest ?? name,
-      isLead: title?.role === "IC",
+      token,
+      rest,
+      isLead: session.seat?.role === "IC",
       isHeld,
       state: isHeld ? `${state} · in your terminal` : state,
       look: LOOK[state],

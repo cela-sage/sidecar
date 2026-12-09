@@ -45,8 +45,9 @@ const isArchived = (slug: string): boolean =>
 const agentParts = computed(() => {
   if (row.type !== "agent") return undefined;
   const session = sessionOf(row.result.key);
-  const title = session?.name ? Titles.parse(session.name) : undefined;
-  return { role: title?.role, where: title?.token, status: session?.status };
+  const seat = session?.seat;
+  const where = seat?.project ? task.projects.find((one) => one.key === seat.project)?.token : undefined;
+  return { role: Titles.tagOf(seat?.role), where, status: session?.status };
 });
 
 const wentOff = computed(() => row.type === "agent" && sessionOf(row.result.key)?.presence === "offline");

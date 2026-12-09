@@ -1,7 +1,7 @@
 import z from "zod";
 import { Streams } from "../../db/streams.ts";
 import { ReviewVerdict, SaidBy, type HistoryEntry } from "../../../shared/types/history.ts";
-import { AskKind, Priority, TaskState, Tester, TicketLabel, WorkstreamKind } from "../../../shared/types/task.ts";
+import { AskKind, Priority, Role, TaskState, Tester, TicketLabel, WorkstreamKind } from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
 
 const Said = { at: z.string(), who: WHO, from: z.string().optional(), by: z.enum(SaidBy).optional() };
@@ -16,7 +16,7 @@ const MentionWhere = z.discriminatedUnion("kind", [
 
 const Entry = z.discriminatedUnion("kind", [
   z.object({ ...Said, kind: z.literal("turn"), text: z.string() }),
-  z.object({ ...Said, kind: z.literal("message"), text: z.string(), to: z.string() }),
+  z.object({ ...Said, kind: z.literal("message"), text: z.string(), to: z.string(), role: z.enum(Role).optional() }),
   z.object({
     ...Said,
     kind: z.literal("state"),

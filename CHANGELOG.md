@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.224.0
+
+### Changed
+
+- **Every reader asks the seat, not the title.** Team terms, raises and allocations, channel members and guests, the brief, search, the Domain Lead lookup, who a CLI caller is, dismissal, the boards, QA agents, the rule layers, faces and the app's role tags, rails and ticket leads read a conversation's seat, so renaming a conversation moves it nowhere. A team seat sits on the domain its team names, so an Accountable Lead stays in its domain's channel. The `SessionStart` layer hook asks `POST /api/cli/layer`, which waits out the launches in flight for a seat it does not have yet. A message you send from the page records the role it went to beside its title. An old title still shows without its project and role. The org tree keeps reading titles until it moves to the seat.
+
 ## 0.223.3
 
 ### Fixed

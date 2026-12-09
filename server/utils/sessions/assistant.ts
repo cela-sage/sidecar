@@ -31,7 +31,7 @@ const home = (): Project | undefined => Projects.find(settings().project) ?? Pro
 
 const lasting = (): LiveSession | undefined =>
   liveSessions()
-    .filter(({ name }) => AssistantTitle.is(name))
+    .filter(({ seat }) => seat?.role === "EA")
     .sort(
       (a, b) =>
         Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),

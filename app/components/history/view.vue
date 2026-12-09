@@ -26,7 +26,7 @@ const cwd = computed(() => session.value?.cwd);
 const face = computed(() =>
   faceOf({
     name: session.value?.agent?.name ?? "Claude",
-    role: session.value?.name ? Titles.parse(session.value.name)?.role : undefined,
+    role: session.value?.seat?.role,
   }),
 );
 const asked = computed(() => history.turns.value.filter((one) => !one.isOpen).length);

@@ -72,7 +72,7 @@ const lead = computed(() => {
   return session
     ? faceOf({
         name: session.agent?.name ?? nameOf(session),
-        role: Titles.parse(nameOf(session))?.role,
+        role: session.seat?.role,
         state: "working",
       })
     : undefined;

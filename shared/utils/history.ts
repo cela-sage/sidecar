@@ -30,10 +30,7 @@ const moved = (move?: Move): string[] => (move ? [`${move.was} to ${move.now}`] 
 const listed = (parts: string[]): string =>
   parts.length < 2 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 
-const toldWhom = (to: string): string => {
-  const role = Titles.parse(to)?.role;
-  return role ? ROLE_NAME[role] : to;
-};
+const toldWhom = (to: string, role?: Role): string => (role ? ROLE_NAME[role] : Titles.shown(to));
 
 const mentioner = (who: Who): string => {
   if (who === "YOU") return "You";
@@ -89,7 +86,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: told ?? `Onboarded ${project} again.`,
     chips: ["onboard"],
   }),
-  message: ({ text, to }) => ({ lead: `You told ${toldWhom(to)}: `, text, chips: ["message"] }),
+  message: ({ text, to, role }) => ({ lead: `You told ${toldWhom(to, role)}: `, text, chips: ["message"] }),
   state: (entry) => ({
     lead: "",
     text: stated(entry),

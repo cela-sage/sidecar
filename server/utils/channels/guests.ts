@@ -1,6 +1,6 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Guested } from "../../../shared/types/channel.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import { Projects } from "../projects.ts";
 import { Faces } from "../sessions/faces.ts";
 import { Moves } from "../sessions/moves.ts";
 import { Members } from "./members.ts";
@@ -38,16 +38,16 @@ const invite = async ({ given, key: asked, author }: GuestInput): Promise<Gueste
   const key = Moves.latest(asked);
   const session = sessions.find((one) => one.key === key);
   if (!session) throw new Refusal(`no conversation has the key ${asked}`, 2);
-  const title = session.name ? Titles.parse(session.name) : undefined;
-  const face = Faces.draw({ key, project: title?.token ?? "" });
+  const { seat } = session;
+  const face = Faces.draw({ key, project: Projects.find(seat?.project)?.token ?? "" });
   if (folded.archived) throw new Refusal(`#${file.slug} is archived, so it takes no guest`, 2);
   if (folded.joined.has(key)) throw new Refusal(`${face.name} is already in #${file.slug}`, 2);
-  if (!title?.role) throw new Refusal(`${face.name} has no role in its title, so it cannot join a channel`, 2);
+  if (!seat?.role) throw new Refusal(`${face.name} holds no seat the sidecar gave it, so it cannot join a channel`, 2);
   ChannelStore.append(file.slug, {
     kind: "invite",
     key,
     title: session.name ?? key,
-    role: title.role,
+    role: seat.role,
     by: author.by,
     ...(session.presence === "offline" ? { offline: true as const } : {}),
   });

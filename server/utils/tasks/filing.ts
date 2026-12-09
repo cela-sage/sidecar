@@ -35,7 +35,7 @@ interface SubtaskAsked extends Filed {
 }
 
 const intoBacklog = (slug: string, caller: Caller): LaneCreated => {
-  const home = Domains.leadHomeOf(caller.from);
+  const home = Domains.leadHomeOf(caller.seat);
   if (!home) return { slug };
   if (!home.domain) return { slug, assign: home.choices };
   TaskLane.assign({ given: slug, caller, project: home.domain });
@@ -89,7 +89,7 @@ const create = async ({ title, description, kind: asked, bug, parent, session }:
     if (asked === "permanent") throw new Refusal("a subtask is a ticket, and a permanent workstream is none", 2);
     return createSubtask({ title, caller, parent, ...(bug ? { bug } : {}), ...more });
   }
-  const team = asked === "temporary" ? Teams.inside(caller.from) : undefined;
+  const team = asked === "temporary" ? Teams.inside(caller.seat) : undefined;
   if (bug && asked === "temporary") return createBug({ title, caller, ...more, ...(team ? { team } : {}) });
   if (team) {
     const line = TaskLane.descriptionOf(description ?? "");

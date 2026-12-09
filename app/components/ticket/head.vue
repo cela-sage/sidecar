@@ -3,7 +3,6 @@ import { AgentAvatar, Badge, IconButton, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { Tester } from "~~/shared/types/task";
 import type { TaskMeta } from "~/utils/tasks";
-import { Titles } from "~~/shared/utils/titles";
 
 const {
   meta,
@@ -35,9 +34,7 @@ const where = computed(() => {
 });
 const lead = computed(() => {
   const { team } = meta.task;
-  const seat = team
-    ? Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL")
-    : undefined;
+  const seat = team ? Tasks.railOf(sc.sessions.value, team).find((one) => one.seat?.role === "AL") : undefined;
   return seat ? faceOf({ name: seat.agent?.name ?? nameOf(seat), role: "AL" }) : undefined;
 });
 

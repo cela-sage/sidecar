@@ -1,0 +1,47 @@
+import type { Seat } from "../types/session.ts";
+import type { Role } from "../types/task.ts";
+import { QaTitles } from "./qa.ts";
+
+export interface NamedWork {
+  slug: string;
+  task: { id?: string; was?: readonly string[] };
+}
+
+export interface DomainOptions {
+  project: string;
+  domain: string;
+  teams: ReadonlyMap<string, string>;
+}
+
+const LEADS: readonly Role[] = ["DL", "SL"];
+const TEAM_ROLES: readonly Role[] = ["AL", "IC"];
+
+const namesOf = (work: string | NamedWork): string[] => {
+  if (typeof work === "string") return [work.toLowerCase()];
+  const { slug, task } = work;
+  return [slug, task.id, ...(task.was ?? [])].flatMap((one) => (one ? [one.toLowerCase()] : []));
+};
+
+const isLead = (seat?: Seat): boolean => !!seat?.role && LEADS.includes(seat.role);
+
+const isTeamRole = (seat?: Seat): boolean => !!seat?.role && TEAM_ROLES.includes(seat.role);
+
+const worksOn = (seat: Seat | undefined, work: string | NamedWork): boolean => {
+  const names = namesOf(work);
+  return [seat?.team, seat?.ticket].some((one) => !!one && names.includes(one.toLowerCase()));
+};
+
+const leadDomainOf = (seat?: Seat): string | undefined => (isLead(seat) ? seat?.domain : undefined);
+
+// A team seat keeps no domain, so it sits on the domain its team names today, which follows a team move.
+const domainOf = (seat: Seat | undefined, teams: ReadonlyMap<string, string>): string | undefined =>
+  seat?.domain ?? (seat?.team ? teams.get(seat.team.toLowerCase()) : undefined);
+
+const isOnDomain = (seat: Seat | undefined, { project, domain, teams }: DomainOptions): boolean =>
+  seat?.project === project && domainOf(seat, teams)?.toLowerCase() === domain.toLowerCase();
+
+const isQa = (seat?: Seat): boolean => seat?.agent === QaTitles.AGENT;
+
+const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket : undefined);
+
+export const Seated = { domainOf, isLead, isOnDomain, isQa, isTeamRole, leadDomainOf, testsOf, worksOn };

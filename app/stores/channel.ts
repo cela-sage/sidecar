@@ -80,7 +80,8 @@ export const $channel = defineStore(() => {
     const channel = room.value;
     if (!channel) return undefined;
     return {
-      offer: (query) => ChannelPicker.offer({ channel, cast: cast.value, query, busy: working.value }),
+      offer: (query) =>
+        ChannelPicker.offer({ channel, cast: cast.value, query, busy: working.value, projects: task.projects }),
       tones: (text) => ChannelCast.tonesOf(text, cast.value),
     };
   });

@@ -1,8 +1,7 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import type { LiveSession } from "../../../shared/types/session.ts";
+import type { LiveSession, Seat } from "../../../shared/types/session.ts";
 import type { LeadRole, TaskFile } from "../../../shared/types/task.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Members } from "../channels/members.ts";
 import { TaskFiles } from "./file.ts";
@@ -54,10 +53,9 @@ const noteOf = ({ team, seat, held }: NoteInput): string | undefined => {
   return held > cap ? `${held} ${seat}s on ${team.title}, over its soft cap of ${cap}` : undefined;
 };
 
-const inside = (from = ""): TaskFile | undefined => {
-  const title = Titles.parse(from);
-  if (!title || !Titles.isSlugged(title.role)) return undefined;
-  return TaskFiles.all().find((one) => Workstreams.isTeam(one.task) && Titles.belongsTo(title, one.slug));
+const inside = (seat?: Seat): TaskFile | undefined => {
+  const team = seat?.team;
+  return team ? TaskFiles.all().find((one) => Workstreams.isTeam(one.task) && one.slug === team) : undefined;
 };
 
 export const Teams = { bySlug, countsOf, heldBy, inside, isCapped, noteOf, seatedIn };
