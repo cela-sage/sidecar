@@ -7,7 +7,6 @@ import { TaskRoute } from "~~/server/utils/tasks/route";
 const Body = LaneCli.Asked.extend({
   text: z.string().min(1),
   cwd: z.string().min(1).optional(),
-  name: z.string().min(1).optional(),
   model: z.string().min(1).optional(),
   effort: z.string().min(1).optional(),
   agent: z.string().min(1).optional(),

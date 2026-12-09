@@ -2,7 +2,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Spawned, SpawnRequest } from "../../../shared/types/spawn.ts";
 import type { LeadRole, Project, TaskFile } from "../../../shared/types/task.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Channels } from "../channels/index.ts";
 import type { Author } from "../channels/reach.ts";
@@ -103,7 +102,6 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
     isHis: true,
-    name: `[${home.token}] DL ${file.task.domain} ${Titles.subjectOf(prompt)}`,
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (ran.key) void joined(file.slug, ran.key);
@@ -124,10 +122,6 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const home = key ? Projects.find(key) : Assistant.home();
   if (!home?.folder) throw new Refusal(`no project to start it in${key ? `: ${key}` : ""}`, 2);
 
-  const was = Titles.subjectOf(prompt);
-  const name = file
-    ? Titles.asLead({ was, token: home.token, slug: file.slug, role })
-    : Titles.inProject({ was, token: home.token });
   const seat = file ? Door.seatOf({ where: file, agent: Roles.agentOf(role) }) : { project: home.key };
   const { team } = seat;
   const raised = isRaised ? Seats.raised(team) : undefined;
@@ -150,7 +144,6 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
     prompt: told ? `${asked}\n\n${told}` : asked,
     by: "YOU",
     isHis: true,
-    name,
     model,
     effort,
   });

@@ -1,6 +1,6 @@
 import type { Seat } from "../types/session.ts";
 import type { Role } from "../types/task.ts";
-import { QaTitles } from "./qa.ts";
+import { QaSeat } from "./qa.ts";
 
 export interface NamedWork {
   slug: string;
@@ -40,7 +40,7 @@ const domainOf = (seat: Seat | undefined, teams: ReadonlyMap<string, string>): s
 const isOnDomain = (seat: Seat | undefined, { project, domain, teams }: DomainOptions): boolean =>
   seat?.project === project && domainOf(seat, teams)?.toLowerCase() === domain.toLowerCase();
 
-const isQa = (seat?: Seat): boolean => seat?.agent === QaTitles.AGENT;
+const isQa = (seat?: Seat): boolean => seat?.agent === QaSeat.AGENT;
 
 const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket : undefined);
 

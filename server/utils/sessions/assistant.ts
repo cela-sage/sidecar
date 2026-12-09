@@ -4,7 +4,6 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { Started } from "../../../shared/types/assistant.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Project } from "../../../shared/types/task.ts";
-import { AssistantTitle } from "../../../shared/utils/assistant-title.ts";
 import { Projects } from "../projects.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { deliver, type DeliverOptions } from "./inbox.ts";
@@ -50,11 +49,9 @@ const wakeAndTell = async (session: LiveSession, { text, slug, sending }: StartI
   return { started: true, key: session.key };
 };
 
-// Named from the start, because a conversation with no title gets a forced extra turn after its answer to name itself.
 const launch = async ({ text, slug }: StartInput): Promise<Started> => {
   const { agent = Roles.agentOf("EA") } = settings();
   const where = home();
-  const name = AssistantTitle.of(where?.token ?? "sidecar");
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
   const ran = await Roles.launch({
     seat: { role: "EA", ...(where ? { project: where.key } : {}) },
@@ -63,10 +60,9 @@ const launch = async ({ text, slug }: StartInput): Promise<Started> => {
     prompt,
     by: "YOU",
     isHis: true,
-    name,
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
-  if (slug) TaskLane.heard({ caller: { who: "YOU", from: name }, kind: "message", text, slug });
+  if (slug) TaskLane.heard({ caller: { who: "YOU", from: "the Assistant" }, kind: "message", text, slug });
   return { started: true, ...(ran.key ? { key: ran.key } : {}) };
 };
 

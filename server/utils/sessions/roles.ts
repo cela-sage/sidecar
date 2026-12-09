@@ -23,7 +23,6 @@ interface Start {
   by: string;
   isHis?: boolean;
   from?: string;
-  name?: string;
   model?: string;
   effort?: string;
 }
@@ -34,6 +33,7 @@ export interface Launch extends Start {
 
 export interface Relaunch extends Start {
   sessionId: string;
+  name?: string;
 }
 
 export type Launched = { key?: string } | { failed: string };
@@ -109,7 +109,7 @@ const background = async ({
   model,
   effort,
   sessionId,
-}: Start & { sessionId?: string }): Promise<Launched> => {
+}: Start & { sessionId?: string; name?: string }): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   if (process.env.SIDECAR_LAUNCH === "echo") {
     const key = keyOf(sessionId ?? randomUUID());

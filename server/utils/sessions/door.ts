@@ -1,7 +1,7 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Seat } from "../../../shared/types/session.ts";
 import type { Role, TaskFile } from "../../../shared/types/task.ts";
-import { QaTitles } from "../../../shared/utils/qa.ts";
+import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
@@ -31,7 +31,7 @@ const workstreamOf = ({ team, domain, ticket }: Where): TaskFile => {
   return file;
 };
 
-const isQaTeam = ({ title, task }: TaskFile): boolean => title === QaTitles.TEAM && Workstreams.isTeam(task);
+const isQaTeam = ({ title, task }: TaskFile): boolean => title === QaSeat.TEAM && Workstreams.isTeam(task);
 
 const isTicketOf = ({ task }: TaskFile, field: "domain" | "team"): boolean =>
   Workstreams.isTicket(task) && !!task[field];
@@ -57,7 +57,7 @@ const builderAt = ({ task }: TaskFile): string | undefined =>
 
 const seatOf = ({ where, agent }: Placing): Seat => {
   const bare = agent ? Roles.bareOf(agent) : undefined;
-  const isQa = bare === QaTitles.AGENT;
+  const isQa = bare === QaSeat.AGENT;
   const role = isQa ? "IC" : Roles.seatOf(bare ?? "");
   if (isQa && !isQaTeam(where))
     throw new Refusal(`a QA agent tests in its domain's QA team, and ${where.slug} is not one`, 2);

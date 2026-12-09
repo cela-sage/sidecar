@@ -7,7 +7,6 @@ import { Json } from "../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
 import type { Delivery, Seat } from "../../../shared/types/session.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Projects } from "../projects.ts";
 import { Allocations } from "../tasks/allocations.ts";
 import { TaskCaller, type Caller } from "../tasks/caller.ts";
@@ -36,7 +35,6 @@ export interface RelayStart extends Where {
   me: string;
   text: string;
   cwd?: string;
-  name?: string;
   model?: string;
   effort?: string;
   agent?: string;
@@ -58,7 +56,6 @@ interface Seated {
   cwd: string;
   team?: TaskFile;
   agent?: string;
-  name?: string;
   note?: string;
 }
 
@@ -166,22 +163,11 @@ const seated = (asked: RelayStart): Seated => {
       seat: capped.role,
       held: Teams.heldBy({ team: capped.team, sessions: liveSessions(), seat: capped.role }) + 1,
     });
-  const name =
-    asked.name ??
-    (capped && home
-      ? Titles.asLead({
-          was: Titles.subjectOf(asked.text),
-          token: home.token,
-          slug: capped.team.slug,
-          role: capped.role,
-        })
-      : undefined);
   return {
     seat,
     cwd,
     ...(team ? { team } : {}),
     ...(agent ? { agent } : {}),
-    ...(name ? { name } : {}),
     ...(note ? { note } : {}),
   };
 };
@@ -212,7 +198,7 @@ const raisedFor = ({ me, model, effort }: RelayStart, { team, agent }: Seated): 
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { me, text, isRaised } = asked;
   const placed = seated(asked);
-  const { seat, team, cwd, name, agent, note } = placed;
+  const { seat, team, cwd, agent, note } = placed;
   demandBuilder(me, agent);
   const raised = isRaised ? raisedFor(asked, placed) : undefined;
   const teamSlug = team?.slug;
@@ -222,7 +208,6 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const ran = await Roles.launch({
     seat,
     ...(agent ? { agent } : {}),
-    ...(name ? { name } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
     ...(me ? { from: me } : { isHis: true }),

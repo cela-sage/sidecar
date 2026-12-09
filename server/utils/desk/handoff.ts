@@ -66,21 +66,24 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
     TaskLane.noLead({ slug: file.slug, why: `no Domain Lead runs on ${project.name}, so put it in a domain first` });
     return {};
   }
-  const name = `[${project.token}] DL ${domain} ${project.name}`;
   later(file.slug, async () => {
     const ran = await Roles.launch({
       seat: { role: "DL", project: project.key, domain },
       cwd: project.folder,
       prompt: text,
       by: "YOU",
-      name,
       isHis: true,
     });
     if ("failed" in ran) {
       console.error(`sidecar: no Domain Lead started for ${file.slug}: ${ran.failed}`);
       return TaskLane.noLead({ slug: file.slug, why: ran.failed });
     }
-    TaskLane.heard({ caller: { who: "YOU", from: name }, kind: "message", text, slug: file.slug });
+    TaskLane.heard({
+      caller: { who: "YOU", from: `the Domain Lead of ${domain}` },
+      kind: "message",
+      text,
+      slug: file.slug,
+    });
   });
   return { starts: true };
 };
@@ -91,7 +94,7 @@ const leadId = (slug: string, key: string): string => `${slug}:${key}`;
 const lead = ({ file, project, key, title }: LeadInput): void => {
   const role = Roles.fileOf("IC");
   const text = [
-    `You're now an Individual Contributor of ${file.title} on ${project.name}, renamed ${title}.`,
+    `You're now an Individual Contributor of ${file.title} on ${project.name}.`,
     role
       ? `Your role is ${role}: read it first and work by it from here.`
       : "Work as its Individual Contributor from here.",

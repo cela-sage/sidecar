@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.226.0
+
+### Changed
+
+- **The sidecar names no conversation it starts, and the agent names itself.** `/spawn`, `relay --new`, the Assistant, a Domain Lead started from the desk or for an ask, an Accountable Lead from dispatch and a QA agent all start with no name, and `rules/sidecar.md` tells each agent to name itself on its first turn with `sidecar title`, so the name says what it works on and its seat says where it sits. `relay --new` takes no `--name`, and a conversation dropped on a ticket keeps its name. A respawn keeps the name the agent gave itself.
+
 ## 0.225.1
 
 ### Fixed

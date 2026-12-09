@@ -56,7 +56,7 @@ sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to 
 sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]  # ask you to remove conversations; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, and yours at once with no reason
 sidecar agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]  # a seated agent's ask to press that button of the page, which runs on your Touch ID naming the agent, the act, the conversation and its reason and waits for it; a no refuses that act on that conversation from that agent for 5 minutes with no prompt, a conversation with no role gets 403, and your own terminal is pointed to the page
 sidecar agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]  # a Domain Lead's ask to start an Individual Contributor of its own domain fresh on your Touch ID, on --model and --effort over what it started on; refused for any other caller or target and while the member works on a turn, checked again after your touch; yours at once from your own terminal, with no reason
-sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--name t] [--cwd d] [--raised] starts one seated there, refusing an Accountable Lead or Individual Contributor outside a team, a Domain Lead or Solution Lead off a domain, a QA agent outside its domain's QA team and a Domain Lead's Individual Contributor, on the raised seat with --raised
+sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d] [--raised] starts one seated there, which names itself, refusing an Accountable Lead or Individual Contributor outside a team, a Domain Lead or Solution Lead off a domain, a QA agent outside its domain's QA team and a Domain Lead's Individual Contributor, on the raised seat with --raised
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
 sidecar seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]  # print where a conversation sits, or move it, with the refusals of relay --new
@@ -306,7 +306,7 @@ it says too little to tell, assigns it through the lane
 with `PATCH /api/tasks/:slug`, so it lands in the history and on the bus, and the toast's Undo, or ⌘Z, puts it
 back. Eight seconds after the drop, unless undone, the project's Domain Lead, its newest live conversation
 seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no
-Domain Lead running, the sidecar starts one, `claude --bg --agent domain-lead --name "[<token>] DL <project>"` in
+Domain Lead running, the sidecar starts one, `claude --bg --agent domain-lead` seated on that domain in
 the project's folder, with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
 for any role. New workstream, or N, drafts a row in the backlog,
 writes an unassigned `.md` with the four parts as headings through `POST /api/tasks`, and opens it in Edit.
@@ -1253,7 +1253,7 @@ goes back to In progress when a subtask is sent back or a new one is added, and 
 finished again, while an archived parent never moves, because Archived is your mark. Every move lands in its history as
 the sidecar's and names the subtasks that made it. The dispatcher never hands a parent to a lead, even
 one with a team. The parent's card draws one segment per subtask, green once you sign it off, with how many are.
-A todo ticket whose team has no lead, online or offline, makes the sidecar start one, titled `[<project>] AL <team> <subject>`
+A todo ticket whose team has no lead, online or offline, makes the sidecar start one, seated in the team and naming itself,
 in the project's folder on the lead seat's model, effort and line, once per team, so no second ticket starts another.
 The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
 Accountable Lead: <reason>`, and tries again after 60 seconds.
@@ -1274,7 +1274,7 @@ on no remote, naming the git command that clears it, and the sidecar removes eac
 offline, never forced, so only its branch stays. A ticket sent back carries the `git worktree add` that brings it back
 in its lead's brief.
 
-At the QA step the sidecar starts one QA agent for the ticket, titled `[<project>] IC <qa-team> <slug> QA`,
+At the QA step the sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
 on Opus at xhigh with a 500k line, in the QA team of the ticket's domain. A domain with no QA team gets one the first
 time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>

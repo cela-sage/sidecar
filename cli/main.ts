@@ -36,7 +36,7 @@ const USAGE = `usage: sidecar [command]
               which names the agent, the act, the conversation and its reason; a no holds that act on it for 5 minutes;
               respawn is a Domain Lead's on an Individual Contributor of its own domain that is not working on a turn,
               on --model and --effort when given, and from your own terminal it runs at once
-  relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--name t] [--cwd d]]
+  relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both
   seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]

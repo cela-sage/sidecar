@@ -6,7 +6,7 @@ import type { RelayRow, RelayOutcome } from "../../shared/types/relay.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
-  'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--name t] [--cwd d] [--model m] [--effort e] [--raised] starts one seated there, in its project\'s folder unless --cwd says another: an Accountable Lead or Individual Contributor, the default, takes --team, a Domain Lead or Solution Lead --domain, a QA agent its domain\'s QA team, and --raised starts an Individual Contributor on the raised model, effort and line';
+  'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d] [--model m] [--effort e] [--raised] starts one seated there, which names itself, in its project\'s folder unless --cwd says another: an Accountable Lead or Individual Contributor, the default, takes --team, a Domain Lead or Solution Lead --domain, a QA agent its domain\'s QA team, and --raised starts an Individual Contributor on the raised model, effort and line';
 
 const Rows = z.object({ rows: z.custom<RelayRow[]>() });
 const Sent = z.custom<RelayOutcome>();
@@ -43,7 +43,6 @@ const relay = async (argv: string[]): Promise<number> => {
       slug: { type: "string" },
       new: { type: "boolean" },
       self: { type: "boolean" },
-      name: { type: "string" },
       cwd: { type: "string" },
       model: { type: "string" },
       effort: { type: "string" },
@@ -74,7 +73,7 @@ const relay = async (argv: string[]): Promise<number> => {
       },
       reply: Started,
     });
-    console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${place}`}`);
+    console.log(`started  ${key}  ${cwd ?? `the project folder of ${place}`}`);
     if (raised) console.log(`raised  ${raised.model} ${raised.effort}  ${Math.round(raised.line / 1000)}k`);
     if (note) console.log(`note  ${note}`);
     return 0;

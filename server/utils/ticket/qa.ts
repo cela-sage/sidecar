@@ -4,7 +4,7 @@ import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
-import { QaTitles } from "../../../shared/utils/qa.ts";
+import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Agent } from "../models/agent.ts";
@@ -44,7 +44,7 @@ const isAtQa = ({ task }: TaskFile): boolean =>
   Workstreams.isTicket(task) && task.state === "review" && task.review === "qa";
 
 const isQaTeam = ({ title, task }: TaskFile): boolean =>
-  title === QaTitles.TEAM && Workstreams.isTeam(task) && !Workstreams.isArchived(task.state);
+  title === QaSeat.TEAM && Workstreams.isTeam(task) && !Workstreams.isArchived(task.state);
 
 const handoffOf = ({ path, slug }: TaskFile): string => join(dirname(path), `${Workstreams.handoffOf(slug)}.md`);
 
@@ -80,7 +80,7 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
     if (!text.startsWith("# ") || text.length > RuleStore.MAX_CHARS)
       throw new Error(`the rule came back ${text.length} characters long, not a rule`);
     if (Domains.teamsOf(ticket).some(isQaTeam)) return;
-    TeamChanges.land({ kind: "new", name: QaTitles.TEAM, project: project.key, domain, scope: text });
+    TeamChanges.land({ kind: "new", name: QaSeat.TEAM, project: project.key, domain, scope: text });
     tried.delete(id);
   } finally {
     making.delete(id);
@@ -100,11 +100,10 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
   tried.set(ticket.slug, Date.now());
   const ran = await Roles.launch({
     seat: { role: "IC", ...Seating.placeOf(team, "IC"), ticket: ticket.slug },
-    agent: Roles.flagOf(QaTitles.AGENT),
+    agent: Roles.flagOf(QaSeat.AGENT),
     cwd: project.folder,
     prompt: briefOf(ticket),
     by: "YOU",
-    name: QaTitles.titleOf({ token: project.token, team: team.slug, slug: ticket.slug }),
     model: "opus",
     effort: "xhigh",
   });

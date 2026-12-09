@@ -3,7 +3,6 @@ import * as Events from "../../db/events.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import { Priority, type Project, type TaskFile } from "../../../shared/types/task.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { failureText } from "../../../lib/text.ts";
 import { Projects } from "../projects.ts";
@@ -94,7 +93,6 @@ const startLead = async (team: TaskFile): Promise<void> => {
       cwd: project.folder,
       prompt: leadAsk(team, project),
       by: "YOU",
-      name: Titles.asLead({ was: Titles.subjectOf(team.title), token: project.token, slug: team.slug, role: "AL" }),
     });
     if ("failed" in ran) throw new Error(ran.failed);
     if (ran.key && line) Seats.allocate({ key: ran.key, tokens: line, slug: team.slug });
