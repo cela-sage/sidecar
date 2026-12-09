@@ -6,7 +6,7 @@ import type { RelayRow, RelayOutcome } from "../../shared/types/relay.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
-  'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" [--team s] [--name t] [--cwd d] [--model m] [--effort e] [--agent a] [--raised] starts one, under a team\'s slug and in its project\'s folder with --team, and --raised starts an Individual Contributor there on the raised model, effort and line';
+  'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--name t] [--cwd d] [--model m] [--effort e] [--raised] starts one seated there, in its project\'s folder unless --cwd says another: an Accountable Lead or Individual Contributor, the default, takes --team, a Domain Lead or Solution Lead --domain, a QA agent its domain\'s QA team, and --raised starts an Individual Contributor on the raised model, effort and line';
 
 const Rows = z.object({ rows: z.custom<RelayRow[]>() });
 const Sent = z.custom<RelayOutcome>();
@@ -49,6 +49,7 @@ const relay = async (argv: string[]): Promise<number> => {
       effort: { type: "string" },
       agent: { type: "string" },
       team: { type: "string" },
+      ticket: { type: "string" },
       raised: { type: "boolean" },
       domain: { type: "string" },
       help: { type: "boolean" },
@@ -60,13 +61,20 @@ const relay = async (argv: string[]): Promise<number> => {
   if (isNew) {
     const [text] = positionals;
     if (!text) throw new Refusal(`nothing to start. ${USAGE}`);
-    const cwd = options.cwd || !options.team ? resolve(options.cwd ?? process.cwd()) : undefined;
+    const cwd = options.cwd ? resolve(options.cwd) : undefined;
+    const place = domain ?? options.team ?? options.ticket;
     const { key, note, raised } = await ask({
       verb: "new",
-      body: { ...options, text, ...(cwd ? { cwd } : {}), ...(isRaised ? { isRaised } : {}) },
+      body: {
+        ...options,
+        text,
+        ...(cwd ? { cwd } : {}),
+        ...(domain ? { domain } : {}),
+        ...(isRaised ? { isRaised } : {}),
+      },
       reply: Started,
     });
-    console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${options.team}`}`);
+    console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${place}`}`);
     if (raised) console.log(`raised  ${raised.model} ${raised.effort}  ${Math.round(raised.line / 1000)}k`);
     if (note) console.log(`note  ${note}`);
     return 0;

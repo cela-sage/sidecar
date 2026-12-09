@@ -6,10 +6,8 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Json } from "../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../shared/types/relay.ts";
 import type { Delivery, Seat } from "../../../shared/types/session.ts";
-import type { Role, TaskFile } from "../../../shared/types/task.ts";
+import type { TaskFile } from "../../../shared/types/task.ts";
 import { Titles } from "../../../shared/utils/titles.ts";
-import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { Allocations } from "../tasks/allocations.ts";
 import { TaskCaller, type Caller } from "../tasks/caller.ts";
@@ -21,6 +19,7 @@ import { liveSessions } from "./index.ts";
 import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
+import { Door, type Where } from "./door.ts";
 import { Roles } from "./roles.ts";
 import { Seating } from "./seating.ts";
 import { Seats, type SeatTerms } from "./seats.ts";
@@ -33,7 +32,7 @@ export interface RelaySend {
   isSelf?: boolean;
 }
 
-export interface RelayStart {
+export interface RelayStart extends Where {
   me: string;
   text: string;
   cwd?: string;
@@ -41,7 +40,6 @@ export interface RelayStart {
   model?: string;
   effort?: string;
   agent?: string;
-  team?: string;
   isRaised?: boolean;
 }
 
@@ -56,10 +54,11 @@ export interface RelayDomain extends Omit<RelaySend, "who"> {
 }
 
 interface Seated {
-  team: TaskFile;
-  name: string;
+  seat: Seat;
   cwd: string;
-  agent: string;
+  team?: TaskFile;
+  agent?: string;
+  name?: string;
   note?: string;
 }
 
@@ -150,21 +149,39 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: false };
 };
 
-const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated => {
-  const team = TaskFiles.open(slug);
-  if (!Workstreams.isTeam(team.task)) throw new Refusal(`${team.slug} is not a team, because it is in no domain`, 2);
-  const home = Projects.find(team.task.project);
-  if (!home?.folder) throw new Refusal(`${team.slug} has no project folder to start in`, 2);
-  const seat = agent ?? Roles.agentOf("IC");
-  const role = Roles.roleOf(seat);
-  const note = Teams.isCapped(role)
-    ? Teams.noteOf({ team, seat: role, held: Teams.heldBy({ team, sessions: liveSessions(), seat: role }) + 1 })
-    : undefined;
+const seated = (asked: RelayStart): Seated => {
+  const where = Door.workstreamOf(asked);
+  const agent = asked.agent ?? Door.builderAt(where);
+  const seat = Door.seatOf({ where, ...(agent ? { agent } : {}) });
+  const home = seat.project ? Projects.find(seat.project) : undefined;
+  const cwd = asked.cwd ?? home?.folder;
+  if (!cwd) throw new Refusal(`${where.slug} has no project folder to start in, so pass --cwd`, 2);
+  const team = seat.team ? TaskFiles.open(seat.team) : undefined;
+  const { role } = seat;
+  const capped = team && Teams.isCapped(role) ? { team, role } : undefined;
+  const note =
+    capped &&
+    Teams.noteOf({
+      team: capped.team,
+      seat: capped.role,
+      held: Teams.heldBy({ team: capped.team, sessions: liveSessions(), seat: capped.role }) + 1,
+    });
+  const name =
+    asked.name ??
+    (capped && home
+      ? Titles.asLead({
+          was: Titles.subjectOf(asked.text),
+          token: home.token,
+          slug: capped.team.slug,
+          role: capped.role,
+        })
+      : undefined);
   return {
-    team,
-    name: name ?? Titles.asLead({ was: Titles.subjectOf(text), token: home.token, slug: team.slug, role }),
-    cwd: cwd ?? home.folder,
-    agent: seat,
+    seat,
+    cwd,
+    ...(team ? { team } : {}),
+    ...(agent ? { agent } : {}),
+    ...(name ? { name } : {}),
     ...(note ? { note } : {}),
   };
 };
@@ -177,8 +194,10 @@ const demandBuilder = (me: string, agent?: string): void => {
   );
 };
 
-const raisedFor = ({ me, model, effort }: RelayStart, onTeam?: Seated): Raised => {
-  if (!onTeam || Roles.seatOf(onTeam.agent) !== "IC")
+const isBuilder = (agent?: string): boolean => !!agent && Roles.seatOf(agent) === "IC";
+
+const raisedFor = ({ me, model, effort }: RelayStart, { team, agent }: Seated): Raised => {
+  if (!team || !isBuilder(agent))
     throw new Refusal(
       "--raised starts an Individual Contributor in a team, so it takes --team and no other --agent",
       2,
@@ -187,36 +206,21 @@ const raisedFor = ({ me, model, effort }: RelayStart, onTeam?: Seated): Raised =
     throw new Refusal("--raised sets the model and the effort, so it takes no --model or --effort", 2);
   const caller = TaskCaller.of(me);
   Allocations.demand(caller);
-  return { team: onTeam.team, caller };
-};
-
-interface Placing {
-  cwd: string;
-  onTeam?: Seated;
-  role?: Role;
-}
-
-const seatOf = ({ cwd, onTeam, role }: Placing): Seat => {
-  const held = role ? { role } : {};
-  if (onTeam) return { ...held, ...Seating.placeOf(onTeam.team, role) };
-  const project = ProjectFolders.holding(Projects.list(), cwd);
-  return project ? { ...held, project: project.key } : held;
+  return { team, caller };
 };
 
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
-  const { me, text, team, isRaised } = asked;
-  demandBuilder(me, team ? (asked.agent ?? Roles.agentOf("IC")) : asked.agent);
-  const onTeam = team ? seated(asked) : undefined;
-  const raised = isRaised ? raisedFor(asked, onTeam) : undefined;
-  const { cwd, name, agent } = onTeam ?? asked;
-  if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
-  const held = agent ? Roles.seatOf(agent) : undefined;
-  const teamSlug = onTeam?.team.slug;
+  const { me, text, isRaised } = asked;
+  const placed = seated(asked);
+  const { seat, team, cwd, name, agent, note } = placed;
+  demandBuilder(me, agent);
+  const raised = isRaised ? raisedFor(asked, placed) : undefined;
+  const teamSlug = team?.slug;
   const { model, effort } = raised ? Seats.raised(teamSlug) : asked;
-  const onTerms = held === "IC" && !model && !effort;
+  const onTerms = isBuilder(agent) && !model && !effort;
   const told = onTerms ? Seats.toldAtStart(teamSlug) : raised && Seats.toldRaised(Seats.raised(teamSlug));
   const ran = await Roles.launch({
-    seat: seatOf({ cwd, onTeam, role: held }),
+    seat,
     ...(agent ? { agent } : {}),
     ...(name ? { name } : {}),
     ...(model ? { model } : {}),
@@ -231,7 +235,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key, team: teamSlug });
   return {
     key: ran.key,
-    ...(onTeam?.note ? { note: onTeam.note } : {}),
+    ...(note ? { note } : {}),
     ...(raised ? { raised: Seats.raised(teamSlug) } : {}),
   };
 };

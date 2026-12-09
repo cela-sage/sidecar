@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.225.0
+
+### Changed
+
+- **`sidecar relay --new` refuses a gap.** It starts a conversation only seated somewhere, with `--team <slug>`, `--domain <project>-<domain>` or `--ticket <slug>`, in that project's folder unless `--cwd` says another. An Accountable Lead or Individual Contributor, the default, takes a team, a Domain Lead or Solution Lead a domain, a QA agent its domain's QA team, and the Assistant none, since the door starts it. A start with none of the three, or one that would leave the seat outside a team and a domain, is refused with what it takes.
+- **`sidecar title "<name>"` only names the conversation.** It takes no project, role or slug, because where a conversation sits is its seat. `rules/sidecar.md`, every role file and the README drop the title shape.
+
+### Added
+
+- **`sidecar seat`** prints where a conversation sits, this one by default, and `sidecar seat <key> --team <slug>`, `--domain <project>-<domain>` or `--ticket <slug>` moves it there, with the refusals of `relay --new`. It replaces retitling a conversation to put it under a workstream.
+
 ## 0.224.0
 
 ### Changed

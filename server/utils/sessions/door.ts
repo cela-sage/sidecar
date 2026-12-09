@@ -1,0 +1,84 @@
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import type { Seat } from "../../../shared/types/session.ts";
+import type { Role, TaskFile } from "../../../shared/types/task.ts";
+import { QaTitles } from "../../../shared/utils/qa.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Domains } from "../tasks/domains.ts";
+import { TaskFiles } from "../tasks/file.ts";
+import { Roles } from "./roles.ts";
+import { Seating } from "./seating.ts";
+
+export interface Where {
+  team?: string;
+  domain?: string;
+  ticket?: string;
+}
+
+export interface Placing {
+  where: TaskFile;
+  agent?: string;
+}
+
+const PLACES = "--team <slug>, --domain <project>-<domain> or --ticket <slug>";
+
+const workstreamOf = ({ team, domain, ticket }: Where): TaskFile => {
+  const given = [team, domain, ticket].filter(Boolean);
+  if (given.length !== 1) throw new Refusal(`a seat takes one place: ${PLACES}`, 2);
+  if (domain) return Domains.bySlug(domain);
+  const file = TaskFiles.open(team ?? ticket ?? "");
+  if (team && !Workstreams.isTeam(file.task)) throw new Refusal(`${file.slug} is not a team, so pass --ticket`, 2);
+  if (ticket && !Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is not a ticket`, 2);
+  return file;
+};
+
+const isQaTeam = ({ title, task }: TaskFile): boolean => title === QaTitles.TEAM && Workstreams.isTeam(task);
+
+const isTicketOf = ({ task }: TaskFile, field: "domain" | "team"): boolean =>
+  Workstreams.isTicket(task) && !!task[field];
+
+const FITS: Record<Role, (where: TaskFile) => boolean> = {
+  EA: () => false,
+  DL: ({ task }) => Workstreams.isDomain(task),
+  SL: (where) => Workstreams.isDomain(where.task) || isTicketOf(where, "domain"),
+  AL: ({ task }) => Workstreams.isTeam(task),
+  IC: (where) => Workstreams.isTeam(where.task) || isTicketOf(where, "team"),
+};
+
+const REFUSED: Record<Role, string> = {
+  EA: "the door starts the Assistant, so nothing else seats one",
+  DL: "a Domain Lead sits on its domain, so it takes --domain <project>-<domain>",
+  SL: "a Solution Lead sits on its domain, so it takes --domain <project>-<domain>, or --ticket for one workstream",
+  AL: "an Accountable Lead runs its team, so it takes --team <slug>",
+  IC: "an Individual Contributor works in a team, so it takes --team <slug>, or --ticket for a ticket a team builds",
+};
+
+const builderAt = ({ task }: TaskFile): string | undefined =>
+  Workstreams.isTeam(task) || (Workstreams.isTicket(task) && !!task.team) ? Roles.agentOf("IC") : undefined;
+
+const seatOf = ({ where, agent }: Placing): Seat => {
+  const bare = agent ? Roles.bareOf(agent) : undefined;
+  const isQa = bare === QaTitles.AGENT;
+  const role = isQa ? "IC" : Roles.seatOf(bare ?? "");
+  if (isQa && !isQaTeam(where))
+    throw new Refusal(`a QA agent tests in its domain's QA team, and ${where.slug} is not one`, 2);
+  if (role && !FITS[role](where)) throw new Refusal(`${REFUSED[role]}, and ${where.slug} is not one`, 2);
+  const place = Seating.placeOf(where, role);
+  if (!place.team && !place.domain) throw new Refusal(`${where.slug} is in no team or domain, so pass ${PLACES}`, 2);
+  return { ...(role ? { role } : {}), ...(bare ? { agent: bare } : {}), ...place };
+};
+
+export interface Moving extends Where {
+  key: string;
+  agent?: string;
+}
+
+const move = ({ key, agent, ...given }: Moving): Seat => {
+  const where = workstreamOf(given);
+  const was = Seating.of(key);
+  const held = agent ?? was?.agent ?? (was?.role ? Roles.agentOf(was.role) : builderAt(where));
+  const seat = seatOf({ where, ...(held ? { agent: held } : {}) });
+  Seating.sit(key, seat);
+  return seat;
+};
+
+export const Door = { builderAt, move, seatOf, workstreamOf };

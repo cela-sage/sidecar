@@ -174,4 +174,4 @@ const started = async (): Promise<void> => {
 
 const relaunch = (given: Relaunch): Promise<Launched> => background(given);
 
-export const Roles = { agentFor, agentOf, fileOf, flagOf, launch, leadOf, relaunch, roleOf, seatOf, started };
+export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, launch, leadOf, relaunch, roleOf, seatOf, started };

@@ -36,16 +36,18 @@ const USAGE = `usage: sidecar [command]
               which names the agent, the act, the conversation and its reason; a no holds that act on it for 5 minutes;
               respawn is a Domain Lead's on an Individual Contributor of its own domain that is not working on a turn,
               on --model and --effort when given, and from your own terminal it runs at once
-  relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" [--team s] [--name t] [--cwd d] [--agent a]]
+  relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--name t] [--cwd d]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
-              or start one in the background, under a team's slug with --team
+              or start one in the background seated in a team, on a domain or on a ticket, and never outside both
+  seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]
+              print where a conversation sits, or move it, with the same refusals as relay --new
   brief [--since <yyyy-mm-dd>] [--json]
               one card per project: its purpose, accountables, workstreams, what waits on you, your
               decisions and a digest of each channel since the Assistant's last read
   stamp <slug> [--title t] [--project p] [--state s] [--lead key]
               write the stamp a workstream's lane reads, at the top of its .md
-  title --project <project> [--role EA|DL|SL|AL|IC] [--task <slug>] "<subject>"
-              name this conversation in the shape the tree reads
+  title "<name>"
+              name this conversation; where it sits is its seat, never its name
   run <project> [add "<name>" "<command>" [--folder <dir>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open sidecar picks up
@@ -79,7 +81,8 @@ const COMMANDS = {
   relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(args),
   brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),
-  title: async () => (await import("./verbs/title.ts")).TitleCommand.run(args, ServerCall.loopback),
+  seat: async () => (await import("./verbs/conversation/seat.ts")).SeatCommand.run(args),
+  title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args, ServerCall.loopback),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),

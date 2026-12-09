@@ -1,0 +1,27 @@
+import z from "zod";
+import type { Seat } from "~~/shared/types/session";
+import { Door } from "~~/server/utils/sessions/door";
+import { isKey, keyOf } from "~~/server/utils/sessions/paths";
+import { Seating } from "~~/server/utils/sessions/seating";
+import { LaneCli } from "~~/server/utils/tasks/cli";
+import { TaskRoute } from "~~/server/utils/tasks/route";
+
+const Body = LaneCli.Asked.extend({
+  key: z.string().toLowerCase().refine(isKey, "a conversation's 8-hex key").optional(),
+  team: z.string().min(1).optional(),
+  domain: z.string().min(1).optional(),
+  ticket: z.string().min(1).optional(),
+  agent: z.string().min(1).optional(),
+});
+
+export default defineEventHandler(async (event): Promise<{ key: string; seat?: Seat }> => {
+  const { session, key: given, ...asked } = await readValidatedBody(event, (raw) => Body.parse(raw));
+  const key = given ?? keyOf(session);
+  if (!key) throw createError({ statusCode: 400, statusMessage: "sidecar seat needs a key outside a conversation" });
+  if (!asked.team && !asked.domain && !asked.ticket) {
+    const seat = Seating.of(key);
+    return seat ? { key, seat } : { key };
+  }
+  const moved = async (): Promise<{ key: string; seat: Seat }> => ({ key, seat: Door.move({ key, ...asked }) });
+  return await moved().catch(TaskRoute.refused);
+});
