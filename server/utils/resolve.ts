@@ -8,6 +8,7 @@ import { ArtifactLists } from "../../lib/sidecar/lists.ts";
 import { Sidecar, expandHome } from "../../lib/sidecar/paths.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { Stamp } from "../../lib/sidecar/stamp.ts";
+import type { ArtifactTask } from "../../shared/types/task.ts";
 import { Tracked } from "./tracked.ts";
 
 const stem = (file: string): string => basename(file, extname(file));
@@ -39,16 +40,25 @@ const recordedDocuments = (): Map<string, string> => {
   return new Map(documents.map((entry) => [documentSlug(entry), entry]));
 };
 
-const ticketOf = (token: string): string | undefined => {
-  if (!/^[a-z][a-z0-9]*-\d+$/i.test(token)) return undefined;
-  const wanted = token.toUpperCase();
+const stampedIds = (): (Pick<ArtifactTask, "id" | "was"> & { path: string })[] => {
   const dir = Sidecar.artifacts();
-  const stamped = listDir(dir)
+  return listDir(dir)
     .filter((name) => name.endsWith(".md"))
     .map((name) => ({ path: join(dir, name), ...Stamp.ids(Stamp.fields(readHead(join(dir, name)))) }));
-  const held = stamped.find(({ id }) => id?.toUpperCase() === wanted);
-  return (held ?? stamped.find(({ was = [] }) => was.some((one) => one.toUpperCase() === wanted)))?.path;
 };
+
+const isFormer = (token: string, { was = [] }: Pick<ArtifactTask, "was">): boolean =>
+  was.some((one) => one.toLowerCase() === token.toLowerCase());
+
+const ticketOf = (token: string): string | undefined => {
+  if (!/^[a-z][a-z0-9]*-\d+$/i.test(token)) return undefined;
+  const stamped = stampedIds();
+  const held = stamped.find(({ id }) => id?.toLowerCase() === token.toLowerCase());
+  return (held ?? stamped.find((one) => isFormer(token, one)))?.path;
+};
+
+// A renamed team or domain keeps its old slug in was, which only an exact name reaches, so a guess never lands elsewhere.
+const formerOf = (token: string): string | undefined => stampedIds().find((one) => isFormer(token, one))?.path;
 
 const path = (given: string, sid?: string): string => {
   if (given.includes("/") && /\.(ipynb|md)$/.test(given) && isFile(expandHome(given)))
@@ -60,6 +70,8 @@ const path = (given: string, sid?: string): string => {
   if (document) return document;
   const files = [...pages(), ...listRecords().map((site) => recordPath(site.slug))];
   if (!files.length) throw new Refusal(`no artifacts in ${Sidecar.artifacts()}`);
+  const former = files.some((file) => stem(file) === token) ? undefined : formerOf(token);
+  if (former) return former;
   const recorded = new Set(ArtifactLists.entries(sid));
   const pools = recorded.size ? [files.filter((file) => recorded.has(stem(file))), files] : [files];
   for (const [stage, pick] of [

@@ -64,10 +64,24 @@ const claim = ({ kind, key, value, at = Date.now() }: DocumentPutOptions): void 
   db().insert(documents).values({ kind, key, at, value }).onConflictDoNothing().run();
 };
 
+export interface DocumentRekeyOptions {
+  kind: string;
+  from: string;
+  to: string;
+}
+
+const rekey = ({ kind, from, to }: DocumentRekeyOptions): void => {
+  db()
+    .update(documents)
+    .set({ key: to })
+    .where(and(eq(documents.kind, kind), eq(documents.key, from)))
+    .run();
+};
+
 const drop = (kind: string, key: string): boolean =>
   db()
     .delete(documents)
     .where(and(eq(documents.kind, kind), eq(documents.key, key)))
     .run().changes > 0;
 
-export const Documents = { all, at, claim, drop, get, put };
+export const Documents = { all, at, claim, drop, get, put, rekey };

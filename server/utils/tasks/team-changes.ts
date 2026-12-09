@@ -2,6 +2,7 @@ import z from "zod";
 import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { Documents } from "../../db/documents.ts";
 import { Seats } from "../sessions/seats.ts";
+import type { Renamed } from "../../../shared/types/task.ts";
 import type { Verdict } from "../../../shared/utils/emoji.ts";
 import type { Caller } from "./caller.ts";
 import { TaskLane } from "./lane.ts";
@@ -71,4 +72,17 @@ const settle = (raise: Raise, verdict: Verdict): string | undefined => {
   return verdict === "yes" ? land(change) : "Dropped, so nothing changed";
 };
 
-export const TeamChanges = { hold, isHeld, land, settle };
+const carried = (change: TeamChange, { from, to }: Renamed): TeamChange | undefined => {
+  if ("slug" in change && change.slug === from) return { ...change, slug: to };
+  if ("domain" in change && change.domain === from) return { ...change, domain: to };
+  return undefined;
+};
+
+const carry = (renamed: Renamed): void => {
+  for (const { key, value } of Documents.all(STORE, Change)) {
+    const change = carried(value, renamed);
+    if (change) Documents.put({ kind: STORE, key, value: change });
+  }
+};
+
+export const TeamChanges = { carry, hold, isHeld, land, settle };

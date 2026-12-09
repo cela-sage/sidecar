@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.227.0
+
+### Added
+
+- **A rename of a domain or a team carries its slug.** Renaming one gave it a new title only, so Navigation kept #sidebar-org and Engineering #cela-tech. Now it takes the slug of its new name, and its file, every stamp that names it, its history, its channel and catch-up offset, its seats, its rule folder, its team terms, a waiting team change, its asks and the notices you hid all move with it. The old slug stays in `was`, and an exact old slug still finds it, so an agent that still types it lands on the renamed workstream and never on another whose name contains it.
+
 ## 0.226.0
 
 ### Changed

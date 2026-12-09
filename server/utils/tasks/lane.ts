@@ -25,6 +25,7 @@ import { TaskCaller, type Caller } from "./caller.ts";
 import { Domains } from "./domains.ts";
 import { Hires } from "./hires.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
+import { Renames } from "./renames.ts";
 import { TaskHistory } from "./history.ts";
 import { TaskRecord } from "./record.ts";
 import { Reviews } from "../ticket/review.ts";
@@ -252,7 +253,7 @@ const rename = ({ given, caller, title }: { given: string; caller: Caller; title
   if (!now || now.includes("\n"))
     throw new Refusal('rename needs the new title in quotes, on one line: rename "<title>"', 2);
   if (now === file.title) return file;
-  const next = TaskFiles.retitle(file, now);
+  const next = TaskFiles.retitle(Renames.carry(file, now), now);
   record(next, { ...saidBy(caller), kind: "rename", was: file.title, now });
   return next;
 };

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { listDir, readHead } from "../../../lib/files.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
@@ -6,7 +6,7 @@ import { Resolve } from "../resolve.ts";
 import { TicketIds } from "./ids.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Stamp, type StampFields } from "../../../lib/sidecar/stamp.ts";
-import type { ArtifactTask, TaskFile, TicketFields, WorkstreamKind } from "../../../shared/types/task.ts";
+import type { ArtifactTask, Renamed, TaskFile, TicketFields, WorkstreamKind } from "../../../shared/types/task.ts";
 
 export interface NewTask {
   title: string;
@@ -95,11 +95,34 @@ const restamp = (file: TaskFile, task: ArtifactTask): TaskFile => {
   return { ...file, task: { ...task, ...numbered } };
 };
 
-// The file name is the slug every link holds, so a new title rewrites the stamp and the heading and never the name.
+// A ticket's file name is the slug every link holds, so a new title rewrites the stamp and the heading and never the name.
 const retitle = (file: TaskFile, title: string): TaskFile => {
   const stamped = Stamp.write(readFileSync(file.path, "utf8"), { title, updated: localDate(new Date()) });
   writeFileSync(file.path, H1.test(stamped) ? stamped.replace(H1, () => `# ${title}`) : stamped);
   return { ...file, title };
+};
+
+// A team or a domain takes the slug of its new name, and its old slug stays in was so an exact old name still finds it.
+const reslug = (file: TaskFile, slug: string): TaskFile => {
+  const path = pathOf(slug);
+  const was = [...(file.task.was ?? []), file.slug];
+  renameSync(file.path, path);
+  writeFileSync(path, Stamp.write(readFileSync(path, "utf8"), { slug, was: was.join(", ") }));
+  return { ...file, path, slug, task: { ...file.task, was } };
+};
+
+export interface Repoint extends Renamed {
+  field: "team" | "parent" | "domain";
+  project?: string;
+}
+
+const repoint = ({ field, from, to, project }: Repoint): void => {
+  const dir = Sidecar.artifacts();
+  for (const path of listDir(dir).flatMap((name) => (name.endsWith(".md") ? [join(dir, name)] : []))) {
+    const fields = Stamp.fields(readHead(path));
+    if (fields[field] !== from || (project && fields.project !== project)) continue;
+    writeFileSync(path, Stamp.write(readFileSync(path, "utf8"), { [field]: to }));
+  }
 };
 
 const redescribe = (file: TaskFile, description: string): TaskFile => {
@@ -207,6 +230,8 @@ export const TaskFiles = {
   redomain,
   reemoji,
   rekind,
+  repoint,
+  reslug,
   restamp,
   retitle,
   slugOf,

@@ -1,7 +1,16 @@
 import z from "zod";
 import { Streams } from "../../db/streams.ts";
 import { ReviewVerdict, SaidBy, type HistoryEntry } from "../../../shared/types/history.ts";
-import { AskKind, Priority, Role, TaskState, Tester, TicketLabel, WorkstreamKind } from "../../../shared/types/task.ts";
+import {
+  AskKind,
+  Priority,
+  Role,
+  TaskState,
+  Tester,
+  TicketLabel,
+  WorkstreamKind,
+  type Renamed,
+} from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
 
 const Said = { at: z.string(), who: WHO, from: z.string().optional(), by: z.enum(SaidBy).optional() };
@@ -116,4 +125,6 @@ const trash = (slug: string): void => Streams.rename(streamOf(slug), trashedOf(s
 
 const restore = (slug: string): void => Streams.rename(trashedOf(slug), streamOf(slug));
 
-export const TaskHistory = { append, read, restore, signature, trash };
+const carry = ({ from, to }: Renamed): void => Streams.rename(streamOf(from), streamOf(to));
+
+export const TaskHistory = { append, carry, read, restore, signature, trash };

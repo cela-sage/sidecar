@@ -2,7 +2,7 @@ import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 import { AgentAct } from "../../../shared/types/session.ts";
-import { Role } from "../../../shared/types/task.ts";
+import { Role, type Renamed } from "../../../shared/types/task.ts";
 
 const Said = { id: z.string(), at: z.string() };
 const By = { by: z.string().optional() };
@@ -101,4 +101,10 @@ const offset = (slug: string): number => Documents.get({ kind: OFFSET, key: slug
 
 const advance = (slug: string, to: number): void => Documents.put({ kind: OFFSET, key: slug, value: to });
 
-export const ChannelStore = { advance, append, offset, read, slugs };
+// The offset moves with the stream, or the renamed channel would catch up on the whole event log again.
+const carry = ({ from, to }: Renamed): void => {
+  Streams.rename(`${PREFIX}${from}`, `${PREFIX}${to}`);
+  Documents.rekey({ kind: OFFSET, from, to });
+};
+
+export const ChannelStore = { advance, append, carry, offset, read, slugs };

@@ -86,6 +86,11 @@ export interface ArtifactTask extends TicketFields {
   was?: string[];
 }
 
+export interface Renamed {
+  from: string;
+  to: string;
+}
+
 export interface TaskFile {
   path: string;
   slug: string;

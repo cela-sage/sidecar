@@ -2,6 +2,7 @@ import { Titles } from "./titles.ts";
 import type { Ask, AskType } from "../types/asks.ts";
 import type { NoticeEarlier, NoticeEntry, NoticeLine } from "../types/notices.ts";
 import type { LiveSession } from "../types/session.ts";
+import type { Renamed } from "../types/task.ts";
 import { Plain } from "./plain.ts";
 
 const RAISE = "raise:";
@@ -20,6 +21,13 @@ const postOf = (id: string): string | undefined => (id.startsWith(RAISE) ? id.sl
 const askId = (slug: string, thread: string): string => `ask:${slug}:${thread}`;
 const finishedId = (slug: string, at: string): string => `finished:${slug}:${at}`;
 const promptId = (key: string, since: number): string => `prompt:${key}:${since}`;
+
+// An ask and a finished turn name their workstream inside their id, so a renamed workstream's keep their thread under the new slug.
+const carriedId = (id: string, { from, to }: Renamed): string | undefined => {
+  const pairs = [askId, finishedId].map((idOf) => [idOf(from, ""), idOf(to, "")] as const);
+  const [was, now] = pairs.find(([one]) => id.startsWith(one)) ?? [];
+  return was && now ? `${now}${id.slice(was.length)}` : undefined;
+};
 const updateId = (version: string): string => `claude:${version}`;
 const questionId = (ref: string): string => `question:${ref}`;
 const blockId = (id: string, at: number): string => `blocked:${id}:${at}`;
@@ -82,6 +90,7 @@ const earlier = (asks: Ask[], sessions: LiveSession[]): NoticeEarlier[] =>
 
 export const Notices = {
   askId,
+  carriedId,
   blockId,
   earlier,
   finishedId,

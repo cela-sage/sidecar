@@ -1,0 +1,63 @@
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { RuleStore } from "../../../lib/sidecar/rules.ts";
+import type { Renamed, TaskFile } from "../../../shared/types/task.ts";
+import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Asks } from "../asks/store.ts";
+import { ChannelStore } from "../channels/store.ts";
+import { ChannelSync } from "../channels/sync.ts";
+import { NoticeHidden } from "../notices/hidden.ts";
+import { Seating } from "../sessions/seating.ts";
+import { Seats } from "../sessions/seats.ts";
+import { TaskFiles } from "./file.ts";
+import { TaskHistory } from "./history.ts";
+import { TeamChanges } from "./team-changes.ts";
+
+interface Carrying {
+  project: string;
+  slug: Renamed;
+  title: string;
+  file: TaskFile;
+}
+
+const carryTeam = ({ project, slug }: Carrying): void => {
+  TaskFiles.repoint({ field: "team", ...slug });
+  Seating.carryTeam(slug);
+  Seats.carryTeam(slug);
+  RuleStore.carry({ from: { project, team: slug.from }, to: { project, team: slug.to } });
+};
+
+const carryDomain = ({ project, title, file }: Carrying): void => {
+  const word = { from: file.task.domain ?? "", to: TaskFiles.slugOf(title) };
+  TaskFiles.repoint({ field: "domain", project, ...word });
+  Seating.carryDomain({ project, ...word });
+  TeamChanges.carry(word);
+  RuleStore.carry({ from: { project, domain: word.from }, to: { project, domain: word.to } });
+};
+
+const slugFor = ({ task }: TaskFile, title: string): string =>
+  Workstreams.isDomain(task) ? `${task.project}-${TaskFiles.slugOf(title)}` : TaskFiles.slugOf(title);
+
+// A domain's or a team's slug names its file, channel, history, seats, rules and terms, so a rename moves every one.
+const carry = (file: TaskFile, title: string): TaskFile => {
+  const { project } = file.task;
+  const isDomain = Workstreams.isDomain(file.task);
+  if (!project || (!isDomain && !Workstreams.isTeam(file.task))) return file;
+  const to = slugFor(file, title);
+  if (to === file.slug) return file;
+  if (TaskFiles.isTaken(to)) throw new Refusal(`${to} is taken already, so ${file.slug} keeps its name and slug`, 2);
+  const slug = { from: file.slug, to };
+  TaskFiles.reslug(file, to);
+  const carrying = { project, slug, title, file };
+  if (isDomain) carryDomain(carrying);
+  else carryTeam(carrying);
+  TaskFiles.repoint({ field: "parent", ...slug });
+  TaskHistory.carry(slug);
+  ChannelStore.carry(slug);
+  Asks.carry(slug);
+  NoticeHidden.carry(slug);
+  TeamChanges.carry(slug);
+  for (const one of [slug.from, slug.to]) ChannelSync.changed(one);
+  return TaskFiles.open(to);
+};
+
+export const Renames = { carry };

@@ -1,5 +1,5 @@
-import { statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, renameSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { mtimeOf, readTextSafe, writeAtomic } from "../files.ts";
 import { Sidecar } from "./paths.ts";
 import { Refusal } from "./refusal.ts";
@@ -96,4 +96,17 @@ const demandScope = ({ name, text }: ScopeAsk): string => {
   return scope;
 };
 
-export const RuleStore = { MAX_CHARS, create, demandScope, isBlank, isWord, loaded, ownsOf, read, write };
+export interface RuleMove {
+  from: RuleAddress;
+  to: RuleAddress;
+}
+
+const carry = ({ from, to }: RuleMove): void => {
+  const was = dirname(pathOf(from));
+  if (!existsSync(was)) return;
+  const now = dirname(pathOf(to));
+  mkdirSync(dirname(now), { recursive: true });
+  renameSync(was, now);
+};
+
+export const RuleStore = { MAX_CHARS, carry, create, demandScope, isBlank, isWord, loaded, ownsOf, read, write };

@@ -3,6 +3,8 @@ import * as Events from "../../db/events.ts";
 import { db } from "../../db/index.ts";
 import { asks } from "../../db/schema.ts";
 import type { Ask, AskOutcome, AskSeed, AskSettled, AskType } from "../../../shared/types/asks.ts";
+import type { Renamed } from "../../../shared/types/task.ts";
+import { Notices } from "../../../shared/utils/notices.ts";
 
 const EARLIER_MS = 7 * 86_400_000;
 
@@ -130,4 +132,19 @@ const prune = (now = Date.now()): void => {
     .run();
 };
 
-export const Asks = { changed, close, earlier, file, get, open, prune, put, settledPosts, sync };
+const carriedAsk = (ask: Ask, renamed: Renamed): Ask => ({
+  ...ask,
+  id: Notices.carriedId(ask.id, renamed) ?? ask.id,
+  slug: renamed.to,
+});
+
+// Each row's id names the workstream, so a rename rewrites it and the next sync finds its rows and refreshes their detail.
+const carry = (renamed: Renamed): void => {
+  const named = bodies(db().select({ body: asks.body }).from(asks).where(eq(asks.slug, renamed.from)).all());
+  for (const ask of named) {
+    db().delete(asks).where(eq(asks.id, ask.id)).run();
+    write(carriedAsk(ask, renamed));
+  }
+};
+
+export const Asks = { carry, changed, close, earlier, file, get, open, prune, put, settledPosts, sync };

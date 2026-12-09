@@ -1,5 +1,7 @@
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
+import type { Renamed } from "../../../shared/types/task.ts";
+import { Notices } from "../../../shared/utils/notices.ts";
 
 const KIND = "notice.hidden";
 
@@ -15,4 +17,11 @@ const clear = (ids: string[]): void => {
   for (const id of ids) Documents.drop(KIND, id);
 };
 
-export const NoticeHidden = { all, clear, mark };
+const carry = (renamed: Renamed): void => {
+  for (const key of Object.keys(all())) {
+    const to = Notices.carriedId(key, renamed);
+    if (to) Documents.rekey({ kind: KIND, from: key, to });
+  }
+};
+
+export const NoticeHidden = { all, carry, clear, mark };

@@ -1,6 +1,6 @@
 import z from "zod";
 import { SidecarConfig, type TeamSeat } from "../../../lib/sidecar/config.ts";
-import type { Role } from "../../../shared/types/task.ts";
+import type { Renamed, Role } from "../../../shared/types/task.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Moves } from "./moves.ts";
@@ -131,6 +131,14 @@ const setTeam = ({ team, seat, terms }: TeamTerms): void => {
   SidecarConfig.write({ teamSeats: Object.fromEntries(kept) });
 };
 
+const carryTeam = ({ from, to }: Renamed): void => {
+  const all = SidecarConfig.read().teamSeats ?? {};
+  const { [from]: terms, ...rest } = all;
+  if (terms) SidecarConfig.write({ teamSeats: { ...rest, [to]: terms } });
+  for (const { key, value } of Documents.all(KIND, Held))
+    if (value.slug === from) Documents.put({ kind: KIND, key, value: { ...value, slug: to } });
+};
+
 const changed = (key: string): void => Events.publish({ topic: "usage.changed", key, data: { key } });
 
 const allocate = ({ key, tokens, slug, isRaised }: Allocation): void => {
@@ -147,6 +155,7 @@ const release = (given: string): void => {
 export const Seats = {
   EFFORTS,
   allocate,
+  carryTeam,
   ceiling,
   describe,
   isRaised,

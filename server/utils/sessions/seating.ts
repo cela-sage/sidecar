@@ -1,6 +1,6 @@
 import z from "zod";
 import type { Place, Seat } from "../../../shared/types/session.ts";
-import { Role, type TaskFile } from "../../../shared/types/task.ts";
+import { Role, type Renamed, type TaskFile } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Documents } from "../../db/documents.ts";
 import { Moves } from "./moves.ts";
@@ -42,4 +42,21 @@ const placeOf = ({ slug, task }: TaskFile, role?: Role): Place => {
   return task.domain ? { ...at, domain: task.domain } : at;
 };
 
-export const Seating = { all, of, placeOf, sit };
+const restamp = (change: (seat: Seat) => Seat | undefined): void => {
+  for (const { key, value } of Documents.all(KIND, Held)) {
+    const changed = change(value);
+    if (changed) Documents.put({ kind: KIND, key, value: changed });
+  }
+};
+
+const carryTeam = ({ from, to }: Renamed): void =>
+  restamp((seat) => (seat.team === from ? { ...seat, team: to } : undefined));
+
+export interface DomainCarry extends Renamed {
+  project: string;
+}
+
+const carryDomain = ({ project, from, to }: DomainCarry): void =>
+  restamp((seat) => (seat.project === project && seat.domain === from ? { ...seat, domain: to } : undefined));
+
+export const Seating = { all, carryDomain, carryTeam, of, placeOf, sit };
