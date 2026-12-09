@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.231.1
+
+### Fixed
+
+- **A probe owns what it starts, by its record.** A conversation that `relay --new` started inside `sidecar probe` was seated in its team, so the tree drew it there, and without `--cwd` it started in the project folder, so the sweep, which went by folder, left it behind. Now the seat of anything started while a probe runs carries that probe, whatever its place or folder: `relay --new` takes it from the check's `SIDECAR_PROBE` and refuses a folder the sidecar did not make, every other start inherits it from the conversation that asked, and a later move keeps it. Under a probe `relay --new` starts in the probe's folder unless `--cwd` says another, and prints the folder it used. The tree draws nothing that carries a probe, and the sweep removes everything that carries it, plus anything running in the folder with no record, such as a bare `claude`, and only for a probe the server made.
+
 ## 0.231.0
 
 ### Changed

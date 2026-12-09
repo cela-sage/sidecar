@@ -14,6 +14,7 @@ const Body = LaneCli.Asked.extend({
   domain: z.string().min(1).optional(),
   ticket: z.string().min(1).optional(),
   isRaised: z.boolean().optional(),
+  probe: z.string().min(1).optional(),
 });
 
 export default defineEventHandler(async (event): Promise<RelayStarted> => {

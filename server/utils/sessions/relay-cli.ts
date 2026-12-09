@@ -19,6 +19,7 @@ import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { isKey, keyOf, registryHome } from "./paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "./registry.ts";
 import { Door, type Where } from "./door.ts";
+import { Probes } from "./probes.ts";
 import { Roles } from "./roles.ts";
 import { Seating } from "./seating.ts";
 import { Seats, type SeatTerms } from "./seats.ts";
@@ -39,10 +40,12 @@ export interface RelayStart extends Where {
   effort?: string;
   agent?: string;
   isRaised?: boolean;
+  probe?: string;
 }
 
 export interface RelayStarted {
   key: string;
+  cwd: string;
   note?: string;
   raised?: Required<SeatTerms>;
 }
@@ -54,6 +57,7 @@ export interface RelayDomain extends Omit<RelaySend, "who"> {
 interface Seated {
   seat: Seat;
   cwd: string;
+  probe?: string;
   team?: TaskFile;
   agent?: string;
   note?: string;
@@ -151,7 +155,8 @@ const seated = (asked: RelayStart): Seated => {
   const agent = asked.agent ?? Door.builderAt(where);
   const seat = Door.seatOf({ where, ...(agent ? { agent } : {}) });
   const home = seat.project ? Projects.find(seat.project) : undefined;
-  const cwd = asked.cwd ?? home?.folder;
+  const probe = Probes.ownerOf(asked);
+  const cwd = asked.cwd ?? probe ?? home?.folder;
   if (!cwd) throw new Refusal(`${where.slug} has no project folder to start in, so pass --cwd`, 2);
   const team = seat.team ? TaskFiles.open(seat.team) : undefined;
   const { role } = seat;
@@ -166,6 +171,7 @@ const seated = (asked: RelayStart): Seated => {
   return {
     seat,
     cwd,
+    ...(probe ? { probe } : {}),
     ...(team ? { team } : {}),
     ...(agent ? { agent } : {}),
     ...(note ? { note } : {}),
@@ -198,7 +204,7 @@ const raisedFor = ({ me, model, effort }: RelayStart, { team, agent }: Seated): 
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { me, text, isRaised } = asked;
   const placed = seated(asked);
-  const { seat, team, cwd, agent, note } = placed;
+  const { seat, team, cwd, agent, note, probe } = placed;
   demandBuilder(me, agent);
   const raised = isRaised ? raisedFor(asked, placed) : undefined;
   const teamSlug = team?.slug;
@@ -212,6 +218,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
     ...(effort ? { effort } : {}),
     ...(me ? { from: me } : { isHis: true }),
     cwd,
+    ...(probe ? { probe } : {}),
     prompt: told ? `${text}\n\n${told}` : text,
     by: me || "YOU",
   });
@@ -220,6 +227,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key, team: teamSlug });
   return {
     key: ran.key,
+    cwd,
     ...(note ? { note } : {}),
     ...(raised ? { raised: Seats.raised(teamSlug) } : {}),
   };

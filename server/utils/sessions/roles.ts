@@ -25,6 +25,7 @@ interface Start {
   from?: string;
   model?: string;
   effort?: string;
+  probe?: string;
 }
 
 export interface Launch extends Start {
@@ -138,8 +139,9 @@ const background = async ({
   return { key };
 };
 
-// claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints.
-const seated = async ({ seat, ...start }: Launch): Promise<Launched> => {
+// claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints, and what a probe's conversation starts belongs to that probe too.
+const seated = async ({ seat, probe, ...start }: Launch): Promise<Launched> => {
+  const owner = probe ?? Seating.of(start.by)?.probe;
   const { role, team } = seat;
   const terms = role ? Seats.termsOf(role, team) : undefined;
   const agent = start.agent ?? (role && agentOf(role));
@@ -151,7 +153,8 @@ const seated = async ({ seat, ...start }: Launch): Promise<Launched> => {
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
   });
-  if ("key" in ran && ran.key) Seating.sit(ran.key, { ...seat, ...(agent ? { agent: bareOf(agent) } : {}) });
+  if ("key" in ran && ran.key)
+    Seating.sit(ran.key, { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...(owner ? { probe: owner } : {}) });
   return ran;
 };
 

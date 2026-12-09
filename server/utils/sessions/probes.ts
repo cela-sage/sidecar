@@ -9,6 +9,7 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { liveSessions } from "./index.ts";
 import { entryOf, isAlive } from "./registry.ts";
 import { removeSession } from "./removal.ts";
+import { Seating } from "./seating.ts";
 
 export interface ProbeEnded {
   removed: string[];
@@ -58,22 +59,38 @@ const start = (): string => {
   return dir;
 };
 
-// Only a folder this server made is swept, so a mistyped path can never take real conversations with it.
+const isMade = (dir: string): boolean => !!Documents.get({ kind: KIND, key: dir, schema: z.object({}) });
+
+// A start names its probe from the check's SIDECAR_PROBE, or inherits the probe of the conversation that asks for it.
+const ownerOf = ({ probe, me }: { probe?: string; me: string }): string | undefined => {
+  if (probe && !isMade(probe))
+    throw new Refusal(`${probe} is no folder sidecar probe made, so nothing starts in it`, 2);
+  return probe ?? (me ? Seating.of(me)?.probe : undefined);
+};
+
+// What a probe owns is what it started, by its seat, and what runs in its folder without one, such as a bare claude.
+const ownedBy = (dir: string): string[] => {
+  const listed = liveSessions().filter((one) => one.seat?.probe === dir || holds(dir, one.cwd));
+  return [...new Set([...listed.map((one) => one.key), ...Seating.ofProbe(dir)])];
+};
+
+// Only a probe this server made is swept, so a mistyped path can never take real conversations with it.
 const end = async (dir: string): Promise<ProbeEnded> => {
-  if (!Documents.get({ kind: KIND, key: dir, schema: z.object({}) }))
-    throw new Refusal(`${dir} is no folder sidecar probe made, so nothing in it is removed`, 2);
-  const inside = liveSessions().filter((one) => holds(dir, one.cwd));
+  if (!isMade(dir)) throw new Refusal(`${dir} is no folder sidecar probe made, so nothing in it is removed`, 2);
   const removed: string[] = [];
   const refused: string[] = [];
-  for (const { key } of inside) {
+  for (const key of ownedBy(dir)) {
     const removal = await removeSession(key);
     if (removal.refused) refused.push(`${key}: ${removal.refused}`);
     else if (!(await stopped(key))) refused.push(`${key}: its process did not stop`);
-    else removed.push(key);
+    else {
+      Seating.unsit(key);
+      removed.push(key);
+    }
   }
   rmSync(dir, { recursive: true, force: true });
   Documents.drop(KIND, dir);
   return { removed, refused };
 };
 
-export const Probes = { end, start };
+export const Probes = { end, ownerOf, start };

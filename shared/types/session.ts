@@ -70,6 +70,8 @@ export interface Seat {
   domain?: string;
   team?: string;
   ticket?: string;
+  // The folder of the sidecar probe that started this conversation, which owns it wherever it sits.
+  probe?: string;
 }
 
 export type Place = Pick<Seat, "project" | "domain" | "team" | "ticket">;

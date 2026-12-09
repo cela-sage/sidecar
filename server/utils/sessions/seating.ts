@@ -14,14 +14,8 @@ const Held = z.object({
   domain: z.string().optional(),
   team: z.string().optional(),
   ticket: z.string().optional(),
+  probe: z.string().optional(),
 });
-
-// One seat per conversation, so a seat written again after a clear or a respawn replaces the one its earlier keys held.
-const sit = (given: string, seat: Seat): void => {
-  const key = Moves.latest(given);
-  for (const earlier of Moves.before(key)) if (earlier !== key) Documents.drop(KIND, earlier);
-  Documents.put({ kind: KIND, key, value: seat });
-};
 
 const all = (): Map<string, Seat> => {
   const latest = Moves.follow();
@@ -29,6 +23,18 @@ const all = (): Map<string, Seat> => {
 };
 
 const of = (key: string): Seat | undefined => all().get(Moves.latest(key));
+
+// One seat per conversation, replacing what its earlier keys held, and a move keeps the probe that started it.
+const sit = (given: string, seat: Seat): void => {
+  const key = Moves.latest(given);
+  const probe = seat.probe ?? of(key)?.probe;
+  for (const earlier of Moves.before(key)) if (earlier !== key) Documents.drop(KIND, earlier);
+  Documents.put({ kind: KIND, key, value: probe ? { ...seat, probe } : seat });
+};
+
+const ofProbe = (probe: string): string[] => [...all()].filter(([, seat]) => seat.probe === probe).map(([key]) => key);
+
+const unsit = (key: string): boolean => Documents.drop(KIND, Moves.latest(key));
 
 const isLead = (role?: Role): boolean => role === "DL" || role === "SL";
 
@@ -59,4 +65,4 @@ export interface DomainCarry extends Renamed {
 const carryDomain = ({ project, from, to }: DomainCarry): void =>
   restamp((seat) => (seat.project === project && seat.domain === from ? { ...seat, domain: to } : undefined));
 
-export const Seating = { all, carryDomain, carryTeam, of, placeOf, sit };
+export const Seating = { all, carryDomain, carryTeam, of, ofProbe, placeOf, sit, unsit };

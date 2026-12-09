@@ -84,6 +84,7 @@ const domainOf = ({ meta, teams, seating }: DomainOptions): OrgDomain => {
 const projectOf = (session: LiveSession, projects: Project[]): string | undefined =>
   session.seat?.project ?? ProjectFolders.holding(projects, session.cwd)?.key;
 
+// A probe owns what it started and its check removes it, so the tree draws nothing a probe owns.
 const treeOf = ({
   sessions,
   catalogue,
@@ -104,8 +105,8 @@ const treeOf = ({
     failed: new Set(failed),
   };
   const inView = sessions.some((session) => typeof session.inView === "boolean");
-  const listed = sessions.filter((session) =>
-    inView ? session.inView : !session.archived || session.presence === "online",
+  const listed = sessions.filter(
+    (session) => !session.seat?.probe && (inView ? session.inView : !session.archived || session.presence === "online"),
   );
   const seated = placedOf(listed);
   const yours = listed.filter((session) => !session.seat?.role);
