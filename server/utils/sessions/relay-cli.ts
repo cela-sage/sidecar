@@ -42,6 +42,7 @@ export interface RelayStart {
   effort?: string;
   agent?: string;
   team?: string;
+  domain?: string;
   isRaised?: boolean;
 }
 
@@ -194,38 +195,49 @@ const isInside = (cwd: string, folder: string): boolean => cwd === folder || cwd
 
 interface Placing {
   me: string;
-  by: string;
-  name?: string;
   cwd: string;
   seat?: Seated;
+  home?: TaskFile;
 }
 
-// A team seats its contributor in itself. Anyone else works in the project of the one who started it, or of the folder it starts in.
-const placeOf = ({ me, by, name, cwd, seat }: Placing): Place => {
+// The one domain of a project that has only one.
+const onlyDomainOf = (project: string): string | undefined => {
+  const [only, ...more] = Domains.all(project).filter((one) => !Workstreams.isArchived(one.task.state));
+  return only && !more.length ? only.task.domain?.toLowerCase() : undefined;
+};
+
+// The seat is the launch's, never the name's: a team seats its contributor in itself and --domain seats a lead on that
+// domain. Anyone else works where the one who started it sits, in its project and on its domain, or else in the
+// project of the folder it starts in, on its domain when the project has one.
+const placeOf = ({ me, cwd, seat, home }: Placing): Place => {
   if (seat) return Homes.placeOf(seat.team);
-  const titled =
-    name && Titles.parse(name)?.role ? Seating.fromTitle({ name, by, workstreams: TaskFiles.all() }) : undefined;
-  if (titled)
-    return {
-      role: titled.role,
-      project: titled.project,
-      domain: titled.domain,
-      team: titled.team,
-      ticket: titled.ticket,
-    };
+  if (home) return Homes.placeOf(home);
+  const mine = me ? Seating.of(me) : undefined;
   const project =
-    (me ? Seating.of(me)?.project : undefined) ??
-    Projects.list().find((one) => one.folders.some((folder) => isInside(cwd, folder)))?.key;
-  return project ? { project } : {};
+    mine?.project ?? Projects.list().find((one) => one.folders.some((folder) => isInside(cwd, folder)))?.key;
+  if (!project) return {};
+  const domain = (mine?.project === project ? mine.domain : undefined) ?? onlyDomainOf(project);
+  return { project, ...(domain ? { domain } : {}) };
+};
+
+// A domain to seat a new conversation on, which starts in its project's folder unless told another.
+const domainHomeOf = (slug: string): { home: TaskFile; folder: string } => {
+  const home = Domains.bySlug(slug);
+  const folder = Projects.find(home.task.project)?.folder;
+  if (!folder) throw new Refusal(`${home.slug} has no project folder to start in`, 2);
+  return { home, folder };
 };
 
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
-  const { me, text, team, isRaised } = asked;
+  const { me, text, team, domain, isRaised } = asked;
+  if (team && domain) throw new Refusal("relay --new seats a conversation in a team or on a domain, not both", 2);
   demandBuilder(me, team ? (asked.agent ?? Roles.agentOf("IC")) : asked.agent);
   const seat = team ? seated(asked) : undefined;
+  const onDomain = domain ? domainHomeOf(domain) : undefined;
   const raised = isRaised ? raisedFor(asked, seat) : undefined;
-  const { cwd, name, agent } = seat ?? asked;
-  if (!cwd) throw new Refusal("relay --new needs --cwd, or --team to start in its project's folder", 2);
+  const { name, agent } = seat ?? asked;
+  const cwd = seat?.cwd ?? asked.cwd ?? onDomain?.folder;
+  if (!cwd) throw new Refusal("relay --new needs --cwd, or --team or --domain to start in its project's folder", 2);
   const held = agent ? Roles.seatOf(agent) : undefined;
   const teamSlug = seat?.team.slug;
   const { model, effort } = raised ? Seats.raised(teamSlug) : asked;
@@ -235,7 +247,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const ran = await Roles.launch({
     ...(held ? { seat: held } : {}),
     ...(agent ? { agent } : {}),
-    place: placeOf({ me, by, cwd, ...(name ? { name } : {}), ...(seat ? { seat } : {}) }),
+    place: placeOf({ me, cwd, ...(seat ? { seat } : {}), ...(onDomain ? { home: onDomain.home } : {}) }),
     ...(name ? { name } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),

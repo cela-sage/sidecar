@@ -56,10 +56,10 @@ sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to 
 sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]  # ask you to remove conversations; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, and yours at once with no reason
 sidecar agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]  # a seated agent's ask to press that button of the page, which runs on your Touch ID naming the agent, the act, the conversation and its reason and waits for it; a no refuses that act on that conversation from that agent for 5 minutes with no prompt, a conversation with no role gets 403, and your own terminal is pointed to the page
 sidecar agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]  # a Domain Lead's ask to start an Individual Contributor of its own domain fresh on your Touch ID, on --model and --effort over what it started on; refused for any other caller or target and while the member works on a turn, checked again after your touch; yours at once from your own terminal, with no reason
-sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s] [--name t] [--cwd d] [--agent a] [--raised] starts one, under a team's slug with --team, on the raised seat with --raised, and refuses a Domain Lead's Individual Contributor
+sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" [--team s | --domain <project-domain>] [--name t] [--cwd d] [--agent a] [--raised] starts one and saves its seat, in a team with --team, on a domain with --domain and otherwise where you sit, on the raised seat with --raised, and refuses a Domain Lead's Individual Contributor; --name is only a first name the agent may change
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
 sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
-sidecar title --project <p> [--role r] [--task <slug>] "<subject>"  # name this conversation in the shape the tree reads
+sidecar title "<name>"  # name this conversation; the name is yours and moves no seat
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
 sidecar rule <project> [--domain d | --team t] [--from <file|-> | --draft]  # read or write a rule of the store; --draft has Opus xhigh draft the project's from its folders' CLAUDE.md files
 sidecar project onboard <key> [--told "<the user's words>"]  # onboard a project again, keeping what it has; an agent needs --told
@@ -242,14 +242,14 @@ face until a click outside or esc.
 The status bar's usage is the week's share of your plan, a thin bar and its percent, read from `GET /api/usage`, and hovering it gives the week's share and Fable's, which may use at most half of the weekly allowance. The limits are the account's, so it answers with the newest reading any conversation gave, less a window that has already reset, and the usage is absent off a subscription, where the engine reports none. The 5-hour window is read but not on screen.
 
 The tree is built from the conversations agent view lists, which the server reads with
-`claude agents --json --all`, since without `--all` the CLI returns only the running ones, parsed by their titles, `[<project>] <role> <subject>` with
-the role EA, DL, SL, AL or IC and a slug after the role for SL, AL and IC, the team's for AL and IC, while a DL or SL can name its domain there. A running conversation takes the
+`claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats: the
+role, project, domain and team the sidecar saves when one of its agents starts a conversation. A conversation started outside the sidecar has no seat and is left out, and a title is only a name. A running conversation takes the
 latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
 turn ends. The backlog of workstreams on no
-project heads it, then each project with its Domain Lead and Solution Lead conversations and its permanent workstreams,
-its domains and the teams in each, each with its Individual Contributors and, under each one, the specialists it hired.
+project heads it, then each project, which holds only its domains and teams: a domain lists its leads, the seats on it with no team,
+then its teams, each with its Individual Contributors and, under each one, the specialists it hired.
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
-`#<slug>` naming it opens the ticket. The assistant's conversations, titled with EA, live
+`#<slug>` naming it opens the ticket. The assistant's conversation, seated as EA, lives
 in the door rather than the tree. No conversation is ever done: an Individual Contributor is online or offline, and an
 offline one stays under its workstream after the online ones, each group sorted by name. A conversation whose agent has a name shows its icon and that
 name in place of its subject, with `Name · subject · online` or `offline` in the tip. Wherever the icon draws, a dot at
@@ -260,8 +260,7 @@ open or close stays that way across conversations and reloads, kept in the brows
 by its row to put it above or below another, or an open workstream to move it within its project, and a line shows
 where it lands. The order is kept in the browser as `sc:org-order`, a project or workstream it does not name yet
 follows the ones you placed, and a project keeps its colour wherever it goes. Your own
-conversations, whose titles have no role token, list under the project their `[token]` names, after its workstreams,
-and only a title with no known project lists under No project at the bottom. Each project row shows its image
+conversations, seated with no role, list in Your room at the bottom, with any seat whose team or domain is gone. Each project row shows its image
 or icon, and each row carries its mark: a
 breathing dot while it works, red when a workstream or
 its Individual Contributor waits on you, amber when a conversation outside a workstream does, a clock while it waits on someone
@@ -1248,7 +1247,7 @@ goes back to In progress when a subtask is sent back or a new one is added, and 
 finished again, while an archived parent never moves, because Archived is your mark. Every move lands in its history as
 the sidecar's and names the subtasks that made it. The dispatcher never hands a parent to a lead, even
 one with a team. The parent's card draws one segment per subtask, green once you sign it off, with how many are.
-A todo ticket whose team has no lead, online or offline, makes the sidecar start one, titled `[<project>] AL <team> <subject>`
+A todo ticket whose team has no lead, online or offline, makes the sidecar start one, seated as the team's AL,
 in the project's folder on the lead seat's model, effort and line, once per team, so no second ticket starts another.
 The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
 Accountable Lead: <reason>`, and tries again after 60 seconds.
@@ -1269,7 +1268,7 @@ on no remote, naming the git command that clears it, and the sidecar removes eac
 offline, never forced, so only its branch stays. A ticket sent back carries the `git worktree add` that brings it back
 in its lead's brief.
 
-At the QA step the sidecar starts one QA agent for the ticket, titled `[<project>] IC <qa-team> <slug> QA`,
+At the QA step the sidecar starts one QA agent for the ticket, seated as an IC of the QA team on that ticket,
 on Opus at xhigh with a 500k line, in the QA team of the ticket's domain. A domain with no QA team gets one the first
 time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>
@@ -1700,8 +1699,8 @@ The assistant's door sits at the bottom right of every screen, the mascot with w
 how many workstreams wait in the inbox. The pill and the panel are one surface: a click on Ask grows the pill's box into
 the panel's with the drawer curve over `--duration-base`, the collapse shrinks it back over `--duration-snappy`,
 the panel's height eases the same way as its content grows, and reduced motion leaves only the crossfade. ⌥↵ and
-esc open and close it at once, since the motion contract never animates a keyboard toggle. Ask, or ⌥↵, opens it on the one Assistant, the conversation titled
-`[<home>] EA assistant`, awake or asleep, and what you write goes to it through `/api/sessions/:key/message`. What you are looking at, the
+esc open and close it at once, since the motion contract never animates a keyboard toggle. Ask, or ⌥↵, opens it on the one Assistant, the conversation seated
+as EA, awake or asleep, and what you write goes to it through `/api/sessions/:key/message`. What you are looking at, the
 conversation in front or the workstream in front, is offered above the field as a dashed suggestion and never goes with
 a message by itself: a click on it, or taking one of the prompt's suggestions, makes it the chip that goes with
 your message, × takes it off, and it starts again as a suggestion whenever what is in front changes. A workstream's
@@ -1723,11 +1722,11 @@ terminal gives. The terminal stays a place to answer, with an Attach beside the 
 first wins. A message typed in the field still waits in the queue behind the open question, and an answer
 the session never takes, one with no sidecar mod or already answered, says so and points at the terminal.
 The block goes back to working once the answer lands. The header's Assistant name opens a menu with the one
-Assistant, its mark from the turn bus, as the tree draws it, and its key. There is one Assistant conversation, titled
-`[<home>] EA assistant`, and `POST /api/assistant` wakes it and delivers while it exists, so your message lands in the
+Assistant, its mark from the turn bus, as the tree draws it, and its key. There is one Assistant conversation, seated
+as EA, and `POST /api/assistant` wakes it and delivers while it exists, so your message lands in the
 same conversation with its whole history. With no such conversation at all the door says so and your message starts
 one through the same route, which runs `claude --bg --agent executive-assistant` in the meta project's folder, both set
-by `assistant: { agent, project }` in `~/.claude/sidecar/config.json`, and names it with that title. An @ in the field lists everyone in the tree, and picking one writes their
+by `assistant: { agent, project }` in `~/.claude/sidecar/config.json`, and seats it as EA. An @ in the field lists everyone in the tree, and picking one writes their
 title and key into the prompt, so the assistant knows whom you mean while the message still goes to it. When the
 inbox has workstreams and nothing was asked yet, the door opens on it with each one's Route to.
 

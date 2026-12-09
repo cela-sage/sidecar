@@ -4,12 +4,10 @@ import { Projects } from "~~/server/utils/projects";
 import { liveSessions } from "~~/server/utils/sessions";
 import { isKey } from "~~/server/utils/sessions/paths";
 import { Seating } from "~~/server/utils/sessions/seating";
-import { retitle } from "~~/server/utils/sessions/title";
 import { Domains } from "~~/server/utils/tasks/domains";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import type { LeadJoined } from "~~/shared/types/desk";
 import { Homes } from "~~/shared/utils/homes";
-import { Titles } from "~~/shared/utils/titles";
 import { Workstreams } from "~~/shared/utils/workstream";
 
 const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });
@@ -31,10 +29,9 @@ export default defineEventHandler(async (event): Promise<LeadJoined> => {
   }
   const session = liveSessions({ key }).find((one) => one.key === key);
   if (!session) throw createError({ statusCode: 404, statusMessage: "no such conversation" });
-  const was = session.name || session.cwd.split("/").filter(Boolean).at(-1) || key;
-  const title = Titles.asLead({ was, token: project.token, slug: file.slug });
-  await retitle({ key, title });
+  const title = session.name || session.cwd.split("/").filter(Boolean).at(-1) || key;
+  const before = Seating.of(key);
   Seating.sit(key, { role: "IC", ...Homes.placeOf(file), by: "YOU" });
-  Desk.lead({ file, project, key, title });
+  Desk.lead({ file, project, key, title, ...(before ? { before } : {}) });
   return { key, title };
 });

@@ -1,6 +1,8 @@
+import type { Seat } from "../../../shared/types/session.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { Roles } from "../sessions/roles.ts";
+import { Seating } from "../sessions/seating.ts";
 import { TaskLane } from "../tasks/lane.ts";
 
 export interface HandoffInput {
@@ -11,6 +13,7 @@ export interface HandoffInput {
 export interface LeadInput extends HandoffInput {
   key: string;
   title: string;
+  before?: Seat;
 }
 
 export interface Handed {
@@ -20,6 +23,7 @@ export interface Handed {
 
 const UNDO_MS = 8000;
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
+const seatedBefore = new Map<string, Seat | undefined>();
 
 const later = (id: string, run: () => Promise<unknown>): void => {
   clearTimeout(pending.get(id));
@@ -89,24 +93,38 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
 const leadId = (slug: string, key: string): string => `${slug}:${key}`;
 
 // A conversation made an Individual Contributor by a drop was never started as that agent, so the message hands it the file that defines the role.
-const lead = ({ file, project, key, title }: LeadInput): void => {
+// Its seat moved at once, and the seat it had comes back if the drop is undone before the message goes.
+const lead = ({ file, project, key, title, before }: LeadInput): void => {
   const role = Roles.fileOf("IC");
+  const id = leadId(file.slug, key);
+  seatedBefore.set(id, before);
   const text = [
-    `You're now an Individual Contributor of ${file.title} on ${project.name}, renamed ${title}.`,
+    `You're now an Individual Contributor of ${file.title} on ${project.name}.`,
     role
       ? `Your role is ${role}: read it first and work by it from here.`
       : "Work as its Individual Contributor from here.",
     `The task is ${file.path}, and sidecar task ${file.slug} has its history and the verbs that move it.`,
   ].join(" ");
-  later(leadId(file.slug, key), async () => {
+  later(id, async () => {
+    seatedBefore.delete(id);
     TaskLane.heard({ caller: { who: "YOU", from: title }, kind: "message", text, slug: file.slug });
     await send({ key, name: title, text, slug: file.slug });
   });
 };
 
+const cancelLead = (slug: string, key: string): void => {
+  const id = leadId(slug, key);
+  if (!pending.has(id)) return;
+  cancel(id);
+  const before = seatedBefore.get(id);
+  seatedBefore.delete(id);
+  if (before) Seating.sit(key, before);
+  else Seating.drop(key);
+};
+
 export const DeskHandoff = {
   cancel,
-  cancelLead: (slug: string, key: string): void => cancel(leadId(slug, key)),
+  cancelLead,
   lead,
   schedule,
 };

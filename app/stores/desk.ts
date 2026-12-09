@@ -110,15 +110,13 @@ export const $desk = defineStore(() => {
     }
   };
 
+  // Joining a team moves the conversation's seat and keeps its name, so an undo only puts the seat back.
   const lead = async (row: OrgConversation, meta: TaskMeta): Promise<void> => {
-    const was = sc.sessions.value.find((one) => one.key === row.key)?.name;
     const at = `/api/tasks/${encodeURIComponent(meta.slug)}/lead`;
     const joined = await $fetch<LeadJoined>(at, { method: "POST", body: { key: row.key } }).catch(() => undefined);
     if (!joined) return chrome.toast(`Could not put ${row.name} on ${titleOf(meta)}`, "destructive");
-    named(row.key, joined.title);
     offer(`${row.name} joined ${titleOf(meta)} as an Individual Contributor, and reads it next.`, async () => {
       await $fetch(at, { method: "DELETE", query: { key: row.key } }).catch(() => undefined);
-      if (was && !(await rename(row.key, was))) chrome.toast(`Could not rename ${row.name} back`, "destructive");
     });
   };
 

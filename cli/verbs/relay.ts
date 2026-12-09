@@ -6,7 +6,7 @@ import type { RelayRow, RelayOutcome } from "../../shared/types/relay.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
-  'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" [--team s] [--name t] [--cwd d] [--model m] [--effort e] [--agent a] [--raised] starts one, under a team\'s slug and in its project\'s folder with --team, and --raised starts an Individual Contributor there on the raised model, effort and line';
+  'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" [--team s | --domain <project-domain>] [--name t] [--cwd d] [--model m] [--effort e] [--agent a] [--raised] starts one, seated in a team and its project\'s folder with --team or on a domain with --domain, else where this conversation sits, and --raised starts an Individual Contributor in the team on the raised model, effort and line. --name is only its first name, which the agent may change';
 
 const Rows = z.object({ rows: z.custom<RelayRow[]>() });
 const Sent = z.custom<RelayOutcome>();
@@ -60,13 +60,20 @@ const relay = async (argv: string[]): Promise<number> => {
   if (isNew) {
     const [text] = positionals;
     if (!text) throw new Refusal(`nothing to start. ${USAGE}`);
-    const cwd = options.cwd || !options.team ? resolve(options.cwd ?? process.cwd()) : undefined;
+    const cwd = options.cwd || !(options.team || domain) ? resolve(options.cwd ?? process.cwd()) : undefined;
     const { key, note, raised } = await ask({
       verb: "new",
-      body: { ...options, text, ...(cwd ? { cwd } : {}), ...(isRaised ? { isRaised } : {}) },
+      body: {
+        ...options,
+        text,
+        ...(cwd ? { cwd } : {}),
+        ...(domain ? { domain } : {}),
+        ...(isRaised ? { isRaised } : {}),
+      },
       reply: Started,
     });
-    console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${options.team}`}`);
+    const where = options.team ?? domain;
+    console.log(`started  ${key}  ${options.name ?? "(unnamed)"}  ${cwd ?? `the project folder of ${where}`}`);
     if (raised) console.log(`raised  ${raised.model} ${raised.effort}  ${Math.round(raised.line / 1000)}k`);
     if (note) console.log(`note  ${note}`);
     return 0;
