@@ -1192,8 +1192,8 @@ is remembered as `sc:project`. A domain row holds its emoji and its Domain
 Lead's face, a team row a hash and its name, and a person's row the face, the name, the role and
 what the person works on. A team never folds, so its Accountable Lead and its
 Individual Contributors are always rows under it. An offline contributor steps behind the team's row into a pill of up
-to three sleeping faces, which names them on hover and shows them in place on a press, unless it needs you, has news you
-have not read or is the conversation open now. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
+to three sleeping faces and a count of the rest, which names them on hover and shows them in place on a press, unless
+it needs you or is the conversation open now. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
 while the pointer is on it. Your room, at the top, opens your assistant.
 
 A temporary workstream on a project is a ticket, and Board, in the left stripe, shows the tickets of the project in

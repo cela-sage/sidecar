@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.233.1
+
+### Fixed
+
+- **Offline contributors fold behind the pill again.** An offline contributor whose last turn you had not read stayed a row, and since nearly every contributor goes offline on a last turn nobody opens, most channels showed their sleepers as rows and no pill. Unread news no longer keeps one out, so only one that needs you or is the conversation open now stays a row. Past three faces the pill shows a count of the rest.
+
 ## 0.233.0
 
 ### Changed

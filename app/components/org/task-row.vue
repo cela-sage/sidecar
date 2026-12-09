@@ -34,16 +34,11 @@ const conversationMenu = $conversationMenu();
 const isArchived = computed(() => Workstreams.isArchived(one.status));
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
-// A channel never folds. Its offline contributors step behind its row as sleeping faces, unless one needs you, has
-// news you have not read, or is the conversation open now: those stay in their place.
+// Unread news never keeps a sleeper out, since nearly every one goes offline on a last turn nobody opens.
 const asleepKey = computed(() => `asleep:${one.meta.slug}`);
 const isAsleepOpen = computed(() => folds.isOpen(asleepKey.value));
 const isTucked = (row: OrgConversation): boolean =>
-  row.role === "IC" &&
-  Org.presenceOf(row) === "offline" &&
-  !Org.isActNow(row.mark) &&
-  row.mark !== "unseen" &&
-  !front(row);
+  row.role === "IC" && Org.presenceOf(row) === "offline" && !Org.isActNow(row.mark) && !front(row);
 const sleepers = computed(() => (isArchived.value ? [] : one.leads.filter(isTucked)));
 const rows = computed(() => (isArchived.value ? [] : one.leads.filter((row) => isAsleepOpen.value || !isTucked(row))));
 const sleepTip = computed(() => {
@@ -134,6 +129,9 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
           :role="row.role"
           :size="12"
         />
+        <span v-if="sleepers.length > SLEEPERS_SHOWN" class="more mono-meta">
+          +{{ sleepers.length - SLEEPERS_SHOWN }}
+        </span>
       </button>
     </Tooltip>
     <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline">
@@ -205,6 +203,10 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 .sleepers[data-open="true"],
 .landing:hover .sleepers {
   @apply bg-line;
+}
+
+.more {
+  @apply pl-0.5 text-ink-tertiary;
 }
 
 .hired {
