@@ -26,11 +26,16 @@ const record = ({ from, to }: Moved): void => Streams.append({ stream: MOVES, bo
 
 const recorded = (): Moved[] => Streams.read({ stream: MOVES, schema: Move });
 
-const latest = (key: string): string => {
-  let now = key;
-  for (const { from, to } of recorded()) if (from === now) now = to;
-  return now;
+const follow = (): ((key: string) => string) => {
+  const moves = recorded();
+  return (key) => {
+    let now = key;
+    for (const { from, to } of moves) if (from === now) now = to;
+    return now;
+  };
 };
+
+const latest = (key: string): string => follow()(key);
 
 const before = (key: string): string[] => {
   const keys = [key];
@@ -47,4 +52,4 @@ const left = (): Set<string> => {
   return keys;
 };
 
-export const Moves = { before, hold, holding, holds, latest, left, record, release };
+export const Moves = { before, follow, hold, holding, holds, latest, left, record, release };
