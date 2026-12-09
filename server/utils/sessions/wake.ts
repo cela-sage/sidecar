@@ -1,13 +1,19 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { promisify } from "node:util";
+import { Json } from "../../../lib/json.ts";
 import { until } from "../../../lib/polling.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
+import { Projects } from "../projects.ts";
+import { Board } from "./board.ts";
 import { TurnBus } from "./busy.ts";
+import { Follows } from "./follows.ts";
 import { liveSessions } from "./index.ts";
 import { jobs, jobStateOf, refreshJobs } from "./jobs.ts";
 import { Moves } from "./moves.ts";
 import { entryOf, keyFileOf } from "./registry.ts";
 import { Roles } from "./roles.ts";
+import { Seating } from "./seating.ts";
 import { hasTurn, transcriptIndex } from "./transcripts.ts";
 import { Host } from "../../../lib/host/index.ts";
 
@@ -38,6 +44,29 @@ const resumeArgs = ({ id, name }: LiveSession): string[] => {
   return ["--bg", "--resume", id, ...(name ? ["-n", name] : []), ...(picked?.file ? ["--agent", picked.agent] : [])];
 };
 
+const folderOf = ({ key, cwd }: LiveSession): string => {
+  if (existsSync(cwd)) return cwd;
+  const project = Projects.find(Seating.of(key)?.project);
+  if (project?.folder && existsSync(project.folder)) return project.folder;
+  throw new Error(`its folder ${cwd} is gone and its seat names no project folder to start in`);
+};
+
+// respawn restarts a job in the folder it last ran in and refuses one that is gone, so that job resumes elsewhere, which claude does under a new key.
+const start = async (session: LiveSession): Promise<string> => {
+  const job = jobHolding(session.key);
+  const cwd = folderOf(session);
+  const isHome = cwd === session.cwd;
+  const args = job && isHome ? ["respawn", job] : resumeArgs(session);
+  const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS });
+  const to = isHome ? undefined : Host.printedKey(ran.stdout);
+  if (!to || to === session.key) return session.key;
+  const id = Json.text(jobStateOf(to)?.sessionId);
+  if (id) Board.carry({ from: session.id, to: id });
+  Follows.moved({ from: session.key, to, kind: "move" });
+  console.info(`[wake] ${session.name ?? session.key} woke in ${cwd} as ${to}, since ${session.cwd} is gone`);
+  return to;
+};
+
 // A job keeps its first id, so only `respawn` wakes it without a fork, and jobs are read again because the last read still says done.
 const resume = async (key: string): Promise<boolean> => {
   if (isReady(key)) return true;
@@ -45,18 +74,11 @@ const resume = async (key: string): Promise<boolean> => {
   const session = liveSessions({ scope: "live", key }).find((one) => one.key === key);
   if (!session) return false;
   const isAsleep = session.presence === "offline";
-  if (isAsleep) {
-    if (!canWake(key)) return false;
-    const job = jobHolding(key);
-    await run(Host.binary(), job ? ["respawn", job] : resumeArgs(session), {
-      cwd: session.cwd,
-      env: Host.env(),
-      timeout: START_MS,
-    });
-  }
-  await until(() => isReady(key), { every: POLL_MS, within: READY_MS });
-  const isUp = isReady(key);
-  if (isUp) TurnBus.republish(key);
+  if (isAsleep && !canWake(key)) return false;
+  const now = isAsleep ? await start(session) : key;
+  await until(() => isReady(now), { every: POLL_MS, within: READY_MS });
+  const isUp = isReady(now);
+  if (isUp) TurnBus.republish(now);
   if (isUp && isAsleep) void refreshJobs();
   return isUp;
 };

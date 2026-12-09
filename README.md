@@ -819,8 +819,10 @@ seconds for its inbox. A frame never reaches Claude raw, because a message that 
 another session's, so every delivery, a second post during a wake included, waits until the mod has reported since its
 process started. After 60 seconds with no report it answers `mod-not-ready`, which a post reports as a miss, and nothing is
 sent. A report under the key the process started on counts after a move, and the mod sends its first report again every 15
-seconds while the server is down. It never uses `--resume` on a job's own conversation, because that starts a new
-conversation under a new key. The woken session keeps its key, its title and its role, since Claude Code restores the
+seconds while the server is down. It never uses `--resume` on a job's own conversation while the job's folder is there,
+because that starts a new conversation under a new key. `claude respawn` restarts a job in the folder it last ran in and
+refuses one that is gone, such as a removed worktree, so that job resumes in its seat's project folder instead, and the new
+key claude prints is recorded as a move with its board, so its seat, its channels and an `@` follow it. The woken session keeps its key, its title and its role, since Claude Code restores the
 saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
 holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Only a key no job holds,
 whose transcript has no turn in it, is never woken, and neither is a key its job moved away from, which would fork. The chat and the door say Waking in place of the refusal, the notes'

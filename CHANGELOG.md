@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.223.1
+
+### Fixed
+
+- **An agent whose folder is gone wakes.** A wake ran `claude respawn` in the job's last folder, so an agent whose worktree was removed while it slept failed with `spawn ENOENT` on every `@`, and `claude respawn` itself refuses a job whose folder is gone. Such a job now resumes in its seat's project folder, which claude does under a new key, so the key is recorded as a move and the conversation's board comes along, and its seat, channels and an `@` follow it.
+
 ## 0.223.0
 
 ### Added
