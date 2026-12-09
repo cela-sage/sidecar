@@ -163,7 +163,7 @@ const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated
     : undefined;
   return {
     team,
-    name: name ?? Titles.asLead({ was: Titles.subjectOf(text), token: home.token, slug: team.slug, role }),
+    name: name ?? Titles.subjectOf(text),
     cwd: cwd ?? home.folder,
     agent: seat,
     ...(note ? { note } : {}),

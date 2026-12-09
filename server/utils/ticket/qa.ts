@@ -105,7 +105,7 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
     cwd: project.folder,
     prompt: briefOf(ticket),
     by: "YOU",
-    name: QaTitles.titleOf({ token: project.token, team: team.slug, slug: ticket.slug }),
+    name: `${ticket.slug} ${QaTitles.TEAM}`,
     model: "opus",
     effort: "xhigh",
   });

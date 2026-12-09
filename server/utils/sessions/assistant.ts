@@ -4,7 +4,6 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import type { Started } from "../../../shared/types/assistant.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Project } from "../../../shared/types/task.ts";
-import { AssistantTitle } from "../../../shared/utils/assistant-title.ts";
 import { Projects } from "../projects.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { deliver, type DeliverOptions } from "./inbox.ts";
@@ -51,10 +50,11 @@ const wakeAndTell = async (session: LiveSession, { text, slug, sending }: StartI
 };
 
 // Named from the start, because a conversation with no title gets a forced extra turn after its answer to name itself.
+// The name is only a first name: the seat makes it the Assistant, and it may rename itself.
 const launch = async ({ text, slug }: StartInput): Promise<Started> => {
   const { agent = Roles.agentOf("EA") } = settings();
   const where = home();
-  const name = AssistantTitle.of(where?.token ?? "sidecar");
+  const name = "Assistant";
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
   const ran = await Roles.launch({
     seat: "EA",

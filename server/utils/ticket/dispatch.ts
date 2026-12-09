@@ -95,7 +95,7 @@ const startLead = async (team: TaskFile): Promise<void> => {
       cwd: project.folder,
       prompt: leadAsk(team, project),
       by: "YOU",
-      name: Titles.asLead({ was: Titles.subjectOf(team.title), token: project.token, slug: team.slug, role: "AL" }),
+      name: Titles.subjectOf(team.title),
     });
     if ("failed" in ran) throw new Error(ran.failed);
     if (ran.key && line) Seats.allocate({ key: ran.key, tokens: line, slug: team.slug });

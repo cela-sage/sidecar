@@ -70,7 +70,7 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
     TaskLane.noLead({ slug: file.slug, why: `no Domain Lead runs on ${project.name}, so put it in a domain first` });
     return {};
   }
-  const name = `[${project.token}] DL ${domain} ${project.name}`;
+  const name = `${project.name} ${domain}`;
   later(file.slug, async () => {
     const ran = await Roles.launch({
       seat: "DL",
