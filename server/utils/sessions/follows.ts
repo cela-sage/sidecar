@@ -125,10 +125,11 @@ const hopsOf = (seen: string[]): Moved[] => {
   return keys.slice(1).map((to, at) => ({ from: keys[at] ?? "", to }));
 };
 
-const respawned = (moved: Moved, by: string): void => {
-  carry({ hops: [moved], moved, kind: "respawn", by });
-  TurnBus.moved(moved);
-  Events.publish({ topic: "session.moved", key: moved.to, data: moved });
+const moved = ({ from, to, kind, by }: MoveInput): void => {
+  const hop = { from, to };
+  carry({ hops: [hop], moved: hop, kind, ...(by ? { by } : {}) });
+  TurnBus.moved(hop);
+  Events.publish({ topic: "session.moved", key: to, data: hop });
 };
 
 const titleOf = (key: string): string | undefined => {
@@ -256,4 +257,4 @@ const report = (key: string): Promise<Moved> => {
   return follow({ key, cause: "clear" });
 };
 
-export const Follows = { abandon, follow, going, noteOf, notice, report, respawned };
+export const Follows = { abandon, follow, going, moved, noteOf, notice, report };

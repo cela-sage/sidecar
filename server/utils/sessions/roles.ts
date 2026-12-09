@@ -141,7 +141,7 @@ const background = async ({
     failed: failureText(error),
   }));
   if ("failed" in ran) return ran;
-  const [key] = ran.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
+  const key = Host.printedKey(ran.stdout);
   if (!key) return {};
   Spawns.record({ key, by });
   return { key };

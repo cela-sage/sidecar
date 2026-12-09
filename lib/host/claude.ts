@@ -29,4 +29,7 @@ const env = (): NodeJS.ProcessEnv =>
 
 const session = (): string => process.env.CLAUDE_CODE_SESSION_ID ?? "";
 
-export const Claude = { binary, env, installed, key: (): string => session().slice(0, 8), session };
+const printedKey = (stdout: string): string | undefined =>
+  stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/)?.[0];
+
+export const Claude = { binary, env, installed, key: (): string => session().slice(0, 8), printedKey, session };

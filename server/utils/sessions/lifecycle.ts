@@ -186,7 +186,7 @@ const fresh = async ({ key, by = "YOU", tier = {} }: Respawning): Promise<Moved>
   const moved = { from: key, to: ran.key ?? keyOf(id) };
   if (moved.to !== keyOf(id))
     console.error(`[respawn] ${launch.name} started as ${moved.to}, so its board stayed on ${id}`);
-  Follows.respawned(moved, by);
+  Follows.moved({ ...moved, kind: "respawn", by });
   console.info(`[respawn] ${launch.name} moved from ${moved.from} to ${moved.to}, leaving job ${job.job} stopped`);
   return moved;
 };
