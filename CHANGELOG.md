@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.230.1
+
+### Fixed
+
+- **A probe folder is one Claude Code trusts.** `sidecar probe` made its folder under the system temp, which has no trusted parent, so `claude --bg` refused to start there with "Workspace not trusted" and the check ran nothing. Every probe folder now sits under `~/.claude/sidecar/probes`, outside every project, which the user trusts once by running `claude` there from a terminal, because the sidecar never answers Claude Code's trust prompt. Until then the start refuses with that one line, read from Claude Code's own config, instead of letting the check fail inside. The sweep still takes only a folder the sidecar made and recorded.
+
 ## 0.230.0
 
 ### Added

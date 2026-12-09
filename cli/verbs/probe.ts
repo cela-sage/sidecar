@@ -1,10 +1,11 @@
 import { spawn } from "node:child_process";
 import z from "zod";
+import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { errorText } from "../../lib/text.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
-  "sidecar probe -- <command> [args...] runs a check in a throwaway folder the sidecar makes outside every project, with SIDECAR_PROBE set to it, and when the check exits removes every conversation it started there and the folder, whatever the exit";
+  "sidecar probe -- <command> [args...] runs a check in a throwaway folder the sidecar makes under ~/.claude/sidecar/probes, outside every project and trusted once by the user, with SIDECAR_PROBE set to it, and when the check exits removes every conversation it started there and the folder, whatever the exit";
 
 const Made = z.object({ dir: z.string() });
 const Ended = z.object({ removed: z.array(z.string()), refused: z.array(z.string()) });
@@ -42,7 +43,7 @@ const ended = async (dir: string): Promise<void> => {
   for (const line of reply.refused) console.error(`probe  kept ${line}`);
 };
 
-const run = async (argv: string[]): Promise<number> => {
+const probe = async (argv: string[]): Promise<number> => {
   const at = argv.indexOf("--");
   const command = at < 0 ? argv : argv.slice(at + 1);
   if (!command.length || command[0] === "--help") {
@@ -60,5 +61,12 @@ const run = async (argv: string[]): Promise<number> => {
   await ended(dir);
   return code;
 };
+
+const run = (argv: string[]): Promise<number> =>
+  probe(argv).catch((error: unknown) => {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(error.message);
+    return error.code;
+  });
 
 export const ProbeCommand = { run };

@@ -1,10 +1,11 @@
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 import z from "zod";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Documents } from "../../db/documents.ts";
 import { until } from "../../../lib/polling.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { liveSessions } from "./index.ts";
 import { entryOf, isAlive } from "./registry.ts";
 import { removeSession } from "./removal.ts";
@@ -26,8 +27,33 @@ const stopped = async (key: string): Promise<boolean> => {
   return await until(() => !isAlive(pid), { every: 100, within: 3000 });
 };
 
+const Trust = z.object({
+  projects: z.record(z.string(), z.object({ hasTrustDialogAccepted: z.boolean().optional() })).default({}),
+});
+
+// Claude Code keeps its global config beside CLAUDE_CONFIG_DIR when set, and trusts a folder when it or a parent was accepted.
+const isTrusted = (dir: string): boolean => {
+  const file = process.env.CLAUDE_CONFIG_DIR
+    ? join(process.env.CLAUDE_CONFIG_DIR, ".claude.json")
+    : join(homedir(), ".claude.json");
+  if (!existsSync(file)) return false;
+  const { projects } = Trust.parse(JSON.parse(readFileSync(file, "utf8")));
+  for (let at = dir; ; at = dirname(at)) {
+    if (projects[at]?.hasTrustDialogAccepted) return true;
+    if (dirname(at) === at) return false;
+  }
+};
+
+// Every probe folder sits under one root outside every project, which the user trusts once, since the sidecar never answers Claude Code's trust prompt.
 const start = (): string => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "sidecar-probe-")));
+  const root = join(Sidecar.home(), "probes");
+  mkdirSync(root, { recursive: true });
+  if (!isTrusted(realpathSync(root)))
+    throw new Refusal(
+      `Claude Code does not trust ${root} yet, so run claude there once from your terminal and accept`,
+      2,
+    );
+  const dir = realpathSync(mkdtempSync(join(root, "probe-")));
   Documents.put({ kind: KIND, key: dir, value: {} });
   return dir;
 };
