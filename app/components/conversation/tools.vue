@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip, type IconName } from "@cela/design";
+import { Button, ToolCall, Tooltip } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { ReadFile, ToolRow } from "~/utils/tool-rows";
 
@@ -8,13 +8,6 @@ const { isBusy, results, turns } = defineProps<{
   results: Map<string, ConversationTurn>;
   turns: ConversationTurn[];
 }>();
-
-const ICONS: Record<ToolRow["kind"], IconName> = {
-  edit: "pencil",
-  other: "wrench",
-  read: "fileText",
-  run: "squareTerminal",
-};
 
 const chrome = useChrome();
 const links = useLinks();
@@ -26,10 +19,10 @@ const rows = computed(() => ToolRows.of({ turns, results, isBusy }));
 const canOpen = (row: ToolRow): boolean =>
   row.kind === "read" || row.kind === "run" || (row.kind === "edit" ? !!row.diff : !!row.out);
 
-const toggle = (row: ToolRow): void => {
-  if (!canOpen(row)) return;
+const setOpen = (key: string, isOpen: boolean): void => {
   const next = new Set(opened.value);
-  if (!next.delete(row.key)) next.add(row.key);
+  if (isOpen) next.add(key);
+  else next.delete(key);
   opened.value = next;
 };
 
@@ -42,179 +35,65 @@ const review = (path: string): void => {
 </script>
 
 <template>
-  <ul class="tools" aria-label="What Claude did">
-    <li v-for="row in rows" :key="row.key" class="tool" :data-open="opened.has(row.key)">
-      <div class="head">
-        <button
-          class="toggle plain-button focusable"
-          type="button"
-          :aria-expanded="canOpen(row) ? opened.has(row.key) : undefined"
-          :disabled="!canOpen(row)"
-          @click="toggle(row)"
-        >
-          <Icon class="chevron" name="chevronRight" :size="12" />
-          <OrgMark v-if="row.state === 'live'" class="mark" mark="working" />
-          <Icon v-else class="icon" :name="ICONS[row.kind]" :size="12" />
-          <span class="label" :data-live="row.state === 'live'" :data-meta="!!row.meta">{{ row.label }}</span>
-          <span v-if="row.meta" class="meta">{{ row.meta }}</span>
-        </button>
-        <template v-if="row.kind === 'edit' && row.diff">
-          <span class="add">+{{ row.diff.add }}</span>
-          <span class="del">−{{ row.diff.del }}</span>
-        </template>
-        <span v-else-if="row.state === 'failed'" class="failed">failed</span>
-        <Icon v-else-if="row.state === 'done' && row.kind !== 'read'" class="done" name="check" :size="12" />
-        <Tooltip v-if="row.kind === 'edit' && row.state !== 'live'" class="review" label="Open this change in Review">
+  <div class="ink-tools" role="list" aria-label="What Claude did">
+    <ToolCall
+      v-for="row in rows"
+      :key="row.key"
+      role="listitem"
+      :additions="row.kind === 'edit' ? row.diff?.add : undefined"
+      :deletions="row.kind === 'edit' ? row.diff?.del : undefined"
+      :duration="row.duration"
+      :kind="row.look"
+      :label="row.label"
+      :open="opened.has(row.key)"
+      :status="row.status"
+      :target="row.target"
+      @update:open="setOpen(row.key, $event)"
+    >
+      <template v-if="row.kind === 'edit' && row.status !== 'running'" #actions>
+        <Tooltip label="Open this change in Review">
           <Button size="sm" @click="review(row.path)">Review</Button>
         </Tooltip>
-      </div>
-      <div v-if="opened.has(row.key)" class="body">
-        <ul v-if="row.kind === 'read'" class="files">
-          <li v-for="file in row.files" :key="`${file.path}:${file.lines}`">
-            <Tooltip class="file-tip" label="Open in Files">
+      </template>
+      <template v-if="canOpen(row)" #default>
+        <template v-if="row.kind === 'read'">
+          <div v-for="file in row.files" :key="`${file.path}:${file.lines}`">
+            <Tooltip label="Open in Files">
               <button class="file plain-button focusable" type="button" @click="openFile(file)">
-                <span class="file-path">{{ homePath(file.path) }}</span>
-                <span v-if="file.lines" class="file-lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
+                <span>{{ homePath(file.path) }}</span>
+                <span v-if="file.lines" class="lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
               </button>
             </Tooltip>
-          </li>
-        </ul>
+          </div>
+        </template>
         <ConversationHunks v-else-if="row.kind === 'edit' && row.diff" :diff="row.diff" />
-        <pre v-else-if="row.kind === 'run'" class="out"><span class="command">$ {{ row.command }}</span>
-<template v-if="row.out">{{ row.out }}</template><span v-else class="quiet">{{ row.state === 'live' ? 'Running…' : 'No output' }}</span></pre>
-        <pre v-else-if="row.kind === 'other' && row.out" class="out">{{ row.out }}</pre>
-      </div>
-    </li>
-  </ul>
+        <template v-else-if="row.kind === 'run'">
+          <div>$ {{ row.command }}</div>
+          <div v-if="row.out" class="out">{{ row.out }}</div>
+          <div v-else>{{ row.status === "running" ? "Running…" : "No output" }}</div>
+        </template>
+        <div v-else-if="row.kind === 'other'" class="out">{{ row.out }}</div>
+      </template>
+    </ToolCall>
+  </div>
 </template>
 
 <style scoped>
-.tools {
-  @apply m-0 flex list-none flex-col overflow-hidden rounded-lg border border-line p-0;
-}
-
-.tool {
-  @apply flex min-w-0 flex-col border-t border-t-line first:border-t-0;
-}
-
-.head {
-  @apply flex h-9 min-w-0 items-center gap-2 pr-2;
-}
-
-.toggle {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2 border-0 bg-transparent pr-1 pl-2.5 text-left text-ink transition-colors duration-quick ease-out;
-}
-
-.toggle:disabled {
-  @apply cursor-default;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .toggle:not(:disabled):hover {
-    @apply bg-[var(--ink-fill,var(--surface-raised))];
-  }
-}
-
-.chevron {
-  @apply flex-none text-ink-tertiary transition-transform duration-quick ease-out;
-}
-
-.toggle:disabled .chevron {
-  @apply opacity-0;
-}
-
-.tool[data-open="true"] .chevron {
-  @apply rotate-90;
-}
-
-.icon {
-  @apply flex-none text-ink-secondary;
-}
-
-.mark {
-  @apply flex-none;
-}
-
-.label {
-  @apply max-w-3/5 flex-none truncate ink-text-caption font-medium;
-}
-
-.label[data-meta="false"] {
-  @apply max-w-none min-w-0 flex-1;
-}
-
-.meta {
-  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
-}
-
-.add,
-.del,
-.failed {
-  @apply flex-none ink-text-meta font-medium;
-}
-
-.add {
-  @apply text-success;
-}
-
-.del,
-.failed {
-  @apply text-danger;
-}
-
-.done {
-  @apply flex-none text-success;
-}
-
-.review {
-  @apply ml-1 flex-none;
-}
-
-.body {
-  @apply border-t border-t-line;
-}
-
-.files {
-  @apply m-0 flex list-none flex-col bg-[var(--ink-fill,var(--surface-raised))] px-1.5 py-1.5;
-}
-
-.file-tip {
-  @apply w-full;
-}
-
 .file {
-  @apply flex w-full min-w-0 items-baseline rounded-md border-0 bg-transparent px-2 py-1 text-left ink-text-meta font-mono text-ink;
+  @apply text-left;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .file:hover {
-    @apply bg-line;
+    @apply text-ink;
   }
 }
 
-.file-path {
-  @apply min-w-0 truncate;
-}
-
-.file-lines {
-  @apply flex-none text-ink-tertiary;
-}
-
-.out {
-  @apply m-0 max-h-80 overflow-auto bg-[var(--ink-fill,var(--surface-raised))] px-3.5 py-2.5 ink-text-meta font-mono leading-relaxed whitespace-pre-wrap text-ink;
-}
-
-.command {
-  @apply text-ink-secondary;
-}
-
-.quiet {
+.lines {
   @apply text-ink-tertiary;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    @apply transition-none;
-  }
+.out {
+  @apply text-ink;
 }
 </style>

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.235.0
+
+### Changed
+
+- **Every tool run draws as Ink's ToolCall.** A conversation's tool group is an Ink tool list, so each run shows its kind's icon, its verb and target, its line counts for an edit, its status as a mark and how long it took, in Ink's own row. Search tools take the search icon, web tools the web icon and every other tool the wrench. A run's description is its target beside Ran, and a call that ended with no result reads Stopped. What opens under a row is the same as before: the files for a read, the diff for an edit, the command and its output for a run and the output for any other tool, which now scrolls past 20 lines. Review sits on an edit's row, before its status. `app/components/conversation/tools.vue` keeps no row markup, icon map or row styles of its own.
+
 ## 0.234.3
 
 ### Fixed

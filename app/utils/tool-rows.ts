@@ -1,7 +1,9 @@
+import type { ToolCall } from "@cela/design";
 import type { ToolDiff } from "~~/shared/types/conversation";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
-export type ToolState = "live" | "done" | "failed" | "quiet";
+type Look = NonNullable<InstanceType<typeof ToolCall>["$props"]["kind"]>;
+export type ToolStatus = NonNullable<InstanceType<typeof ToolCall>["$props"]["status"]>;
 
 export interface ReadFile {
   path: string;
@@ -11,9 +13,11 @@ export interface ReadFile {
 
 interface Base {
   key: string;
-  state: ToolState;
+  look: Look;
+  status: ToolStatus;
   label: string;
-  meta?: string;
+  target: string;
+  duration?: string;
 }
 
 export type ToolRow =
@@ -30,7 +34,7 @@ export interface ToolRowsInput {
 
 interface Called {
   turn: ConversationTurn;
-  state: ToolState;
+  status: ToolStatus;
   key: string;
   result?: ConversationTurn;
 }
@@ -40,6 +44,14 @@ const VERBS: Partial<Record<string, [string, string]>> = {
   MultiEdit: ["Editing", "Edited"],
   NotebookEdit: ["Editing", "Edited"],
   Write: ["Writing", "Wrote"],
+};
+
+const LOOKS: Partial<Record<string, Look>> = {
+  Glob: "search",
+  Grep: "search",
+  ToolSearch: "search",
+  WebFetch: "web",
+  WebSearch: "web",
 };
 
 const IDENTIFIER = /^(?=.{16,}$)[0-9a-f]+(-[0-9a-f]+)+$/i;
@@ -60,9 +72,17 @@ const wordsOf = (tool = "Tool"): string => {
 };
 const firstLine = (text: string): string => text.split("\n")[0]?.trim() ?? text;
 
-const stateOf = (result: ConversationTurn | undefined, isBusy: boolean): ToolState => {
-  if (result) return result.failed ? "failed" : "done";
-  return isBusy ? "live" : "quiet";
+const statusOf = (result: ConversationTurn | undefined, isBusy: boolean): ToolStatus => {
+  if (result) return result.failed ? "error" : "ok";
+  return isBusy ? "running" : "stopped";
+};
+
+const durationOf = (turn: ConversationTurn, result?: ConversationTurn): { duration?: string } => {
+  const seconds = Math.round((result ? result.at - turn.at : 0) / 1000);
+  if (seconds < 1) return {};
+  if (seconds < 60) return { duration: `${seconds}s` };
+  const minutes = Math.round(seconds / 60);
+  return { duration: minutes < 60 ? `${minutes}m` : `${Math.round(minutes / 60)}h` };
 };
 
 const readOf = ({ call }: ConversationTurn): ReadFile[] => {
@@ -72,37 +92,47 @@ const readOf = ({ call }: ConversationTurn): ReadFile[] => {
   return [{ path, name: nameOf(path), ...(lines ? { lines } : {}) }];
 };
 
-const rowOf = ({ turn, state, key, result }: Called): ToolRow => {
-  const isLive = state === "live";
+const rowOf = ({ turn, status, key, result }: Called): ToolRow => {
+  const isLive = status === "running";
   const { call } = turn;
+  const base = { key, status, ...durationOf(turn, result) };
   if (call?.kind === "edit") {
     const [doing, did] = VERBS[turn.tool ?? ""] ?? ["Editing", "Edited"];
-    const label = `${isLive ? doing : did} ${turn.arg ?? nameOf(call.path)}`;
-    return { key, kind: "edit", state, label, path: call.path, ...(result?.diff ? { diff: result.diff } : {}) };
+    const target = turn.arg ?? nameOf(call.path);
+    const diff = result?.diff ? { diff: result.diff } : {};
+    return { ...base, kind: "edit", look: "edit", label: isLive ? doing : did, target, path: call.path, ...diff };
   }
   const out = result?.out ? { out: result.out } : {};
   if (call?.kind === "run") {
-    const command = firstLine(call.command);
-    const label = turn.arg && turn.arg !== command ? turn.arg : `${isLive ? "Running" : "Ran"} ${command}`;
-    return { key, kind: "run", state, label, command: call.command, ...out };
+    const target = turn.arg ?? firstLine(call.command);
+    return {
+      ...base,
+      kind: "run",
+      look: "run",
+      label: isLive ? "Running" : "Ran",
+      target,
+      command: call.command,
+      ...out,
+    };
   }
-  const meta = turn.arg && turn.tool !== "ToolSearch" ? { meta: turn.arg } : {};
-  return { key, kind: "other", state, label: wordsOf(turn.tool), ...meta, ...out };
+  const label = wordsOf(turn.tool);
+  const target = turn.arg && turn.tool !== "ToolSearch" ? turn.arg : "";
+  return { ...base, kind: "other", look: LOOKS[turn.tool ?? ""] ?? "tool", label, target, ...out };
 };
 
 const readsOf = (reads: Called[]): ToolRow => {
   const files = reads.flatMap(({ turn }) => readOf(turn));
-  const states = reads.map((one) => one.state);
-  const state = (["live", "failed", "done"] as const).find((one) => states.includes(one)) ?? "quiet";
-  const verb = state === "live" ? "Reading" : "Read";
+  const statuses = reads.map((one) => one.status);
+  const status = (["running", "error", "ok"] as const).find((one) => statuses.includes(one)) ?? "stopped";
+  const verb = status === "running" ? "Reading" : "Read";
   const key = reads[0]?.key ?? "reads";
+  const base = { key, kind: "read", look: "read", status, files } as const;
   const [only] = files;
   if (files.length === 1 && only) {
-    const meta = only.lines ? { meta: `:${only.lines[0]}–${only.lines[1]}` } : {};
-    return { key, kind: "read", state, label: `${verb} ${only.name}`, files, ...meta };
+    const lines = only.lines ? `:${only.lines[0]}–${only.lines[1]}` : "";
+    return { ...base, label: verb, target: `${only.name}${lines}` };
   }
-  const meta = files.map((one) => one.name).join(" · ");
-  return { key, kind: "read", state, label: `${verb} ${files.length} files`, meta, files };
+  return { ...base, label: `${verb} ${files.length} files`, target: files.map((one) => one.name).join(" · ") };
 };
 
 // Consecutive reads fold into one row, since a file per row would bury the edit they led to.
@@ -115,7 +145,7 @@ const of = ({ turns, results, isBusy }: ToolRowsInput): ToolRow[] => {
   };
   for (const [at, turn] of turns.entries()) {
     const result = turn.ref ? results.get(turn.ref) : undefined;
-    const called: Called = { turn, result, state: stateOf(result, isBusy), key: turn.ref ?? `${turn.at}-${at}` };
+    const called: Called = { turn, result, status: statusOf(result, isBusy), key: turn.ref ?? `${turn.at}-${at}` };
     if (turn.call?.kind === "read") {
       reads.push(called);
       continue;
