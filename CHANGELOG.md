@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.234.2
+
+### Fixed
+
+- **The agents that carried a number get a free name once.** `tools/migrations/free-names.ts` marks every face whose conversation the server no longer lists as removed, which frees its name, then renames each live agent whose name holds a number, such as Mira 2, to a name no other live agent of its project holds. A channel, a post and the search index read the name from the face, so they follow. `--dry` prints the plan and writes nothing.
+
 ## 0.234.1
 
 ### Fixed
