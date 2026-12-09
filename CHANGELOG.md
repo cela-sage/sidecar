@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.230.0
+
+### Added
+
+- **`sidecar probe -- <command>`** runs a check in a throwaway folder the sidecar makes outside every project, with `SIDECAR_PROBE` set to it, and when the check exits, whatever its code, removes every conversation whose folder is inside it and then the folder, so a real `claude --bg` started for a check never stays behind or lands in a project. The sweep takes only a folder the sidecar made and recorded, never a path given to it, so a typo cannot sweep real conversations. `rules/sidecar.md` tells an agent to run such a check under it.
+
 ## 0.229.1
 
 ### Fixed

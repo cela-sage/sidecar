@@ -41,6 +41,9 @@ const USAGE = `usage: sidecar [command]
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both
   seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]
               print where a conversation sits, or move it, with the same refusals as relay --new
+  probe -- <command> [args...]
+              run a check in a throwaway folder outside every project, then remove every conversation
+              it started there and the folder, whatever the exit
   brief [--since <yyyy-mm-dd>] [--json]
               one card per project: its purpose, accountables, workstreams, what waits on you, your
               decisions and a digest of each channel since the Assistant's last read
@@ -78,6 +81,7 @@ const COMMANDS = {
   domain: async () => (await import("./verbs/domain.ts")).DomainCommand.run(args),
   team: async () => (await import("./verbs/team.ts")).TeamCommand.run(args),
   agent: async () => (await import("./verbs/agent.ts")).AgentCommand.run(args),
+  probe: async () => (await import("./verbs/probe.ts")).ProbeCommand.run(args),
   relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(args),
   brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),
