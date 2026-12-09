@@ -12,7 +12,6 @@ const task = $task();
 const desk = $desk();
 const nav = $nav();
 const events = useEvents();
-const conversationMenu = $conversationMenu();
 const newProject = $newProject();
 const flow = $projectFlow();
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
@@ -30,18 +29,7 @@ const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.se
 
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
 
-const menuFor = (event: MouseEvent, row: OrgConversation): void =>
-  conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row) });
-
-useShortcuts(
-  {
-    N: () => {
-      desk.isNaming = true;
-    },
-    "Mod+Z": () => desk.undoLast(),
-  },
-  { when: () => !task.isEditing && !sc.failure.value },
-);
+useShortcuts({ "Mod+Z": () => desk.undoLast() }, { when: () => !task.isEditing && !sc.failure.value });
 
 const heard = ({ data }: { data: { slug: string } }): void => {
   void desk.load();
@@ -57,12 +45,6 @@ events.on("task.decided", heard);
 
 // A stamp changes with no event when Mode's own CLI writes it, so the tree reads the catalogue again.
 useIntervalFn(() => void task.readTasks(), READ_MS);
-// Routing a backlog task asks a model, so the desk is read when the backlog changes rather than on the poll.
-watch(
-  () => tree.value.inbox.map((one) => one.slug).join(" "),
-  () => void desk.load(),
-  { immediate: true },
-);
 </script>
 
 <template>
@@ -81,8 +63,6 @@ watch(
       <template #lead><Icon name="lock" :size="12" /></template>
     </OrgHead>
 
-    <OrgBacklog :inbox="tree.inbox" :projects="tree.projects" @menu="(event, meta) => menu?.openFor(event, meta)" />
-
     <OrgGroup
       v-for="group in shown"
       :key="group.project.key"
@@ -97,28 +77,6 @@ watch(
         <span class="door-lead" aria-hidden="true"><Icon name="plus" :size="12" /></span>New project
       </button>
     </Tooltip>
-
-    <template v-if="tree.unplaced.length">
-      <span class="section mono-meta" data-gap="true">No project</span>
-      <OrgRow
-        v-for="row in tree.unplaced"
-        :key="row.key"
-        class="carry"
-        :agent="row.agent"
-        :conversation="row.key"
-        :data-ghost="desk.carrying === row.key"
-        draggable="true"
-        :is-front="front(row)"
-        :mark="row.mark"
-        :name="row.name"
-        :role="row.role"
-        :tip="row.title"
-        @contextmenu.prevent="menuFor($event, row)"
-        @dragend="desk.letGo"
-        @dragstart="desk.carry($event, row)"
-        @open="openConversation(row)"
-      />
-    </template>
   </nav>
   <OrgTaskMenu ref="menu" />
 </template>
@@ -138,21 +96,5 @@ watch(
 
 .door-lead {
   @apply grid size-4 flex-none place-items-center;
-}
-
-.section {
-  @apply flex h-6 items-center px-1.5 text-ink-tertiary;
-}
-
-.section[data-gap="true"] {
-  @apply mt-2;
-}
-
-.carry {
-  @apply cursor-grab;
-}
-
-.carry[data-ghost="true"] {
-  @apply border-dashed border-line-strong opacity-50;
 }
 </style>

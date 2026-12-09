@@ -3,16 +3,8 @@ import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned, TaskRemoved } from 
 import type { HistoryEntry } from "~~/shared/types/history";
 import type { Moved, Retitled } from "~~/shared/types/session";
 import type { Project, TaskState } from "~~/shared/types/task";
-import { Titles } from "~~/shared/utils/titles";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
-
-interface Retitle {
-  row: OrgConversation;
-  title: string;
-  done: string;
-  failed: string;
-}
 
 export interface DeskShelveOptions {
   meta: TaskMeta;
@@ -27,9 +19,7 @@ export const $desk = defineStore(() => {
   const task = $task();
   const asks = ref<DeskAsk[]>([]);
   const routes = ref<DeskTriage["routes"]>({});
-  const dragging = ref<string>();
   const carrying = ref<string>();
-  const isNaming = ref(false);
   const renaming = ref<string>();
   const clearing = ref<string[]>([]);
   let last: { undo: () => Promise<unknown>; until: number } | undefined;
@@ -118,15 +108,6 @@ export const $desk = defineStore(() => {
     }
   };
 
-  const retitle = async ({ row, title, done, failed }: Retitle): Promise<void> => {
-    const was = sc.sessions.value.find((one) => one.key === row.key)?.name;
-    if (!(await rename(row.key, title))) return chrome.toast(failed, "destructive");
-    if (!was) return chrome.toast(done);
-    offer(done, async () => {
-      if (!(await rename(row.key, was))) chrome.toast(`Could not rename ${row.name} back`, "destructive");
-    });
-  };
-
   const lead = async (row: OrgConversation, meta: TaskMeta): Promise<void> => {
     const was = sc.sessions.value.find((one) => one.key === row.key)?.name;
     const at = `/api/tasks/${encodeURIComponent(meta.slug)}/lead`;
@@ -148,14 +129,6 @@ export const $desk = defineStore(() => {
   const letGo = (): void => {
     carrying.value = undefined;
   };
-
-  const bring = (row: OrgConversation, project: Project): Promise<void> =>
-    retitle({
-      row,
-      title: Titles.inProject({ was: row.title, token: project.token }),
-      done: `${row.name} moved to ${project.name}.`,
-      failed: `Could not move ${row.name} to ${project.name}`,
-    });
 
   const failing =
     (what: string) =>
@@ -310,29 +283,13 @@ export const $desk = defineStore(() => {
     return true;
   };
 
-  const create = async (title: string): Promise<string | undefined> => {
-    const made = await $fetch<{ slug: string }>("/api/tasks", { method: "POST", body: { title } }).catch(
-      () => undefined,
-    );
-    if (!made) {
-      chrome.toast("Could not create the workstream", "destructive");
-      return undefined;
-    }
-    await task.readTasks();
-    return made.slug;
-  };
-
   return {
     asks,
     archive,
-    bring,
     carry,
     carrying,
     clearConversation,
     clearing,
-    create,
-    dragging,
-    isNaming,
     lead,
     letGo,
     load,

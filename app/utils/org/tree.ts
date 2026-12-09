@@ -1,28 +1,12 @@
+import type { LiveSession } from "~~/shared/types/session";
 import type { Project, TaskState } from "~~/shared/types/task";
 import type { TeamBoard } from "~~/shared/types/turn";
-import { DomainSeats, type DomainPlaces } from "../../../shared/utils/domain-seats.ts";
 import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Order } from "../order.ts";
 import { Tasks, type TaskMeta } from "../tasks.ts";
 import { Rows, type Heard, type Placed } from "./conversation.ts";
 import type { Mark, OrgConversation, OrgDomain, OrgInput, OrgOrder, OrgProject, OrgTask, OrgTree } from "./types.ts";
-
-interface Building {
-  records: TaskMeta[];
-  open: OrgTask[];
-  theirs: Placed[];
-  heard: Heard;
-  order: OrgOrder;
-}
-
-interface Levels {
-  domains: OrgDomain[];
-  tasks: OrgTask[];
-  noDomain: OrgTask[];
-  adrift: OrgConversation[];
-}
 
 const TASK_MARK: Record<TaskState, Mark> = {
   unassigned: "queued",
@@ -36,8 +20,7 @@ const TASK_MARK: Record<TaskState, Mark> = {
   archived: "archived",
 };
 
-const { byCrew, byLead, conversationOf, isTeamSeat, looseOf, onlineOf, ownedOf, placedOf, rowsOf, sameWord, worst } =
-  Rows;
+const { byCrew, byLead, conversationOf, isTeamSeat, looseOf, onlineOf, placedOf, worst } = Rows;
 
 const workOf = (row: OrgConversation, board?: TeamBoard): string => {
   if (!board?.tasks.length) return "";
@@ -48,21 +31,21 @@ const workOf = (row: OrgConversation, board?: TeamBoard): string => {
   return board.tasks.find(({ owner, status }) => owner === row.key && status !== "completed")?.subject ?? "";
 };
 
-export interface TreeTaskOptions {
-  meta: TaskMeta;
-  placed: Placed[];
+interface Seating {
+  seats: Placed[];
   heard: Heard;
-  board?: TeamBoard;
+  boards: Record<string, TeamBoard>;
+  order: OrgOrder;
 }
 
-// A running lead outranks its workstream's state and raise, because the exclamation comes back when the turn ends.
-const taskOf = ({ meta, placed, heard, board }: TreeTaskOptions): OrgTask => {
+// A running lead outranks its team's state and raise, because the exclamation comes back when the turn ends.
+const teamOf = (meta: TaskMeta, { seats, heard, boards }: Seating): OrgTask => {
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
-  const leads = placed
-    .filter((one) => isTeamSeat(one.title.role) && Titles.belongsTo(one.title, meta))
+  const leads = seats
+    .filter(({ seat }) => isTeamSeat(seat.role) && seat.team === meta.slug)
     .map((one) => {
       const row = conversationOf(one, placing);
-      const work = workOf(row, board);
+      const work = workOf(row, boards[meta.slug]);
       return work ? { ...row, work } : row;
     })
     .sort(byCrew);
@@ -75,52 +58,31 @@ const taskOf = ({ meta, placed, heard, board }: TreeTaskOptions): OrgTask => {
   return { meta, status, mark, leads };
 };
 
-const projectsOf = (tasks: TaskMeta[], projects: Project[]): Project[] => {
-  const known = new Set(projects.map((one) => one.key));
-  const strays = new Set(tasks.flatMap((one) => one.task.project ?? []).filter((key) => !known.has(key)));
-  return [...projects, ...[...strays].map((key) => ({ key, name: key, token: key, folder: "", folders: [] }))];
-};
+const wordOf = ({ task }: TaskMeta): string => task.domain?.toLowerCase() ?? "";
 
-const wordOf = ({ task }: Pick<TaskMeta, "task">): string => task.domain?.toLowerCase() ?? "";
+interface DomainOptions {
+  meta: TaskMeta;
+  teams: TaskMeta[];
+  seating: Seating;
+}
 
-const isRow = ({ task }: Pick<TaskMeta, "task">): boolean => !Workstreams.isDomain(task) && !Workstreams.isTicket(task);
-
-const placesOf = ({ records, open }: Pick<Building, "records" | "open">): DomainPlaces => ({
-  words: new Set(records.map(wordOf)),
-  teams: new Map(open.map((one) => [one.meta.slug.toLowerCase(), wordOf(one.meta)])),
-});
-
-const isAdrift = ({ title }: Placed, places: DomainPlaces): boolean => DomainSeats.isAdrift(title, places);
-
-const seatedOf = (building: Building, word: string): Placed[] => {
-  const places = placesOf(building);
-  return building.theirs.filter((one) => DomainSeats.isSeatedOn({ title: one.title, word, places }));
-};
-
-const levelsOf = (building: Building): Levels => {
-  const { records, open, heard, order, theirs } = building;
-  const known = new Set(records.map(wordOf));
-  const unfiled = open.filter((one) => !known.has(wordOf(one.meta)));
-  if (!records.length) return { domains: [], tasks: open, noDomain: [], adrift: [] };
-  const places = placesOf(building);
-  const adrift = theirs
-    .filter((one) => isAdrift(one, places))
-    .sort(byLead)
-    .map((one) => conversationOf(one, heard));
-  const domains = records.map((meta): OrgDomain => {
-    const word = wordOf(meta);
-    const teams = Order.arranged({
-      items: open.filter((one) => wordOf(one.meta) === word),
-      saved: order.streams[meta.slug],
-      idOf: (one) => one.meta.slug,
-    });
-    const leads = seatedOf(building, word)
-      .sort(byLead)
-      .map((one) => conversationOf(one, heard));
-    return { meta, word, leads, teams, mark: worst([...leads, ...teams].map((one) => one.mark)) };
+const domainOf = ({ meta, teams, seating }: DomainOptions): OrgDomain => {
+  const word = wordOf(meta);
+  const arranged = Order.arranged({
+    items: teams.filter((one) => wordOf(one) === word).map((one) => teamOf(one, seating)),
+    saved: seating.order.streams[meta.slug],
+    idOf: (one) => one.meta.slug,
   });
-  return { domains, tasks: [], noDomain: unfiled, adrift };
+  const leads = seating.seats
+    .filter(({ seat }) => !isTeamSeat(seat.role) && seat.domain?.toLowerCase() === word)
+    .sort(byLead)
+    .map((one) => conversationOf(one, seating.heard));
+  return { meta, word, leads, teams: arranged, mark: worst([...leads, ...arranged].map((one) => one.mark)) };
 };
+
+// A conversation with no role is yours, so it sits under the project its seat names or its folder belongs to.
+const projectOf = (session: LiveSession, projects: Project[]): string | undefined =>
+  session.seat?.project ?? ProjectFolders.holding(projects, session.cwd)?.key;
 
 const treeOf = ({
   sessions,
@@ -138,75 +100,43 @@ const treeOf = ({
   const listed = sessions.filter((session) =>
     inView ? session.inView : !session.archived || session.presence === "online",
   );
-  const placed = placedOf(listed);
-  const owned = ownedOf(listed);
-  const untitled = listed.filter((session) => !session.name || !Titles.parse(session.name));
-  const tasks = Tasks.withDomains(catalogue);
-  const ordered = [...tasks].sort(Tasks.order);
-  const all = projectsOf(ordered, projects);
-  const keys = all.map((one) => one.key);
+  const seated = placedOf(listed);
+  const yours = listed.filter((session) => !session.seat?.role);
+  const records = Tasks.withDomains(catalogue).sort(Tasks.order);
+  const keys = projects.map((one) => one.key);
 
-  const groups = all.map((project): OrgProject => {
-    const theirs = placed.filter((one) => one.title.role !== "EA" && sameWord(one.title.token, project.token));
-    const inProject = ordered.filter((one) => one.task.project === project.key);
-    const records = inProject.filter((one) => Workstreams.isDomain(one.task));
-    const open = inProject
-      .filter(isRow)
-      .map((one) => taskOf({ meta: one, placed: theirs, heard, board: boards[one.slug] }));
-    const claimed = new Set(open.flatMap((one) => one.leads.map((row) => row.key)));
-    const leads = theirs
-      .filter((one) => one.title.role === "DL" || one.title.role === "SL")
-      .sort(byLead)
-      .map((one) => conversationOf(one, heard));
-    const strays = theirs
-      .filter((one) => isTeamSeat(one.title.role) && !claimed.has(one.session.key))
-      .sort(byLead)
-      .map((one) => conversationOf(one, heard));
-    const conversations = [
-      ...owned
-        .filter((one) => sameWord(one.title.token, project.token))
-        .map(({ session, title }) => ({ session, name: title.rest })),
-      ...untitled
-        .filter((session) => ProjectFolders.holding(all, session.cwd)?.key === project.key)
-        .map((session) => ({ session, name: undefined })),
-    ]
-      .sort((a, b) => Tasks.agentOrder(a.session, b.session))
-      .map(({ session, name }) => looseOf({ session, heard, name }));
-    const levels = levelsOf({ records, open, theirs, heard, order });
-    const [lead] = leads;
-    const isAlone = leads.length === 1 && !records.length && ![...open, ...strays, ...conversations].length;
+  const groups = projects.map((project): OrgProject => {
+    const theirs = records.filter((one) => one.task.project === project.key);
+    const seating = {
+      seats: seated.filter(({ seat }) => seat.role !== "EA" && seat.project === project.key),
+      heard,
+      boards,
+      order,
+    };
+    const teams = theirs.filter((one) => Workstreams.isTeam(one.task));
+    const domains = theirs
+      .filter((one) => Workstreams.isDomain(one.task))
+      .map((meta) => domainOf({ meta, teams, seating }));
+    const conversations = yours
+      .filter((session) => projectOf(session, projects) === project.key)
+      .sort(Tasks.agentOrder)
+      .map((session) => looseOf(session, heard));
     return {
       project,
       tint: Tasks.tintOf(project.key, keys),
-      mark: worst([...leads, ...strays, ...open, ...conversations].map((one) => one.mark)),
-      leads,
-      ...(isAlone && lead ? { alone: lead } : {}),
-      ...levels,
-      tasks: Order.arranged({ items: levels.tasks, saved: order.streams[project.key], idOf: (one) => one.meta.slug }),
-      strays,
+      mark: worst([...domains.flatMap((one) => one.mark ?? []), ...conversations.map((one) => one.mark)]),
+      domains,
       conversations,
     };
   });
 
-  const assistants = placed
-    .filter((one) => one.title.role === "EA")
+  const assistants = seated
+    .filter(({ seat }) => seat.role === "EA")
     .sort((a, b) => Tasks.agentOrder(a.session, b.session))
     .map((one) => conversationOf(one, heard));
-  const seen = new Set([...assistants, ...groups.flatMap(rowsOf)].map((row) => row.key));
-  const unplaced = listed
-    .filter((session) => !seen.has(session.key))
-    .sort(Tasks.agentOrder)
-    .map((session) => {
-      const role = placed.find((one) => one.session.key === session.key);
-      return role ? conversationOf(role, heard) : looseOf({ session, heard });
-    });
   return {
     assistants,
-    inbox: ordered.filter((one) => one.task.state === "unassigned"),
     projects: Order.arranged({ items: groups, saved: order.projects, idOf: (one) => one.project.key }),
-    unplaced,
-    open: tasks.filter((one) => !Workstreams.isArchived(one.task.state) && isRow(one)).length,
-    conversations: seen.size + unplaced.length,
   };
 };
 

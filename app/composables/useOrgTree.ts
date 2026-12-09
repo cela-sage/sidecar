@@ -30,8 +30,6 @@ export const useCarriedRow = (): ComputedRef<OrgConversation | undefined> => {
   const desk = $desk();
   const tree = useOrgTree();
   return computed(() =>
-    [...tree.value.unplaced, ...tree.value.projects.flatMap((one) => one.conversations)].find(
-      (one) => one.key === desk.carrying,
-    ),
+    tree.value.projects.flatMap((one) => one.conversations).find((one) => one.key === desk.carrying),
   );
 };

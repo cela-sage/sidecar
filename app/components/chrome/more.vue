@@ -11,7 +11,6 @@ const sc = useSidecar();
 const chrome = useChrome();
 const presence = $presence();
 const claude = $claude();
-const desk = $desk();
 const ticket = $ticket();
 const task = $task();
 const follow = $follow();
@@ -62,15 +61,6 @@ const stop = (): void => {
       </span>
     </div>
     <div v-else class="menu" role="menu" aria-label="More">
-      <button
-        class="ink-menu__item"
-        data-region="org-new-task"
-        role="menuitem"
-        type="button"
-        @click="pick(() => (desk.isNaming = true))"
-      >
-        New workstream<kbd class="ink-kbd">N</kbd>
-      </button>
       <button
         class="ink-menu__item"
         data-region="theme-toggle"

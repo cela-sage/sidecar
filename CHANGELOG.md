@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.229.0
+
+### Changed
+
+- **The tree draws seats, never titles.** Each project lists its domains, each domain the Domain Lead and Solution Lead seated on it and then its teams, and each team the Accountable Lead and Individual Contributors seated in it, so an agent that names itself still lands in its team. A conversation of yours, one whose seat holds no role, sits under the project its seat names, or the one whose folder holds it when it has no seat. A Solution Lead seated on a ticket spawns into it, and a notice names the team's lead from its seat.
+
+### Removed
+
+- **The tree's fallback places.** No domain, its leads adrift and its workstreams, the leads and contributors left under a project with no team, the project's own lead row, No project, and the Backlog section with its drag onto a project are gone, and so are New workstream, its N key and the drop that moved a conversation to another project by retitling it. A seat with a role and no domain or team shows nowhere until it is placed, and a backlog ticket is routed from the door. `Titles.parse`, `Titles.belongsTo` and `shared/utils/domain-seats.ts` go with them, since no reader parses a title for a place any more.
+
 ## 0.228.0
 
 ### Changed

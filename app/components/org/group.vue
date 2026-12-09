@@ -17,7 +17,6 @@ const chrome = useChrome();
 const folds = useOrgFolds();
 const tree = useOrgTree();
 const order = $orgOrder();
-const hot = ref(false);
 
 const projects = computed(() => tree.value.projects.map((one) => one.project.key));
 const asProject = computed((): OrgMoving => ({ kind: "project", key: group.project.key }));
@@ -48,18 +47,7 @@ const isDomainOpen = (one: OrgDomain): boolean =>
     Org.isForYou(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
   );
 
-const noDomainOpens = computed(
-  () => group.noDomain.some((one) => Org.isForYou(one.mark) || holdsTask(one)) || group.adrift.some(front),
-);
-
-const faces = computed(() => (group.domains.length ? [] : group.leads));
-
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
-
-const nameClick = (): void => {
-  if (group.alone) openConversation(group.alone);
-  else folds.toggle(group.project.key, isOpen.value);
-};
 
 const aimOf = ({
   slugs,
@@ -78,12 +66,8 @@ const projectAim = computed(() =>
   aimOf({
     slugs: group.domains.map((one) => one.meta.slug),
     tasks: Org.tasksOf(group),
-    leads: [...group.leads, ...group.strays, ...group.conversations],
+    leads: [...group.domains.flatMap((one) => one.leads), ...group.conversations],
   }),
-);
-
-const nameTip = computed(() =>
-  group.alone ? `Opens ${group.alone.agent?.name ?? group.alone.name}'s conversation` : group.project.name,
 );
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
@@ -100,42 +84,12 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
   await task.readTasks();
 };
 
-const dragged = computed(() => tree.value.inbox.find((one) => one.slug === desk.dragging));
-
-const carried = useCarriedRow();
-
-const isHome = (row: OrgConversation): boolean => group.conversations.some((one) => one.key === row.key);
-
 const over = (event: DragEvent): void => {
-  if (order.moving) return order.aimAt(event, { target: asProject.value, shown: projects.value });
-  const row = carried.value;
-  if (row && !isOpen.value) folds.toggle(group.project.key, false);
-  if (row ? isHome(row) : !dragged.value || !group.project.folder) return;
-  event.preventDefault();
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  hot.value = true;
-};
-
-const leave = (event: DragEvent): void => {
-  hot.value = false;
-  order.leave(event);
+  if (order.moving) order.aimAt(event, { target: asProject.value, shown: projects.value });
 };
 
 const drop = (event: DragEvent): void => {
-  hot.value = false;
-  if (order.moving) return order.land(event);
-  const row = carried.value;
-  if (row) {
-    desk.letGo();
-    if (isHome(row)) return;
-    event.preventDefault();
-    return void desk.bring(row, group.project);
-  }
-  const meta = dragged.value;
-  if (!meta) return;
-  event.preventDefault();
-  desk.dragging = undefined;
-  void desk.place(meta, group.project);
+  if (order.moving) order.land(event);
 };
 
 </script>
@@ -146,46 +100,30 @@ const drop = (event: DragEvent): void => {
     :data-bare="isBare"
     :data-drop="order.sideOf(group.project.key)"
     :data-ghost="isMoving(group.project.key)"
-    :data-hot="hot"
-    @dragleave="leave"
+    @dragleave="order.leave"
     @dragover="over"
     @drop="drop"
   >
-    <OrgRow
-      v-if="isBare && group.alone"
-      :agent="group.alone.agent"
-      :conversation="group.alone.key"
-      :is-front="front(group.alone)"
-      :mark="group.alone.mark"
-      :name="group.alone.name"
-      :role="group.alone.role"
-      :tip="group.alone.title"
-      @contextmenu.prevent="menuFor($event, group.alone)"
-      @open="openConversation(group.alone)"
-    />
     <OrgHead
-      v-else-if="!isBare"
+      v-if="!isBare"
       class="project"
       draggable="true"
       :aim="projectAim"
-      :faces="faces"
-      :has-chevron="!group.alone"
       :is-open="isOpen"
       kind="project"
       :mark="group.mark"
       :name="group.project.name"
-      :tip="nameTip"
+      :tip="group.project.name"
       @contextmenu.prevent="placeMenu?.openFor($event, { project: group.project })"
       @dragend="order.letGo"
       @dragstart="order.lift($event, asProject)"
       @fold="folds.toggle(group.project.key, isOpen)"
-      @name="nameClick"
+      @name="folds.toggle(group.project.key, isOpen)"
     >
       <template #lead><OrgAvatar :project="group.project" :tint="group.tint" /></template>
-      <span v-if="hot" class="drop mono-meta">{{ carried ? `as [${group.project.token}]` : "to its Domain Lead" }}</span>
     </OrgHead>
 
-    <template v-if="isOpen && !group.alone">
+    <template v-if="isOpen">
       <template v-for="domain in group.domains" :key="domain.meta.slug">
         <OrgDraft
           v-if="flow.renamingDomain === domain.meta.slug"
@@ -245,31 +183,6 @@ const drop = (event: DragEvent): void => {
         </template>
       </template>
 
-      <OrgStream
-        v-for="one in group.tasks"
-        :key="one.meta.slug"
-        :depth="base"
-        :list="group.project.key"
-        :one="one"
-        :shown="group.tasks.map((team) => team.meta.slug)"
-        @menu="(event, meta) => emit('menu', event, meta)"
-      />
-
-      <OrgRow
-        v-for="row in group.strays"
-        :key="row.key"
-        :agent="row.agent"
-        :conversation="row.key"
-        :depth="base"
-        :is-front="front(row)"
-        :mark="row.mark"
-        :name="row.name"
-        :role="row.role"
-        :tip="row.title"
-        @contextmenu.prevent="menuFor($event, row)"
-        @open="openConversation(row)"
-      />
-
       <OrgRow
         v-for="row in group.conversations"
         :key="row.key"
@@ -290,39 +203,6 @@ const drop = (event: DragEvent): void => {
         @open="openConversation(row)"
       />
 
-      <template v-if="group.noDomain.length || group.adrift.length">
-        <OrgFold
-          :depth="base"
-          :fold="`nodomain:${group.project.key}`"
-          :label="`${group.noDomain.length + group.adrift.length} no domain`"
-          :opens="noDomainOpens"
-        />
-        <template v-if="folds.isOpen(`nodomain:${group.project.key}`, noDomainOpens)">
-          <OrgRow
-            v-for="row in group.adrift"
-            :key="row.key"
-            :agent="row.agent"
-            :conversation="row.key"
-            :depth="base + 1"
-            :is-front="front(row)"
-            :mark="row.mark"
-            :name="row.name"
-            :role="row.role"
-            :tip="row.title"
-            @contextmenu.prevent="menuFor($event, row)"
-            @open="openConversation(row)"
-          />
-          <OrgTaskRow
-            v-for="one in group.noDomain"
-            :key="one.meta.slug"
-            :depth="base + 1"
-            :one="one"
-            @menu="(event) => emit('menu', event, one.meta)"
-            @open="openConversation"
-          />
-        </template>
-      </template>
-
     </template>
     <ProjectMenu ref="placeMenu" />
   </div>
@@ -339,10 +219,6 @@ const drop = (event: DragEvent): void => {
 
 .domain[data-depth="0"] {
   @apply mt-1;
-}
-
-.group[data-hot="true"] {
-  @apply bg-surface-raised outline-focus-ring outline-dashed;
 }
 
 .group[data-ghost="true"] {
@@ -365,10 +241,6 @@ const drop = (event: DragEvent): void => {
 
 .project {
   @apply cursor-grab;
-}
-
-.drop {
-  @apply flex-none text-ink normal-case;
 }
 
 .carry {

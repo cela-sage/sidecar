@@ -231,7 +231,7 @@ Comment, and holding C comments in either.
 
 ### The workspace
 
-Every screen is one window on the frame of `@cela/design`. A 46px title bar runs over it, with the traffic lights in the desktop app, Back on ⌘[ (⌘] goes forward), the chip of the project in the bar, which opens a menu of every project, the search on ⌘⇧F, the run widget and, at its right end, the Chief of Staff, whose count says how many things wait on you and whose press opens or closes the assistant's door. What the bar holds belongs to the project in the bar and never to the conversation in front. A 32px rail runs down each side. The left one holds Org, the tree with the conversation in front, and Board, the project's ticket board, with Terminal at its foot, which opens the dock on the terminal and closes it again, while ⌥F12 opens the dock where you left it, and Run and Claude are tabs of the dock, where Claude needs a conversation in front, since it attaches that one. The right rail holds Artifacts with its count, and the Board assistant and Review while a ticket is open. Every rail button names itself and its key in a tooltip. A 30px status bar runs along the bottom, with More at its left and the week's usage at its right. More holds New workstream, also on N, Light or Dark, Files, Review and History for the conversation in front, the chat detail, Answers, Default or Verbose, the Claude Code version with Update or Check, and Stop all agents, which asks first. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. Opening a face shows it beside the chat, opening another swaps the face, and opening the one in front again closes it. The sidebar is one width for every face, 560 by default and 320 at least, remembered as `sc:sidebar` beside the open face as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 360. Dragging past that floor, or a room under 680 for both, folds the chat to a 36px Conversation stripe with a violet dot while Claude works and a red one while it waits on you, and the stripe brings the chat back, closing the sidebar when both do not fit. The notes end at the handle, the door sits over the sidebar's corner so the prompt keeps its width, and opening, closing and the fold take 180ms with `--ease-drawer`, where a swap between faces takes none and reduced motion makes it all instant. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
+Every screen is one window on the frame of `@cela/design`. A 46px title bar runs over it, with the traffic lights in the desktop app, Back on ⌘[ (⌘] goes forward), the chip of the project in the bar, which opens a menu of every project, the search on ⌘⇧F, the run widget and, at its right end, the Chief of Staff, whose count says how many things wait on you and whose press opens or closes the assistant's door. What the bar holds belongs to the project in the bar and never to the conversation in front. A 32px rail runs down each side. The left one holds Org, the tree with the conversation in front, and Board, the project's ticket board, with Terminal at its foot, which opens the dock on the terminal and closes it again, while ⌥F12 opens the dock where you left it, and Run and Claude are tabs of the dock, where Claude needs a conversation in front, since it attaches that one. The right rail holds Artifacts with its count, and the Board assistant and Review while a ticket is open. Every rail button names itself and its key in a tooltip. A 30px status bar runs along the bottom, with More at its left and the week's usage at its right. More holds Light or Dark, Files, Review and History for the conversation in front, the chat detail, Answers, Default or Verbose, the Claude Code version with Update or Check, and Stop all agents, which asks first. The tree resizes from its edge between 256 and 480px, remembered as `sc:tree`. Opening a face shows it beside the chat, opening another swaps the face, and opening the one in front again closes it. The sidebar is one width for every face, 560 by default and 320 at least, remembered as `sc:sidebar` beside the open face as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 360. Dragging past that floor, or a room under 680 for both, folds the chat to a 36px Conversation stripe with a violet dot while Claude works and a red one while it waits on you, and the stripe brings the chat back, closing the sidebar when both do not fit. The notes end at the handle, the door sits over the sidebar's corner so the prompt keeps its width, and opening, closing and the fold take 180ms with `--ease-drawer`, where a swap between faces takes none and reduced motion makes it all instant. A face's list, the artifacts, the files to review, the turns or the file tree, docks on the
 right as a tool window once the sidebar is 840px wide, resized from its edge as `sc:pane`. `?face=review` picks a face and `?task=<slug>` opens a
 workstream, and there is no jump palette and no `/desk` or `/tasks/<slug>` route any more, so an old link lands on Listening.
 
@@ -243,14 +243,14 @@ face until a click outside or esc.
 The status bar's usage is the week's share of your plan, a thin bar and its percent, read from `GET /api/usage`, and hovering it gives the week's share and Fable's, which may use at most half of the weekly allowance. The limits are the account's, so it answers with the newest reading any conversation gave, less a window that has already reset, and the usage is absent off a subscription, where the engine reports none. The 5-hour window is read but not on screen.
 
 The tree is built from the conversations agent view lists, which the server reads with
-`claude agents --json --all`, since without `--all` the CLI returns only the running ones, parsed by their titles, `[<project>] <role> <subject>` with
-the role EA, DL, SL, AL or IC and a slug after the role for SL, AL and IC, the team's for AL and IC, while a DL or SL can name its domain there. A running conversation takes the
+`claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats and never by their titles. Each project lists its domains,
+each domain its Domain Lead and Solution Lead conversations, the ones whose seat names that domain, and then its teams, each team the Accountable Lead and
+Individual Contributors seated in it and, under each one, the specialists it hired. A seat with a role and no domain or team for it shows nowhere until it is
+placed, and a project with no domains shows only your own conversations. A running conversation takes the
 latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
-turn ends. The backlog of workstreams on no
-project heads it, then each project with its Domain Lead and Solution Lead conversations and its permanent workstreams,
-its domains and the teams in each, each with its Individual Contributors and, under each one, the specialists it hired.
+turn ends, and the title is only what the row says.
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
-`#<slug>` naming it opens the ticket. The assistant's conversations, titled with EA, live
+`#<slug>` naming it opens the ticket. The assistant's conversations, seated as EA, live
 in the door rather than the tree. No conversation is ever done: an Individual Contributor is online or offline, and an
 offline one stays under its workstream after the online ones, each group sorted by name. A conversation whose agent has a name shows its icon and that
 name in place of its subject, with `Name · subject · online` or `offline` in the tip. Wherever the icon draws, a dot at
@@ -261,8 +261,8 @@ open or close stays that way across conversations and reloads, kept in the brows
 by its row to put it above or below another, or an open workstream to move it within its project, and a line shows
 where it lands. The order is kept in the browser as `sc:org-order`, a project or workstream it does not name yet
 follows the ones you placed, and a project keeps its colour wherever it goes. Your own
-conversations, whose titles have no role token, list under the project their `[token]` names, after its workstreams,
-and only a title with no known project lists under No project at the bottom. Each project row shows its image
+conversations, whose seats hold no role, list under the project their seat names, or the one whose folder holds them
+when they have no seat, after its domains, and one that neither places shows nowhere. Each project row shows its image
 or icon, and each row carries its mark: a
 breathing dot while it works, red when a workstream or
 its Individual Contributor waits on you, amber when a conversation outside a workstream does, a clock while it waits on someone
@@ -299,17 +299,16 @@ it is on a project, and an escalation that settles puts a blocked workstream bac
 Finished step before Archived, and clicking Archived there is your mark, filed in the history as your decision, which
 the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online, as the row's menu does. The conversations on
 the workstream sit in a rail on the right that the toggle hides, remembered as `sc:task-rail`.
-Agents move the same states through the lane's verbs. Dropping a backlog row on a project, or pressing its Route to, Haiku's suggestion through
+Agents move the same states through the lane's verbs. Pressing a backlog row's Route to in the door, Haiku's suggestion through
 `Agent.haiku`, a `claude -p` in safe mode at low effort with no tools on your Claude Code login, given the
 assistant's home `CLAUDE.md` as the map of what goes where, cached until the workstream changes and left out when
 it says too little to tell, assigns it through the lane
 with `PATCH /api/tasks/:slug`, so it lands in the history and on the bus, and the toast's Undo, or ⌘Z, puts it
-back. Eight seconds after the drop, unless undone, the project's Domain Lead, its newest live conversation
+back. Eight seconds after it is routed, unless undone, the project's Domain Lead, its newest live conversation
 seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no
 Domain Lead running, the sidecar starts one, `claude --bg --agent domain-lead` seated on that domain in
 the project's folder, with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
-for any role. New workstream, or N, drafts a row in the backlog,
-writes an unassigned `.md` with the four parts as headings through `POST /api/tasks`, and opens it in Edit.
+for any role.
 
 The More menu's first item is Stop all agents. It reads who is online from `GET /api/sessions/stop-all`, and it asks first,
 with the count and Cancel in focus. `POST /api/sessions/stop-all` runs `claude daemon stop --any` once, from the server, and

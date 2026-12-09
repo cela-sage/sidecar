@@ -41,23 +41,13 @@ export interface OrgProject {
   project: Project;
   tint: string;
   mark?: Mark;
-  leads: OrgConversation[];
-  alone?: OrgConversation;
   domains: OrgDomain[];
-  tasks: OrgTask[];
-  noDomain: OrgTask[];
-  adrift: OrgConversation[];
-  strays: OrgConversation[];
   conversations: OrgConversation[];
 }
 
 export interface OrgTree {
   assistants: OrgConversation[];
-  inbox: TaskMeta[];
   projects: OrgProject[];
-  unplaced: OrgConversation[];
-  open: number;
-  conversations: number;
 }
 
 export interface OrgOrder {

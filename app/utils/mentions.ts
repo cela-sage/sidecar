@@ -78,7 +78,7 @@ const handleOf = (row: OrgConversation, rivals: OrgConversation[]): string => {
 const rowOf = (row: OrgConversation, text: string): MentionRow => ({
   id: row.key,
   name: row.title,
-  group: Titles.parse(row.title)?.token ?? "",
+  group: Titles.split(row.title).token ?? "",
   text,
   mark: row.mark,
 });

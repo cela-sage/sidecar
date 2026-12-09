@@ -34,21 +34,16 @@ const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
     const row = rowsOf(group).find(is);
     if (row) return { row, group };
   }
-  const row = [...tree.assistants, ...tree.unplaced].find(is);
+  const row = tree.assistants.find(is);
   return row ? { row } : undefined;
 };
 
 const reachableIn = (group: OrgProject): OrgConversation[] => [
-  ...group.leads,
-  ...group.strays,
+  ...group.domains.flatMap((one) => one.leads),
   ...tasksOf(group).flatMap((one) => onlineOf(one.leads)),
 ];
 
-const everyone = (tree: OrgTree): OrgConversation[] => [
-  ...tree.assistants,
-  ...tree.projects.flatMap(reachableIn),
-  ...tree.unplaced,
-];
+const everyone = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(reachableIn)];
 
 const mentionable = (tree: OrgTree, key: string): OrgConversation[] => {
   const group = placeOf(tree, key)?.group;
@@ -101,11 +96,7 @@ const domainsOf = (tree: OrgTree, key: string): string[] =>
     .filter((one) => one.leads.some((row) => row.key === key))
     .map((one) => one.meta.slug);
 
-const conversationsOf = (tree: OrgTree): OrgConversation[] => [
-  ...tree.assistants,
-  ...tree.unplaced,
-  ...tree.projects.flatMap(rowsOf),
-];
+const conversationsOf = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(rowsOf)];
 
 const titles = (tree: OrgTree): Map<string, string> => {
   const keys = new Map<string, string | undefined>();
