@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
@@ -132,11 +132,6 @@ const carry = ({ from, to }: BoardCarry): void => {
   if (kept.length) Documents.put({ kind: KEPT, key: to, value: kept });
 };
 
-const drop = (sessionId: string): void => {
-  rmSync(folderOf(sessionId), { recursive: true, force: true });
-  forget(sessionId);
-};
-
 const mark = async ({ sessionId, id, status }: BoardMarkOptions): Promise<Marked> => {
   const name = `${id}.json`;
   restored(sessionId, name);
@@ -171,4 +166,4 @@ const claim = async ({ sessionId, owner, id }: Claiming): Promise<Claimed> => {
   return { deny: "none" };
 };
 
-export const Board = { carry, claim, drop, forget, keep: keptIfFinished, keptOf, mark, of };
+export const Board = { carry, claim, forget, keep: keptIfFinished, keptOf, mark, of };

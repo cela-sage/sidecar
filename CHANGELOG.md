@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.229.1
+
+### Fixed
+
+- **A respawn keeps its board, and `/spawn` on a ticket starts.** A respawn copied the conversation's board to the session id it passed with `--session-id`, but `claude --bg` picks its own id, so the board stayed behind on every respawn. It now copies the board to the id the new job's `state.json` holds, which is written before the key is printed. A `/spawn` on a ticket posted its ask to the ticket's own channel, which a ticket does not have, so it was refused. It now posts and joins in the ticket's team channel, or its domain's until it has a team, and the handover names that channel.
+
 ## 0.229.0
 
 ### Changed

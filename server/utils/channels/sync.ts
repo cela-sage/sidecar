@@ -144,11 +144,18 @@ const relaysOf = ({ folded, joining, events }: RelaysInput): NewEntry[] => {
   });
 };
 
-const roomOf = ({ slug, task }: TaskFile): string => {
-  if (task.team) return `#${task.team}, where naming it links it`;
-  const domain = task.project && task.domain ? Domains.named(task.project, task.domain) : undefined;
-  if (domain) return `#${domain.slug}, its domain's channel until it has a team, where naming it links it`;
-  return `its team's channel once it has a team: sidecar task ${slug} team <slug>`;
+// A ticket has no channel of its own, so it talks in its team's, and in its domain's until it has a team.
+const homeOf = ({ slug, task }: TaskFile): string | undefined => {
+  if (!Workstreams.isTicket(task)) return slug;
+  if (task.team) return task.team;
+  return task.project && task.domain ? Domains.named(task.project, task.domain)?.slug : undefined;
+};
+
+const roomOf = (file: TaskFile): string => {
+  const home = homeOf(file);
+  if (file.task.team) return `#${home}, where naming it links it`;
+  if (home) return `#${home}, its domain's channel until it has a team, where naming it links it`;
+  return `its team's channel once it has a team: sidecar task ${file.slug} team <slug>`;
 };
 
 const open = (given: string, session?: string): TaskFile => {
@@ -205,4 +212,4 @@ const settled = async ({ keys, act, record }: SyncSettledOptions): Promise<Settl
   return { done, refused };
 };
 
-export const ChannelSync = { changed, open, refold, rooms, settled, sync };
+export const ChannelSync = { changed, homeOf, open, refold, rooms, settled, sync };

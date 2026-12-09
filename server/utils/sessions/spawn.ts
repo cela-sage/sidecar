@@ -48,14 +48,15 @@ const parse = (text: string): { tier: Tier; prompt: string } => {
 interface Handover {
   role: LeadRole;
   file: TaskFile;
+  room: string;
   project: Project;
   prompt: string;
 }
 
-const handover = ({ role, file, project, prompt }: Handover): string =>
+const handover = ({ role, file, room, project, prompt }: Handover): string =>
   [
     `I spawned you from the sidecar with /spawn, as ${SEATS[role]} on the workstream ${file.slug} of ${project.name}.`,
-    `Its document is ${file.path}, and its channel is #${file.slug}: read it with \`sidecar task ${file.slug} channel\` and speak in it with \`sidecar task ${file.slug} post "<text>"\`. Title yourself with \`--task ${file.slug}\` so you stay in the channel.`,
+    `Its document is ${file.path}, and its channel is #${room}: read it with \`sidecar task ${room} channel\` and speak in it with \`sidecar task ${room} post "<text>"\`.`,
     "My ask is below, and it is already posted there as your handover:",
     prompt,
   ].join("\n\n");
@@ -127,8 +128,9 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const raised = isRaised ? Seats.raised(team) : undefined;
   const { model, effort } = raised ?? Seats.termsOf(role, team);
   const told = raised ? Seats.toldRaised(raised) : seat.role === "IC" && Seats.toldAtStart(team);
-  const asked = file ? handover({ role, file, project: home, prompt }) : prompt;
-  if (file) await Channels.post({ given: file.slug, author: YOU, text: prompt });
+  const room = file && ChannelSync.homeOf(file);
+  const asked = file && room ? handover({ role, file, room, project: home, prompt }) : prompt;
+  if (room) await Channels.post({ given: room, author: YOU, text: prompt });
   const capped = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
   const note =
     file && capped
@@ -153,7 +155,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
 
   const where = file ? `in the workstream ${file.slug}` : `in ${home.name}`;
   const what = `${file ? SEATS[role] : "a conversation"} on ${model} ${effort} ${where}`;
-  if (file) void joined(file.slug, ran.key);
+  if (room) void joined(room, ran.key);
   await tellLead({
     project: home,
     what,

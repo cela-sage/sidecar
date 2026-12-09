@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import z from "zod";
 import { until } from "../../../lib/polling.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
@@ -8,7 +7,7 @@ import { Board } from "./board.ts";
 import { TurnBus } from "./busy.ts";
 import { Follows, type FollowInput } from "./follows.ts";
 import { deliver } from "./inbox.ts";
-import { jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
+import { jobSessionIdOf, jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
 import { Presences } from "./presence.ts";
 import { Moves } from "./moves.ts";
 import { isKey, keyOf } from "./paths.ts";
@@ -177,16 +176,12 @@ const fresh = async ({ key, by = "YOU", tier = {} }: Respawning): Promise<Moved>
   const note = Follows.noteOf(key, opening) ?? opening;
   const prompt = told ? `${note}\n\n${told}` : note;
   await stopped(key);
-  const id = randomUUID();
-  Board.carry({ from: job.id, to: id });
-  const ran = await Roles.relaunch({ ...launch, prompt, by, sessionId: id });
-  if ("failed" in ran) {
-    Board.drop(id);
-    throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
-  }
-  const moved = { from: key, to: ran.key ?? keyOf(id) };
-  if (moved.to !== keyOf(id))
-    console.error(`[respawn] ${launch.name} started as ${moved.to}, so its board stayed on ${id}`);
+  const ran = await Roles.relaunch({ ...launch, prompt, by });
+  if ("failed" in ran) throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
+  if (!ran.key) throw new Refusal("it stopped, and claude started no conversation the sidecar could name");
+  const moved = { from: key, to: ran.key };
+  const id = jobSessionIdOf(ran.key);
+  if (id) Board.carry({ from: job.id, to: id });
   Follows.moved({ ...moved, kind: "respawn", by });
   console.info(`[respawn] ${launch.name} moved from ${moved.from} to ${moved.to}, leaving job ${job.job} stopped`);
   return moved;

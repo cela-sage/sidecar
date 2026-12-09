@@ -449,16 +449,16 @@ row, channels and lists to the last key, with one clear line in the channel. A k
 process holds it.
 
 `Lifecycle.respawn(key)` starts an agent fresh in a new process and keeps who it is. It stops the job with `claude stop`,
-a busy turn and its shells included, waits up to a minute for the process to go, then runs `claude --bg --session-id <new
-id>` with the job's name as its title, which a rename changes, the agent, model and effort from the job's `respawnFlags`
+a busy turn and its shells included, waits up to a minute for the process to go, then runs `claude --bg`
+with the job's name as its title, which a rename changes, the agent, model and effort from the job's `respawnFlags`
 in its `state.json`, or the seat's terms where a flag is missing, with a model and an effort the respawn names over both, and
 with a note naming who respawned it as its first message, so the new process reads the role file and seat file as
 they are now. Claude Code ties a job to its first session id, so the fresh process is a new job, and the move to its key
 is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`, where
 each channel it sits in gets one respawn line naming who asked, you or the Domain Lead you approved. The
-board Claude Code keeps in `tasks/<session id>` is copied to the new id before the process starts, `.highwatermark`
-included so new tasks number on, which keeps an Accountable Lead's team board, and a start that fails takes the copy
-back. The old
+board Claude Code keeps in `tasks/<session id>` is copied to the session id the new job's `state.json` holds, which
+`claude --bg` writes before it prints the key, since it picks that id itself whatever `--session-id` says,
+`.highwatermark` included so new tasks number on, which keeps an Accountable Lead's team board. The old
 job stays stopped with its folder, scratch and transcript, and since a key a move left shows only while a process holds
 it, the tree keeps one row and a wake or an @name reaches the new job. A start that fails leaves the agent stopped on its
 old job, and a job in worktree isolation or a conversation in a terminal is refused.

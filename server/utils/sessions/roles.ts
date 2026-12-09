@@ -32,7 +32,6 @@ export interface Launch extends Start {
 }
 
 export interface Relaunch extends Start {
-  sessionId: string;
   name?: string;
 }
 
@@ -108,11 +107,10 @@ const background = async ({
   name,
   model,
   effort,
-  sessionId,
-}: Start & { sessionId?: string; name?: string }): Promise<Launched> => {
+}: Relaunch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   if (process.env.SIDECAR_LAUNCH === "echo") {
-    const key = keyOf(sessionId ?? randomUUID());
+    const key = keyOf(randomUUID());
     console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key })}`);
     return { key };
   }
@@ -127,7 +125,6 @@ const background = async ({
     ...(name ? ["--name", name] : []),
     ...(model ? ["--model", model] : []),
     ...(effort ? ["--effort", effort] : []),
-    ...(sessionId ? ["--session-id", sessionId] : []),
     "--",
     wordsOf({ prompt, isHis, from }),
   ];

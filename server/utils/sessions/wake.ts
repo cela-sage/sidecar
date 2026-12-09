@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { promisify } from "node:util";
-import { Json } from "../../../lib/json.ts";
 import { until } from "../../../lib/polling.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import { Projects } from "../projects.ts";
@@ -9,7 +8,7 @@ import { Board } from "./board.ts";
 import { TurnBus } from "./busy.ts";
 import { Follows } from "./follows.ts";
 import { liveSessions } from "./index.ts";
-import { jobs, jobStateOf, refreshJobs } from "./jobs.ts";
+import { jobSessionIdOf, jobs, jobStateOf, refreshJobs } from "./jobs.ts";
 import { Moves } from "./moves.ts";
 import { entryOf, keyFileOf } from "./registry.ts";
 import { Roles } from "./roles.ts";
@@ -60,7 +59,7 @@ const start = async (session: LiveSession): Promise<string> => {
   const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS });
   const to = isHome ? undefined : Host.printedKey(ran.stdout);
   if (!to || to === session.key) return session.key;
-  const id = Json.text(jobStateOf(to)?.sessionId);
+  const id = jobSessionIdOf(to);
   if (id) Board.carry({ from: session.id, to: id });
   Follows.moved({ from: session.key, to, kind: "move" });
   console.info(`[wake] ${session.name ?? session.key} woke in ${cwd} as ${to}, since ${session.cwd} is gone`);
