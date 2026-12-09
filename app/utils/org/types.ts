@@ -26,6 +26,7 @@ export interface OrgConversation {
   title: string;
   name: string;
   role?: Role;
+  project?: string;
   mark: Mark;
   presence: Presence;
   slug?: string;

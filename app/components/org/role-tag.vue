@@ -3,7 +3,7 @@ import type { Role } from "~~/shared/types/task";
 
 const { role } = defineProps<{ role?: Role }>();
 
-const tag = computed(() => Titles.tagOf(role));
+const tag = computed(() => Seated.tagOf(role));
 </script>
 
 <template>

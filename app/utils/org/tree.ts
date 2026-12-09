@@ -128,7 +128,7 @@ const treeOf = ({
     const conversations = yours
       .filter((session) => projectOf(session, projects) === project.key)
       .sort(Tasks.agentOrder)
-      .map((session) => looseOf(session, heard));
+      .map((session) => looseOf({ session, heard, project: project.key }));
     return {
       project,
       tint: Tasks.tintOf(project.key, keys),

@@ -2,7 +2,6 @@ import type { Channel } from "~~/shared/types/channel";
 import type { AgentFace, AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import { Handles } from "../../shared/utils/handles.ts";
-import { Titles } from "../../shared/utils/titles.ts";
 import { andList } from "./label.ts";
 
 export type Tone = "agent" | "all" | "boss" | "out" | "removed";
@@ -49,7 +48,7 @@ const RANK: Record<AgentPresence, number> = { online: 0, offline: 1, removed: 2 
 const KEY = /^[0-9a-f]{8}$/;
 
 const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Face): Speaker => {
-  const work = Titles.shown(title);
+  const work = title;
   const kind = role === "EA" ? "assistant" : "agent";
   return {
     key,

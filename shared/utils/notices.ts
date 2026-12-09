@@ -1,4 +1,3 @@
-import { Titles } from "./titles.ts";
 import type { Ask, AskType } from "../types/asks.ts";
 import type { NoticeEarlier, NoticeEntry, NoticeLine } from "../types/notices.ts";
 import type { LiveSession } from "../types/session.ts";
@@ -38,7 +37,7 @@ const whoOf = (from: string | undefined, sessions: LiveSession[]): string => {
   if (!from) return "An agent";
   const session = sessions.find((one) => one.key === from || one.name === from);
   if (session?.agent) return session.agent.name;
-  return Titles.shown(session?.name ?? from);
+  return session?.name ?? from;
 };
 
 // Where a conversation works, as its seat says: its team or ticket, else its project, else its folder.

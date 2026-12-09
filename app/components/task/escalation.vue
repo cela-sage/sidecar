@@ -2,7 +2,6 @@
 import { Icon, IconButton, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
-import { Titles } from "~~/shared/utils/titles";
 import type { Answer } from "~/stores/task";
 
 const { thread, isSending = false } = defineProps<{ thread: ReviewThread; isSending?: boolean }>();
@@ -28,15 +27,19 @@ const pick = computed(() => ask.value?.verdict?.pick);
 const clock = (at?: string): string =>
   at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
+interface Speaking {
+  title?: string;
+  nobody: string;
+}
+
 // An ask names its speaker by title, and that conversation's seat says the role.
-const speaker = (title?: string): { badge: string; token?: string; rest: string } => {
-  const seat = title ? sc.sessions.value.find((one) => one.name === title)?.seat : undefined;
-  const { token, rest } = title ? Titles.split(title) : { rest: "The Individual Contributor" };
-  return { badge: seat?.role ?? "IC", ...(token ? { token } : {}), rest };
+const speaker = ({ title, nobody }: Speaking): { badge: string; name: string } => {
+  const session = title ? sc.sessions.value.find((one) => one.name === title) : undefined;
+  return { badge: session?.seat?.role ?? "IC", name: session?.agent?.name ?? title ?? nobody };
 };
 
-const asker = computed(() => speaker(ask.value?.from));
-const judge = computed(() => speaker(ask.value?.verdict?.from ?? "[DL] the Domain Lead"));
+const asker = computed(() => speaker({ title: ask.value?.from, nobody: "The Individual Contributor" }));
+const judge = computed(() => speaker({ title: ask.value?.verdict?.from, nobody: "The Domain Lead" }));
 const asked = computed(() =>
   isAsking.value ? `needs input · ${relativeAge(thread.at, now.value.getTime())}` : `asked at ${clock(thread.at)}`,
 );
@@ -80,9 +83,7 @@ const sendWords = (): void => {
         <span class="badge">{{ asker.badge }}</span>
         <div class="lines">
           <span class="by">
-            <span class="title"
-              ><span v-if="asker.token" class="token">[{{ asker.token }}]</span> {{ asker.rest }}</span
-            >
+            <span class="title">{{ asker.name }}</span>
             <span class="state mono-meta" :data-asking="isAsking">{{ asked }}</span>
           </span>
           <span class="text">{{ thread.body }}</span>
@@ -93,10 +94,7 @@ const sendWords = (): void => {
         <span class="badge">DL</span>
         <div class="lines">
           <span class="by">
-            <span class="title"
-              ><span v-if="judge.token && judge.token !== 'DL'" class="token">[{{ judge.token }}]</span>
-              {{ judge.rest }}</span
-            >
+            <span class="title">{{ judge.name }}</span>
             <span class="state mono-meta">{{ decision && !isTheUsers ? "settled it" : "judged it yours" }}</span>
           </span>
           <span class="text">{{ ask.verdict.text }}</span>
@@ -137,7 +135,7 @@ const sendWords = (): void => {
       <template v-else-if="decision">
         <div class="say">
           <span class="badge" data-you="true">{{
-            recorder ? speaker(decision.from).badge : byYou ? "YOU" : "DL"
+            recorder ? speaker({ title: decision.from, nobody: "" }).badge : byYou ? "YOU" : "DL"
           }}</span>
           <div class="lines">
             <span class="by">
@@ -246,10 +244,6 @@ const sendWords = (): void => {
 
 .title {
   @apply min-w-0 truncate ink-text-caption font-medium;
-}
-
-.token {
-  @apply font-medium text-ink-secondary;
 }
 
 .state {

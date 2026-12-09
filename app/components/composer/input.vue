@@ -28,6 +28,7 @@ export interface ComposerRoster {
 }
 
 const text = defineModel<string>({ required: true });
+const task = $task();
 const {
   attached = [],
   candidates = [],
@@ -125,7 +126,9 @@ const picking = computed(() => {
 const isRoster = computed(() => !!roster && picking.value?.symbol === "@");
 const picks = computed(() => (picking.value && isRoster.value ? (roster?.offer(picking.value.query) ?? []) : []));
 const rows = computed(() =>
-  picking.value && !isRoster.value ? Mentions.rowsOf({ ...picking.value, candidates, tickets }) : [],
+  picking.value && !isRoster.value
+    ? Mentions.rowsOf({ ...picking.value, candidates, tickets, projects: task.projects })
+    : [],
 );
 const menu = computed(() => Mentions.menus[picking.value?.symbol ?? "@"]);
 const choices = computed(() => (isRoster.value ? picks.value.length : rows.value.length));

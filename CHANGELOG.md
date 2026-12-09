@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.232.0
+
+### Changed
+
+- **Nothing reads a place out of a title.** The mention picker grouped its rows by the `[Project]` token parsed from each title, so a conversation that named itself fell under an empty group. It now groups by the project its seat names, or for a conversation with no role the project the tree placed it under, under that project's token. `Titles.shown` and `Titles.split`, which hid an old title's project, role and work words, are deleted with `shared/utils/titles.ts`, so the door menu, the workstream rail, an escalation, a notice, the history and a channel's cast show a conversation's title as it is, or its agent's name where one names it. `Titles.tagOf` is `Seated.tagOf`, and the spent backfill `tools/migrations/seats-from-titles.ts` is gone.
+
 ## 0.231.2
 
 ### Fixed

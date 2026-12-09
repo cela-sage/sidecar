@@ -1,7 +1,6 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { Channel } from "~~/shared/types/channel";
 import type { Role } from "../../shared/types/task.ts";
-import { Titles } from "../../shared/utils/titles.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 import { ChannelCast, type Cast, type Speaker } from "./channel-cast.ts";
 import { Tasks } from "./tasks.ts";
@@ -105,7 +104,7 @@ const of = ({ channel, cast, kind, query = "" }: MembersQuery): MemberList => {
 };
 
 const chipOf = ({ role, isGuest }: ChipAsk): MemberChip | undefined => {
-  const tag = Titles.tagOf(role);
+  const tag = Seated.tagOf(role);
   return tag ? { role: tag, isGuest } : undefined;
 };
 

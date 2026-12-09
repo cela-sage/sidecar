@@ -213,8 +213,8 @@ A workstream is a `.md` in the artifacts folder whose stamp holds a state, which
 running, blocked, waiting, review, finished and archived, and a workstream is unassigned exactly while its project is empty.
 Archived is your mark alone: an Individual Contributor's work ends in finished, and only you archive it. A workstream picked
 in the tree opens its channel in the main panel in place of the conversation, and the channel's Document tab holds the sheet, which shows where the workstream is in its
-life, its four parts, and the conversations on it: a conversation is the workstream's when its title has a role token and the workstream's slug, as
-`[Cela] IC sidecar-task-board follower` does, or the ticket a workstream is named after, and it lists with
+life, its four parts, and the conversations on it: a conversation is the workstream's when its seat sits in that team or on
+that ticket, and it lists with
 the state `claude agents` gives it and the subagents running inside it. A comment on the document goes to the
 conversation the stamp's `lead` names, else the first Individual Contributor on it. The selected Individual Contributor row, that one
 unless you click another, has a message field that sends what you write through `/api/sessions/:key/message`,

@@ -6,7 +6,6 @@ import type { LiveSession } from "../../shared/types/session.ts";
 import type { StoppedResult, StoppedRow } from "../../shared/types/stopped.ts";
 import { Notices } from "../../shared/utils/notices.ts";
 import { Faults } from "../../shared/utils/faults.ts";
-import { Titles } from "../../shared/utils/titles.ts";
 import type { AskedQuestion } from "../stores/questions.ts";
 import { ChannelCast, type Speaker } from "./channel-cast.ts";
 
@@ -146,7 +145,7 @@ export interface NoticeCardsSpeakerByTitleOptions {
 const speakerByTitle = ({ sessions, from = "" }: NoticeCardsSpeakerByTitleOptions): Speaker => {
   const session = sessions.find((one) => one.key === from || one.name === from);
   if (session) return speakerOf({ sessions, key: session.key });
-  const name = (from && Titles.shown(from)) || "An agent";
+  const name = from || "An agent";
   return { key: from, kind: "agent", name, work: "", isMember: false, presence: "offline" };
 };
 

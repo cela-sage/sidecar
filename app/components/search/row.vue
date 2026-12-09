@@ -47,7 +47,7 @@ const agentParts = computed(() => {
   const session = sessionOf(row.result.key);
   const seat = session?.seat;
   const where = seat?.project ? task.projects.find((one) => one.key === seat.project)?.token : undefined;
-  return { role: Titles.tagOf(seat?.role), where, status: session?.status };
+  return { role: Seated.tagOf(seat?.role), where, status: session?.status };
 });
 
 const wentOff = computed(() => row.type === "agent" && sessionOf(row.result.key)?.presence === "offline");

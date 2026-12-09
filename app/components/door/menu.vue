@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
-import { Titles } from "~~/shared/utils/titles";
 import type { DoorTarget } from "~/stores/door";
 import type { Mark } from "~/utils/org";
 
@@ -24,7 +23,6 @@ const rows = computed(() =>
   door.assistants.map((session) => ({
     key: session.key,
     title: nameOf(session),
-    name: Titles.shown(nameOf(session)),
     mark: markOf(session),
     isOn: door.mode === "assistant" && door.key === session.key,
   })),
@@ -43,7 +41,7 @@ const rows = computed(() =>
         @click="emit('pick', { kind: 'assistant', key: row.key })"
       >
         <OrgMark :mark="row.mark" />
-        <span class="name">{{ row.name }}</span>
+        <span class="name">{{ row.title }}</span>
       </button>
     </Tooltip>
   </div>

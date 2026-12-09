@@ -1,6 +1,5 @@
 import type { HistoryEntry, HistoryKind, MentionWhere, Move, SaidBy } from "../types/history.ts";
 import type { Role, Tester, TicketLabel, Who } from "../types/task.ts";
-import { Titles } from "./titles.ts";
 import { Workstreams } from "./workstream.ts";
 
 export interface HistoryLine {
@@ -30,7 +29,7 @@ const moved = (move?: Move): string[] => (move ? [`${move.was} to ${move.now}`] 
 const listed = (parts: string[]): string =>
   parts.length < 2 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 
-const toldWhom = (to: string, role?: Role): string => (role ? ROLE_NAME[role] : Titles.shown(to));
+const toldWhom = (to: string, role?: Role): string => (role ? ROLE_NAME[role] : to);
 
 const mentioner = (who: Who): string => {
   if (who === "YOU") return "You";

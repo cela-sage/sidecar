@@ -109,7 +109,13 @@ const markOf = ({ session, heard, marks }: ConversationMarkOptions): Mark => {
 
 const titleOf = ({ name, cwd, key }: LiveSession): string => name || cwd.split("/").filter(Boolean).at(-1) || key;
 
-const looseOf = (session: LiveSession, heard: Heard): OrgConversation => {
+export interface Loose {
+  session: LiveSession;
+  heard: Heard;
+  project: string;
+}
+
+const looseOf = ({ session, heard, project }: Loose): OrgConversation => {
   const title = titleOf(session);
   const marks: Record<AgentState, Mark> = {
     working: liveOf(session, heard),
@@ -123,6 +129,7 @@ const looseOf = (session: LiveSession, heard: Heard): OrgConversation => {
     name: title,
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
+    project,
     ...(session.agent ? { agent: session.agent } : {}),
     ...(doing ? { doing } : {}),
   };
@@ -143,6 +150,7 @@ const conversationOf = ({ session, seat }: Placed, { slug, waiting = false, ...h
     title: titleOf(session),
     name: titleOf(session),
     role: seat.role,
+    ...(seat.project ? { project: seat.project } : {}),
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
     ...(home ? { slug: home } : {}),

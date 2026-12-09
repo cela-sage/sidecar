@@ -1,5 +1,5 @@
+import type { Project } from "../../shared/types/task.ts";
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
-import { Titles } from "../../shared/utils/titles.ts";
 import type { Mark, OrgConversation } from "./org.ts";
 import { ShellBlock } from "./shell-block.ts";
 import type { TaskMeta } from "./tasks.ts";
@@ -37,7 +37,9 @@ export interface MentionSources {
   tickets: TaskMeta[];
 }
 
-export interface MentionOffer extends MentionSources, Picking {}
+export interface MentionOffer extends MentionSources, Picking {
+  projects: Project[];
+}
 
 const PICKS_MAX = 30;
 const TYPING = /(?:^|\s)([@#!])([^\s@#!]*)$/;
@@ -75,10 +77,16 @@ const handleOf = (row: OrgConversation, rivals: OrgConversation[]): string => {
   return isClear ? `@${name}` : `@${row.key}`;
 };
 
-const rowOf = (row: OrgConversation, text: string): MentionRow => ({
+interface Rowing {
+  row: OrgConversation;
+  text: string;
+  group: string;
+}
+
+const rowOf = ({ row, text, group }: Rowing): MentionRow => ({
   id: row.key,
   name: row.title,
-  group: Titles.split(row.title).token ?? "",
+  group,
   text,
   mark: row.mark,
 });
@@ -92,7 +100,8 @@ const ticketRowOf = ({ slug, title, task }: TaskMeta): MentionRow => ({
 
 const byUpdate = (a: TaskMeta, b: TaskMeta): number => (b.updated ?? "").localeCompare(a.updated ?? "");
 
-const rowsOf = ({ symbol, query, candidates, tickets }: MentionOffer): MentionRow[] => {
+const rowsOf = ({ symbol, query, candidates, tickets, projects }: MentionOffer): MentionRow[] => {
+  const groupOf = (row: OrgConversation): string => projects.find((one) => one.key === row.project)?.token ?? "";
   const needle = query.toLowerCase();
   const fits = (...words: string[]): boolean => words.some((one) => one.toLowerCase().includes(needle));
   if (symbol === "!")
@@ -105,11 +114,11 @@ const rowsOf = ({ symbol, query, candidates, tickets }: MentionOffer): MentionRo
     return candidates
       .filter((one) => fits(one.title))
       .slice(0, PICKS_MAX)
-      .map((one) => rowOf(one, `#${one.title} (${one.key})`));
+      .map((one) => rowOf({ row: one, text: `#${one.title} (${one.key})`, group: groupOf(one) }));
   return candidates
     .filter((one) => one.agent && fits(one.title, one.agent.name))
     .slice(0, PICKS_MAX)
-    .map((one) => rowOf(one, handleOf(one, candidates)));
+    .map((one) => rowOf({ row: one, text: handleOf(one, candidates), group: groupOf(one) }));
 };
 
 const canOffer = (symbol: MentionSymbol, { candidates, tickets }: MentionSources): boolean =>

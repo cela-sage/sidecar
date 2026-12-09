@@ -2,7 +2,6 @@
 import { Tooltip } from "@cela/design";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { LiveSession } from "~~/shared/types/session";
-import { Titles } from "~~/shared/utils/titles";
 import type { AgentState, TaskLook } from "~/utils/tasks";
 
 const {
@@ -21,7 +20,6 @@ const picked = ref<string>();
 const rows = computed(() =>
   sessions.map((session) => {
     const name = nameOf(session);
-    const { token, rest } = Titles.split(name);
     const asked = asking.find((thread) => thread.ask?.from === name);
     const state: AgentState = asked ? "needs input" : Tasks.agentStateOf(session);
     const at = turnAt(asked ? Date.parse(asked.at) : session.lastActive);
@@ -29,8 +27,6 @@ const rows = computed(() =>
     return {
       key: session.key,
       name,
-      token,
-      rest,
       isLead: session.seat?.role === "IC",
       isHeld,
       state: isHeld ? `${state} · in your terminal` : state,
@@ -85,8 +81,8 @@ const turnAt = (ms?: number): string => {
         :key="row.key"
         class="row"
         data-cmt="conversation"
-        :data-cmt-label="row.rest"
-        :data-cmt-tell="`the ${row.rest} conversation on this workstream`"
+        :data-cmt-label="row.name"
+        :data-cmt-tell="`the ${row.name} conversation on this workstream`"
         :data-held="row.isHeld"
         :data-lead="row.isLead"
         :data-look="row.look"
@@ -96,9 +92,7 @@ const turnAt = (ms?: number): string => {
         <div class="line">
           <TaskDot class="row-dot" :look="row.look" />
           <div class="what">
-            <span class="name"
-              ><span v-if="row.token" class="token">[{{ row.token }}]</span> {{ row.rest }}</span
-            >
+            <span class="name">{{ row.name }}</span>
             <span class="facts">
               <span class="state mono-meta">{{ row.state }}</span>
               <span v-if="!row.isLead && row.detail" class="note">{{ row.detail }}</span>
@@ -191,10 +185,6 @@ const turnAt = (ms?: number): string => {
 
 .name {
   @apply ink-text-body-strong leading-snug wrap-break-word;
-}
-
-.token {
-  @apply text-ink-secondary;
 }
 
 .facts {
