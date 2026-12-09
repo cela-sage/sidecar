@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.234.1
+
+### Fixed
+
+- **A removed agent's old posts keep their own author.** The channel listed as removed only the members still joined, so an agent that left a channel and was removed later showed its posts, reactions and lines under its bare key. The list now holds everyone the channel's record names whose conversation is gone, with its own name and icon marked removed, on the page and in `sidecar task <slug> channel`, so a new agent that draws the same name never takes those posts over. An @ by a name now reaches a live agent before the channel's removed one, on the server and in the page's mention marks, since a removed agent gives its name back.
+
 ## 0.234.0
 
 ### Changed
@@ -18,7 +24,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A removed agent gives its name back, and no name carries a number.** A name stayed taken while any face ever drawn in the project held it, so in a project with a few hundred conversations every new agent drew a used name with a 2 after it, such as Mira 2. Removing a conversation, through a dismissal, the remove button, a probe's sweep or a QA agent's removal, now frees its name, and its face stays only so its old posts keep their author. A conversation that moves to a new key frees its old key the same way. Once every given name is held by a conversation that still exists, the project draws a double name, so no code adds a number.
+- **A removed agent gives its name back, and no name carries a number.** A name stayed taken while any face ever drawn in the project held it, so in a project with a few hundred conversations every new agent drew a used name with a 2 after it, such as Mira 2. Removing a conversation, through a dismissal, the remove button, a probe's sweep or a QA agent's removal, now frees its name, and its face stays only so its old posts keep their author. A conversation that moves to a new key frees its old key the same way. Once every given name is held by a conversation that still exists, the project draws from a reserve of 223 more single given names, so a name stays one word an @ can reach and no code adds a number.
 
 ## 0.233.1
 

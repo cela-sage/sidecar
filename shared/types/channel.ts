@@ -12,7 +12,7 @@ export interface ChannelMember {
   guest?: true;
 }
 
-export type RemovedMember = Pick<ChannelMember, "key" | "role" | "title" | "agent">;
+export type RemovedMember = Pick<ChannelMember, "key" | "title" | "agent"> & Partial<Pick<ChannelMember, "role">>;
 
 export interface OutsideRead {
   key: string;

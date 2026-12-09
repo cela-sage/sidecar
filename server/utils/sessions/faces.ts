@@ -41,14 +41,27 @@ const NAMES = [
   .join(" ")
   .split(" ");
 
+const RESERVE = [
+  "Abel Adah Aiko Akira Alda Alfie Amara Amir Anders Anika Anton April Arden Aria Arne Aron Aster Astrid Aura",
+  "Axel Azra Basil Bastian Bela Beni Bettina Birk Bjorn Bodhi Bria Brin Bryn Calix Calla Carmen Caspar Cato",
+  "Cecil Celia Cyra Cyrus Dante Darian Dario Daya Dena Derya Dido Dilan Dora Dorian Duncan Edda Edgar Edwin Efe",
+  "Egon Elan Elif Elke Elon Emre Enya Erik Esra Etta Ewan Fabio Faye Felix Femi Fiona Freya Frida Galen Gemma",
+  "Gerda Gideon Greta Gunnar Hanne Hattie Hazel Heidi Helga Henrik Hilde Holly Hope Ian Ilka Imke Inga Ingo",
+  "Ione Irma Isak Iva Ivan Jael Jaro Jasper Jens Joel Jona Jonah Jora Juna Kalle Kamal Karin Kasimir Kenji Keya",
+  "Kian Kiri Klara Knut Koa Lana Lark Laszlo Leda Leni Levi Liam Lile Linus Lisa Livia Loa Lotta Luna Lyra",
+  "Maeve Magnus Maia Malik Malin Mani Marek Margo Marit Mateo Maya Mika Miro Moana Moss Naia Nalu Nero Nika",
+  "Nilo Noel Nora Nova Oda Odin Olga Olin Omri Onni Orin Osa Owen Paz Penn Petra Piet Priya Quinn Radu Rafa",
+  "Reza Rika Riva Roan Romy Ronja Roya Rune Sage Sami Sander Sari Selma Senna Silas Sima Siri Stig Suri Svea",
+  "Tali Tamsin Tano Tarik Tea Theo Tiko Timo Tine Tova Ulf Ulla Uriel Ursa Valo Vanya Vesna Viggo Vito Wanda",
+  "Wilma Yael Yana Yoko Yuri Zadie Zain Zelda Zita",
+]
+  .join(" ")
+  .split(" ");
+
 /* One agent, one name: a name is free once no conversation of the project that still exists holds it, and when
-   every single name is held the pool grows into double names, so a name never takes a number. */
+   every given name is held the reserve opens, so a name stays one word an @ can reach and never takes a number. */
 const nameFor = (taken: Set<string>): string => {
-  const pools = [
-    NAMES,
-    NAMES.flatMap((first) => NAMES.flatMap((second) => (first === second ? [] : [`${first} ${second}`]))),
-  ];
-  for (const pool of pools) {
+  for (const pool of [NAMES, RESERVE]) {
     const free = pool.filter((one) => !taken.has(one.toLowerCase()));
     const picked = free[randomInt(free.length || 1)];
     if (picked) return picked;

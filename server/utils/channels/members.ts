@@ -3,6 +3,7 @@ import type { LiveSession, Seat } from "../../../shared/types/session.ts";
 import type { Role } from "../../../shared/types/task.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Faces } from "../sessions/faces.ts";
+import { Seating } from "../sessions/seating.ts";
 import type { DomainRoom } from "../tasks/domains.ts";
 import type { Folded } from "./fold.ts";
 
@@ -130,14 +131,43 @@ const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
     );
 };
 
+const namedIn = (folded: Folded): Set<string> => {
+  const keys = new Set(folded.joined.keys());
+  for (const post of folded.posts.values()) {
+    const { notified, missed, repeated, asleep, outside } = post.reach;
+    for (const key of [post.by, ...notified, ...missed, ...repeated, ...asleep, ...outside.map((one) => one.key)])
+      keys.add(key);
+    for (const one of post.reactions ?? []) for (const key of one.by) keys.add(key);
+  }
+  for (const dm of folded.dms.values()) for (const key of [dm.from, dm.to]) keys.add(key);
+  for (const line of folded.lines) {
+    if (line.by) keys.add(line.by);
+    if ("key" in line) keys.add(line.key);
+    if ("keys" in line) for (const key of line.keys) keys.add(key);
+  }
+  return keys;
+};
+
+// Everyone the channel's record names whose conversation is gone, a member who left before it went included, so an old post keeps its author's name and never shows as a bare key or as a namesake drawn later.
 const removedOf = (folded: Folded, sessions: LiveSession[]): RemovedMember[] => {
-  const known = new Set(sessions.map((one) => one.key));
+  const known = new Set([...sessions.map((one) => one.key), "YOU"]);
   const faces = Faces.all();
-  return [...folded.joined.values()]
-    .filter(({ key }) => !known.has(key))
-    .map(({ key, title, role }) => {
+  const seats = Seating.all();
+  return [...namedIn(folded)]
+    .filter((key) => !known.has(key))
+    .flatMap((key) => {
+      const joined = folded.joined.get(key);
       const agent = faces.get(key);
-      return { key, role, title, ...(agent ? { agent } : {}) };
+      const role = joined?.role ?? seats.get(key)?.role;
+      if (!joined && !agent) return [];
+      return [
+        {
+          key,
+          title: joined?.title ?? "",
+          ...(role ? { role } : {}),
+          ...(agent ? { agent } : {}),
+        },
+      ];
     });
 };
 

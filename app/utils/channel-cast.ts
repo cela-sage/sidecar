@@ -99,15 +99,17 @@ const toneOf = ({ presence, isMember }: Speaker): Tone => {
   return isMember ? "agent" : "out";
 };
 
-// The server resolves a handle in this order too: a key, a member, the channel's removed one, then one name outside.
+// The server resolves a handle in this order too: a key, a member, a live name outside, then the channel's removed one, since a removed agent gives its name back.
 const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const lower = word.toLowerCase();
   if (lower === "all") return { tone: "all", tip: "Everyone in the channel" };
   if (lower === "boss") return { tone: "boss", tip: "Raises it to you" };
   const named = [...cast.values()].filter((one) => one !== YOU && one.name.toLowerCase() === lower);
-  const inside = named.find((one) => one.isMember) ?? named.find((one) => one.presence === "removed");
   const outside = named.filter((one) => !one.isMember && one.presence !== "removed");
-  const hit = KEY.test(lower) ? cast.get(lower) : (inside ?? (outside.length === 1 ? outside[0] : undefined));
+  const gone = named.find((one) => one.presence === "removed");
+  const alive = outside.length === 1 ? outside[0] : undefined;
+  const picked = named.find((one) => one.isMember) ?? (outside.length ? alive : gone);
+  const hit = KEY.test(lower) ? cast.get(lower) : picked;
   if (!hit) return undefined;
   return { tone: toneOf(hit), tip: tipOf(hit), speaker: hit, ...(KEY.test(lower) ? { label: `@${hit.name}` } : {}) };
 };

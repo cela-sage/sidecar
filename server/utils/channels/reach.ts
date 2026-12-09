@@ -72,14 +72,14 @@ export interface NoteInput {
   thread: string;
 }
 
-// Names are unique in a project only, so the channel's own, gone or not, outrank a namesake elsewhere.
+// A removed agent gives its name back, so a live namesake outranks the channel's removed one, which an @ reaches only when nobody alive holds the name.
 const resolve = (word: string, { members, left, everyone, removed }: Roster): Named[] => {
   const lower = word.toLowerCase();
   if (isKey(lower)) return [{ key: Moves.latest(lower) }];
   const named = (list: Named[]): Named[] => [
     ...new Map(list.filter((one) => one.name?.toLowerCase() === lower).map((one) => [one.key, one])).values(),
   ];
-  return [members, left, everyone, removed].map(named).find((found) => found.length) ?? [];
+  return [members, everyone, left, removed].map(named).find((found) => found.length) ?? [];
 };
 
 const mentioned = (text: string, roster: Roster): Mentioned => {

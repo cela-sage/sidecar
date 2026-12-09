@@ -1380,7 +1380,7 @@ member that joined by its title stays until its conversation is removed, and `un
 and the Assistant invite from the sidecar, and the channel's Domain Lead from the CLI, which refuses anyone else.
 
 The first time a conversation shows up online with a title, or its first join line, draws its name and its icon, at
-random and once: a short given name no conversation of its project that still exists holds, and an icon from the 64 of the pack. Removing a conversation gives its name back, so the next agent of the project can draw it, and a name never carries a number: once every given name is held the project draws a double one, such as `Mira Lou`. Both are kept in `~/.claude/sidecar/agents.jsonl`
+random and once: a short given name no conversation of its project that still exists holds, and an icon from the 64 of the pack. Removing a conversation gives its name back, so the next agent of the project can draw it, and a name never carries a number: once every given name is held the project draws from a reserve of more given names, so a name stays one word. Both are kept in `~/.claude/sidecar/agents.jsonl`
 keyed by the conversation's key, so they hold across reloads and restarts, and the server puts them on every
 conversation it lists and on every channel member as `agent: { name, icon }`. The Assistant gets neither and keeps
 the mascot.
@@ -1420,8 +1420,8 @@ with `sidecar relay --domain <project>-<domain>` named for a Domain Lead or Solu
 its one read, the channel up to that message, and may answer in the thread of that mention alone, whether the mention
 opened the thread or sits in one of its replies. A wake that fails lists the
 member as missed in the post's reach, and the CLI says `woke Tess from offline and delivered it` or `could not wake
-Tess from offline, so it never got the note`. An @ to a removed conversation, by its name or its key, is refused
-with the reason, since nothing can reach it anymore. What a member receives says who said it in which channel and gives
+Tess from offline, so it never got the note`. An @ to a removed conversation, by its key, or by its name while no live agent holds that name again, is refused
+with the reason, since nothing can reach it anymore. A removed agent gives its name back, so an @ by that name reaches a live agent that drew it later. What a member receives says who said it in which channel and gives
 the exact command to answer in its thread, with the asking agent's `@<name>` already in it, since a reply with no @
 reaches no one. A mention resolves through one function, case-insensitively, `@ALL` and `@Boss` included: a member's
 name first, then the name of a member that was removed, which is refused, then a name only one conversation outside the
@@ -1481,7 +1481,7 @@ with its copy button show as written, a closed mermaid fence draws, and a page's
 keeps its colour inside a list or a quote, and one in backticks or a fence stays a word, as the server reads it. Where
 plain text is right, the reply-to line, the DMs list and a system notification show the text with its markers stripped. Clicking an icon opens that agent's conversation, which its hover card also offers as a button. Join,
 offline, online, removed, archive and restore lines sit centred in small muted type, as "Tess went offline · taken
-offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". Such a line shows only on the day it happened, and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one muted row that says what happened, as "Eva went offline and came back 4 times, you respawned Elio", with the span of their times, and a click lists each line. A removed agent's posts stay with its name and icon, grayed out with a short gray bar
+offline by you", "Tess is back online" and "Lou was removed · the posts stay, and an @ no longer reaches them". Such a line shows only on the day it happened, and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one muted row that says what happened, as "Eva went offline and came back 4 times, you respawned Elio", with the span of their times, and a click lists each line. A removed agent's posts, reactions and lines stay with its own name and icon, even when it left the channel before it was removed and when a new agent has drawn its name since, grayed out with a short gray bar
 under its picture, its icon opens nothing, and a mention of it reads gray. A mention takes the agent's colour when it
 reaches a member, gray when it reaches an agent outside the channel and red for `@boss`, and a post that notified
 someone says who under it. A post waiting on you is tinted red and nothing more, since any emoji of yours on it clears it, and an
