@@ -1,3 +1,4 @@
+import type { ChannelSummary } from "~~/shared/types/events";
 import type { LiveSession } from "~~/shared/types/session";
 import type { Project, TaskState } from "~~/shared/types/task";
 import type { TeamBoard } from "~~/shared/types/turn";
@@ -36,10 +37,21 @@ interface Seating {
   heard: Heard;
   boards: Record<string, TeamBoard>;
   order: OrgOrder;
+  channels: Record<string, ChannelSummary>;
+  seen: Record<string, string>;
 }
 
+// A channel row marks only what no row under it shows, and a channel you never opened has no line to be unread past.
+const ownOf = (slug: string, { heard, channels, seen }: Seating): Pick<OrgTask, "own" | "ownBy"> => {
+  const { latest, raiser } = channels[slug] ?? {};
+  if (heard.raised.has(slug)) return { own: "raised", ...(raiser ? { ownBy: raiser } : {}) };
+  const since = seen[slug];
+  return latest && since && latest.at > since ? { own: "unseen", ownBy: latest.by } : {};
+};
+
 // A running lead outranks its team's state and raise, because the exclamation comes back when the turn ends.
-const teamOf = (meta: TaskMeta, { seats, heard, boards }: Seating): OrgTask => {
+const teamOf = (meta: TaskMeta, seating: Seating): OrgTask => {
+  const { seats, heard, boards } = seating;
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
   const leads = seats
     .filter(({ seat }) => isTeamSeat(seat.role) && seat.team === meta.slug)
@@ -55,7 +67,7 @@ const teamOf = (meta: TaskMeta, { seats, heard, boards }: Seating): OrgTask => {
   const raised: Mark[] = heard.raised.has(meta.slug) ? ["raised"] : [];
   const own = isRunning ? [] : [TASK_MARK[status], ...raised];
   const mark = worst([...own, ...online.map((one) => one.mark)]) ?? "queued";
-  return { meta, status, mark, leads };
+  return { meta, status, mark, leads, ...ownOf(meta.slug, seating) };
 };
 
 const wordOf = ({ task }: TaskMeta): string => task.domain?.toLowerCase() ?? "";
@@ -96,6 +108,8 @@ const treeOf = ({
   failed = [],
   order = { projects: [], streams: {} },
   boards = {},
+  channels = {},
+  seen = {},
 }: OrgInput): OrgTree => {
   const heard: Heard = {
     asking: new Set(asking),
@@ -120,6 +134,8 @@ const treeOf = ({
       heard,
       boards,
       order,
+      channels,
+      seen,
     };
     const teams = theirs.filter((one) => Workstreams.isTeam(one.task));
     const domains = theirs

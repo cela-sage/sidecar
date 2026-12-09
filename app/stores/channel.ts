@@ -227,6 +227,7 @@ export const $channel = defineStore(() => {
     read,
     room,
     roster,
+    seen,
     send,
     since,
     tab,

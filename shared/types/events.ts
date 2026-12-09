@@ -32,7 +32,7 @@ export interface Topics {
   "relay.sent": RelaySent;
   "board.changed": { slug: string };
   "domain-board.changed": { key: string };
-  "channel.changed": { slug: string; raised: number };
+  "channel.changed": { slug: string } & ChannelSummary;
   "channel.raised": ChannelRaised;
   "notices.changed": Record<string, never>;
   "session.spawned": { key: string; by: string };
@@ -41,6 +41,12 @@ export interface Topics {
   "account.changed": AccountChange;
   "claude.changed": ClaudeState;
   "claude.updated": ClaudeUpdated;
+}
+
+export interface ChannelSummary {
+  raised: number;
+  latest?: { at: string; by: string };
+  raiser?: string;
 }
 
 export interface ChannelRaised {

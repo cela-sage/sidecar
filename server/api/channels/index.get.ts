@@ -1,3 +1,4 @@
+import type { ChannelSummary } from "~~/shared/types/events";
 import { Channels } from "~~/server/utils/channels";
 
-export default defineEventHandler((): Record<string, { raised: number }> => Channels.summary());
+export default defineEventHandler((): Record<string, ChannelSummary> => Channels.summary());

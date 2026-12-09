@@ -141,7 +141,7 @@ const drop = (event: DragEvent): void => {
           class="domain"
           :aim="aimOf({ slugs: [domain.meta.slug], tasks: domain.teams, leads: domain.leads })"
           :depth="base"
-          :faces="seatsOf(domain)"
+          :faces="isDomainOpen(domain) ? [] : seatsOf(domain)"
           :is-front="isDomainFront(domain)"
           :is-open="isDomainOpen(domain)"
           kind="domain"

@@ -1,8 +1,8 @@
 import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
-import type { Refused } from "../../../shared/types/channel.ts";
-import type { SidecarEvent } from "../../../shared/types/events.ts";
+import type { ChannelPost, Refused } from "../../../shared/types/channel.ts";
+import type { ChannelSummary, SidecarEvent } from "../../../shared/types/events.ts";
 import type { Presence, LiveSession } from "../../../shared/types/session.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Asks } from "../asks/store.ts";
@@ -51,8 +51,20 @@ const settling = new Set<string>();
 
 const refold = (slug: string): Folded => ChannelFold.fold(ChannelStore.read(slug), Asks.settledPosts());
 
+// Latest is a post, never a system line, and never yours, the same lines the channel's own new marker counts.
+const summaryOf = (folded: Folded): ChannelSummary => {
+  const raised = ChannelFold.raisedOf(folded);
+  const latest = folded.lines.findLast((one): one is ChannelPost => one.kind === "post" && one.by !== "YOU");
+  const raiser = folded.posts.get(raised.at(-1) ?? "")?.by;
+  return {
+    raised: raised.length,
+    ...(latest ? { latest: { at: latest.at, by: latest.by } } : {}),
+    ...(raiser ? { raiser } : {}),
+  };
+};
+
 const changed = (slug: string, folded: Folded = refold(slug)): void =>
-  Events.publish({ topic: "channel.changed", data: { slug, raised: ChannelFold.raisedOf(folded).length } });
+  Events.publish({ topic: "channel.changed", data: { slug, ...summaryOf(folded) } });
 
 const moverOf = (slug: string): string | undefined => {
   const last = TaskHistory.read(slug).findLast((entry) => entry.kind === "state");
@@ -212,4 +224,4 @@ const settled = async ({ keys, act, record }: SyncSettledOptions): Promise<Settl
   return { done, refused };
 };
 
-export const ChannelSync = { changed, homeOf, open, refold, rooms, settled, sync };
+export const ChannelSync = { changed, homeOf, open, refold, rooms, settled, summaryOf, sync };

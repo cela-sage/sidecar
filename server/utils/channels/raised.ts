@@ -1,4 +1,5 @@
 import * as Events from "../../db/events.ts";
+import type { ChannelSummary } from "../../../shared/types/events.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Asks } from "../asks/store.ts";
 import { TaskFiles } from "../tasks/file.ts";
@@ -8,7 +9,7 @@ import { ChannelSync } from "./sync.ts";
 
 interface Raised {
   archived: Set<string>;
-  counts: Map<string, number>;
+  counts: Map<string, ChannelSummary>;
   offset: number;
 }
 
@@ -20,8 +21,8 @@ interface CountInput {
 
 let kept: Raised | undefined;
 
-const countOf = ({ slug, archived, settled }: CountInput): number =>
-  archived.has(slug) ? 0 : ChannelFold.raisedOf(ChannelFold.fold(ChannelStore.read(slug), settled)).length;
+const countOf = ({ slug, archived, settled }: CountInput): ChannelSummary =>
+  archived.has(slug) ? { raised: 0 } : ChannelSync.summaryOf(ChannelFold.fold(ChannelStore.read(slug), settled));
 
 const counted = (): Raised => {
   const offset = Events.end();
@@ -49,9 +50,9 @@ const caughtUp = ({ archived, counts, offset }: Raised): Raised => {
 };
 
 // Folding every channel on each call took up to a second, so the counts are kept and the event log moves them.
-const summary = (): Record<string, { raised: number }> => {
+const summary = (): Record<string, ChannelSummary> => {
   kept = kept ? caughtUp(kept) : counted();
-  return Object.fromEntries([...kept.counts].map(([slug, raised]) => [slug, { raised }]));
+  return Object.fromEntries(kept.counts);
 };
 
 export const ChannelRaised = { summary };

@@ -1,18 +1,18 @@
-import type { Topics } from "~~/shared/types/events";
+import type { ChannelSummary, Topics } from "~~/shared/types/events";
 
 export const $raised = defineStore(() => {
-  const counts = ref<Record<string, number>>({});
+  const summaries = ref<Record<string, ChannelSummary>>({});
 
-  const slugs = computed(() => Object.entries(counts.value).flatMap(([slug, raised]) => (raised ? [slug] : [])));
+  const slugs = computed(() => Object.entries(summaries.value).flatMap(([slug, one]) => (one.raised ? [slug] : [])));
 
   const load = async (): Promise<void> => {
-    const summary = await $fetch<Record<string, { raised: number }>>("/api/channels").catch(() => undefined);
-    if (summary) counts.value = Object.fromEntries(Object.entries(summary).map(([slug, one]) => [slug, one.raised]));
+    const summary = await $fetch<Record<string, ChannelSummary>>("/api/channels").catch(() => undefined);
+    if (summary) summaries.value = summary;
   };
 
-  const heard = ({ slug, raised }: Topics["channel.changed"]): void => {
-    counts.value = { ...counts.value, [slug]: raised };
+  const heard = ({ slug, ...one }: Topics["channel.changed"]): void => {
+    summaries.value = { ...summaries.value, [slug]: one };
   };
 
-  return { heard, load, slugs };
+  return { heard, load, slugs, summaries };
 });

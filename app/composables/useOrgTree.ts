@@ -9,6 +9,7 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   const busy = $busy();
   const seen = $seen();
   const raised = $raised();
+  const channel = $channel();
   const order = $orgOrder();
   const boards = $boards();
   const stopped = $stopped();
@@ -21,6 +22,8 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
       busy: busy.keys,
       unseen: Object.keys(seen.keys),
       raised: raised.slugs,
+      channels: raised.summaries,
+      seen: channel.seen,
       failed: stopped.rows.map((row) => row.key),
       order: order.saved,
       boards: boards.all,

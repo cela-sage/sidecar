@@ -1188,12 +1188,15 @@ islands, and a line at the bottom says where you are, starting from the project 
 
 The tree shows one project at a time, the one in the bar's chip. Opening a conversation, a channel, a board or a ticket
 picks its project, the chip's menu picks another, and leaving a board for Org keeps the project the bar names. The pick
-is remembered as `sc:project`. A domain row holds its emoji and its Domain
-Lead's face, a team row a hash and its name, and a person's row the face, the name, the role and
+is remembered as `sc:project`. A domain row holds its emoji, and its Domain
+Lead's face only while folded since the rows below show it when open, a team row a hash and its name, and a person's row the face, the name, the role and
 what the person works on. A team never folds, so its Accountable Lead and its
 Individual Contributors are always rows under it. An offline contributor steps behind the team's row into a pill of up
 to three sleeping faces and a count of the rest, which names them on hover and shows them in place on a press, unless
-it needs you or is the conversation open now. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
+it needs you or is the conversation open now. A team row marks only what is the channel's own and no row below
+shows, a raise in it that waits on you as Needs you and posts you have not read as Unread, each in the colour of
+the agent who wrote it, from the `latest` and `raiser` that `/api/channels` and `channel.changed` carry beside
+`raised`, read against `sc:channel-seen`. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
 while the pointer is on it. Your room, at the top, opens your assistant.
 
 A temporary workstream on a project is a ticket, and Board, in the left stripe, shows the tickets of the project in

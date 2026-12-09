@@ -160,7 +160,8 @@ const emit = defineEmits<{ fold: []; name: [] }>();
   @apply font-medium;
 }
 
-.head[data-mark="raised"] .name {
+.head[data-mark="raised"] .name,
+.head[data-kind="team"][data-mark="unseen"] .name {
   @apply font-medium text-ink;
 }
 

@@ -1,4 +1,5 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
+import type { ChannelSummary } from "~~/shared/types/events";
 import type { AgentFace, LiveSession, Presence, SessionAgent } from "~~/shared/types/session";
 import type { Project, Role, TaskState } from "~~/shared/types/task";
 import type { TeamBoard } from "~~/shared/types/turn";
@@ -40,6 +41,8 @@ export interface OrgTask {
   meta: TaskMeta;
   status: TaskState;
   mark: Mark;
+  own?: Mark;
+  ownBy?: string;
   leads: OrgConversation[];
 }
 
@@ -77,6 +80,8 @@ export interface OrgInput {
   busy?: Record<string, Busy>;
   unseen?: string[];
   raised?: string[];
+  channels?: Record<string, ChannelSummary>;
+  seen?: Record<string, string>;
   failed?: string[];
   order?: OrgOrder;
   boards?: Record<string, TeamBoard>;

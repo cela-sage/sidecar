@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.234.0
+
+### Changed
+
+- **A channel row marks only what is its own.** It no longer echoes its busiest member's mark, which the rows under it already show. It marks a raise in the channel that waits on you as Needs you and posts you have not read as Unread, in the colour of the agent who wrote them, with the name in 500. `/api/channels` and the `channel.changed` event carry the newest post that is not yours as `latest` and the newest raise's writer as `raiser`, beside `raised`.
+- **An open domain heading shows no faces**, since its Domain and Solution Lead rows sit right under it. A folded one keeps them.
+
 ## 0.233.2
 
 ### Fixed
