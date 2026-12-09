@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.223.2
+
+### Changed
+
+- **Onboarding proposes domains as functions.** The proposal's prompt treats the project as a company and a domain as one of its departments, named with the formal word a company uses, such as Product, Engineering or Marketing, and decided by which kind of expert judges the work, never by which part of the product it is. A team is one lasting part of one function's work, so it sits in the domain whose expert judges it.
+
 ## 0.223.1
 
 ### Fixed
