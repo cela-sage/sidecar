@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.233.0
+
+### Changed
+
+- **Every channel stays open.** A team's Accountable Lead and Individual Contributors are always rows under its row, with the role tag before each name, so every working agent of every team shows with no click. An offline contributor tucks into a pill of up to three sleeping faces on the team's row, unless it needs you, has unread news or is the conversation open now. The fold of 0.231.0 is gone, and with it the lead's face on the team's row and the second line for who needs you, since the rows below show both.
+
 ## 0.232.0
 
 ### Changed
