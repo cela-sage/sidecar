@@ -1,7 +1,9 @@
 import type { LaneCreated } from "../../../lib/sidecar/lane.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { TaskFile, WorkstreamKind } from "../../../shared/types/task.ts";
+import { errorText } from "../../../lib/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { DeskRoutes } from "../desk/routes.ts";
 import { Tickets } from "../ticket/fields.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
 import type { Asked } from "./cli.ts";
@@ -17,6 +19,7 @@ export interface CreateAsked extends Asked {
   kind: WorkstreamKind;
   bug?: boolean;
   parent?: string;
+  domain?: string;
 }
 
 interface Filed {
@@ -34,16 +37,32 @@ interface SubtaskAsked extends Filed {
   parent: string;
 }
 
-const intoBacklog = (slug: string, caller: Caller): LaneCreated => {
+interface Landing {
+  slug: string;
+  caller: Caller;
+  domain?: string;
+}
+
+const landed = ({ slug, caller, domain }: Required<Landing>): LaneCreated => {
+  TaskLane.assign({ given: slug, caller, project: domain });
+  return { slug, backlog: domain };
+};
+
+// The router behind the Route button places a ticket that names no domain, so a new one waits in the inbox only when it cannot tell.
+const intoBacklog = async ({ slug, caller, domain }: Landing): Promise<LaneCreated> => {
+  if (domain) return landed({ slug, caller, domain: Domains.bySlug(domain).slug });
   const home = Domains.leadHomeOf(caller.seat);
-  if (!home) return { slug };
-  if (!home.domain) return { slug, assign: home.choices };
-  TaskLane.assign({ given: slug, caller, project: home.domain });
-  return { slug, backlog: home.domain };
+  if (home?.domain) return landed({ slug, caller, domain: home.domain });
+  const routed = await DeskRoutes.domainOf(TaskFiles.open(slug)).catch((error: unknown) => {
+    console.error(`[filing] ${slug} was not routed: ${errorText(error)}`);
+    return undefined;
+  });
+  if (routed) return { ...landed({ slug, caller, domain: routed }), routed: true };
+  return home ? { slug, assign: home.choices } : { slug };
 };
 
 // A bug filed from inside a team is a ticket of that team at once, where any other new one is still a spinoff.
-const createBug = ({ title, description, caller, team }: BugAsked): LaneCreated => {
+const createBug = async ({ title, description, caller, team }: BugAsked): Promise<LaneCreated> => {
   const filed = TaskLane.create({
     title,
     kind: "temporary",
@@ -51,7 +70,7 @@ const createBug = ({ title, description, caller, team }: BugAsked): LaneCreated 
     caller,
     ...(description ? { description } : {}),
   });
-  if (!team?.task.project) return intoBacklog(filed.slug, caller);
+  if (!team?.task.project) return await intoBacklog({ slug: filed.slug, caller });
   TaskLane.assign({ given: filed.slug, caller, project: team.task.project });
   return { slug: Tickets.set({ given: filed.slug, caller, set: { team: team.slug } }).slug };
 };
@@ -82,15 +101,29 @@ const createSubtask = ({ title, description, bug, caller, parent: given }: Subta
   return { slug: filed.slug, backlog: home };
 };
 
-const create = async ({ title, description, kind: asked, bug, parent, session }: CreateAsked): Promise<LaneCreated> => {
+const create = async ({
+  title,
+  description,
+  kind: asked,
+  bug,
+  parent,
+  domain,
+  session,
+}: CreateAsked): Promise<LaneCreated> => {
   const caller = TaskCaller.of(session);
   const more = description ? { description } : {};
+  if (domain && (parent || asked === "permanent"))
+    throw new Refusal("--domain files a ticket into that domain's backlog, so it takes no --parent or --permanent", 2);
+  if (domain) {
+    const { slug } = TaskLane.create({ title, kind: asked, caller, ...(bug ? { bug } : {}), ...more });
+    return await intoBacklog({ slug, caller, domain });
+  }
   if (parent) {
     if (asked === "permanent") throw new Refusal("a subtask is a ticket, and a permanent workstream is none", 2);
     return createSubtask({ title, caller, parent, ...(bug ? { bug } : {}), ...more });
   }
   const team = asked === "temporary" ? Teams.inside(caller.seat) : undefined;
-  if (bug && asked === "temporary") return createBug({ title, caller, ...more, ...(team ? { team } : {}) });
+  if (bug && asked === "temporary") return await createBug({ title, caller, ...more, ...(team ? { team } : {}) });
   if (team) {
     const line = TaskLane.descriptionOf(description ?? "");
     return Spinoff.open({
@@ -101,7 +134,7 @@ const create = async ({ title, description, kind: asked, bug, parent, session }:
     });
   }
   const { slug } = TaskLane.create({ title, kind: asked, caller, ...more });
-  return asked === "temporary" ? intoBacklog(slug, caller) : { slug };
+  return asked === "temporary" ? await intoBacklog({ slug, caller }) : { slug };
 };
 
 export const TaskFiling = { create };

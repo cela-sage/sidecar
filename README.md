@@ -46,7 +46,7 @@ sidecar open [key]  # point it at the conversation, and open the desktop app or 
 sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
-sidecar task new "<title>"  # a new unassigned task, printing its slug; a Domain Lead's lands in its own domain's backlog
+sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router behind the Route button picks, unassigned only when it cannot tell
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
 sidecar domain new "<name>" --project <key> --scope <file|-> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>, with its scope as its rule; rename and emoji too, all yours alone
 sidecar domain list --project <key>  # each domain and team with its seats and the Owns line of its saved scope, or no scope yet while it has none or only a draft
@@ -1297,6 +1297,7 @@ ticket, in place of the assistant.
 ```sh
 sidecar task new "<title>" --bug                 # a bug ticket, in your team's backlog when filed from a team
 sidecar task new "<title>" --parent <slug>       # a subtask, its own ticket in the parent's domain backlog
+sidecar task new "<title>" --domain <p>-<d>      # a ticket in that domain's backlog, from wherever you file it
 sidecar task <slug> label refine                 # draft, refine or refined, in the backlog
 sidecar task <slug> priority high                # urgent, high, normal or low
 sidecar task <slug> team <team-slug>             # the team whose lead takes it

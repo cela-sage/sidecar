@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.228.0
+
+### Changed
+
+- **A ticket filed from outside a domain lands in one.** `sidecar task new` from a shell, or from any conversation that sits on no domain and in no team, asks the router behind the Route button for the ticket's domain and files it in that domain's backlog, saying it was routed, and leaves it unassigned only when the task says too little to tell. The router now answers a domain, or a project that has none, where it answered a project, and the Route button still reads the project from it. `--domain <project>-<domain>` files a ticket straight into that domain's backlog from anywhere, inside a team too, and takes no `--parent` or `--permanent`.
+
 ## 0.227.0
 
 ### Added

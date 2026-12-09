@@ -9,10 +9,12 @@ import { NewVerb } from "./new.ts";
 import { TicketVerbs } from "./ticket.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [verb]
-  new "<title>" [--description "<line>"] [--permanent | --bug] [--parent <slug>]
-                             write an unassigned task with the four parts as headings, and print its slug; inside a
-                             team a new temporary one is a spinoff, a document and a thread in the team's channel,
-                             and a Domain Lead's lands in its own domain's backlog;
+  new "<title>" [--description "<line>"] [--permanent | --bug] [--parent <slug>] [--domain <project-domain>]
+                             write a task with the four parts as headings, and print its slug; inside a team a new
+                             temporary one is a spinoff, a document and a thread in the team's channel, a Domain
+                             Lead's lands in its own domain's backlog, --domain files it in that domain's backlog,
+                             and any other the router behind the Route button files in the domain it belongs to,
+                             leaving it unassigned only when the task says too little to tell;
                              --bug files a bug ticket, which goes to your team's backlog and needs no refinement;
                              --parent files a subtask of that ticket, its own ticket in the parent's domain backlog,
                              which then takes one team and goes through todo and review on its own
@@ -95,7 +97,10 @@ export interface Run {
 }
 
 export type Values = Partial<
-  Record<"reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told" | "testing" | "parent", string>
+  Record<
+    "reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told" | "testing" | "parent" | "domain",
+    string
+  >
 > & {
   options?: string[];
   bug?: boolean;
@@ -121,6 +126,7 @@ const OPTIONS = {
   told: { type: "string" },
   testing: { type: "string" },
   parent: { type: "string" },
+  domain: { type: "string" },
   bug: { type: "boolean" },
   json: { type: "boolean" },
   settle: { type: "boolean" },

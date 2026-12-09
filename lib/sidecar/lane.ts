@@ -73,6 +73,7 @@ export interface LaneCreated {
   team?: string;
   thread?: string;
   backlog?: string;
+  routed?: boolean;
   assign?: string[];
 }
 
