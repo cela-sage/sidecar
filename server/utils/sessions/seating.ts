@@ -13,7 +13,7 @@ const MIGRATED = "seat-migration";
 const FROM_TITLES = "titles";
 
 const Held = z.object({
-  role: z.enum(Role),
+  role: z.enum(Role).optional(),
   project: z.string().optional(),
   domain: z.string().optional(),
   team: z.string().optional(),
@@ -25,7 +25,7 @@ const Migrated = z.object({ seated: z.number() });
 
 // Only what was given is kept, so a seat with no team reads the same however it was written.
 const tidy = ({ role, project, domain, team, ticket, agent, by }: Seat): Seat => ({
-  role,
+  ...(role ? { role } : {}),
   ...(project ? { project } : {}),
   ...(domain ? { domain } : {}),
   ...(team ? { team } : {}),
@@ -35,6 +35,8 @@ const tidy = ({ role, project, domain, team, ticket, agent, by }: Seat): Seat =>
 });
 
 const sit = (key: string, seat: Seat): void => Documents.put({ kind: KIND, key, value: tidy(seat) });
+
+const drop = (key: string): void => void Documents.drop(KIND, key);
 
 // Every seat under the key its conversation answers to now, so a seat follows a clear, a rewind or a respawn.
 // A seat written later wins, which is how a conversation moved to another team keeps only its new place.
@@ -68,11 +70,11 @@ const fromTitle = ({ name, by, workstreams }: Titled): Seat | undefined => {
   const title = Titles.parse(name);
   const project = title && Projects.byToken(title.token);
   if (!title || !project) return undefined;
-  const role = title.role ?? "IC";
+  const { role } = title;
   const ticket = QaTitles.slugOf(name);
-  const home = Homes.homeOf({ ...title, role }, Homes.bookOf(project.key, workstreams));
+  const home = role ? Homes.homeOf(title, Homes.bookOf(project.key, workstreams)) : undefined;
   return {
-    role,
+    ...(role ? { role } : {}),
     project: project.key,
     ...home,
     ...(ticket ? { ticket, agent: QaTitles.AGENT } : {}),
@@ -99,4 +101,4 @@ const backfill = ({ sessions, spawned, workstreams }: Backfill): number => {
   return count;
 };
 
-export const Seating = { all, backfill, fromTitle, of, sit };
+export const Seating = { all, backfill, drop, fromTitle, of, sit };

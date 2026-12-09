@@ -1,7 +1,7 @@
 import type { AgentFace, LiveSession } from "../../../shared/types/session.ts";
 import { sessionOrder } from "../../../shared/utils/sessions.ts";
 import { ClaudeVersion } from "../../../shared/utils/claude-version.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import { Projects } from "../../../lib/sidecar/projects.ts";
 import { ClaudeUpdate } from "../claude/update.ts";
 import { Agents } from "./agents.ts";
 import { artifactsOf, keysWithArtifacts } from "./artifact-lists.ts";
@@ -89,10 +89,12 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   };
 };
 
+// A running conversation the sidecar seated gets a face, dealt from its project's set. The Assistant keeps its own.
 const withFace = (session: LiveSession): LiveSession => {
-  const title = session.presence === "online" && session.name ? Titles.parse(session.name) : undefined;
-  if (session.agent || !title || title.role === "EA") return session;
-  return { ...session, agent: Faces.draw({ key: session.key, project: title.token }) };
+  const { seat } = session;
+  if (session.agent || session.presence !== "online" || !seat || seat.role === "EA") return session;
+  const token = Projects.find(seat.project)?.token ?? "";
+  return { ...session, agent: Faces.draw({ key: session.key, project: token }) };
 };
 
 export interface SessionsQuery {

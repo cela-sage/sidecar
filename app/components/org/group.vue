@@ -48,11 +48,7 @@ const isDomainOpen = (one: OrgDomain): boolean =>
     Org.isActNow(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
   );
 
-const noDomainOpens = computed(
-  () => group.noDomain.some((one) => Org.isActNow(one.mark) || holdsTask(one)) || group.adrift.some(front),
-);
-
-const faces = computed(() => (group.domains.length ? [] : group.leads));
+const unfiledOpens = computed(() => group.unfiled.some((one) => Org.isActNow(one.mark) || holdsTask(one)));
 
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
 
@@ -78,7 +74,7 @@ const projectAim = computed(() =>
   aimOf({
     slugs: group.domains.map((one) => one.meta.slug),
     tasks: Org.tasksOf(group),
-    leads: [...group.leads, ...group.strays, ...group.conversations],
+    leads: group.domains.flatMap((one) => one.leads),
   }),
 );
 
@@ -104,13 +100,12 @@ const dragged = computed(() => tree.value.inbox.find((one) => one.slug === desk.
 
 const carried = useCarriedRow();
 
-const isHome = (row: OrgConversation): boolean => group.conversations.some((one) => one.key === row.key);
-
+// A conversation carried over a project opens it, so it can land on one of its teams. Only a backlog item lands on the
+// project itself, and goes to its Domain Lead.
 const over = (event: DragEvent): void => {
   if (order.moving) return order.aimAt(event, { target: asProject.value, shown: projects.value });
-  const row = carried.value;
-  if (row && !isOpen.value) folds.toggle(group.project.key, false);
-  if (row ? isHome(row) : !dragged.value || !group.project.folder) return;
+  if (carried.value && !isOpen.value) folds.toggle(group.project.key, false);
+  if (carried.value || !dragged.value || !group.project.folder) return;
   event.preventDefault();
   if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
   hot.value = true;
@@ -124,13 +119,6 @@ const leave = (event: DragEvent): void => {
 const drop = (event: DragEvent): void => {
   hot.value = false;
   if (order.moving) return order.land(event);
-  const row = carried.value;
-  if (row) {
-    desk.letGo();
-    if (isHome(row)) return;
-    event.preventDefault();
-    return void desk.bring(row, group.project);
-  }
   const meta = dragged.value;
   if (!meta) return;
   event.preventDefault();
@@ -169,7 +157,6 @@ const drop = (event: DragEvent): void => {
       class="project"
       draggable="true"
       :aim="projectAim"
-      :faces="faces"
       :has-chevron="!group.alone"
       :is-open="isOpen"
       kind="project"
@@ -183,7 +170,7 @@ const drop = (event: DragEvent): void => {
       @name="nameClick"
     >
       <template #lead><OrgAvatar :project="group.project" :tint="group.tint" /></template>
-      <span v-if="hot" class="drop mono-meta">{{ carried ? `as [${group.project.token}]` : "to its Domain Lead" }}</span>
+      <span v-if="hot" class="drop mono-meta">to its Domain Lead</span>
     </OrgHead>
 
     <template v-if="isOpen && !group.alone">
@@ -247,78 +234,16 @@ const drop = (event: DragEvent): void => {
         </template>
       </template>
 
-      <OrgStream
-        v-for="one in group.tasks"
-        :key="one.meta.slug"
-        :depth="base"
-        :list="group.project.key"
-        :one="one"
-        :shown="group.tasks.map((team) => team.meta.slug)"
-        @menu="(event, meta) => emit('menu', event, meta)"
-      />
-
-      <OrgRow
-        v-for="row in group.strays"
-        :key="row.key"
-        :agent="row.agent"
-        :conversation="row.key"
-        :depth="base"
-        :is-front="front(row)"
-        :mark="row.mark"
-        :presence="row.presence"
-        :name="row.name"
-        :role="row.role"
-        :tip="row.title"
-        @contextmenu.prevent="menuFor($event, row)"
-        @open="openConversation(row)"
-      />
-
-      <OrgRow
-        v-for="row in group.conversations"
-        :key="row.key"
-        class="carry"
-        :agent="row.agent"
-        :conversation="row.key"
-        :data-ghost="desk.carrying === row.key"
-        :depth="base"
-        draggable="true"
-        :is-front="front(row)"
-        :mark="row.mark"
-        :presence="row.presence"
-        :name="row.name"
-        :role="row.role"
-        :tip="row.title"
-        @contextmenu.prevent="menuFor($event, row)"
-        @dragend="desk.letGo"
-        @dragstart="desk.carry($event, row)"
-        @open="openConversation(row)"
-      />
-
-      <template v-if="group.noDomain.length || group.adrift.length">
+      <template v-if="group.unfiled.length">
         <OrgFold
           :depth="base"
           :fold="`nodomain:${group.project.key}`"
-          :label="`${group.noDomain.length + group.adrift.length} no domain`"
-          :opens="noDomainOpens"
+          :label="`${group.unfiled.length} no domain`"
+          :opens="unfiledOpens"
         />
-        <template v-if="folds.isOpen(`nodomain:${group.project.key}`, noDomainOpens)">
-          <OrgRow
-            v-for="row in group.adrift"
-            :key="row.key"
-            :agent="row.agent"
-            :conversation="row.key"
-            :depth="base + 1"
-            :is-front="front(row)"
-            :mark="row.mark"
-            :presence="row.presence"
-            :name="row.name"
-            :role="row.role"
-            :tip="row.title"
-            @contextmenu.prevent="menuFor($event, row)"
-            @open="openConversation(row)"
-          />
+        <template v-if="folds.isOpen(`nodomain:${group.project.key}`, unfiledOpens)">
           <OrgTaskRow
-            v-for="one in group.noDomain"
+            v-for="one in group.unfiled"
             :key="one.meta.slug"
             :depth="base + 1"
             :one="one"
@@ -327,7 +252,6 @@ const drop = (event: DragEvent): void => {
           />
         </template>
       </template>
-
     </template>
     <ProjectMenu ref="placeMenu" />
   </div>
@@ -376,11 +300,4 @@ const drop = (event: DragEvent): void => {
   @apply flex-none text-ink normal-case;
 }
 
-.carry {
-  @apply cursor-grab;
-}
-
-.carry[data-ghost="true"] {
-  @apply border-dashed border-line-strong opacity-50;
-}
 </style>

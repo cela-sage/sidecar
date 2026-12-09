@@ -9,7 +9,6 @@ import type {
   ResumeScope,
 } from "../../../shared/types/resumable.ts";
 import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Projects } from "../projects.ts";
 import { cwdOf } from "../tree/index.ts";
 import { liveSessions, realName } from "./index.ts";
@@ -17,6 +16,7 @@ import { Moves } from "./moves.ts";
 import { cwdFromSlug } from "./slug.ts";
 import { OwnPage } from "../own-page.ts";
 import { isTurn, readRecords, saidBy, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
+import { Seating } from "./seating.ts";
 import { isObject } from "../../../lib/text.ts";
 
 export interface ResumableQuery {
@@ -143,18 +143,19 @@ const allReads = async (): Promise<Read[]> => {
   return out;
 };
 
-const rootsOf = (): ((read: Pick<Read, "title" | "folder">) => string) => {
+// A conversation's root is its seat's project, or the project whose folder holds it.
+const rootsOf = (): ((read: Pick<Read, "key" | "folder">) => string) => {
   const projects = Projects.list();
-  return ({ title, folder }) => {
-    const token = Titles.parse(title)?.token;
-    const named = projects.find((one) => one.token === token);
-    if (named) return named.folder;
+  const seats = Seating.all();
+  return ({ key, folder }) => {
+    const seated = projects.find((one) => one.key === seats.get(key)?.project);
+    if (seated) return seated.folder;
     return ProjectFolders.holding(projects, folder)?.folder ?? folder;
   };
 };
 
 const inScope = (all: Read[], { key, scope }: Pick<ResumableQuery, "key" | "scope">): Read[] => {
-  const here = all.find((one) => one.key === key) ?? { title: "", folder: cwdOf(key) ?? "" };
+  const here = all.find((one) => one.key === key) ?? { key, folder: cwdOf(key) ?? "" };
   if (scope === "all" || !here.folder) return all;
   const rootOf = rootsOf();
   const root = rootOf(here);

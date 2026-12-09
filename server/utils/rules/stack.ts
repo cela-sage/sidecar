@@ -4,6 +4,7 @@ import { Layers, type LayerLevel } from "../../../lib/sidecar/layers.ts";
 import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/sidecar/rules.ts";
 import type { RuleStack, RuleStackRow } from "../../../shared/types/project-proposal.ts";
+import type { Seat as Seated } from "../../../shared/types/session.ts";
 import type { Project, Role } from "../../../shared/types/task.ts";
 import { Roles } from "../sessions/roles.ts";
 import { Domains } from "../tasks/domains.ts";
@@ -19,7 +20,6 @@ interface Place {
 
 const SEAT_NAMES: Record<Seat, string> = { DL: "Domain Lead", IC: "Individual Contributor" };
 const LEVEL_NAMES: Record<LayerLevel, string> = { project: "Project rule", domain: "Domain rule", team: "Team rule" };
-const NOT_A_WORD = "(rules)";
 
 const lockedRow = (row: Pick<RuleStackRow, "id" | "name" | "who" | "text" | "path">): RuleStackRow => ({
   ...row,
@@ -64,14 +64,20 @@ const repoRows = ({ folders }: Project): RuleStackRow[] =>
     return [lockedRow({ id: `repo:${folder}`, name: "The repo's own CLAUDE.md", who: basename(folder), text, path })];
   });
 
-export interface StackTitleOptions {
+export interface StackSeatOptions {
   project: Project;
   seat: Seat;
-  word?: string;
+  place: Place;
 }
 
-const titleOf = ({ project: { token }, seat, word }: StackTitleOptions): string =>
-  `[${token}] ${seat}${word ? ` ${word}` : ""} ${NOT_A_WORD}`;
+// The seat a conversation in this place would hold, so the stack shows the layers such a conversation loads.
+const seatOf = ({ project, seat, place: { domain, team } }: StackSeatOptions): Seated => ({
+  role: seat,
+  project: project.key,
+  ...(domain ? { domain: domain.word.toLowerCase() } : {}),
+  ...(team ? { team: team.slug.toLowerCase() } : {}),
+  by: "YOU",
+});
 
 export interface StackRuleRowOptions {
   level: LayerLevel;
@@ -97,11 +103,10 @@ const ruleRow = ({ level, address, who, loaded }: StackRuleRowOptions): RuleStac
 };
 
 const of = (project: Project, address: RuleAddress): RuleStack => {
-  const { domain, team } = placeOf(address);
+  const place = placeOf(address);
+  const { domain, team } = place;
   const seat: Seat = team ? "IC" : "DL";
-  const loaded = Layers.onPath({ title: titleOf({ project, seat, word: team?.slug ?? domain?.word }) }).map(
-    (one) => one.level,
-  );
+  const loaded = Layers.onPath({ seat: seatOf({ project, seat, place }) }).map((one) => one.level);
   const base = { project: project.key };
   return {
     seat: team ? `an Individual Contributor on ${team.title}` : `the Domain Lead of ${domain?.title ?? project.name}`,

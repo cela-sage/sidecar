@@ -5,12 +5,9 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
-import type { Place } from "../../../shared/types/session.ts";
+import type { Place, Seat } from "../../../shared/types/session.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
-import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
-import { QaTitles } from "../../../shared/utils/qa.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
-import { Domains } from "../tasks/domains.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
 import { bySidecar, signed } from "./relay.ts";
@@ -63,14 +60,14 @@ const fileOf = (role: Role): string | undefined => pathOf(agentOf(role));
 const flagOf = (agent: string): string =>
   existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `sidecar:${agent}`;
 
-const agentFor = (name: string): { agent: string; file?: string } | undefined => {
-  if (QaTitles.slugOf(name)) {
-    const file = pathOf(QaTitles.AGENT);
-    return { agent: flagOf(QaTitles.AGENT), ...(file ? { file } : {}) };
+const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => {
+  if (Seated.isQa(seat)) {
+    const file = pathOf(Seated.QA_AGENT);
+    return { agent: flagOf(Seated.QA_AGENT), ...(file ? { file } : {}) };
   }
-  const seat = Titles.parse(name)?.role;
-  const file = seat && fileOf(seat);
-  return seat ? { agent: agentOf(seat), ...(file ? { file } : {}) } : undefined;
+  const role = seat?.role;
+  const file = role && fileOf(role);
+  return role ? { agent: agentOf(role), ...(file ? { file } : {}) } : undefined;
 };
 
 const roleOf = (agent?: string): LeadRole => {
@@ -83,16 +80,17 @@ const seatOf = (agent: string): Role | undefined => {
   return Role.find((seat) => agentOf(seat) === name);
 };
 
+// The Domain Lead running on a project's domain, or on any of its domains when none is named.
 const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
-  const places = Domains.placesOf(project.key);
+  const seats = Seating.all();
   const [entry] = liveEntries()
     .filter((one) => {
-      const title = one.name ? Titles.parse(one.name) : undefined;
-      if (title?.role !== "DL" || title.token !== project.token) return false;
-      return !domain || DomainSeats.homeOf(title, places) === domain.toLowerCase();
+      const seat = seats.get(keyOf(one.id));
+      if (seat?.role !== "DL" || seat.project !== project.key) return false;
+      return !domain || seat.domain === domain.toLowerCase();
     })
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  return entry?.name ? { key: keyOf(entry.id), name: entry.name } : undefined;
+  return entry ? { key: keyOf(entry.id), name: entry.name ?? keyOf(entry.id) } : undefined;
 };
 
 interface Sitting extends Pick<Launch, "seat" | "agent" | "by"> {
@@ -100,11 +98,11 @@ interface Sitting extends Pick<Launch, "seat" | "agent" | "by"> {
   place: Place;
 }
 
-// A conversation with no agent of its own is a contributor, the seat /spawn and relay --new give it.
+// The role is the place's, the launch's or its agent's. A conversation with none of them is one of yours.
 const sitDown = ({ key, seat, agent, place, by }: Sitting): void => {
   const bare = agent?.replace(/^[^:]+:/, "");
-  const role = seat ?? (agent ? seatOf(agent) : undefined) ?? "IC";
-  Seating.sit(key, { role, ...place, ...(bare ? { agent: bare } : {}), by });
+  const role = place.role ?? seat ?? (agent ? seatOf(agent) : undefined);
+  Seating.sit(key, { ...place, ...(role ? { role } : {}), ...(bare ? { agent: bare } : {}), by });
 };
 
 const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "from">): string => {
@@ -113,6 +111,7 @@ const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "fro
 };
 
 // The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
+// A placed conversation's id is chosen here, so its seat is saved before its first hook asks for it.
 const launch = async ({
   seat,
   agent = seat && agentOf(seat),
@@ -123,20 +122,27 @@ const launch = async ({
   isHis = false,
   from,
   name,
-  model = seat && Seats.termsOf(seat, Seats.teamOf(name)).model,
-  effort = seat && Seats.termsOf(seat, Seats.teamOf(name)).effort,
+  model = seat && Seats.termsOf(seat, place?.team).model,
+  effort = seat && Seats.termsOf(seat, place?.team).effort,
   sessionId,
 }: Launch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
+  const id = sessionId ?? (place ? randomUUID() : undefined);
+  const planned = id ? keyOf(id) : undefined;
+  const sitting = place ? { seat, agent, place, by } : undefined;
+  if (planned && sitting) sitDown({ key: planned, ...sitting });
   if (process.env.SIDECAR_LAUNCH === "echo") {
-    const key = keyOf(sessionId ?? randomUUID());
+    const key = planned ?? keyOf(randomUUID());
     console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key, place })}`);
-    if (place) sitDown({ key, seat, agent, place, by });
     return { key };
   }
+  const unseat = (): void => {
+    if (planned && sitting) Seating.drop(planned);
+  };
   if (!isLiveRoot()) {
     const failed = "a test server starts no conversation";
     console.error(`[launch] ${name ?? agent ?? "a conversation"} not started: ${failed}`);
+    unseat();
     return { failed };
   }
   const args = [
@@ -145,18 +151,21 @@ const launch = async ({
     ...(name ? ["--name", name] : []),
     ...(model ? ["--model", model] : []),
     ...(effort ? ["--effort", effort] : []),
-    ...(sessionId ? ["--session-id", sessionId] : []),
+    ...(id ? ["--session-id", id] : []),
     "--",
     wordsOf({ prompt, isHis, from }),
   ];
   const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS }).catch((error: unknown) => ({
     failed: failureText(error),
   }));
-  if ("failed" in ran) return ran;
+  if ("failed" in ran) {
+    unseat();
+    return ran;
+  }
   const [key] = ran.stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/) ?? [];
   if (!key) return {};
   Spawns.record({ key, by });
-  if (place) sitDown({ key, seat, agent, place, by });
+  if (sitting && key !== planned) sitDown({ key, ...sitting });
   return { key };
 };
 

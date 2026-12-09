@@ -15,9 +15,8 @@ import type {
   Thread,
   WorkstreamKind,
 } from "../../../shared/types/task.ts";
-import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
-import { Titles, type Ticketed } from "../../../shared/utils/titles.ts";
+import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
 import { deliver, type DeliverOptions } from "../sessions/inbox.ts";
@@ -217,11 +216,11 @@ const create = ({ title, description = "", kind, bug = false, parent, caller }: 
   return file;
 };
 
-const leadsOf = (sessions: LiveSession[], ticket: string | Ticketed): LiveSession[] =>
-  sessions.filter((one) => {
-    const title = (!one.archived || one.presence === "online") && one.name ? Titles.parse(one.name) : undefined;
-    return title?.role === "IC" && Titles.belongsTo(title, ticket);
-  });
+const leadsOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSession[] =>
+  sessions.filter(
+    (one) =>
+      (!one.archived || one.presence === "online") && one.seat?.role === "IC" && Seated.worksOn(one.seat, ticket),
+  );
 
 // An Individual Contributor goes the way a conversation's delete takes it, so its process ends while its transcript stays on disk.
 const remove = async ({ given, caller }: { given: string; caller: Caller }): Promise<{ stopped: string[] }> => {
@@ -335,8 +334,8 @@ const landingOf = ({ file, asked, caller }: LaneLandingOptions): Landing => {
   const project = projectOf(asked);
   if (file.task.project === project.key && file.task.domain) return { project, domain: file.task.domain };
   const places = Domains.placesOf(project.key);
-  const title = caller.from ? Titles.parse(caller.from) : undefined;
-  const own = title?.role === "DL" && title.token === project.token ? DomainSeats.homeOf(title, places) : undefined;
+  const { seat } = caller;
+  const own = seat?.role === "DL" && seat.project === project.key ? seat.domain : undefined;
   const [only] = places.words;
   const domain = own ?? (places.words.size === 1 ? only : undefined);
   return domain ? { project, domain } : { project };
@@ -603,9 +602,9 @@ export interface Heard {
 
 const hearersOf = ({ caller, kind, slug }: Heard): TaskFile[] => {
   if (slug && kind === "message") return TaskFiles.all().filter((one) => one.slug === slug);
-  const title = caller.from ? Titles.parse(caller.from) : undefined;
-  if (title?.role !== "IC") return [];
-  return TaskFiles.all().filter((one) => Titles.belongsTo(title, one));
+  const { seat } = caller;
+  if (seat?.role !== "IC") return [];
+  return TaskFiles.all().filter((one) => Seated.worksOn(seat, one));
 };
 
 const noLead = ({ slug, why }: { slug: string; why: string }): void => {

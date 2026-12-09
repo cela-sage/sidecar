@@ -120,7 +120,7 @@ const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<
       `only a Domain Lead or the Assistant raises a team change, and ${SidecarConfig.user()} decides it`,
       2,
     );
-  const project = TaskCaller.projectOf({ caller, asked }) ?? TaskCaller.titledOf(caller);
+  const project = TaskCaller.projectOf({ caller, asked }) ?? TaskCaller.seatedOf(caller);
   const plan = planned({ verb: ask.verb, ask, project });
   if (caller.who === "YOU") return { said: TeamChanges.land(plan.change) };
   const theirs = plan.domain.task.project;

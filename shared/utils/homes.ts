@@ -15,7 +15,7 @@ export interface Home {
 }
 
 // Everything a title can name in one project, by every name it answers to, and the domains that exist.
-export interface Book {
+export interface HomeBook {
   domains: Set<string>;
   teams: Map<string, string | undefined>;
   names: Map<string, Home>;
@@ -30,12 +30,12 @@ const namesOf = ({ slug, task }: Workstream): string[] =>
 
 // A name is kept by the first thing that claims it, and domains claim first, then teams, then tickets.
 // A ticket seats its agents in its team, and while it has none, on its domain.
-const bookOf = (project: string, all: Workstream[]): Book => {
+const bookOf = (project: string, all: Workstream[]): HomeBook => {
   const theirs = all.filter((one) => one.task.project === project);
   const domains = theirs.filter((one) => Workstreams.isDomain(one.task));
   const teams = theirs.filter((one) => Workstreams.isPermanent(one.task));
   const tickets = theirs.filter((one) => Workstreams.isTicket(one.task));
-  const book: Book = {
+  const book: HomeBook = {
     domains: new Set(domains.flatMap((one) => wordOf(one) ?? [])),
     teams: new Map(teams.map((one) => [one.slug.toLowerCase(), wordOf(one)])),
     names: new Map(),
@@ -70,7 +70,7 @@ const spokenOf = (title: RoleTitle): string[] => {
 interface Placing {
   title: RoleTitle;
   home: Home;
-  book: Book;
+  book: HomeBook;
 }
 
 const placed = ({ title, home, book }: Placing): Home | undefined => {
@@ -82,7 +82,7 @@ const placed = ({ title, home, book }: Placing): Home | undefined => {
 
 // A lead sits on a domain, and anyone else in a team, or on the domain while their ticket waits for one.
 // A title that names nothing still has a home when the project has a single domain.
-const homeOf = (title: RoleTitle, book: Book): Home | undefined => {
+const homeOf = (title: RoleTitle, book: HomeBook): Home | undefined => {
   if (!title.role || title.role === "EA") return undefined;
   for (const name of spokenOf(title)) {
     const named = book.names.get(name);

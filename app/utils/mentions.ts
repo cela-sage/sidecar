@@ -1,5 +1,4 @@
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
-import { Titles } from "../../shared/utils/titles.ts";
 import type { Mark, OrgConversation } from "./org.ts";
 import { ShellBlock } from "./shell-block.ts";
 import type { TaskMeta } from "./tasks.ts";
@@ -78,7 +77,7 @@ const handleOf = (row: OrgConversation, rivals: OrgConversation[]): string => {
 const rowOf = (row: OrgConversation, text: string): MentionRow => ({
   id: row.key,
   name: row.title,
-  group: Titles.parse(row.title)?.token ?? "",
+  group: row.project ?? "",
   text,
   mark: row.mark,
 });

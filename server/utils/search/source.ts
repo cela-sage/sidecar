@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { ChannelStore } from "../channels/store.ts";
 import { ChannelSync } from "../channels/sync.ts";
 import { Faces } from "../sessions/faces.ts";
+import { Projects } from "../projects.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import type { SearchDoc } from "./store.ts";
@@ -56,7 +56,7 @@ const channel = (slug: string): ChannelDocs => {
 const agents = (): SearchDoc[] =>
   liveSessions({ scope: "all" }).map((session): SearchDoc => {
     const title = session.name ?? session.key;
-    const parsed = session.name ? Titles.parse(session.name) : undefined;
+    const { seat } = session;
     const name = session.agent?.name ?? title;
     return {
       id: `agent:${session.key}`,
@@ -64,7 +64,7 @@ const agents = (): SearchDoc[] =>
       by: session.key,
       who: name,
       title,
-      names: [name, parsed?.role, parsed?.token].filter(Boolean).join(" "),
+      names: [name, seat?.role, Projects.find(seat?.project)?.token, seat?.team].filter(Boolean).join(" "),
       body: "",
     };
   });

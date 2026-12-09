@@ -21,7 +21,6 @@ const picked = ref<string>();
 const rows = computed(() =>
   sessions.map((session) => {
     const name = nameOf(session);
-    const title = Titles.parse(name);
     const asked = asking.find((thread) => thread.ask?.from === name);
     const state: AgentState = asked ? "needs input" : Tasks.agentStateOf(session);
     const at = turnAt(asked ? Date.parse(asked.at) : session.lastActive);
@@ -29,9 +28,8 @@ const rows = computed(() =>
     return {
       key: session.key,
       name,
-      token: title?.token,
-      rest: title?.rest ?? name,
-      isLead: title?.role === "IC",
+      rest: Titles.shown(name),
+      isLead: session.seat?.role === "IC",
       isHeld,
       state: isHeld ? `${state} · in your terminal` : state,
       look: LOOK[state],
@@ -96,9 +94,7 @@ const turnAt = (ms?: number): string => {
         <div class="line">
           <TaskDot class="row-dot" :look="row.look" />
           <div class="what">
-            <span class="name"
-              ><span v-if="row.token" class="token">[{{ row.token }}]</span> {{ row.rest }}</span
-            >
+            <span class="name">{{ row.rest }}</span>
             <span class="facts">
               <span class="state mono-meta">{{ row.state }}</span>
               <span v-if="!row.isLead && row.detail" class="note">{{ row.detail }}</span>
@@ -191,10 +187,6 @@ const turnAt = (ms?: number): string => {
 
 .name {
   @apply ink-text-body-strong leading-snug wrap-break-word;
-}
-
-.token {
-  @apply text-ink-secondary;
 }
 
 .facts {

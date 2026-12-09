@@ -115,7 +115,7 @@ export interface Choice {
 
 export interface Home {
   slug?: string;
-  token?: string;
+  project?: string;
 }
 
 export interface CardsInput {
@@ -133,29 +133,22 @@ type Context = Pick<CardsInput, "sessions" | "projectOf">;
 export interface NoticeCardsSpeakerOptions {
   sessions: LiveSession[];
   key: string;
-  slug?: string;
 }
 
-const speakerOf = ({ sessions, key, slug = "" }: NoticeCardsSpeakerOptions): Speaker =>
-  ChannelCast.speaker(ChannelCast.castOf({ slug, members: [], removed: [] }, sessions), key);
+const speakerOf = ({ sessions, key }: NoticeCardsSpeakerOptions): Speaker =>
+  ChannelCast.speaker(ChannelCast.castOf({ members: [], removed: [] }, sessions), key);
 
 export interface NoticeCardsSpeakerByTitleOptions {
   sessions: LiveSession[];
   from?: string;
-  slug?: string;
 }
 
-const speakerByTitle = ({ sessions, from = "", slug = "" }: NoticeCardsSpeakerByTitleOptions): Speaker => {
+const speakerByTitle = ({ sessions, from = "" }: NoticeCardsSpeakerByTitleOptions): Speaker => {
   const session = sessions.find((one) => one.key === from || one.name === from);
-  if (session) return speakerOf({ sessions, key: session.key, slug });
-  const parsed = Titles.parse(from);
-  const after = parsed?.role ? parsed.words.slice(parsed.words.indexOf(parsed.role) + 1) : (parsed?.words ?? []);
-  const name = (Titles.isSlugged(parsed?.role) ? after.slice(1) : after).join(" ") || from || "An agent";
+  if (session) return speakerOf({ sessions, key: session.key });
+  const name = (from && Titles.shown(from)) || "An agent";
   return { key: from, kind: "agent", name, work: "", isMember: false, presence: "offline" };
 };
-
-const tokenOf = (session: LiveSession | undefined): string | undefined =>
-  session?.name ? Titles.parse(session.name)?.token : undefined;
 
 const whereOf = (project: string | undefined, place: string): string => [project, place].filter(Boolean).join(" · ");
 
@@ -166,10 +159,10 @@ export interface NoticeCardsSessionWhereOptions {
 }
 
 const sessionWhere = ({ session, context: { projectOf }, fallback = "" }: NoticeCardsSessionWhereOptions): string =>
-  whereOf(projectOf({ token: tokenOf(session) }), session ? Notices.whereOf(session) : fallback);
+  whereOf(projectOf({ project: session?.seat?.project }), session ? Notices.whereOf(session) : fallback);
 
 const mentionOf = ({ id, what, detail: raise }: AskOf<"mention">, { sessions, projectOf }: Context): MentionCard => {
-  const speaker = speakerOf({ sessions, key: raise.from, slug: raise.slug });
+  const speaker = speakerOf({ sessions, key: raise.from });
   const where = whereOf(projectOf({ slug: raise.slug }), `#${raise.slug}`);
   return { id, kind: "mention", at: raise.at, name: speaker.name, where, text: what, speaker, raise };
 };
@@ -245,7 +238,7 @@ const decisionOf = (
   { id, detail: ask }: AskOf<"escalation" | "hire">,
   { sessions, projectOf }: Context,
 ): EscalationCard => {
-  const speaker = speakerByTitle({ sessions, from: ask.from, slug: ask.slug });
+  const speaker = speakerByTitle({ sessions, from: ask.from });
   const where = whereOf(projectOf({ slug: ask.slug }), `#${ask.slug}`);
   const tag = ask.kind === "hire" ? "Hire" : "Escalation";
   const { slug, thread, options, question: text } = ask;

@@ -130,7 +130,8 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const name = file
     ? Titles.asLead({ was, token: home.token, slug: file.slug, role })
     : Titles.inProject({ was, token: home.token });
-  const team = Seats.teamOf(name);
+  const place = file ? Homes.placeOf(file) : { project: home.key };
+  const { team } = place;
   const raised = isRaised ? Seats.raised(team) : undefined;
   const { model, effort } = raised ?? Seats.termsOf(role, team);
   const told = raised ? Seats.toldRaised(raised) : role === "IC" && Seats.toldAtStart(team);
@@ -143,7 +144,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
       : undefined;
   const ran = await Roles.launch({
     ...(file ? { agent: Roles.agentOf(role) } : {}),
-    place: file ? Homes.placeOf(file) : { project: home.key },
+    place,
     cwd: home.folder,
     prompt: told ? `${asked}\n\n${told}` : asked,
     by: "YOU",

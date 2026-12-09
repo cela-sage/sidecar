@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Chip, Tooltip } from "@cela/design";
 import { Priority } from "~~/shared/types/task";
-import { Titles } from "~~/shared/utils/titles";
 import { Workstreams } from "~~/shared/utils/workstream";
 import type { TicketSet } from "~/stores/ticket";
 import type { TaskMeta } from "~/utils/tasks";
@@ -26,7 +25,7 @@ const teams = computed(() =>
 const lead = computed(() => {
   const { team } = meta.task;
   if (!team) return undefined;
-  const seat = Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL");
+  const seat = Tasks.railOf(sc.sessions.value, team).find((one) => one.seat?.role === "AL");
   return seat ? (seat.agent?.name ?? nameOf(seat)) : undefined;
 });
 

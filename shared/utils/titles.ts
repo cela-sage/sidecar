@@ -94,4 +94,14 @@ const wordAfterRole = ({ role, words }: RoleTitle): string | undefined =>
 
 const tagOf = (role?: Role): Role | undefined => (role === "EA" ? undefined : role);
 
-export const Titles = { asLead, belongsTo, inProject, isSlugged, parse, subjectOf, tagOf, wordAfterRole };
+// The agent names its own conversation. A title from before seats opens with its project, role and work, which a row
+// now shows from the seat, so only the subject after them is kept.
+const shown = (name: string): string => {
+  const title = parse(name);
+  if (!title) return name;
+  if (!title.role) return title.rest;
+  const after = title.words.slice(title.words.indexOf(title.role) + 1);
+  return (isSlugged(title.role) ? after.slice(1) : after).join(" ") || title.rest;
+};
+
+export const Titles = { asLead, belongsTo, inProject, isSlugged, parse, shown, subjectOf, tagOf, wordAfterRole };

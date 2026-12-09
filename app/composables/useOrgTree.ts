@@ -31,9 +31,5 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
 export const useCarriedRow = (): ComputedRef<OrgConversation | undefined> => {
   const desk = $desk();
   const tree = useOrgTree();
-  return computed(() =>
-    [...tree.value.unplaced, ...tree.value.projects.flatMap((one) => one.conversations)].find(
-      (one) => one.key === desk.carrying,
-    ),
-  );
+  return computed(() => tree.value.homeless.find((one) => one.key === desk.carrying));
 };

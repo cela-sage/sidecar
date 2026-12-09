@@ -30,15 +30,14 @@ const whoOf = (from: string | undefined, sessions: LiveSession[]): string => {
   if (!from) return "An agent";
   const session = sessions.find((one) => one.key === from || one.name === from);
   if (session?.agent) return session.agent.name;
-  const title = session?.name ?? from;
-  return Titles.parse(title)?.rest || title;
+  return Titles.shown(session?.name ?? from);
 };
 
-const whereOf = ({ name, cwd }: LiveSession): string => {
-  const title = name ? Titles.parse(name) : undefined;
-  if (!title) return cwd.split("/").filter(Boolean).at(-1) ?? cwd;
-  const slug = Titles.isSlugged(title.role) ? Titles.wordAfterRole(title) : undefined;
-  return slug ? `#${slug}` : `[${title.token}]`;
+// Where a conversation works, as its seat says: its team or ticket, else its project, else its folder.
+const whereOf = ({ seat, cwd }: LiveSession): string => {
+  const work = seat?.team ?? seat?.ticket;
+  if (work) return `#${work}`;
+  return seat?.project ? `[${seat.project}]` : (cwd.split("/").filter(Boolean).at(-1) ?? cwd);
 };
 
 const placeOf = (ask: Ask, sessions: LiveSession[]): string => {

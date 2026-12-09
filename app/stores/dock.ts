@@ -44,8 +44,10 @@ export const $dock = defineStore(() => {
   const isQuiet = ref(false);
 
   // Before both lists land, a conversation reads as No project, and its shell would open in the wrong folder.
+  // A conversation of yours sits in your room, and its seat still names the project it works in.
   const projectOf = (key: string): DockProject => {
-    const group = Org.placeOf(tree.value, key)?.group;
+    const seated = sc.sessions.value.find((one) => one.key === key)?.seat?.project;
+    const group = Org.placeOf(tree.value, key)?.group ?? tree.value.projects.find((one) => one.project.key === seated);
     if (group) {
       const { project, tint } = group;
       return { key: project.key, name: project.name, folder: project.folder, project, tint };

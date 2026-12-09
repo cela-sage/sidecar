@@ -26,6 +26,7 @@ export interface OrgConversation {
   title: string;
   name: string;
   role?: Role;
+  project?: string;
   mark: Mark;
   presence: Presence;
   slug?: string;
@@ -35,6 +36,7 @@ export interface OrgConversation {
   work?: string;
 }
 
+// A team: its channel and the seats in it, its Accountable Lead first.
 export interface OrgTask {
   meta: TaskMeta;
   status: TaskState;
@@ -42,6 +44,7 @@ export interface OrgTask {
   leads: OrgConversation[];
 }
 
+// A domain: the seats on the domain itself, its leads and anyone whose ticket waits for a team, then its teams.
 export interface OrgDomain {
   meta: TaskMeta;
   word: string;
@@ -50,25 +53,24 @@ export interface OrgDomain {
   mark?: Mark;
 }
 
+// A project holds domains and nothing else. A team that names no domain of the project waits in unfiled, a channel
+// and never a seat, because every seat sits on a domain or in a team, or leaves the project for your room.
 export interface OrgProject {
   project: Project;
   tint: string;
   mark?: Mark;
-  leads: OrgConversation[];
   alone?: OrgConversation;
   domains: OrgDomain[];
-  tasks: OrgTask[];
-  noDomain: OrgTask[];
-  adrift: OrgConversation[];
-  strays: OrgConversation[];
-  conversations: OrgConversation[];
+  unfiled: OrgTask[];
 }
 
+// Your room holds your assistants, then every conversation the sidecar started that has no domain or team to sit in.
+// A conversation the sidecar did not start has no seat and is not in the tree.
 export interface OrgTree {
   assistants: OrgConversation[];
+  homeless: OrgConversation[];
   inbox: TaskMeta[];
   projects: OrgProject[];
-  unplaced: OrgConversation[];
   open: number;
   conversations: number;
 }

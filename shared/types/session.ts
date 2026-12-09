@@ -64,8 +64,9 @@ export interface SessionLane {
 
 // Where the sidecar seated a conversation it started: the role it holds and the project, domain and team it works in.
 // The title is the agent's own and says none of this, so a conversation the sidecar did not start has no seat.
+// A seat with no role is one of yours, such as a plain /spawn, and acts as you.
 export interface Seat {
-  role: Role;
+  role?: Role;
   project?: string;
   domain?: string;
   team?: string;
@@ -74,8 +75,8 @@ export interface Seat {
   by: string;
 }
 
-// Where a seat works, without the role that sits there.
-export type Place = Pick<Seat, "project" | "domain" | "team" | "ticket">;
+// Where a new conversation works, and the role it holds there when its agent does not already say.
+export type Place = Pick<Seat, "role" | "project" | "domain" | "team" | "ticket">;
 
 export interface LiveSession {
   id: string;

@@ -48,7 +48,7 @@ const session = computed(() => sc.sessions.value.find((one) => one.key === key.v
 const orgRow = computed(() => Org.placeOf(tree.value, key.value)?.row);
 const name = computed(() => orgRow.value?.name ?? (session.value ? nameOf(session.value) : ""));
 const face = computed(() => orgRow.value?.agent ?? session.value?.agent);
-const role = computed(() => (session.value?.name ? Titles.parse(session.value.name)?.role : undefined));
+const role = computed(() => session.value?.seat?.role);
 const agentAs = (state: Agent.State): Agent | undefined =>
   face.value ? faceOf({ name: face.value.name, role: role.value, state }) : undefined;
 const liveState = computed((): Agent.State =>
@@ -90,7 +90,7 @@ const mode = computed(() => {
 });
 
 const isDetailed = computed(() => chatDetail.detail.value !== "answers");
-const cast = computed(() => ChannelCast.castOf({ slug: "", members: [], removed: [] }, sc.sessions.value));
+const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
 
 const blocks = computed(() => {
   const all = ConversationBlocks.of({

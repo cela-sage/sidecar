@@ -170,8 +170,7 @@ const seated = ({ team: slug = "", text, cwd, name, agent }: RelayStart): Seated
 };
 
 const demandBuilder = (me: string, agent?: string): void => {
-  const title = me ? Titles.parse(TaskCaller.titleByKey(me) ?? "") : undefined;
-  if (title?.role !== "DL" || !agent || Roles.seatOf(agent) !== "IC") return;
+  if (!me || Seating.of(me)?.role !== "DL" || !agent || Roles.seatOf(agent) !== "IC") return;
   throw new Refusal(
     "a Domain Lead starts no Individual Contributor: a ticket reaches its team through todo, and the team's Accountable Lead starts its own",
     2,
@@ -206,7 +205,14 @@ const placeOf = ({ me, by, name, cwd, seat }: Placing): Place => {
   if (seat) return Homes.placeOf(seat.team);
   const titled =
     name && Titles.parse(name)?.role ? Seating.fromTitle({ name, by, workstreams: TaskFiles.all() }) : undefined;
-  if (titled) return { project: titled.project, domain: titled.domain, team: titled.team, ticket: titled.ticket };
+  if (titled)
+    return {
+      role: titled.role,
+      project: titled.project,
+      domain: titled.domain,
+      team: titled.team,
+      ticket: titled.ticket,
+    };
   const project =
     (me ? Seating.of(me)?.project : undefined) ??
     Projects.list().find((one) => one.folders.some((folder) => isInside(cwd, folder)))?.key;

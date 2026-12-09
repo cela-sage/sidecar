@@ -1,6 +1,5 @@
 import type { Channel } from "~~/shared/types/channel";
 import { Handles } from "../../shared/utils/handles.ts";
-import { Titles } from "../../shared/utils/titles.ts";
 import { ChannelCast, type Cast, type Speaker, type Tone } from "./channel-cast.ts";
 import { andList } from "./label.ts";
 
@@ -26,8 +25,9 @@ const OUTSIDE_MAX = 6;
 const WORD = /^[\p{L}\p{N}_-]+$/u;
 const QUIET = "no @ · notifies no one";
 
-const homeOf = (channel: Channel): string | undefined =>
-  channel.members.map((one) => Titles.parse(one.title)?.token).find(Boolean);
+// The project the channel's members work in, read from the cast, which holds each one's seat.
+const homeOf = (channel: Channel, cast: Cast): string | undefined =>
+  channel.members.map((one) => cast.get(one.key)?.project).find(Boolean);
 
 const raisersOf = (channel: Channel): Set<string> => {
   const raised = new Set(channel.raised);
@@ -78,7 +78,7 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
     note: `notifies ${online.length}`,
     isUrgent: false,
   };
-  const home = homeOf(channel);
+  const home = homeOf(channel, cast);
   const outside = [...cast.values()]
     .filter((one) => !one.isMember && one.kind === "agent" && !!one.face && one.presence === "online" && fits(one))
     .sort(ChannelCast.byName)
@@ -89,7 +89,7 @@ const offer = ({ channel, cast, query, busy }: OfferInput): ChannelPick[] => {
       section: "out",
       speaker: one,
       name: one.name,
-      work: one.token && one.token !== home ? `${one.work} · ${one.token}` : one.work,
+      work: one.project && one.project !== home ? `${one.work} · ${one.project}` : one.work,
       note: "one read",
       isUrgent: false,
     }));

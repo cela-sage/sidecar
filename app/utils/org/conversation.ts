@@ -1,18 +1,14 @@
-import type { LiveSession, Presence, SessionAgent } from "~~/shared/types/session";
+import type { LiveSession, Presence, Seat, SessionAgent } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { Busy } from "../../../shared/utils/busy.ts";
-import { Titles, type RoleTitle } from "../../../shared/utils/titles.ts";
+import { Titles } from "../../../shared/utils/titles.ts";
 import { Tasks, type AgentState } from "../tasks.ts";
 import type { Mark, OrgConversation, OrgProject, OrgTask } from "./types.ts";
 
+// A conversation the sidecar seated with a role.
 export interface Placed {
   session: LiveSession;
-  title: RoleTitle & { role: Role };
-}
-
-export interface Owned {
-  session: LiveSession;
-  title: RoleTitle;
+  seat: Seat & { role: Role };
 }
 
 export interface Heard {
@@ -57,19 +53,14 @@ const worst = (marks: Mark[]): Mark | undefined => {
   return was;
 };
 
-const sameWord = (a = "", b = ""): boolean => a.toLowerCase() === b.toLowerCase();
-
 const placedOf = (sessions: LiveSession[]): Placed[] =>
   sessions.flatMap((session) => {
-    const title = session.name ? Titles.parse(session.name) : undefined;
-    return title?.role ? [{ session, title: { ...title, role: title.role } }] : [];
+    const role = session.seat?.role;
+    return session.seat && role ? [{ session, seat: { ...session.seat, role } }] : [];
   });
 
-const ownedOf = (sessions: LiveSession[]): Owned[] =>
-  sessions.flatMap((session) => {
-    const title = session.name ? Titles.parse(session.name) : undefined;
-    return title && !title.role ? [{ session, title }] : [];
-  });
+const shownOf = (session: LiveSession): string =>
+  Titles.shown(session.name || session.cwd.split("/").filter(Boolean).at(-1) || session.key);
 
 const isWorking = ({ state }: SessionAgent): boolean => state === "working";
 
@@ -124,10 +115,9 @@ const markOf = ({ session, heard, marks }: ConversationMarkOptions): Mark => {
 export interface ConversationLooseOptions {
   session: LiveSession;
   heard: Heard;
-  name?: string;
 }
 
-const looseOf = ({ session, heard, name }: ConversationLooseOptions): OrgConversation => {
+const looseOf = ({ session, heard }: ConversationLooseOptions): OrgConversation => {
   const title = session.name || session.cwd.split("/").filter(Boolean).at(-1) || session.key;
   const marks: Record<AgentState, Mark> = {
     working: liveOf(session, heard),
@@ -138,7 +128,8 @@ const looseOf = ({ session, heard, name }: ConversationLooseOptions): OrgConvers
   return {
     key: session.key,
     title,
-    name: name ?? title,
+    name: shownOf(session),
+    ...(session.seat?.project ? { project: session.seat.project } : {}),
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
     ...(session.agent ? { agent: session.agent } : {}),
@@ -146,15 +137,9 @@ const looseOf = ({ session, heard, name }: ConversationLooseOptions): OrgConvers
   };
 };
 
-const nameOf = ({ title }: Placed, slug?: string): string => {
-  const after = title.words.slice(title.words.indexOf(title.role) + 1);
-  const words = slug && sameWord(after[0], slug) ? after.slice(1) : after;
-  return words.join(" ") || title.rest;
-};
-
 const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Placing): OrgConversation => {
-  const { session, title } = placed;
-  const isLead = isTeamSeat(title.role);
+  const { session, seat } = placed;
+  const isLead = isTeamSeat(seat.role);
   const marks: Record<AgentState, Mark> = {
     working: liveOf(session, heard),
     "needs input": isLead ? "needs" : "waits",
@@ -164,8 +149,9 @@ const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Pla
   return {
     key: session.key,
     title: session.name ?? "",
-    name: nameOf(placed, slug),
-    role: title.role,
+    name: shownOf(session),
+    role: seat.role,
+    ...(seat.project ? { project: seat.project } : {}),
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
     ...(slug ? { slug } : {}),
@@ -176,7 +162,7 @@ const conversationOf = (placed: Placed, { slug, waiting = false, ...heard }: Pla
 };
 
 const byLead = (a: Placed, b: Placed): number =>
-  LEAD_ORDER.indexOf(a.title.role) - LEAD_ORDER.indexOf(b.title.role) || Tasks.agentOrder(a.session, b.session);
+  LEAD_ORDER.indexOf(a.seat.role) - LEAD_ORDER.indexOf(b.seat.role) || Tasks.agentOrder(a.session, b.session);
 
 const presenceOf = ({ mark, presence }: { mark: Mark; presence?: Presence }): Presence =>
   presence ?? (mark === "offline" ? "offline" : "online");
@@ -191,17 +177,11 @@ const byName = (a: OrgConversation, b: OrgConversation): number =>
 const byCrew = (a: OrgConversation, b: OrgConversation): number =>
   Number(b.role === "AL") - Number(a.role === "AL") || byName(a, b);
 
-const tasksOf = ({ domains, tasks, noDomain }: OrgProject): OrgTask[] => [
-  ...domains.flatMap((one) => one.teams),
-  ...tasks,
-  ...noDomain,
-];
+const tasksOf = ({ domains, unfiled }: OrgProject): OrgTask[] => [...domains.flatMap((one) => one.teams), ...unfiled];
 
 const rowsOf = (group: OrgProject): OrgConversation[] => [
-  ...group.leads,
-  ...group.strays,
+  ...group.domains.flatMap((one) => one.leads),
   ...tasksOf(group).flatMap((one) => one.leads),
-  ...group.conversations,
 ];
 
 export const Rows = {
@@ -214,11 +194,9 @@ export const Rows = {
   isTeamSeat,
   looseOf,
   onlineOf,
-  ownedOf,
   placedOf,
   presenceOf,
   rowsOf,
-  sameWord,
   tasksOf,
   worst,
 };

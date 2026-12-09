@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import { Roles } from "./roles.ts";
-import { Seats } from "./seats.ts";
+import { Seating } from "./seating.ts";
 import { transcriptIndex } from "./transcripts.ts";
 
 const KIND = "seat-file";
@@ -21,8 +21,7 @@ const framed = (body: string): string =>
   `The sidecar passes you your seat file again, because it changed since this conversation started and a restart keeps the old text. Work by this from here:\n\n${body}`;
 
 const passOn = (key: string): string | undefined => {
-  const name = Seats.nameOf(key);
-  const path = name && Roles.agentFor(name)?.file;
+  const path = Roles.agentFor(Seating.of(key))?.file;
   if (!path) return undefined;
   const body = bodyOf(readFileSync(path, "utf8"));
   const hash = createHash("sha256").update(body).digest("hex");

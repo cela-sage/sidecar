@@ -2,25 +2,25 @@ import { Refusal } from "../../../../lib/sidecar/refusal.ts";
 import type { DismissAsker, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
 import type { LiveSession } from "../../../../shared/types/session.ts";
 import type { TaskFile } from "../../../../shared/types/task.ts";
-import { Titles } from "../../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../../shared/utils/workstream.ts";
 import { Members } from "../../channels/members.ts";
 import { Reach } from "../../channels/reach.ts";
 import { Projects } from "../../projects.ts";
 import { Faces } from "../../sessions/faces.ts";
 import { liveSessions } from "../../sessions/index.ts";
+import { Seating } from "../../sessions/seating.ts";
 import { TaskCaller } from "../caller.ts";
 import { Domains } from "../domains.ts";
 import { Teams } from "../teams.ts";
 import type { DismissSeat, Dismissable, DismissableOf } from "./reach.ts";
 
 const seatOf = ({ who, key, title: from }: DismissAsker): DismissSeat => {
-  const title = from ? Titles.parse(from) : undefined;
-  return { who, ...(key ? { key } : {}), from, title, project: Projects.byToken(title?.token)?.key };
+  const seat = key ? Seating.of(key) : undefined;
+  return { who, ...(key ? { key } : {}), from, ...(seat ? { seat, project: seat.project } : {}) };
 };
 
-const nameOf = ({ key, name, agent }: LiveSession): string => {
-  if (name && Titles.parse(name)?.role === "EA") return "the Assistant";
+const nameOf = ({ key, seat, agent }: LiveSession): string => {
+  if (seat?.role === "EA") return "the Assistant";
   return agent?.name ?? Faces.nameOf(key);
 };
 
@@ -30,18 +30,21 @@ const askerOf = (session: string): DismissAsker => {
 };
 
 const callerOf = (asker: DismissAsker, asked?: string): DismissSeat => {
-  const project = TaskCaller.projectOf({ caller: { who: asker.who, from: asker.title }, asked });
+  const seated = seatOf(asker);
+  const project = TaskCaller.projectOf({
+    caller: { who: asker.who, ...(seated.seat ? { seat: seated.seat } : {}) },
+    asked,
+  });
   if (!project && asker.who !== "EA" && asker.who !== "YOU")
-    throw new Refusal("your title names no project, so you dismiss nothing", 2);
-  return { ...seatOf(asker), project };
+    throw new Refusal("your seat is in no project, so you dismiss nothing", 2);
+  return { ...seated, project };
 };
 
 const agentOf = (given: string, project?: string): LiveSession => {
   const sessions = liveSessions();
-  const token = Projects.find(project)?.token;
   const faces = Faces.all();
   const members = sessions
-    .filter((one) => !token || (!!one.name && Titles.parse(one.name)?.token === token))
+    .filter((one) => !project || one.seat?.project === project)
     .map(({ key, agent }) => ({ key, name: agent?.name ?? faces.get(key)?.name }));
   const found = Reach.resolve(given.replace(/^@/, ""), { members, left: [], everyone: [], removed: [] });
   if (found.length > 1)
@@ -63,9 +66,15 @@ const RESOLVE: { [K in DismissKind]: (given: string, project?: string) => Dismis
   },
   agent: (given, project) => {
     const session = agentOf(given, project);
-    const seat = seatOf({ who: "YOU", title: session.name });
+    const seat = session.seat;
     const label = nameOf(session);
-    return { kind: "agent", session, label, project: seat.project, seat: { ...seat, who: seat.title?.role ?? "YOU" } };
+    const target: DismissSeat = {
+      who: seat?.role ?? "YOU",
+      key: session.key,
+      ...(session.name ? { from: session.name } : {}),
+      ...(seat ? { seat, project: seat.project } : {}),
+    };
+    return { kind: "agent", session, label, ...(seat?.project ? { project: seat.project } : {}), seat: target };
   },
 };
 
@@ -75,7 +84,7 @@ const domainLeadsOf = (file: TaskFile): LiveSession[] =>
     slug: file.slug,
     isDomain: true,
     room: Domains.roomOf(file),
-    token: Projects.find(file.task.project)?.token,
+    project: file.task.project,
   }).flatMap((one) => (one.role === "DL" || one.role === "SL" ? [one.session] : []));
 
 const countOf = (count: number, noun: string): string => {
@@ -83,17 +92,16 @@ const countOf = (count: number, noun: string): string => {
   return count === 1 ? `its one ${noun} goes` : `its ${count} ${noun}s go`;
 };
 
-const placeOf = (session: LiveSession): string => {
-  const title = session.name ? Titles.parse(session.name) : undefined;
-  const team = Teams.inside(session.name);
+const placeOf = ({ seat }: LiveSession): string => {
+  const team = Teams.inside(seat);
   if (team) return `#${team.slug}`;
-  return Projects.byToken(title?.token)?.name ?? "the sidecar";
+  return Projects.find(seat?.project)?.name ?? "the sidecar";
 };
 
 const rowOf = (target: Dismissable): DismissRow => {
   if (target.kind === "agent") {
     const { session } = target;
-    const role = target.seat.title?.role;
+    const role = target.seat.seat?.role;
     const sub = [role, placeOf(session)].filter(Boolean).join(" · ");
     return { key: session.key, name: target.label, sub, isPlace: false, goes: [session.key] };
   }

@@ -11,19 +11,18 @@ import type {
   TeamBoard,
   TeamTask,
 } from "../../../shared/types/turn.ts";
-import { DomainSeats } from "../../../shared/utils/domain-seats.ts";
-import { Titles, type Ticketed } from "../../../shared/utils/titles.ts";
+import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
 import { Channels } from "../channels/index.ts";
 import { Projects } from "../projects.ts";
 import { TaskCaller } from "../tasks/caller.ts";
-import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { Board, type Claimed } from "./board.ts";
 import { liveSessions } from "./index.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
+import { Seating } from "./seating.ts";
 import { Worked } from "./worked.ts";
 
 export interface Claim {
@@ -39,20 +38,14 @@ const DENIED: Record<Extract<Claimed, { deny: string }>["deny"], string> = {
   none: "nothing is free on the board, so ask your Accountable Lead",
 };
 
-const titleOf = ({ name }: Pick<LiveSession, "name">): ReturnType<typeof Titles.parse> =>
-  name ? Titles.parse(name) : undefined;
-
-const crewOf = (ticket: string | Ticketed, sessions: LiveSession[]): LiveSession[] =>
-  sessions.filter((one) => {
-    const title = titleOf(one);
-    return !!title && Titles.belongsTo(title, ticket);
-  });
+const crewOf = (ticket: string | NamedWork, sessions: LiveSession[]): LiveSession[] =>
+  sessions.filter((one) => Seated.worksOn(one.seat, ticket));
 
 const byLive = (a: LiveSession, b: LiveSession): number =>
   Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
 const leadOf = (crew: LiveSession[]): LiveSession | undefined =>
-  crew.filter((one) => titleOf(one)?.role === "AL").toSorted(byLive)[0];
+  crew.filter((one) => one.seat?.role === "AL").toSorted(byLive)[0];
 
 // The AL writes an owner by name in its native list and a claim writes the key, so both read as the key.
 const ownerOf = (owner: string, crew: LiveSession[]): string => {
@@ -117,25 +110,20 @@ const runByOf = (team: TaskFile, files: TaskFile[]): string | undefined =>
 
 export interface DomainListsOptions {
   domain: TaskFile;
-  files: TaskFile[];
   sessions: LiveSession[];
 }
 
 // An archived conversation can leave an unfinished list on disk for ever, so only a conversation still in the tree counts.
-const listsOf = ({ domain, files, sessions }: DomainListsOptions): DomainList[] => {
+const listsOf = ({ domain, sessions }: DomainListsOptions): DomainList[] => {
   const { project = "", domain: word = "" } = domain.task;
-  const token = (Projects.named(project)?.token ?? project).toLowerCase();
-  const places = Domains.placesOf(project, files);
+  const key = Projects.named(project)?.key ?? project;
   return sessions
-    .filter((one) => {
-      const title = titleOf(one);
-      return (
+    .filter(
+      (one) =>
         (!one.archived || one.presence === "online") &&
-        title?.role === "DL" &&
-        title.token.toLowerCase() === token &&
-        DomainSeats.isSeatedOn({ title, word: word.toLowerCase(), places })
-      );
-    })
+        one.seat?.role === "DL" &&
+        Seated.isOnDomain(one.seat, { project: key, domain: word }),
+    )
     .toSorted(byLive)
     .flatMap((one): DomainList[] => {
       const sessionId = Worked.sessionIdOf(one.key);
@@ -179,7 +167,7 @@ const all = (): BoardsRead => {
         one.slug,
         {
           slug: one.slug,
-          lists: listsOf({ domain: one, files, sessions }),
+          lists: listsOf({ domain: one, sessions }),
           teams: teamLinesOf({ domain: one, files, boards: teams }),
         },
       ]),
@@ -218,11 +206,12 @@ let seen = new Map<string, string>();
 // A lead ticks with its native TaskUpdate, which never reaches the server, and the list is gone seconds after the last tick.
 const sweep = (): void => {
   const next = new Map<string, string>();
-  for (const { id, name } of liveEntries()) {
-    const title = name ? Titles.parse(name) : undefined;
-    const slug = title?.role === "AL" ? Titles.wordAfterRole(title) : undefined;
-    if (!slug && title?.role !== "DL") continue;
+  const seats = Seating.all();
+  for (const { id } of liveEntries()) {
     const key = keyOf(id);
+    const seat = seats.get(key);
+    const slug = seat?.role === "AL" ? seat.team : undefined;
+    if (!slug && seat?.role !== "DL") continue;
     const items = Board.of(id);
     Board.keep(id);
     if (items.some(({ status }) => status !== "completed")) Board.forget(id);

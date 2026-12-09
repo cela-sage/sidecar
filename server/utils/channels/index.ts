@@ -14,7 +14,6 @@ import type { Delivery, LiveSession, Moved } from "../../../shared/types/session
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { TaskCaller } from "../tasks/caller.ts";
@@ -146,15 +145,15 @@ const post = async ({
     text,
     members,
     left: Members.removedOf(folded, sessions).map(({ key, agent }) => ({ key, name: agent?.name })),
-    everyone: sessions.flatMap(({ key, name, agent }) => {
-      const token = name ? Titles.parse(name)?.token : undefined;
+    everyone: sessions.flatMap(({ key, seat, agent }) => {
+      const token = Projects.find(seat?.project)?.token;
       return agent ? [{ key, name: agent.name, ...(token ? { project: token } : {}) }] : [];
     }),
     removed: removedOf(sessions),
     thread: root ? inThread(folded, root.id) : [],
     archived: folded.archived,
     isConversation: (key) => known.has(key),
-    seatOf: (key) => Domains.seatOf(sessions.find((one) => one.key === key)?.name),
+    seatOf: (key) => Domains.seatOf(sessions.find((one) => one.key === key)?.seat),
   });
   const said = text.trim();
   const saved = ChannelStore.append(file.slug, {

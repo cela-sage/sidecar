@@ -34,25 +34,25 @@ const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
     const row = rowsOf(group).find(is);
     if (row) return { row, group };
   }
-  const row = [...tree.assistants, ...tree.unplaced].find(is);
+  const row = [...tree.assistants, ...tree.homeless].find(is);
   return row ? { row } : undefined;
 };
 
+// The domains' own seats, and the team seats that are running.
 const reachableIn = (group: OrgProject): OrgConversation[] => [
-  ...group.leads,
-  ...group.strays,
+  ...group.domains.flatMap((one) => one.leads),
   ...tasksOf(group).flatMap((one) => onlineOf(one.leads)),
 ];
 
 const everyone = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
   ...tree.projects.flatMap(reachableIn),
-  ...tree.unplaced,
+  ...tree.homeless,
 ];
 
 const mentionable = (tree: OrgTree, key: string): OrgConversation[] => {
   const group = placeOf(tree, key)?.group;
-  const rows = group ? [...reachableIn(group), ...group.conversations] : everyone(tree);
+  const rows = group ? reachableIn(group) : everyone(tree);
   return rows.filter((row) => row.key !== key);
 };
 
@@ -104,7 +104,7 @@ const domainsOf = (tree: OrgTree, key: string): string[] =>
 
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [
   ...tree.assistants,
-  ...tree.unplaced,
+  ...tree.homeless,
   ...tree.projects.flatMap(rowsOf),
 ];
 

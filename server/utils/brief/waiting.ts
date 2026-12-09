@@ -4,7 +4,6 @@ import type { BriefDecision, BriefWaiting } from "../../../shared/types/brief.ts
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { ChannelFold } from "../channels/fold.ts";
 import { ChannelSync } from "../channels/sync.ts";
@@ -84,10 +83,10 @@ const ofWorkstream = (file: TaskFile): BriefWaiting[] => {
 const promptsOf = (sessions: LiveSession[]): Map<string, BriefWaiting[]> => {
   const prompts = new Map<string, BriefWaiting[]>();
   const add = (session: LiveSession, text: string): void => {
-    const token = session.name ? (Titles.parse(session.name)?.token ?? "") : "";
+    const project = session.seat?.project ?? "";
     const name = session.agent?.name ?? session.name ?? session.key;
-    prompts.set(token, [
-      ...(prompts.get(token) ?? []),
+    prompts.set(project, [
+      ...(prompts.get(project) ?? []),
       { kind: "prompt", key: session.key, name, text: clipped(text) },
     ]);
   };

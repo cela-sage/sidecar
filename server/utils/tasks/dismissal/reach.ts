@@ -1,16 +1,13 @@
 import type { DismissKind } from "../../../../shared/types/asks.ts";
-import type { LiveSession } from "../../../../shared/types/session.ts";
+import type { LiveSession, Seat } from "../../../../shared/types/session.ts";
 import type { Role, TaskFile, Who } from "../../../../shared/types/task.ts";
-import { DomainSeats } from "../../../../shared/utils/domain-seats.ts";
-import type { RoleTitle } from "../../../../shared/utils/titles.ts";
-import { Domains } from "../domains.ts";
 import { Teams } from "../teams.ts";
 
 export interface DismissSeat {
   who: Who;
   key?: string;
   from?: string;
-  title?: RoleTitle;
+  seat?: Seat;
   project?: string;
 }
 
@@ -43,8 +40,8 @@ const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributo
 
 const seatWord = (role?: Role): string => (role ? SEAT_WORDS[role] : "a conversation with no role");
 
-const homeOf = ({ title, project }: DismissSeat): string | undefined =>
-  title && project ? DomainSeats.homeOf(title, Domains.placesOf(project)) : undefined;
+// The domain a seat works on, whether it leads it or works in one of its teams.
+const homeOf = ({ seat }: DismissSeat): string | undefined => seat?.domain;
 
 const allowed = (): undefined => undefined;
 
@@ -62,25 +59,25 @@ const nothing = (seat: string): Row => {
 
 const ownDomainTeam: Check<"team"> = (caller, { file }) => {
   const home = homeOf(caller);
-  if (!home) return `${DL_TEAMS}, and your title names none of ${caller.project}'s`;
+  if (!home) return `${DL_TEAMS}, and your seat is on none of ${caller.project}'s`;
   if (file.task.domain?.toLowerCase() === home) return undefined;
   return `${DL_TEAMS}, and ${file.title} sits in ${file.task.domain}`;
 };
 
 const seatedInDomain: Check<"agent"> = (caller, { seat, label }) => {
   const home = homeOf(caller);
-  const role = seat.title?.role;
-  if (!home) return `${DL_AGENTS}, and your title names none of ${caller.project}'s`;
+  const role = seat.seat?.role;
+  if (!home) return `${DL_AGENTS}, and your seat is on none of ${caller.project}'s`;
   if (role !== "AL" && role !== "IC" && role !== "SL") return `${DL_AGENTS}, and ${label} is ${seatWord(role)}`;
-  const place = role === "SL" ? homeOf(seat) : Teams.inside(seat.from)?.task.domain?.toLowerCase();
+  const place = role === "SL" ? homeOf(seat) : Teams.inside(seat.seat)?.task.domain?.toLowerCase();
   return place === home ? undefined : `${DL_AGENTS}, and ${label} sits outside it`;
 };
 
 const ownTeamContributor: Check<"agent"> = (caller, { seat, label }) => {
-  const role = seat.title?.role;
+  const role = seat.seat?.role;
   if (role !== "IC") return `${AL_AGENTS}, and ${label} is ${seatWord(role)}`;
-  const team = Teams.inside(caller.from);
-  if (team && Teams.inside(seat.from)?.slug === team.slug) return undefined;
+  const team = Teams.inside(caller.seat);
+  if (team && Teams.inside(seat.seat)?.slug === team.slug) return undefined;
   return `${AL_AGENTS}, and ${label} sits outside ${team?.title ?? "it"}`;
 };
 
@@ -88,12 +85,12 @@ const respawnOf = (caller: DismissSeat, { session, seat, label }: DismissableOf<
   if (caller.who === "YOU") return undefined;
   if (caller.who !== "DL") return `${RESPAWNS}, and you are ${seatWord(caller.who)}`;
   if (session.key === caller.key) return `${RESPAWNS}, and never itself`;
-  const role = seat.title?.role;
+  const role = seat.seat?.role;
   if (role === "EA") return `${RESPAWNS}, and never the Assistant`;
   if (role !== "IC") return `${RESPAWNS}, and ${label} is ${seatWord(role)}`;
   const home = homeOf(caller);
-  if (!home) return `${RESPAWNS}, and your title names none of ${caller.project}'s domains`;
-  const place = Teams.inside(seat.from)?.task.domain;
+  if (!home) return `${RESPAWNS}, and your seat is on none of ${caller.project}'s domains`;
+  const place = Teams.inside(seat.seat)?.task.domain;
   return place?.toLowerCase() === home ? undefined : `${RESPAWNS}, and ${label} sits in ${place ?? "no team"}`;
 };
 

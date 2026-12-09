@@ -2,7 +2,6 @@
 import { Button, Icon } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
-import { QaTitles } from "~~/shared/utils/qa";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
@@ -26,9 +25,7 @@ const accept = computed(() => {
   if (meta.task.review === "pr") return "Mark it merged";
   return needsPr.value && meta.task.testing?.includes("pr") ? "Accept" : "Accept and close";
 });
-const qaAgent = computed(
-  () => sc.sessions.value.find((one) => !!one.name && QaTitles.slugOf(one.name) === meta.slug)?.key,
-);
+const qaAgent = computed(() => sc.sessions.value.find((one) => Seated.testsOf(one.seat) === meta.slug)?.key);
 const passed = computed(() =>
   ticket.entries.flatMap((entry) => (entry.kind === "review" && entry.verdict === "pass" ? [entry] : [])),
 );

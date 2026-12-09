@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import z from "zod";
-import { LayerLevel, Layers } from "../../lib/sidecar/layers.ts";
+import { LayerLevel } from "../../lib/sidecar/layers.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { Json } from "../../lib/json.ts";
 import { ServerCall } from "../client.ts";
@@ -13,7 +13,8 @@ const Slugs = z.object({ slugs: z.array(z.string()) });
 const Asked = z.object({ cwd: z.string(), step: z.looseObject({ event: z.string() }) });
 const Reviewed = z.object({ consumed: z.boolean(), tells: z.array(z.string()), toasts: z.array(z.string()) });
 
-const Started = z.object({ transcript_path: z.string(), cwd: z.string(), source: z.string() });
+const Started = z.object({ session_id: z.string(), transcript_path: z.string(), cwd: z.string(), source: z.string() });
+const Layered = z.object({ text: z.string().optional() });
 const Level = z.enum(LayerLevel);
 
 const FORWARD = ["heard", "review"];
@@ -55,13 +56,19 @@ const review = async (): Promise<number> => {
   return 0;
 };
 
-const layer = (given: string): number => {
+// The server picks the layers, because the seat that names the project, domain and team is in its database.
+const layer = async (given: string): Promise<number> => {
   const level = Level.safeParse(given);
   const started = Started.safeParse(Json.of(readFileSync(0, "utf8")));
   if (!level.success || !started.success)
     throw new Refusal("layer is project, domain or team, with a SessionStart payload on stdin", 2);
-  const { transcript_path: transcript, cwd, source } = started.data;
-  const text = Layers.hookText({ level: level.data, transcript, cwd, source });
+  const { session_id: session, transcript_path: transcript, cwd, source } = started.data;
+  const { text } = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/layer",
+    body: { session, level: level.data, transcript, cwd, source },
+    reply: Layered,
+  });
   if (text) console.log(text);
   return 0;
 };

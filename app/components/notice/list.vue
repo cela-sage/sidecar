@@ -2,7 +2,6 @@
 import { AgentAvatar, Badge, Icon } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
-import { Titles } from "~~/shared/utils/titles";
 
 const stack = $noticeStack();
 const notices = $notices();
@@ -13,7 +12,7 @@ const nav = $nav();
 
 const leadOf = ({ task }: TaskMeta): string | undefined => {
   if (!task.team) return undefined;
-  const seat = Tasks.railOf(sc.sessions.value, task.team).find((one) => Titles.parse(nameOf(one))?.role === "AL");
+  const seat = Tasks.railOf(sc.sessions.value, task.team).find((one) => one.seat?.role === "AL");
   return seat ? (seat.agent?.name ?? nameOf(seat)) : undefined;
 };
 

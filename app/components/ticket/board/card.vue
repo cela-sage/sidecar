@@ -3,7 +3,6 @@ import { BoardCard, type Agent } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { LiveSession } from "~~/shared/types/session";
-import { Titles } from "~~/shared/utils/titles";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ open: [] }>();
@@ -14,14 +13,14 @@ const boards = $boards();
 const agentOf = (session: LiveSession): Agent =>
   faceOf({
     name: session.agent?.name ?? nameOf(session),
-    role: Titles.parse(nameOf(session))?.role,
+    role: session.seat?.role,
     state: session.presence === "online" ? "working" : "idle",
   });
 
 const lead = computed(() => {
   const { team } = meta.task;
   if (!team) return undefined;
-  const seat = Tasks.railOf(sc.sessions.value, team).find((one) => Titles.parse(nameOf(one))?.role === "AL");
+  const seat = Tasks.railOf(sc.sessions.value, team).find((one) => one.seat?.role === "AL");
   return seat ? agentOf(seat) : undefined;
 });
 

@@ -23,8 +23,14 @@ const bar = $frontProject();
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
 const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
+const folds = useOrgFolds();
 const room = computed(() => tree.value.assistants[0]);
-const online = computed(() => Org.onlineOf(tree.value.assistants).length);
+const online = computed(() => Org.onlineOf([...tree.value.assistants, ...tree.value.homeless]).length);
+const roomMark = computed(() =>
+  [...tree.value.assistants, ...tree.value.homeless].map((one) => one.mark).find(Org.isForYou),
+);
+const roomOpens = computed(() => tree.value.homeless.some((row) => Org.isActNow(row.mark) || front(row)));
+const isRoomOpen = computed(() => folds.isOpen("room", roomOpens.value));
 
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
@@ -32,6 +38,11 @@ const openConversation = (row: OrgConversation): void => nav.go({ kind: "convers
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
   conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row) });
+
+const roomName = (): void => {
+  if (room.value) openConversation(room.value);
+  else folds.toggle("room", isRoomOpen.value);
+};
 
 useShortcuts(
   {
@@ -68,18 +79,42 @@ watch(
 <template>
   <nav class="tree" data-region="org-tree" role="tree" aria-label="Who is where">
     <OrgHead
-      v-if="room"
-      :has-chevron="false"
-      :is-front="front(room)"
+      v-if="room || tree.homeless.length"
+      :has-chevron="tree.homeless.length > 0"
+      :is-front="!!room && front(room)"
+      :is-open="isRoomOpen"
       kind="domain"
-      :mark="Org.isForYou(room.mark) ? room.mark : undefined"
+      :mark="roomMark"
       name="Your room"
       :tag="online ? String(online) : undefined"
-      tip="You and your assistants"
-      @name="openConversation(room)"
+      :tip="room ? 'You, your assistants and your own conversations' : 'Your own conversations'"
+      @fold="folds.toggle('room', isRoomOpen)"
+      @name="roomName"
     >
       <template #lead><Icon name="lock" :size="12" /></template>
     </OrgHead>
+    <template v-if="isRoomOpen">
+      <OrgRow
+        v-for="row in tree.homeless"
+        :key="row.key"
+        class="carry"
+        :agent="row.agent"
+        :conversation="row.key"
+        :data-ghost="desk.carrying === row.key"
+        :depth="1"
+        draggable="true"
+        :is-front="front(row)"
+        :mark="row.mark"
+        :presence="row.presence"
+        :name="row.name"
+        :role="row.role"
+        :tip="row.title"
+        @contextmenu.prevent="menuFor($event, row)"
+        @dragend="desk.letGo"
+        @dragstart="desk.carry($event, row)"
+        @open="openConversation(row)"
+      />
+    </template>
 
     <OrgBacklog :inbox="tree.inbox" :projects="tree.projects" @menu="(event, meta) => menu?.openFor(event, meta)" />
 
@@ -97,29 +132,6 @@ watch(
         <span class="door-lead" aria-hidden="true"><Icon name="plus" :size="12" /></span>New project
       </button>
     </Tooltip>
-
-    <template v-if="tree.unplaced.length">
-      <span class="section mono-meta" data-gap="true">No project</span>
-      <OrgRow
-        v-for="row in tree.unplaced"
-        :key="row.key"
-        class="carry"
-        :agent="row.agent"
-        :conversation="row.key"
-        :data-ghost="desk.carrying === row.key"
-        draggable="true"
-        :is-front="front(row)"
-        :mark="row.mark"
-        :presence="row.presence"
-        :name="row.name"
-        :role="row.role"
-        :tip="row.title"
-        @contextmenu.prevent="menuFor($event, row)"
-        @dragend="desk.letGo"
-        @dragstart="desk.carry($event, row)"
-        @open="openConversation(row)"
-      />
-    </template>
   </nav>
   <OrgTaskMenu ref="menu" />
 </template>
@@ -139,14 +151,6 @@ watch(
 
 .door-lead {
   @apply grid size-4 flex-none place-items-center;
-}
-
-.section {
-  @apply flex h-6 items-center px-1.5 text-ink-tertiary;
-}
-
-.section[data-gap="true"] {
-  @apply mt-2;
 }
 
 .carry {

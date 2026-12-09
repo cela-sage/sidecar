@@ -8,7 +8,7 @@ import { errorText } from "../../../lib/text.ts";
 import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
 import { ChannelNote } from "../../../shared/utils/channel-note.ts";
 import { Notices } from "../../../shared/utils/notices.ts";
-import { Titles } from "../../../shared/utils/titles.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { Desk } from "../desk/index.ts";
 import { DockTabs } from "../dock/tabs.ts";
 import { Background } from "../sessions/background.ts";
@@ -212,7 +212,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   const { file, folded, sessions } = synced;
   const target = sessions.find((one) => one.key === key);
   const name = nameOf(key);
-  const role = target?.name ? Titles.parse(target.name)?.role : undefined;
+  const role = target?.seat?.role;
   if (!target || !folded.joined.has(key)) throw new Refusal(`${name} is not a member of #${file.slug}`, 2);
   if (!role || !GOES.includes(role))
     throw new Refusal(
@@ -220,13 +220,12 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
       2,
     );
   const lead = sessions.find((one) => one.key === author.by);
-  const token = (title: string | undefined): string | undefined => (title ? Titles.parse(title)?.token : undefined);
-  const leadTitle = lead?.name ? Titles.parse(lead.name) : undefined;
+  const project = lead?.seat?.project;
   const mayConfirm =
     author.who === "YOU" ||
     author.who === "EA" ||
-    (author.who === "DL" && !!token(lead?.name) && token(lead?.name) === token(target.name)) ||
-    (author.who === "AL" && !!leadTitle && Titles.belongsTo(leadTitle, file));
+    (author.who === "DL" && !!project && project === target.seat?.project) ||
+    (author.who === "AL" && Seated.worksOn(lead?.seat, file));
   if (!mayConfirm)
     throw new Refusal(
       `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or the Assistant confirms it, and you are none of them`,

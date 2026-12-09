@@ -33,8 +33,8 @@ export const canWake = (key: string): boolean => {
   return !!ref && hasTurn(ref);
 };
 
-const resumeArgs = ({ id, name }: LiveSession): string[] => {
-  const picked = name ? Roles.agentFor(name) : undefined;
+const resumeArgs = ({ id, name, seat }: LiveSession): string[] => {
+  const picked = Roles.agentFor(seat);
   return ["--bg", "--resume", id, ...(name ? ["-n", name] : []), ...(picked?.file ? ["--agent", picked.agent] : [])];
 };
 
