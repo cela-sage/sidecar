@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.234.3
+
+### Fixed
+
+- **A channel row's Unread mark says who wrote last.** Its label read "Finished, not opened yet", the label of a conversation's finished turn, so a screen reader heard a channel as a finished agent. It now reads "Unread posts, Yan wrote last", the way the staged design labels it.
+
 ## 0.234.2
 
 ### Fixed

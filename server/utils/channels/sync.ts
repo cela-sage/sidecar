@@ -51,7 +51,7 @@ const settling = new Set<string>();
 
 const refold = (slug: string): Folded => ChannelFold.fold(ChannelStore.read(slug), Asks.settledPosts());
 
-// Latest is a post, never a system line, and never yours, the same lines the channel's own new marker counts.
+// Latest is someone else's post, so a system line never makes a row unread, though the channel's New marker counts both.
 const summaryOf = (folded: Folded): ChannelSummary => {
   const raised = ChannelFold.raisedOf(folded);
   const latest = folded.lines.findLast((one): one is ChannelPost => one.kind === "post" && one.by !== "YOU");

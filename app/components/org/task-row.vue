@@ -46,10 +46,15 @@ const sleepTip = computed(() => {
   const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
   return isAsleepOpen.value ? `Hides ${names.length} offline` : `${listed}, offline. Shows them here`;
 });
-// The channel's own mark takes its writer's colour, as Ink draws Unread in the last writer's.
+// The channel's own mark takes its writer's colour and name, as Ink draws Unread in the last writer's.
+const writer = computed(() => (one.ownBy ? sc.sessions.value.find((session) => session.key === one.ownBy) : undefined));
 const color = computed(() => {
-  const writer = one.ownBy ? sc.sessions.value.find((session) => session.key === one.ownBy) : undefined;
-  return writer?.agent ? faceColorOf({ name: writer.agent.name, role: writer.seat?.role }) : undefined;
+  const agent = writer.value?.agent;
+  return agent ? faceColorOf({ name: agent.name, role: writer.value?.seat?.role }) : undefined;
+});
+const markLabel = computed(() => {
+  const name = writer.value?.agent?.name;
+  return one.own === "unseen" ? `Unread posts${name ? `, ${name} wrote last` : ""}` : undefined;
 });
 const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
 const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
@@ -95,6 +100,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     :has-chevron="false"
     :is-front="one.meta.slug === task.slug"
     :mark="one.own"
+    :mark-label="markLabel"
     :name="one.meta.title || deslug(one.meta.slug)"
     :tag="tag"
     :tag-tip="`${ics} Individual Contributors, the soft cap is ${SOFT_CAP}`"

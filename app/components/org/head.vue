@@ -14,6 +14,7 @@ const {
   isOpen = false,
   kind = "team",
   mark,
+  markLabel,
   name,
   tag,
   tagTip,
@@ -29,6 +30,7 @@ const {
   isOpen?: boolean;
   kind?: "project" | "domain" | "team";
   mark?: Mark;
+  markLabel?: string;
   name: string;
   tag?: string;
   tagTip?: string;
@@ -70,7 +72,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
       <span class="tag">{{ tag }}</span>
     </Tooltip>
     <OrgFaces v-if="faces.length" :rows="faces" />
-    <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :color="color" :mark="mark" /></span>
+    <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :color="color" :label="markLabel" :mark="mark" /></span>
   </div>
 </template>
 
