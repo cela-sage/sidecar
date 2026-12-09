@@ -1377,8 +1377,7 @@ member that joined by its title stays until its conversation is removed, and `un
 and the Assistant invite from the sidecar, and the channel's Domain Lead from the CLI, which refuses anyone else.
 
 The first time a conversation shows up online with a title, or its first join line, draws its name and its icon, at
-random and once: a short given name no other
-agent of its project holds, and an icon from the 64 of the pack. Both are kept in `~/.claude/sidecar/agents.jsonl`
+random and once: a short given name no conversation of its project that still exists holds, and an icon from the 64 of the pack. Removing a conversation gives its name back, so the next agent of the project can draw it, and a name never carries a number: once every given name is held the project draws a double one, such as `Mira Lou`. Both are kept in `~/.claude/sidecar/agents.jsonl`
 keyed by the conversation's key, so they hold across reloads and restarts, and the server puts them on every
 conversation it lists and on every channel member as `agent: { name, icon }`. The Assistant gets neither and keeps
 the mascot.

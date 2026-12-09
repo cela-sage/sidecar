@@ -19,6 +19,7 @@ const Line = z.object({
     .int()
     .min(0)
     .max(ICONS - 1),
+  removed: z.boolean().default(false),
 });
 
 type Drawn = z.infer<typeof Line>;
@@ -27,26 +28,32 @@ const KIND = "face";
 
 const drawn = (): Map<string, Drawn> => new Map(Documents.all(KIND, Line).map(({ key, value }) => [key, value]));
 
+const NAMES = [
+  "Abe Ada Ajay Alba Alix Alma Amos Ana Anya Ari Arlo Asa Ash Ava Bea Ben Blair Bo Bram Bruno Cai Cal Cass",
+  "Cleo Cora Dag Dani Dara Dax Del Dev Dina Dov Eda Edie Eli Elio Ella Elsa Emil Ena Enzo Esme Eva Evan Ezio",
+  "Ezra Fay Fen Fern Finn Flo Gael Gia Gil Gus Gwen Hal Hana Hani Hugo Ida Idris Ilse Ilya Ines Ira Iris Isla",
+  "Ivo Ivy Jada Jago Jan Jem Jia Jo Joss Jude Jules Juno Kai Kaz Kira Kit Kofi Lani Lars Lea Leif Lena Leo Lia",
+  "Lila Lino Lior Liv Lou Luca Lux Mads Mae Mara Max Mila Milo Mina Mira Nadia Nate Nell Neve Nia Nico Nils",
+  "Nina Noa Noor Odile Ola Oli Omar Ona Oona Orla Oscar Otto Pavel Pax Pia Pip Quin Raf Ray Remy Ren Rhea Rina",
+  "Rio Rosa Rue Ruth Sam Sana Saul Sela Sid Sol Suki Taj Tal Tam Tara Teo Tess Thea Tia Tilda Toby Tomas Tove",
+  "Uma Una Uri Vali Vera Vic Vida Wim Wren Xan Yan Yara Yuki Yves Zara Zeno Zev Zia Zoe",
+]
+  .join(" ")
+  .split(" ");
+
+/* One agent, one name: a name is free once no conversation of the project that still exists holds it, and when
+   every single name is held the pool grows into double names, so a name never takes a number. */
 const nameFor = (taken: Set<string>): string => {
-  const NAMES = [
-    "Abe Ada Ajay Alba Alix Alma Amos Ana Anya Ari Arlo Asa Ash Ava Bea Ben Blair Bo Bram Bruno Cai Cal Cass",
-    "Cleo Cora Dag Dani Dara Dax Del Dev Dina Dov Eda Edie Eli Elio Ella Elsa Emil Ena Enzo Esme Eva Evan Ezio",
-    "Ezra Fay Fen Fern Finn Flo Gael Gia Gil Gus Gwen Hal Hana Hani Hugo Ida Idris Ilse Ilya Ines Ira Iris Isla",
-    "Ivo Ivy Jada Jago Jan Jem Jia Jo Joss Jude Jules Juno Kai Kaz Kira Kit Kofi Lani Lars Lea Leif Lena Leo Lia",
-    "Lila Lino Lior Liv Lou Luca Lux Mads Mae Mara Max Mila Milo Mina Mira Nadia Nate Nell Neve Nia Nico Nils",
-    "Nina Noa Noor Odile Ola Oli Omar Ona Oona Orla Oscar Otto Pavel Pax Pia Pip Quin Raf Ray Remy Ren Rhea Rina",
-    "Rio Rosa Rue Ruth Sam Sana Saul Sela Sid Sol Suki Taj Tal Tam Tara Teo Tess Thea Tia Tilda Toby Tomas Tove",
-    "Uma Una Uri Vali Vera Vic Vida Wim Wren Xan Yan Yara Yuki Yves Zara Zeno Zev Zia Zoe",
-  ]
-    .join(" ")
-    .split(" ");
-  const free = NAMES.filter((one) => !taken.has(one.toLowerCase()));
-  const base = free[randomInt(free.length || 1)];
-  if (base) return base;
-  const fallback = NAMES[randomInt(NAMES.length)] ?? "Agent";
-  let n = 2;
-  while (taken.has(`${fallback} ${n}`.toLowerCase())) n += 1;
-  return `${fallback} ${n}`;
+  const pools = [
+    NAMES,
+    NAMES.flatMap((first) => NAMES.flatMap((second) => (first === second ? [] : [`${first} ${second}`]))),
+  ];
+  for (const pool of pools) {
+    const free = pool.filter((one) => !taken.has(one.toLowerCase()));
+    const picked = free[randomInt(free.length || 1)];
+    if (picked) return picked;
+  }
+  throw new Error(`every name is held in the project, ${taken.size} of them`);
 };
 
 // The first face drawn for a key stands, so a draw holds even when two callers race.
@@ -57,20 +64,28 @@ const draw = ({ key, project }: DrawInput): AgentFace => {
   const had = all.get(key);
   if (had) return { name: had.name, icon: had.icon };
   const bucket = project.toLowerCase();
-  const taken = new Set([...all.values()].filter((one) => one.project === bucket).map((one) => one.name.toLowerCase()));
-  const face = { name: nameFor(taken), icon: randomInt(ICONS) };
-  write({ key, project: bucket, ...face });
+  const held = [...all.values()].filter((one) => one.project === bucket && !one.removed);
+  const face = { name: nameFor(new Set(held.map((one) => one.name.toLowerCase()))), icon: randomInt(ICONS) };
+  write({ key, project: bucket, ...face, removed: false });
   return face;
 };
 
+// The face stays so the removed agent's old posts keep their author, and only its name goes back to the pool.
+const free = (key: string): void => {
+  const had = drawn().get(key);
+  if (had && !had.removed) Documents.put({ kind: KIND, key, value: { ...had, removed: true } });
+};
+
+// The new key holds the name from here on, so the old one stops counting as a second holder.
 const carry = ({ from, to }: Moved): void => {
   const all = drawn();
   const had = all.get(from);
-  if (had && !all.has(to)) write({ ...had, key: to });
+  if (had && !all.has(to)) write({ ...had, key: to, removed: false });
+  free(from);
 };
 
 const all = (): Map<string, AgentFace> => new Map([...drawn()].map(([key, { name, icon }]) => [key, { name, icon }]));
 
 const nameOf = (key: string): string => Documents.get({ kind: KIND, key, schema: Line })?.name ?? key;
 
-export const Faces = { all, carry, draw, nameOf };
+export const Faces = { all, carry, draw, free, nameOf };

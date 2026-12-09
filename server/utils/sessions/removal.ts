@@ -7,6 +7,7 @@ import { until } from "../../../lib/polling.ts";
 import { Sidecar, configRoot } from "../../../lib/sidecar/paths.ts";
 import { errorText, failureText } from "../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "./paths.ts";
+import { Faces } from "./faces.ts";
 import { Links } from "./links.ts";
 import { isAlive, liveEntries } from "./registry.ts";
 import { jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
@@ -150,6 +151,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
     }
   }
   Links.forget(key);
+  Faces.free(key);
   await forgetMode(key);
   return { key, removed, killed };
 };
