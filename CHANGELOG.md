@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.225.1
+
+### Fixed
+
+- **`/spawn` and a drop on a ticket go through the same door as `relay --new`.** A `/spawn` or `/spawn opus` with no workstream seated an Individual Contributor with only a project, which is a role outside a team. It now starts a plain conversation in the project, and a `/spawn` or a drop on a workstream seats its role only where the door allows, so an Individual Contributor on a ticket no team builds, or an Accountable Lead or Solution Lead off its place, is refused with what it takes.
+
 ## 0.225.0
 
 ### Changed

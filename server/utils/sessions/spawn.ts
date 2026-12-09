@@ -13,6 +13,7 @@ import { TaskFiles } from "../tasks/file.ts";
 import { Raises } from "../tasks/raises.ts";
 import { Teams } from "../tasks/teams.ts";
 import { Assistant } from "./assistant.ts";
+import { Door } from "./door.ts";
 import { liveSessions } from "./index.ts";
 import { deliver } from "./inbox.ts";
 import { Roles } from "./roles.ts";
@@ -119,8 +120,6 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   if (file) Domains.demand(file);
   if (!file && role !== "IC")
     throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);
-  if (file && role === "AL" && !Workstreams.isTeam(file.task))
-    throw new Refusal(`${file.slug} is not a team, because it is in no domain`, 2);
   const key = file?.task.project ?? project;
   const home = key ? Projects.find(key) : Assistant.home();
   if (!home?.folder) throw new Refusal(`no project to start it in${key ? `: ${key}` : ""}`, 2);
@@ -129,11 +128,11 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
   const name = file
     ? Titles.asLead({ was, token: home.token, slug: file.slug, role })
     : Titles.inProject({ was, token: home.token });
-  const place = file ? Seating.placeOf(file, role) : { project: home.key };
-  const { team } = place;
+  const seat = file ? Door.seatOf({ where: file, agent: Roles.agentOf(role) }) : { project: home.key };
+  const { team } = seat;
   const raised = isRaised ? Seats.raised(team) : undefined;
   const { model, effort } = raised ?? Seats.termsOf(role, team);
-  const told = raised ? Seats.toldRaised(raised) : role === "IC" && Seats.toldAtStart(team);
+  const told = raised ? Seats.toldRaised(raised) : seat.role === "IC" && Seats.toldAtStart(team);
   const asked = file ? handover({ role, file, project: home, prompt }) : prompt;
   if (file) await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const capped = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
@@ -146,7 +145,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
         })
       : undefined;
   const ran = await Roles.launch({
-    seat: file ? { role, ...place } : place,
+    seat,
     cwd: home.folder,
     prompt: told ? `${asked}\n\n${told}` : asked,
     by: "YOU",
