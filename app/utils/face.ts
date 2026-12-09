@@ -1,4 +1,4 @@
-import type { Agent } from "@cela/design";
+import { Agent } from "@cela/design";
 import type { Role } from "~~/shared/types/task";
 
 export interface FaceOf {
@@ -15,3 +15,5 @@ export const faceOf = ({ name, role, state = "idle" }: FaceOf): Agent => ({
   rank: role ? RANKS[role] : "member",
   state,
 });
+
+export const faceColorOf = (face: FaceOf): Agent.Color => Agent.colorOf(faceOf(face));

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Agent, Icon, Tooltip } from "@cela/design";
+import { type Agent, Icon, Tooltip } from "@cela/design";
 import type { AgentFace, Presence } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
 import type { Mark } from "~/utils/org";
@@ -39,7 +39,7 @@ const isLit = computed(() => !!conversation && conversationMenu.lit === conversa
 const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conversation) : undefined));
 const away = computed(() => Org.presenceOf({ mark, presence }));
 // A live mark takes the colour of the face beside it.
-const color = computed(() => (agent ? Agent.colorOf(faceOf({ name: agent.name, role })) : undefined));
+const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : undefined));
 // The face acts out what the mark says only where it needs you or failed; anything else stays a calm face.
 const state = computed((): Agent.State => {
   if (Org.isForYou(mark)) return "needs";
@@ -167,11 +167,6 @@ const state = computed((): Agent.State => {
 
 .row[data-mark="archived"] .name {
   @apply text-ink-secondary;
-}
-
-/* Act now raises the row and its name: what needs you, and an agent that lost its connection. */
-.row[data-act-now="true"] {
-  @apply bg-surface-raised text-ink;
 }
 
 .row[data-act-now="true"] .name,

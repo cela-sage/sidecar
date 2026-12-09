@@ -51,6 +51,11 @@ const sleepTip = computed(() => {
   const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
   return isAsleepOpen.value ? `Hides ${names.length} offline` : `${listed}, offline. Shows them here`;
 });
+// The channel's mark is its worst row's, so it takes that agent's colour, as Ink draws Unread in the last writer's.
+const color = computed(() => {
+  const row = one.leads.find((lead) => lead.mark === one.mark && lead.agent);
+  return row?.agent ? faceColorOf({ name: row.agent.name, role: row.role }) : undefined;
+});
 const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
 const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
 const rowDepth = computed(() => depth + 1);
@@ -91,6 +96,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     :depth="depth"
     :draggable="isMovable"
     :aim="{ slugs: [one.meta.slug], keys: one.leads.map((row) => row.key) }"
+    :color="color"
     :has-chevron="false"
     :is-front="one.meta.slug === task.slug"
     :mark="one.mark"

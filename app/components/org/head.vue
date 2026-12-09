@@ -1,10 +1,11 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { type Agent, Icon, Tooltip } from "@cela/design";
 import type { NoticeAim } from "~/stores/notices";
 import type { Mark, OrgConversation } from "~/utils/org";
 
 const {
   aim,
+  color,
   depth = 0,
   faces = [],
   hasChevron = true,
@@ -19,6 +20,7 @@ const {
   tip,
 } = defineProps<{
   aim?: NoticeAim;
+  color?: Agent.Color;
   depth?: number;
   faces?: OrgConversation[];
   hasChevron?: boolean;
@@ -68,7 +70,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
       <span class="tag">{{ tag }}</span>
     </Tooltip>
     <OrgFaces v-if="faces.length" :rows="faces" />
-    <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :mark="mark" /></span>
+    <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :color="color" :mark="mark" /></span>
   </div>
 </template>
 
