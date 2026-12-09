@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@cela/design':
         specifier: git+https://github.com/cela-sage/design.git
-        version: git+https://github.com/cela-sage/design.git#68d7557e37cbec24795a49dbe2120dfc7e4a0a63(vue@3.5.42(typescript@6.0.3))
+        version: git+https://github.com/cela-sage/design.git#94239fb0b5be7693595e8085c1614299f81aee79(vue@3.5.42(typescript@6.0.3))
       '@comark/nuxt':
         specifier: ^0.6.2
         version: 0.6.2(8e8e3075b11c5057235df77f61aa9bb3)
@@ -336,8 +336,8 @@ packages:
   '@canvas/image-data@1.1.0':
     resolution: {integrity: sha512-QdObRRjRbcXGmM1tmJ+MrHcaz1MftF2+W7YI+MsphnsCrmtyfS0d5qJbk0MeSbUeyM/jCb0hmnkXPsy026L7dA==}
 
-  '@cela/design@git+https://github.com/cela-sage/design.git#68d7557e37cbec24795a49dbe2120dfc7e4a0a63':
-    resolution: {commit: 68d7557e37cbec24795a49dbe2120dfc7e4a0a63, repo: https://github.com/cela-sage/design.git, type: git}
+  '@cela/design@git+https://github.com/cela-sage/design.git#94239fb0b5be7693595e8085c1614299f81aee79':
+    resolution: {commit: 94239fb0b5be7693595e8085c1614299f81aee79, repo: https://github.com/cela-sage/design.git, type: git}
     version: 1.0.0
     peerDependencies:
       vue: ^3.5.34
@@ -3251,6 +3251,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   global-agent@4.1.7:
     resolution: {integrity: sha512-pxaZqdsMwPA4i7TuRKpDUONm2xGRjvYdRoidCQz7VleUKVuUfh/4p5Q3QDTGrpAE5Kz5TxxcZ+uqEgTkoKRNtg==}
@@ -4313,6 +4314,7 @@ packages:
   postcss-selector-parser@7.2.0:
     resolution: {integrity: sha512-Khh/tERVBn0I1499dvBSHY0pWJloMJWUxDsOBM0CCDPAcVZ10Jl2L1qy1f19uEX22spa8Mv7DCdEQJc0cGwBhQ==}
     engines: {node: '>=4'}
+    deprecated: Double-escapes CSS Modules class names (#362). Use 7.2.1.
 
   postcss-svgo@8.0.6:
     resolution: {integrity: sha512-auQHNmduFFHzz1sWYM3sroW7IDMzxshlLjnwAALfkrAgPegHFats+jMK6BRCcdIulxPmqXFSQvgoAX4vw8I59g==}
@@ -5671,7 +5673,7 @@ snapshots:
 
   '@canvas/image-data@1.1.0': {}
 
-  '@cela/design@git+https://github.com/cela-sage/design.git#68d7557e37cbec24795a49dbe2120dfc7e4a0a63(vue@3.5.42(typescript@6.0.3))':
+  '@cela/design@git+https://github.com/cela-sage/design.git#94239fb0b5be7693595e8085c1614299f81aee79(vue@3.5.42(typescript@6.0.3))':
     dependencies:
       vue: 3.5.42(typescript@6.0.3)
 
