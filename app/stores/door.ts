@@ -174,8 +174,7 @@ export const $door = defineStore(() => {
     update(made.id, { isWaking: false });
     if (reply.delivered) return made;
     following.get(made.id)?.stop();
-    const name = assistant.value?.name ?? "The assistant";
-    return settle(made, { step: "failed", failure: `${name} ${FAILED[reply.reason]}.` });
+    return settle(made, { step: "failed", failure: `Chief of Staff ${FAILED[reply.reason]}.` });
   };
 
   const runCommand = async ({ command, to, where = {} }: DoorRunCommandOptions): Promise<DoorExchange> => {
@@ -186,8 +185,7 @@ export const $door = defineStore(() => {
     if (ran === "sent" || ran === "shown") return settle(made, { step: "answered" });
     if (ran === "docked")
       return settle(made, { step: "answered", answer: `/${command.name} is open in the terminal below.` });
-    const name = assistant.value?.name ?? "the assistant";
-    const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : `reach ${name}`;
+    const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : "reach Chief of Staff";
     return settle(made, { step: "failed", failure: `/${command.name} did not ${reached}.` });
   };
 

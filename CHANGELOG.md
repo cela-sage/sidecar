@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.239.2
+
+### Fixed
+
+- **A message that did not get through names Chief of Staff.** The door and the quick prompt said the assistant's conversation title, such as "[meta] EA assistant refused the message", where every head around them says Chief of Staff. Now they read "Chief of Staff refused the message", and a slash command that could not reach it says it did not reach Chief of Staff.
+
 ## 0.239.1
 
 ### Fixed
