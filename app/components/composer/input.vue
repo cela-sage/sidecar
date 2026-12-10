@@ -6,7 +6,7 @@ import type { ElementPick } from "~~/shared/types/pick";
 import { Handles, type RefKind } from "~~/shared/utils/handles";
 import type { Tone, ToneRange } from "~/utils/channel-cast";
 import type { ChannelPick } from "~/utils/channel-picker";
-import type { MentionRow, Typed } from "~/utils/mentions";
+import type { Typed } from "~/utils/mentions";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 import type { ViewBox } from "~/types/frame";
@@ -28,7 +28,6 @@ export interface ComposerRoster {
 }
 
 const text = defineModel<string>({ required: true });
-const task = $task();
 const {
   attached = [],
   candidates = [],
@@ -72,8 +71,6 @@ interface Segment {
 const box = useTemplateRef<HTMLTextAreaElement>("box");
 const mirror = useTemplateRef<HTMLElement>("mirror");
 const caret = ref(0);
-const cursor = ref(0);
-const isDismissed = ref(false);
 
 const track = (): void => {
   caret.value = box.value?.selectionStart ?? text.value.length;
@@ -116,30 +113,24 @@ const {
   complete,
 });
 
-const picking = computed(() => {
-  const hit = isDismissed.value ? undefined : Mentions.typing({ text: text.value, caret: caret.value });
-  if (!hit || commandRows.value.length) return undefined;
-  if (hit.symbol === "@" && attached.some((one) => one.name === hit.query)) return undefined;
-  const isOffered = hit.symbol === "@" && roster ? true : Mentions.canOffer(hit.symbol, { candidates, tickets });
-  return isOffered ? hit : undefined;
+const {
+  choose,
+  cursor,
+  isRoster,
+  menu,
+  onKey: onMentionKey,
+  picking,
+  picks,
+  rows,
+} = useMentionMenu({
+  typed: () => ({ text: text.value, caret: caret.value }),
+  candidates: () => candidates,
+  tickets: () => tickets,
+  edit,
+  attached: () => attached,
+  roster: () => roster,
+  isBlocked: () => !!commandRows.value.length,
 });
-const isRoster = computed(() => !!roster && picking.value?.symbol === "@");
-const picks = computed(() => (picking.value && isRoster.value ? (roster?.offer(picking.value.query) ?? []) : []));
-const rows = computed(() =>
-  picking.value && !isRoster.value
-    ? Mentions.rowsOf({ ...picking.value, candidates, tickets, projects: task.projects })
-    : [],
-);
-const menu = computed(() => Mentions.menus[picking.value?.symbol ?? "@"]);
-const choices = computed(() => (isRoster.value ? picks.value.length : rows.value.length));
-
-const choose = (row: ChannelPick | MentionRow): void =>
-  edit((from) => Mentions.put(from, "handle" in row ? row.handle : row.text));
-
-const pickAt = (at: number): void => {
-  const row = picks.value[at] ?? rows.value[at];
-  if (row) choose(row);
-};
 
 const agentWords = computed(
   () => new Set(candidates.flatMap((one) => (one.agent ? [one.agent.name.toLowerCase(), one.key] : []))),
@@ -189,21 +180,9 @@ const onDragOver = (event: DragEvent): void => {
   if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
 };
 
-const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
-
-const onPeopleKey = (event: KeyboardEvent): boolean => {
-  const step = STEPS[event.key];
-  if (step) cursor.value = Math.min(Math.max(cursor.value + step, 0), Math.max(choices.value - 1, 0));
-  else if ((event.key === "Enter" || event.key === "Tab") && cursor.value < choices.value) pickAt(cursor.value);
-  else if (event.key === "Escape") isDismissed.value = true;
-  else return false;
-  event.preventDefault();
-  return true;
-};
-
 const onKey = (event: KeyboardEvent): void => {
   if (event.isComposing) return;
-  if (onCommandKey(event) || (picking.value && onPeopleKey(event))) return;
+  if (onCommandKey(event) || onMentionKey(event)) return;
   if (event.key === "Escape") {
     event.preventDefault();
     emit("escape");
@@ -216,11 +195,7 @@ const onKey = (event: KeyboardEvent): void => {
   }
 };
 
-watch(text, () => {
-  isDismissed.value = false;
-  cursor.value = 0;
-  void nextTick(track);
-});
+watch(text, () => void nextTick(track));
 
 defineExpose({ edit, focus, focusEnd });
 </script>
