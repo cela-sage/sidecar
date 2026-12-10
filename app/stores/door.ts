@@ -74,6 +74,11 @@ export const $door = defineStore(() => {
     if (live) Object.assign(live, patch);
   };
 
+  const settle = (made: DoorExchange, patch: Partial<DoorExchange>): DoorExchange => {
+    update(made.id, patch);
+    return made;
+  };
+
   const follow = ({ id, to, isTaken = false }: DoorFollowOptions): Promise<void> => {
     const source = Stream.open(`/api/sessions/${encodeURIComponent(to)}/stream`);
     const states = new Map(Tasks.of(sc.catalogue.value).map((one) => [one.slug, one.task.state]));
@@ -161,64 +166,67 @@ export const $door = defineStore(() => {
       method: "POST",
     }).catch((): Delivery => ({ delivered: false, reason: "refused-by-inbox" }));
 
-  const ask = async (sent: DoorSend, to: string): Promise<void> => {
+  const ask = async (sent: DoorSend, to: string): Promise<DoorExchange> => {
     const made = exchange(sent.text, to);
     await follow({ id: made.id, to });
     update(made.id, { isWaking: isOffline(sc.sessions.value, to) });
     const reply = await tell({ key: to, text: composed(sent), slug: slugOf(sent.context) });
     update(made.id, { isWaking: false });
-    if (reply.delivered) return;
+    if (reply.delivered) return made;
     following.get(made.id)?.stop();
     const name = assistant.value?.name ?? "The assistant";
-    update(made.id, { step: "failed", failure: `${name} ${FAILED[reply.reason]}.` });
+    return settle(made, { step: "failed", failure: `${name} ${FAILED[reply.reason]}.` });
   };
 
-  const runCommand = async ({ command, to, where = {} }: DoorRunCommandOptions): Promise<void> => {
+  const runCommand = async ({ command, to, where = {} }: DoorRunCommandOptions): Promise<DoorExchange> => {
     const made = exchange(SlashCommand.line(command), to);
     update(made.id, { isWaking: !!to && isOffline(sc.sessions.value, to) });
     const ran = await prompt.run({ key: to, command, where });
     update(made.id, { isWaking: false });
-    if (ran === "sent" || ran === "shown") return update(made.id, { step: "answered" });
+    if (ran === "sent" || ran === "shown") return settle(made, { step: "answered" });
     if (ran === "docked")
-      return update(made.id, { step: "answered", answer: `/${command.name} is open in the terminal below.` });
+      return settle(made, { step: "answered", answer: `/${command.name} is open in the terminal below.` });
     const name = assistant.value?.name ?? "the assistant";
     const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : `reach ${name}`;
-    update(made.id, { step: "failed", failure: `/${command.name} did not ${reached}.` });
+    return settle(made, { step: "failed", failure: `/${command.name} did not ${reached}.` });
   };
 
-  const start = async (sent: DoorSend): Promise<void> => {
+  const start = async (sent: DoorSend): Promise<DoorExchange> => {
     const made = exchange(sent.text);
     const slug = slugOf(sent.context);
     const started = await $fetch<Started>("/api/assistant", {
       body: { text: composed(sent), ...(slug ? { slug } : {}) },
       method: "POST",
     }).catch((): Started => ({ started: false, reason: "The sidecar could not reach its server." }));
-    if (!started.started)
-      return update(made.id, { step: "failed", failure: `No assistant started. ${started.reason}` });
-    if (!started.key) {
-      return update(made.id, {
-        step: "answered",
-        answer: "Started. It lists in the tree once Claude Code registers it.",
-      });
-    }
+    if (!started.started) return settle(made, { step: "failed", failure: `No assistant started. ${started.reason}` });
+    if (!started.key)
+      return settle(made, { step: "answered", answer: "Started. It lists in the tree once Claude Code registers it." });
     made.to = started.key;
     target.value = { kind: "assistant", key: started.key };
     void follow({ id: made.id, to: started.key, isTaken: true });
+    return made;
   };
 
-  const send = async (sent: DoorSend): Promise<void> => {
+  // Its step says whether the words got through, failed with the reason in its failure, so a caller knows without reading the thread.
+  const deliver = async (sent: DoorSend): Promise<DoorExchange | undefined> => {
     const text = sent.text.trim();
-    if (!text) return;
+    if (!text) return undefined;
+    const to = mode.value === "assistant" ? key.value : undefined;
+    const command = SlashCommand.parse(text);
+    if (command && (to || SlashCommand.sidecarOf([], command))) return runCommand({ command, to, where: sent.where });
+    if (to) return ask({ ...sent, text }, to);
+    return start({ ...sent, text });
+  };
+
+  // Only the door's own send takes its draft and attachments, so a prompt sent from elsewhere leaves them be.
+  const send = async (sent: DoorSend): Promise<DoorExchange | undefined> => {
+    if (!sent.text.trim()) return undefined;
     firstStatus.value = undefined;
     const files = attached.value;
     draft.value = "";
     attached.value = [];
     Attachments.release(files);
-    const to = mode.value === "assistant" ? key.value : undefined;
-    const command = SlashCommand.parse(text);
-    if (command && (to || SlashCommand.sidecarOf([], command))) return runCommand({ command, to, where: sent.where });
-    if (to) return ask({ ...sent, text, files }, to);
-    return start({ ...sent, text, files });
+    return deliver({ ...sent, files });
   };
 
   const compose = (text: string): void => {
@@ -240,6 +248,7 @@ export const $door = defineStore(() => {
     clear,
     compose,
     composeAsked,
+    deliver,
     draft,
     firstStatus,
     hearChange,
