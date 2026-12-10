@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.237.0
+
+### Added
+
+- **⌘K opens the quick prompt.** One empty prompt to Chief of Staff floats over the whole window, dimmed behind it, from a conversation, a page, a Web artifact, the Files editor or the terminal. It is caught before any field or editor, so Monaco's ⌘K chords and the terminal never take it, and it opens empty every time.
+
 ## 0.236.0
 
 ### Changed

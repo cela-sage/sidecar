@@ -353,6 +353,11 @@ reacts ✅, No, which reacts ❌, and Something else, which answers in words, an
 hides a card or brings it back in every window, since the server keeps the ids in `sidecar.db`, and a hidden raise still counts
 until a reply or a reaction answers it.
 
+⌘K opens the quick prompt from any screen, a conversation, a page, a Web artifact, the Files editor and the terminal
+included, since it is caught before any field, editor or page can take it. It floats one empty prompt, 680 wide, over
+the whole window dimmed by `--scrim`, with Chief of Staff's face beside it, and carries nothing from the screen you
+are on: no context, no earlier thread and no draft from the last time it opened.
+
 What stops an agent is a card too, and it waits in the count and on the tree until it is answered. A question from the door is a card with its options as lettered rows, ending on a free text row, and
 several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your
 pick, and Close takes the card away and tells the agent the question was dismissed. Close is `POST

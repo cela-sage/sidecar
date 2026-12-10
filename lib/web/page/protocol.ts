@@ -67,6 +67,7 @@ export type WebKey =
   | "full"
   | "hold"
   | "narrow"
+  | "prompt"
   | "reload"
   | "release"
   | "remove"

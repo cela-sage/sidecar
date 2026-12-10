@@ -1,5 +1,5 @@
 import type { ITheme } from "@xterm/xterm";
-import { isSearchKey } from "~~/lib/web/page/keys";
+import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const themeOf = (el: HTMLElement, background = "raised"): ITheme => {
   const style = getComputedStyle(el);
@@ -31,7 +31,10 @@ const themeOf = (el: HTMLElement, background = "raised"): ITheme => {
 
 // The dock's own keys, which the shell would otherwise also receive as an escape sequence.
 const isDockKey = (event: KeyboardEvent): boolean =>
-  (event.altKey && event.key === "F12") || (event.metaKey && event.key.toLowerCase() === "t") || isSearchKey(event);
+  (event.altKey && event.key === "F12") ||
+  (event.metaKey && event.key.toLowerCase() === "t") ||
+  isSearchKey(event) ||
+  kOf(event) === "prompt";
 
 const socketUrl = (id: string): string => {
   const url = new URL(`/api/dock/${encodeURIComponent(id)}`, location.href);

@@ -195,6 +195,9 @@ const onKeyDown = (event: KeyboardEvent): void => {
   } else if (kOf(event) === "comment") {
     event.preventDefault();
     post({ type: "key", key: "comment" });
+  } else if (kOf(event) === "prompt") {
+    event.preventDefault();
+    post({ type: "key", key: "prompt" });
   } else if (meta && event.key.toLowerCase() === "r") {
     event.preventDefault();
     post({ type: "key", key: "reload" });

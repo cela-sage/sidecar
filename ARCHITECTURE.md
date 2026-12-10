@@ -276,6 +276,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `preview`       | the overlay that shows a page or a picture large                                                                |
 | `project`       | a project, its folders, purpose and domains, and New project                                                    |
 | `question`      | an AskUserQuestion: the app's answer and the mod's long-poll                                                    |
+| `quick-prompt`  | the ⌘K panel that hands Chief of Staff one line from any screen                                                 |
 | `review`        | the ledger of Claude's edits                                                                                    |
 | `rule`          | the `rule.md` a project, domain or team loads                                                                   |
 | `run`           | a run configuration and its output                                                                              |

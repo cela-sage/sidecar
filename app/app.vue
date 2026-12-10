@@ -2,6 +2,7 @@
 import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const search = $search();
+const quickPrompt = $quickPrompt();
 const chrome = useChrome();
 const follow = $follow();
 const task = $task();
@@ -99,6 +100,14 @@ const onKeyDown = (event: KeyboardEvent): void => {
   }
 };
 
+// Caught on the way down, before Monaco's ⌘K chords or the terminal can take it.
+const onPromptKey = (event: KeyboardEvent): void => {
+  if (kOf(event) !== "prompt") return;
+  event.preventDefault();
+  event.stopPropagation();
+  quickPrompt.open();
+};
+
 const onKeyUp = (event: KeyboardEvent): void => {
   if (event.key === "Alt") chrome.comment.widen(false);
   if (!armKey || event.code !== armKey) return;
@@ -193,10 +202,12 @@ events.onReady(() => {
 
 onMounted(() => {
   void terminal.load();
+  window.addEventListener("keydown", onPromptKey, true);
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
   onScopeDispose(() => {
+    window.removeEventListener("keydown", onPromptKey, true);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur);
@@ -216,4 +227,5 @@ onMounted(() => {
   <ChromeToaster />
   <PreviewOverlay />
   <SearchPanel v-if="search.isOpen" />
+  <QuickPromptPanel v-if="quickPrompt.isOpen" />
 </template>

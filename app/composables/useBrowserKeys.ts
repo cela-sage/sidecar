@@ -1,7 +1,7 @@
 import { useEventListener } from "@vueuse/core";
 import type { InjectionKey, Ref } from "vue";
 import { isTyping } from "~~/lib/web/page/blocks";
-import { findOf, isAddressKey, isSearchKey, stepOf } from "~~/lib/web/page/keys";
+import { findOf, isAddressKey, isSearchKey, kOf, stepOf } from "~~/lib/web/page/keys";
 import type { FindKey } from "~~/lib/web/page/protocol";
 
 export type BrowserKey = (event: KeyboardEvent) => boolean;
@@ -32,6 +32,10 @@ export const useBrowserKeys = (): BrowserKey => {
     if (!(event.metaKey || event.ctrlKey)) return false;
     if (isSearchKey(event)) {
       $search().open();
+      return true;
+    }
+    if (kOf(event) === "prompt") {
+      $quickPrompt().open();
       return true;
     }
     const seek = findOf(event);
