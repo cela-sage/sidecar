@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.239.3
+
+### Fixed
+
+- **A quick prompt past four lines shows the lines you type.** The prompt scrolls inside its four lines, and the marked copy under it now scrolls with it, so the fifth line and on show where the caret is.
+
 ## 0.239.2
 
 ### Fixed

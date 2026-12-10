@@ -15,6 +15,7 @@ const sc = useSidecar();
 const task = $task();
 const tree = useOrgTree();
 const box = useTemplateRef<HTMLTextAreaElement>("box");
+const mirror = useTemplateRef<HTMLElement>("mirror");
 const caret = ref(0);
 
 const candidates = computed(() => Org.everyone(tree.value));
@@ -106,9 +107,18 @@ const onPanelKey = (event: KeyboardEvent): void => {
   quick.close();
 };
 
+// The box scrolls past four lines, so the copy under it follows or it shows the first four while the caret moves on.
+const scroll = (): void => {
+  if (mirror.value && box.value) mirror.value.scrollTop = box.value.scrollTop;
+};
+
 watch(
   () => quick.text,
-  () => void nextTick(track),
+  () =>
+    void nextTick(() => {
+      track();
+      scroll();
+    }),
 );
 
 onMounted(() => box.value?.focus());
@@ -124,7 +134,7 @@ onMounted(() => box.value?.focus());
             v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state: quick.failure ? 'error' : 'idle' })"
           />
           <div class="area">
-            <div aria-hidden="true" class="mirror">
+            <div ref="mirror" aria-hidden="true" class="mirror">
               <template v-for="(one, at) in segments" :key="at"
                 ><mark v-if="one.isMark" class="mark">{{ one.text }}</mark
                 ><template v-else>{{ one.text }}</template></template
@@ -140,6 +150,7 @@ onMounted(() => box.value?.focus());
               @click="track"
               @keydown="onKey"
               @keyup="track"
+              @scroll="scroll"
             />
           </div>
           <kbd class="esc ink-kbd">esc</kbd>
