@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.238.0
+
+### Added
+
+- **The quick prompt tags with @, # and !.** An empty prompt lists the three tags, the matches show in place under the prompt as you type a symbol, with ↑, ↓, ↵ and Tab, and a tagged prompt lists what goes with it, its tags marked in the text the way the composer marks them. The bottom bar holds where it goes, ⇧↵ for a new line and Send, off while the prompt is empty.
+
 ## 0.237.0
 
 ### Added

@@ -56,11 +56,11 @@ const isSymbol = (given?: string): given is MentionSymbol => SYMBOLS.some((one) 
 
 const of = (text: string): Mention[] => Handles.refs(text).map(({ start, end, kind }) => ({ start, end, kind }));
 
-// A ! opening a prompt is the shell's, so a ticket is picked from the second word on.
-const typing = ({ text, caret }: Typed): Picking | undefined => {
+// A ! opening a prompt with a shell is the shell's, so there a ticket is picked from the second word on.
+const typing = ({ text, caret }: Typed, hasShell = true): Picking | undefined => {
   const hit = TYPING.exec(text.slice(0, caret));
   const symbol = hit?.[1];
-  if (!hit || !isSymbol(symbol) || (symbol === "!" && ShellBlock.isBang(text))) return undefined;
+  if (!hit || !isSymbol(symbol) || (hasShell && symbol === "!" && ShellBlock.isBang(text))) return undefined;
   return { symbol, query: hit[2] ?? "" };
 };
 

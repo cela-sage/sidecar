@@ -356,7 +356,13 @@ until a reply or a reaction answers it.
 ⌘K opens the quick prompt from any screen, a conversation, a page, a Web artifact, the Files editor and the terminal
 included, since it is caught before any field, editor or page can take it. It floats one empty prompt, 680 wide, over
 the whole window dimmed by `--scrim`, with Chief of Staff's face beside it, and carries nothing from the screen you
-are on: no context, no earlier thread and no draft from the last time it opened.
+are on: no context, no earlier thread and no draft from the last time it opened. Under the prompt, an empty one lists
+the three tags under Tag anything, @ Someone, # A conversation and ! A ticket, each a row that types its symbol. After
+@, # or ! it lists the matches in place, grouped by project or by the ticket's column, with ↑ and ↓ to move and ↵ or Tab
+to pick, through the same `useMentionMenu` the composer's menus use, and a ! opens the ticket menu even as the first
+word, since the quick prompt has no shell. Once something is tagged it lists the tags under Goes with it, which
+Chief of Staff reads with the prompt. The bottom bar says where the prompt goes, To Chief of Staff, in your room, with
+⇧↵ for a new line and Send, off while the prompt is empty.
 
 What stops an agent is a card too, and it waits in the count and on the tree until it is answered. A question from the door is a card with its options as lettered rows, ending on a free text row, and
 several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your

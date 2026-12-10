@@ -15,6 +15,7 @@ export interface MentionMenuOptions {
   attached?: () => AttachedFile[];
   roster?: () => ComposerRoster | undefined;
   isBlocked?: () => boolean;
+  hasShell?: boolean;
 }
 
 export interface MentionMenu {
@@ -38,13 +39,14 @@ export const useMentionMenu = ({
   attached = () => [],
   roster = () => undefined,
   isBlocked = () => false,
+  hasShell = true,
 }: MentionMenuOptions): MentionMenu => {
   const task = $task();
   const cursor = ref(0);
   const isDismissed = ref(false);
 
   const picking = computed(() => {
-    const hit = isDismissed.value ? undefined : Mentions.typing(typed());
+    const hit = isDismissed.value ? undefined : Mentions.typing(typed(), hasShell);
     if (!hit || isBlocked()) return undefined;
     if (hit.symbol === "@" && attached().some((one) => one.name === hit.query)) return undefined;
     const isOffered =
