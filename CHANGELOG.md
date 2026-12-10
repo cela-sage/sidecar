@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.239.0
+
+### Added
+
+- **↵ sends the quick prompt to Chief of Staff.** It wakes Chief of Staff, or starts one when there is none, then the panel closes and the answer lands in Your room. A draft half-written in the door stays where it was. When the prompt does not get through, the panel stays open with the words, a Failed pill and the reason, and Send reads Wake and send.
+
 ## 0.238.0
 
 ### Added

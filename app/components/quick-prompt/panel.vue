@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button } from "@cela/design";
+import { AgentAvatar, Button, StatePill } from "@cela/design";
 import { Handles } from "~~/shared/utils/handles";
 import type { QuickTag } from "~/components/quick-prompt/list.vue";
 import type { MentionSymbol, Typed } from "~/utils/mentions";
@@ -92,8 +92,9 @@ const type = (symbol: MentionSymbol): void =>
   });
 
 const onKey = (event: KeyboardEvent): void => {
-  if (event.isComposing) return;
-  mentions.onKey(event);
+  if (event.isComposing || mentions.onKey(event) || !isPlainEnter(event)) return;
+  event.preventDefault();
+  void quick.send();
 };
 
 watch(
@@ -109,7 +110,10 @@ onMounted(() => box.value?.focus());
     <div class="scrim" data-region="quick-prompt">
       <section aria-label="Ask Chief of Staff" aria-modal="true" class="panel" role="dialog">
         <div class="head">
-          <AgentAvatar :size="28" v-bind="faceOf({ name: 'Chief of Staff', role: 'EA' })" />
+          <AgentAvatar
+            :size="28"
+            v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state: quick.failure ? 'error' : 'idle' })"
+          />
           <div class="area">
             <div aria-hidden="true" class="mirror">
               <template v-for="(one, at) in segments" :key="at"
@@ -143,9 +147,20 @@ onMounted(() => box.value?.focus());
           @type="type"
         />
         <div class="bar">
-          <span class="to">To Chief of Staff, in your room</span>
+          <template v-if="quick.failure">
+            <StatePill state="error" />
+            <span class="why" role="alert">{{ quick.failure }}</span>
+          </template>
+          <span v-else class="to">To Chief of Staff, in your room</span>
           <span class="line"><kbd class="ink-kbd">⇧↵</kbd>New line</span>
-          <Button :disabled="!quick.text.trim()" kbd="↵" size="sm" variant="primary">Send</Button>
+          <Button
+            :disabled="!quick.text.trim() || quick.isSending"
+            kbd="↵"
+            size="sm"
+            variant="primary"
+            @click="quick.send()"
+            >{{ quick.failure ? "Wake and send" : "Send" }}</Button
+          >
         </div>
       </section>
     </div>
@@ -197,6 +212,10 @@ onMounted(() => box.value?.focus());
 
 .to {
   @apply flex-1 ink-text-small text-ink-secondary;
+}
+
+.why {
+  @apply min-w-0 flex-1 ink-text-small text-ink;
 }
 
 .line {
