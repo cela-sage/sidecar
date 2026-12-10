@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.239.1
+
+### Fixed
+
+- **Esc and a click outside close the quick prompt.** With a tag menu open, Esc closes the menu first. Otherwise Esc, or a click on the dimmed window around the panel, closes it and drops the draft.
+
 ## 0.239.0
 
 ### Added

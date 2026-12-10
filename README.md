@@ -366,7 +366,9 @@ Chief of Staff reads with the prompt. The bottom bar says where the prompt goes,
 `deliver` on `$door`, which wakes Chief of Staff with `POST /api/sessions/:key/message`, or starts one with `POST
 /api/assistant` when there is none, and never touches the door's own draft or attachments. The panel then closes and
 the answer lands in Your room. A prompt that does not get through keeps the panel open with its words, a Failed pill
-and the reason, Chief of Staff's face in its error state and the button reading Wake and send.
+and the reason, Chief of Staff's face in its error state and the button reading Wake and send. With a tag menu
+open, Esc closes the menu. Otherwise Esc closes the panel and drops the draft, and so does a click on the dimmed window
+around it. Search stays on ⌘⇧F.
 
 What stops an agent is a card too, and it waits in the count and on the tree until it is answered. A question from the door is a card with its options as lettered rows, ending on a free text row, and
 several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your

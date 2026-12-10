@@ -97,6 +97,15 @@ const onKey = (event: KeyboardEvent): void => {
   void quick.send();
 };
 
+// An open menu takes Esc first, so only a second one closes the panel and drops the draft.
+const onPanelKey = (event: KeyboardEvent): void => {
+  if (event.key !== "Escape") return;
+  event.stopPropagation();
+  if (event.defaultPrevented) return;
+  event.preventDefault();
+  quick.close();
+};
+
 watch(
   () => quick.text,
   () => void nextTick(track),
@@ -107,8 +116,8 @@ onMounted(() => box.value?.focus());
 
 <template>
   <Teleport to="body">
-    <div class="scrim" data-region="quick-prompt">
-      <section aria-label="Ask Chief of Staff" aria-modal="true" class="panel" role="dialog">
+    <div class="scrim" data-region="quick-prompt" @click.self="quick.close()">
+      <section aria-label="Ask Chief of Staff" aria-modal="true" class="panel" role="dialog" @keydown="onPanelKey">
         <div class="head">
           <AgentAvatar
             :size="28"
