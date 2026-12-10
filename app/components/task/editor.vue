@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-// The ⌘K action registers after Monaco's own chords, so it wins the first key, as the Files editor's note does.
+// The ⌘⇧K action registers after Monaco's own keys, so it tunes instead of deleting the line, as the Files editor's note does.
 import { useDebounceFn, useEventListener, useResizeObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { TunePhase } from "~/components/task/tune.vue";
@@ -332,7 +332,7 @@ onMounted(async () => {
     contextMenuGroupId: "navigation",
     contextMenuOrder: 0,
     id: "sidecar.tune",
-    keybindings: [api.KeyMod.CtrlCmd | api.KeyCode.KeyK],
+    keybindings: [api.KeyMod.CtrlCmd | api.KeyMod.Shift | api.KeyCode.KeyK],
     label: "Tune with the assistant",
     run: openTune,
   });

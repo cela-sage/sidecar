@@ -45,7 +45,7 @@ const comment = $comment();
         :style="{ left: `${chrome.comment.hover.value.x}px`, top: `${chrome.comment.hover.value.y}px` }"
       >
         <span class="tag">{{ chrome.comment.hover.value.label }}</span>
-        <Tooltip v-if="chrome.comment.canEdit.value" kbd="⌘K" label="Change this block in place, not in a message">
+        <Tooltip v-if="chrome.comment.canEdit.value" kbd="⌘⇧K" label="Change this block in place, not in a message">
           <button
             class="edit plain-button focusable"
             data-region="pick-edit"

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { isSearchKey } from "~~/lib/web/page/keys";
+import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const search = $search();
 const chrome = useChrome();
@@ -59,7 +59,7 @@ const typing = (event: KeyboardEvent): boolean => {
 // The physical key, since ⌥ held over it turns the c of its release into a ç on a Mac.
 let armKey: string | undefined;
 
-// ⌘K means comment everywhere: an editor notes its selection itself, so what reaches here arms the picker.
+// ⌘⇧K means comment everywhere: an editor notes its selection itself, so what reaches here arms the picker.
 // A held key auto-repeats into the popover its own click focused.
 const onKeyDown = (event: KeyboardEvent): void => {
   const meta = event.metaKey || event.ctrlKey;
@@ -71,7 +71,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
     event.preventDefault();
     return;
   }
-  if (meta && event.key.toLowerCase() === "k") {
+  if (kOf(event) === "comment") {
     event.preventDefault();
     if (task.isEditing) return task.askTune();
     if (chrome.comment.openOffer()) return;

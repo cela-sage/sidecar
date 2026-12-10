@@ -225,9 +225,9 @@ at the project's other conversations.
 Edit, or E, puts the markdown in an editor beside the page it renders, and saves as you type unless the file
 changed on disk since you opened it. A pasted image is saved to `~/.claude/sidecar/uploads/<slug>/` and linked
 as `../uploads/<slug>/<name>`, which resolves from the artifacts folder on disk and from `/uploads/` in the
-sidecar, and shows as a captioned figure. ⌘K tunes the paragraph around the selection with the fast model, and
+sidecar, and shows as a captioned figure. ⌘⇧K tunes the paragraph around the selection with the fast model, and
 the proposal is written into the file between `<del data-sc-edit>` and `<ins data-sc-edit>`, struck and
-highlighted until Keep or Discard, so a reload or the read view still offers it. Outside edit mode ⌘K stays
+highlighted until Keep or Discard, so a reload or the read view still offers it. Outside edit mode ⌘⇧K stays
 Comment, and holding C comments in either.
 
 ### The workspace
@@ -1298,7 +1298,7 @@ step. An agent's `back` on it is refused, and a signed-off ticket is closed, so 
 Edit on a backlog ticket's description opens blocks: typed Markdown shortcuts, pasted or dropped images, two columns,
 coloured text, and a mermaid or svg fence drawn under its source. The file stays Markdown, with columns as `::columns`
 and a colour as `[text]{.tone-error}`. Blocks open only on a description they write back unchanged, so one with a
-table or raw HTML opens in the Markdown source, where ⌘K tunes a paragraph. A link in a description opens beside the
+table or raw HTML opens in the Markdown source, where ⌘⇧K tunes a paragraph. A link in a description opens beside the
 ticket, in place of the assistant.
 
 ```sh

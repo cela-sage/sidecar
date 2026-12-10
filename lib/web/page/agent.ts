@@ -15,7 +15,7 @@ import {
 import { elementAt, findIn, nameOf, readElement } from "./element.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
-import { findOf, isAddressKey, isSearchKey, stepOf } from "./keys.ts";
+import { findOf, isAddressKey, isSearchKey, kOf, stepOf } from "./keys.ts";
 import {
   type AgentMessage,
   CHANNEL,
@@ -192,7 +192,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
     post({ type: "key", key: "search" });
   } else if (find) {
     postUnlessTaken(event, find);
-  } else if (meta && event.key.toLowerCase() === "k") {
+  } else if (kOf(event) === "comment") {
     event.preventDefault();
     post({ type: "key", key: "comment" });
   } else if (meta && event.key.toLowerCase() === "r") {

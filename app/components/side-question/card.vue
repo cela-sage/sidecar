@@ -76,7 +76,7 @@ const send = async (): Promise<void> => {
   }
 };
 
-// Stopped here, every key stays the card's: Monaco's ⌘K, the tray's ⌘↵ and the app's Esc all sit above it.
+// Stopped here, every key stays the card's: Monaco's ⌘⇧K, the tray's ⌘↵ and the app's Esc all sit above it.
 const onKey = (event: KeyboardEvent): void => {
   event.stopPropagation();
   const mod = event.metaKey || event.ctrlKey;

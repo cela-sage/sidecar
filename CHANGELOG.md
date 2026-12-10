@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.236.0
+
+### Changed
+
+- **Comment moved to ⌘⇧K.** It arms the picker, opens the note box on a selection, notes the selected lines in the Files editor and tunes a paragraph in a ticket's Markdown source, in the app, in a page and on a Web artifact, and every hint shows the new key. In the Files editor and the ticket editor it takes ⌘⇧K over from Monaco's Delete Line. ⌘K is freed for the quick prompt, and only shift tells the two apart, so ⌘⇧K no longer also fires on a plain ⌘K test.
+
 ## 0.235.0
 
 ### Changed

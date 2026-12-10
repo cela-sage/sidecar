@@ -40,7 +40,7 @@ defineExpose({ finish });
 <template>
   <div class="write" :data-mode="mode">
     <TicketDescriptionBlocks v-if="mode === 'blocks'" ref="held" :slug="slug">
-      <Tooltip label="Edit the Markdown source, where ⌘K tunes a paragraph">
+      <Tooltip label="Edit the Markdown source, where ⌘⇧K tunes a paragraph">
         <Button size="sm" variant="ghost" @click="turn('markdown')">Markdown</Button>
       </Tooltip>
     </TicketDescriptionBlocks>

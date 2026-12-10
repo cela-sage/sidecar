@@ -34,7 +34,7 @@ export interface Notes {
 // The popover is 420 wide and about 300 tall, and stays inside the window.
 const HINT: MonacoApi.IMarkdownString = {
   supportHtml: true,
-  value: "Note for Claude <kbd>⌘</kbd> <kbd>K</kbd>",
+  value: "Note for Claude <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>K</kbd>",
 };
 
 // A selection that ends at the start of a line does not take that line.
@@ -49,8 +49,8 @@ const linesOf = (editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan 
   return [at, at];
 };
 
-// A comment icon in the glyph margin follows the pointer, so a note is one click from any line; ⌘K and the menu have it too.
-// Registered after Monaco's own ⌘K chords, so it wins the first key and those chords go quiet here.
+// A comment icon in the glyph margin follows the pointer, so a note is one click from any line; ⌘⇧K and the menu have it too.
+// Registered after Monaco's own keys, so ⌘⇧K notes here instead of deleting the line.
 const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes => {
   const hovered = editor.createDecorationsCollection();
   const noted = editor.createDecorationsCollection();
@@ -105,7 +105,7 @@ const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes 
       contextMenuGroupId: "navigation",
       contextMenuOrder: 0,
       id: "sidecar.note",
-      keybindings: [api.KeyMod.CtrlCmd | api.KeyCode.KeyK],
+      keybindings: [api.KeyMod.CtrlCmd | api.KeyMod.Shift | api.KeyCode.KeyK],
       label: "Note for Claude",
       run: () => note(),
     }),

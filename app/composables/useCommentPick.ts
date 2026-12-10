@@ -15,6 +15,7 @@ import {
   selectionIn,
 } from "~~/lib/web/page/blocks";
 import { nameOf } from "~~/lib/web/page/element";
+import { kOf } from "~~/lib/web/page/keys";
 
 export interface CommentPickOptions {
   edit?: () => void;
@@ -264,7 +265,7 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
         event.preventDefault();
         return;
       }
-      if (meta && event.key.toLowerCase() === "k") {
+      if (kOf(event) === "comment") {
         event.preventDefault();
         if (chrome.comment.openOffer()) return;
         if ((picked || hot) && edit) edit();

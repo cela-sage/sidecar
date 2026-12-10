@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
           >Preview</Chip
         >
       </Tooltip>
-      <Tooltip :label="isPreviewing ? 'Note the whole file' : 'Note the whole file, ⌘K notes the selected lines'">
+      <Tooltip :label="isPreviewing ? 'Note the whole file' : 'Note the whole file, ⌘⇧K notes the selected lines'">
         <Button size="sm" @click="noteFile">Note</Button>
       </Tooltip>
       <template v-if="!isPreviewing">

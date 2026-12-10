@@ -21,8 +21,8 @@ const toggle = (): void => {
     :shape="shape"
     :tip="
       task.isEditing
-        ? 'Pick anything · hold {C}, {alt} for the box around it, {esc} to stop. While you edit, {cmd K} tunes'
-        : 'Pick anything · {cmd K} or hold {C}, {alt} for the box around it, {esc} to stop'
+        ? 'Pick anything · hold {C}, {alt} for the box around it, {esc} to stop. While you edit, {cmd shift K} tunes'
+        : 'Pick anything · {cmd shift K} or hold {C}, {alt} for the box around it, {esc} to stop'
     "
     @click="toggle"
   />

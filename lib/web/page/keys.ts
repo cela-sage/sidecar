@@ -23,3 +23,9 @@ export const isSearchKey = (event: KeyboardEvent): boolean => {
 export const isAddressKey = (event: KeyboardEvent): boolean => {
   return (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "l";
 };
+
+// Shift alone tells the two apart, so ⌘K never comments and ⌘⇧K never opens the quick prompt.
+export const kOf = (event: KeyboardEvent): "prompt" | "comment" | undefined => {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "k") return undefined;
+  return event.shiftKey ? "comment" : "prompt";
+};

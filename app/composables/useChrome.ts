@@ -56,7 +56,7 @@ export interface Chrome {
     light: (next?: CommentHover) => void;
     offer: (next?: CommentOffer) => void;
     offered: Maybe<CommentOffer>;
-    /** Takes the offered selection, false when there is none, so ⌘K falls through to arming. */
+    /** Takes the offered selection, false when there is none, so ⌘⇧K falls through to arming. */
     openOffer: () => boolean;
     /** Takes back an offer only while it is still the one shown, since a later surface may have replaced it. */
     withdraw: (mine?: CommentOffer) => void;

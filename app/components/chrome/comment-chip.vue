@@ -21,7 +21,7 @@ const place = computed(() => ({
 <template>
   <!-- mousedown would collapse a selection in the app's own document before the click lands. -->
   <div class="chip" data-region="select-ask" :data-below="isBelow" :style="place">
-    <Tooltip kbd="⌘K" :label="offer.spot.ask ? 'Ask on the side' : 'Note it for the session'">
+    <Tooltip kbd="⌘⇧K" :label="offer.spot.ask ? 'Ask on the side' : 'Note it for the session'">
       <Button size="sm" @mousedown.prevent @click="chrome.comment.openOffer()">
         {{ offer.spot.ask ? "Ask Claude" : "Note for Claude" }}
       </Button>
