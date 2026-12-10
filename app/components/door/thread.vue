@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { DoorExchange } from "~/stores/door";
+import type { DoorExchange } from "~/types/door";
 
 const { step } = defineProps<{ step?: string }>();
 const door = $door();

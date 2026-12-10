@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
-import type { DoorReceipt } from "~/stores/door";
+import type { DoorReceipt } from "~/types/door";
 
 const { receipt } = defineProps<{ receipt: DoorReceipt }>();
 const door = $door();

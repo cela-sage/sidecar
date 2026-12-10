@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { SpawnWhere } from "~~/shared/types/spawn";
-import type { DoorContext, DoorTarget } from "~/stores/door";
+import type { DoorContext, DoorTarget } from "~/types/door";
 
 const sc = useSidecar();
 const route = useRoute();

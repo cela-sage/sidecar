@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Icon, IconButton, Tooltip } from "@cela/design";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
-import type { DoorContext } from "~/stores/door";
+import type { DoorContext } from "~/types/door";
 import type { Typed } from "~/utils/mentions";
 import type { OrgConversation } from "~/utils/org";
 

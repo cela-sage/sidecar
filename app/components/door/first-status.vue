@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import type { FirstStatus } from "~/stores/door";
+import type { FirstStatus } from "~/types/door";
 
 const { status } = defineProps<{ status: FirstStatus }>();
 const emit = defineEmits<{ fill: [chip: string] }>();

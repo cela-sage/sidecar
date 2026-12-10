@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
-import type { DoorTarget } from "~/stores/door";
+import type { DoorTarget } from "~/types/door";
 import type { Mark } from "~/utils/org";
 
 const emit = defineEmits<{ pick: [target: DoorTarget] }>();
