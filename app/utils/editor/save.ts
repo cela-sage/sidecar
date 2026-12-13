@@ -91,10 +91,14 @@ const align = ({ after, before, same }: Align): Hunk[] => {
 
 const rawOf = ({ from, to }: Block, { text }: Opened): string => text.slice(from, to);
 
+// A node's writer may pad its Markdown with newlines, as the table's does, and the blank lines between blocks are the file's.
+const writtenOf = (node: ProseNode, { markdown }: Codec): string =>
+  markdown.serialize({ type: "doc", content: [node.toJSON()] }).replace(/^\n+|\n+$/g, "");
+
 const pieceOf = (node: ProseNode, { codec, opened }: Write): string | undefined => {
   if (node.isTextblock && !node.content.size) return undefined;
   const kept = opened.blocks.find((block) => block.node.eq(node));
-  return kept ? rawOf(kept, opened) : codec.markdown.serialize({ type: "doc", content: [node.toJSON()] }) || undefined;
+  return kept ? rawOf(kept, opened) : writtenOf(node, codec) || undefined;
 };
 
 const isKept = ({ from, to, pieces }: Patch, opened: Opened): boolean =>

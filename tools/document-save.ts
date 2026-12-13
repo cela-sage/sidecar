@@ -77,6 +77,9 @@ const oneWord = (opened: EditorSource.Opened, index: number): string | undefined
   if (!saved) return `${kindOf(block.node)} block ${index}: the save refused an edit with nothing on disk changed`;
   const moved = outside({ after: saved.text, before: opened.text }, block);
   if (moved) return `${kindOf(block.node)} block ${index}: ${moved}`;
+  const written = saved.text.slice(block.from, saved.text.length - (opened.text.length - block.to));
+  if (/^\n|\n$/.test(written))
+    return `${kindOf(block.node)} block ${index}: the edited block writes a blank line around it`;
   if (!saved.opened) return `${kindOf(block.node)} block ${index}: the saved file no longer maps to blocks`;
   const back = saved.opened.blocks[index]?.node;
   const reads = saved.opened.blocks.length === opened.blocks.length && !!back?.eq(edited);
