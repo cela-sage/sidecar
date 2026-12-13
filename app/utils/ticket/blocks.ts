@@ -86,7 +86,7 @@ const Columns = Node.create({
   markdownTokenizer: {
     name: "columns",
     level: "block",
-    start: "::columns",
+    start: (src) => src.search(/(?<=\n)::columns/),
     tokenize: reading((src, lexer) => {
       const [raw, inner] = COLUMNS.exec(src) ?? [];
       if (!raw || !inner) return undefined;
