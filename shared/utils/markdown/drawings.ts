@@ -1,0 +1,41 @@
+import { NONE, plain, type InkShape } from "./entry.ts";
+
+export const DRAWINGS = {
+  mermaid: plain({
+    content: "text",
+    form: "fence",
+    language: "mermaid",
+    props: NONE,
+    slash: {
+      group: "Drawings",
+      icon: "workflow",
+      label: "Mermaid",
+      preview: "```mermaid\nflowchart LR\n  A --> B\n```",
+    },
+    summary: "a diagram from its source",
+    tags: ["pre"],
+  }),
+  svg: plain({
+    content: "text",
+    form: "fence",
+    language: "svg",
+    props: NONE,
+    slash: {
+      group: "Drawings",
+      icon: "palette",
+      label: "SVG",
+      preview: '```svg\n<svg viewBox="0 0 120 40"></svg>\n```',
+    },
+    summary: "a drawing in the theme's colours",
+    tags: ["pre"],
+  }),
+  html: plain({
+    content: "text",
+    form: "fence",
+    language: "html",
+    props: NONE,
+    slash: { group: "Drawings", icon: "code", label: "HTML", preview: "```html\n<button>Count</button>\n```" },
+    summary: "a small widget, run in a sandbox",
+    tags: ["pre"],
+  }),
+} satisfies Record<string, InkShape>;

@@ -1,6 +1,6 @@
-import { createMarkdownParser } from "comark";
 import type { ArtifactTask } from "../../../shared/types/task.ts";
 import { Syntax } from "../../../shared/utils/highlight.ts";
+import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { Uploads } from "../uploads.ts";
 import { Diagram } from "./diagram.ts";
 import { isElement, soleChild, type MdNode } from "./node.ts";
@@ -12,8 +12,7 @@ interface Context {
   held: Map<string, Proposal>;
 }
 
-// A local file the user or Claude wrote, so the html plugin stays on and raw tags render as written.
-const parse = createMarkdownParser({ autoClose: false });
+const parse = MarkdownTree.parser({ surface: "documents" });
 
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "source", "track", "wbr"]);
 const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/;
@@ -48,11 +47,8 @@ const fenceOf = (
 
 // A review's original is frozen, so front matter that is not valid YAML must still draw the body.
 const nodesOf = async (markdown: string): Promise<MdNode[]> => {
-  try {
-    return (await parse(markdown)).nodes;
-  } catch {
-    return (await parse(markdown.replace(FRONT_MATTER, ""))).nodes;
-  }
+  const tree = await parse(markdown).catch(() => parse(markdown.replace(FRONT_MATTER, "")));
+  return MarkdownTree.check(tree.nodes);
 };
 
 const heldOf = (node: MdNode, held: Map<string, Proposal>): Proposal | undefined => {
@@ -76,6 +72,8 @@ const htmlOf = async (node: MdNode, ctx: Context): Promise<string> => {
   if (typeof node === "string") return escapeHtml(node);
   const proposal = heldOf(node, ctx.held);
   if (proposal) return proposalOf(proposal, ctx);
+  const written = node[0] === MarkdownTree.WRITTEN ? soleChild(node) : undefined;
+  if (typeof written === "string") return `<pre class="written">${escapeHtml(written)}</pre>`;
   const pasted = pastedOf(node);
   if (pasted) return pasted;
   const fence = fenceOf(node);

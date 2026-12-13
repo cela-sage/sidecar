@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.248.0
+
+### Added
+
+- **One registry of Ink components that agents write as comark.** `shared/utils/markdown/` holds every component an agent may write, with the Ink component it draws, its props as a zod object, whether it is inline or a block, what it holds, where it may appear, who may write it, whether it acts and what the slash menu shows for it. The chat and the server's page renderer parse through the same `MarkdownTree.parser`, with comark's component syntax on and html still off in a reply, and `MarkdownTree.check` validates each component against the registry, so an unknown name, a prop the entry does not take or of the wrong type, a row outside its parent and a block that never closes draw as the text the agent wrote. A bare `[WAIT]` keeps its brackets and `obj{a}` keeps its braces, because a span needs an explicit `{attrs}` and props bind only to a component.
+- **The component list in `rules/sidecar.md` is generated from the registry** by `node tools/component-list.ts`, and `pnpm check` fails when the rule lists other components than the registry holds. It replaces the advice to draw records in an `html` or `svg` fence, which stays for a drawing no component covers, and a few format sentences are shorter so the rule stays under its cap.
+
 ## 0.247.4
 
 ### Fixed

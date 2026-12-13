@@ -1,6 +1,7 @@
 <script lang="ts">
 import { Table } from "@cela/design";
 import type { MarkdownDocument as Tree } from "comark";
+import { MarkdownTree } from "~~/shared/utils/markdown/index.ts";
 import type { Cast } from "~/utils/channel-cast";
 import ProseChannel from "./prose-channel.vue";
 import ProseCode from "./prose-code.vue";
@@ -13,10 +14,12 @@ import ProseMediaRef from "./prose-media-ref.vue";
 import ProseMediaSet from "./prose-media-set.vue";
 import ProseMention from "./prose-mention.vue";
 import ProsePage from "./prose-page.vue";
+import MarkdownWritten from "./markdown/written.vue";
 import MentionTicket from "./mention/ticket.vue";
 
 const COMPONENTS = {
   a: ProseLink,
+  [MarkdownTree.WRITTEN]: MarkdownWritten,
   "channel-ref": ProseChannel,
   "command-ref": ProseCommand,
   "conversation-ref": ProseConversation,
@@ -78,7 +81,8 @@ watch(
     const hidden = MentionRefs.hide(next);
     const parsed = await ProseTree.parse(hidden.text);
     if (next !== value) return;
-    const marked = MentionRefs.withMentions(parsed.nodes, { hidden, withHandles: !!cast });
+    const checked = MarkdownTree.check(parsed.nodes);
+    const marked = MentionRefs.withMentions(checked, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
     const referenced = conversation ? FileRefs.withRefs(media) : media;

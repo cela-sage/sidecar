@@ -1,17 +1,10 @@
-import { createMarkdownParser } from "comark";
-import taskList from "comark/plugins/task-list";
 import type { MarkdownDocument, Node } from "comark";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
+import { MarkdownTree } from "../../shared/utils/markdown/index.ts";
 
 type Element = Exclude<Node, string>;
 
-const parser = createMarkdownParser({
-  // Turns arrive whole over SSE; autoClose only mangles multi-line emphasis into a stray `**`.
-  autoClose: false,
-  plugins: [taskList()],
-  // No html plugin: turn text is untrusted and its XML wrappers must stay literal.
-  registerDefaultPlugins: false,
-});
+const parser = MarkdownTree.parser({ surface: "chat" });
 
 const PROBE = "sidecar:open-fence";
 const DRAWN = new Set<unknown>(["html", "mermaid", "svg"]);

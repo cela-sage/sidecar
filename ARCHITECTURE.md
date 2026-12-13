@@ -267,7 +267,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `frame`         | a page drawn inside the app: in the chat, the reader or a preview                                               |
 | `git`           | the Git tab and every git command                                                                               |
 | `link`          | a link a conversation printed, and the local files a link opened                                                |
-| `markdown`      | Markdown rendered: a `.md` page on the server, a message in the app                                             |
+| `markdown`      | Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it   |
 | `model`         | the model and effort a conversation runs on, and the fast model the server asks                                 |
 | `notebook`      | a `.ipynb` and its Jupyter kernel                                                                               |
 | `notice`        | the asks' cards                                                                                                 |
