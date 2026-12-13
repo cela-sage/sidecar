@@ -86,6 +86,13 @@ export interface Memory {
   at: string;
 }
 
+export interface Recalled {
+  text: string;
+  lines: number;
+  size: number;
+  cap: number;
+}
+
 export const CareerEvent = ["spawn", "move", "promotion", "respawn", "clear"] as const;
 export type CareerEvent = (typeof CareerEvent)[number];
 

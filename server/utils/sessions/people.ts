@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import z from "zod";
-import { CareerEvent, MemoryKind, type Person } from "../../../shared/types/session.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { CareerEvent, MemoryKind, type Memory, type Person, type Recalled } from "../../../shared/types/session.ts";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 import { Moves } from "./moves.ts";
@@ -9,8 +9,9 @@ import { Seating } from "./seating.ts";
 
 const KIND = "person";
 const MAX_CHARS = 2000;
+const MEMORY_CHARS = 6000;
 
-const Memory = z.object({ text: z.string(), as: z.enum(MemoryKind), source: z.string(), at: z.string() });
+const Line = z.object({ text: z.string(), as: z.enum(MemoryKind), source: z.string(), at: z.string() });
 const Step = z.object({
   event: z.enum(CareerEvent),
   key: z.string(),
@@ -20,7 +21,7 @@ const Step = z.object({
 
 const Stored = z.object({
   key: z.string(),
-  memory: z.array(Memory),
+  memory: z.array(Line),
   career: z.array(Step),
   archived: z.string().optional(),
   personality: z.string().optional(),
@@ -36,6 +37,8 @@ interface Voice {
 
 type Change =
   | { change: "minted"; key: string }
+  | { change: "remembered"; line: Memory }
+  | { change: "forgot"; line: Memory; reason: string }
   | { change: "archived"; key: string }
   | { change: "personality"; key: string; was?: Partial<Voice>; now: Voice };
 
@@ -82,12 +85,73 @@ const write = ({ id, value, change }: Changing): void => {
 };
 
 // Minted when first needed, an agent's first face or the Assistant's first memory, so a conversation the sidecar never seated has none.
-const mint = (given: string): Person | undefined => {
+const minted = (given: string): Held | undefined => {
   const key = Moves.latest(given);
-  const had = of(key);
+  const had = living().get(key);
   if (had || !Seating.of(key)) return had;
   write({ id: randomUUID(), value: { key, memory: [], career: [] }, change: { change: "minted", key } });
-  return of(key);
+  return living().get(key);
+};
+
+const mint = (key: string): void => {
+  minted(key);
+};
+
+const own = (key: string): Held => {
+  const held = minted(key);
+  if (!held) throw new Refusal("this conversation is no agent the sidecar seated, so it keeps no memory", 2);
+  return held;
+};
+
+const lineOf = ({ text, as, source, at }: Memory, index: number): string =>
+  `${index + 1}. ${as}: ${text} (${source}, ${at.slice(0, 10)})`;
+
+const textOf = (memory: Memory[]): string => memory.map(lineOf).join("\n");
+
+const recalledOf = (memory: Memory[]): Recalled => {
+  const text = textOf(memory);
+  return { text, lines: memory.length, size: text.length, cap: MEMORY_CHARS };
+};
+
+const recall = (key: string): Recalled => recalledOf(own(key).value.memory);
+
+export interface Remembering extends Omit<Memory, "at"> {
+  key: string;
+}
+
+const remember = ({ key, ...line }: Remembering): Recalled => {
+  const { id, value } = own(key);
+  const added = { ...line, at: new Date().toISOString() };
+  const memory = [...value.memory, added];
+  const size = textOf(memory).length;
+  if (size > MEMORY_CHARS)
+    throw new Refusal(
+      `that line makes your memory ${size} characters, past its ${MEMORY_CHARS}, so nothing was written: merge or drop lines first with sidecar forget <n> --reason "<why>"`,
+      2,
+    );
+  write({ id, value: { ...value, memory }, change: { change: "remembered", line: added } });
+  return recalledOf(memory);
+};
+
+export interface Forgetting {
+  key: string;
+  n: number;
+  reason: string;
+}
+
+const forget = ({ key, n, reason }: Forgetting): Recalled => {
+  const { id, value } = own(key);
+  const line = value.memory[n - 1];
+  if (!line)
+    throw new Refusal(
+      value.memory.length
+        ? `your memory holds lines 1 to ${value.memory.length}, so there is no line ${n}`
+        : "your memory is empty, so there is nothing to forget",
+      2,
+    );
+  const memory = value.memory.filter((_, index) => index !== n - 1);
+  write({ id, value: { ...value, memory }, change: { change: "forgot", line, reason } });
+  return recalledOf(memory);
 };
 
 // Only the key the person sits at now, since an old key a respawn left behind is removed while the person lives on.
@@ -125,4 +189,4 @@ const soul = ({ key: given, personality, vibe }: SoulAsk): Souled => {
   return { ...(was ? { was } : {}), now: personality };
 };
 
-export const People = { MAX_CHARS, all, archive, mint, of, soul };
+export const People = { MAX_CHARS, all, archive, forget, mint, of, recall, remember, soul, textOf };

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.243.0
+
+### Added
+
+- **An agent keeps a memory of its own.** `sidecar remember "<line>" --as fact|lesson|commitment --source "<where>"` adds a dated, sourced line to the memory of the person the conversation is, `sidecar remember` alone prints it numbered, and `sidecar forget <n> --reason "<why>"` takes line n out, while the person's history stream keeps the line and the reason. Both write through `POST /api/cli/memory`, which refuses a line that would take the memory past 6,000 characters, as its numbered lines print, and says the size it would reach, so nothing is written and the agent chooses what to merge or drop. Only a conversation the sidecar seated has a memory, so the Assistant gets its person on its first line, and a respawn or a clear reads the same memory from its new key.
+
 ## 0.242.0
 
 ### Added

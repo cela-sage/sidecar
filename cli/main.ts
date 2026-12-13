@@ -59,6 +59,9 @@ const USAGE = `usage: sidecar [command]
   rule <project> [--domain d | --team t] [--from <file|-> | --draft]
               read or write a project's, domain's or team's rule in the sidecar's store, which agents load
               on their path, or draft the project's from its folders' CLAUDE.md files
+  remember ["<line>" --as fact|lesson|commitment --source "<where>"] | forget <n> --reason "<why>"
+              an agent's own memory, which loads into every session of it: print it numbered, add a dated,
+              sourced line, refused past 6,000 characters, or take a line out, which its history keeps with the reason
   project onboard <key> [--told "<the user's words>"]
               onboard a project again: everything it has is kept, Opus offers domains where it has none and a
               home for each team with none, and writes a draft scope for every level. An agent needs --told
@@ -91,6 +94,8 @@ const COMMANDS = {
   title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args, ServerCall.loopback),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
+  remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),
+  forget: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.forget(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
   terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
