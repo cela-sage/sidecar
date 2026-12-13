@@ -3,10 +3,9 @@ import CodeBlock from "@tiptap/extension-code-block";
 import { VueNodeViewRenderer, useEditor } from "@tiptap/vue-3";
 import { useDebounceFn } from "@vueuse/core";
 import EditorProposal from "~/components/editor/proposal.vue";
-import TicketFence from "~/components/ticket/description/fence.vue";
-import { EditorSource, Proposal } from "~/utils/editor";
+import EditorFence from "~/components/editor/fence.vue";
+import { EditorNodes, EditorSource, Proposal } from "~/utils/editor";
 import type { ProposalSettle } from "~/utils/editor/proposal";
-import { TicketBlocks } from "~/utils/ticket/blocks";
 import type { ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
 
@@ -150,8 +149,8 @@ export const useEditorFile = ({
       handlePaste: (_view, event) => take(event.clipboardData?.files),
       ...editorProps,
     },
-    extensions: TicketBlocks.extensions({
-      fence: CodeBlock.extend({ addNodeView: () => VueNodeViewRenderer(TicketFence) }),
+    extensions: EditorNodes.extensions({
+      fence: CodeBlock.extend({ addNodeView: () => VueNodeViewRenderer(EditorFence) }),
       proposal: Proposal.extend({ addNodeView: () => VueNodeViewRenderer(EditorProposal) }).configure({ settle }),
     }),
     onUpdate: () => {

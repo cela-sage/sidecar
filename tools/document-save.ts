@@ -3,8 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { EditorSource, SourceBlock } from "../app/utils/editor/index.ts";
-import { TicketBlocks } from "../app/utils/ticket/blocks.ts";
+import { EditorNodes, EditorSource, SourceBlock } from "../app/utils/editor/index.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { TicketSource } from "../shared/utils/ticket.ts";
 
@@ -20,7 +19,7 @@ interface Miss {
 
 const WORD = /\b[A-Za-z]{4,}\b/;
 
-const codec = TicketBlocks.codec();
+const codec = EditorNodes.codec();
 const trailing = (): ProseNode => codec.schema.node("paragraph");
 
 const firstDiff = (a: string, b: string): number => {

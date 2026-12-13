@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
-import { EditorSource } from "~/utils/editor";
-import { TicketBlocks } from "~/utils/ticket/blocks";
+import { EditorNodes, EditorSource } from "~/utils/editor";
 import type { FileContent } from "~~/shared/types/files";
 
 const { slug } = defineProps<{ slug: string }>();
@@ -20,7 +19,7 @@ const finish = async (): Promise<boolean> => !held.value || (await held.value.fi
 
 const fits = async (): Promise<boolean> => {
   const got = await $fetch<FileContent>(`/api/artifacts/${encodeURIComponent(slug)}/source`).catch(() => undefined);
-  return !!got && "text" in got && !!EditorSource.open(got.text, TicketBlocks.codec());
+  return !!got && "text" in got && !!EditorSource.open(got.text, EditorNodes.codec());
 };
 
 const turn = async (next: Mode): Promise<void> => {

@@ -2,7 +2,7 @@
 import { IconButton, Tooltip } from "@cela/design";
 import { EditorContent } from "@tiptap/vue-3";
 import { useEditorFile } from "~/composables/editor/file";
-import { BlockTone, TicketBlocks } from "~/utils/ticket/blocks";
+import { BlockTone, EditorNodes } from "~/utils/editor";
 
 const { slug } = defineProps<{ slug: string }>();
 
@@ -44,7 +44,7 @@ defineExpose({ finish: save });
           icon="columns"
           label="Add two columns"
           size="sm"
-          @click="editor?.chain().focus().insertContent(TicketBlocks.columnsOf(2)).run()"
+          @click="editor?.chain().focus().insertContent(EditorNodes.columnsOf(2)).run()"
         />
       </Tooltip>
       <Popover placement="bottom" width="w-40">

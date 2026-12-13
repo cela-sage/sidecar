@@ -13,7 +13,9 @@ import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
 import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
-import { Proposal, SourceBlock, type EditorSource } from "../editor/index.ts";
+import type { Codec } from "./blocks.ts";
+import { Proposal } from "./proposal.ts";
+import { SourceBlock } from "./source-block.ts";
 
 export const BlockTone = ["error", "warning", "success", "info", "accent"] as const;
 export type BlockTone = (typeof BlockTone)[number];
@@ -131,9 +133,9 @@ const extensions = ({ fence = CodeBlock, proposal = Proposal }: Views = {}): Any
   ...OWN,
 ];
 
-let held: EditorSource.Codec | undefined;
+let held: Codec | undefined;
 
-const codec = (): EditorSource.Codec =>
+const codec = (): Codec =>
   (held ??= { markdown: new MarkdownManager({ extensions: extensions() }), schema: getSchema(extensions()) });
 
-export const TicketBlocks = { codec, columnsOf, extensions };
+export const EditorNodes = { codec, columnsOf, extensions };
