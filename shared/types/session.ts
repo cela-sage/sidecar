@@ -76,6 +76,34 @@ export interface Seat {
 
 export type Place = Pick<Seat, "project" | "domain" | "team" | "ticket">;
 
+export const MemoryKind = ["fact", "lesson", "commitment"] as const;
+export type MemoryKind = (typeof MemoryKind)[number];
+
+export interface Memory {
+  text: string;
+  as: MemoryKind;
+  source: string;
+  at: string;
+}
+
+export const CareerEvent = ["spawn", "move", "promotion", "respawn", "clear"] as const;
+export type CareerEvent = (typeof CareerEvent)[number];
+
+export interface CareerStep {
+  event: CareerEvent;
+  key: string;
+  seat: Omit<Seat, "probe">;
+  at: string;
+}
+
+export interface Person {
+  id: string;
+  key: string;
+  at: number;
+  memory: Memory[];
+  career: CareerStep[];
+}
+
 export interface LiveSession {
   id: string;
   key: string;

@@ -9,6 +9,7 @@ import { errorText, failureText } from "../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "./paths.ts";
 import { Faces } from "./faces.ts";
 import { Links } from "./links.ts";
+import { People } from "./people.ts";
 import { isAlive, liveEntries } from "./registry.ts";
 import { jobStateOf, refreshJobs, type JobEntry } from "./jobs.ts";
 import { Host } from "../../../lib/host/index.ts";
@@ -152,6 +153,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
   }
   Links.forget(key);
   Faces.free(key);
+  People.archive(key);
   await forgetMode(key);
   return { key, removed, killed };
 };

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.241.0
+
+### Added
+
+- **An agent is a person that outlives its conversation.** The first face the sidecar draws for a seated agent mints a person, stored as a `person` document under its own id, with every change appended to its `person:<id>` history stream. The person is found from any key the conversation moved to, through the recorded moves, the way a seat is, so a respawn or a clear keeps it. A conversation the sidecar never seated has none, and the Assistant and an agent from before this version get theirs the first time anything needs one. Removing the key a person sits at archives it, so a later agent with the same name starts as someone new, and removing an old key a respawn left behind keeps it. `POST /api/cli/person` reads the person at a key, its memory and career empty until the verbs that write them land.
+
 ## 0.240.0
 
 ### Added

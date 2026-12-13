@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import type { AgentFace, Moved } from "../../../shared/types/session.ts";
+import { People } from "./people.ts";
 
 export interface DrawInput {
   key: string;
@@ -80,6 +81,7 @@ const draw = ({ key, project }: DrawInput): AgentFace => {
   const held = [...all.values()].filter((one) => one.project === bucket && !one.removed);
   const face = { name: nameFor(new Set(held.map((one) => one.name.toLowerCase()))), icon: randomInt(ICONS) };
   write({ key, project: bucket, ...face, removed: false });
+  People.mint(key);
   return face;
 };
 
