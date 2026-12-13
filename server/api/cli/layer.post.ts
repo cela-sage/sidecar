@@ -1,5 +1,6 @@
 import z from "zod";
 import { LayerLevel, Layers, type Layer } from "~~/lib/sidecar/layers";
+import { Personality } from "~~/server/utils/personality";
 import { PersonLayer } from "~~/server/utils/sessions/person-layer";
 import { keyOf } from "~~/server/utils/sessions/paths";
 import { Roles } from "~~/server/utils/sessions/roles";
@@ -23,19 +24,24 @@ const seatOf = async (key: string): Promise<Seat | undefined> => {
   return Seating.of(key);
 };
 
+// The hook's CLI gives up at 30 s, so a spawn's first session waits at most 20 s of it for the draft.
+const DRAFT_MS = 20_000;
+
 const layerOf = async ({
   session,
   level,
   cwd,
-}: Pick<Body, "session" | "level" | "cwd">): Promise<Layer | undefined> => {
+  source,
+}: Pick<Body, "session" | "level" | "cwd" | "source">): Promise<Layer | undefined> => {
   const key = keyOf(session);
   const seat = await seatOf(key);
-  if (level === "agent") return PersonLayer.of({ key, seat });
-  return Layers.onPath({ seat, cwd }).find((one) => one.level === level);
+  if (level !== "agent") return Layers.onPath({ seat, cwd }).find((one) => one.level === level);
+  await Personality.awaitOf(key, source === "startup" ? DRAFT_MS : 0);
+  return PersonLayer.of({ key, seat });
 };
 
 export default defineEventHandler(async (event): Promise<{ text?: string }> => {
   const { transcript, source, ...ask } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  const text = Layers.hookText({ layer: await layerOf(ask), transcript, source });
+  const text = Layers.hookText({ layer: await layerOf({ ...ask, source }), transcript, source });
   return text ? { text } : {};
 });

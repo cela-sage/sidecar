@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import z from "zod";
+import type { Seat } from "../../../shared/types/session.ts";
 import { Documents } from "../../db/documents.ts";
 import { Roles } from "./roles.ts";
 import { Seating } from "./seating.ts";
@@ -20,6 +21,11 @@ const isNewerThanConversation = (path: string, key: string): boolean => {
 const framed = (body: string): string =>
   `The sidecar passes you your seat file again, because it changed since this conversation started and a restart keeps the old text. Work by this from here:\n\n${body}`;
 
+const of = (seat?: Seat): string | undefined => {
+  const path = Roles.agentFor(seat)?.file;
+  return path ? bodyOf(readFileSync(path, "utf8")) : undefined;
+};
+
 const passOn = (key: string): string | undefined => {
   const path = Roles.agentFor(Seating.of(key))?.file;
   if (!path) return undefined;
@@ -31,4 +37,4 @@ const passOn = (key: string): string | undefined => {
   return known || isNewerThanConversation(path, key) ? framed(body) : undefined;
 };
 
-export const SeatFiles = { passOn };
+export const SeatFiles = { of, passOn };

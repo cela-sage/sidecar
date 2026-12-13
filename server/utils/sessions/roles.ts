@@ -7,6 +7,7 @@ import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../shared/types/session.ts";
 import { Role, type LeadRole, type Project } from "../../../shared/types/task.ts";
+import { Personality } from "../personality/index.ts";
 import { keyOf } from "./paths.ts";
 import { liveEntries } from "./registry.ts";
 import { bySidecar, signed } from "./relay.ts";
@@ -147,14 +148,17 @@ const seated = async ({ seat, probe, ...start }: Launch): Promise<Launched> => {
   const agent = start.agent ?? (role && agentOf(role));
   const model = start.model ?? terms?.model;
   const effort = start.effort ?? terms?.effort;
+  const placed = { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...(owner ? { probe: owner } : {}) };
+  const drafting = Personality.begin(placed);
   const ran = await background({
     ...start,
     ...(agent ? { agent } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
   });
-  if ("key" in ran && ran.key)
-    Seating.sit(ran.key, { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...(owner ? { probe: owner } : {}) });
+  if (!("key" in ran) || !ran.key) return ran;
+  Seating.sit(ran.key, placed);
+  Personality.hold(ran.key, drafting);
   return ran;
 };
 

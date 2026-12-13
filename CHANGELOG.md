@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.247.0
+
+### Added
+
+- **Every agent the sidecar starts gets a personality of its own.** When a seated agent is launched, one sonnet call drafts its voice while `claude --bg` starts, so the spawn never waits on it. The draft mixes five traits drawn at random, a temperament, a tone, a humour, a taste and where its imagery comes from, with the vibe lines of the project's other agents, so it reads unlike them, and it returns a personality of at most 2,000 characters, voice only, and a one-line vibe. Its prompt says the job wins whenever voice and job disagree, and that a personality never sets a catchphrase, a format or a length. Drafts in flight at the same time draw different traits. The draft is held under the key `claude --bg` prints and lands on the person through `People.soul`, and the agent layer waits on it through `Personality.awaitOf` for at most 20 seconds on a spawn's first session and never on a resume. A draft that fails or comes late never blocks the spawn: the agent starts without one, and an agent with no personality and none in flight, such as one from before this version, gets one drafted in the background, one at a time, for its next session.
+
 ## 0.246.0
 
 ### Added
