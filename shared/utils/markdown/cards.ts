@@ -40,7 +40,7 @@ export const CARDS = {
     props: z.strictObject({ file: z.string().min(1) }),
     slash: {
       group: "Cards",
-      icon: "commit",
+      icon: "fileDiff",
       label: "Diff",
       preview: "```diff file=app/components/prose.vue\n- table: InkTable,\n+ ...Registry.chat(),\n```",
     },

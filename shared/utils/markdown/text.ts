@@ -2,6 +2,14 @@ import z from "zod";
 import { NONE, plain, type InkShape } from "./entry.ts";
 
 export const TEXT = {
+  paragraph: plain({
+    content: "children",
+    form: "markdown",
+    props: NONE,
+    slash: { group: "Text", icon: "textAlignStart", label: "Text", preview: "An agent can write Markdown." },
+    summary: "plain text",
+    tags: ["p"],
+  }),
   heading: plain({
     content: "children",
     form: "markdown",
@@ -10,19 +18,11 @@ export const TEXT = {
     summary: "a heading, as `#`, `##` or `###`",
     tags: ["h1", "h2", "h3", "h4", "h5", "h6"],
   }),
-  paragraph: plain({
-    content: "children",
-    form: "markdown",
-    props: NONE,
-    slash: { group: "Text", icon: "message", label: "Text", preview: "An agent can write Markdown." },
-    summary: "plain text",
-    tags: ["p"],
-  }),
   list: plain({
     content: "children",
     form: "markdown",
     props: NONE,
-    slash: { group: "Text", icon: "more", keys: "-", label: "List", preview: "- Slash menu\n- Toolbar" },
+    slash: { group: "Text", icon: "textAlignStart", keys: "-", label: "List", preview: "- Slash menu\n- Toolbar" },
     summary: "a bulleted or numbered list",
     tags: ["ul", "ol"],
   }),
@@ -32,7 +32,7 @@ export const TEXT = {
     props: NONE,
     slash: {
       group: "Text",
-      icon: "check",
+      icon: "listChecks",
       keys: "[]",
       label: "To-do",
       preview: "- [x] Toolbar\n- [ ] Blocks in place",
@@ -46,7 +46,7 @@ export const TEXT = {
     props: z.strictObject({ title: z.string().min(1) }),
     slash: {
       group: "Text",
-      icon: "layers",
+      icon: "chevronRight",
       label: "Toggle",
       preview: '::toggle{title="Why the save patches"}\nA block you did not touch keeps every byte.\n::',
     },
@@ -56,7 +56,7 @@ export const TEXT = {
     content: "children",
     form: "markdown",
     props: NONE,
-    slash: { group: "Text", icon: "message", keys: ">", label: "Quote", preview: "> Let's remove the feature" },
+    slash: { group: "Text", icon: "textQuote", keys: ">", label: "Quote", preview: "> Let's remove the feature" },
     summary: "someone's words, as `>`",
     tags: ["blockquote"],
   }),
@@ -66,7 +66,7 @@ export const TEXT = {
     props: z.strictObject({ tone: z.enum(["error", "warning", "success", "info", "accent"]).optional() }),
     slash: {
       group: "Text",
-      icon: "lightbulb",
+      icon: "circleAlert",
       label: "Callout",
       preview: "::callout\nSaving patches the edited block into the file.\n::",
     },
