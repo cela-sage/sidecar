@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.253.2
+
+### Fixed
+
+- **Esc really finishes writing a ticket's description.** 0.253.1 waited for a press nothing had claimed, and ProseMirror claims every Esc typed in the editor, so it never fired. Done now takes Esc on the base shortcut layer, under any open menu's dismiss.
+
 ## 0.253.1
 
 ### Fixed
