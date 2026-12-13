@@ -1,7 +1,5 @@
 export {
   PressCards,
-  PressProps,
-  TICKET_ACTS,
   type PressAction,
   type PressActionCard,
   type PressAskCard,
