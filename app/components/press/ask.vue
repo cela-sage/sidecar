@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "ask" ? press.card : undefined));
-const { face, record, send, whenOf } = usePressCard(press);
+const { face, name, record, seat, send, whenOf, world } = usePressCard(press);
 const outcome = computed(() => record.value.card);
 </script>
 
@@ -16,8 +16,10 @@ const outcome = computed(() => record.value.card);
     v-if="card"
     :action="card.action"
     :agent="face"
+    class="press"
     :danger="card.isDanger"
-    :error="outcome?.line"
+    :error="PressWorlds.failedOf(outcome, 'Not sent.')"
+    :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} asks` })"
     :reason="card.reason"
     :risk="card.risk"
     :sent="outcome?.line"
@@ -29,3 +31,9 @@ const outcome = computed(() => record.value.card);
   />
   <slot v-else />
 </template>
+
+<style scoped>
+.press {
+  @apply mx-0 mt-0 mb-[1lh];
+}
+</style>

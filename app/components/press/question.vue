@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
-const { face, record, send, whenOf } = usePressCard(press);
+const { face, name, record, seat, send, whenOf, world } = usePressCard(press);
 const outcome = computed(() => record.value.card);
 const options = computed(() => card.value?.options.map((label) => ({ label })) ?? []);
 
@@ -22,13 +22,21 @@ const pick = (choice: "other" | number): void => {
     <AskCard
       v-if="PressWorlds.sentOf(outcome)"
       action=""
+      class="press"
       :sent="outcome?.line"
       state="sent"
       :title="card.question"
       :when="whenOf(outcome)"
     />
-    <div v-else class="question">
-      <QuestionCard :agent="face" other="" :options="options" :question="card.question" @pick="pick" />
+    <div v-else class="press question">
+      <QuestionCard
+        :agent="face"
+        :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} asks` })"
+        other=""
+        :options="options"
+        :question="card.question"
+        @pick="pick"
+      />
       <p v-if="outcome?.state === 'failed'" class="field-error">{{ outcome.line }}</p>
     </div>
   </template>
@@ -36,6 +44,10 @@ const pick = (choice: "other" | number): void => {
 </template>
 
 <style scoped>
+.press {
+  @apply mx-0 mt-0 mb-[1lh];
+}
+
 .question {
   @apply flex flex-col gap-1.5;
 }

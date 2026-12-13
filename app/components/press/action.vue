@@ -17,7 +17,7 @@ interface ActWords {
 }
 
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
-const { face, name, record, send, whenOf, world } = usePressCard(press);
+const { face, name, record, seat, send, whenOf, world } = usePressCard(press);
 const desk = $desk();
 const channel = $channel();
 const note = ref("");
@@ -43,28 +43,28 @@ const testedBy = (action: PressAction): string =>
 const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   create: (one) => ({
     label: "Create",
-    kicker: `${name.value} proposes`,
+    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
     title: `Create this ticket in ${homeOf(one)}'s backlog?`,
     go: "Create ticket",
     runs: `a new ticket in ${homeOf(one)}'s backlog`,
   }),
   start: (one) => ({
     label: "Start",
-    kicker: `${name.value} proposes`,
+    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
     title: "Start this ticket?",
     go: "Move to todo",
-    runs: `todo, ${testedBy(one)}`,
+    runs: `todo${ticket.value?.task.team ? ` for #${ticket.value.task.team}` : ""}, ${testedBy(one)}`,
   }),
   decide: () => ({
     label: "Decide",
-    kicker: `${name.value} asks`,
+    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} asks` }),
     title: asked.value?.question ?? "Decide this escalation?",
     go: "Decide",
     runs: "your pick settles it",
   }),
   hire: () => ({
     label: "Hire",
-    kicker: `${name.value} asks to hire`,
+    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} asks to hire` }),
     title: asked.value?.question ?? "Approve this hire?",
     go: "Approve hire",
     no: "Refuse",
@@ -72,7 +72,7 @@ const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   }),
   review: () => ({
     label: "Review",
-    kicker: `${name.value} asks for your review`,
+    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} asks for your review` }),
     title: "Pass your review?",
     go: "Pass",
     no: "Send back",
@@ -80,7 +80,7 @@ const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   }),
   close: () => ({
     label: "Close",
-    kicker: `${name.value} proposes`,
+    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
     title: "Close this ticket?",
     go: "Close it",
     runs: "the ticket moves to archived",
@@ -134,7 +134,8 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     v-if="card?.isRows"
     action="Do the other"
     :agent="face"
-    :kicker="`${name} proposes`"
+    class="press"
+    :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} proposes` })"
     :rows="rows"
     runs="each action as its row says"
     :sent="outcome?.line"
@@ -145,7 +146,7 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     @dismiss="send({ act: 'no' })"
     @row="send({ act: 'go', row: Number($event) })"
   />
-  <div v-else-if="single?.act === 'decide' && !PressWorlds.sentOf(outcome)" class="decide">
+  <div v-else-if="single?.act === 'decide' && !PressWorlds.sentOf(outcome)" class="press decide">
     <QuestionCard
       :agent="face"
       :kicker="words?.kicker"
@@ -160,8 +161,9 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     v-else-if="single && words"
     :action="words.go"
     :agent="face"
+    class="press"
     :dismiss="words.no ?? 'Not now'"
-    :error="outcome?.line"
+    :error="PressWorlds.failedOf(outcome, 'Not done.')"
     :kicker="words.kicker"
     :open="outcome?.ticket ? 'Open' : undefined"
     :runs="words.runs"
@@ -191,6 +193,10 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
 </template>
 
 <style scoped>
+.press {
+  @apply mx-0 mt-0 mb-[1lh];
+}
+
 .decide {
   @apply flex flex-col gap-1.5;
 }

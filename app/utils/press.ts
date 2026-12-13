@@ -157,6 +157,26 @@ const runsOf = (world: PressWorld, to?: string): string | undefined => {
   return lead ? `a handover to ${lead}${channel ? ` in #${channel}` : ""}` : undefined;
 };
 
+const whereOf = (world: PressWorld, seat?: Seat): string | undefined => {
+  if (seat?.team) return `#${seat.team}`;
+  const slug = domainSlugOf(world, seat);
+  return slug ? metasOf(world).find((one) => one.slug === slug)?.title : undefined;
+};
+
+export interface PressKicker {
+  world: PressWorld;
+  seat?: Seat;
+  said: string;
+}
+
+const kickerOf = ({ world, seat, said }: PressKicker): string => {
+  const where = seat?.role === "EA" ? undefined : whereOf(world, seat);
+  return where ? `${said}, in ${where}` : said;
+};
+
+const failedOf = (outcome: PressOutcome | undefined, lead: string): string | undefined =>
+  outcome?.state === "failed" ? `${lead} ${outcome.line.charAt(0).toUpperCase()}${outcome.line.slice(1)}.` : undefined;
+
 const stateOf = (outcome?: PressOutcome): "asked" | "failed" | "sent" => {
   if (!outcome) return "asked";
   return outcome.state === "failed" ? "failed" : "sent";
@@ -166,7 +186,9 @@ const sentOf = (outcome?: PressOutcome): string | undefined =>
   outcome && outcome.state !== "failed" ? outcome.line : undefined;
 
 export const PressWorlds = {
+  failedOf,
   faceOfSession,
+  kickerOf,
   groupsOf,
   nameOf,
   runsOf,

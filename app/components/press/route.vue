@@ -64,7 +64,8 @@ const openThread = (): void => {
     v-if="card && card.rows.length"
     action="Route all"
     :agent="face"
-    :kicker="`${name} routes`"
+    class="press"
+    :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} routes` })"
     :reason="card.why"
     :rows="rows"
     runs="a handover to each Domain Lead"
@@ -82,8 +83,9 @@ const openThread = (): void => {
     v-else-if="card"
     :action="isChief ? 'Route it' : 'Hand it over'"
     :agent="face"
-    :error="outcome?.line"
-    :kicker="`${name} routes`"
+    class="press"
+    :error="PressWorlds.failedOf(outcome, 'Not sent.')"
+    :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} routes` })"
     :open="outcome?.channel ? 'Open thread' : undefined"
     :reason="card.why"
     :runs="PressWorlds.runsOf(world, to)"
@@ -98,7 +100,14 @@ const openThread = (): void => {
     @open="openThread"
     @target="picked = $event"
   >
-    <Trace v-if="lines.length" v-model:open="isOpen" class="handover" :summary="lines[0] ?? ''">
+    <Trace
+      v-if="lines.length"
+      v-model:open="isOpen"
+      class="handover"
+      lead="Handover"
+      :replies="lines.length > 1 ? `${lines.length} parts` : undefined"
+      :summary="lines[0] ?? ''"
+    >
       <p v-for="(line, at) in lines.slice(1)" :key="at" class="line">{{ line }}</p>
     </Trace>
   </AskCard>
@@ -106,6 +115,10 @@ const openThread = (): void => {
 </template>
 
 <style scoped>
+.press {
+  @apply mx-0 mt-0 mb-[1lh];
+}
+
 .handover {
   --ink-fill: var(--surface);
 }
