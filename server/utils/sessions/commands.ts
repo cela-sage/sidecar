@@ -5,10 +5,9 @@ import * as Events from "../../db/events.ts";
 import type { SessionCommand } from "../../../shared/types/command.ts";
 import type { Moved } from "../../../shared/types/session.ts";
 import { SlashCommand } from "../../../shared/utils/slash-command.ts";
-import { liveSessions } from "./index.ts";
+import { cwdOf } from "../tree/index.ts";
 import { deliver } from "./inbox.ts";
 import { Moves } from "./moves.ts";
-import { entryOf } from "./registry.ts";
 
 const List = z.array(
   z.object({
@@ -34,9 +33,6 @@ const save = (key: string, held: { at: number; cwd?: string; list: SessionComman
   Documents.put({ kind: KIND, key, value: held, at: held.at });
 
 const newest = (all: Held[]): Held | undefined => all.toSorted((a, b) => b.at - a.at)[0];
-
-const cwdOf = (key: string): string | undefined =>
-  entryOf(key)?.cwd || liveSessions({ scope: "live", key }).find((one) => one.key === key)?.cwd;
 
 // A session that never answered, one older than the mod's answer or asleep, gets what its neighbours know.
 const kept = (key: string): SessionCommand[] => {
