@@ -1,0 +1,44 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { InkRegistry, type InkShape } from "../shared/utils/markdown/index.ts";
+
+const RULE = new URL("../rules/sidecar.md", import.meta.url);
+const OPENS = "Records and status are comark components";
+const CLOSES = "anything else draws as written.";
+
+const propsOf = ({ flags = {}, props }: InkShape): string => {
+  const keys = Object.entries(props.shape);
+  const required = keys.flatMap(([key, schema]) => (schema.isOptional() ? [] : [flags[key]?.[0] ?? key]));
+  const bare = Object.values(flags).flatMap(([first]) => (first ? [first] : []));
+  const words = [...new Set([...bare, ...required])];
+  if (!words.length && keys.length > 2) return `{${keys.map(([key]) => key).join("|")}}`;
+  return words.length ? `{${words.join(" ")}}` : "";
+};
+
+const signatureOf = (name: string, entry: InkShape): string => {
+  if (entry.ink === "DiffBlock") return "a `diff` fence with `file=`";
+  const mark = entry.form === "inline" ? ":" : "::";
+  const text = entry.form === "inline" && entry.content === "text" ? "[]" : "";
+  const row = InkRegistry.names.find((one) => InkRegistry.entries[one].parent === name);
+  const inside = entry.lines ?? (row ? `:::${row}` : undefined);
+  return `\`${mark}${name}${propsOf(entry)}${text}\`${inside ? ` of \`${inside}\`` : ""}`;
+};
+
+const listed = InkRegistry.names.flatMap((name) => {
+  const entry: InkShape = InkRegistry.entries[name];
+  const written = InkRegistry.isWritten(entry) || entry.ink === "DiffBlock";
+  return written && !entry.parent && entry.slash ? [signatureOf(name, entry)] : [];
+});
+
+const sentence = `${OPENS}, props as \`key="value"\` or a bare flag, a block closing on \`::\`: ${listed.join(", ")}, and ${CLOSES}`;
+
+const rule = readFileSync(RULE, "utf8");
+const from = rule.indexOf(OPENS);
+const to = rule.indexOf(CLOSES, from) + CLOSES.length;
+if (from < 0 || to < CLOSES.length) throw new Error(`rules/sidecar.md has no sentence opening on "${OPENS}"`);
+const next = `${rule.slice(0, from)}${sentence}${rule.slice(to)}`;
+
+if (!process.argv.includes("--check")) writeFileSync(RULE, next);
+else if (next !== rule) {
+  console.error("rules/sidecar.md lists other components than the registry holds, so run node tools/component-list.ts");
+  process.exit(1);
+}
