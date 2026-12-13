@@ -12,6 +12,7 @@ import type { FileContent, FileSave } from "~~/shared/types/files";
 
 export interface EditorFileOptions {
   editorProps?: EditorOptions["editorProps"];
+  isFocused?: boolean;
   slug: () => string;
   unmapped: () => void;
   unreadable: string;
@@ -21,6 +22,7 @@ export interface EditorFile {
   editor: ReturnType<typeof useEditor>;
   refresh: () => Promise<void>;
   save: () => Promise<boolean>;
+  settle: (settle: ProposalSettle) => Promise<void>;
   take: (files?: FileList) => boolean;
   unread: ReturnType<typeof ref<string>>;
 }
@@ -30,7 +32,13 @@ const SAVE_MS = 800;
 const codecOf = ({ markdown, schema }: Editor): EditorSource.Codec | undefined => markdown && { markdown, schema };
 
 // The file is read again at the moment of each write, so a stamp, comment or edit that landed meanwhile is patched around.
-export const useEditorFile = ({ editorProps, slug, unmapped, unreadable }: EditorFileOptions): EditorFile => {
+export const useEditorFile = ({
+  editorProps,
+  isFocused = false,
+  slug,
+  unmapped,
+  unreadable,
+}: EditorFileOptions): EditorFile => {
   const chrome = useChrome();
   const unread = ref<string>();
   const isDirty = ref(false);
@@ -163,10 +171,10 @@ export const useEditorFile = ({ editorProps, slug, unmapped, unreadable }: Edito
     }
     view.commands.setContent(EditorSource.doc(opened), { emitUpdate: false });
     view.setEditable(true);
-    view.commands.focus("start", { scrollIntoView: true });
+    if (isFocused) view.commands.focus("start", { scrollIntoView: true });
   });
 
   onBeforeUnmount(() => void save());
 
-  return { editor, refresh, save, take, unread };
+  return { editor, refresh, save, settle, take, unread };
 };
