@@ -73,22 +73,20 @@ const ruleOf = ({ level, address, of }: LayerRuleOptions): Layer[] => {
   return text ? [{ level, of, edit: `sidecar rule ${address.project}${scope}`, text }] : [];
 };
 
-const cardOf = (project: Project): string => {
+const cardOf = (project: Project): Layer => {
   const purpose = ProjectPurpose.of(project)?.text;
-  return `- ${project.name} [${project.token}], ${project.folders.join(", ")}${purpose ? `: ${purpose}` : ""}`;
+  const text = `${project.name} [${project.token}], ${project.folders.join(", ")}${purpose ? `: ${purpose}` : ""}`;
+  return { level: "project", of: project.name, text };
 };
-
-const cardsOf = (projects: Project[]): Layer[] =>
-  projects.length ? [{ level: "project", of: "every project", text: projects.map(cardOf).join("\n") }] : [];
 
 // A conversation the sidecar seated loads the rules of its project, domain and team. Any other loads its folder's project rule.
 const onPath = ({ seat, cwd = "" }: LayerAsk): Layer[] => {
   const projects = Projects.list();
-  if (seat?.role === "EA") return cardsOf(projects);
   const project = seat?.project
     ? projects.find((one) => one.key === seat.project)
     : ProjectFolders.holding(projects, cwd);
   if (!project) return [];
+  if (seat?.role === "EA") return [cardOf(project)];
   const role = seat?.role;
   const { domain, team } = seat && role ? placeOf(seat, project) : {};
   const address = { project: project.key };

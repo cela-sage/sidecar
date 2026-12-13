@@ -100,10 +100,12 @@ const isLive = ({ task }: TaskMeta): boolean => !Workstreams.isArchived(task.sta
 
 export interface PressGroupsOptions {
   hasAgents: boolean;
+  project?: string;
 }
 
-const groupsOf = (world: PressWorld, { hasAgents }: PressGroupsOptions): AskTargetGroup[] => {
-  const metas = metasOf(world).filter(isLive);
+const groupsOf = (world: PressWorld, { hasAgents, project }: PressGroupsOptions): AskTargetGroup[] => {
+  const isHere = (key?: string): boolean => !project || key === project;
+  const metas = metasOf(world).filter((one) => isLive(one) && isHere(one.task.project));
   const groups: AskTargetGroup[] = [
     {
       label: "Domains",
@@ -116,7 +118,9 @@ const groupsOf = (world: PressWorld, { hasAgents }: PressGroupsOptions): AskTarg
     {
       label: "Agents",
       targets: hasAgents
-        ? world.sessions.filter((one) => one.seat?.role && one.presence === "online").map(agentTarget)
+        ? world.sessions
+            .filter((one) => one.seat?.role && one.presence === "online" && isHere(one.seat.project))
+            .map(agentTarget)
         : [],
     },
   ];

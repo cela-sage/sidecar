@@ -60,9 +60,18 @@ const cardOf = (project: Project, { files, sessions, prompts, digests, windows, 
 const hasContent = (card: BriefCard): boolean =>
   !!card.key || card.workstreams.length + card.waiting.length + card.decisions.length > 0;
 
+// A Chief of Staff reads its own project and the unassigned tickets, and any other reader, a terminal too, every project.
+const projectsFor = (sessions: LiveSession[], reader?: string): Project[] => {
+  const seat = reader ? sessions.find((one) => one.key === reader)?.seat : undefined;
+  const all = Projects.list();
+  return seat?.role === "EA" ? all.filter((one) => one.key === seat.project) : all;
+};
+
 const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
   const sessions = liveSessions();
-  const files = TaskFiles.all();
+  const projects = projectsFor(sessions, reader);
+  const keys = new Set(["", ...projects.map((one) => one.key)]);
+  const files = TaskFiles.all().filter((one) => keys.has(one.task.project ?? ""));
   const sinceDate = sinceOf(since);
   const channels = files.filter((one) => !Workstreams.isArchived(one.task.state) && !Workstreams.isTicket(one.task));
   const chiefs = new Map(channels.map((one) => [one.slug, Assistant.lasting(one.task.project, sessions)?.key]));
@@ -81,7 +90,7 @@ const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
     windows,
     sinceIso: sinceDate.toISOString(),
   };
-  const cards = [...Projects.list(), unassigned()].map((project) => cardOf(project, sources)).filter(hasContent);
+  const cards = [...projects, unassigned()].map((project) => cardOf(project, sources)).filter(hasContent);
   return { now: nowText(), since: sinceDate.toISOString(), cards };
 };
 

@@ -16,7 +16,10 @@ const isOpen = ref(false);
 
 const to = computed(() => picked.value ?? card.value?.to);
 const target = computed(() => PressWorlds.targetOf(world.value, to.value));
-const groups = computed(() => (isChief.value ? PressWorlds.groupsOf(world.value, { hasAgents: true }) : undefined));
+const project = computed(() => seat.value?.project);
+const groups = computed(() =>
+  isChief.value ? PressWorlds.groupsOf(world.value, { hasAgents: true, project: project.value }) : undefined,
+);
 const lines = computed(() => PressCards.linesOf(card.value?.handover ?? []));
 const outcome = computed(() => record.value.card);
 
@@ -38,7 +41,7 @@ const rows = computed<AskRow[]>(() =>
     };
   }),
 );
-const places = computed(() => PressWorlds.groupsOf(world.value, { hasAgents: false }));
+const places = computed(() => PressWorlds.groupsOf(world.value, { hasAgents: false, project: project.value }));
 
 const route = (): void => {
   void send({ act: "go", ...(picked.value ? { to: picked.value } : {}) });
