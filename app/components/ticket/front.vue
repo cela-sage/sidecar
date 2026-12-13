@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AskCard, Button, StatusLine, Tabs } from "@cela/design";
-import { useEventListener } from "@vueuse/core";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { TicketTab } from "~/stores/ticket";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -83,12 +83,8 @@ const done = async (): Promise<void> => {
   if (!editor.value || (await editor.value.finish())) isEditing.value = false;
 };
 
-useEventListener(window, "keydown", (event: KeyboardEvent) => {
-  if (!isWriting.value || event.key !== "Escape" || event.metaKey || event.ctrlKey || event.altKey) return;
-  setTimeout(() => {
-    if (!event.defaultPrevented) void done();
-  });
-});
+// ProseMirror prevents every Esc typed in it, so Done takes Esc on the base layer, under any open menu's dismiss.
+useShortcuts({ Escape: () => void done() }, { when: isWriting });
 
 watch(
   () => ticket.slug,
