@@ -13,7 +13,7 @@ import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
 import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
-import { SourceBlock, type EditorSource } from "../editor/index.ts";
+import { Proposal, SourceBlock, type EditorSource } from "../editor/index.ts";
 
 export const BlockTone = ["error", "warning", "success", "info", "accent"] as const;
 export type BlockTone = (typeof BlockTone)[number];
@@ -119,9 +119,15 @@ const columnsOf = (count: number): JSONContent => ({
 
 const OWN: AnyExtension[] = [Image, ToneMark, Column, Columns, SourceBlock, Markdown];
 
-const extensions = (fence: AnyExtension = CodeBlock): AnyExtension[] => [
+interface Views {
+  fence?: AnyExtension;
+  proposal?: AnyExtension;
+}
+
+const extensions = ({ fence = CodeBlock, proposal = Proposal }: Views = {}): AnyExtension[] => [
   StarterKit.configure({ codeBlock: false }),
   fence,
+  proposal,
   ...OWN,
 ];
 
