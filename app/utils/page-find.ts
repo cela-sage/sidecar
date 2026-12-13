@@ -5,6 +5,8 @@ const STYLE_ID = "sidecar-find-style";
 // Chrome's own find colours, so a match reads the same in a page as it does in a tab.
 const STYLE = `::highlight(${ALL}){background-color:#fde293;color:#1f1f1f}::highlight(${NOW}){background-color:#ff9632;color:#1f1f1f}`;
 
+export type FindRoot = Document | Element;
+
 interface Stretch {
   at: number;
   node: Text;
@@ -12,8 +14,11 @@ interface Stretch {
 
 const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
 
-const stretchesOf = (doc: Document): { stretches: Stretch[]; text: string } => {
-  const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT, {
+const docOf = (root: FindRoot): Document => (root instanceof Document ? root : root.ownerDocument);
+
+const stretchesOf = (root: FindRoot): { stretches: Stretch[]; text: string } => {
+  const top = root instanceof Document ? (root.body ?? root.documentElement) : root;
+  const walker = docOf(root).createTreeWalker(top, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) => {
       const parent = node.parentElement;
       if (!parent || SKIP.has(parent.tagName) || !parent.checkVisibility()) return NodeFilter.FILTER_REJECT;
@@ -43,10 +48,11 @@ const pointAt = (stretches: Stretch[], offset: number): { node: Text; offset: nu
 };
 
 // Matched across the whole text rather than node by node, so a word split by highlighting or inline tags is still found.
-const search = (doc: Document, query: string): Range[] => {
+const search = (root: FindRoot, query: string): Range[] => {
   const needle = query.toLocaleLowerCase();
   if (!needle) return [];
-  const { stretches, text } = stretchesOf(doc);
+  const doc = docOf(root);
+  const { stretches, text } = stretchesOf(root);
   const hay = text.toLocaleLowerCase();
   const ranges: Range[] = [];
   for (let at = hay.indexOf(needle); at !== -1; at = hay.indexOf(needle, at + needle.length)) {
@@ -62,13 +68,13 @@ const search = (doc: Document, query: string): Range[] => {
 };
 
 export interface PageFindPaintOptions {
-  docs: Document[];
+  roots: FindRoot[];
   ranges: Range[];
   active?: Range;
 }
 
-const paint = ({ docs, ranges, active }: PageFindPaintOptions): void => {
-  for (const doc of docs) {
+const paint = ({ roots, ranges, active }: PageFindPaintOptions): void => {
+  for (const doc of new Set(roots.map(docOf))) {
     const win = doc.defaultView;
     if (!win?.CSS.highlights) continue;
     if (!doc.getElementById(STYLE_ID)) {
@@ -87,4 +93,4 @@ const reveal = (range: Range): void => {
   range.startContainer.parentElement?.scrollIntoView({ block: "center", inline: "nearest" });
 };
 
-export const PageFind = { paint, reveal, search };
+export const PageFind = { docOf, paint, reveal, search };
