@@ -98,7 +98,7 @@
       "server/utils/sessions/board.ts",
       "server/utils/sessions/relay-cli.ts",
       "server/utils/sessions/relay.ts",
-      "server/utils/tasks/team-changes.ts",
+      "server/utils/tasks/held-changes.ts",
       "server/utils/tasks/team-context.ts",
       "server/utils/tasks/team-raise.ts",
       "shared/utils/session-models.ts"
