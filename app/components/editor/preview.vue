@@ -1,22 +1,37 @@
 <script lang="ts" setup>
 import { useElementSize } from "@vueuse/core";
 
-const { line, room, top, value, variant } = defineProps<{
+const { line, top, value, variant } = defineProps<{
   line: string;
-  room: number;
   top: number;
   value?: string;
   variant: "catalog" | "turn";
 }>();
 
-const box = useTemplateRef<HTMLElement>("box");
-const { height } = useElementSize(box, undefined, { box: "border-box" });
+const MARGIN = 8;
 
-const placed = computed(() => Math.max(0, Math.min(top, room - height.value)));
+const box = useTemplateRef<HTMLElement>("box");
+const { height, width } = useElementSize(box, undefined, { box: "border-box" });
+const placed = ref(0);
+const side = ref<"left" | "right">("right");
+
+watchEffect(() => {
+  const frame = box.value?.offsetParent?.getBoundingClientRect();
+  if (!frame) return;
+  placed.value = Math.max(MARGIN - frame.top, Math.min(top, innerHeight - MARGIN - frame.top - height.value));
+  side.value = frame.right + MARGIN + width.value > innerWidth - MARGIN ? "left" : "right";
+});
 </script>
 
 <template>
-  <div ref="box" class="preview" :data-variant="variant" role="tooltip" :style="{ '--row-top': `${placed}px` }">
+  <div
+    ref="box"
+    class="preview"
+    :data-side="side"
+    :data-variant="variant"
+    role="tooltip"
+    :style="{ '--row-top': `${placed}px` }"
+  >
     <div v-if="value" class="drawn"><Prose :value="value" /></div>
     <p class="line">{{ line }}</p>
   </div>
@@ -25,6 +40,10 @@ const placed = computed(() => Math.max(0, Math.min(top, room - height.value)));
 <style scoped>
 .preview {
   @apply pointer-events-none absolute top-(--row-top) left-[calc(100%+var(--space-2))] flex flex-col rounded-md border border-line bg-surface-raised shadow-float transition-opacity duration-instant ease-out motion-reduce:transition-none starting:opacity-0;
+}
+
+.preview[data-side="left"] {
+  @apply right-[calc(100%+var(--space-2))] left-auto;
 }
 
 .preview[data-variant="catalog"] {

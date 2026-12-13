@@ -5,6 +5,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/vue-3/menus";
 import { useEventListener } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
+import { useMenuRoom, type MenuRoom } from "~/composables/editor/room";
 import {
   EditorCommand,
   EditorMenu,
@@ -26,6 +27,7 @@ interface Button {
 }
 
 const PLUGIN = "editorToolbar";
+const GAP = 4;
 const BUTTONS: readonly Button[] = [
   { kbd: "⌘B", label: "Bold", letter: "B", mark: "bold" },
   { kbd: "⌘I", label: "Italic", letter: "I", mark: "italic" },
@@ -41,7 +43,9 @@ const isLinking = ref(false);
 const isCode = ref(false);
 const href = ref("");
 const raised = ref<string>();
-const spot = ref<EditorRowSpot>({ room: 0, top: 0 });
+const spot = ref<EditorRowSpot>({ height: 0, top: 0 });
+const room = ref<MenuRoom>({ room: 360, side: "below" });
+const bar = useTemplateRef<HTMLElement>("bar");
 const kind = shallowRef<EditorKind>();
 const marks = shallowRef<Partial<Record<EditorMark, boolean>>>({});
 let isPressing = false;
@@ -56,6 +60,12 @@ const close = (): void => {
   isLinking.value = false;
 };
 
+const place = (): void => {
+  if (!isTurning.value || !bar.value) return;
+  const anchor = bar.value.getBoundingClientRect();
+  room.value = useMenuRoom({ anchor, height: spot.value.height + GAP, inside: editor.view.dom });
+};
+
 const OPTIONS = {
   flip: { padding: 8 },
   offset: 8,
@@ -63,6 +73,7 @@ const OPTIONS = {
   onShow: (): void => {
     isShown.value = true;
   },
+  onUpdate: place,
   placement: "bottom-start" as const,
   shift: { padding: 8 },
 };
@@ -133,9 +144,13 @@ const dismiss = (): void => {
   editor.commands.focus();
 };
 
-watch(isTurning, (open) => {
+watch(isTurning, async (open) => {
   raised.value = open ? current.value?.id : undefined;
+  await nextTick();
+  place();
 });
+
+watch(() => spot.value.height, place);
 
 useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 useEventListener(window, "pointerup", release);
@@ -166,7 +181,7 @@ onBeforeUnmount(() => {
     <form v-if="isLinking" class="ink-menu__list bar" @submit.prevent="link">
       <TextField v-model="href" autofocus class="field" placeholder="Paste a link, or leave it empty to remove it" />
     </form>
-    <div v-else aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
+    <div v-else ref="bar" aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
       <template v-if="!isCode">
         <button
           v-if="current"
@@ -202,7 +217,12 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </div>
-    <div v-if="isTurning && !isLinking" class="turn">
+    <div
+      v-if="isTurning && !isLinking"
+      class="turn"
+      :data-side="room.side"
+      :style="{ '--menu-room': `${room.room - GAP}px` }"
+    >
       <EditorRows
         class="list"
         :current="kind"
@@ -214,14 +234,7 @@ onBeforeUnmount(() => {
         @place="spot = $event"
         @raise="raised = $event.id"
       />
-      <EditorPreview
-        v-if="hovered"
-        :line="hovered.line"
-        :room="spot.room"
-        :top="spot.top"
-        :value="turned"
-        variant="turn"
-      />
+      <EditorPreview v-if="hovered" :line="hovered.line" :top="spot.top" :value="turned" variant="turn" />
     </div>
   </BubbleMenu>
 </template>
@@ -274,7 +287,15 @@ onBeforeUnmount(() => {
 }
 
 .turn {
-  @apply absolute top-[calc(100%+var(--space-1))] left-0;
+  @apply absolute left-0;
+}
+
+.turn[data-side="below"] {
+  @apply top-[calc(100%+var(--space-1))];
+}
+
+.turn[data-side="above"] {
+  @apply bottom-[calc(100%+var(--space-1))];
 }
 
 .list {

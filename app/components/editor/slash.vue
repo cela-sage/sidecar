@@ -3,6 +3,7 @@ import { posToDOMRect, type Editor } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/vue-3/menus";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
+import { useMenuRoom, type MenuRoom } from "~/composables/editor/room";
 import {
   EditorCommand,
   EditorMenu,
@@ -15,36 +16,37 @@ import {
 
 const { editor } = defineProps<{ editor: Editor }>();
 
-interface Room {
-  availableHeight: number;
-  elements: { floating: HTMLElement };
-}
-
-const OPTIONS = {
-  flip: { padding: 8 },
-  offset: 4,
-  placement: "bottom-start" as const,
-  shift: { padding: 8 },
-  size: {
-    apply: ({ availableHeight, elements }: Room): void =>
-      elements.floating.style.setProperty("--menu-room", `${Math.floor(availableHeight)}px`),
-    padding: 8,
-  },
-};
-
 const MENU = "editorSlashMenu";
+const GAP = 4;
 
 const slash = shallowRef<EditorSlashState>();
 const raised = ref<string>();
-const spot = ref<EditorRowSpot>({ room: 0, top: 0 });
+const spot = ref<EditorRowSpot>({ height: 0, top: 0 });
+const room = ref<MenuRoom>({ room: 360, side: "below" });
+const caretHeight = ref(0);
 
 const rows = computed(() => (slash.value ? EditorMenu.slash(slash.value.query) : []));
 const row = computed(() => rows.value.find((one) => one.id === raised.value) ?? rows.value[0]);
 const isOpen = computed(() => rows.value.length > 0);
 
+const caretRect = (): DOMRect => {
+  const from = EditorSlash.stateOf(editor.state)?.range.from ?? editor.state.selection.from;
+  return posToDOMRect(editor.view, from, from + 1);
+};
+
+const place = (): void => {
+  if (!slash.value) return;
+  const anchor = caretRect();
+  caretHeight.value = anchor.height;
+  room.value = useMenuRoom({ anchor, height: spot.value.height + GAP, inside: editor.view.dom });
+};
+
 const sync = (): void => {
   slash.value = EditorSlash.stateOf(editor.state);
+  place();
 };
+
+const OPTIONS = { flip: false, offset: 0, onUpdate: place, placement: "bottom-start" as const, shift: false };
 
 const pick = (picked: EditorRow): void => {
   EditorCommand.insert(editor, { kind: picked.kind, range: slash.value?.range });
@@ -84,10 +86,11 @@ const shows = ({ state }: { state: EditorState }): boolean => {
 };
 
 const caret = (): { getBoundingClientRect: () => DOMRect; getClientRects: () => DOMRect[] } => {
-  const from = EditorSlash.stateOf(editor.state)?.range.from ?? editor.state.selection.from;
-  const rect = posToDOMRect(editor.view, from, from + 1);
+  const rect = caretRect();
   return { getBoundingClientRect: () => rect, getClientRects: () => [rect] };
 };
+
+watch(() => spot.value.height, place);
 
 watch(
   () => slash.value?.query,
@@ -112,37 +115,46 @@ onBeforeUnmount(() => {
 <template>
   <BubbleMenu
     class="slash"
+    :data-side="room.side"
     :editor="editor"
     :get-referenced-virtual-element="caret"
     :options="OPTIONS"
     :plugin-key="MENU"
     :should-show="shows"
+    :style="{ '--caret-h': `${caretHeight}px`, '--menu-room': `${room.room - GAP}px` }"
     :update-delay="0"
   >
-    <EditorRows
-      class="list"
-      has-keys
-      label="Insert a block"
-      :raised="row?.id"
-      :rows="rows"
-      @pick="pick"
-      @place="spot = $event"
-      @raise="raised = $event.id"
-    />
-    <EditorPreview
-      v-if="row"
-      :line="row.line"
-      :room="spot.room"
-      :top="spot.top"
-      :value="row.preview"
-      variant="catalog"
-    />
+    <div class="panel">
+      <EditorRows
+        class="list"
+        has-keys
+        label="Insert a block"
+        :raised="row?.id"
+        :rows="rows"
+        @pick="pick"
+        @place="spot = $event"
+        @raise="raised = $event.id"
+      />
+      <EditorPreview v-if="row" :line="row.line" :top="spot.top" :value="row.preview" variant="catalog" />
+    </div>
   </BubbleMenu>
 </template>
 
 <style scoped>
 .slash {
   @apply z-30 transition-opacity duration-instant ease-out motion-reduce:transition-none starting:opacity-0!;
+}
+
+.panel {
+  @apply absolute left-0;
+}
+
+.slash[data-side="below"] .panel {
+  @apply top-1;
+}
+
+.slash[data-side="above"] .panel {
+  @apply bottom-[calc(var(--caret-h)+var(--space-1))];
 }
 
 .list {

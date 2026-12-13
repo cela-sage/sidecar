@@ -14,7 +14,7 @@ export interface EditorRow {
 }
 
 export interface EditorRowSpot {
-  room: number;
+  height: number;
   top: number;
 }
 

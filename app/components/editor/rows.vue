@@ -34,17 +34,37 @@ const sections = computed(() => {
 const rowOf = (id: string): HTMLElement | undefined =>
   list.value?.querySelector<HTMLElement>(`[data-row="${id}"]`) ?? undefined;
 
+const startsOf = (box: HTMLElement): number[] =>
+  [...box.querySelectorAll<HTMLElement>(":scope > *")].map((one) => one.offsetTop);
+
+const topOf = (row: HTMLElement): number => {
+  const above = row.previousElementSibling;
+  return above instanceof HTMLElement && above.role === "presentation" ? above.offsetTop : row.offsetTop;
+};
+
+// The list only ever stops where a row or a heading starts, so the row at its top is always whole.
+const reveal = (row: HTMLElement, box: HTMLElement): void => {
+  const pad = Number.parseFloat(getComputedStyle(box).paddingTop) || 0;
+  const need = row.offsetTop + row.offsetHeight + pad - box.clientHeight;
+  if (topOf(row) - pad < box.scrollTop) box.scrollTop = topOf(row) - pad;
+  else if (need > box.scrollTop)
+    box.scrollTop = (startsOf(box).find((start) => start - pad >= need) ?? row.offsetTop) - pad;
+};
+
 const place = (): void => {
+  const box = list.value;
   const row = raised ? rowOf(raised) : undefined;
-  const room = list.value?.clientHeight ?? 0;
-  emit("place", { room, top: row && list.value ? Math.max(0, row.offsetTop - list.value.scrollTop - 10) : 0 });
+  if (!box) return;
+  const height = box.scrollHeight + box.offsetHeight - box.clientHeight;
+  emit("place", { height, top: row ? row.offsetTop - box.scrollTop - 10 : 0 });
 };
 
 watch(
-  () => raised,
-  async (id) => {
+  [() => raised, () => rows.length],
+  async ([id]) => {
     await nextTick();
-    if (id) rowOf(id)?.scrollIntoView({ block: "nearest" });
+    const row = id ? rowOf(id) : undefined;
+    if (row && list.value) reveal(row, list.value);
     place();
   },
   { immediate: true },
@@ -80,11 +100,15 @@ watch(
 
 <style scoped>
 .list {
-  @apply relative max-h-[min(22.5rem,var(--menu-room,22.5rem))] overflow-y-auto;
+  @apply relative max-h-(--menu-room) snap-y snap-mandatory scroll-pt-1 overflow-y-auto;
 }
 
 .heading {
-  @apply px-2 pt-2 pb-1 ink-text-caption text-ink-tertiary;
+  @apply snap-start px-2 pt-2 pb-1 ink-text-caption text-ink-tertiary;
+}
+
+.row {
+  @apply snap-start;
 }
 
 .row[aria-selected="true"] {
