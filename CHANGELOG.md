@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.247.1
+
+### Added
+
+- **Your profile loads into every agent.** `sidecar profile propose "<line>" --source "<where>"` asks you yes or no in the agent's channel, or the one `--in` names, to add a line that opens on Always, Never or Prefer, and it lands on your ✅ like a team change. The profile holds 4,000 characters as its numbered lines print, so a line past that, or one that opens on another word, is refused at once with nothing posted, and checked again on your yes in case other lines landed first. From your own terminal it lands at once. `sidecar profile` prints it. A fifth `SessionStart` hook, `sidecar claude plugin layer profile`, adds it to every seated conversation as a `<profile>` block, sent again on a resume only when the profile changed since the copy the transcript holds.
+
 ## 0.247.0
 
 ### Added
@@ -18,6 +24,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **A person keeps its career.** The sidecar writes one line to the person's career, and to its history stream, each time it takes a seat: spawn when its first face mints it, move when `sidecar seat` or a ticket's lead puts it in another place, promotion when its role changes, and respawn and clear on the key a respawn or a clear moves it to, each with the seat it holds and the date. A seat given again unchanged writes nothing, and an agent minted after it started opens its career on its next move. The memory stays through all of them.
+
 ## 0.245.1
 
 ### Changed
@@ -1527,7 +1534,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ## 0.151.1
 
 ### Added
-
 
 ### Fixed
 

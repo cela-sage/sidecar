@@ -1,6 +1,7 @@
 import z from "zod";
 import { RuleStore } from "../../../lib/sidecar/rules.ts";
 import { Documents } from "../../db/documents.ts";
+import { Profile } from "../sessions/profile.ts";
 import { Seats } from "../sessions/seats.ts";
 import type { Renamed } from "../../../shared/types/task.ts";
 import type { Verdict } from "../../../shared/utils/emoji.ts";
@@ -17,6 +18,7 @@ const Change = z.discriminatedUnion("kind", [
     seat: z.enum(["AL", "IC"]),
     terms: z.object({ model: z.string().optional(), effort: z.string().optional(), line: z.number().optional() }),
   }),
+  z.object({ kind: z.literal("profile"), text: z.string(), source: z.string() }),
 ]);
 
 export type HeldChange = z.infer<typeof Change>;
@@ -52,6 +54,7 @@ const LAND: { [K in Kind]: (change: Of<K>) => string } = {
     const said = Seats.describe(terms);
     return said ? `${slug}'s ${seat} seat starts ${said} now` : `${slug}'s ${seat} seat is back on its role's terms`;
   },
+  profile: ({ text, source }) => Profile.add({ text, source }),
 };
 
 const landed = <K extends Kind>(kind: K, change: Of<K>): string => LAND[kind](change);

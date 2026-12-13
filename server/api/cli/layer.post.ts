@@ -2,6 +2,7 @@ import z from "zod";
 import { LayerLevel, Layers, type Layer } from "~~/lib/sidecar/layers";
 import { Personality } from "~~/server/utils/personality";
 import { PersonLayer } from "~~/server/utils/sessions/person-layer";
+import { Profile } from "~~/server/utils/sessions/profile";
 import { keyOf } from "~~/server/utils/sessions/paths";
 import { Roles } from "~~/server/utils/sessions/roles";
 import { Seating } from "~~/server/utils/sessions/seating";
@@ -35,6 +36,7 @@ const layerOf = async ({
 }: Pick<Body, "session" | "level" | "cwd" | "source">): Promise<Layer | undefined> => {
   const key = keyOf(session);
   const seat = await seatOf(key);
+  if (level === "profile") return Profile.layer({ seat });
   if (level !== "agent") return Layers.onPath({ seat, cwd }).find((one) => one.level === level);
   await Personality.awaitOf(key, source === "startup" ? DRAFT_MS : 0);
   return PersonLayer.of({ key, seat });

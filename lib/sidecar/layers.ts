@@ -13,7 +13,7 @@ import { Workstreams } from "../../shared/utils/workstream.ts";
 export const RuleLevel = ["project", "domain", "team"] as const;
 export type RuleLevel = (typeof RuleLevel)[number];
 
-export const LayerLevel = [...RuleLevel, "agent"] as const;
+export const LayerLevel = [...RuleLevel, "agent", "profile"] as const;
 export type LayerLevel = (typeof LayerLevel)[number];
 
 export interface Layer {
@@ -108,6 +108,7 @@ const TAGS: Record<LayerLevel, string> = {
   domain: "domain-rule",
   team: "team-rule",
   agent: "agent",
+  profile: "profile",
 };
 
 const blockOf = ({ level, of, edit, text, at }: Layer): string =>
