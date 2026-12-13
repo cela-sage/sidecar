@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.252.0
+
+### Added
+
+- **A ticket id in a reply draws as the ticket tag.** An id the catalogue knows, or one a renumbered ticket had before, turns into the tag, and an id it does not know, or one in code, stays text.
+
 ## 0.251.0
 
 ### Changed

@@ -4,6 +4,7 @@ import type { MarkdownDocument as Tree } from "comark";
 import type { Component } from "vue";
 import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts";
 import type { Cast } from "~/utils/channel-cast";
+import { TicketRefs } from "~/utils/ticket/refs";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
 import ProseLine from "./prose-line.vue";
@@ -95,6 +96,8 @@ const framed = isFramed || !!conversation;
 const files = filesOf ?? conversation;
 const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : []));
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
+const ticketIds = computed(() => TicketRefs.idsOf(sc.catalogue.value));
+const ticketKnown = computed(() => [...ticketIds.value].sort().join("\n"));
 const writer = computed(() =>
   canRun ? sc.sessions.value.find((one) => one.key === conversation)?.seat?.role : undefined,
 );
@@ -110,7 +113,7 @@ if (cast)
 provide(ProseKeys.framed, framed);
 
 watch(
-  [() => value, known, pageSlugs, writer],
+  [() => value, known, pageSlugs, ticketKnown, writer],
   async ([next]) => {
     const hidden = MentionRefs.hide(next);
     const parsed = await ProseTree.parse(hidden.text);
@@ -122,7 +125,7 @@ watch(
     const referenced = conversation ? FileRefs.withRefs(media) : media;
     const nodes = canRun ? SuggestedCommand.withRefs(referenced) : referenced;
     const lined = lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes;
-    tree.value = { ...parsed, nodes: ChannelRefs.withRefs(lined) };
+    tree.value = { ...parsed, nodes: TicketRefs.withRefs(ChannelRefs.withRefs(lined), ticketIds.value) };
   },
   { immediate: true },
 );
