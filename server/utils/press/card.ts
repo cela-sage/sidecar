@@ -34,10 +34,12 @@ const handle = <K extends Kind>(context: ContextOf<K>): Promise<PressRecord> => 
 };
 
 const act = async (ask: PressAsk): Promise<PressRecord> => {
-  const { conversation, turn, card: at } = ask;
+  const { conversation, turn, card: at, name: asked } = ask;
   const { nodes, author } = await Replies.of({ conversation, turn });
   const node = Press.cardsOf(nodes)[at];
-  const card = node && Press.cardOf(node);
+  if (node?.[0] !== asked)
+    throw new Refusal("the reply no longer holds that card where it was drawn, so nothing was done", 2);
+  const card = Press.cardOf(node);
   if (!card) throw new Refusal("that card does not parse in the reply, so nothing was done", 2);
   const name = nameOf(author);
   const teams = PressPlaces.teams();

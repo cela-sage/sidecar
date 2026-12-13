@@ -2,48 +2,15 @@ import type { ElementNode, Node } from "comark";
 import z from "zod";
 import type { Seat } from "../types/session.ts";
 import { Tester, type Role } from "../types/task.ts";
+import { ASKS, type TICKET_ACTS } from "./markdown/asks.ts";
 import { Seated } from "./seated.ts";
 
-type Element = ElementNode;
+type TicketAct = (typeof TICKET_ACTS)[number];
 
 const AskName = ["ask", "question", "route-ask", "ticket-action"] as const;
 type AskName = (typeof AskName)[number];
 
-const TicketAct = ["create", "start", "decide", "hire", "review", "close"] as const;
-type TicketAct = (typeof TicketAct)[number];
-
-const ROWS = { route: "route-ask", action: "ticket-action" } as const;
-
-const WRITERS: Record<AskName, readonly Role[] | "any"> = {
-  ask: "any",
-  question: "any",
-  "route-ask": ["EA", "DL", "SL", "AL"],
-  "ticket-action": "any",
-};
-
 const LEADS: readonly Role[] = ["DL", "SL", "AL"];
-
-const Word = z.string().trim().min(1);
-const Flag = z.literal(true).optional();
-
-const Props = {
-  ask: z.strictObject({ action: Word, risk: Word.optional(), danger: Flag }),
-  question: z.strictObject({}),
-  "route-ask": z.strictObject({ to: Word.optional(), why: Word.optional() }),
-  route: z.strictObject({ ticket: Word, to: Word.optional() }),
-  action: z.strictObject({
-    create: Flag,
-    start: Flag,
-    decide: Flag,
-    hire: Flag,
-    review: Flag,
-    close: Flag,
-    in: Word.optional(),
-    ticket: Word.optional(),
-    testing: Word.optional(),
-    thread: Word.optional(),
-  }),
-};
 
 export interface PressAskCard {
   kind: "ask";
@@ -104,29 +71,13 @@ export interface PressWriteCheck {
   teams: ReadonlyMap<string, string>;
 }
 
+type ActionProps = z.output<(typeof ASKS)["action"]["props"]>;
+
 const isAsk = (tag: string): tag is AskName => AskName.some((one) => one === tag);
 
-const isElement = (node: Node): node is Element => typeof node !== "string" && typeof node[0] === "string";
+const isElement = (node: Node): node is ElementNode => typeof node !== "string" && typeof node[0] === "string";
 
-const isNamed = (node: Node, ...tags: string[]): node is Element => isElement(node) && tags.includes(node[0]);
-
-const boundOf = (value: unknown): unknown => {
-  if (typeof value !== "string") return value;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return value;
-  }
-};
-
-// comark hands a bare flag as ":create": "true", and the sidecar stamps its own data-* marks beside the props.
-const propsOf = (attrs: Record<string, unknown>): Record<string, unknown> =>
-  Object.fromEntries(
-    Object.entries(attrs).flatMap(([key, value]) => {
-      if (key.startsWith("data-")) return [];
-      return key.startsWith(":") ? [[key.slice(1), boundOf(value)]] : [[key, value]];
-    }),
-  );
+const isNamed = (node: Node, ...tags: string[]): node is ElementNode => isElement(node) && tags.includes(node[0]);
 
 const textOf = (node: Node): string => {
   if (typeof node === "string") return node;
@@ -148,16 +99,16 @@ const itemsOf = (children: Node[]): string[] =>
     return items.map((item) => textOf(item).trim()).filter(Boolean);
   });
 
-const childrenOf = ([, , ...children]: Element): Node[] =>
+const childrenOf = ([, , ...children]: ElementNode): Node[] =>
   children.filter((one) => isElement(one) || (typeof one === "string" && !!one.trim()));
 
-const rowsOf = (children: Node[], name: keyof typeof ROWS): { rows: Element[]; rest: Node[] } => ({
+const rowsOf = (children: Node[], name: "route" | "action"): { rows: ElementNode[]; rest: Node[] } => ({
   rows: children.filter((one) => isNamed(one, name)),
   rest: children.filter((one) => !isNamed(one, name)),
 });
 
-const ask = (node: Element): PressAskCard | undefined => {
-  const props = Props.ask.safeParse(propsOf(node[1])).data;
+const ask = (node: ElementNode): PressAskCard | undefined => {
+  const props = ASKS.ask.props.safeParse(node[1]).data;
   const [title, ...rest] = paragraphsOf(childrenOf(node));
   if (!props || !title) return undefined;
   const reason = rest.join(" ");
@@ -171,19 +122,19 @@ const ask = (node: Element): PressAskCard | undefined => {
   };
 };
 
-const question = (node: Element): PressQuestionCard | undefined => {
+const question = (node: ElementNode): PressQuestionCard | undefined => {
   const children = childrenOf(node);
   const [asked] = paragraphsOf(children);
   const options = itemsOf(children);
-  if (!Props.question.safeParse(propsOf(node[1])).success || !asked || !options.length) return undefined;
+  if (!ASKS.question.props.safeParse(node[1]).success || !asked || !options.length) return undefined;
   return { kind: "question", question: asked, options };
 };
 
-const route = (node: Element): PressRouteCard | undefined => {
-  const props = Props["route-ask"].safeParse(propsOf(node[1])).data;
+const route = (node: ElementNode): PressRouteCard | undefined => {
+  const props = ASKS["route-ask"].props.safeParse(node[1]).data;
   const { rows, rest } = rowsOf(childrenOf(node), "route");
   if (!props || (rows.length ? rest.length || props.to : !rest.length)) return undefined;
-  const parsed = rows.map((row) => Props.route.safeParse(propsOf(row[1])).data);
+  const parsed = rows.map((row) => ASKS.route.props.safeParse(row[1]).data);
   if (parsed.some((one) => !one)) return undefined;
   return {
     kind: "route-ask",
@@ -203,20 +154,13 @@ const NEEDS: Record<TicketAct, (action: PressAction) => boolean> = {
   close: (one) => !!one.ticket,
 };
 
-const testersOf = (given?: string): Tester[] | undefined => {
-  if (!given) return undefined;
-  const parsed = z.array(z.enum(Tester)).safeParse(given.split(",").map((one) => one.trim()));
-  return parsed.data;
-};
+const testersOf = (given?: string): Tester[] | undefined =>
+  given ? z.array(z.enum(Tester)).safeParse(given.split(",").map((one) => one.trim())).data : undefined;
 
-const actionOf = (attrs: Record<string, unknown>, children: Node[]): PressAction | undefined => {
-  const props = Props.action.safeParse(propsOf(attrs)).data;
-  const acts = TicketAct.filter((one) => props?.[one] === true);
-  const [act] = acts;
-  if (!props || !act || acts.length > 1) return undefined;
-  const testing = testersOf(props.testing);
-  if (props.testing && (!testing || act !== "start")) return undefined;
-  if (props.thread && act !== "decide" && act !== "hire") return undefined;
+const actionOf = (props: ActionProps, children: Node[]): PressAction | undefined => {
+  const { action: act, testing: given, thread } = props;
+  const testing = testersOf(given);
+  if ((given && (!testing || act !== "start")) || (thread && act !== "decide" && act !== "hire")) return undefined;
   const [first, ...rest] = paragraphsOf(children);
   const words =
     act === "create" ? { title: first, sentence: rest.join(" ") } : { sentence: [first, ...rest].join(" ") };
@@ -225,40 +169,45 @@ const actionOf = (attrs: Record<string, unknown>, children: Node[]): PressAction
     ...(props.in ? { in: props.in } : {}),
     ...(props.ticket ? { ticket: props.ticket } : {}),
     ...(testing ? { testing } : {}),
-    ...(props.thread ? { thread: props.thread } : {}),
+    ...(thread ? { thread } : {}),
     ...(words.title ? { title: words.title } : {}),
     ...(words.sentence ? { sentence: words.sentence } : {}),
   };
   return NEEDS[act](action) ? action : undefined;
 };
 
-const ticketAction = (node: Element): PressActionCard | undefined => {
+const ticketAction = (node: ElementNode): PressActionCard | undefined => {
+  const props = ASKS["ticket-action"].props.safeParse(node[1]).data;
   const { rows, rest } = rowsOf(childrenOf(node), "action");
+  if (!props) return undefined;
   if (!rows.length) {
-    const one = actionOf(node[1], rest);
+    const one = props.action ? actionOf({ ...props, action: props.action }, rest) : undefined;
     return one ? { kind: "ticket-action", actions: [one], isRows: false } : undefined;
   }
-  if (rest.length || Object.keys(propsOf(node[1])).length) return undefined;
-  const actions = rows.map((row) => actionOf(row[1], childrenOf(row)));
+  if (rest.length || Object.keys(props).length) return undefined;
+  const actions = rows.map((row) => {
+    const parsed = ASKS.action.props.safeParse(row[1]).data;
+    return parsed && actionOf(parsed, childrenOf(row));
+  });
   if (actions.some((one) => !one)) return undefined;
   return { kind: "ticket-action", actions: actions.flatMap((one) => (one ? [one] : [])), isRows: true };
 };
 
-const CARDS: Record<AskName, (node: Element) => PressCard | undefined> = {
+const CARDS: Record<AskName, (node: ElementNode) => PressCard | undefined> = {
   ask,
   question,
   "route-ask": route,
   "ticket-action": ticketAction,
 };
 
-const cardOf = (node: Element): PressCard | undefined => {
+const cardOf = (node: ElementNode): PressCard | undefined => {
   const [tag] = node;
   return isAsk(tag) ? CARDS[tag](node) : undefined;
 };
 
-// One walk both sides count with, so the page's nth card is the server's nth: a quote's cards draw inert and never count.
-const cardsOf = (nodes: Node[]): Element[] =>
-  nodes.flatMap((node): Element[] => {
+// One walk both sides count with, on the checked tree, so the page's nth card is the server's nth and a quote's never count.
+const cardsOf = (nodes: Node[]): ElementNode[] =>
+  nodes.flatMap((node): ElementNode[] => {
     if (!isElement(node) || node[0] === "blockquote") return [];
     if (isAsk(node[0])) return [node];
     const [, , ...children] = node;
@@ -273,4 +222,4 @@ const mayWrite = ({ card, author, placeOf, teams }: PressWriteCheck): boolean =>
   return !!place && place.kind !== "domain" && place.project === author.project && place.domain?.toLowerCase() === home;
 };
 
-export const Press = { AskName, ROWS, TicketAct, WRITERS, cardOf, cardsOf, mayWrite };
+export const Press = { cardOf, cardsOf, mayWrite };

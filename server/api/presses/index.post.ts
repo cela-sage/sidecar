@@ -8,6 +8,7 @@ const Body = z.object({
   conversation: z.string().min(1),
   turn: z.string().min(1),
   card: z.number().int().min(0),
+  name: z.string().min(1),
   row: z.number().int().min(0).optional(),
   isAll: z.boolean().optional(),
   act: z.enum(PressAct),

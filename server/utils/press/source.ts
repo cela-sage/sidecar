@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
-import { createMarkdownParser, type Node } from "comark";
-import components from "comark/plugins/components";
-import taskList from "comark/plugins/task-list";
+import type { Node } from "comark";
 import { Json } from "../../../lib/json.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { entryTurns } from "../sessions/conversation.ts";
 import { transcriptIndex } from "../sessions/transcripts.ts";
 import { TaskCaller, type Caller } from "../tasks/caller.ts";
@@ -18,20 +17,17 @@ export interface ReplyOptions {
   turn: string;
 }
 
-const parser = createMarkdownParser({
-  autoClose: false,
-  plugins: [taskList(), components()],
-  registerDefaultPlugins: false,
-});
+const parse = MarkdownTree.parser({ surface: "chat" });
 
 const WORDS = new Set(["narration", "answer"]);
 
 const textOf = (path: string, turn: string): string | undefined => {
-  const line = readFileSync(path, "utf8")
+  const entry = readFileSync(path, "utf8")
     .split("\n")
-    .find((one) => one.includes(turn));
-  const entry = line ? Json.recordOf(line) : undefined;
-  if (entry?.uuid !== turn || entry.type !== "assistant") return undefined;
+    .filter((one) => one.includes(turn))
+    .map(Json.recordOf)
+    .find((one) => one?.uuid === turn);
+  if (entry?.type !== "assistant") return undefined;
   return entryTurns(entry).find((one) => one.role === "assistant" && WORDS.has(one.kind ?? ""))?.text;
 };
 
@@ -40,7 +36,10 @@ const of = async ({ conversation, turn }: ReplyOptions): Promise<Reply> => {
   const ref = transcriptIndex().get(conversation);
   const text = ref && textOf(ref.path, turn);
   if (!text) throw new Refusal(`no reply ${turn} of ${conversation} holds this card, so nothing was done`, 2);
-  return { nodes: (await parser(text)).nodes, author: TaskCaller.of(conversation) };
+  const author = TaskCaller.of(conversation);
+  const writer = author.seat?.role;
+  const { nodes } = await parse(text);
+  return { nodes: MarkdownTree.check(nodes, { gate: true, ...(writer ? { writer } : {}) }), author };
 };
 
 export const Replies = { of };

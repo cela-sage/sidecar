@@ -8,6 +8,7 @@ export interface PressAsk {
   conversation: string;
   turn: string;
   card: number;
+  name: string;
   row?: number;
   isAll?: boolean;
   act: PressAct;
