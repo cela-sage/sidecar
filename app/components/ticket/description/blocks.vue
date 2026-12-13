@@ -11,6 +11,7 @@ const emit = defineEmits<{ unmapped: [] }>();
 const picker = useTemplateRef<HTMLInputElement>("picker");
 
 const { editor, save, take, unread } = useEditorFile({
+  isFocused: true,
   slug: () => slug,
   unmapped: () => emit("unmapped"),
   unreadable: "The description could not be read.",
