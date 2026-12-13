@@ -118,19 +118,6 @@ const routed = async ({ files, project }: Routing): Promise<Map<string, string>>
   );
 };
 
-const projectOf = (home: string): string | undefined =>
-  Domains.all().find((one) => one.slug === home)?.task.project ?? Projects.named(home)?.key;
-
-const of = async (inbox: TaskFile[]): Promise<Partial<Record<string, string>>> => {
-  const found = await routed({ files: inbox });
-  return Object.fromEntries(
-    [...found].flatMap(([slug, home]) => {
-      const project = projectOf(home);
-      return project ? [[slug, project]] : [];
-    }),
-  );
-};
-
 // A shell sits in the project it works on, so only one in no project's folder routes across every project.
 const domainOf = async ({ file, cwd }: Filing): Promise<string | undefined> => {
   const project = cwd ? ProjectFolders.holding(Projects.list(), cwd)?.key : undefined;
@@ -138,4 +125,4 @@ const domainOf = async ({ file, cwd }: Filing): Promise<string | undefined> => {
   return home && Domains.all().some((one) => one.slug === home) ? home : undefined;
 };
 
-export const DeskRoutes = { domainOf, of };
+export const DeskRoutes = { domainOf };

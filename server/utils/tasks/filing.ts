@@ -51,7 +51,7 @@ const landed = ({ slug, caller, domain }: Required<Omit<Landing, "cwd">>): LaneC
   return { slug, backlog: domain };
 };
 
-// The router behind the Route button places a ticket that names no domain, so a new one waits in the inbox only when it cannot tell.
+// The router places a ticket that names no domain, so a new one waits in the inbox only when it cannot tell.
 const intoBacklog = async ({ slug, caller, domain, cwd }: Landing): Promise<LaneCreated> => {
   if (domain) return landed({ slug, caller, domain: Domains.bySlug(domain).slug });
   const home = Domains.leadHomeOf(caller.seat);

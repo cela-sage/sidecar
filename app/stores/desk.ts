@@ -2,7 +2,7 @@ import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
 import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned, TaskRemoved } from "~~/shared/types/desk";
 import type { HistoryEntry } from "~~/shared/types/history";
 import type { Moved, Retitled } from "~~/shared/types/session";
-import type { Project, TaskState } from "~~/shared/types/task";
+import type { TaskState } from "~~/shared/types/task";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -18,7 +18,6 @@ export const $desk = defineStore(() => {
   const chrome = useChrome();
   const task = $task();
   const asks = ref<DeskAsk[]>([]);
-  const routes = ref<DeskTriage["routes"]>({});
   const carrying = ref<string>();
   const renaming = ref<string>();
   const clearing = ref<string[]>([]);
@@ -28,14 +27,10 @@ export const $desk = defineStore(() => {
     const triage = await $fetch<DeskTriage>("/api/desk").catch(() => undefined);
     if (!triage) return;
     asks.value = triage.asks;
-    routes.value = triage.routes;
   };
 
-  const move = (slug: string, project?: string): Promise<TaskAssigned> =>
-    $fetch<TaskAssigned>(`/api/tasks/${encodeURIComponent(slug)}`, {
-      method: "PATCH",
-      body: project ? { project } : {},
-    });
+  const unassign = (slug: string): Promise<TaskAssigned> =>
+    $fetch<TaskAssigned>(`/api/tasks/${encodeURIComponent(slug)}`, { method: "PATCH", body: {} });
 
   const titleOf = (meta: TaskMeta): string => meta.title || deslug(meta.slug);
 
@@ -48,29 +43,6 @@ export const $desk = defineStore(() => {
   const offer = (text: string, undoing: () => Promise<unknown>): void => {
     last = { undo: undoing, until: Date.now() + UNDO_MS };
     chrome.notify({ text, action: "Undo", tip: "Undo · ⌘Z", open: () => void undo() });
-  };
-
-  const unplace = async (meta: TaskMeta): Promise<void> => {
-    try {
-      await move(meta.slug);
-      chrome.toast(`${titleOf(meta)} is back in the backlog`);
-    } catch {
-      chrome.toast(`Could not put ${titleOf(meta)} back in the backlog`, "destructive");
-    }
-    await task.readTasks();
-  };
-
-  const nextOf = ({ lead, starts }: TaskAssigned): string => {
-    if (lead) return "and its Domain Lead reads it next.";
-    if (starts) return "and a new Domain Lead starts on it.";
-    return "and no Domain Lead can run there, so it waits on the board.";
-  };
-
-  const place = async (meta: TaskMeta, project: Project): Promise<void> => {
-    const moved = await move(meta.slug, project.key).catch(() => undefined);
-    await task.readTasks();
-    if (!moved) return chrome.toast(`Could not put ${titleOf(meta)} on ${project.name}`, "destructive");
-    offer(`${titleOf(meta)} went to ${project.name}, ${nextOf(moved)}`, () => unplace(meta));
   };
 
   const named = (key: string, title: string): void => {
@@ -293,18 +265,16 @@ export const $desk = defineStore(() => {
     lead,
     letGo,
     load,
-    move,
     respawnConversation,
     rewindConversation,
-    place,
     remove,
     removeConversation,
     renameConversation,
     renameTask,
     renaming,
     restore,
-    routes,
     takeOffline,
+    unassign,
     offer,
     undoLast,
   };

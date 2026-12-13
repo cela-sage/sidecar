@@ -46,7 +46,7 @@ sidecar open [key]  # point it at the conversation, and open the desktop app or 
 sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
-sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router behind the Route button picks among the domains of the project whose folder holds the shell, or of every project from a folder none holds, unassigned only when it cannot tell
+sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router picks among the domains of the project whose folder holds the shell, or of every project from a folder none holds, unassigned only when it cannot tell
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
 sidecar domain new "<name>" --project <key> --scope <file|-> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>, with its scope as its rule; rename and emoji too, all yours alone
 sidecar domain list --project <key>  # each domain and team with its seats and the Owns line of its saved scope, or no scope yet while it has none or only a draft
@@ -305,13 +305,14 @@ it is on a project, and an escalation that settles puts a blocked workstream bac
 Finished step before Archived, and clicking Archived there is your mark, filed in the history as your decision, which
 the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online, as the row's menu does. The conversations on
 the workstream sit in a rail on the right that the toggle hides, remembered as `sc:task-rail`.
-Agents move the same states through the lane's verbs. Pressing a backlog row's Route to in the door, Haiku's suggestion through
-`Agent.haikuShaped`, a `claude -p` in safe mode at medium effort with no tools on your Claude Code login, given each
-domain with what its rule says it owns and its teams, and the assistant's home `CLAUDE.md` as the map of which project
-owns what, answers through `--json-schema` with one home per task out of the listed domains and `none`, which zod parses
-again, cached until the workstream changes and left out when it says too little to tell, assigns it through the lane
-with `PATCH /api/tasks/:slug`, so it lands in the history and on the bus, and the toast's Undo, or ⌘Z, puts it
-back. Eight seconds after it is routed, unless undone, the project's Domain Lead, its newest live conversation
+Agents move the same states through the lane's verbs. An unassigned ticket is routed only from Chief of Staff's route
+ask, which sends nothing before your press. A ticket `sidecar task new` files outside a domain gets its domain from the
+router, Haiku through `Agent.haikuShaped`, a `claude -p` in safe mode at medium effort with no tools on your Claude Code
+login, given each domain with what its rule says it owns and its teams, and the assistant's home `CLAUDE.md` as the map
+of which project owns what, which answers through `--json-schema` with one home out of the listed domains and `none`,
+which zod parses again, cached until the workstream changes, and the ticket stays unassigned when it says too little to
+tell. `PATCH /api/tasks/:slug` with a project assigns a task through the lane, so it lands in the history and on the bus.
+Eight seconds after, unless it went back to the inbox, the project's Domain Lead, its newest live conversation
 seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no
 Domain Lead running, the sidecar starts one, `claude --bg --agent domain-lead` seated on that domain in
 the project's folder, with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
@@ -1766,8 +1767,8 @@ Assistant, its mark from the turn bus, as the tree draws it, and its key. There 
 same conversation with its whole history. With no such conversation at all the door says so and your message starts
 one through the same route, which runs `claude --bg --agent executive-assistant` in the meta project's folder, both set
 by `assistant: { agent, project }` in `~/.claude/sidecar/config.json`, and names it with that title. An @ in the field lists everyone in the tree, and picking one writes their
-title and key into the prompt, so the assistant knows whom you mean while the message still goes to it. When the
-inbox has workstreams and nothing was asked yet, the door opens on it with each one's Route to.
+title and key into the prompt, so the assistant knows whom you mean while the message still goes to it. Route the
+backlog, a chip of the empty door, asks the assistant for one route ask that holds every unassigned ticket.
 
 A file pasted or dropped into the field, of any type, uploads to `POST /api/uploads?name=<file name>`, which saves
 it under `~/.claude/sidecar/uploads/door/` with its own name made safe and a `-2` when that name is taken, keeps the

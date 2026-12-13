@@ -44,14 +44,12 @@ const where = computed<SpawnWhere>(() => {
   return front.value ? SpawnPlace.of(tree.value, front.value.key) : {};
 });
 
-const inbox = computed(() => tasks.value.filter((one) => one.task.state === "unassigned"));
 const tree = computed(() =>
   Org.treeOf({ sessions: sc.sessions.value, catalogue: sc.catalogue.value, projects: task.projects }),
 );
 const candidates = computed(() => Org.everyone(tree.value));
 
 const isEmpty = computed(() => !door.thread.length);
-const showsInbox = computed(() => isEmpty.value && inbox.value.length > 0);
 const live = useConversation(() => door.key);
 const isBusy = computed(() => !!door.key && !!busy.keys[door.key]?.doing);
 const ask = computed(() => questions.openIn(door.key));
@@ -146,7 +144,6 @@ onMounted(() => {
     <div ref="body" class="body">
       <NoticeList />
       <DoorFirstStatus v-if="door.firstStatus" :status="door.firstStatus" @fill="fill" />
-      <DoorInbox v-else-if="showsInbox" :projects="tree.projects" :rows="inbox" />
       <DoorGreeting v-else-if="isEmpty && !stack.needs" :chips="chips" :greeting="greeting" @fill="fill" />
       <DoorThread :step="step" />
     </div>

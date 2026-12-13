@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.253.0
+
+### Removed
+
+- **The door's Backlog block.** The block that listed each unassigned ticket with a button for the project Haiku guessed, and Route all, is gone, so Chief of Staff's route ask is the one way an unassigned ticket is routed. `GET /api/desk` answers only the asks, and the Haiku router stays for `sidecar task new`, which files a ticket outside a domain in the domain it picks.
+
 ## 0.252.0
 
 ### Added

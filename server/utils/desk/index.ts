@@ -3,7 +3,6 @@ import type { DeskAsk } from "../../../shared/types/desk.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import { TaskLane } from "../tasks/lane.ts";
 import { DeskHandoff } from "./handoff.ts";
-import { DeskRoutes } from "./routes.ts";
 
 const asks = (files: TaskFile[]): DeskAsk[] =>
   files.flatMap((file) =>
@@ -28,5 +27,4 @@ export const Desk = {
   cancelLead: DeskHandoff.cancelLead,
   handOff: DeskHandoff.schedule,
   lead: DeskHandoff.lead,
-  routes: DeskRoutes.of,
 };

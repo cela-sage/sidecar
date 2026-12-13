@@ -124,7 +124,7 @@ export const $door = defineStore(() => {
   };
 
   const undo = async (receipt: DoorReceipt): Promise<void> => {
-    await desk.move(receipt.slug).catch(() => undefined);
+    await desk.unassign(receipt.slug).catch(() => undefined);
     receipt.isUndone = true;
     await task.readTasks();
   };

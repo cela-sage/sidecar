@@ -13,7 +13,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              write a task with the four parts as headings, and print its slug; inside a team a new
                              temporary one is a spinoff, a document and a thread in the team's channel, a Domain
                              Lead's lands in its own domain's backlog, --domain files it in that domain's backlog,
-                             and any other the router behind the Route button files in the domain it belongs to,
+                             and any other the router files in the domain it belongs to,
                              leaving it unassigned only when the task says too little to tell;
                              --bug files a bug ticket, which goes to your team's backlog and needs no refinement;
                              --parent files a subtask of that ticket, its own ticket in the parent's domain backlog,

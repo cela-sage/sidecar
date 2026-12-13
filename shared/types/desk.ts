@@ -15,7 +15,6 @@ export interface DeskAsk {
 
 export interface DeskTriage {
   asks: DeskAsk[];
-  routes: Partial<Record<string, string>>;
 }
 
 export interface TaskDescribed {
