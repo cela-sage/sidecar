@@ -230,6 +230,10 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply list-decimal;
 }
 
+.page :deep(.tiptap ul[data-type="taskList"]) {
+  @apply list-none pl-0;
+}
+
 .page :deep(.tiptap blockquote) {
   @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
 }

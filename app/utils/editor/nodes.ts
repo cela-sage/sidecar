@@ -11,6 +11,8 @@ import {
 } from "@tiptap/core";
 import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import type { Codec } from "./blocks.ts";
@@ -119,17 +121,34 @@ const columnsOf = (count: number): JSONContent => ({
   content: Array.from({ length: count }, () => ({ type: "column", content: [{ type: "paragraph" }] })),
 });
 
-const OWN: AnyExtension[] = [Image, ToneMark, Column, Columns, SourceBlock, Markdown];
+const OWN: AnyExtension[] = [
+  Image,
+  ToneMark,
+  Column,
+  Columns,
+  TableRow,
+  TableHeader,
+  TableCell,
+  TaskList,
+  SourceBlock,
+  Markdown,
+];
+
+const toDo = TaskItem.configure({ nested: true });
 
 interface Views {
   fence?: AnyExtension;
   proposal?: AnyExtension;
+  table?: AnyExtension;
+  toDo?: AnyExtension;
 }
 
-const extensions = ({ fence = CodeBlock, proposal = Proposal }: Views = {}): AnyExtension[] => [
+const extensions = (views: Views = {}): AnyExtension[] => [
   StarterKit.configure({ codeBlock: false }),
-  fence,
-  proposal,
+  views.fence ?? CodeBlock,
+  views.proposal ?? Proposal,
+  views.table ?? Table,
+  views.toDo ?? toDo,
   ...OWN,
 ];
 
@@ -138,4 +157,4 @@ let held: Codec | undefined;
 const codec = (): Codec =>
   (held ??= { markdown: new MarkdownManager({ extensions: extensions() }), schema: getSchema(extensions()) });
 
-export const EditorNodes = { codec, columnsOf, extensions };
+export const EditorNodes = { codec, columnsOf, extensions, toDo };

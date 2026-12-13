@@ -1,8 +1,11 @@
 import type { Editor, EditorOptions } from "@tiptap/core";
 import CodeBlock from "@tiptap/extension-code-block";
+import { Table } from "@tiptap/extension-table";
 import { VueNodeViewRenderer, useEditor } from "@tiptap/vue-3";
 import { useDebounceFn } from "@vueuse/core";
 import EditorProposal from "~/components/editor/proposal.vue";
+import EditorTable from "~/components/editor/table.vue";
+import EditorToDo from "~/components/editor/to-do.vue";
 import EditorFence from "~/components/editor/fence.vue";
 import { EditorNodes, EditorSource, Proposal } from "~/utils/editor";
 import type { ProposalSettle } from "~/utils/editor/proposal";
@@ -152,6 +155,8 @@ export const useEditorFile = ({
     extensions: EditorNodes.extensions({
       fence: CodeBlock.extend({ addNodeView: () => VueNodeViewRenderer(EditorFence) }),
       proposal: Proposal.extend({ addNodeView: () => VueNodeViewRenderer(EditorProposal) }).configure({ settle }),
+      table: Table.extend({ addNodeView: () => VueNodeViewRenderer(EditorTable) }),
+      toDo: EditorNodes.toDo.extend({ addNodeView: () => VueNodeViewRenderer(EditorToDo) }),
     }),
     onUpdate: () => {
       isDirty.value = true;
