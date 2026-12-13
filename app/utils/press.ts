@@ -3,7 +3,7 @@ import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { PressOutcome } from "~~/shared/types/press";
 import type { LiveSession, Seat } from "~~/shared/types/session";
 import type { Role } from "~~/shared/types/task";
-import type { PressPlace, PressSeats } from "~~/shared/utils/press";
+import type { PressPlace, PressSeats } from "~~/shared/utils/press/index.ts";
 import { Seated } from "~~/shared/utils/seated";
 import { Workstreams } from "~~/shared/utils/workstream";
 import type { TaskMeta } from "~/utils/tasks";

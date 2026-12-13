@@ -1,6 +1,6 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { PressRequest, PressRecord } from "../../../shared/types/press.ts";
-import type { PressAction, PressActionCard } from "../../../shared/utils/press.ts";
+import type { PressAction, PressActionCard } from "../../../shared/utils/press/index.ts";
 import { Desk } from "../desk/index.ts";
 import { OwnPage } from "../own-page.ts";
 import type { Caller } from "../tasks/caller.ts";

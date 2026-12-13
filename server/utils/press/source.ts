@@ -3,7 +3,7 @@ import type { Node } from "comark";
 import { Json } from "../../../lib/json.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
-import { Press } from "../../../shared/utils/press.ts";
+import { PressGates } from "../../../shared/utils/press/index.ts";
 import { entryTurns } from "../sessions/conversation.ts";
 import { transcriptIndex } from "../sessions/transcripts.ts";
 import { TaskCaller, type Caller } from "../tasks/caller.ts";
@@ -42,7 +42,7 @@ const of = async ({ conversation, turn }: ReplyOptions): Promise<Reply> => {
   const writer = author.seat?.role;
   const { nodes } = await parse(text);
   const seats = { author: author.seat, placeOf: PressPlaces.placeOf, teams: PressPlaces.teams() };
-  const checked = MarkdownTree.check(Press.gate(nodes, seats), { gate: true, ...(writer ? { writer } : {}) });
+  const checked = MarkdownTree.check(PressGates.gate(nodes, seats), { gate: true, ...(writer ? { writer } : {}) });
   return { nodes: checked, author };
 };
 

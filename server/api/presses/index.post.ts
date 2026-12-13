@@ -1,6 +1,6 @@
 import z from "zod";
 import { OwnPage } from "~~/server/utils/own-page";
-import { PressCards } from "~~/server/utils/press";
+import { Presses } from "~~/server/utils/press";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import { PressAct, type PressRequest, type PressRecord } from "~~/shared/types/press";
 
@@ -21,5 +21,5 @@ const Body = z.object({
 export default defineEventHandler(async (event): Promise<PressRecord> => {
   OwnPage.demand(event);
   const ask = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return PressCards.press(ask).catch(TaskRoute.refused);
+  return Presses.press(ask).catch(TaskRoute.refused);
 });

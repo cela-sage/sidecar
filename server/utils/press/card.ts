@@ -1,6 +1,6 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { PressRequest, PressRecord } from "../../../shared/types/press.ts";
-import { Press, type PressCard } from "../../../shared/utils/press.ts";
+import { PressCards, PressGates, type PressCard } from "../../../shared/utils/press/index.ts";
 import { liveSessions } from "../sessions/index.ts";
 import type { Caller } from "../tasks/caller.ts";
 import { PressAnswers } from "./answer.ts";
@@ -36,14 +36,14 @@ const handle = <K extends Kind>(context: ContextOf<K>): Promise<PressRecord> => 
 const act = async (ask: PressRequest): Promise<PressRecord> => {
   const { conversation, turn, card: at, name: asked } = ask;
   const { nodes, author } = await Replies.of({ conversation, turn });
-  const node = Press.cardsOf(nodes)[at];
+  const node = PressCards.cardsOf(nodes)[at];
   if (node?.[0] !== asked)
     throw new Refusal("the reply no longer holds that card where it was drawn, so nothing was done", 2);
-  const card = Press.cardOf(node);
+  const card = PressCards.cardOf(node);
   if (!card) throw new Refusal("that card does not parse in the reply, so nothing was done", 2);
   const name = nameOf(author);
   const teams = PressPlaces.teams();
-  if (!Press.mayWrite({ card, author: author.seat, placeOf: PressPlaces.placeOf, teams }))
+  if (!PressGates.mayWrite({ card, author: author.seat, placeOf: PressPlaces.placeOf, teams }))
     throw new Refusal(`${name}'s seat may not write this card, so it does nothing`, 2);
   return handle({ card, ask, author, name, spot: { conversation, turn, card: at } });
 };
@@ -60,4 +60,4 @@ const press = async (ask: PressRequest): Promise<PressRecord> => {
   }
 };
 
-export const PressCards = { press };
+export const Presses = { press };

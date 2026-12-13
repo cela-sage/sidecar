@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AskCard, QuestionCard, TextField, type AskRow } from "@cela/design";
-import type { PressAction, PressStamp } from "~~/shared/utils/press";
+import type { PressAction, PressStamp } from "~~/shared/utils/press/index.ts";
 import { Workstreams } from "~~/shared/utils/workstream";
 
 defineOptions({ inheritAttrs: false });

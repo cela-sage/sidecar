@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AskCard, Trace, type AskRow } from "@cela/design";
-import { Press, type PressStamp } from "~~/shared/utils/press";
+import { PressCards, type PressStamp } from "~~/shared/utils/press/index.ts";
 
 defineOptions({ inheritAttrs: false });
 
@@ -17,7 +17,7 @@ const isOpen = ref(false);
 const to = computed(() => picked.value ?? card.value?.to);
 const target = computed(() => PressWorlds.targetOf(world.value, to.value));
 const groups = computed(() => (isChief.value ? PressWorlds.groupsOf(world.value, { hasAgents: true }) : undefined));
-const lines = computed(() => Press.linesOf(card.value?.handover ?? []));
+const lines = computed(() => PressCards.linesOf(card.value?.handover ?? []));
 const outcome = computed(() => record.value.card);
 
 const rows = computed<AskRow[]>(() =>

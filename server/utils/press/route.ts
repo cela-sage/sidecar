@@ -2,7 +2,7 @@ import { renderMarkdown } from "comark/render";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
-import type { PressRouteCard } from "../../../shared/utils/press.ts";
+import type { PressRouteCard } from "../../../shared/utils/press/index.ts";
 import { Channels } from "../channels/index.ts";
 import { Desk } from "../desk/index.ts";
 import { Projects } from "../projects.ts";

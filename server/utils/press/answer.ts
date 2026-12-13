@@ -1,6 +1,6 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
-import type { PressAskCard, PressQuestionCard } from "../../../shared/utils/press.ts";
+import type { PressAskCard, PressQuestionCard } from "../../../shared/utils/press/index.ts";
 import { OwnPage } from "../own-page.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { PressSettle, type PressContext } from "./settle.ts";

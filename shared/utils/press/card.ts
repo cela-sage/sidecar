@@ -1,17 +1,30 @@
 import type { ElementNode, Node } from "comark";
 import z from "zod";
-import type { Seat } from "../types/session.ts";
-import { Tester, type Role } from "../types/task.ts";
-import { ASKS, type TICKET_ACTS } from "./markdown/asks.ts";
-import { MarkdownTree } from "./markdown/tree.ts";
-import { Seated } from "./seated.ts";
+import { Tester } from "../../types/task.ts";
 
+export const TICKET_ACTS = ["create", "start", "decide", "hire", "review", "close"] as const;
 type TicketAct = (typeof TICKET_ACTS)[number];
+
+const Word = z.string().trim().min(1);
+
+const ActionFields = {
+  in: Word.optional(),
+  ticket: Word.optional(),
+  testing: Word.optional(),
+  thread: Word.optional(),
+};
+
+export const PressProps = {
+  ask: z.strictObject({ action: Word, risk: Word.optional(), danger: z.literal(true).optional() }),
+  question: z.strictObject({}),
+  routeAsk: z.strictObject({ to: Word.optional(), why: Word.optional() }),
+  route: z.strictObject({ ticket: Word, to: Word.optional() }),
+  ticketAction: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), ...ActionFields }),
+  action: z.strictObject({ action: z.enum(TICKET_ACTS), ...ActionFields }),
+};
 
 const AskName = ["ask", "question", "route-ask", "ticket-action"] as const;
 type AskName = (typeof AskName)[number];
-
-const LEADS: readonly Role[] = ["DL", "SL", "AL"];
 
 export interface PressAskCard {
   kind: "ask";
@@ -59,27 +72,6 @@ export interface PressActionCard {
 
 export type PressCard = PressAskCard | PressQuestionCard | PressRouteCard | PressActionCard;
 
-export interface PressPlace {
-  kind: "agent" | "team" | "domain";
-  project?: string;
-  domain?: string;
-}
-
-export interface PressSeats {
-  author?: Seat;
-  placeOf: (to: string) => PressPlace | undefined;
-  teams: ReadonlyMap<string, string>;
-}
-
-export interface PressWriteCheck extends PressSeats {
-  card: PressCard;
-}
-
-export interface PressRouteCheck extends PressSeats {
-  to?: string;
-  hasRows: boolean;
-}
-
 export interface PressStamp {
   name: string;
   card: PressCard;
@@ -87,7 +79,7 @@ export interface PressStamp {
   isInert?: true;
 }
 
-type ActionProps = z.output<(typeof ASKS)["action"]["props"]>;
+type ActionProps = z.output<typeof PressProps.action>;
 
 const isAsk = (tag: string): tag is AskName => AskName.some((one) => one === tag);
 
@@ -131,7 +123,7 @@ const rowsOf = (children: Node[], name: "route" | "action"): { rows: ElementNode
 });
 
 const ask = (node: ElementNode): PressAskCard | undefined => {
-  const props = ASKS.ask.props.safeParse(node[1]).data;
+  const props = PressProps.ask.safeParse(node[1]).data;
   const [title, ...rest] = paragraphsOf(childrenOf(node));
   if (!props || !title) return undefined;
   const reason = rest.join(" ");
@@ -149,15 +141,15 @@ const question = (node: ElementNode): PressQuestionCard | undefined => {
   const children = childrenOf(node);
   const [asked] = paragraphsOf(children);
   const options = itemsOf(children);
-  if (!ASKS.question.props.safeParse(node[1]).success || !asked || !options.length) return undefined;
+  if (!PressProps.question.safeParse(node[1]).success || !asked || !options.length) return undefined;
   return { kind: "question", question: asked, options };
 };
 
 const route = (node: ElementNode): PressRouteCard | undefined => {
-  const props = ASKS["route-ask"].props.safeParse(node[1]).data;
+  const props = PressProps.routeAsk.safeParse(node[1]).data;
   const { rows, rest } = rowsOf(childrenOf(node), "route");
   if (!props || (rows.length ? rest.length || props.to : !rest.length)) return undefined;
-  const parsed = rows.map((row) => ASKS.route.props.safeParse(row[1]).data);
+  const parsed = rows.map((row) => PressProps.route.safeParse(row[1]).data);
   if (parsed.some((one) => !one)) return undefined;
   return {
     kind: "route-ask",
@@ -200,7 +192,7 @@ const actionOf = (props: ActionProps, children: Node[]): PressAction | undefined
 };
 
 const ticketAction = (node: ElementNode): PressActionCard | undefined => {
-  const props = ASKS["ticket-action"].props.safeParse(node[1]).data;
+  const props = PressProps.ticketAction.safeParse(node[1]).data;
   const { rows, rest } = rowsOf(childrenOf(node), "action");
   if (!props) return undefined;
   if (!rows.length) {
@@ -209,7 +201,7 @@ const ticketAction = (node: ElementNode): PressActionCard | undefined => {
   }
   if (rest.length || Object.keys(props).length) return undefined;
   const actions = rows.map((row) => {
-    const parsed = ASKS.action.props.safeParse(row[1]).data;
+    const parsed = PressProps.action.safeParse(row[1]).data;
     return parsed && actionOf(parsed, childrenOf(row));
   });
   if (actions.some((one) => !one)) return undefined;
@@ -237,28 +229,6 @@ const cardsOf = (nodes: Node[]): ElementNode[] =>
     return cardsOf(children);
   });
 
-const mayRoute = ({ author, to, hasRows, placeOf, teams }: PressRouteCheck): boolean => {
-  if (author?.role === "EA") return true;
-  if (!author?.role || !LEADS.includes(author.role) || hasRows || !to) return false;
-  const place = placeOf(to);
-  const home = Seated.domainOf(author, teams)?.toLowerCase();
-  return !!place && place.kind !== "domain" && place.project === author.project && place.domain?.toLowerCase() === home;
-};
-
-const mayWrite = ({ card, ...seats }: PressWriteCheck): boolean =>
-  card.kind !== "route-ask" || mayRoute({ ...seats, hasRows: !!card.rows.length, ...(card.to ? { to: card.to } : {}) });
-
-// A lead's card that names a place outside its domain draws as written, so the gate runs on the raw tree that still holds the source.
-const gate = (nodes: Node[], seats: PressSeats): Node[] =>
-  nodes.flatMap((node): Node[] => {
-    if (!isElement(node)) return [node];
-    const [tag, attrs, ...children] = node;
-    if (tag !== "route-ask") return [[tag, attrs, ...gate(children, seats)]];
-    const to = typeof attrs.to === "string" ? attrs.to : undefined;
-    const hasRows = children.some((one) => isNamed(one, "route"));
-    return mayRoute({ ...seats, hasRows, ...(to ? { to } : {}) }) ? [node] : MarkdownTree.fallbackOf(node);
-  });
-
 const stamped = (node: ElementNode, stamp: Omit<PressStamp, "card" | "name">): ElementNode => {
   const card = cardOf(node);
   const [tag, attrs, ...children] = node;
@@ -280,4 +250,4 @@ const withCardsFrom = (nodes: Node[], { next, isQuoted }: CardWalk): Node[] =>
 
 const withCards = (nodes: Node[]): Node[] => withCardsFrom(nodes, { next: { n: 0 }, isQuoted: false });
 
-export const Press = { cardOf, cardsOf, gate, linesOf, mayWrite, withCards };
+export const PressCards = { cardOf, cardsOf, isElement, isNamed, linesOf, withCards };

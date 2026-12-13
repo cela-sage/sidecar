@@ -2,7 +2,7 @@ import type { Agent } from "@cela/design";
 import type { ComputedRef } from "vue";
 import type { PressRequest, PressOutcome, PressRecord } from "~~/shared/types/press";
 import type { Seat } from "~~/shared/types/session";
-import type { PressStamp } from "~~/shared/utils/press";
+import type { PressStamp } from "~~/shared/utils/press/index.ts";
 import type { PressWorld } from "~/utils/press";
 
 export type PressSend = Omit<PressRequest, "conversation" | "turn" | "card" | "name">;

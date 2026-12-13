@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AskCard } from "@cela/design";
-import type { PressStamp } from "~~/shared/utils/press";
+import type { PressStamp } from "~~/shared/utils/press/index.ts";
 
 defineOptions({ inheritAttrs: false });
 

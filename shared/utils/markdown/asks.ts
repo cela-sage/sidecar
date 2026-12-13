@@ -1,26 +1,20 @@
-import z from "zod";
-import { NONE, type InkShape } from "./entry.ts";
+import type { ElementNode } from "comark";
+import { PressCards, PressProps, TICKET_ACTS } from "../press/card.ts";
+import type { InkShape } from "./entry.ts";
 
-export const TICKET_ACTS = ["create", "start", "decide", "hire", "review", "close"] as const;
-
-const Word = z.string().trim().min(1);
 const CHAT = ["chat"] as const;
 const ACTIONS = { action: TICKET_ACTS };
 
-const ActionProps = {
-  in: Word.optional(),
-  ticket: Word.optional(),
-  testing: Word.optional(),
-  thread: Word.optional(),
-};
+const fits = (node: ElementNode): boolean => !!PressCards.cardOf(node);
 
 export const ASKS = {
   ask: {
     acts: true,
-    content: "children",
-    form: "block",
+    content: "children" as const,
+    form: "block" as const,
     ink: "AskCard",
-    props: z.strictObject({ action: Word, risk: Word.optional(), danger: z.literal(true).optional() }),
+    fits,
+    props: PressProps.ask,
     slash: {
       group: "Asks",
       icon: "check",
@@ -33,10 +27,11 @@ export const ASKS = {
   },
   question: {
     acts: true,
-    content: "children",
-    form: "block",
+    content: "children" as const,
+    form: "block" as const,
     ink: "QuestionCard",
-    props: NONE,
+    fits,
+    props: PressProps.question,
     slash: {
       group: "Asks",
       icon: "message",
@@ -49,10 +44,11 @@ export const ASKS = {
   },
   "route-ask": {
     acts: true,
-    content: "children",
-    form: "block",
+    content: "children" as const,
+    form: "block" as const,
     ink: "AskCard",
-    props: z.strictObject({ to: Word.optional(), why: Word.optional() }),
+    fits,
+    props: PressProps.routeAsk,
     slash: {
       group: "Asks",
       icon: "send",
@@ -65,21 +61,22 @@ export const ASKS = {
   },
   route: {
     acts: true,
-    content: "atomic",
-    form: "block",
+    content: "atomic" as const,
+    form: "block" as const,
     parent: "route-ask",
-    props: z.strictObject({ ticket: Word, to: Word.optional() }),
+    props: PressProps.route,
     summary: "one unassigned ticket, by id or slug, and the place it goes",
     where: CHAT,
     writers: ["EA"],
   },
   "ticket-action": {
     acts: true,
-    content: "children",
+    content: "children" as const,
     flags: ACTIONS,
-    form: "block",
+    form: "block" as const,
     ink: "AskCard",
-    props: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), ...ActionProps }),
+    fits,
+    props: PressProps.ticketAction,
     slash: {
       group: "Asks",
       icon: "ticket",
@@ -92,11 +89,11 @@ export const ASKS = {
   },
   action: {
     acts: true,
-    content: "children",
+    content: "children" as const,
     flags: ACTIONS,
-    form: "block",
+    form: "block" as const,
     parent: "ticket-action",
-    props: z.strictObject({ action: z.enum(TICKET_ACTS), ...ActionProps }),
+    props: PressProps.action,
     summary: "one action of a ticket action card",
     where: CHAT,
     writers: "any",

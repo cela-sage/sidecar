@@ -1,2 +1,2 @@
-export { PressCards } from "./card.ts";
+export { Presses } from "./card.ts";
 export { PressStore } from "./store.ts";

@@ -1,7 +1,7 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
-import type { PressPlace } from "../../../shared/utils/press.ts";
+import type { PressPlace } from "../../../shared/utils/press/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
