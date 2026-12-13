@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.244.0
+
+### Added
+
+- **Every seated agent starts with its own record.** A fourth `SessionStart` hook, `sidecar claude plugin layer agent`, adds an `<agent>` block to every seat, the Assistant too, apart from the rules on its path. It opens on the six lines on how to use memory, the last saying memory holds only what is true of this one agent, then lists the person's memory numbered for `forget`, its career, and its personality under the line that the job wins when voice and job disagree. A start, a `/clear` and a `/compact` add it, and a resume adds it again only when the person was written since the newest copy the transcript holds, read from the block's `at`. A conversation the sidecar never seated gets none.
+
 ## 0.243.0
 
 ### Added

@@ -1,5 +1,6 @@
 import z from "zod";
-import { LayerLevel, Layers } from "~~/lib/sidecar/layers";
+import { LayerLevel, Layers, type Layer } from "~~/lib/sidecar/layers";
+import { PersonLayer } from "~~/server/utils/sessions/person-layer";
 import { keyOf } from "~~/server/utils/sessions/paths";
 import { Roles } from "~~/server/utils/sessions/roles";
 import { Seating } from "~~/server/utils/sessions/seating";
@@ -13,6 +14,8 @@ const Body = z.object({
   source: z.string(),
 });
 
+type Body = z.infer<typeof Body>;
+
 const seatOf = async (key: string): Promise<Seat | undefined> => {
   const known = Seating.of(key);
   if (known) return known;
@@ -20,8 +23,19 @@ const seatOf = async (key: string): Promise<Seat | undefined> => {
   return Seating.of(key);
 };
 
+const layerOf = async ({
+  session,
+  level,
+  cwd,
+}: Pick<Body, "session" | "level" | "cwd">): Promise<Layer | undefined> => {
+  const key = keyOf(session);
+  const seat = await seatOf(key);
+  if (level === "agent") return PersonLayer.of({ key, seat });
+  return Layers.onPath({ seat, cwd }).find((one) => one.level === level);
+};
+
 export default defineEventHandler(async (event): Promise<{ text?: string }> => {
-  const { session, ...ask } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  const text = Layers.hookText({ ...ask, seat: await seatOf(keyOf(session)) });
+  const { transcript, source, ...ask } = await readValidatedBody(event, (raw) => Body.parse(raw));
+  const text = Layers.hookText({ layer: await layerOf(ask), transcript, source });
   return text ? { text } : {};
 });

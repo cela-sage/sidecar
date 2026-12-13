@@ -6,7 +6,7 @@ import { Json } from "../../lib/json.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
-  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team < a SessionStart payload";
+  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team|agent < a SessionStart payload";
 
 const Kind = z.enum(["turn", "message"]);
 const Slugs = z.object({ slugs: z.array(z.string()) });
@@ -60,7 +60,7 @@ const layer = async (given: string): Promise<number> => {
   const level = Level.safeParse(given);
   const started = Started.safeParse(Json.of(readFileSync(0, "utf8")));
   if (!level.success || !started.success)
-    throw new Refusal("layer is project, domain or team, with a SessionStart payload on stdin", 2);
+    throw new Refusal("layer is project, domain, team or agent, with a SessionStart payload on stdin", 2);
   const { session_id: session, transcript_path: transcript, cwd, source } = started.data;
   const { text } = await ServerCall.post({
     address: ServerCall.loopback,

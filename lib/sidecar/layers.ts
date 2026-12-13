@@ -10,7 +10,10 @@ import type { ArtifactTask, Project, Role } from "../../shared/types/task.ts";
 import { ProjectFolders } from "../../shared/utils/project-folders.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 
-export const LayerLevel = ["project", "domain", "team"] as const;
+export const RuleLevel = ["project", "domain", "team"] as const;
+export type RuleLevel = (typeof RuleLevel)[number];
+
+export const LayerLevel = [...RuleLevel, "agent"] as const;
 export type LayerLevel = (typeof LayerLevel)[number];
 
 export interface Layer {
@@ -18,6 +21,7 @@ export interface Layer {
   of: string;
   edit?: string;
   text: string;
+  at?: number;
 }
 
 export interface LayerAsk {
@@ -26,10 +30,8 @@ export interface LayerAsk {
 }
 
 export interface HookAsk {
-  level: LayerLevel;
-  seat?: Seat;
+  layer?: Layer;
   transcript: string;
-  cwd: string;
   source: string;
 }
 
@@ -101,21 +103,30 @@ const onPath = ({ seat, cwd = "" }: LayerAsk): Layer[] => {
   ];
 };
 
-const tagOf = (level: LayerLevel): string => `${level}-rule`;
+const TAGS: Record<LayerLevel, string> = {
+  project: "project-rule",
+  domain: "domain-rule",
+  team: "team-rule",
+  agent: "agent",
+};
 
-const blockOf = ({ level, of, edit, text }: Layer): string =>
-  `<${tagOf(level)} of="${of}"${edit ? ` edit="${edit}"` : ""}>\n${text}\n</${tagOf(level)}>`;
+const blockOf = ({ level, of, edit, text, at }: Layer): string =>
+  `<${TAGS[level]} of="${of}"${edit ? ` edit="${edit}"` : ""}${at ? ` at="${at}"` : ""}>\n${text}\n</${TAGS[level]}>`;
 
-// A resume replays the copy its transcript holds, as the sidecar's own rule does.
-const isHeld = ({ transcript, level }: Pick<HookAsk, "transcript" | "level">): boolean =>
-  (readTextSafe(transcript) ?? "")
+// The record time of each copy the transcript holds, 0 for a rule, which carries none.
+const heldAts = ({ transcript, level }: Pick<HookAsk, "transcript"> & Pick<Layer, "level">): number[] => {
+  const at = new RegExp(`<${TAGS[level]} [^>]*?at=\\\\?"(\\d+)`);
+  return (readTextSafe(transcript) ?? "")
     .split("\n")
-    .some((line) => line.includes('"SessionStart') && line.includes(`<${tagOf(level)} `));
+    .filter((line) => line.includes('"SessionStart') && line.includes(`<${TAGS[level]} `))
+    .map((line) => Number(at.exec(line)?.[1] ?? 0));
+};
 
-const hookText = ({ level, seat, transcript, cwd, source }: HookAsk): string | undefined => {
-  if (source === "resume" && isHeld({ transcript, level })) return undefined;
-  const layer = onPath({ seat, cwd }).find((one) => one.level === level);
-  return layer && blockOf(layer);
+// A resume replays the copy its transcript holds, as the sidecar's own rule does, and gets the layer again only when it was written since.
+const hookText = ({ layer, transcript, source }: HookAsk): string | undefined => {
+  if (!layer) return undefined;
+  const held = source === "resume" ? heldAts({ transcript, level: layer.level }) : [];
+  return !held.length || (layer.at ?? 0) > Math.max(...held) ? blockOf(layer) : undefined;
 };
 
 export const Layers = { hookText, onPath };

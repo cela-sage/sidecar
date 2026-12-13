@@ -1,6 +1,6 @@
 import { basename, join } from "node:path";
 import { readTextSafe } from "../../../lib/files.ts";
-import { Layers, type LayerLevel } from "../../../lib/sidecar/layers.ts";
+import { Layers, type LayerLevel, type RuleLevel } from "../../../lib/sidecar/layers.ts";
 import { configRoot, Sidecar } from "../../../lib/sidecar/paths.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/sidecar/rules.ts";
 import type { RuleStack, RuleStackRow } from "../../../shared/types/project-proposal.ts";
@@ -19,7 +19,7 @@ interface Place {
 }
 
 const SEAT_NAMES: Record<Seat, string> = { DL: "Domain Lead", IC: "Individual Contributor" };
-const LEVEL_NAMES: Record<LayerLevel, string> = { project: "Project rule", domain: "Domain rule", team: "Team rule" };
+const LEVEL_NAMES: Record<RuleLevel, string> = { project: "Project rule", domain: "Domain rule", team: "Team rule" };
 
 const lockedRow = (row: Pick<RuleStackRow, "id" | "name" | "who" | "text" | "path">): RuleStackRow => ({
   ...row,
@@ -79,7 +79,7 @@ const seatOf = ({ project, seat, place: { domain, team } }: StackSeatOptions): S
 });
 
 export interface StackRuleRowOptions {
-  level: LayerLevel;
+  level: RuleLevel;
   address: RuleAddress;
   who: string;
   loaded: LayerLevel[];
