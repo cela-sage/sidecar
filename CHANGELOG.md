@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.247.4
+
+### Fixed
+
+- **A claim takes only an agent's work.** `sidecar task <slug> claim` with no number took the next pending, unowned task whatever it was, so it handed a lead a [USER] item that only you can do. It now takes the next [AI] task that is pending, unowned and not blocked by an open task, and a claim by number refuses a [USER] task, which is yours, and a [WAIT] task, which waits on someone outside the team, each with the reason.
+
 ## 0.247.3
 
 ### Changed

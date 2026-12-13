@@ -86,7 +86,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              the Assistant or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
   board [--json]             the team's board, its Accountable Lead's list with who owns each task
-  claim [<id>]               take a free task from the team's board, the next free one without an id
+  claim [<id>]               take a free task from the team's board, without an id the next [AI] one that is pending, unowned and unblocked, and never a [USER] or [WAIT] one
 Every verb but post, react, channel, invite, uninvite, confirm, board and claim lands in the task's history, which Individual Contributor turns join on their own.`;
 
 export interface Run {

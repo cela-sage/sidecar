@@ -35,7 +35,9 @@ const DENIED: Record<Extract<Claimed, { deny: string }>["deny"], string> = {
   gone: "that task is not on the board any more",
   busy: "the Accountable Lead is changing that task right now, so claim it again",
   taken: "that task already has an owner",
-  none: "nothing is free on the board, so ask your Accountable Lead",
+  none: "no [AI] task on the board is free and unblocked, so ask your Accountable Lead",
+  user: "that task is a [USER] item, which only the user does, so leave it to them",
+  waiting: "that task is a [WAIT] item, which waits on someone outside the team, so it is not yours to take",
 };
 
 const crewOf = (ticket: string | NamedWork, sessions: LiveSession[]): LiveSession[] =>

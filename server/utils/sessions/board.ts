@@ -10,7 +10,7 @@ import { Documents } from "../../db/documents.ts";
 import { keyOf } from "./paths.ts";
 
 export type Marked = { item: BoardItem } | { deny: "gone" | "busy" };
-export type Claimed = { item: BoardItem } | { deny: "gone" | "busy" | "taken" | "none" };
+export type Claimed = { item: BoardItem } | { deny: "gone" | "busy" | "taken" | "none" | "user" | "waiting" };
 
 export interface Claiming {
   sessionId: string;
@@ -40,7 +40,10 @@ const Item = z.object({
   activeForm: z.string().optional(),
   status: z.enum(["pending", "in_progress", "completed"]),
   owner: z.string().optional(),
+  blockedBy: z.array(z.string()).default([]),
 });
+
+type Item = z.infer<typeof Item>;
 
 const KeptItems = z.array(
   z.object({
@@ -65,8 +68,10 @@ const folderOf = (sessionId: string): string => {
   return namesIn(named).length || !namesIn(older).length ? named : older;
 };
 
+const heldOf = (file: string): Item | undefined => Json.parse(Item, readTextSafe(file));
+
 const itemOf = (file: string): BoardItem | undefined => {
-  const item = Json.parse(Item, readTextSafe(file));
+  const item = heldOf(file);
   if (!item) return undefined;
   const { id, subject, status, activeForm, owner } = item;
   return { id, subject, status, ...(activeForm ? { doing: activeForm } : {}), ...(owner ? { owner } : {}) };
@@ -150,11 +155,25 @@ const mark = async ({ sessionId, id, status }: BoardMarkOptions): Promise<Marked
   return { item };
 };
 
-const isFree = ({ status, owner }: BoardItem): boolean => status === "pending" && !owner;
+const isFree = ({ status, owner }: Pick<BoardItem, "status" | "owner">): boolean => status === "pending" && !owner;
+
+const TAG = /^\[(AI|USER|WAIT)\]/;
+
+const tagOf = (subject: string): string | undefined => TAG.exec(subject)?.[1];
+
+// A [USER] item is the user's own and a [WAIT] item waits on someone outside the team, so neither is an agent's to take.
+const refusalOf = (subject: string): "user" | "waiting" | undefined => {
+  const tag = tagOf(subject);
+  if (tag === "USER") return "user";
+  return tag === "WAIT" ? "waiting" : undefined;
+};
 
 const take = async ({ sessionId, id, owner }: Required<Claiming>): Promise<Claimed> => {
   const file = join(folderOf(sessionId), `${id}.json`);
-  if (!itemOf(file)) return { deny: "gone" };
+  const item = itemOf(file);
+  if (!item) return { deny: "gone" };
+  const refused = refusalOf(item.subject);
+  if (refused) return { deny: refused };
   const got = await underLock(file, () => {
     const now = itemOf(file);
     if (!now || !isFree(now)) return "taken" as const;
@@ -164,9 +183,20 @@ const take = async ({ sessionId, id, owner }: Required<Claiming>): Promise<Claim
   return got === "taken" ? { deny: "taken" } : { item: got };
 };
 
+// A blocker Claude Code already deleted counts as done, since it deletes a board's tasks only once they all are.
+const openTo = (sessionId: string): string[] => {
+  const dir = folderOf(sessionId);
+  const items = namesIn(dir).flatMap((name) => heldOf(join(dir, name)) ?? []);
+  const open = new Set(items.filter(({ status }) => status !== "completed").map(({ id }) => id));
+  return items
+    .filter((one) => isFree(one) && tagOf(one.subject) === "AI" && !one.blockedBy.some((blocker) => open.has(blocker)))
+    .map(({ id }) => id)
+    .toSorted((a, b) => Number(a) - Number(b));
+};
+
 const claim = async ({ sessionId, owner, id }: Claiming): Promise<Claimed> => {
   if (id) return take({ sessionId, id, owner });
-  for (const { id: next } of of(sessionId).filter(isFree)) {
+  for (const next of openTo(sessionId)) {
     const took = await take({ sessionId, id: next, owner });
     if ("item" in took || took.deny === "busy") return took;
   }
