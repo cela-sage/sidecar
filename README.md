@@ -476,7 +476,7 @@ with a note naming who respawned it as its first message, so the new process rea
 they are now. Claude Code ties a job to its first session id, so the fresh process is a new job, and the move to its key
 is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`, where
 each channel it sits in gets one respawn line naming who asked, you or the Domain Lead you approved. The
-board Claude Code keeps in `tasks/<session id>` is copied to the session id the new job's `state.json` holds, which
+board Claude Code keeps in `tasks/session-<key>` is copied to the folder of the session id the new job's `state.json` holds, which
 `claude --bg` writes before it prints the key, since it picks that id itself whatever `--session-id` says,
 `.highwatermark` included so new tasks number on, which keeps an Accountable Lead's team board. The old
 job stays stopped with its folder, scratch and transcript, and since a key a move left shows only while a process holds
@@ -1054,7 +1054,7 @@ stopped reads `Stopped after 1 min 12 s · about ↓ 3k · 01:07`. The right of 
 conversation opened, then its cost, the board's count, and what runs in the background with its time, its tokens and Stop. A workflow's agents
 are listed there and stop from `/workflows`, because they have no id `TaskStop` takes.
 
-The board is read from `tasks/<session id>/*.json`. What a turn took comes from the transcript and its agents' files, so it reads
+The board is read from `tasks/session-<key>/*.json`, the folder Claude Code writes, or from `tasks/<session id>` for a session started on the versions from about 2.1.329 to 2.1.341, which named it by the full id. What a turn took comes from the transcript and its agents' files, so it reads
 the same after a reload and past turns have it too, and an agent's tokens belong to the turn that started it even when it ends
 later. A stopped message wrote only the figure its stream opened with, so what it had said by then, at about 4 characters a
 token, stands in for it. The cost is the one figure the transcript does not hold: the mod takes it at each turn's end and it is

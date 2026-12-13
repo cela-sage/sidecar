@@ -7,6 +7,7 @@ import { Json } from "../../../lib/json.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/turn.ts";
 import { Documents } from "../../db/documents.ts";
+import { keyOf } from "./paths.ts";
 
 export type Marked = { item: BoardItem } | { deny: "gone" | "busy" };
 export type Claimed = { item: BoardItem } | { deny: "gone" | "busy" | "taken" | "none" };
@@ -54,7 +55,15 @@ const KeptItems = z.array(
 // Claude Code deletes every task about five seconds after the last one is done, and Undo has to bring the whole board back.
 let finished: { sessionId: string; files: Map<string, string> } | undefined;
 
-const folderOf = (sessionId: string): string => join(configRoot(), "tasks", sessionId);
+const namesIn = (dir: string): string[] => listDir(dir).filter((name) => name.endsWith(".json"));
+
+// Claude Code names the folder session-<key>, and named it by the full id from about 2.1.329 to 2.1.341, so a session started then keeps its board there.
+const folderOf = (sessionId: string): string => {
+  const home = join(configRoot(), "tasks");
+  const named = join(home, `session-${keyOf(sessionId)}`);
+  const older = join(home, sessionId);
+  return namesIn(named).length || !namesIn(older).length ? named : older;
+};
 
 const itemOf = (file: string): BoardItem | undefined => {
   const item = Json.parse(Item, readTextSafe(file));
@@ -62,8 +71,6 @@ const itemOf = (file: string): BoardItem | undefined => {
   const { id, subject, status, activeForm, owner } = item;
   return { id, subject, status, ...(activeForm ? { doing: activeForm } : {}), ...(owner ? { owner } : {}) };
 };
-
-const namesIn = (dir: string): string[] => listDir(dir).filter((name) => name.endsWith(".json"));
 
 const of = (sessionId: string): BoardItem[] => {
   const dir = folderOf(sessionId);
