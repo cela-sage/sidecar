@@ -68,7 +68,7 @@ interface Reading {
   raw: string;
 }
 
-const UNHELD: Partial<Record<string, string>> = { html: "html", table: "table" };
+const UNHELD: Partial<Record<string, string>> = { html: "html" };
 const OPEN = /^(:{2,})([a-z][\w-]*)/;
 const INLINE = /:([a-z][\w-]*)[[{]/g;
 
@@ -84,7 +84,8 @@ const unheld = (token: Lexed): string | undefined =>
   UNHELD[token.type] ??
   (token.task ? "to-do" : [...(token.tokens ?? []), ...(token.items ?? [])].map(unheld).find(Boolean));
 
-// A link definition is read across the whole file, so a block read alone would lose its links.
+// A link definition is read across the whole file, so a block read alone would lose its links. A tokenizer may take the
+// blank lines above its block into its raw, and the block starts after them, so a rewrite of it keeps the blank line.
 const placedOf = (text: string, { markdown }: Codec): Placed[] | undefined => {
   const { body, head } = TicketSource.split(text);
   const lexed = new markdown.instance.Lexer(markdown.instance.defaults).lex(body);
@@ -94,8 +95,9 @@ const placedOf = (text: string, { markdown }: Codec): Placed[] | undefined => {
   let at = head.length;
   for (const token of tokens) {
     if (text.slice(at, at + token.raw.length) !== token.raw) return undefined;
+    const from = at + token.raw.length - token.raw.replace(/^\n+/, "").length;
     const end = at + token.raw.replace(/\n+$/, "").length;
-    if (token.type !== "space") placed.push({ from: at, to: end, token });
+    if (token.type !== "space") placed.push({ from, to: end, token });
     at += token.raw.length;
   }
   return at === head.length + body.length ? placed : undefined;
