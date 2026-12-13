@@ -5,16 +5,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/vue-3/menus";
 import { useEventListener } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
-import { useMenuRoom, type MenuRoom } from "~/composables/editor/room";
-import {
-  EditorCommand,
-  EditorMenu,
-  type EditorKind,
-  type EditorMark,
-  type EditorQuote,
-  type EditorRow,
-  type EditorRowSpot,
-} from "~/utils/editor";
+import { EditorCommand, EditorMenu, type EditorKind, type EditorMark, type EditorQuote } from "~/utils/editor";
 
 const { editor, onComment } = defineProps<{ editor: Editor; onComment?: (quote: EditorQuote) => void }>();
 
@@ -27,7 +18,6 @@ interface Button {
 }
 
 const PLUGIN = "editorToolbar";
-const GAP = 4;
 const BUTTONS: readonly Button[] = [
   { kbd: "⌘B", label: "Bold", letter: "B", mark: "bold" },
   { kbd: "⌘I", label: "Italic", letter: "I", mark: "italic" },
@@ -42,28 +32,19 @@ const isTurning = ref(false);
 const isLinking = ref(false);
 const isCode = ref(false);
 const href = ref("");
-const raised = ref<string>();
-const spot = ref<EditorRowSpot>({ height: 0, top: 0 });
-const room = ref<MenuRoom>({ room: 360, side: "below" });
 const bar = useTemplateRef<HTMLElement>("bar");
+const turnMenu = useTemplateRef<{ place: () => void }>("turnMenu");
 const kind = shallowRef<EditorKind>();
 const marks = shallowRef<Partial<Record<EditorMark, boolean>>>({});
 let isPressing = false;
 
 const current = computed(() => TURNS.find((row) => EditorMenu.isKind(row, kind.value)));
-const hovered = computed(() => TURNS.find((row) => row.id === raised.value));
-const turned = computed(() => (hovered.value ? EditorCommand.turnedOf(editor, hovered.value.kind) : undefined));
+const anchor = computed(() => bar.value ?? undefined);
 
 const close = (): void => {
   isShown.value = false;
   isTurning.value = false;
   isLinking.value = false;
-};
-
-const place = (): void => {
-  if (!isTurning.value || !bar.value) return;
-  const anchor = bar.value.getBoundingClientRect();
-  room.value = useMenuRoom({ anchor, height: spot.value.height + GAP, inside: editor.view.dom });
 };
 
 const OPTIONS = {
@@ -73,7 +54,7 @@ const OPTIONS = {
   onShow: (): void => {
     isShown.value = true;
   },
-  onUpdate: place,
+  onUpdate: (): void => turnMenu.value?.place(),
   placement: "bottom-start" as const,
   shift: { padding: 8 },
 };
@@ -113,11 +94,6 @@ const release = (): void => {
   tell("updatePosition");
 };
 
-const turn = (row: EditorRow): void => {
-  EditorCommand.turn(editor, row.kind);
-  isTurning.value = false;
-};
-
 const toggle = (mark: EditorMark): void => {
   if (mark === "link") {
     href.value = EditorCommand.hrefOf(editor);
@@ -143,14 +119,6 @@ const dismiss = (): void => {
   isLinking.value = false;
   editor.commands.focus();
 };
-
-watch(isTurning, async (open) => {
-  raised.value = open ? current.value?.id : undefined;
-  await nextTick();
-  place();
-});
-
-watch(() => spot.value.height, place);
 
 useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 useEventListener(window, "pointerup", release);
@@ -217,25 +185,14 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </div>
-    <div
+    <EditorTurn
       v-if="isTurning && !isLinking"
-      class="turn"
-      :data-side="room.side"
-      :style="{ '--menu-room': `${room.room - GAP}px` }"
-    >
-      <EditorRows
-        class="list"
-        :current="kind"
-        label="Turn into"
-        :raised="raised"
-        :rows="TURNS"
-        title="Turn into"
-        @pick="turn"
-        @place="spot = $event"
-        @raise="raised = $event.id"
-      />
-      <EditorPreview v-if="hovered" :line="hovered.line" :top="spot.top" :value="turned" variant="turn" />
-    </div>
+      ref="turnMenu"
+      :anchor="anchor"
+      :current="kind"
+      :editor="editor"
+      @turned="isTurning = false"
+    />
   </BubbleMenu>
 </template>
 
@@ -284,21 +241,5 @@ onBeforeUnmount(() => {
 
 .field {
   @apply w-80;
-}
-
-.turn {
-  @apply absolute left-0;
-}
-
-.turn[data-side="below"] {
-  @apply top-[calc(100%+var(--space-1))];
-}
-
-.turn[data-side="above"] {
-  @apply bottom-[calc(100%+var(--space-1))];
-}
-
-.list {
-  @apply w-58 transition-opacity duration-instant ease-out motion-reduce:transition-none starting:opacity-0;
 }
 </style>
