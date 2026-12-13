@@ -276,6 +276,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `personality`   | an agent's voice: the trait mix, the drafter at spawn and the drafts held until they land                       |
 | `permission`    | a tool call waiting on a yes, and the allow and deny rules in `settings.json`                                   |
 | `preview`       | the overlay that shows a page or a picture large                                                                |
+| `press`         | a card in a reply you press: ask, question, route ask, ticket action, who may write it, what it did             |
 | `project`       | a project, its folders, purpose and domains, and New project                                                    |
 | `question`      | an AskUserQuestion: the app's answer and the mod's long-poll                                                    |
 | `quick-prompt`  | the ⌘K panel that hands Chief of Staff one line from any screen                                                 |

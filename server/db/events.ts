@@ -200,6 +200,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return slug && post && from && said ? { slug, title: text(data.title) || slug, post, from, text: said } : undefined;
   },
   "notices.changed": () => ({}),
+  "press.changed": (data) => {
+    const key = text(data.key);
+    return key ? { key } : undefined;
+  },
   "blocked.changed": () => ({}),
   "account.changed": (data) => {
     if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };

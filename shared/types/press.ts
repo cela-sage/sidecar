@@ -1,0 +1,34 @@
+export const PressAct = ["go", "no"] as const;
+export type PressAct = (typeof PressAct)[number];
+
+export const PressState = ["done", "declined", "failed"] as const;
+export type PressState = (typeof PressState)[number];
+
+export interface PressAsk {
+  conversation: string;
+  turn: string;
+  card: number;
+  row?: number;
+  isAll?: boolean;
+  act: PressAct;
+  pick?: string;
+  text?: string;
+  to?: string;
+  places?: Record<string, string>;
+}
+
+export interface PressOutcome {
+  state: PressState;
+  at: string;
+  line: string;
+  channel?: string;
+  post?: string;
+  ticket?: string;
+}
+
+export interface PressRecord {
+  card?: PressOutcome;
+  rows: Record<string, PressOutcome>;
+}
+
+export type PressRecords = Record<string, PressRecord>;

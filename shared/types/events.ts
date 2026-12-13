@@ -35,6 +35,7 @@ export interface Topics {
   "channel.changed": { slug: string } & ChannelSummary;
   "channel.raised": ChannelRaised;
   "notices.changed": Record<string, never>;
+  "press.changed": { key: string };
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;
   "conversation.rewound": { key: string };

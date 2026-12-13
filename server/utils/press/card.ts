@@ -1,0 +1,61 @@
+import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import type { PressAsk, PressRecord } from "../../../shared/types/press.ts";
+import { Press, type PressCard } from "../../../shared/utils/press.ts";
+import { liveSessions } from "../sessions/index.ts";
+import type { Caller } from "../tasks/caller.ts";
+import { PressAnswers } from "./answer.ts";
+import { PressPlaces } from "./places.ts";
+import { PressRoutes } from "./route.ts";
+import type { PressContext } from "./settle.ts";
+import { Replies } from "./source.ts";
+import { PressTickets } from "./ticket.ts";
+
+type Kind = PressCard["kind"];
+type ContextOf<K extends Kind> = PressContext<Extract<PressCard, { kind: K }>>;
+type Handlers = { [K in Kind]: (context: ContextOf<K>) => Promise<PressRecord> };
+
+const HANDLERS: Handlers = {
+  ask: PressAnswers.ask,
+  question: PressAnswers.question,
+  "route-ask": PressRoutes.route,
+  "ticket-action": PressTickets.act,
+};
+
+const running = new Set<string>();
+
+const nameOf = ({ key, from }: Caller): string => {
+  const session = key ? liveSessions({ key }).find((one) => one.key === key) : undefined;
+  return session?.agent?.name ?? from ?? key ?? "An agent";
+};
+
+const handle = <K extends Kind>(context: ContextOf<K>): Promise<PressRecord> => {
+  const handler: Handlers[K] = HANDLERS[context.card.kind];
+  return handler(context);
+};
+
+const act = async (ask: PressAsk): Promise<PressRecord> => {
+  const { conversation, turn, card: at } = ask;
+  const { nodes, author } = await Replies.of({ conversation, turn });
+  const node = Press.cardsOf(nodes)[at];
+  const card = node && Press.cardOf(node);
+  if (!card) throw new Refusal("that card does not parse in the reply, so nothing was done", 2);
+  const name = nameOf(author);
+  const teams = PressPlaces.teams();
+  if (!Press.mayWrite({ card, author: author.seat, placeOf: PressPlaces.placeOf, teams }))
+    throw new Refusal(`${name}'s seat may not write this card, so it does nothing`, 2);
+  return handle({ card, ask, author, name, spot: { conversation, turn, card: at } });
+};
+
+// Route all and a row's own press can land together, and only one may act on a card at a time.
+const press = async (ask: PressAsk): Promise<PressRecord> => {
+  const id = `${ask.conversation}:${ask.turn}:${ask.card}`;
+  if (running.has(id)) throw new Refusal("this card is acting on a press already", 2);
+  running.add(id);
+  try {
+    return await act(ask);
+  } finally {
+    running.delete(id);
+  }
+};
+
+export const PressCards = { press };

@@ -1,0 +1,55 @@
+import z from "zod";
+import { Documents } from "../../db/documents.ts";
+import * as Events from "../../db/events.ts";
+import { PressState, type PressOutcome, type PressRecord, type PressRecords } from "../../../shared/types/press.ts";
+
+export interface PressSpot {
+  conversation: string;
+  turn: string;
+  card: number;
+}
+
+export type PressSlot = "card" | number;
+
+export interface PressWrite extends PressSpot {
+  slot: PressSlot;
+  outcome: PressOutcome;
+}
+
+const KIND = "press";
+
+const Outcome = z.object({
+  state: z.enum(PressState),
+  at: z.string(),
+  line: z.string(),
+  channel: z.string().optional(),
+  post: z.string().optional(),
+  ticket: z.string().optional(),
+}) satisfies z.ZodType<PressOutcome>;
+
+const Records = z.record(
+  z.string(),
+  z.object({ card: Outcome.optional(), rows: z.record(z.string(), Outcome) }),
+) satisfies z.ZodType<PressRecords>;
+
+const idOf = ({ turn, card }: Omit<PressSpot, "conversation">): string => `${turn}:${card}`;
+
+const all = (conversation: string): PressRecords =>
+  Documents.get({ kind: KIND, key: conversation, schema: Records }) ?? {};
+
+const of = (spot: PressSpot): PressRecord => all(spot.conversation)[idOf(spot)] ?? { rows: {} };
+
+const outcomeOf = (record: PressRecord, slot: PressSlot): PressOutcome | undefined =>
+  slot === "card" ? record.card : record.rows[String(slot)];
+
+const write = ({ slot, outcome, ...spot }: PressWrite): PressRecord => {
+  const records = all(spot.conversation);
+  const was = records[idOf(spot)] ?? { rows: {} };
+  const next: PressRecord =
+    slot === "card" ? { ...was, card: outcome } : { ...was, rows: { ...was.rows, [String(slot)]: outcome } };
+  Documents.put({ kind: KIND, key: spot.conversation, value: { ...records, [idOf(spot)]: next } });
+  Events.publish({ topic: "press.changed", data: { key: spot.conversation } });
+  return next;
+};
+
+export const PressStore = { all, of, outcomeOf, write };
