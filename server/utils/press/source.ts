@@ -3,9 +3,11 @@ import type { Node } from "comark";
 import { Json } from "../../../lib/json.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
+import { Press } from "../../../shared/utils/press.ts";
 import { entryTurns } from "../sessions/conversation.ts";
 import { transcriptIndex } from "../sessions/transcripts.ts";
 import { TaskCaller, type Caller } from "../tasks/caller.ts";
+import { PressPlaces } from "./places.ts";
 
 export interface Reply {
   nodes: Node[];
@@ -39,7 +41,9 @@ const of = async ({ conversation, turn }: ReplyOptions): Promise<Reply> => {
   const author = TaskCaller.of(conversation);
   const writer = author.seat?.role;
   const { nodes } = await parse(text);
-  return { nodes: MarkdownTree.check(nodes, { gate: true, ...(writer ? { writer } : {}) }), author };
+  const seats = { author: author.seat, placeOf: PressPlaces.placeOf, teams: PressPlaces.teams() };
+  const checked = MarkdownTree.check(Press.gate(nodes, seats), { gate: true, ...(writer ? { writer } : {}) });
+  return { nodes: checked, author };
 };
 
 export const Replies = { of };

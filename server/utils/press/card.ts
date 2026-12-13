@@ -1,5 +1,5 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { PressAsk, PressRecord } from "../../../shared/types/press.ts";
+import type { PressRequest, PressRecord } from "../../../shared/types/press.ts";
 import { Press, type PressCard } from "../../../shared/utils/press.ts";
 import { liveSessions } from "../sessions/index.ts";
 import type { Caller } from "../tasks/caller.ts";
@@ -33,7 +33,7 @@ const handle = <K extends Kind>(context: ContextOf<K>): Promise<PressRecord> => 
   return handler(context);
 };
 
-const act = async (ask: PressAsk): Promise<PressRecord> => {
+const act = async (ask: PressRequest): Promise<PressRecord> => {
   const { conversation, turn, card: at, name: asked } = ask;
   const { nodes, author } = await Replies.of({ conversation, turn });
   const node = Press.cardsOf(nodes)[at];
@@ -49,7 +49,7 @@ const act = async (ask: PressAsk): Promise<PressRecord> => {
 };
 
 // Route all and a row's own press can land together, and only one may act on a card at a time.
-const press = async (ask: PressAsk): Promise<PressRecord> => {
+const press = async (ask: PressRequest): Promise<PressRecord> => {
   const id = `${ask.conversation}:${ask.turn}:${ask.card}`;
   if (running.has(id)) throw new Refusal("this card is acting on a press already", 2);
   running.add(id);

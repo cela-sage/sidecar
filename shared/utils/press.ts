@@ -3,6 +3,7 @@ import z from "zod";
 import type { Seat } from "../types/session.ts";
 import { Tester, type Role } from "../types/task.ts";
 import { ASKS, type TICKET_ACTS } from "./markdown/asks.ts";
+import { MarkdownTree } from "./markdown/tree.ts";
 import { Seated } from "./seated.ts";
 
 type TicketAct = (typeof TICKET_ACTS)[number];
@@ -64,11 +65,26 @@ export interface PressPlace {
   domain?: string;
 }
 
-export interface PressWriteCheck {
-  card: PressCard;
+export interface PressSeats {
   author?: Seat;
   placeOf: (to: string) => PressPlace | undefined;
   teams: ReadonlyMap<string, string>;
+}
+
+export interface PressWriteCheck extends PressSeats {
+  card: PressCard;
+}
+
+export interface PressRouteCheck extends PressSeats {
+  to?: string;
+  hasRows: boolean;
+}
+
+export interface PressStamp {
+  name: string;
+  card: PressCard;
+  n?: number;
+  isInert?: true;
 }
 
 type ActionProps = z.output<(typeof ASKS)["action"]["props"]>;
@@ -97,6 +113,13 @@ const itemsOf = (children: Node[]): string[] =>
     if (!isNamed(one, "ul", "ol")) return [];
     const [, , ...items] = one;
     return items.map((item) => textOf(item).trim()).filter(Boolean);
+  });
+
+const linesOf = (nodes: Node[]): string[] =>
+  nodes.flatMap((one) => {
+    if (isNamed(one, "ul", "ol")) return itemsOf([one]).map((item) => `- ${item}`);
+    const text = textOf(one).trim();
+    return text ? [text] : [];
   });
 
 const childrenOf = ([, , ...children]: ElementNode): Node[] =>
@@ -214,12 +237,47 @@ const cardsOf = (nodes: Node[]): ElementNode[] =>
     return cardsOf(children);
   });
 
-const mayWrite = ({ card, author, placeOf, teams }: PressWriteCheck): boolean => {
-  if (card.kind !== "route-ask" || author?.role === "EA") return true;
-  if (!author?.role || !LEADS.includes(author.role) || card.rows.length || !card.to) return false;
-  const place = placeOf(card.to);
+const mayRoute = ({ author, to, hasRows, placeOf, teams }: PressRouteCheck): boolean => {
+  if (author?.role === "EA") return true;
+  if (!author?.role || !LEADS.includes(author.role) || hasRows || !to) return false;
+  const place = placeOf(to);
   const home = Seated.domainOf(author, teams)?.toLowerCase();
   return !!place && place.kind !== "domain" && place.project === author.project && place.domain?.toLowerCase() === home;
 };
 
-export const Press = { cardOf, cardsOf, mayWrite };
+const mayWrite = ({ card, ...seats }: PressWriteCheck): boolean =>
+  card.kind !== "route-ask" || mayRoute({ ...seats, hasRows: !!card.rows.length, ...(card.to ? { to: card.to } : {}) });
+
+// A lead's card that names a place outside its domain draws as written, so the gate runs on the raw tree that still holds the source.
+const gate = (nodes: Node[], seats: PressSeats): Node[] =>
+  nodes.flatMap((node): Node[] => {
+    if (!isElement(node)) return [node];
+    const [tag, attrs, ...children] = node;
+    if (tag !== "route-ask") return [[tag, attrs, ...gate(children, seats)]];
+    const to = typeof attrs.to === "string" ? attrs.to : undefined;
+    const hasRows = children.some((one) => isNamed(one, "route"));
+    return mayRoute({ ...seats, hasRows, ...(to ? { to } : {}) }) ? [node] : MarkdownTree.fallbackOf(node);
+  });
+
+const stamped = (node: ElementNode, stamp: Omit<PressStamp, "card" | "name">): ElementNode => {
+  const card = cardOf(node);
+  const [tag, attrs, ...children] = node;
+  return card ? [tag, { ...attrs, press: { ...stamp, name: tag, card } }, ...children] : node;
+};
+
+interface CardWalk {
+  next: { n: number };
+  isQuoted: boolean;
+}
+
+const withCardsFrom = (nodes: Node[], { next, isQuoted }: CardWalk): Node[] =>
+  nodes.map((node): Node => {
+    if (!isElement(node)) return node;
+    if (isAsk(node[0])) return isQuoted ? stamped(node, { isInert: true }) : stamped(node, { n: next.n++ });
+    const [tag, attrs, ...children] = node;
+    return [tag, attrs, ...withCardsFrom(children, { next, isQuoted: isQuoted || tag === "blockquote" })];
+  });
+
+const withCards = (nodes: Node[]): Node[] => withCardsFrom(nodes, { next: { n: 0 }, isQuoted: false });
+
+export const Press = { cardOf, cardsOf, gate, linesOf, mayWrite, withCards };

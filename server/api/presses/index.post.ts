@@ -2,7 +2,7 @@ import z from "zod";
 import { OwnPage } from "~~/server/utils/own-page";
 import { PressCards } from "~~/server/utils/press";
 import { TaskRoute } from "~~/server/utils/tasks/route";
-import { PressAct, type PressAsk, type PressRecord } from "~~/shared/types/press";
+import { PressAct, type PressRequest, type PressRecord } from "~~/shared/types/press";
 
 const Body = z.object({
   conversation: z.string().min(1),
@@ -16,7 +16,7 @@ const Body = z.object({
   text: z.string().trim().min(1).optional(),
   to: z.string().trim().min(1).optional(),
   places: z.record(z.string(), z.string().trim().min(1)).optional(),
-}) satisfies z.ZodType<PressAsk>;
+}) satisfies z.ZodType<PressRequest>;
 
 export default defineEventHandler(async (event): Promise<PressRecord> => {
   OwnPage.demand(event);

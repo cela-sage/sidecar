@@ -1,12 +1,12 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
-import type { PressAsk, PressOutcome, PressRecord } from "../../../shared/types/press.ts";
+import type { PressRequest, PressOutcome, PressRecord } from "../../../shared/types/press.ts";
 import type { Caller } from "../tasks/caller.ts";
 import { PressStore, type PressSlot, type PressSpot } from "./store.ts";
 
 export interface PressContext<C> {
   card: C;
-  ask: PressAsk;
+  ask: PressRequest;
   author: Caller;
   name: string;
   spot: PressSpot;

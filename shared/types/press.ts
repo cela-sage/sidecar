@@ -4,7 +4,7 @@ export type PressAct = (typeof PressAct)[number];
 export const PressState = ["done", "declined", "failed"] as const;
 export type PressState = (typeof PressState)[number];
 
-export interface PressAsk {
+export interface PressRequest {
   conversation: string;
   turn: string;
   card: number;
