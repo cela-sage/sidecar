@@ -8,6 +8,7 @@ export const $artifact = defineStore(() => {
   const link = ref<string>();
   const isWriting = ref(false);
   const isTyping = ref(false);
+  const note = shallowRef<() => void>();
 
   watch(isFull, (full) => {
     if (!full) isListed.value = false;
@@ -21,5 +22,5 @@ export const $artifact = defineStore(() => {
     openedAt.value = { ...openedAt.value, [slug]: Date.now() };
   };
 
-  return { canGrow, isFull, isListed, isTyping, isWriting, link, markOpened, openedAt, toggleFull };
+  return { canGrow, isFull, isListed, isTyping, isWriting, link, markOpened, note, openedAt, toggleFull };
 });

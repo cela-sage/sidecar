@@ -107,13 +107,7 @@ const note = (event: KeyboardEvent): boolean => {
   if (isTypingKey(event)) artifact.isTyping = true;
   if (kOf(event) !== "comment") return false;
   event.stopPropagation();
-  if (chrome.comment.openOffer()) return true;
-  const view = editor.value;
-  const piece = view && pieceAt(view, view.state.selection.from);
-  if (!piece) return true;
-  const hit = hitOf(piece);
-  chrome.comment.select(hit);
-  chrome.comment.take(spotOf({ hit, owner: owner() }));
+  noteHere();
   return true;
 };
 
@@ -153,10 +147,25 @@ useEventListener(window, "pointermove", () => {
   artifact.isTyping = false;
 });
 
+const noteHere = (): void => {
+  if (chrome.comment.openOffer()) return;
+  const view = editor.value;
+  const piece = view && pieceAt(view, view.state.selection.from);
+  if (!piece) return;
+  const hit = hitOf(piece);
+  chrome.comment.select(hit);
+  chrome.comment.take(spotOf({ hit, owner: owner() }));
+};
+
+onMounted(() => {
+  artifact.note = noteHere;
+});
+
 onBeforeUnmount(() => {
   if (raf) cancelAnimationFrame(raf);
   withdraw();
   artifact.isTyping = false;
+  if (artifact.note === noteHere) artifact.note = undefined;
 });
 
 const revert = (): boolean => {
@@ -181,7 +190,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 
 <style scoped>
 .document {
-  @apply mx-auto flex w-full max-w-(--page-w) flex-col px-(--gutter) pt-6 pb-16;
+  @apply mx-auto flex w-full max-w-(--page-w) flex-col px-16 py-8;
 }
 
 .state {
@@ -189,7 +198,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 }
 
 .page :deep(.tiptap) {
-  @apply flex flex-col gap-3 ink-text-body leading-relaxed outline-none;
+  @apply flex flex-col gap-2 ink-text-body-lg outline-none;
 }
 
 .page :deep(.tiptap h1) {
@@ -197,11 +206,11 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 }
 
 .page :deep(.tiptap h2) {
-  @apply m-0 mt-4 ink-text-subheading;
+  @apply m-0 mt-5 ink-text-heading;
 }
 
 .page :deep(.tiptap h3) {
-  @apply m-0 mt-2 ink-text-body-strong;
+  @apply m-0 mt-3 ink-text-subheading;
 }
 
 .page :deep(.tiptap p) {
@@ -218,7 +227,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 }
 
 .page :deep(.tiptap pre) {
-  @apply m-0 overflow-x-auto rounded-xl bg-surface-raised p-3 ink-text-meta font-mono;
+  @apply m-0 overflow-x-auto rounded-xl bg-surface-raised px-3.5 py-2.5 ink-text-meta font-mono text-ink-secondary;
 }
 
 .page :deep(.tiptap :not(pre) > code) {
@@ -230,7 +239,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 }
 
 .page :deep(.tiptap a) {
-  @apply text-ink-secondary underline;
+  @apply text-ink underline;
 }
 
 .page :deep(.tiptap hr) {
@@ -242,6 +251,6 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 }
 
 .page :deep(.tiptap [data-column]) {
-  @apply flex min-w-0 flex-col gap-3;
+  @apply flex min-w-0 flex-col gap-2;
 }
 </style>
