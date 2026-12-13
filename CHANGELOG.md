@@ -9,6 +9,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.253.0
 
+### Changed
+
+- **Chief of Staff routes with a route ask.** Its role file has it end a reply on a `::route-ask` card naming the domain wherever it would ask whether to route, and hand nothing over before your press, with no relay or assign of its own even when you tell it to route. When its brief lists unassigned tickets, its answer to a status ask or to Route the backlog ends on one route ask with a row per ticket, the domain it guesses, and no place on a ticket that says too little to tell.
+
 ### Removed
 
 - **The door's Backlog block.** The block that listed each unassigned ticket with a button for the project Haiku guessed, and Route all, is gone, so Chief of Staff's route ask is the one way an unassigned ticket is routed. `GET /api/desk` answers only the asks, and the Haiku router stays for `sidecar task new`, which files a ticket outside a domain in the domain it picks.
