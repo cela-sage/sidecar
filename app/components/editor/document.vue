@@ -1,0 +1,247 @@
+<script lang="ts" setup>
+import type { Editor } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
+import { EditorContent } from "@tiptap/vue-3";
+import { useEventListener, useResizeObserver } from "@vueuse/core";
+import { useEditorFile } from "~/composables/editor/file";
+import { spotOf, type CommentOffer, type CommentOwner } from "~/composables/useChrome";
+import type { FrameHit, FrameMark } from "~/types/frame";
+import { Proposal } from "~/utils/editor";
+import { kOf } from "~~/lib/web/page/keys";
+
+const { canAsk = false, file, slug } = defineProps<{ canAsk?: boolean; file?: string; slug: string }>();
+
+const emit = defineEmits<{ marks: [marks: FrameMark[]]; unmapped: [] }>();
+
+interface Piece {
+  el: HTMLElement;
+  key: string;
+  label: string;
+  text: string;
+}
+
+const LABEL_MAX = 44;
+const LISTS = new Set(["bulletList", "orderedList"]);
+
+const chrome = useChrome();
+const artifact = $artifact();
+const root = useTemplateRef<HTMLElement>("root");
+
+let offered: CommentOffer | undefined;
+let raf = 0;
+
+const owner = (): CommentOwner => ({ canAsk, file, slug });
+
+const isTypingKey = (event: KeyboardEvent): boolean =>
+  !event.metaKey &&
+  !event.ctrlKey &&
+  !event.altKey &&
+  (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter");
+
+// A thread is placed by its quote and then by its section's label, which an h1 or h2 opens, as on the read page.
+const piecesOf = (view: Editor): Piece[] => {
+  const pieces: Piece[] = [];
+  const add = (piece: Omit<Piece, "key">): void =>
+    void pieces.push({ ...piece, key: `${pieces.length}:${piece.el.tagName.toLowerCase()}` });
+  let section = "";
+  let offset = 0;
+  for (const node of view.state.doc.children) {
+    const el = view.view.nodeDOM(offset);
+    offset += node.nodeSize;
+    if (!(el instanceof HTMLElement)) continue;
+    if (node.type.name === "heading" && Number(node.attrs.level) <= 2) section = node.textContent.slice(0, LABEL_MAX);
+    const label = section || node.textContent.slice(0, LABEL_MAX);
+    add({ el, label, text: node.textContent });
+    if (!LISTS.has(node.type.name)) continue;
+    for (const item of el.querySelectorAll<HTMLElement>(":scope > li"))
+      add({ el: item, label, text: item.textContent ?? "" });
+  }
+  return pieces;
+};
+
+const pieceAt = (view: Editor, pos: number): Piece | undefined => {
+  const { node } = view.view.domAtPos(pos);
+  const inside = view.state.selection instanceof NodeSelection ? view.view.nodeDOM(pos) : node;
+  return piecesOf(view)
+    .toReversed()
+    .find(({ el }) => !!inside && el.contains(inside));
+};
+
+const hitOf = ({ el, key, label, text }: Piece): FrameHit => {
+  const box = el.getBoundingClientRect();
+  const base = root.value?.getBoundingClientRect();
+  return {
+    height: box.height,
+    key,
+    label,
+    left: box.left - (base?.left ?? 0),
+    path: el.tagName.toLowerCase(),
+    text,
+    top: box.top - (base?.top ?? 0),
+    viewLeft: box.left,
+    viewTop: box.top,
+    width: box.width,
+  };
+};
+
+const withdraw = (): void => {
+  chrome.comment.withdraw(offered);
+  offered = undefined;
+};
+
+const offer = (view: Editor): void => {
+  const { selection } = view.state;
+  const piece = selection.empty ? undefined : pieceAt(view, selection.from);
+  if (!piece) return withdraw();
+  const quote =
+    selection instanceof NodeSelection
+      ? selection.node.textContent || selection.node.type.name
+      : view.state.doc.textBetween(selection.from, selection.to, " ");
+  const { bottom, left, right, top } = view.view.coordsAtPos(selection.to);
+  offered = { end: { bottom, left, right, top }, spot: spotOf({ hit: hitOf(piece), owner: owner(), quote }) };
+  chrome.comment.offer(offered);
+};
+
+// ⌘⇧K notes the selection, or the block the caret is in, so a drawing or a card a selection cannot reach takes a note too.
+const note = (event: KeyboardEvent): boolean => {
+  if (isTypingKey(event)) artifact.isTyping = true;
+  if (kOf(event) !== "comment") return false;
+  event.stopPropagation();
+  if (chrome.comment.openOffer()) return true;
+  const view = editor.value;
+  const piece = view && pieceAt(view, view.state.selection.from);
+  if (!piece) return true;
+  const hit = hitOf(piece);
+  chrome.comment.select(hit);
+  chrome.comment.take(spotOf({ hit, owner: owner() }));
+  return true;
+};
+
+const { editor, refresh, save, settle, unread } = useEditorFile({
+  editorProps: { handleKeyDown: (_view, event) => note(event) },
+  slug: () => slug,
+  unmapped: () => emit("unmapped"),
+  unreadable: "The document could not be read.",
+});
+
+const measure = (): void => {
+  raf = 0;
+  const view = editor.value;
+  if (!view) return;
+  emit("marks", piecesOf(view).map(hitOf));
+  if (offered) offer(view);
+};
+
+const schedule = (): void => {
+  if (!raf) raf = requestAnimationFrame(measure);
+};
+
+watch(editor, (view, _, onCleanup) => {
+  if (!view) return;
+  const onSelection = (): void => offer(view);
+  view.on("transaction", schedule);
+  view.on("selectionUpdate", onSelection);
+  onCleanup(() => {
+    view.off("transaction", schedule);
+    view.off("selectionUpdate", onSelection);
+  });
+});
+
+useResizeObserver(root, schedule);
+useEventListener(window, "scroll", schedule, { capture: true, passive: true });
+useEventListener(window, "pointermove", () => {
+  artifact.isTyping = false;
+});
+
+onBeforeUnmount(() => {
+  if (raf) cancelAnimationFrame(raf);
+  withdraw();
+  artifact.isTyping = false;
+});
+
+const revert = (): boolean => {
+  let id = "";
+  editor.value?.state.doc.descendants((node) => {
+    if (!id && node.type.name === Proposal.name) id = String(node.attrs.id);
+    return !id;
+  });
+  if (id) void settle({ action: "revert", id });
+  return !!id;
+};
+
+defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, refresh, revert, save });
+</script>
+
+<template>
+  <div ref="root" class="document" data-region="artifact-page">
+    <p v-if="unread" class="state">{{ unread }}</p>
+    <EditorContent v-else class="page" :editor="editor" />
+  </div>
+</template>
+
+<style scoped>
+.document {
+  @apply mx-auto flex w-full max-w-(--page-w) flex-col px-(--gutter) pt-6 pb-16;
+}
+
+.state {
+  @apply state-line text-center text-danger;
+}
+
+.page :deep(.tiptap) {
+  @apply flex flex-col gap-3 ink-text-body leading-relaxed outline-none;
+}
+
+.page :deep(.tiptap h1) {
+  @apply m-0 ink-text-title font-medium;
+}
+
+.page :deep(.tiptap h2) {
+  @apply m-0 mt-4 ink-text-subheading;
+}
+
+.page :deep(.tiptap h3) {
+  @apply m-0 mt-2 ink-text-body-strong;
+}
+
+.page :deep(.tiptap p) {
+  @apply m-0;
+}
+
+.page :deep(.tiptap ul),
+.page :deep(.tiptap ol) {
+  @apply m-0 flex flex-col gap-1 pl-5;
+}
+
+.page :deep(.tiptap blockquote) {
+  @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
+}
+
+.page :deep(.tiptap pre) {
+  @apply m-0 overflow-x-auto rounded-xl bg-surface-raised p-3 ink-text-meta font-mono;
+}
+
+.page :deep(.tiptap :not(pre) > code) {
+  @apply rounded-sm bg-surface-raised px-1 font-mono;
+}
+
+.page :deep(.tiptap img) {
+  @apply max-w-full rounded-xl;
+}
+
+.page :deep(.tiptap a) {
+  @apply text-ink-secondary underline;
+}
+
+.page :deep(.tiptap hr) {
+  @apply my-2 border-0 border-t border-t-line;
+}
+
+.page :deep(.tiptap [data-columns]) {
+  @apply grid auto-cols-fr grid-flow-col gap-5;
+}
+
+.page :deep(.tiptap [data-column]) {
+  @apply flex min-w-0 flex-col gap-3;
+}
+</style>
