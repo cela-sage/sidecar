@@ -7,6 +7,11 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.246.0
+
+### Added
+
+- **A person keeps its career.** The sidecar writes one line to the person's career, and to its history stream, each time it takes a seat: spawn when its first face mints it, move when `sidecar seat` or a ticket's lead puts it in another place, promotion when its role changes, and respawn and clear on the key a respawn or a clear moves it to, each with the seat it holds and the date. A seat given again unchanged writes nothing, and an agent minted after it started opens its career on its next move. The memory stays through all of them.
 ## 0.245.1
 
 ### Changed

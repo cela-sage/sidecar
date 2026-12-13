@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import z from "zod";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { CareerEvent, MemoryKind, type Memory, type Person, type Recalled } from "../../../shared/types/session.ts";
+import {
+  CareerEvent,
+  MemoryKind,
+  type CareerStep,
+  type Memory,
+  type Person,
+  type Recalled,
+} from "../../../shared/types/session.ts";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 import { Moves } from "./moves.ts";
@@ -12,12 +19,8 @@ const MAX_CHARS = 2000;
 const MEMORY_CHARS = 6000;
 
 const Line = z.object({ text: z.string(), as: z.enum(MemoryKind), source: z.string(), at: z.string() });
-const Step = z.object({
-  event: z.enum(CareerEvent),
-  key: z.string(),
-  seat: Seating.Held.omit({ probe: true }),
-  at: z.string(),
-});
+const Where = Seating.Held.omit({ probe: true });
+const Step = z.object({ event: z.enum(CareerEvent), key: z.string(), seat: Where, at: z.string() });
 
 const Stored = z.object({
   key: z.string(),
@@ -39,6 +42,7 @@ type Change =
   | { change: "minted"; key: string }
   | { change: "remembered"; line: Memory }
   | { change: "forgot"; line: Memory; reason: string }
+  | { change: "career"; line: CareerStep }
   | { change: "archived"; key: string }
   | { change: "personality"; key: string; was?: Partial<Voice>; now: Voice };
 
@@ -93,8 +97,24 @@ const minted = (given: string): Held | undefined => {
   return living().get(key);
 };
 
-const mint = (key: string): void => {
-  minted(key);
+export interface Stepping {
+  key: string;
+  event: CareerEvent;
+}
+
+const step = ({ key: given, event }: Stepping): void => {
+  const key = Moves.latest(given);
+  const held = minted(key);
+  const seat = Seating.of(key);
+  if (!held || !seat) return;
+  const line = { event, key, seat: Where.parse(seat), at: new Date().toISOString() };
+  const value = { ...held.value, career: [...held.value.career, line] };
+  write({ id: held.id, value, change: { change: "career", line } });
+};
+
+// A first face is a new agent, so its career opens on spawn, while an agent minted later opens on its next move.
+const mint = (given: string): void => {
+  if (!living().has(Moves.latest(given))) step({ key: given, event: "spawn" });
 };
 
 const own = (key: string): Held => {
@@ -189,4 +209,4 @@ const soul = ({ key: given, personality, vibe }: SoulAsk): Souled => {
   return { ...(was ? { was } : {}), now: personality };
 };
 
-export const People = { MAX_CHARS, all, archive, forget, mint, of, recall, remember, soul, textOf };
+export const People = { MAX_CHARS, all, archive, forget, mint, of, recall, remember, soul, step, textOf };

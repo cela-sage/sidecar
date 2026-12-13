@@ -5,7 +5,6 @@ import { liveSessions } from "~~/server/utils/sessions";
 import { Door } from "~~/server/utils/sessions/door";
 import { isKey } from "~~/server/utils/sessions/paths";
 import { Roles } from "~~/server/utils/sessions/roles";
-import { Seating } from "~~/server/utils/sessions/seating";
 import { Domains } from "~~/server/utils/tasks/domains";
 import { TaskRoute } from "~~/server/utils/tasks/route";
 import type { LeadJoined } from "~~/shared/types/desk";
@@ -34,7 +33,7 @@ export default defineEventHandler(async (event): Promise<LeadJoined> => {
   const session = liveSessions({ key }).find((one) => one.key === key);
   if (!session) throw createError({ statusCode: 404, statusMessage: "no such conversation" });
   const title = session.name || session.cwd.split("/").filter(Boolean).at(-1) || key;
-  Seating.sit(key, seat);
+  Door.sit({ key, seat });
   Desk.lead({ file, project, key, title });
   return { key, title };
 });

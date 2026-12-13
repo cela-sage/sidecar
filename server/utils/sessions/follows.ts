@@ -13,6 +13,7 @@ import { Faces } from "./faces.ts";
 import { deliver } from "./inbox.ts";
 import { refreshJobs } from "./jobs.ts";
 import { Moves, type Hold } from "./moves.ts";
+import { People } from "./people.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
 import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
 import { retitle } from "./title.ts";
@@ -117,6 +118,7 @@ const carry = ({ hops, moved, kind, by }: Carrying): void => {
     remark(hop);
     Moves.record(hop);
   }
+  if (kind === "respawn" || kind === "clear") People.step({ key: moved.to, event: kind });
   Channels.moved({ ...moved, kind, ...(by ? { by } : {}) });
 };
 

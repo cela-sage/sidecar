@@ -1,10 +1,11 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { Seat } from "../../../shared/types/session.ts";
+import type { CareerEvent, Seat } from "../../../shared/types/session.ts";
 import type { Role, TaskFile } from "../../../shared/types/task.ts";
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
+import { People } from "./people.ts";
 import { Roles } from "./roles.ts";
 import { Seating } from "./seating.ts";
 
@@ -67,6 +68,26 @@ const seatOf = ({ where, agent }: Placing): Seat => {
   return { ...(role ? { role } : {}), ...(bare ? { agent: bare } : {}), ...place };
 };
 
+const PLACE = ["project", "domain", "team", "ticket", "agent"] as const;
+
+const eventOf = (was: Seat, now: Seat): CareerEvent | undefined => {
+  if (was.role !== now.role) return "promotion";
+  return PLACE.some((field) => was[field] !== now[field]) ? "move" : undefined;
+};
+
+export interface Sitting {
+  key: string;
+  seat: Seat;
+}
+
+// A first seat opens the career when the first face mints the person, so only a seat changed from one it held writes a line.
+const sit = ({ key, seat }: Sitting): void => {
+  const was = Seating.of(key);
+  Seating.sit(key, seat);
+  const event = was && eventOf(was, seat);
+  if (event) People.step({ key, event });
+};
+
 export interface Moving extends Where {
   key: string;
   agent?: string;
@@ -77,8 +98,8 @@ const move = ({ key, agent, ...given }: Moving): Seat => {
   const was = Seating.of(key);
   const held = agent ?? was?.agent ?? (was?.role ? Roles.agentOf(was.role) : builderAt(where));
   const seat = seatOf({ where, ...(held ? { agent: held } : {}) });
-  Seating.sit(key, seat);
+  sit({ key, seat });
   return seat;
 };
 
-export const Door = { builderAt, move, seatOf, workstreamOf };
+export const Door = { builderAt, move, seatOf, sit, workstreamOf };
