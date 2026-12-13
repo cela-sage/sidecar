@@ -222,6 +222,14 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply m-0 flex flex-col gap-1 pl-5;
 }
 
+.page :deep(.tiptap ul) {
+  @apply list-disc;
+}
+
+.page :deep(.tiptap ol) {
+  @apply list-decimal;
+}
+
 .page :deep(.tiptap blockquote) {
   @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
 }
