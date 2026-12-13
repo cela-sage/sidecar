@@ -1,0 +1,191 @@
+import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { JSONContent } from "@tiptap/core";
+import type { Node as ProseNode } from "@tiptap/pm/model";
+import { EditorSource, SourceBlock } from "../app/utils/editor/index.ts";
+import { TicketBlocks } from "../app/utils/ticket/blocks.ts";
+import { Sidecar } from "../lib/sidecar/paths.ts";
+import { TicketSource } from "../shared/utils/ticket.ts";
+
+interface Span {
+  from: number;
+  to: number;
+}
+
+interface Miss {
+  file: string;
+  why: string;
+}
+
+const WORD = /\b[A-Za-z]{4,}\b/;
+
+const codec = TicketBlocks.codec();
+const trailing = (): ProseNode => codec.schema.node("paragraph");
+
+const firstDiff = (a: string, b: string): number => {
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) at++;
+  return at;
+};
+
+const reworded = (json: JSONContent): JSONContent | undefined => {
+  const word = json.text?.match(WORD)?.[0];
+  if (word) return { ...json, text: json.text?.replace(word, word === "changed" ? "edited" : "changed") };
+  const content = json.content ?? [];
+  for (const [index, child] of content.entries()) {
+    const next = reworded(child);
+    if (next) return { ...json, content: content.with(index, next) };
+  }
+  return undefined;
+};
+
+const kindOf = (node: ProseNode): string =>
+  node.type.name === SourceBlock.name ? `source:${String(node.attrs.kind)}` : node.type.name;
+
+const samples = (opened: EditorSource.Opened): number[] => {
+  const seen = new Map<string, number>();
+  for (const [index, { node }] of opened.blocks.entries()) {
+    if (!seen.has(kindOf(node)) && WORD.test(node.textContent)) seen.set(kindOf(node), index);
+  }
+  return [...seen.values()];
+};
+
+const editedAt = (opened: EditorSource.Opened, index: number): ProseNode[] | undefined => {
+  const block = opened.blocks[index];
+  const json = block && reworded(block.node.toJSON());
+  const edited = json && codec.schema.nodeFromJSON(json);
+  return edited && opened.blocks.map((one, k) => (k === index ? edited : one.node));
+};
+
+const outside = ({ after, before }: { after: string; before: string }, { from, to }: Span): string | undefined => {
+  const kept = before.length - to;
+  if (after.slice(0, from) !== before.slice(0, from))
+    return `bytes before the block changed at ${firstDiff(after, before)}`;
+  if (after.slice(after.length - kept) !== before.slice(to)) return "bytes after the block changed";
+  const was = TicketSource.split(before);
+  const now = TicketSource.split(after);
+  if (now.head !== was.head) return "the stamp comment changed";
+  return now.tail === was.tail ? undefined : "the rv:seed block changed";
+};
+
+const oneWord = (opened: EditorSource.Opened, index: number): string | undefined => {
+  const doc = editedAt(opened, index);
+  const block = opened.blocks[index];
+  const edited = doc?.[index];
+  if (!doc || !block || !edited) return undefined;
+  const saved = EditorSource.write({ codec, doc: [...doc, trailing()], fresh: opened.text, opened });
+  if (!saved) return `${kindOf(block.node)} block ${index}: the save refused an edit with nothing on disk changed`;
+  const moved = outside({ after: saved.text, before: opened.text }, block);
+  if (moved) return `${kindOf(block.node)} block ${index}: ${moved}`;
+  if (!saved.opened) return `${kindOf(block.node)} block ${index}: the saved file no longer maps to blocks`;
+  const back = saved.opened.blocks[index]?.node;
+  const reads = saved.opened.blocks.length === opened.blocks.length && !!back?.eq(edited);
+  return reads ? undefined : `${kindOf(block.node)} block ${index}: the edited block reads back different`;
+};
+
+interface Pair {
+  local: ProseNode[];
+  mine: number;
+  theirs: number;
+}
+
+const pairOf = (opened: EditorSource.Opened): Pair | undefined => {
+  const [mine = -1] = samples(opened);
+  const theirs = opened.blocks.findLastIndex(({ node }) => WORD.test(node.textContent));
+  const local = editedAt(opened, mine);
+  return local && theirs > mine + 1 ? { local, mine, theirs } : undefined;
+};
+
+const meanwhile = (opened: EditorSource.Opened, { local, mine, theirs }: Pair): string | undefined => {
+  const { text } = opened;
+  const remote = opened.blocks[theirs];
+  if (!remote) return "the block to change on disk is gone";
+  const { head, tail } = TicketSource.split(text);
+  const raw = text.slice(remote.from, remote.to).replace(WORD, "Elsewhere");
+  const body = text.slice(head.length, remote.from) + raw + text.slice(remote.to, text.length - tail.length);
+  const fresh = head.replace("-->", "touched: yes\n-->") + body + tail.replace("\n-->", "\n \n-->");
+  const saved = EditorSource.write({ codec, doc: local, fresh, opened });
+  if (!saved?.reload) return "a body edit on disk was not merged";
+  const now = TicketSource.split(saved.text);
+  const disk = TicketSource.split(fresh);
+  if (now.head !== disk.head || now.tail !== disk.tail) return "the stamp or rv:seed written meanwhile was overwritten";
+  const after = saved.opened?.blocks ?? [];
+  const before = saved.disk.blocks;
+  const kept = after.every(
+    (block, k) => k === mine || saved.text.slice(block.from, block.to) === fresh.slice(before[k]?.from, before[k]?.to),
+  );
+  if (after.length !== before.length || !kept) return "a block other than the edited one differs from the disk";
+  const clash = editedAt(opened, theirs);
+  const through = !!clash && !!EditorSource.write({ codec, doc: clash, fresh, opened });
+  return through ? "an edit on the block changed on disk went through" : undefined;
+};
+
+const guarded = (run: () => string | undefined): string | undefined => {
+  try {
+    return run();
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
+const folder = process.argv[2] ?? Sidecar.artifacts();
+const copy = mkdtempSync(join(tmpdir(), "document-save-"));
+const files = readdirSync(folder).filter((name) => name.endsWith(".md"));
+for (const name of files) cpSync(join(folder, name), join(copy, name));
+
+const whole: Miss[] = [];
+const unsaved: Miss[] = [];
+const touched: Miss[] = [];
+const merged: Miss[] = [];
+const kinds = new Map<string, number>();
+let edits = 0;
+let raced = 0;
+
+for (const file of files) {
+  const path = join(copy, file);
+  const text = readFileSync(path, "utf8");
+  const opened = EditorSource.open(text, codec);
+  if (!opened) {
+    whole.push({ file, why: "its blocks do not map to their own bytes" });
+    continue;
+  }
+  for (const { node } of opened.blocks) {
+    if (node.type.name === SourceBlock.name)
+      kinds.set(String(node.attrs.kind), (kinds.get(String(node.attrs.kind)) ?? 0) + 1);
+  }
+  const saved = EditorSource.write({
+    codec,
+    doc: [...opened.blocks.map(({ node }) => node), trailing()],
+    fresh: text,
+    opened,
+  });
+  writeFileSync(path, saved?.text ?? "");
+  const back = readFileSync(path, "utf8");
+  if (back !== text) unsaved.push({ file, why: `bytes changed at offset ${firstDiff(back, text)}` });
+  for (const index of samples(opened)) {
+    edits++;
+    const why = guarded(() => oneWord(opened, index));
+    if (why) touched.push({ file, why });
+  }
+  const pair = pairOf(opened);
+  const missed = pair && guarded(() => meanwhile(opened, pair));
+  if (pair) raced++;
+  if (missed) merged.push({ file, why: missed });
+}
+
+const list = (misses: Miss[]): string => misses.map(({ file, why }) => `\n  ${file}: ${why}`).join("");
+const opens = files.length - whole.length;
+const sources = [...kinds].toSorted(([, a], [, b]) => b - a);
+let total = 0;
+for (const [, count] of sources) total += count;
+
+console.log(`Checked ${files.length} documents copied to ${copy}`);
+console.log(`Open whole in the source editor: ${whole.length}${list(whole)}`);
+console.log(`Pass 1, open and save with no edit: ${opens - unsaved.length} of ${opens} same bytes${list(unsaved)}`);
+console.log(
+  `Pass 2, one word in one block: ${edits - touched.length} of ${edits} edits changed only their block${list(touched)}`,
+);
+console.log(`Pass 3, the file changed on disk meanwhile: ${raced - merged.length} of ${raced} merged${list(merged)}`);
+console.log(`Source blocks: ${total}, ${sources.map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
+process.exitCode = whole.length + unsaved.length + touched.length + merged.length ? 1 : 0;
