@@ -63,16 +63,6 @@ const AGENT_FILE = /^agent-(.+)\.jsonl$/;
 
 const folds = new Map<string, Fold>();
 const agentFiles = new Map<string, { size: number; mtimeMs: number; use?: AgentUse }>();
-const refs = new Map<string, TranscriptRef>();
-
-const refOf = (key: string): TranscriptRef | undefined => {
-  const held = refs.get(key);
-  if (held && existsSync(held.path)) return held;
-  const found = transcriptIndex().get(key);
-  if (found) refs.set(key, found);
-  return found;
-};
-
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
 
 const charsOf = (content: unknown): number => {
@@ -246,7 +236,7 @@ const foldEntry = (fold: Fold, entry: Record<string, unknown>): void => {
 const foldOf = ({ path, size }: TranscriptRef): Fold => {
   const held = folds.get(path);
   const fold = held && held.offset <= size ? held : { offset: 0, closed: [] };
-  const read = readRange({ path, from: fold.offset, to: Number.POSITIVE_INFINITY });
+  const read = readRange({ path, from: fold.offset, to: size });
   if (read) {
     for (const line of splitLines(read.text)) {
       const entry = Json.recordOf(line);
@@ -304,7 +294,7 @@ const agentsOf = (ref: TranscriptRef): AgentUse[] => {
 
 // A background agent can outlast its turn, and what it spends still belongs to the turn that started it.
 const of = (key: string): WorkedTurn[] => {
-  const ref = refOf(key);
+  const ref = transcriptIndex().get(key);
   if (!ref) return [];
   const fold = foldOf(ref);
   const open = fold.open?.messages.size ? fold.open : undefined;
@@ -346,7 +336,7 @@ const totalOf = (key: string): number => {
 };
 
 const placeOf = (key: string): { branch?: string; request?: TurnRequest } => {
-  const ref = refOf(key);
+  const ref = transcriptIndex().get(key);
   if (!ref) return {};
   const { branch, request } = foldOf(ref);
   const isItsBranch = !!request && request.branch === branch;
@@ -357,12 +347,12 @@ const placeOf = (key: string): { branch?: string; request?: TurnRequest } => {
 };
 
 const spentBy = (key: string): Map<string, number> => {
-  const ref = refOf(key);
+  const ref = transcriptIndex().get(key);
   return new Map(ref ? agentsOf(ref).map((one) => [one.id, one.output]) : []);
 };
 
 const metaOf = (key: string, id: string): { agentType?: string; description?: string } => {
-  const ref = refOf(key);
+  const ref = transcriptIndex().get(key);
   if (!ref) return {};
   try {
     return JSON.parse(readTextSafe(join(agentDir(ref), `agent-${id}.meta.json`)) ?? "{}");
@@ -371,6 +361,6 @@ const metaOf = (key: string, id: string): { agentType?: string; description?: st
   }
 };
 
-const sessionIdOf = (key: string): string | undefined => refOf(key)?.id;
+const sessionIdOf = (key: string): string | undefined => transcriptIndex().get(key)?.id;
 
 export const Worked = { metaOf, of, placeOf, sessionIdOf, spentBy, totalOf };
