@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.245.1
+
+### Changed
+
+- **A respawn and a clear tell the agent its memory came with it.** The note that opens a respawned or cleared conversation says its context is fresh and its memory holds what it kept, where it said what it knew before is gone. A confirm's last turn asks the agent to keep what lasts with `sidecar remember` before it answers in one line.
+
 ## 0.245.0
 
 ### Added

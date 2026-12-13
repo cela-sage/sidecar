@@ -475,7 +475,7 @@ process holds it.
 a busy turn and its shells included, waits up to a minute for the process to go, then runs `claude --bg`
 with the job's name as its title, which a rename changes, the agent, model and effort from the job's `respawnFlags`
 in its `state.json`, or the seat's terms where a flag is missing, with a model and an effort the respawn names over both, and
-with a note naming who respawned it as its first message, so the new process reads the role file and seat file as
+with a note naming who respawned it and saying its context is fresh and its memory holds what it kept as its first message, so the new process reads the role file and seat file as
 they are now. Claude Code ties a job to its first session id, so the fresh process is a new job, and the move to its key
 is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`, where
 each channel it sits in gets one respawn line naming who asked, you or the Domain Lead you approved. The
@@ -937,7 +937,7 @@ from the caller's session, so an agent can't confirm itself or a peer, and a Dom
 It refuses, and stops nothing, unless the agent's last post in the channel is a finished report and nothing is open on it: a turn
 running, a command row running or landing, a background task, a workflow, a question or permission card, a raise still waiting
 for you, or an escalation. A finished report's own raise does not count. Past that the agent gets one last turn, which says the
-confirmation and asks for one line and nothing new, and when that turn ends the server stops it, writes an offline line marked
+confirmation and asks it to keep what lasts with `sidecar remember` first, then for one line and nothing new, and when that turn ends the server stops it, writes an offline line marked
 confirmed in the channel and `Took Pip offline` in the workstream's history. The turn is read off the transcript, because a quick
 answer ends faster than the busy bus can be polled. A last turn past 2 minutes, or one that opens something, keeps the agent
 online and `GET /api/tasks/:slug/offline` says why. A conversation with a terminal attached, a dock session tab or a

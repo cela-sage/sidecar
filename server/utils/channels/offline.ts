@@ -107,7 +107,7 @@ const refusedOpen = (key: string, open: OpenWork[]): Confirmed => ({
 });
 
 const lastWords = (by: string): string =>
-  `${nameOf(by)} confirmed your report, so this is your last turn. Answer in one line and start nothing new. You go offline when this turn ends, and an @ wakes you later with what you know.`;
+  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with \`sidecar remember\`, then answer in one line and start nothing new. You go offline when this turn ends, and an @ wakes you later with what you know and what you kept.`;
 
 const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
   const { file } = ChannelSync.sync(given);

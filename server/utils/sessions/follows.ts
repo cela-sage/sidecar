@@ -225,6 +225,8 @@ const notice = (): void => {
   for (const { pid } of held.values()) if (!pids.has(pid)) Moves.release(pid);
 };
 
+const fresh = (who: string): string => `${who}, so your context is fresh, and your memory holds what you kept.`;
+
 const noteOf = (key: string, opening: string): string | undefined => {
   const face = Faces.all().get(key);
   const slugs = Channels.memberOf(key);
@@ -251,10 +253,10 @@ const report = (key: string): Promise<Moved> => {
   const entry = entryOf(key);
   const note = noteOf(
     key,
-    `${SidecarConfig.userAtStart()} cleared this conversation's context from the sidecar, so what you knew before is gone.`,
+    fresh(`${SidecarConfig.userAtStart()} cleared this conversation's context from the sidecar`),
   );
   if (entry && note) notes.set(entry.pid, note);
   return follow({ key, cause: "clear" });
 };
 
-export const Follows = { abandon, follow, going, moved, noteOf, notice, report };
+export const Follows = { abandon, follow, fresh, going, moved, noteOf, notice, report };

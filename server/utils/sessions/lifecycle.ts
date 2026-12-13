@@ -183,7 +183,7 @@ const openingOf = (by: string): string => {
     by === "YOU"
       ? `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar`
       : `${Faces.nameOf(by)} respawned this conversation on ${SidecarConfig.user()}'s Touch ID`;
-  return `${who}, so what you knew before is gone.`;
+  return Follows.fresh(who);
 };
 
 const fresh = async ({ key, by = "YOU", tier = {} }: Respawning): Promise<Moved> => {
