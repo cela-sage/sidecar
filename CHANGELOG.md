@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.251.0
+
+### Changed
+
+- **A delivered mention draws as a card.** It names who wrote it and in which channel, opens on the sentence that names this agent, clamps at three lines, and has Open thread and who else the post mentions. The two command lines leave your screen, and the note the agent reads keeps both, because the card reads everything it needs from the note's own text.
+
 ## 0.250.1
 
 ### Changed

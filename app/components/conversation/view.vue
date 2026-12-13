@@ -205,16 +205,13 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             </div>
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
-            <div class="heard">
-              <span v-if="block.by" class="typed">{{ block.by }}</span>
-              <Prose :cast="cast" :conversation="key" :value="block.words" />
-              <div v-if="block.hints.length" class="hints">
-                <div v-for="hint in block.hints" :key="hint.label" class="hint">
-                  <span class="hint-label">{{ hint.label }}</span>
-                  <code class="hint-command">{{ hint.command }}</code>
-                </div>
-              </div>
-            </div>
+            <ConversationMention
+              :by="block.by"
+              :cast="cast"
+              :conversation="key"
+              :hints="block.hints"
+              :words="block.words"
+            />
             <span class="typed">{{ TurnFigures.sentAt(block.at) }}</span>
           </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
@@ -365,26 +362,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .you {
   @apply flex flex-col items-end gap-1.25;
-}
-
-.heard {
-  @apply max-w-[min(--spacing(130),100%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
-}
-
-.hints {
-  @apply mt-2 flex flex-col gap-1.5;
-}
-
-.hint {
-  @apply flex min-w-0 flex-col gap-0.5;
-}
-
-.hint-label {
-  @apply ink-text-caption text-ink-secondary;
-}
-
-.hint-command {
-  @apply block overflow-x-auto ink-text-meta whitespace-pre text-ink;
 }
 
 .pictures {
