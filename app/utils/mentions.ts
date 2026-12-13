@@ -94,22 +94,29 @@ const rowOf = ({ row, text, group }: Rowing): MentionRow => ({
 const ticketRowOf = ({ slug, title, task }: TaskMeta): MentionRow => ({
   id: slug,
   name: title,
-  group: TicketBoard.columnOf(task.state)?.title ?? task.state,
+  group: TicketBoard.stateNameOf(task.state),
   text: `![${title.replace(/[[\]]/g, "")}] (${slug})`,
 });
 
 const byUpdate = (a: TaskMeta, b: TaskMeta): number => (b.updated ?? "").localeCompare(a.updated ?? "");
+
+const ticketsByState = (tickets: TaskMeta[]): TaskMeta[] => {
+  const fresh = tickets.toSorted(byUpdate).slice(0, PICKS_MAX);
+  const columns = TicketBoard.columnsOf(fresh).flatMap((column) => column.tickets.toSorted(byUpdate));
+  const rest = fresh
+    .filter((one) => !columns.includes(one))
+    .toSorted((a, b) => TicketBoard.stateNameOf(a.task.state).localeCompare(TicketBoard.stateNameOf(b.task.state)));
+  return [...columns, ...rest];
+};
 
 const rowsOf = ({ symbol, query, candidates, tickets, projects }: MentionOffer): MentionRow[] => {
   const groupOf = (row: OrgConversation): string => projects.find((one) => one.key === row.project)?.token ?? "";
   const needle = query.toLowerCase();
   const fits = (...words: string[]): boolean => words.some((one) => one.toLowerCase().includes(needle));
   if (symbol === "!")
-    return tickets
-      .filter((one) => fits(one.title, one.task.id ?? "", ...(one.task.was ?? [])))
-      .toSorted(byUpdate)
-      .slice(0, PICKS_MAX)
-      .map(ticketRowOf);
+    return ticketsByState(tickets.filter((one) => fits(one.title, one.task.id ?? "", ...(one.task.was ?? [])))).map(
+      ticketRowOf,
+    );
   if (symbol === "#")
     return candidates
       .filter((one) => fits(one.title))

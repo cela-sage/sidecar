@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.247.2
+
+### Fixed
+
+- **The ! list groups tickets by state.** It still offers the 30 tickets updated last, now laid out in the board's column order with the newest first in each, so each state gets one head where it drew a head on almost every row. The quick prompt and the conversation composer share the list, so both changed.
+
 ## 0.247.1
 
 ### Added
