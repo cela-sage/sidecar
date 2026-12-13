@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.250.1
+
+### Changed
+
+- **Who you are holds standards only.** Each role file's Who you are paragraph lost its tone words, such as "A builder, terse and concrete" and "Opinionated and direct", and keeps the standards the role is judged on, because an agent's voice now comes from its personality in the agent layer. Three of those standards are sharpened, because proof runs with and without a personality missed them alike: a contributor's report carries the commit hash, a passing command named with its result such as node test.mjs prints ok, and for a fix the one or two lines the old code printed, pasted as they printed, a lead's post carries the command it ran with the one or two lines of output that prove it, pasted as they printed, never a claim such as tests pass, and a contributor blocked asks exactly one question and puts anything else it found in the same report as a finding for the lead's board. Two stale lines went with it: a Domain Lead's respawned contributor keeps what it saved with `sidecar remember`, so the next message brings it up to date rather than handing over from nothing, and `claim` without an id takes the next pending, unowned, unblocked [AI] task and refuses a [USER] or [WAIT] one by number.
+
 ## 0.250.0
 
 ### Added
