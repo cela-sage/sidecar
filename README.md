@@ -67,6 +67,7 @@ sidecar run <project> [add|remove]  # a project's run configurations, and the on
 sidecar rule <project> [--domain d | --team t] [--from <file|-> | --draft]  # read or write a rule of the store; --draft has Opus xhigh draft the project's from its folders' CLAUDE.md files
 sidecar remember ["<line>" --as fact|lesson|commitment --source "<where>"]  # an agent's own memory, loaded into every session of it: print it numbered, or add a dated, sourced line, refused past 6,000 characters with nothing written
 sidecar forget <n> --reason "<why>"  # take line n out of your memory, and your history keeps the line and the reason
+sidecar soul [<key>] --from <file|->  # write this conversation's personality, or the one at <key>, on its person record; past 2,000 characters it is refused and nothing is written, and within them the history keeps the old text and you get one notice holding both
 sidecar project onboard <key> [--told "<the user's words>"]  # onboard a project again, keeping what it has; an agent needs --told
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden

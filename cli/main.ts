@@ -62,6 +62,9 @@ const USAGE = `usage: sidecar [command]
   remember ["<line>" --as fact|lesson|commitment --source "<where>"] | forget <n> --reason "<why>"
               an agent's own memory, which loads into every session of it: print it numbered, add a dated,
               sourced line, refused past 6,000 characters, or take a line out, which its history keeps with the reason
+  soul [<key>] --from <file|->
+              write this conversation's personality, or the one at <key>, at most 2,000 characters, which
+              keeps the old text in the person's history and tells the user both
   project onboard <key> [--told "<the user's words>"]
               onboard a project again: everything it has is kept, Opus offers domains where it has none and a
               home for each team with none, and writes a draft scope for every level. An agent needs --told
@@ -96,6 +99,7 @@ const COMMANDS = {
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),
   forget: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.forget(args),
+  soul: async () => (await import("./verbs/conversation/soul.ts")).SoulCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
   terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),

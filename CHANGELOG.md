@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.245.0
+
+### Added
+
+- **`sidecar soul [<key>] --from <file|->` writes a personality through the server.** `POST /api/cli/soul` calls `People.soul`, so a text past 2,000 characters is refused with its length and nothing is written. A write within the cap keeps the old text in the person's history and files one `soul` notice holding the old and the new text, which the notice stack leaves undrawn until its card is designed.
+
 ## 0.244.0
 
 ### Added

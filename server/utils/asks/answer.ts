@@ -80,6 +80,7 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
   },
   update: onlyDone,
   dismiss: (ask, { body: { pick } }) => Dismissal.answer(ask, pick === DONE ? "No" : (pick ?? needs("Approve or No"))),
+  soul: onlyDone,
 };
 
 const answer = <K extends AskType>(ask: AskOf<K>, context: AnswerContext): Promise<unknown> => {

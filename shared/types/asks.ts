@@ -16,6 +16,7 @@ export const AskType = [
   "login",
   "update",
   "dismiss",
+  "soul",
 ] as const;
 export type AskType = (typeof AskType)[number];
 
@@ -67,6 +68,13 @@ export interface DismissDetail {
   isFailed?: true;
 }
 
+export interface SoulChange {
+  key: string;
+  name: string;
+  was?: string;
+  now: string;
+}
+
 export interface SessionAsk {
   key: string;
 }
@@ -100,6 +108,7 @@ export interface AskDetails {
   login: LoginAsk;
   update: ClaudePending;
   dismiss: DismissDetail;
+  soul: SoulChange;
 }
 
 export interface AskOf<K extends AskType> {
