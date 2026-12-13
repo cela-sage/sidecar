@@ -56,6 +56,7 @@ sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to 
 sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]  # ask you to remove conversations; the Assistant's on --project, a Domain Lead's in its own domain, an Accountable Lead's on its own team's Individual Contributors, and yours at once with no reason
 sidecar agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]  # a seated agent's ask to press that button of the page, which runs on your Touch ID naming the agent, the act, the conversation and its reason and waits for it; a no refuses that act on that conversation from that agent for 5 minutes with no prompt, a conversation with no role gets 403, and your own terminal is pointed to the page
 sidecar agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]  # a Domain Lead's ask to start an Individual Contributor of its own domain fresh on your Touch ID, on --model and --effort over what it started on; refused for any other caller or target and while the member works on a turn, checked again after your touch; yours at once from your own terminal, with no reason
+sidecar agent tier <@name|key> [--model <m>] [--effort <e>] [--reason "<why>"] [--project <key>]  # the Assistant's ask to change the model, the effort or both that an online conversation runs on, in place on your Touch ID, so it keeps its context and takes them from its next turn; refused for any other caller, with neither flag, and for a model that is not an id or alias
 sidecar relay [<key|name> "<text>"]  # list the live conversations or message one; --domain <project-domain> "<text>" lands an ask on that domain's Domain Lead; --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d] [--raised] starts one seated there, which names itself, refusing an Accountable Lead or Individual Contributor outside a team, a Domain Lead or Solution Lead off a domain, a QA agent outside its domain's QA team and a Domain Lead's Individual Contributor, on the raised seat with --raised
 sidecar probe -- <command> [args...]  # run a check in a throwaway folder under ~/.claude/sidecar/probes, which owns every conversation the check starts, then remove them and the folder, whatever the exit
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since the Assistant's last read
@@ -2031,13 +2032,14 @@ with `isSessionOnly`. A prompt always names what the touch approves, so Allow al
 refuses rather than asking blind. A dismissal takes it too, because it removes conversations: Approve on a dismissal's card
 asks once for the whole list after every target is checked again, and only your own terminal, a call with no session, lands
 at once. A card's Allow always and a dismissal's Approve are options of an ask, so `POST /api/asks/:id/answer` asks for them,
-and your own changes on the settings page ask directly. An agent's `sidecar agent offline`, `stop`, `resume`, `restart` or
-`respawn` asks directly too, through `POST /api/cli/agent/control`, which knows the caller from its session. The prompt
-names the agent, its seat, the act, the conversation, a respawn's model and effort and the agent's reason, and on your
+and your own changes on the settings page ask directly. An agent's `sidecar agent offline`, `stop`, `resume`, `restart`,
+`respawn` or `tier` asks directly too, through `POST /api/cli/agent/control`, which knows the caller from its session. The prompt
+names the agent, its seat, the act, the conversation, a respawn's or a tier's model and effort and the agent's reason, and on your
 touch the server runs what that button of the page runs and writes a line in each channel the conversation sits in, saying
 who asked and that you approved. A respawn is only a Domain Lead's, on an Individual Contributor seated in its own domain,
 needs a reason and is refused while that member works on a turn, which the server checks before the prompt and again after
-your touch, as it checks the presence the other acts need. Only a seated agent asks, so a call from a conversation with no
+your touch, as it checks the presence the other acts need. A tier is only the Assistant's, on any online conversation of its
+project: it sends the model and the effort the way the page's picker does, so the conversation keeps its context. Only a seated agent asks, so a call from a conversation with no
 role gets 403 and raises nothing, and your own terminal, a call with no session, respawns at once with no prompt and is
 refused the other acts. The routes
 that speak or decide as you, an answer, a permission, a decision, a verdict, a reaction, a post as you and a removal, stay

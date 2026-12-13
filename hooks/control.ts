@@ -26,6 +26,7 @@ const isAction = (value: unknown): value is ControlAction => {
 };
 
 export const Control = {
+  isModel: (value: string): boolean => MODEL.test(value),
   // The whole body under [[sidecar]] has to be the action, so a message that quotes one is never run.
   parse(body: string): ControlAction | undefined {
     const json = body.trim();

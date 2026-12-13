@@ -11,4 +11,5 @@ export const AgentActs: Record<AgentAct, ActWords> = {
   resume: { ask: (name) => `resume ${name}`, done: (name) => `resumed ${name}` },
   restart: { ask: (name) => `restart ${name}`, done: (name) => `restarted ${name}` },
   respawn: { ask: (name) => `respawn ${name}`, done: (name) => `respawned ${name}` },
+  tier: { ask: (name) => `run ${name}`, done: (name) => `changed what ${name} runs on` },
 };

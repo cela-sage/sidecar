@@ -1,5 +1,6 @@
 import { createError } from "h3";
 import z from "zod";
+import { Control } from "../../../hooks/control.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { AgentAct, type Presence, type Seat } from "../../../shared/types/session.ts";
@@ -41,6 +42,7 @@ export interface Controlled {
 interface Aimed {
   caller: DismissSeat;
   target: DismissableOf<"agent">;
+  tier: Tier;
   reason?: string;
 }
 
@@ -82,6 +84,11 @@ const seated = ({ caller }: Aimed): string | undefined =>
   caller.who === "YOU"
     ? "from your own terminal only respawn runs, so press this one on the sidecar's page"
     : undefined;
+
+const named = ({ model, effort }: Tier): string | undefined => {
+  if (!model && !effort) return "say what it runs on with --model, --effort or both";
+  return model && !Control.isModel(model) ? `${model} is not a model's id or alias` : undefined;
+};
 
 const needs =
   (presence: Presence): Act["blocked"] =>
@@ -145,6 +152,15 @@ const ACTS: { [A in AgentAct]: Act } = {
     run: async (performed) => (await Lifecycle.respawn(performed)).to,
     record: unrecorded,
   },
+  tier: {
+    reach: (aimed) => seated(aimed) ?? DismissReach.tierOf(aimed.caller) ?? named(aimed.tier),
+    blocked: needs("online"),
+    run: async ({ key, tier }) => {
+      await Lifecycle.retier({ key, ...tier });
+      return key;
+    },
+    record: recorded,
+  },
 };
 
 // The asker's seat in words, such as "Checkout Individual Contributor".
@@ -166,9 +182,11 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
     caller: { who: asker.who, ...(seated.seat ? { seat: seated.seat } : {}) },
     asked: project,
   });
+  const tier = { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
   const aimed = {
     caller: { ...seated, project: within },
     target: DismissTargets.resolve.agent(target, within),
+    tier,
     ...(reason ? { reason } : {}),
   };
   const { reach, blocked, run: perform, record } = ACTS[act];
@@ -176,7 +194,6 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   if (refused) throw new Refusal(refused, 2);
   const { label } = aimed.target;
   const key = Moves.latest(aimed.target.session.key);
-  const tier = { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
   if (!asker.key) {
     await perform({ key, by: "YOU", tier });
     return { said: `the sidecar ${AgentActs[act].done(label)}` };

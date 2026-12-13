@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.240.0
+
+### Added
+
+- **The Assistant changes what a conversation runs on.** `sidecar agent tier <@name|key> [--model <m>] [--effort <e>]` switches the model, the effort or both of an online conversation in place, the way the page's picker does, so the conversation keeps its context and takes them from its next turn. It runs on your Touch ID, which names the model and the effort, and writes a line in each channel the conversation sits in. Before, only the page could switch a model in place, and a respawn, which starts fresh, was a Domain Lead's on its own Individual Contributors.
+
 ## 0.239.3
 
 ### Fixed

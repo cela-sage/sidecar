@@ -1,4 +1,5 @@
 import z from "zod";
+import type { ControlAction } from "../../../hooks/control.ts";
 import { until } from "../../../lib/polling.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
@@ -31,6 +32,10 @@ interface Switching extends FollowInput {
 }
 
 export type Tier = Pick<Relaunch, "model" | "effort">;
+
+export interface Retiering extends Tier {
+  key: string;
+}
 
 export interface Respawning {
   key: string;
@@ -103,6 +108,17 @@ const switching = async ({ command, args = "", ...follow }: Switching): Promise<
   if (sent.delivered) return moving;
   Follows.abandon(key);
   throw new Refusal("its inbox refused the command");
+};
+
+const retier = async ({ key, model, effort }: Retiering): Promise<void> => {
+  const asks: ControlAction[] = [
+    ...(model ? [{ do: "model" as const, model }] : []),
+    ...(effort ? [{ do: "command" as const, name: "effort", args: effort }] : []),
+  ];
+  for (const ask of asks) {
+    const sent = await deliver({ key, text: JSON.stringify(ask), canWake: false });
+    if (!sent.delivered) throw new Refusal(`its inbox refused the ${ask.do === "model" ? "model" : "effort"}`);
+  }
 };
 
 const clear = async (key: string): Promise<Moved> => {
@@ -195,4 +211,4 @@ const respawn = ({ key: given, ...asked }: Respawning): Promise<Moved> => {
   return running;
 };
 
-export const Lifecycle = { clear, kill, respawn, resume, stop, stopped, unclear };
+export const Lifecycle = { clear, kill, respawn, resume, retier, stop, stopped, unclear };

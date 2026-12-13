@@ -25,7 +25,7 @@ export const Presence = ["online", "offline"] as const;
 export type Presence = (typeof Presence)[number];
 export type AgentPresence = Presence | "removed";
 
-export const AgentAct = ["offline", "stop", "resume", "restart", "respawn"] as const;
+export const AgentAct = ["offline", "stop", "resume", "restart", "respawn", "tier"] as const;
 export type AgentAct = (typeof AgentAct)[number];
 
 export interface PresenceChange {

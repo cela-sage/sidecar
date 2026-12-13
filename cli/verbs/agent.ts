@@ -7,9 +7,11 @@ import { ServerCall } from "../client.ts";
 const USAGE = `usage: sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]
        sidecar agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]
        sidecar agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]
+       sidecar agent tier <@name|key> [--model <m>] [--effort <e>] [--reason "<why>"] [--project <key>]
 Dismiss asks the user to remove these conversations, as one ask with one Touch ID, and returns at once. The Assistant asks about any conversation of --project, a Domain Lead about the Accountable Leads, Individual Contributors and Solution Lead seated in its own domain, and an Accountable Lead about the Individual Contributors of its own team. You hear the answer as a message. The user's own terminal removes them at once, with no reason.
 Offline, stop, resume, restart and respawn do what that button of the page does, once the user approves it on a Touch ID prompt that names you, the act, the conversation and your reason. It waits for the answer and says it. After a no, the same ask about that conversation from you is refused for 5 minutes with no prompt.
-Respawn gives a member a fresh context and keeps its seat, name, channels and board, on --model and --effort when given, over what it started on. Only a Domain Lead asks it, and only about an Individual Contributor seated in its own domain that is not working on a turn. The user's own terminal respawns at once, with no reason.`;
+Respawn gives a member a fresh context and keeps its seat, name, channels and board, on --model and --effort when given, over what it started on. Only a Domain Lead asks it, and only about an Individual Contributor seated in its own domain that is not working on a turn. The user's own terminal respawns at once, with no reason.
+Tier changes the model, the effort or both that an online conversation runs on, in place, so it keeps its context and takes them from its next turn. Only the Assistant asks it, on the same Touch ID prompt.`;
 
 const Said = z.object({ said: z.string() });
 const Act = z.enum(AgentAct);
@@ -28,7 +30,8 @@ const agent = async (argv: string[]): Promise<number> => {
   const [verb, ...targets] = positionals;
   const act = Act.safeParse(verb);
   const isTiered = !!values.model || !!values.effort;
-  const isControl = act.success && targets.length === 1 && !!targets[0]?.trim() && (!isTiered || verb === "respawn");
+  const takesTier = verb === "respawn" || verb === "tier";
+  const isControl = act.success && targets.length === 1 && !!targets[0]?.trim() && (!isTiered || takesTier);
   const isDismiss = verb === "dismiss" && targets.some((one) => one.trim()) && !isTiered;
   if (!isControl && !isDismiss) throw new Refusal(USAGE, 2);
   const asked = {

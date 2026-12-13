@@ -32,10 +32,12 @@ const USAGE = `usage: sidecar [command]
               files one ask you approve with one Touch ID, and from your own terminal it lands at once
   agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]
   agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]
+  agent tier <@name|key> [--model <m>] [--effort <e>] [--reason "<why>"] [--project <key>]
               a seated agent asks to press that button of the page on a conversation, and it runs on your Touch ID,
               which names the agent, the act, the conversation and its reason; a no holds that act on it for 5 minutes;
               respawn is a Domain Lead's on an Individual Contributor of its own domain that is not working on a turn,
-              on --model and --effort when given, and from your own terminal it runs at once
+              on --model and --effort when given, and from your own terminal it runs at once; tier is the Assistant's,
+              and changes the model, the effort or both of an online conversation in place, with its context kept
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both

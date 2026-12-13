@@ -38,6 +38,7 @@ const DL_AGENTS =
   "a Domain Lead removes only the Accountable Leads, Individual Contributors and Solution Lead seated in its own domain";
 const AL_AGENTS = "an Accountable Lead dismisses only the Individual Contributors of its own team";
 const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributor seated in its own domain";
+const TIERS = "only the Assistant changes what a conversation runs on";
 
 const seatWord = (role?: Role): string => (role ? SEAT_WORDS[role] : "a conversation with no role");
 
@@ -94,6 +95,9 @@ const respawnOf = (caller: DismissSeat, { session, seat, label }: DismissableOf<
   return place?.toLowerCase() === home ? undefined : `${RESPAWNS}, and ${label} sits in ${place ?? "no team"}`;
 };
 
+const tierOf = ({ who }: DismissSeat): string | undefined =>
+  who === "YOU" || who === "EA" ? undefined : `${TIERS}, and you are ${seatWord(who)}`;
+
 const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed },
   EA: { team: allowed, domain: allowed, agent: allowed },
@@ -126,4 +130,4 @@ const of = (caller: DismissSeat, target: Dismissable): string | undefined => {
   return checked({ row: REACH[caller.who], caller, target });
 };
 
-export const DismissReach = { of, respawnOf };
+export const DismissReach = { of, respawnOf, tierOf };
