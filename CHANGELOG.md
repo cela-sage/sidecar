@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.253.1
+
+### Fixed
+
+- **Esc finishes writing a ticket's description.** The Done button showed an esc hint with no key behind it. Esc now does what Done does, after a menu or the toolbar in the editor has taken its own Esc.
+
 ## 0.253.0
 
 ### Changed

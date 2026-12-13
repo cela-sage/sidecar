@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { AskCard, Button, StatusLine, Tabs } from "@cela/design";
+import { useEventListener } from "@vueuse/core";
 import type { TicketTab } from "~/stores/ticket";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -81,6 +82,13 @@ const lead = computed(() => {
 const done = async (): Promise<void> => {
   if (!editor.value || (await editor.value.finish())) isEditing.value = false;
 };
+
+useEventListener(window, "keydown", (event: KeyboardEvent) => {
+  if (!isWriting.value || event.key !== "Escape" || event.metaKey || event.ctrlKey || event.altKey) return;
+  setTimeout(() => {
+    if (!event.defaultPrevented) void done();
+  });
+});
 
 watch(
   () => ticket.slug,
