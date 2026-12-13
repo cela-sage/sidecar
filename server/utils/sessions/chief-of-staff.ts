@@ -67,7 +67,7 @@ const launch = async ({ text, slug, where }: Launching): Promise<Started> => {
     isHis: true,
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
-  if (slug) TaskLane.heard({ caller: { who: "YOU", from: "the Assistant" }, kind: "message", text, slug });
+  if (slug) TaskLane.heard({ caller: { who: "YOU", from: "Chief of Staff" }, kind: "message", text, slug });
   return { started: true, ...(ran.key ? { key: ran.key } : {}) };
 };
 
@@ -78,4 +78,4 @@ const start = async ({ project, ...input }: StartInput): Promise<Started> => {
   return session ? wakeAndTell(session, input) : launch({ ...input, ...(where ? { where } : {}) });
 };
 
-export const Assistant = { home, lasting, start };
+export const ChiefOfStaff = { home, lasting, start };

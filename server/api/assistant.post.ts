@@ -1,6 +1,6 @@
 import z from "zod";
 import { OwnPage } from "~~/server/utils/own-page";
-import { Assistant } from "~~/server/utils/sessions/assistant";
+import { ChiefOfStaff } from "~~/server/utils/sessions/chief-of-staff";
 import type { Started } from "~~/shared/types/assistant";
 
 const Body = z.object({
@@ -11,5 +11,5 @@ const Body = z.object({
 
 export default defineEventHandler(async (event): Promise<Started> => {
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return Assistant.start({ ...body, sending: OwnPage.sending(event) });
+  return ChiefOfStaff.start({ ...body, sending: OwnPage.sending(event) });
 });

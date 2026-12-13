@@ -4,7 +4,7 @@ import type { LiveSession } from "../../../shared/types/session.ts";
 import type { Project, TaskFile } from "../../../shared/types/task.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import { Projects } from "../projects.ts";
-import { Assistant } from "../sessions/assistant.ts";
+import { ChiefOfStaff } from "../sessions/chief-of-staff.ts";
 import { liveSessions } from "../sessions/index.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { BriefCards } from "./cards.ts";
@@ -74,7 +74,7 @@ const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
   const files = TaskFiles.all().filter((one) => keys.has(one.task.project ?? ""));
   const sinceDate = sinceOf(since);
   const channels = files.filter((one) => !Workstreams.isArchived(one.task.state) && !Workstreams.isTicket(one.task));
-  const chiefs = new Map(channels.map((one) => [one.slug, Assistant.lasting(one.task.project, sessions)?.key]));
+  const chiefs = new Map(channels.map((one) => [one.slug, ChiefOfStaff.lasting(one.task.project, sessions)?.key]));
   const windows = channels.map((one) => ChannelDigest.windowOf(one, chiefs.get(one.slug)));
   const fresh = windows.filter((one) => one.posts.length);
   const written = await ChannelDigest.all(fresh);
