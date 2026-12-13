@@ -1,8 +1,10 @@
 import type { JSONContent } from "@tiptap/core";
 import type { MarkdownManager } from "@tiptap/markdown";
 import type { NodeType, Node as ProseNode, Schema } from "@tiptap/pm/model";
+import { Proposals, type Proposal as Pending } from "../../../shared/utils/edit/index.ts";
 import { InkRegistry } from "../../../shared/utils/markdown/index.ts";
 import { TicketSource } from "../../../shared/utils/ticket.ts";
+import { Proposal } from "./proposal.ts";
 import { SourceBlock } from "./source-block.ts";
 
 export interface Codec {
@@ -32,6 +34,7 @@ interface Lexed {
 
 interface HeldKinds {
   component: { name: string };
+  proposal: { proposal: Pending };
   token: { token: Lexed };
 }
 
@@ -52,6 +55,7 @@ interface Placed {
 interface Cursor {
   index: number;
   placed: Placed[];
+  pending: Pending[];
 }
 
 interface Grouped {
@@ -119,17 +123,28 @@ const componentAt = (cursor: Cursor, { schema }: Codec): Grouped | undefined => 
   return end && { last, segment: { from: first.from, to: end.to, held: { kind: "component", name } } };
 };
 
+// An agent's pending edit spans several tokens of raw HTML and text, and reads as one block only when it ends on a token's end.
+const proposalAt = ({ index, pending, placed }: Cursor): Grouped | undefined => {
+  const first = placed[index];
+  const proposal = first && pending.find((one) => one.from === first.from);
+  const last = proposal ? placed.findIndex((one, k) => k >= index && one.to === proposal.to) : -1;
+  return proposal && last >= 0
+    ? { last, segment: { from: proposal.from, to: proposal.to, held: { kind: "proposal", proposal } } }
+    : undefined;
+};
+
 const segments = (text: string, codec: Codec): Segment[] | undefined => {
   const placed = placedOf(text, codec);
   if (!placed) return undefined;
+  const pending = Proposals.find(text);
   const found: Segment[] = [];
   let index = 0;
   while (index < placed.length) {
-    const component = componentAt({ index, placed }, codec);
+    const grouped = proposalAt({ index, pending, placed }) ?? componentAt({ index, pending, placed }, codec);
     const one = placed[index];
-    if (component) found.push(component.segment);
+    if (grouped) found.push(grouped.segment);
     else if (one) found.push({ from: one.from, to: one.to, held: { kind: "token", token: one.token } });
-    index = (component?.last ?? index) + 1;
+    index = (grouped?.last ?? index) + 1;
   }
   return found;
 };
@@ -147,14 +162,19 @@ const richNode = ({ codec: { markdown, schema }, raw }: Reading): ProseNode | un
   }
 };
 
-const sourceNode = (kind: string, { codec: { schema }, raw }: Reading): ProseNode => {
-  const type: NodeType | undefined = schema.nodes[SourceBlock.name];
-  if (!type) throw new Error("The editor's schema has no source block");
-  return type.create({ kind }, schema.text(raw));
+const typeOf = (schema: Schema, name: string): NodeType => {
+  const type = schema.nodes[name];
+  if (!type) throw new Error(`The editor's schema has no ${name} node`);
+  return type;
 };
+
+const sourceNode = (kind: string, { codec: { schema }, raw }: Reading): ProseNode =>
+  typeOf(schema, SourceBlock.name).create({ kind }, schema.text(raw));
 
 const MAKERS: { [Kind in keyof HeldKinds]: (held: HeldKinds[Kind], reading: Reading) => ProseNode } = {
   component: ({ name }, reading) => sourceNode(name, reading),
+  proposal: ({ proposal: { id, next, old } }, { codec }) =>
+    typeOf(codec.schema, Proposal.name).create({ id, next, old }),
   token: ({ token }, reading) => {
     const kind = unheld(token) ?? (hasInline(token) ? "inline" : undefined);
     return (!kind && richNode(reading)) || sourceNode(kind ?? token.type, reading);
