@@ -285,11 +285,13 @@ export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] =
   }
   const model = modelOf(message);
   const effort = effortOf(entry);
+  const id = Json.text(entry.uuid);
   return [
     {
       role: "assistant",
       text: said.text,
       at,
+      ...(id ? { id } : {}),
       kind: said.kind,
       tool: said.tool,
       arg: said.arg,
