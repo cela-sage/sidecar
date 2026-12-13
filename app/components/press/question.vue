@@ -1,0 +1,42 @@
+<script lang="ts" setup>
+import { AskCard, QuestionCard } from "@cela/design";
+import type { PressStamp } from "~~/shared/utils/press";
+
+defineOptions({ inheritAttrs: false });
+
+const { press } = defineProps<{ press?: PressStamp }>();
+
+const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
+const { face, record, send, whenOf } = usePressCard(press);
+const outcome = computed(() => record.value.card);
+const options = computed(() => card.value?.options.map((label) => ({ label })) ?? []);
+
+const pick = (choice: "other" | number): void => {
+  const label = typeof choice === "number" ? card.value?.options[choice] : undefined;
+  if (label) void send({ act: "go", pick: label });
+};
+</script>
+
+<template>
+  <template v-if="card">
+    <AskCard
+      v-if="PressWorlds.sentOf(outcome)"
+      action=""
+      :sent="outcome?.line"
+      state="sent"
+      :title="card.question"
+      :when="whenOf(outcome)"
+    />
+    <div v-else class="question">
+      <QuestionCard :agent="face" other="" :options="options" :question="card.question" @pick="pick" />
+      <p v-if="outcome?.state === 'failed'" class="field-error">{{ outcome.line }}</p>
+    </div>
+  </template>
+  <slot v-else />
+</template>
+
+<style scoped>
+.question {
+  @apply flex flex-col gap-1.5;
+}
+</style>

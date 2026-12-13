@@ -9,6 +9,12 @@ const conversation: InjectionKey<string> = Symbol("prose-conversation");
 const shellEnds: InjectionKey<Ref<Map<string, ShellShown>>> = Symbol("prose-shell-ends");
 const files: InjectionKey<string> = Symbol("prose-files");
 const framed: InjectionKey<boolean> = Symbol("prose-framed");
+const reply: InjectionKey<ProseReply> = Symbol("prose-reply");
+
+export interface ProseReply {
+  conversation: string;
+  turn: string;
+}
 
 // Its own module, since prose.vue provides these and the parts prose.vue imports read them.
-export const ProseKeys = { byline, canRun, cast, conversation, files, framed, shellEnds };
+export const ProseKeys = { byline, canRun, cast, conversation, files, framed, reply, shellEnds };

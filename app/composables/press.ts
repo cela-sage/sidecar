@@ -1,0 +1,53 @@
+import type { Agent } from "@cela/design";
+import type { ComputedRef } from "vue";
+import type { PressRequest, PressOutcome, PressRecord } from "~~/shared/types/press";
+import type { Seat } from "~~/shared/types/session";
+import type { PressStamp } from "~~/shared/utils/press";
+import type { PressWorld } from "~/utils/press";
+
+export type PressSend = Omit<PressRequest, "conversation" | "turn" | "card" | "name">;
+
+export interface PressCardState {
+  canAct: ComputedRef<boolean>;
+  record: ComputedRef<PressRecord>;
+  face: ComputedRef<Agent | undefined>;
+  seat: ComputedRef<Seat | undefined>;
+  name: ComputedRef<string>;
+  world: ComputedRef<PressWorld>;
+  isBusy: Ref<boolean>;
+  send: (more: PressSend) => Promise<void>;
+  whenOf: (outcome?: PressOutcome) => string | undefined;
+}
+
+const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+// A card acts only inside a conversation's own reply, which is the only place Prose provides a reply to inject.
+export const usePressCard = (stamp?: PressStamp): PressCardState => {
+  const reply = inject(ProseKeys.reply, undefined);
+  const press = $press();
+  const sc = useSidecar();
+  const isBusy = ref(false);
+  const spot = computed(() =>
+    reply && stamp && !stamp.isInert && typeof stamp.n === "number" ? { ...reply, card: stamp.n } : undefined,
+  );
+  if (reply) press.load(reply.conversation);
+  const author = computed(() => sc.sessions.value.find((one) => one.key === reply?.conversation));
+  const world = computed<PressWorld>(() => ({ catalogue: sc.catalogue.value, sessions: sc.sessions.value }));
+  const send = async (more: PressSend): Promise<void> => {
+    if (!spot.value || !stamp || isBusy.value) return;
+    isBusy.value = true;
+    await press.press({ ...spot.value, name: stamp.name, ...more });
+    isBusy.value = false;
+  };
+  return {
+    canAct: computed(() => !!spot.value),
+    record: computed(() => (spot.value ? press.of(spot.value) : { rows: {} })),
+    face: computed(() => (author.value ? PressWorlds.faceOfSession(author.value) : undefined)),
+    seat: computed(() => author.value?.seat),
+    name: computed(() => (author.value ? PressWorlds.nameOf(author.value) : "An agent")),
+    world,
+    isBusy,
+    send,
+    whenOf: (outcome) => (outcome ? CLOCK.format(new Date(outcome.at)) : undefined),
+  };
+};
