@@ -9,4 +9,5 @@ export namespace EditorSource {
   export type Opened = Blocks.Opened;
 }
 
+export { Proposal } from "./proposal.ts";
 export { SourceBlock } from "./source-block.ts";
