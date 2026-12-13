@@ -190,8 +190,9 @@ export const identityOf = (ref: TranscriptRef): TranscriptIdentity => {
   return value;
 };
 
+// A session's subagents sit in a folder named by its id beside its transcript, which only the extension tells apart.
 const refAt = (path: string): TranscriptRef | undefined => {
-  const id = basename(path, ".jsonl");
+  const id = path.endsWith(".jsonl") ? basename(path, ".jsonl") : "";
   if (!isSessionId(id)) return undefined;
   try {
     const { mtimeMs, size } = statSync(path);
