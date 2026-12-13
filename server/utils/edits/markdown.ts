@@ -1,5 +1,4 @@
-import { Blocks } from "../markdown/blocks.ts";
-import { Proposals } from "../markdown/proposals.ts";
+import { Blocks, Proposals } from "../../../shared/utils/edit/index.ts";
 import type { ArtifactEditFail } from "./html.ts";
 
 export type MarkdownEditOutcome = { id?: string; ok: true; text: string } | { ok: false; reason: ArtifactEditFail };

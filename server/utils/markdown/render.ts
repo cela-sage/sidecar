@@ -4,7 +4,7 @@ import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { Uploads } from "../uploads.ts";
 import { Diagram } from "./diagram.ts";
 import { isElement, soleChild, type MdNode } from "./node.ts";
-import { Proposals, type Proposal } from "./proposals.ts";
+import { Proposals, type Proposal } from "../../../shared/utils/edit/index.ts";
 import { TaskPage } from "./task.ts";
 
 interface Context {
