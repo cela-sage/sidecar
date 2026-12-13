@@ -4,9 +4,11 @@ import type { Layer } from "../../../lib/sidecar/layers.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Seat } from "../../../shared/types/session.ts";
 import { Documents } from "../../db/documents.ts";
+import { Streams } from "../../db/streams.ts";
 
 const KIND = "profile";
 const KEY = "user";
+const HISTORY = `${KIND}:${KEY}`;
 const MAX_CHARS = 4000;
 const OPENING = /^(Always|Never|Prefer)\b/;
 
@@ -18,6 +20,11 @@ type Line = z.infer<typeof Line>;
 export interface Proposal {
   text: string;
   source: string;
+}
+
+export interface Dropping {
+  n: number;
+  reason: string;
 }
 
 export interface ProfileRead {
@@ -62,15 +69,27 @@ const grown = ({ text, source }: Proposal): Line[] => {
 
 const check = (proposal: Proposal): void => void grown(proposal);
 
+const kept = (lines: Line[]): void => Documents.put({ kind: KIND, key: KEY, value: { lines } });
+
 const add = (proposal: Proposal): string => {
   try {
     const lines = grown(proposal);
-    Documents.put({ kind: KIND, key: KEY, value: { lines } });
+    kept(lines);
+    Streams.append({ stream: HISTORY, body: { change: "added", line: lines.at(-1) } });
     return `${SidecarConfig.userAtStart()}'s profile holds it as line ${lines.length}`;
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     return `Not added, because ${error.message}`;
   }
+};
+
+const drop = ({ n, reason }: Dropping): ProfileRead => {
+  const { lines } = held();
+  const line = lines[n - 1];
+  if (!line) throw new Refusal(`the profile has no line ${n}, since it holds ${lines.length}`, 2);
+  kept(lines.toSpliced(n - 1, 1));
+  Streams.append({ stream: HISTORY, body: { change: "dropped", line, reason } });
+  return read();
 };
 
 export interface ProfileLayerAsk {
@@ -90,4 +109,4 @@ const layer = ({ seat }: ProfileLayerAsk): Layer | undefined => {
   };
 };
 
-export const Profile = { MAX_CHARS, add, check, layer, read };
+export const Profile = { MAX_CHARS, add, check, drop, layer, read };

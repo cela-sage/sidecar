@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.247.3
+
+### Changed
+
+- **Only your own terminal writes your profile without a yes.** A conversation the sidecar never seated proposed a profile line and had it land at once, as if it were you, so now only a call with no session, which is your own terminal, adds a line straight away, and every conversation, seated or not, proposes it for your ✅. `sidecar profile drop <n> --reason "<why>"` takes a line out, from your own terminal only, and the profile's history, the `profile:user` stream, keeps every line added and every line dropped with its reason.
+
 ## 0.247.2
 
 ### Fixed
