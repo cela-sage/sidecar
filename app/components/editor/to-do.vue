@@ -35,12 +35,13 @@ const tick = (): void => {
   @apply flex gap-2.5;
 }
 
+/* The board draws the empty box on surface-raised alone, which reads faint in dark, so it takes the line that meets 3:1. */
 .check {
-  @apply mt-1 grid size-4 flex-none cursor-pointer place-items-center rounded-xs border-0 bg-surface-raised p-0 text-ink;
+  @apply mt-1 box-border grid size-4 flex-none cursor-pointer place-items-center rounded-xs border border-line-strong bg-surface-raised p-0 text-ink;
 }
 
 .check[data-done="true"] {
-  @apply bg-ink text-canvas;
+  @apply border-ink bg-ink text-canvas;
 }
 
 .text {
