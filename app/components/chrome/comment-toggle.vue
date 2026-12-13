@@ -5,6 +5,7 @@ const { shape } = defineProps<{ shape: ActionShape }>();
 
 const chrome = useChrome();
 const task = $task();
+const artifact = $artifact();
 
 const toggle = (): void => {
   if (chrome.comment.armed.value) chrome.comment.disarm();
@@ -14,6 +15,7 @@ const toggle = (): void => {
 
 <template>
   <ChromeAction
+    v-if="!artifact.isWriting"
     data-region="comment-arm"
     icon="messagePlus"
     :is-on="chrome.comment.armed.value"

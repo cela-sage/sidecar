@@ -4,6 +4,7 @@ import { Button } from "@cela/design";
 const route = useRoute();
 const sc = useSidecar();
 const chrome = useChrome();
+const artifact = $artifact();
 
 const key = computed(() => String(route.params.key ?? ""));
 const slug = computed(() => String(route.params.slug ?? ""));
@@ -40,7 +41,7 @@ const close = (): void => {
       </ArtifactReader>
     </main>
 
-    <div class="row" data-region="island-row">
+    <div class="row" data-region="island-row" :data-quiet="artifact.isTyping && artifact.isWriting">
       <ArtifactHead :title="title" />
       <span class="spacer" />
       <ChromeCommentToggle shape="island" />
@@ -65,7 +66,15 @@ const close = (): void => {
 }
 
 .row {
-  @apply pointer-events-none absolute top-(--gutter) right-(--gutter) left-(--gutter) z-30 flex items-center gap-2;
+  @apply pointer-events-none absolute top-(--gutter) right-(--gutter) left-(--gutter) z-30 flex items-center gap-2 transition-opacity duration-quick ease-out motion-reduce:transition-none;
+}
+
+.row[data-quiet="true"] {
+  @apply opacity-0;
+}
+
+.row[data-quiet="true"] > * {
+  @apply pointer-events-none;
 }
 
 .row > * {

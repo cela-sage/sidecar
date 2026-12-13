@@ -68,6 +68,7 @@ const ACTIONS: Record<string, () => void> = {
         class="head"
         :data-bare="!hasBar"
         :data-grown="isGrown"
+        :data-quiet="artifact.isTyping && artifact.isWriting"
         :data-region="isGrown ? 'full-island' : 'sheet-bar'"
       >
         <div class="lead">
@@ -137,7 +138,11 @@ const ACTIONS: Record<string, () => void> = {
 }
 
 .head {
-  @apply relative flex h-15 flex-none items-center gap-1 pr-3 pl-3.5 whitespace-nowrap;
+  @apply relative flex h-15 flex-none items-center gap-1 pr-3 pl-3.5 whitespace-nowrap transition-opacity duration-quick ease-out motion-reduce:transition-none;
+}
+
+.head[data-quiet="true"] {
+  @apply pointer-events-none opacity-0;
 }
 
 .preview[data-expanded="true"] .head {

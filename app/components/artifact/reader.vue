@@ -14,6 +14,12 @@ interface FrameHandle {
   element: () => HTMLIFrameElement | undefined;
 }
 
+interface DocumentHandle {
+  element: () => HTMLElement | undefined;
+  refresh: () => Promise<void>;
+  revert: () => boolean;
+}
+
 const { conversation, slug } = defineProps<{ conversation: string; slug: string }>();
 
 const GAP: Record<DiffGap, string> = {
@@ -31,6 +37,9 @@ const sides = $sideQuestion();
 const shown = useFaceShown();
 
 const frame = ref<FrameHandle>();
+const page = ref<DocumentHandle>();
+const isUnmapped = ref(false);
+const artifact = $artifact();
 const marks = ref<FrameMark[]>([]);
 const measured = ref(false);
 const panel = ref<FrameSelection>();
@@ -66,6 +75,8 @@ const versionSrc = computed(() =>
     : undefined,
 );
 const mediaSrc = computed(() => `/api/artifacts/${encodeURIComponent(slug)}/raw?v=${edition.value}`);
+// A live .md is written in place, and a past version or one the editor cannot map keeps the read view.
+const isWriting = computed(() => markdown.value && live.value && !isUnmapped.value);
 const createdVersion = computed(() => versions.list.value.find((one) => one.turn === versions.at.value)?.created);
 // A .md a turn created has nothing to diff against, so it keeps the full rendered view.
 const showDiff = computed(() => markdown.value && !!versions.at.value && !createdVersion.value);
@@ -89,10 +100,15 @@ const gap = computed(() => {
 });
 
 const docs = (): Document[] => frame.value?.docs() ?? [];
+const roots = (): (Document | Element)[] => {
+  if (!isWriting.value) return docs();
+  const written = page.value?.element();
+  return written ? [written] : [];
+};
 const anchor = useScrollAnchor({ frame: () => frame.value?.element(), marks: () => marks.value });
 const notebook = useNotebook(() => (isNotebook.value ? slug : undefined));
 useBrowserKeys();
-useFrameFind(docs);
+useFrameFind(roots);
 
 const onMarks = (next: FrameMark[]): void => {
   marks.value = next;
@@ -179,7 +195,8 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
 const onDisk = async (): Promise<void> => {
   const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
   if (got && sc.slug.value === slug) sc.artifact.value = got;
-  if (live.value) bump();
+  if (isWriting.value) await page.value?.refresh();
+  else if (live.value) bump();
 };
 
 useArtifactChanges(
@@ -225,13 +242,19 @@ watch([() => sc.slug.value, () => versions.at.value], () => {
   pendingEdits.value = [];
   awaiting.value = false;
   closedIds.clear();
+  isUnmapped.value = false;
   zoom.value = 1;
   anchor.drop();
   chrome.comment.disarm();
 });
 
+watchEffect(() => {
+  if (shown.value) artifact.isWriting = isWriting.value;
+});
+
 const onWin = (event: KeyboardEvent): void => {
-  if (event.key !== "Escape" || !shown.value) return;
+  if (event.key !== "Escape" || !shown.value || event.defaultPrevented) return;
+  if (isWriting.value && page.value?.revert()) return event.preventDefault();
   const [edit] = pendingEdits.value;
   if (!edit) return;
   event.preventDefault();
@@ -249,6 +272,7 @@ watch(
 
 onScopeDispose(() => {
   window.removeEventListener("keydown", onWin);
+  artifact.isWriting = false;
   comment.isInlineArmed = false;
   chrome.comment.disarm();
   sides.leave({ key: conversation, surface: "artifact", place: slug });
@@ -290,8 +314,18 @@ onScopeDispose(() => {
         :threads="threads"
         @reload="bump"
       >
+        <EditorDocument
+          v-if="isWriting"
+          ref="page"
+          :can-ask="canAsk"
+          :file="path"
+          :slug="slug"
+          @marks="onMarks"
+          @unmapped="isUnmapped = true"
+        />
+
         <ArtifactDiff
-          v-if="showDiff && stage === 'version'"
+          v-else-if="showDiff && stage === 'version'"
           data-region="artifact-page"
           :path="path!"
           :state="versions.diffState.value!"
