@@ -258,7 +258,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `dock`          | the terminal dock and its tabs                                                                                  |
 | `door`          | the Assistant's panel                                                                                           |
 | `edit`          | a ⌘⇧K proposal written into a page                                                                              |
-| `editor`        | the code editor in Files, Monaco today                                                                          |
+| `editor`        | the code editor in Files, Monaco today, and the block editor's blocks and its patch save                        |
 | `emoji`         | emoji and their groups                                                                                          |
 | `event`         | the event log and the streams that carry it                                                                     |
 | `face`          | the view a conversation shows: chat, files, git or review                                                       |
