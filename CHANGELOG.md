@@ -113,13 +113,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **⌘K opens the quick prompt.** One empty prompt to Chief of Staff floats over the whole window, dimmed behind it, from a conversation, a page, a Web artifact, the Files editor or the terminal. It is caught before any field or editor, so Monaco's ⌘K chords and the terminal never take it, and it opens empty every time.
+- **⌘K opens the quick prompt.** One empty prompt to Chief of Staff floats over the whole window, dimmed behind it, from a conversation, a page, a Web artifact, the Files editor or the terminal. It is caught before any field or editor, so Monaco's ⌘K chords and the terminal never take it, and it opens empty every time. On a Web artifact the key is read by the page agent, which ships inside the shell, so that part lands with `pnpm app:install`.
 
 ## 0.236.0
 
 ### Changed
 
-- **Comment moved to ⌘⇧K.** It arms the picker, opens the note box on a selection, notes the selected lines in the Files editor and tunes a paragraph in a ticket's Markdown source, in the app, in a page and on a Web artifact, and every hint shows the new key. In the Files editor and the ticket editor it takes ⌘⇧K over from Monaco's Delete Line. ⌘K is freed for the quick prompt, and only shift tells the two apart, so ⌘⇧K no longer also fires on a plain ⌘K test.
+- **Comment moved to ⌘⇧K.** It arms the picker, opens the note box on a selection, notes the selected lines in the Files editor and tunes a paragraph in a ticket's Markdown source, in the app, in a page and on a Web artifact, and every hint shows the new key. In the Files editor and the ticket editor it takes ⌘⇧K over from Monaco's Delete Line. ⌘K is freed for the quick prompt, and only shift tells the two apart, so ⌘⇧K no longer also fires on a plain ⌘K test. On a Web artifact the key is read by the page agent, which ships inside the shell, so that part lands with `pnpm app:install`.
 
 ## 0.235.0
 
