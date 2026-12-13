@@ -1,6 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import type { MarkdownManager } from "@tiptap/markdown";
 import type { NodeType, Node as ProseNode, Schema } from "@tiptap/pm/model";
+import { InkRegistry } from "../../../shared/utils/markdown/index.ts";
 import { TicketSource } from "../../../shared/utils/ticket.ts";
 import { SourceBlock } from "./source-block.ts";
 
@@ -21,17 +22,6 @@ export interface Opened {
   text: string;
 }
 
-interface Segment {
-  from: number;
-  to: number;
-  token: Lexed;
-}
-
-interface Reading {
-  codec: Codec;
-  text: string;
-}
-
 interface Lexed {
   items?: Lexed[];
   raw: string;
@@ -40,30 +30,111 @@ interface Lexed {
   type: string;
 }
 
+interface HeldKinds {
+  component: { name: string };
+  token: { token: Lexed };
+}
+
+type Held = { [Kind in keyof HeldKinds]: { kind: Kind } & HeldKinds[Kind] }[keyof HeldKinds];
+
+interface Segment {
+  from: number;
+  to: number;
+  held: Held;
+}
+
+interface Placed {
+  from: number;
+  to: number;
+  token: Lexed;
+}
+
+interface Cursor {
+  index: number;
+  placed: Placed[];
+}
+
+interface Grouped {
+  last: number;
+  segment: Segment;
+}
+
+interface Reading {
+  codec: Codec;
+  raw: string;
+}
+
 const UNHELD: Partial<Record<string, string>> = { html: "html", table: "table" };
+const OPEN = /^(:{2,})([a-z][\w-]*)/;
+const INLINE = /:([a-z][\w-]*)[[{]/g;
+
+const textOf = (token: Lexed): string =>
+  token.type === "text" ? token.raw : (token.tokens ?? []).map(textOf).join("");
+
+const hasInline = (token: Lexed): boolean =>
+  [...[...(token.tokens ?? []), ...(token.items ?? [])].map(textOf).join("").matchAll(INLINE)].some(
+    ([, name = ""]) => InkRegistry.of(name)?.form === "inline",
+  );
 
 const unheld = (token: Lexed): string | undefined =>
   UNHELD[token.type] ??
   (token.task ? "to-do" : [...(token.tokens ?? []), ...(token.items ?? [])].map(unheld).find(Boolean));
 
 // A link definition is read across the whole file, so a block read alone would lose its links.
-const segments = (text: string, { markdown }: Codec): Segment[] | undefined => {
+const placedOf = (text: string, { markdown }: Codec): Placed[] | undefined => {
   const { body, head } = TicketSource.split(text);
   const lexed = new markdown.instance.Lexer(markdown.instance.defaults).lex(body);
   if (Object.keys(lexed.links).length) return undefined;
   const tokens: Lexed[] = lexed;
-  const found: Segment[] = [];
+  const placed: Placed[] = [];
   let at = head.length;
   for (const token of tokens) {
     if (text.slice(at, at + token.raw.length) !== token.raw) return undefined;
     const end = at + token.raw.replace(/\n+$/, "").length;
-    if (token.type !== "space") found.push({ from: at, to: end, token });
+    if (token.type !== "space") placed.push({ from: at, to: end, token });
     at += token.raw.length;
   }
-  return at === head.length + body.length ? found : undefined;
+  return at === head.length + body.length ? placed : undefined;
 };
 
-const richNode = (raw: string, { markdown, schema }: Codec): ProseNode | undefined => {
+// A component's body may hold blank lines, so the block runs to the line of its own colons, past nested ones.
+const closeOf = ({ index, placed }: Cursor, colons: string): number => {
+  let depth = 0;
+  for (const [k, { token }] of placed.slice(index).entries()) {
+    for (const line of token.raw.split("\n").slice(k ? 0 : 1)) {
+      if (line.trim() === colons && !depth) return index + k;
+      if (line.trim() === colons) depth--;
+      else if (OPEN.exec(line)?.[1] === colons) depth++;
+    }
+  }
+  return -1;
+};
+
+const componentAt = (cursor: Cursor, { schema }: Codec): Grouped | undefined => {
+  const first = cursor.placed[cursor.index];
+  const [, colons = "", name = ""] = OPEN.exec(first?.token.raw ?? "") ?? [];
+  if (!first || InkRegistry.of(name)?.form !== "block" || schema.nodes[name]) return undefined;
+  const last = closeOf(cursor, colons);
+  const end = cursor.placed[last];
+  return end && { last, segment: { from: first.from, to: end.to, held: { kind: "component", name } } };
+};
+
+const segments = (text: string, codec: Codec): Segment[] | undefined => {
+  const placed = placedOf(text, codec);
+  if (!placed) return undefined;
+  const found: Segment[] = [];
+  let index = 0;
+  while (index < placed.length) {
+    const component = componentAt({ index, placed }, codec);
+    const one = placed[index];
+    if (component) found.push(component.segment);
+    else if (one) found.push({ from: one.from, to: one.to, held: { kind: "token", token: one.token } });
+    index = (component?.last ?? index) + 1;
+  }
+  return found;
+};
+
+const richNode = ({ codec: { markdown, schema }, raw }: Reading): ProseNode | undefined => {
   try {
     const [json, ...more] = markdown.parse(raw).content ?? [];
     if (!json || more.length) return undefined;
@@ -76,27 +147,30 @@ const richNode = (raw: string, { markdown, schema }: Codec): ProseNode | undefin
   }
 };
 
-const sourceType = ({ schema }: Codec): NodeType => {
-  const type = schema.nodes[SourceBlock.name];
+const sourceNode = (kind: string, { codec: { schema }, raw }: Reading): ProseNode => {
+  const type: NodeType | undefined = schema.nodes[SourceBlock.name];
   if (!type) throw new Error("The editor's schema has no source block");
-  return type;
+  return type.create({ kind }, schema.text(raw));
 };
 
-const nodeOf = ({ from, to, token }: Segment, { codec, text }: Reading): ProseNode => {
-  const raw = text.slice(from, to);
-  const kind = unheld(token);
-  return (
-    (!kind && richNode(raw, codec)) || sourceType(codec).create({ kind: kind ?? token.type }, codec.schema.text(raw))
-  );
+const MAKERS: { [Kind in keyof HeldKinds]: (held: HeldKinds[Kind], reading: Reading) => ProseNode } = {
+  component: ({ name }, reading) => sourceNode(name, reading),
+  token: ({ token }, reading) => {
+    const kind = unheld(token) ?? (hasInline(token) ? "inline" : undefined);
+    return (!kind && richNode(reading)) || sourceNode(kind ?? token.type, reading);
+  },
 };
+
+const nodeOf = <Kind extends keyof HeldKinds>(held: { kind: Kind } & HeldKinds[Kind], reading: Reading): ProseNode =>
+  MAKERS[held.kind](held, reading);
 
 const open = (text: string, codec: Codec): Opened | undefined => {
   const found = segments(text, codec);
   if (!found) return undefined;
-  const blocks = found.map((segment) => ({
-    from: segment.from,
-    to: segment.to,
-    node: nodeOf(segment, { codec, text }),
+  const blocks = found.map(({ from, held, to }) => ({
+    from,
+    to,
+    node: nodeOf(held, { codec, raw: text.slice(from, to) }),
   }));
   return { blocks, start: TicketSource.split(text).head.length, text };
 };
