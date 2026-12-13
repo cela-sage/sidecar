@@ -2,7 +2,7 @@
 import { IconButton, Tooltip } from "@cela/design";
 import { EditorContent } from "@tiptap/vue-3";
 import { useEditorFile } from "~/composables/editor/file";
-import { BlockTone, EditorNodes } from "~/utils/editor";
+import { BlockTone, EditorCommand } from "~/utils/editor";
 
 const { slug } = defineProps<{ slug: string }>();
 
@@ -44,7 +44,7 @@ defineExpose({ finish: save });
           icon="columns"
           label="Add two columns"
           size="sm"
-          @click="editor?.chain().focus().insertContent(EditorNodes.columnsOf(2)).run()"
+          @click="editor && EditorCommand.insert(editor, { kind: { name: 'columns' } })"
         />
       </Tooltip>
       <Popover placement="bottom" width="w-40">
@@ -66,6 +66,8 @@ defineExpose({ finish: save });
     </div>
     <p v-if="unread" class="state error">{{ unread }}</p>
     <EditorContent v-else class="page scrollbar-none" :editor="editor" />
+    <EditorSlash v-if="editor && !unread" :editor="editor" />
+    <EditorToolbar v-if="editor && !unread" :editor="editor" />
   </div>
 </template>
 

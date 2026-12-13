@@ -4,7 +4,6 @@ import {
   getSchema,
   mergeAttributes,
   type AnyExtension,
-  type JSONContent,
   type MarkdownLexerConfiguration,
   type MarkdownToken,
   type MarkdownTokenizer,
@@ -116,11 +115,6 @@ const Columns = Node.create({
   renderMarkdown: (node, helpers) => `::columns\n${helpers.renderChildren(node.content ?? [], "\n")}\n::`,
 });
 
-const columnsOf = (count: number): JSONContent => ({
-  type: "columns",
-  content: Array.from({ length: count }, () => ({ type: "column", content: [{ type: "paragraph" }] })),
-});
-
 const OWN: AnyExtension[] = [
   Image,
   ToneMark,
@@ -157,4 +151,4 @@ let held: Codec | undefined;
 const codec = (): Codec =>
   (held ??= { markdown: new MarkdownManager({ extensions: extensions() }), schema: getSchema(extensions()) });
 
-export const EditorNodes = { codec, columnsOf, extensions, toDo };
+export const EditorNodes = { codec, extensions, toDo };
