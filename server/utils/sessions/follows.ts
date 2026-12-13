@@ -16,8 +16,8 @@ import { Moves, type Hold } from "./moves.ts";
 import { People } from "./people.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
 import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
-import { retitle } from "./title.ts";
-import { customTitleOf, forkedFromOf, hasTurn, titleBefore, transcriptIndex } from "./transcripts.ts";
+import { customTitleOf, retitle, titleBefore } from "./title.ts";
+import { forkedFromOf, hasTurn, transcriptIndex } from "./transcripts.ts";
 import { SidecarConfig } from "../../../lib/sidecar/config.ts";
 
 export type Cause = "clear" | "undo" | "move";

@@ -16,13 +16,8 @@ import { Rewindable } from "./rewindable.ts";
 import { Seating } from "./seating.ts";
 import { cwdFromSlug } from "./slug.ts";
 import { listDir } from "../../../lib/files.ts";
-import {
-  customTitleOf,
-  identityOf,
-  transcriptIndex,
-  type TranscriptIdentity,
-  type TranscriptRef,
-} from "./transcripts.ts";
+import { customTitleOf } from "./title.ts";
+import { identityOf, transcriptIndex, type TranscriptIdentity, type TranscriptRef } from "./transcripts.ts";
 
 export interface RealNameOptions {
   candidate?: string;

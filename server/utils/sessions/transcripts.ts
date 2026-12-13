@@ -127,31 +127,6 @@ const latestNames = (path: string): string[] => {
   return [custom, agent, ai].filter((name): name is string => !!name);
 };
 
-const titled = new Map<string, { scanned: number; title?: string }>();
-
-// A first turn can write megabytes after its title, which leaves the record behind the tail window.
-export const customTitleOf = ({ path, size }: TranscriptRef): string | undefined => {
-  const known = titled.get(path);
-  const seen = known && known.scanned <= size ? known : { scanned: 0, title: undefined };
-  const read = readRange({ path, from: seen.scanned, to: size });
-  if (!read) return seen.title;
-  let { title } = seen;
-  for (const line of splitLines(read.text)) {
-    if (line.includes('"customTitle"')) title = Json.text(Json.recordOf(line)?.customTitle) || title;
-  }
-  titled.set(path, { scanned: read.end, title });
-  return title;
-};
-
-export const titleBefore = ({ path, size }: TranscriptRef, other: string): string | undefined => {
-  let title: string | undefined;
-  for (const line of splitLines(readRange({ path, from: 0, to: size })?.text ?? "")) {
-    const named = line.includes('"customTitle"') ? Json.text(Json.recordOf(line)?.customTitle) : undefined;
-    if (named && named !== other) title = named;
-  }
-  return title;
-};
-
 // Each row a /branch copies names the session it forked from, and a conversation that was never forked has none.
 export const forkedFromOf = ({ path }: TranscriptRef): string | undefined => {
   for (const entry of readRecords({ path, from: "head", bytes: HEAD_BYTES })) {
