@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.260.0
+
+### Changed
+
+- **A conversation opens on its newest page.** The chat asks for `?page=newest` and listens to the live stream from the offset that page ends on, so a 260 MB transcript opens on 0.85 MB instead of the whole conversation. Scrolling within 800 px of the top loads the page before, measured again after each page so it stops once the top is out of reach, and the turn being read stays in place. Once no older page is left, the top says the conversation starts there. A rewind or a switch starts again from the newest page, while the history panel and `/copy` still read the whole conversation.
+
 ## 0.259.0
 
 ### Added

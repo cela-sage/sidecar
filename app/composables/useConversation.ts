@@ -19,9 +19,13 @@ export interface Conversation {
   mode: Maybe<string>;
   /** The snapshot has been read and replayed, so `step` and `phase` describe the open call and not an empty start. */
   isReplayed: Ref<boolean>;
+  hasOlder: ComputedRef<boolean>;
+  isLoadingOlder: Ref<boolean>;
+  older: () => Promise<boolean>;
 }
 
-interface ConversationSnapshot {
+interface ConversationPage {
+  before?: number;
   offset: number;
   turns: unknown[];
 }
@@ -39,6 +43,9 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const session = computed(() => sc.sessions.value.find((one) => one.key === keyOf()));
   const reader = createReader();
   const isReplayed = ref(false);
+  const before = ref<number>();
+  const isLoadingOlder = ref(false);
+  const hasOlder = computed(() => !!before.value);
 
   let since = 0;
   let source: EventSource | undefined;
@@ -68,9 +75,11 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     disconnect();
     reader.reset();
     since = 0;
+    before.value = undefined;
+    isLoadingOlder.value = false;
     isReplayed.value = false;
     if (!key) return;
-    const page = await $fetch<ConversationSnapshot>(routeOf(key)).catch(() => undefined);
+    const page = await $fetch<ConversationPage>(routeOf(key), { query: { page: "newest" } }).catch(() => undefined);
     await until(() => busy.isLoaded).toBe(true, { timeout: BUSY_LOAD_MS });
     if (mine !== ticket) return;
     if (!page) {
@@ -78,10 +87,29 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
       return;
     }
     since = page.offset;
+    before.value = page.before;
     read(reader, page.turns);
     if (!busy.keys[key]?.doing && session.value?.status !== "busy") reader.settle();
     isReplayed.value = true;
     listen(key);
+  };
+
+  const older = async (): Promise<boolean> => {
+    const key = keyOf();
+    const cursor = before.value;
+    if (!key || !cursor || isLoadingOlder.value) return false;
+    const mine = ticket;
+    isLoadingOlder.value = true;
+    const page = await $fetch<ConversationPage>(routeOf(key), { query: { before: cursor } }).catch(() => undefined);
+    if (mine !== ticket) return false;
+    isLoadingOlder.value = false;
+    if (!page) return false;
+    const earlier = createReader();
+    read(earlier, page.turns);
+    earlier.settle();
+    reader.prepend(earlier);
+    before.value = page.before;
+    return true;
   };
 
   useEvents().on("conversation.rewound", ({ data }) => {
@@ -108,10 +136,13 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
 
   return {
     effort: reader.effort,
+    hasOlder,
+    isLoadingOlder,
     isReplayed,
     mascot: reader.mascot,
     mode: reader.mode,
     model: reader.model,
+    older,
     phase: reader.phase,
     results: reader.results,
     step: reader.step,

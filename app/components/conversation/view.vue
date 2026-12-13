@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AgentAvatar, Icon, Message, StatusLine, Tooltip, type Agent } from "@cela/design";
-import { useNow, useResizeObserver, useTimeoutFn } from "@vueuse/core";
+import { useElementVisibility, useNow, useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import { MASCOT_STATE } from "~/components/claude/mascot.vue";
@@ -115,6 +115,27 @@ provide(
 
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
+const top = useTemplateRef<HTMLElement>("top");
+const NEAR_TOP_PX = 800;
+const isNearTop = useElementVisibility(top, { scrollTarget: scroller, rootMargin: `${NEAR_TOP_PX}px 0px 0px 0px` });
+let isFilling = false;
+
+// The visibility flag lags a page behind, so each page waits for layout and measures again before asking for the next.
+const fillTop = async (): Promise<void> => {
+  if (isFilling) return;
+  isFilling = true;
+  const stillNear = (): boolean => {
+    const view = scroller.value?.getBoundingClientRect();
+    const mark = top.value?.getBoundingClientRect();
+    return !!view && !!mark && mark.bottom > view.top - NEAR_TOP_PX;
+  };
+  while (live.hasOlder.value && stillNear() && (await live.older())) await new Promise(requestAnimationFrame);
+  isFilling = false;
+};
+
+watch(isNearTop, (near) => {
+  if (near) void fillTop();
+});
 usePassageMarks(column);
 
 watch(
@@ -183,6 +204,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   <section class="conversation" data-region="conversation">
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
+        <div ref="top">
+          <p v-if="blocks.length && live.isReplayed.value && !live.hasOlder.value" class="start">
+            The conversation starts here.
+          </p>
+        </div>
         <p v-if="!blocks.length && !pending.length" class="empty">Nothing has been said in this conversation yet.</p>
         <template v-for="(block, place) in blocks" :key="block.key">
           <div v-if="block.kind === 'you'" class="you">
@@ -355,6 +381,10 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 
 .column {
   @apply mx-auto box-border flex w-full max-w-180 min-w-0 flex-col gap-3.5 px-6 pt-4.5 pb-2;
+}
+
+.start {
+  @apply state-line m-0 text-center;
 }
 
 .empty {
