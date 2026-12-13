@@ -13,7 +13,13 @@ import {
 } from "../../../shared/types/task.ts";
 import { WHO } from "./ask.ts";
 
-const Said = { at: z.string(), who: WHO, from: z.string().optional(), by: z.enum(SaidBy).optional() };
+const Said = {
+  at: z.string(),
+  who: WHO,
+  from: z.string().optional(),
+  by: z.enum(SaidBy).optional(),
+  proposedBy: z.string().optional(),
+};
 const Move = z.object({ was: z.enum(TaskState), now: z.enum(TaskState) });
 const Kind = z.enum(AskKind);
 const ChannelWhere = z.object({ kind: z.literal("channel"), slug: z.string(), post: z.string() });

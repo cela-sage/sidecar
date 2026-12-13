@@ -167,8 +167,11 @@ const marked = (line: Line, by?: SaidBy): Line =>
     ? line
     : { ...line, lead: BY_NAME[by], text: `${line.text.charAt(0).toLowerCase()}${line.text.slice(1)}` };
 
+const proposed = (line: Line, proposedBy?: string): Line =>
+  proposedBy ? { ...line, lead: `On ${proposedBy}'s card: ${line.lead}` } : line;
+
 const of = (entry: HistoryEntry): HistoryLine => ({
-  ...marked(lineOf(entry.kind, entry), entry.by),
+  ...proposed(marked(lineOf(entry.kind, entry), entry.by), entry.proposedBy),
   isDecision:
     entry.kind === "answer" ||
     (entry.kind === "decide" && (entry.who === "YOU" || !!entry.recordedBy)) ||

@@ -11,6 +11,7 @@ const saidBy = (caller: Caller): Said => ({
   who: caller.who,
   ...(caller.from ? { from: caller.from } : {}),
   ...(caller.by ? { by: caller.by } : {}),
+  ...(caller.proposedBy ? { proposedBy: caller.proposedBy } : {}),
 });
 
 const changed = (file: TaskFile): void =>

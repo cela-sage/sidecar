@@ -16,6 +16,7 @@ export interface Caller {
   key?: string;
   seat?: Seat;
   by?: SaidBy;
+  proposedBy?: string;
 }
 
 const OWNER: Author = { by: "YOU", who: "YOU" };

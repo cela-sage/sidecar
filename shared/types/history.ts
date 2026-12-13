@@ -9,6 +9,7 @@ export interface Said {
   who: Who;
   from?: string;
   by?: SaidBy;
+  proposedBy?: string;
 }
 
 export interface Move {
