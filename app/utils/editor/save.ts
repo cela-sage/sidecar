@@ -8,7 +8,7 @@ interface Write {
   opened: Opened;
 }
 
-export interface Saved {
+interface Saved {
   disk: Opened;
   opened?: Opened;
   reload: boolean;
