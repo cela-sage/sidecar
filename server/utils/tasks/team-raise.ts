@@ -9,7 +9,7 @@ import { Seats } from "../sessions/seats.ts";
 import { TaskCaller } from "./caller.ts";
 import { Domains } from "./domains.ts";
 import { TaskNotice } from "./notice.ts";
-import { TeamChanges, type TeamChange } from "./team-changes.ts";
+import { HeldChanges, type HeldChange } from "./held-changes.ts";
 import { Teams } from "./teams.ts";
 
 export type TeamAsk =
@@ -22,7 +22,7 @@ type Verb = TeamAsk["verb"];
 type Of<V extends Verb> = Extract<TeamAsk, { verb: V }>;
 
 interface Plan {
-  change: TeamChange;
+  change: HeldChange;
   domain: TaskFile;
   question: string;
   under?: string;
@@ -102,7 +102,7 @@ const quoted = (text: string): string => `\n\n${text.replace(/^/gm, "> ")}`;
 const raise = async ({ change, domain, question, under }: Plan, session: string): Promise<TeamDone> => {
   const text = `@boss Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.${under ? quoted(under) : ""}`;
   const post = await Channels.post({ given: domain.slug, author: TaskCaller.author(session), text });
-  TeamChanges.hold({ channel: domain.slug, post: post.id }, change);
+  HeldChanges.hold({ channel: domain.slug, post: post.id }, change);
   TaskNotice.raise({ title: `#${domain.slug}`, subtitle: "A team change needs you", text: Plain.of(post.text) });
   return { said: `raised in #${domain.slug} as ${post.id}, and it lands on ${SidecarConfig.user()}'s ✅` };
 };
@@ -122,7 +122,7 @@ const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<
     );
   const project = TaskCaller.projectOf({ caller, asked }) ?? TaskCaller.seatedOf(caller);
   const plan = planned({ verb: ask.verb, ask, project });
-  if (caller.who === "YOU") return { said: TeamChanges.land(plan.change) };
+  if (caller.who === "YOU") return { said: HeldChanges.land(plan.change) };
   const theirs = plan.domain.task.project;
   if (theirs !== project)
     throw new Refusal(

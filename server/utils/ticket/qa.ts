@@ -21,7 +21,7 @@ import { Seats } from "../sessions/seats.ts";
 import { Domains } from "../tasks/domains.ts";
 import { TaskFiles } from "../tasks/file.ts";
 import { TaskHistory } from "../tasks/history.ts";
-import { TeamChanges } from "../tasks/team-changes.ts";
+import { HeldChanges } from "../tasks/held-changes.ts";
 
 const TOPICS: Topic[] = ["task.changed", "conversation.changed"];
 const RETRY_MS = 60_000;
@@ -80,7 +80,7 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
     if (!text.startsWith("# ") || text.length > RuleStore.MAX_CHARS)
       throw new Error(`the rule came back ${text.length} characters long, not a rule`);
     if (Domains.teamsOf(ticket).some(isQaTeam)) return;
-    TeamChanges.land({ kind: "new", name: QaSeat.TEAM, project: project.key, domain, scope: text });
+    HeldChanges.land({ kind: "new", name: QaSeat.TEAM, project: project.key, domain, scope: text });
     tried.delete(id);
   } finally {
     making.delete(id);

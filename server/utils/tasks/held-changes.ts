@@ -19,9 +19,9 @@ const Change = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export type TeamChange = z.infer<typeof Change>;
-type Kind = TeamChange["kind"];
-type Of<K extends Kind> = Extract<TeamChange, { kind: K }>;
+export type HeldChange = z.infer<typeof Change>;
+type Kind = HeldChange["kind"];
+type Of<K extends Kind> = Extract<HeldChange, { kind: K }>;
 
 export interface Raise {
   channel: string;
@@ -56,11 +56,11 @@ const LAND: { [K in Kind]: (change: Of<K>) => string } = {
 
 const landed = <K extends Kind>(kind: K, change: Of<K>): string => LAND[kind](change);
 
-const land = (change: TeamChange): string => landed(change.kind, change);
+const land = (change: HeldChange): string => landed(change.kind, change);
 
 const keyOf = ({ channel, post }: Raise): string => `${channel}/${post}`;
 
-const hold = (raise: Raise, change: TeamChange): void =>
+const hold = (raise: Raise, change: HeldChange): void =>
   Documents.put({ kind: STORE, key: keyOf(raise), value: change });
 
 const isHeld = (raise: Raise): boolean => !!Documents.get({ kind: STORE, key: keyOf(raise), schema: Change });
@@ -72,7 +72,7 @@ const settle = (raise: Raise, verdict: Verdict): string | undefined => {
   return verdict === "yes" ? land(change) : "Dropped, so nothing changed";
 };
 
-const carried = (change: TeamChange, { from, to }: Renamed): TeamChange | undefined => {
+const carried = (change: HeldChange, { from, to }: Renamed): HeldChange | undefined => {
   if ("slug" in change && change.slug === from) return { ...change, slug: to };
   if ("domain" in change && change.domain === from) return { ...change, domain: to };
   return undefined;
@@ -85,4 +85,4 @@ const carry = (renamed: Renamed): void => {
   }
 };
 
-export const TeamChanges = { carry, hold, isHeld, land, settle };
+export const HeldChanges = { carry, hold, isHeld, land, settle };

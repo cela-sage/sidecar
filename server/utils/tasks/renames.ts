@@ -10,7 +10,7 @@ import { Seating } from "../sessions/seating.ts";
 import { Seats } from "../sessions/seats.ts";
 import { TaskFiles } from "./file.ts";
 import { TaskHistory } from "./history.ts";
-import { TeamChanges } from "./team-changes.ts";
+import { HeldChanges } from "./held-changes.ts";
 
 interface Carrying {
   project: string;
@@ -30,7 +30,7 @@ const carryDomain = ({ project, title, file }: Carrying): void => {
   const word = { from: file.task.domain ?? "", to: TaskFiles.slugOf(title) };
   TaskFiles.repoint({ field: "domain", project, ...word });
   Seating.carryDomain({ project, ...word });
-  TeamChanges.carry(word);
+  HeldChanges.carry(word);
   RuleStore.carry({ from: { project, domain: word.from }, to: { project, domain: word.to } });
 };
 
@@ -55,7 +55,7 @@ const carry = (file: TaskFile, title: string): TaskFile => {
   ChannelStore.carry(slug);
   Asks.carry(slug);
   NoticeHidden.carry(slug);
-  TeamChanges.carry(slug);
+  HeldChanges.carry(slug);
   for (const one of [slug.from, slug.to]) ChannelSync.changed(one);
   return TaskFiles.open(to);
 };

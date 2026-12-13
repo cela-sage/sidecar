@@ -18,7 +18,7 @@ import { Faces } from "../sessions/faces.ts";
 import { deliver } from "../sessions/inbox.ts";
 import { TaskCaller } from "../tasks/caller.ts";
 import { Domains } from "../tasks/domains.ts";
-import { TeamChanges } from "../tasks/team-changes.ts";
+import { HeldChanges } from "../tasks/held-changes.ts";
 import { TicketAnswers } from "../ticket/answers.ts";
 import { TicketMentions } from "../ticket/mentions.ts";
 import { Crew } from "./crew.ts";
@@ -258,14 +258,14 @@ const notify = async ({ slug, id, isFromPage }: { slug: string; id: string; isFr
   const given = yours.findLast((one) => Emoji.verdictOf(one));
   if (given) TicketAnswers.verdict({ channel: slug, raise: post, emoji: given });
   const raise = { channel: slug, post: id };
-  const held = TeamChanges.isHeld(raise);
+  const held = HeldChanges.isHeld(raise);
   if (!held && (folded.told.has(id) || !folded.answeredBy.has(id))) return;
   ChannelStore.append(slug, { kind: "told", post: id });
   const owed = new Set(folded.owed.filter((one) => one.post === id).map((one) => one.emoji));
   const stood = held ? yours : yours.filter((one) => owed.has(one));
   if (!stood.length) return;
   const verdict = Emoji.verdictOf(stood.findLast((one) => Emoji.verdictOf(one)) ?? "");
-  const landed = held && verdict ? TeamChanges.settle(raise, verdict) : undefined;
+  const landed = held && verdict ? HeldChanges.settle(raise, verdict) : undefined;
   const text = `${stood.join(" ")}${verdict ? ` ${verdict},` : ""} on your post ${id}: "${quoted(post.text)}"${landed ? `. ${landed}` : ""}`;
   const sent = await deliver({
     key: post.by,
@@ -316,7 +316,7 @@ const react = async ({
   const timer = `${file.slug}/${id}`;
   const answers = !before.answered && posted.answered;
   const decides =
-    !!Emoji.verdictOf(emoji) && (before.reach.boss || TeamChanges.isHeld({ channel: file.slug, post: id }));
+    !!Emoji.verdictOf(emoji) && (before.reach.boss || HeldChanges.isHeld({ channel: file.slug, post: id }));
   if (author.who === "YOU" && !remove && (answers || decides)) {
     const slug = file.slug;
     const later = setTimeout(
