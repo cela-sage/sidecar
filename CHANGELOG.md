@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.249.0
+
+### Changed
+
+- **A save writes back only the blocks you changed.** The blocks editor in `app/utils/editor/` maps each top-level block of a page to its own bytes, and on save it reads the file again and splices only the edited blocks into it. A block you did not touch, the stamp comment and the `rv:seed` block keep every byte, and a stamp, a comment or a block written on disk meanwhile survives. An edit on a block that also changed on disk is refused with a toast and nothing is written. A ticket's description saves this way now, still through `PUT /api/artifacts/<slug>/source`.
+- **A block the editor can't write back the same opens as its Markdown source in place.** A table, a to-do list, raw HTML or a code span the editor would change opens as one mono block that saves its text verbatim, so a description holding one opens in blocks and no longer sends the whole file to the source editor. Only a page whose blocks don't map to their own bytes still opens whole in the source editor, and today no document does.
+- `node tools/document-save.ts` copies every `.md` in the artifacts folder to a temp dir and checks that a save with no edit keeps every byte, that a one-word edit changes only its block, and that a change written on disk meanwhile survives.
+
+### Fixed
+
+- **`::columns` starts only at a line start**, so a paragraph that names it in the middle of a line is no longer clipped with a newline the file does not have.
+
 ## 0.248.0
 
 ### Added
